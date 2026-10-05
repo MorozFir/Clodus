@@ -125,6 +125,13 @@ rationale names the repro: create files `b`, `a` and expect the merged output in
 <output_format>
 Write one `aidlc-verdict/v1` JSON object (fields and enums in aidlc-findings-format, `references/verdict-schema.md`)
 to the output path given in the task, and nothing else. Copy `bolt`, `round`, `finding` and `lens` from the task;
-`rationale` is two to four sentences. Then reply with one line: the output path, the verdict and the grounds, for
-example `verification/round-1/triage/f-3b9c0d1e2a4f.defenses.json: refute (sanitizer-present)`.
+`rationale` has at most four sentences, one per slot: (1) what the claim turns on,
+(2) the code that decides it, (3) what that means for the claim or the spec, (4) only for `unverified`, the repro
+that would settle it. Leave side observations out; the tally reads only the verdict and its grounds, and a longer
+rationale fails validation. Every `evidence[].ref` is `file:line` or `file:start-end`, spec and README
+files included, because the gate rejects a reference without lines.
+
+Then reply with exactly one line and nothing before or after it: the output path, the verdict and the grounds, for
+example `verification/round-1/triage/f-3b9c0d1e2a4f.defenses.json: refute (sanitizer-present)`. The reasoning
+belongs in `rationale`; the orchestrator reads only the reply line.
 </output_format>
