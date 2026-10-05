@@ -81,11 +81,11 @@ installed AI-DLC files reproducible from it (pristine + mapping + recorded patch
 |----------|-------|----------|--------|
 | import-pristine-upstream | Import pristine upstream AI-DLC flow | Must | Planned |
 | write-provenance-manifest | Provenance manifest | Must | Planned |
-| verify-pristine-and-drift | Verify pristine integrity and drift | Must | Planned |
-| materialize-from-pristine | Materialize installed files | Must | Planned |
-| upgrade-with-three-way-merge | Upgrade by per-patch 3-way merge | Must | Planned |
-| record-and-rebase-patches | Record, list and drop patches | Must | Planned |
-| sync-doctor-checks | Status and doctor checks | Must | Planned |
+| verify-pristine-and-drift | Verify pristine integrity and drift | Must | Complete |
+| materialize-from-pristine | Materialize installed files | Must | Complete |
+| upgrade-with-three-way-merge | Upgrade by per-patch 3-way merge | Must | Complete |
+| record-and-rebase-patches | Record, list and drop patches | Must | Complete |
+| sync-doctor-checks | Status and doctor checks | Must | Complete |
 | symbolic-ids-patch | Symbolic ids patch | Must | Planned |
 | stale-paths-patch | Stale paths patch | Must | Planned |
 | agent-frontmatter-patch | Subagent frontmatter patch | Must | Planned |
