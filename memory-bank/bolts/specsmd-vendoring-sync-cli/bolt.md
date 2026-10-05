@@ -1,0 +1,97 @@
+---
+id: specsmd-vendoring-sync-cli
+unit: specsmd-vendoring
+intent: verification-agents
+type: simple-construction-bolt
+status: planned
+stories: [verify-pristine-and-drift, materialize-from-pristine, upgrade-with-three-way-merge, record-and-rebase-patches, sync-doctor-checks]
+created: 2026-10-05T13:50:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+
+# Bolt Dependencies (for execution ordering)
+requires_bolts: [node-toolchain-scaffold]
+enables_bolts: [specsmd-vendoring-patch-set]
+requires_units: []
+blocks: true
+
+# Complexity Assessment (aggregate of included stories)
+complexity:
+  avg_complexity: 3
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 2
+
+# Execution (project extension, preserved by bolt-complete.cjs)
+executor: sonnet
+work_branch: feature/add-verefication-agents--construction--specsmd-vendoring-sync-cli--verification-agents
+owned_paths:
+  - "integrations/specsmd/src/vendor/**"
+  - "integrations/specsmd/src/bin/aidlc-sync.ts"
+  - "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/**"
+---
+
+# Bolt: specsmd-vendoring-sync-cli
+
+## Overview
+
+Implement `aidlc-sync` (status, verify, doctor, materialize, patch, upgrade with continue/abort) with fixture-based tests.
+
+## Objective
+
+Deliver the stories below as specified in `memory-bank/intents/verification-agents/design.md`; touch only the owned paths listed
+in the frontmatter (design section 1). Executor profile: `sonnet`.
+
+## Stories Included
+
+- **verify-pristine-and-drift**: `aidlc-sync verify` to prove pristine integrity, patch applicability, absence of drift and overlay collisions (Must)
+- **materialize-from-pristine**: `aidlc-sync materialize` to write all mapped targets from pristine + patches and the upstream-format `.specsmd/manifest.yaml` (Must)
+- **upgrade-with-three-way-merge**: `aidlc-sync upgrade --ref <tag>` to rebase every recorded patch onto the new upstream with `git merge-file` and surface conflicts (Must)
+- **record-and-rebase-patches**: `aidlc-sync patch record|list|drop` to capture local changes of upstream-named files as named, ordered patches (Must)
+- **sync-doctor-checks**: `aidlc-sync status` and `aidlc-sync doctor` (Must)
+
+## Bolt Type
+
+**Type**: Simple Construction Bolt
+**Definition**: `.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md`
+
+The verified bolt type is produced by this intent and is not available to its own bolts (design 9.4).
+
+## Stages
+
+- [ ] **1. plan**: Pending → implementation-plan.md
+- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [ ] **3. test**: Pending → tests + test-walkthrough.md
+
+## Expected Outputs
+
+- `integrations/specsmd/src/vendor/**`
+- `integrations/specsmd/src/bin/aidlc-sync.ts`
+- Tests and fixtures
+
+## Dependencies
+
+### Requires
+- node-toolchain-scaffold
+
+### Enables
+- specsmd-vendoring-patch-set
+
+## Work Branch
+
+`feature/add-verefication-agents--construction--specsmd-vendoring-sync-cli--verification-agents` (worktree created from `feature/add-verefication-agents`, CLAUDE.md §3).
+
+## Success Criteria
+
+- [ ] All stories implemented
+- [ ] All acceptance criteria and edge cases of the stories covered
+- [ ] Tests passing (`npm run check` where code exists)
+- [ ] Only owned paths changed
+- [ ] Code reviewed
+
+## Notes
+
+- Comments bilingual (EN first, RU second); no agent/LLM wording in code, comments or commits (CLAUDE.md §1, §5).
+- Conventional Commits, English, no attribution trailers.
