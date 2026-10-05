@@ -330,7 +330,7 @@ describe('security-checklist-skill', () => {
   test('AC-2: the AI-prompt exclusion is removed and no exclusion declares prompt injection a non-issue', () => {
     const text = read(REF('exclusions.md'));
     const list = section(text, /^## Exclusions/);
-    const rows = list.split('\n').filter((l) => /^\|\s*[a-z0-9-]+\s*\|/.test(l) && !/^\|\s*id\s*\|/i.test(l));
+    const rows = list.split('\n').filter((l) => /^\|\s*[a-z][a-z0-9-]*\s*\|/.test(l) && !/^\|\s*id\s*\|/i.test(l));
     assert.ok(rows.length >= 17, `expected at least 17 exclusion rows, found ${rows.length}`);
     for (const row of rows) assert.doesNotMatch(row, /prompt|LLM|language model|model input/i, `exclusion mentions prompts: ${row}`);
     const removed = section(text, /^## Removed/);
@@ -346,7 +346,7 @@ describe('security-checklist-skill', () => {
     assert.match(text, /memory-bank\/verification\.yaml/);
     const header = text.split('\n').find((l) => /^\|\s*id\s*\|/i.test(l));
     assert.ok(header && /mirrored/i.test(header), 'exclusion table must have a "mirrored" column');
-    const rows = section(text, /^## Exclusions/).split('\n').filter((l) => /^\|\s*[a-z0-9-]+\s*\|/.test(l) && !/^\|\s*id\s*\|/i.test(l));
+    const rows = section(text, /^## Exclusions/).split('\n').filter((l) => /^\|\s*[a-z][a-z0-9-]*\s*\|/.test(l) && !/^\|\s*id\s*\|/i.test(l));
     for (const row of rows) assert.match(row, /\|\s*(yes|no)\b[^|]*\|\s*$/i, `row must end with mirrored yes|no: ${row}`);
     for (const [, id, regex] of mirrored) {
       const row = rows.find((r) => new RegExp(`^\\|\\s*${id}\\s*\\|`).test(r));
@@ -354,8 +354,14 @@ describe('security-checklist-skill', () => {
       assert.match(row, /\|\s*yes\b/i, `${id} must be marked as mirrored`);
       assert.ok(text.includes(regex), `regex ${regex} of ${id} must be quoted`);
     }
-    const yesRows = rows.filter((r) => /\|\s*yes\b[^|]*\|\s*$/i.test(r));
-    assert.equal(yesRows.length, mirrored.length, 'only the exclusions of design 4.15 are marked as mirrored');
+    // EN: One verification.yaml entry may cover several rows; every row marked yes must be covered by a design entry.
+    // RU: Одна запись verification.yaml может покрывать несколько строк; каждая строка с yes должна покрываться записью дизайна.
+    const mapping = section(text, /^## Mirrored/).split('\n').filter((l) => mirrored.some(([, id]) => l.includes(`\`${id}\``)));
+    assert.equal(mapping.length, mirrored.length, 'mirrored section lists each verification.yaml entry once');
+    for (const row of rows.filter((r) => /\|\s*yes\b[^|]*\|\s*$/i.test(r))) {
+      const id = /^\|\s*([a-z0-9-]+)/.exec(row)[1];
+      assert.ok(mapping.some((l) => l.split('|').at(-2).includes(`\`${id}\``)), `row ${id} is marked yes but no verification.yaml entry covers it`);
+    }
   });
 
   test('AC-3: precedents.md explains how confirmed false positives are appended (date, finding id, reason)', () => {
@@ -373,7 +379,7 @@ describe('security-checklist-skill', () => {
 
   test('AC-4: checklist maps each category to CWE ids and to Clodus standards', () => {
     const text = read(REF('checklist.md'));
-    const rows = text.split('\n').filter((l) => /^\|\s*`?[a-z0-9-]+`?\s*\|/.test(l) && !/^\|\s*category\s*\|/i.test(l));
+    const rows = text.split('\n').filter((l) => /^\|\s*`?[a-z][a-z0-9-]*`?\s*\|/.test(l) && !/^\|\s*category\s*\|/i.test(l));
     assert.ok(rows.length >= 15, `expected at least 15 category rows, found ${rows.length}`);
     for (const row of rows) {
       const cells = row.split('|').slice(1, -1).map((c) => c.trim());
