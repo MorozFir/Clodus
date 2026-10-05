@@ -2,7 +2,7 @@
 unit: verified-bolt-type
 intent: verification-agents
 created: 2026-10-05T14:15:20Z
-last_updated: 2026-10-05T14:23:46Z
+last_updated: 2026-10-05T16:42:01Z
 ---
 
 # Construction Log: verified-bolt-type
@@ -26,7 +26,7 @@ last_updated: 2026-10-05T14:23:46Z
 
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
-| verified-bolt-type-definition | bolt-type-stages-and-checkpoints, stage-artifact-templates, bolt-type-selection-policy | ⏳ in-progress | - |
+| verified-bolt-type-definition | bolt-type-stages-and-checkpoints, stage-artifact-templates, bolt-type-selection-policy | ✅ completed | - |
 | verified-bolt-type-wiring | hooks-settings-wiring, project-verification-config, loop-e2e-scenarios | [ ] planned | - |
 
 ## Execution History
@@ -36,6 +36,8 @@ last_updated: 2026-10-05T14:23:46Z
 | 2026-10-05T14:15:20Z | verified-bolt-type-definition | started | Stage 1: Plan |
 | 2026-10-05T14:15:57Z | verified-bolt-type-definition | stage-complete | Plan → Implement |
 | 2026-10-05T14:23:46Z | verified-bolt-type-definition | stage-complete | Implement → Test |
+| 2026-10-05T16:41:48Z | verified-bolt-type-definition | stage-complete | Test → (final) |
+| 2026-10-05T16:42:01Z | verified-bolt-type-definition | completed | All 3 stages done; bolt-complete.cjs: bolt complete, 3 stories complete, unit unchanged (1 incomplete bolt) |
 
 ## Execution Summary
 
@@ -43,9 +45,9 @@ last_updated: 2026-10-05T14:23:46Z
 |--------|-------|
 | Original bolts planned | 2 |
 | Current bolt count | 2 |
-| Bolts completed | 0 |
-| Bolts in progress | 1 |
-| Bolts remaining | 2 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes

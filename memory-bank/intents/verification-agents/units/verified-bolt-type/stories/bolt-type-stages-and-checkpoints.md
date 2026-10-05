@@ -2,11 +2,11 @@
 id: bolt-type-stages-and-checkpoints
 unit: verified-bolt-type
 intent: verification-agents
-status: in-progress
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: '2026-10-05T13:50:00Z'
 assigned_bolt: verified-bolt-type-definition
-implemented: false
+implemented: true
 ---
 
 # Story: bolt-type-stages-and-checkpoints
