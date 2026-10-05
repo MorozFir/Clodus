@@ -3,34 +3,41 @@ id: verified-bolt-type-definition
 unit: verified-bolt-type
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [bolt-type-stages-and-checkpoints, stage-artifact-templates, bolt-type-selection-policy]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - bolt-type-stages-and-checkpoints
+  - stage-artifact-templates
+  - bolt-type-selection-policy
+created: '2026-10-05T13:50:00Z'
+started: '2026-10-05T14:15:20Z'
+completed: '2026-10-05T16:41:54Z'
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
+stages_completed:
+  - name: plan
+    completed: '2026-10-05T14:15:57Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-10-05T14:23:46Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-10-05T16:41:48Z'
+    artifact: test-walkthrough.md
 requires_bolts: []
-enables_bolts: [verified-bolt-type-wiring]
+enables_bolts:
+  - verified-bolt-type-wiring
 requires_units: []
 blocks: false
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
   max_dependencies: 1
   testing_scope: 1
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--verified-bolt-type-definition--verification-agents
 owned_paths:
-  - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
-  - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"
-  - "CLAUDE.md (bolt type rule only)"
+  - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md
+  - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**
+  - CLAUDE.md (bolt type rule only)
 ---
 
 # Bolt: verified-bolt-type-definition
@@ -59,9 +66,9 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -83,10 +90,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`node --test memory-bank/bolts/verified-bolt-type-definition/checks/`: 29/29; no `npm run check` on this branch)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

@@ -80,3 +80,7 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
   before the MR/PR to `dev`.
 - Documentation covers: purpose, architecture/components changed, public interfaces, configuration,
   usage examples, operational notes.
+
+## 7. Bolt type selection
+
+- Units that produce source code set `default_bolt_type: tdd-verified-construction-bolt` in `unit-brief.md` (bolts may override `type` in `bolt.md`); documentation-only and spike work keep the upstream types (`simple-construction-bolt`, `spike-bolt`).

@@ -2,11 +2,11 @@
 id: stage-artifact-templates
 unit: verified-bolt-type
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: '2026-10-05T13:50:00Z'
 assigned_bolt: verified-bolt-type-definition
-implemented: false
+implemented: true
 ---
 
 # Story: stage-artifact-templates
