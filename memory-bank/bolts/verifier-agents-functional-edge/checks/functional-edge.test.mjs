@@ -558,7 +558,7 @@ describe('edge-case-taxonomy-skill', () => {
   test('AC-1: every boundary class of design 5.5 has its own section with a Go and a TS example', () => {
     const text = read(join(TAX, 'references/boundary-classes.md'));
     for (const [name, re] of CLASSES) {
-      const sec = section(text, new RegExp(`^## .*${re.source}`, 'i'));
+      const sec = section(text, new RegExp(`^## .*(?:${re.source})`, 'i'));
       assert.match(sec, /```go\n[\s\S]+?```/, `${name}: Go example`);
       assert.match(sec, /```ts\n[\s\S]+?```/, `${name}: TS example`);
     }
@@ -567,7 +567,7 @@ describe('edge-case-taxonomy-skill', () => {
   test('AC-2: round-trip, idempotence, invariant, monotonicity and bounds templates in "For any ..., ... SHALL ..." form', () => {
     const text = read(join(TAX, 'references/property-templates.md'));
     for (const [name, re] of TEMPLATES) {
-      const sec = section(text, new RegExp(`^## .*${re.source}`, 'i'));
+      const sec = section(text, new RegExp(`^## .*(?:${re.source})`, 'i'));
       assert.match(sec, /For any [^\n]*, [^\n]*SHALL /, `${name}: "For any ..., ... SHALL ..." template`);
       assert.match(sec, /```go\n[\s\S]+?```/, `${name}: Go sketch`);
       assert.match(sec, /```ts\n[\s\S]+?```/, `${name}: TS sketch`);
