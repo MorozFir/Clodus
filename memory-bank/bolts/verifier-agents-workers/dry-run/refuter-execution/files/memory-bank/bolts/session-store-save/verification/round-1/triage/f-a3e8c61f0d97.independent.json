@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "session-store-save",
+  "round": 1,
+  "finding": "f-a3e8c61f0d97",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/session/save-session.ts:10-12", "note": "store opened with writeBehind: true, put awaited, then close() awaited with no explicit flush; whether data is durable depends on close() semantics" },
+    { "ref": "src/session/save-session.ts:1", "note": "openStore comes from the external @fixture/kv-store package" },
+    { "ref": "README.md:3-4", "note": "@fixture/kv-store is external, not vendored, and node_modules/ is not checked in, so close() cannot be opened" },
+    { "ref": "memory-bank/intents/sessions/units/session-store/stories/save-session.md:14-15", "note": "AC-2 requires saved data to survive a process exit right after saveSession resolves" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether @fixture/kv-store's close() resolves before its write-behind buffer is flushed to disk. saveSession awaits put() and close() on a write-behind store (src/session/save-session.ts:10-12), but the package is external and not in the repository (README.md:3-4), so close() cannot be read and the code cannot settle it. AC-2 does require durability across an immediate exit, so if close() does not flush, the finding holds. A repro test should spawn a child process that awaits saveSession('s1', 'x') and then calls process.exit(0), and in a fresh process expect loadSession('s1') to return 'x'."
+}
