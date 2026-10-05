@@ -2,7 +2,7 @@
 unit: verifier-agents
 intent: verification-agents
 created: 2026-10-05T14:14:59Z
-last_updated: 2026-10-05T17:00:07Z
+last_updated: 2026-10-05T21:47:14Z
 ---
 
 # Construction Log: verifier-agents
@@ -32,7 +32,7 @@ last_updated: 2026-10-05T17:00:07Z
 | verifier-agents-shared-contract | findings-format-skill, verifier-common-protocol, third-party-notices | ✅ complete | - |
 | verifier-agents-security | security-verifier-agent, security-checklist-skill | [ ] planned | - |
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | [ ] planned | - |
-| verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ⏳ in-progress | - |
+| verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
 | verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | [ ] planned | - |
 
 ## Execution History
@@ -47,6 +47,8 @@ last_updated: 2026-10-05T17:00:07Z
 | 2026-10-05T16:51:04Z | verifier-agents-workers | started | Stage 1: plan |
 | 2026-10-05T16:56:53Z | verifier-agents-workers | stage-complete | plan → implement (acceptance checks and three dry-run fixtures written; red run 30/31 fail on missing role files and dry-run outputs, ownership check passes) |
 | 2026-10-05T17:00:07Z | verifier-agents-workers | stage-complete | implement → test (three role definitions authored; static checks 28/28 pass, 3 dry-run checks pending) |
+| 2026-10-05T21:47:11Z | verifier-agents-workers | stage-complete | test (31/31 checks pass; dry runs: refuter defenses -> refute/sanitizer-present, refuter execution -> unverified, test author 2 findings -> 3 failing linked tests; refuter output rules fixed after 2 failed dry runs; sensitivity 6/6 defects caught; npm run check exit 0; test-walkthrough.md) |
+| 2026-10-05T21:47:14Z | verifier-agents-workers | completed | bolt-complete.cjs: bolt complete; stories test-author-agent, implementer-agent, finding-refuter-agent draft → complete |
 
 ## Execution Summary
 
@@ -54,12 +56,14 @@ last_updated: 2026-10-05T17:00:07Z
 |--------|-------|
 | Original bolts planned | 5 |
 | Current bolt count | 5 |
-| Bolts completed | 1 |
-| Bolts in progress | 1 |
-| Bolts remaining | 4 |
+| Bolts completed | 2 |
+| Bolts in progress | 0 |
+| Bolts remaining | 3 |
 | Replanning events | 0 |
 
 ## Notes
 
 - verifier-agents-shared-contract: human stage checkpoints delegated to the coordinator (plan approved before
   dispatch); stages recorded here and in `bolt.md` without stopping.
+- verifier-agents-workers: same delegation of stage checkpoints to the coordinator; dry runs of the roles recorded
+  under `memory-bank/bolts/verifier-agents-workers/dry-run/`.

@@ -10,7 +10,7 @@ created: 2026-10-05T17:00:07Z
 
 Three role definitions were authored under `.claude/agents/`: the test author and the implementer (worker roles of
 stages 2-3 and the fix loop) and the finding refuter (triage role of stage 4). All three are original text, follow
-the tone rules of `aidlc-verifier-protocol`, and stay well below the 200-line limit (112, 102 and 130 lines). The
+the tone rules of `aidlc-verifier-protocol`, and stay well below the 200-line limit (112, 102 and 137 lines). The
 static acceptance checks pass (28 of 28); the three dry-run checks are run in the test stage.
 
 ### Structure Overview
