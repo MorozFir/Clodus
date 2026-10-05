@@ -1,0 +1,95 @@
+---
+id: verifier-agents-calibration
+unit: verifier-agents
+intent: verification-agents
+type: simple-construction-bolt
+status: planned
+stories: [seeded-defect-corpus, verifier-calibration-run]
+created: 2026-10-05T13:50:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+
+# Bolt Dependencies (for execution ordering)
+requires_bolts: [verifier-agents-security, verifier-agents-functional-edge, verifier-agents-workers, verification-gates-loop-control]
+enables_bolts: []
+requires_units: []
+blocks: true
+
+# Complexity Assessment (aggregate of included stories)
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 3
+  max_dependencies: 2
+  testing_scope: 3
+
+# Execution (project extension, preserved by bolt-complete.cjs)
+executor: opus
+work_branch: feature/add-verefication-agents--construction--verifier-agents-calibration--verification-agents
+owned_paths:
+  - "memory-bank/verification-calibration/**"
+---
+
+# Bolt: verifier-agents-calibration
+
+## Overview
+
+Build the seeded-defect corpus and produce the first calibration report per role.
+
+## Objective
+
+Deliver the stories below as specified in `memory-bank/intents/verification-agents/design.md`; touch only the owned paths listed
+in the frontmatter (design section 1). Executor profile: `opus`.
+
+## Stories Included
+
+- **seeded-defect-corpus**: a seeded-defect corpus with clean controls and expected findings (Should)
+- **verifier-calibration-run**: a runbook and a first dated calibration report per role (Should)
+
+## Bolt Type
+
+**Type**: Simple Construction Bolt
+**Definition**: `.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md`
+
+The verified bolt type is produced by this intent and is not available to its own bolts (design 9.4).
+
+## Stages
+
+- [ ] **1. plan**: Pending → implementation-plan.md
+- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [ ] **3. test**: Pending → tests + test-walkthrough.md
+
+## Expected Outputs
+
+- `memory-bank/verification-calibration/corpus/**`
+- `runbook.md`
+- `reports/<date>-calibration.md`
+
+## Dependencies
+
+### Requires
+- verifier-agents-security
+- verifier-agents-functional-edge
+- verifier-agents-workers
+- verification-gates-loop-control
+
+### Enables
+- None (terminal bolt)
+
+## Work Branch
+
+`feature/add-verefication-agents--construction--verifier-agents-calibration--verification-agents` (worktree created from `feature/add-verefication-agents`, CLAUDE.md §3).
+
+## Success Criteria
+
+- [ ] All stories implemented
+- [ ] All acceptance criteria and edge cases of the stories covered
+- [ ] Tests passing (`npm run check` where code exists)
+- [ ] Only owned paths changed
+- [ ] Code reviewed
+
+## Notes
+
+- Comments bilingual (EN first, RU second); no agent/LLM wording in code, comments or commits (CLAUDE.md §1, §5).
+- Conventional Commits, English, no attribution trailers.
