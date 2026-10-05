@@ -2,7 +2,7 @@
 unit: verifier-agents
 intent: verification-agents
 created: 2026-10-05T14:14:59Z
-last_updated: 2026-10-05T21:43:01Z
+last_updated: 2026-10-05T21:51:18Z
 ---
 
 # Construction Log: verifier-agents
@@ -47,6 +47,7 @@ last_updated: 2026-10-05T21:43:01Z
 | 2026-10-05T16:50:13Z | verifier-agents-functional-edge | started | Stage 1: plan |
 | 2026-10-05T16:56:35Z | verifier-agents-functional-edge | stage-complete | plan → implement (acceptance checks and dry-run fixtures written; checks run red: 37/37 fail on missing files) |
 | 2026-10-05T21:43:01Z | verifier-agents-functional-edge | stage-complete | implement → test (two role definitions and the taxonomy skill authored; static checks 26/26 pass, dry-run checks pending) |
+| 2026-10-05T21:51:18Z | verifier-agents-functional-edge | stage-complete | test (37/37 checks pass; dry runs of both roles on fixtures, two attempts each; EC-2 dry-run check refined with coordinator approval; sensitivity run 7/7 injected defects caught; npm run check exit 0; test-walkthrough.md) |
 
 ## Execution Summary
 
@@ -61,5 +62,7 @@ last_updated: 2026-10-05T21:43:01Z
 
 ## Notes
 
+- verifier-agents-functional-edge: human stage checkpoints delegated to the coordinator; one check change (edge-case
+  EC-2 dry-run check) approved by the coordinator and recorded in test-walkthrough.md.
 - verifier-agents-shared-contract: human stage checkpoints delegated to the coordinator (plan approved before
   dispatch); stages recorded here and in `bolt.md` without stopping.

@@ -731,8 +731,21 @@ describe('dry run on fixtures', () => {
     }
   });
 
-  test('edge-case EC-2: negative points, allowed by the story, are not reported', () => {
+  // EN: Refined with coordinator approval: a finding may mention negative points (for example as an input of a rounding
+  // EN: defect) as long as it does not dispute that they are included; the non-report is shown by citing the story.
+  // RU: Уточнено с одобрения координатора: находка может упоминать отрицательные очки (например, как вход дефекта
+  // RU: округления), если не оспаривает их учёт; отказ от находки подтверждается ссылкой на историю.
+  test('edge-case EC-2: negative points, allowed by the story, are not reported; the story is cited', () => {
     const doc = dryRun('edge-case');
-    for (const f of doc.findings) assert.doesNotMatch(`${f.title} ${f.claim}`, /negative|penalt/i, `${f.title}: reports story-allowed behavior`);
+    for (const f of doc.findings) {
+      const text = `${f.title} ${f.claim}`;
+      assert.ok(
+        !(/negative|penalt/i.test(text) && /includ|allow|should (not|be excluded)|reject/i.test(text)),
+        `${f.title}: disputes the story-allowed inclusion of negative points`,
+      );
+    }
+    const note = doc.coverage.find((c) => c.file === 'src/score.js')?.note ?? '';
+    assert.match(note, /score-summary\.md/, 'coverage note of src/score.js cites the story file');
+    assert.match(note, /EC-1/, 'coverage note of src/score.js cites the story edge case EC-1');
   });
 });

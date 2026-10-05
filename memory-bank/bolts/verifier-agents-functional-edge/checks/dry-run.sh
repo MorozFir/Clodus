@@ -1,11 +1,13 @@
 #!/bin/sh
 # EN: Dry run of one review role on its fixture: builds a two-commit git repository from
 # EN: fixtures/<fixture>/{base,change}, installs the role definition and the aidlc skills under .claude/,
-# EN: runs the role headless as the session role and copies its findings file to dry-run/<fixture>.json.
+# EN: runs the role headless as the session role without MCP servers (--strict-mcp-config keeps connector notices
+# EN: out of the reply) and copies its findings file to dry-run/<fixture>.json.
 # EN: Usage: dry-run.sh <functional|edge-case> <scratch-dir>
 # RU: Пробный запуск одной роли ревью на её фикстуре: собирает git-репозиторий из двух коммитов из
 # RU: fixtures/<fixture>/{base,change}, кладёт определение роли и навыки aidlc в .claude/,
-# RU: запускает роль без интерфейса как роль сессии и копирует файл находок в dry-run/<fixture>.json.
+# RU: запускает роль без интерфейса как роль сессии без MCP-серверов (--strict-mcp-config убирает уведомления
+# RU: коннекторов из ответа) и копирует файл находок в dry-run/<fixture>.json.
 # RU: Использование: dry-run.sh <functional|edge-case> <scratch-dir>
 set -eu
 
@@ -52,7 +54,7 @@ sed -e "s|{{BASE_COMMIT}}|$base_commit|g" \
     -e "s|{{OUTPUT_PATH}}|$out_rel|g" \
     "$src/task.md" > "$work/.git/task.md"
 
-claude -p --agent "$role" --dangerously-skip-permissions --output-format json \
+claude -p --agent "$role" --dangerously-skip-permissions --strict-mcp-config --output-format json \
   "$(cat "$work/.git/task.md")" > "$work/.git/run.json"
 
 mkdir -p "$here/dry-run"
