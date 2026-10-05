@@ -3,37 +3,44 @@ id: specsmd-vendoring-sync-cli
 unit: specsmd-vendoring
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
-stories: [verify-pristine-and-drift, materialize-from-pristine, upgrade-with-three-way-merge, record-and-rebase-patches, sync-doctor-checks]
-created: 2026-10-05T13:50:00Z
-started: 2026-10-05T16:51:00Z
-completed: null
-current_stage: implement
+status: complete
+stories:
+  - verify-pristine-and-drift
+  - materialize-from-pristine
+  - upgrade-with-three-way-merge
+  - record-and-rebase-patches
+  - sync-doctor-checks
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T16:51:00.000Z
+completed: "2026-10-05T21:55:46Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-05T16:55:00Z
+    completed: 2026-10-05T16:55:00.000Z
     artifact: implementation-plan.md
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [node-toolchain-scaffold]
-enables_bolts: [specsmd-vendoring-patch-set]
+  - name: implement
+    completed: 2026-10-05T21:50:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-05T21:55:40.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - node-toolchain-scaffold
+enables_bolts:
+  - specsmd-vendoring-patch-set
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
   max_dependencies: 2
   testing_scope: 2
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--specsmd-vendoring-sync-cli--verification-agents
 owned_paths:
-  - "integrations/specsmd/src/vendor/**"
-  - "integrations/specsmd/src/bin/aidlc-sync.ts"
-  - "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/**"
+  - integrations/specsmd/src/vendor/**
+  - integrations/specsmd/src/bin/aidlc-sync.ts
+  - integrations/specsmd/testdata/specsmd-vendoring-sync-cli/**
 ---
 
 # Bolt: specsmd-vendoring-sync-cli
@@ -65,8 +72,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Complete → implementation-plan.md
-- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
