@@ -34,11 +34,11 @@ CLI modules (`src/shared/**`) that every later code bolt builds on. Make `fs-ext
 
 ### Technical Approach
 
-- Config files exactly as design 2.1: `tsconfig` strict + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` +
-  `NodeNext` + `ES2022` + `verbatimModuleSyntax`, `rootDir src`, `outDir dist`, tests excluded from the build
-  (`tsconfig.build.json` is not allowed: not an owned path, so tests are excluded in `tsconfig.json` via a build-only
-  `exclude` and type-checked by `typecheck` with `tsc --noEmit -p tsconfig.json` over a `include` that covers tests;
-  resolved in the implement stage and recorded in the walkthrough).
+- Config files as design 2.1: `tsconfig.json` (typecheck, lint, IDE; includes tests) with `strict` +
+  `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` + `NodeNext` + `ES2022` + `verbatimModuleSyntax`,
+  `rootDir src`, `outDir dist`; `tsconfig.build.json` (extends it, excludes `**/*.test.ts`, test helpers and
+  `testdata`) used by `build`. `tsconfig.build.json` was added to `owned_paths` on the coordinator's decision
+  (deviation recorded in the construction log).
 - Root `check` = workspace `check`, then `aidlc-sync verify` only when `dist/bin/aidlc-sync.js` exists (it is added by
   bolt `specsmd-vendoring-sync-cli`, which does not own `package.json`).
 - Shared module contracts (all comments bilingual, no agent wording):

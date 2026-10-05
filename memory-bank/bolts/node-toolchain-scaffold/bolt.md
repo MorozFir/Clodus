@@ -8,8 +8,11 @@ stories: [workspace-scaffold, upstream-script-dependencies, shared-cli-primitive
 created: 2026-10-05T13:50:00Z
 started: 2026-10-05T14:14:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T14:40:00Z
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: []
@@ -32,7 +35,7 @@ owned_paths:
   - "package-lock.json"
   - ".npmrc"
   - ".gitignore"
-  - "integrations/specsmd/{package.json,tsconfig.json,eslint.config.js,vitest.config.ts,.prettierrc.json}"
+  - "integrations/specsmd/{package.json,tsconfig.json,tsconfig.build.json,eslint.config.js,vitest.config.ts,.prettierrc.json}"
   - "integrations/specsmd/bin/**"
   - "integrations/specsmd/src/shared/**"
   - "integrations/specsmd/testdata/node-toolchain-scaffold/**"
@@ -64,13 +67,13 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
+- [x] **1. plan**: Done → implementation-plan.md
 - [ ] **2. implement**: Pending → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
 ## Expected Outputs
 
-- Root `package.json`, `package-lock.json`, `.npmrc`, `.gitignore` entries
+- Root `package.json`, `package-lock.json`, `.npmrc`, `.gitignore` entries (root `check` runs `aidlc-sync verify` only when `dist/bin/aidlc-sync.js` exists; approved by the coordinator)
 - `integrations/specsmd/` package skeleton with `bin` launchers
 - `integrations/specsmd/src/shared/**` with tests
 
