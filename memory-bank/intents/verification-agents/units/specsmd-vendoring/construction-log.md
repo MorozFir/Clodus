@@ -1,0 +1,32 @@
+---
+unit: specsmd-vendoring
+intent: verification-agents
+created: 2026-10-05T14:13:50Z
+last_updated: 2026-10-05T14:15:57Z
+---
+
+# Construction Log: specsmd-vendoring
+
+## Original Plan
+
+**From Inception**: 3 bolts planned
+**Planned Date**: 2026-10-05T13:50:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| specsmd-vendoring-pristine-import | import-pristine-upstream, write-provenance-manifest | simple-construction-bolt |
+| specsmd-vendoring-sync-cli | verify-pristine-and-drift, materialize-from-pristine, upgrade-with-three-way-merge, record-and-rebase-patches, sync-doctor-checks | simple-construction-bolt |
+| specsmd-vendoring-patch-set | symbolic-ids-patch, stale-paths-patch, agent-frontmatter-patch | simple-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Execution History
+
+- **2026-10-05T14:13:50Z**: specsmd-vendoring-pristine-import started - Stage 1: plan
+- **2026-10-05T14:14:04Z**: specsmd-vendoring-pristine-import stage-complete - plan → implement
+- **2026-10-05T14:15:39Z**: specsmd-vendoring-pristine-import stage-complete - implement → test
+- **2026-10-05T14:15:54Z**: specsmd-vendoring-pristine-import stage-complete - test → complete
+- **2026-10-05T14:15:57Z**: specsmd-vendoring-pristine-import completed - All 3 stages done
