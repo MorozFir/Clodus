@@ -72,7 +72,9 @@ export function dependencyProblems(
     );
 }
 
-async function verifyLocked(options: VerifyOptions): Promise<VerifyReport> {
+export async function verifyUnlocked(
+  options: VerifyOptions,
+): Promise<VerifyReport> {
   const { root } = options;
   const doc = await loadManifest(root);
   doc.requireValid();
@@ -161,7 +163,7 @@ async function verifyLocked(options: VerifyOptions): Promise<VerifyReport> {
  * RU: Некорректный или отсутствующий манифест и нечитаемые файлы патчей бросаются как типизированные ошибки (код 5).
  */
 export function verify(options: VerifyOptions): Promise<VerifyReport> {
-  return withSyncLock(options.root, () => verifyLocked(options), {
+  return withSyncLock(options.root, () => verifyUnlocked(options), {
     ...(options.lockTimeoutMs === undefined
       ? {}
       : { timeoutMs: options.lockTimeoutMs }),
