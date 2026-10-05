@@ -3,13 +3,16 @@ id: verification-gates-ledger
 unit: verification-gates
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [findings-schema-validation, fingerprint-and-dedup, ledger-state-machine, triage-vote-tally, review-findings-render]
 created: 2026-10-05T13:50:00Z
-started: null
+started: 2026-10-05T16:52:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T16:56:00Z
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: [node-toolchain-scaffold]
@@ -61,7 +64,7 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
+- [x] **1. plan**: Done → implementation-plan.md
 - [ ] **2. implement**: Pending → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
