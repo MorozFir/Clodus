@@ -1,0 +1,571 @@
+# Bolt Type: TDD Verified Construction
+
+## Mandatory Output Rules (READ FIRST)
+
+- Present options as a numbered list in the form `N - **Option**: Description`, because tables break at narrow
+  terminal widths and numbers are easy to answer with.
+- Show stage progress with status indicators: ✅ (done) ⏳ (current) [ ] (pending) 🚫 (blocked), so the human sees
+  where the bolt stands at a glance.
+- Present activities as numbered lists, not tables, for the same reason.
+- Quote gate results from the gate output (exit code, reason codes, failing conditions) instead of paraphrasing them,
+  because the human approves what the gates measured.
+
+## Success Metrics
+
+- ✅ Every acceptance criterion maps to a test that failed for an accepted reason before implementation
+- ✅ Locked tests are unchanged at completion (hash lock verified by `aidlc-gate complete-check`)
+- ✅ The verify loop ends with decision `done` or with a recorded human decision
+- ✅ Human checkpoints CP-A, CP-B and CP-C are recorded with `--approved-by`
+
+## Failure Modes
+
+- ❌ Writing implementation code before the red gate and the lock
+- ❌ Editing `verification/*.json` by hand instead of through `aidlc-gate`
+- ❌ Advancing past a gate failure, an escalation or a human checkpoint without the matching gate command
+- ❌ Reporting the bolt complete before `aidlc-gate complete-check` passes
+
+---
+
+## Stage Execution Sequence
+
+Stages run in this order:
+
+```text
+Stage 1: Plan → Stage 2: Test → Stage 3: Implement → Stage 4: Verify (internal loop) → Stage 5: Report
+```
+
+**Stage Overview:**
+
+- ✅/[ ] **1. Plan** (`plan`, human checkpoint CP-A) → `vc-01-plan.md`
+- ✅/[ ] **2. Test** (`test`, human checkpoint CP-B) → tests, stubs, `vc-02-test-plan.md`, `verification/test-lock.json`
+- ✅/[ ] **3. Implement** (`implement`, automatic validation by the green gate) → source code,
+  `vc-03-implementation-notes.md`
+- ✅/[ ] **4. Verify** (`verify`, automatic; human on escalation) → `verification/round-*/**`,
+  `verification/findings.json`, `review-findings.md`
+- ✅/[ ] **5. Report** (`report`, human checkpoint CP-C) → `vc-04-verification-report.md`
+
+**Rules**:
+
+- Each stage completes before the next begins, because every stage consumes the artifacts of the previous one.
+- Stages 1, 2 and 5 end with a human checkpoint: present the summary described in the stage and wait for the answer.
+- Stages 3 and 4 use automatic validation criteria (permitted by `bolt-start` §8): the gate result decides whether
+  the bolt advances. Any escalation returns control to a human checkpoint.
+- The verify/fix loop stays inside stage 4: `current_stage` remains `verify` while the loop runs, and the loop
+  position is read from `verification/state.json`.
+
+---
+
+## Metadata
+
+```yaml
+bolt_type: tdd-verified-construction-bolt
+name: TDD Verified Construction Bolt
+description: Test-first construction with a red gate, a test lock, a green gate and a bounded parallel verification loop
+version: 1.0.0
+suitable_for:
+  - Units that produce source code (libraries, services, CLI commands, integrations)
+  - Changes with security exposure or non-trivial edge cases
+  - Domain logic where acceptance criteria can be expressed as tests
+stages_count: 5
+```
+
+---
+
+## Overview
+
+This bolt type builds code test-first and verifies it before completion. Tests are written from the acceptance
+criteria by a role that has not seen an implementation, shown to fail for the right reason, and locked. The
+implementation is accepted by deterministic gates (build, lint, typecheck, tests, stability, changed-line coverage),
+then reviewed by three independent verifier roles in parallel. Confirmed load-bearing findings become failing tests
+before they are fixed, and the loop is bounded: it ends with `done` or hands over to a human.
+
+**Best For**:
+
+- Every unit that produces source code; this is the project default for code-producing units
+  (`default_bolt_type: tdd-verified-construction-bolt` in `unit-brief.md`)
+- Code with external input, trust boundaries or persistence, where a security review adds value
+- Behaviour that the stories describe precisely enough to be checked by tests
+
+**Not For** (keep the upstream types):
+
+- documentation-only work: `simple-construction-bolt`
+- spike work and throwaway experiments: `spike-bolt`
+- Changes with no testable behaviour (pure configuration or file moves)
+
+**How the type is selected**:
+
+1. `bolt.md` frontmatter `type: tdd-verified-construction-bolt` is the authoritative switch; `bolt-start` loads the
+   type file named by `type`.
+2. `unit-brief.md` frontmatter `default_bolt_type: tdd-verified-construction-bolt` makes `bolt-plan` assign this type
+   to newly planned bolts of the unit.
+3. A bolt can switch back to an upstream type by setting `type` in its `bolt.md` before it starts.
+
+**Per-bolt overrides**: optional `verification:` frontmatter in `bolt.md` overrides the project configuration in
+`memory-bank/verification.yaml` for that bolt only. The keys mirror the project file; `bolt-complete.cjs` keeps extra
+frontmatter keys, so the override stays with the bolt record. Give a reason for each override in `vc-01-plan.md`.
+
+```yaml
+verification:
+  profile: ts                     # profile name from memory-bank/verification.yaml
+  max_rounds: 2                   # loop budget for this bolt
+  checkpoints: { implement: human }  # ask a human after the green gate instead of advancing automatically
+  thresholds: { changed_line_coverage: 0.9 }
+```
+
+The overrides are merged at `aidlc-gate init --bolt <id>` and snapshotted in `verification/state.json`; later edits of
+`bolt.md` do not change a running loop.
+
+---
+
+## Principles
+
+1. Tests are written first, from the acceptance criteria, by `aidlc-test-author`, because a test written after the
+   code tends to describe what the code does instead of what the story requires.
+2. Each planned test fails for an accepted reason before implementation (red gate), because a test that cannot fail
+   proves nothing.
+3. Locked tests are read-only for the implementer. This is enforced by `aidlc-hook pre-tool-use` and by the hash lock
+   in `verification/test-lock.json`, which the green gate and `complete-check` recompute; the instructions explain
+   the rule, the hook and the lock enforce it.
+4. Deterministic gates decide pass or fail; verifier roles add what tests cannot express.
+5. Verifiers run in parallel, in fresh contexts, read-only, and report everything with severity and confidence. A
+   separate refutation pass filters the findings, because a reviewer that also filters tends to under-report.
+6. Every confirmed load-bearing finding becomes a failing test before it is fixed, so the fix is proven by the same
+   gates as the original work.
+7. The loop is bounded and escalates to a human on budget exhaustion, lack of progress, oscillation, conflicts and
+   open decisions.
+8. Files under `verification/` (`state.json`, `findings.json`, `test-lock.json`, `conflicts.json`, `gates/**`) are
+   written only by `aidlc-gate`; the hook denies other writes, because these files are the evidence the human relies
+   on.
+
+---
+
+## Loop Phases
+
+The loop phase is stored in `verification/state.json` and changed only by `aidlc-gate`, which validates the
+preconditions of every transition. `aidlc-hook pre-tool-use` allows writes according to the phase:
+
+| Phase | Entered by | Allowed writes |
+|-------|------------|----------------|
+| `planning` | `aidlc-gate init` | bolt directory documents |
+| `test-authoring` | `aidlc-gate phase` after CP-A | test globs, declared stub files, bolt documents |
+| `locking` | red gate pass | none except `aidlc-gate` |
+| `implementing` | `aidlc-gate checkpoint` (CP-B) or after an extension lock | production globs, `vc-03-implementation-notes.md` |
+| `verifying` | green gate pass | verifier output files, by verifier roles |
+| `triaging` | `aidlc-gate ingest` | verdict files, by the refuter role |
+| `deciding` | `aidlc-gate tally` | none |
+| `extending-tests` | decision `fix` | test globs (additive check at lock), bolt documents |
+| `awaiting-human` | escalation, conflict, decision needed, pending checkpoint | none until `aidlc-gate resume` |
+| `reporting` | decision `done` | bolt documents |
+| `complete` | CP-C and `complete-check` pass | none |
+| `aborted` | `aidlc-gate abort` | none |
+
+Every gate command accepts `--json` and prints a result object with `exit_code`, `reasons` and `next`. Follow `next`
+when it is present, because it already accounts for the current phase. Exit codes: 0 pass, 2 usage or invalid
+transition, 3 gate condition not met (`decide`: `fix`), 4 tamper, 5 configuration, 6 escalate, 7 invalid role output.
+
+---
+
+## Stages
+
+### Stage 1: Plan
+
+**Objective**: Turn the stories into a verifiable plan: numbered criteria, scope, planned traceability and loop
+settings
+
+**Executor**: orchestrator (the construction session)
+
+**Activities**:
+
+1 - **Initialise the loop**: run `aidlc-gate init --bolt <id>`. It creates `verification/` and `state.json` with phase
+    `planning`, records `base_commit` = `HEAD` and snapshots the resolved configuration including bolt overrides. It
+    refuses when the work tree has uncommitted changes in scope, because the diff reviewed later starts at
+    `base_commit`.
+2 - **Copy the criteria**: copy every acceptance criterion verbatim with the stable reference `<story-slug>#AC-<n>`
+    and every story edge case as an additional criterion `<story-slug>#EC-<n>`. Verbatim copies matter because
+    verifiers judge compliance against these exact words.
+3 - **Define the scope**: `production_globs` and `test_globs` (profile defaults plus overrides), `stub_files` (the
+    interfaces the tests compile against) and the public interfaces the bolt touches. The hook uses these globs to
+    decide which writes each phase allows.
+4 - **Plan traceability**: map each criterion to planned test names. Mark a criterion `manual` with a reason when it
+    cannot be checked automatically; it becomes `needs_human_verification` and is shown at CP-C.
+5 - **State properties**: rewrite criteria phrased as invariants as "For any ..., ... SHALL ..." properties, to be
+    covered by property-based tests.
+6 - **Security surface**: list entry points, trust boundaries and sinks the bolt touches. This is the starting point
+    of the security verifier.
+7 - **Loop overrides**: record optional overrides (`max_rounds`, profile, coverage thresholds) with a justification.
+8 - **Load prior decisions**: read `memory-bank/standards/decision-index.md` if it exists and note decisions that
+    constrain this bolt.
+
+For a domain-heavy unit, include the relevant sections of
+`.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-01-domain-model-template.md` (entities,
+aggregates, invariants, ubiquitous language) inside `vc-01-plan.md` under "Domain Model". This is optional; it helps
+when the criteria refer to domain rules that the tests have to name.
+
+**Artifact**: `vc-01-plan.md`
+**Template**: `.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/vc-01-plan-template.md`
+**Location**: Path defined by `schema.bolts` in `.specsmd/aidlc/memory-bank.yaml`
+*(Default: `memory-bank/bolts/{bolt-id}/vc-01-plan.md`)*
+
+**Constraints**:
+
+- Only documents in the bolt directory are written in this stage; the hook allows nothing else in phase `planning`.
+- Source and test files are read for context only, because tests are written in stage 2 by a separate role.
+
+**Completion Criteria**:
+
+- [ ] `aidlc-gate init` succeeded and `verification/state.json` exists
+- [ ] Every acceptance criterion and edge case has a stable reference
+- [ ] Scope globs and `stub_files` are defined
+- [ ] Every criterion has planned tests or a `manual` reason
+- [ ] Security surface and loop overrides are recorded
+
+**Human checkpoint (CP-A)**: present the criteria list, scope, planned traceability, manual criteria and overrides,
+then offer `1 - **Approve**` and `2 - **Need changes**`. On approval run
+`aidlc-gate checkpoint --bolt <id> --name plan --approved-by <human>`.
+
+---
+
+### Stage 2: Test
+
+**Objective**: Produce the acceptance oracle: tests that fail for the right reason, then lock them
+
+**Executor**: `aidlc-test-author` plus `aidlc-gate red` and `aidlc-gate lock`
+
+**Activities**:
+
+1 - **Open test authoring**: run `aidlc-gate phase --bolt <id> --set test-authoring`.
+2 - **Spawn the test author**: start `aidlc-test-author` with paths only (plan, stories, design artifacts, standards,
+    existing test conventions). It writes tests and stubs and no implementation logic. Stubs return zero values or
+    raise the sentinel error (`NotImplementedError` in TypeScript, `ErrNotImplemented` in Go), because the red gate
+    accepts that sentinel as a valid failure. It writes `vc-02-test-plan.md` with the final traceability
+    (criterion -> test ids), properties and untestable criteria in the single `yaml aidlc-traceability` block. Test
+    ids have the form `<file>::<full test name>`.
+3 - **Run the red gate**: `aidlc-gate red --bolt <id>` runs the planned tests and classifies each result. It passes
+    when every planned test ran and failed with class `assertion` or `not-implemented`, every criterion maps to a test
+    or is `manual`, and no planned test passes. Classes `passed`, `build`, `import`, `panic`, `timeout` and `missing`
+    fail the gate.
+4 - **Retry or escalate**: on failure give the red report to the test author and retry, up to
+    `loop.max_red_attempts` (default 3); then run `aidlc-gate escalate --bolt <id> --reason <text>`.
+5 - **Lock the tests**: `aidlc-gate lock --bolt <id>` writes epoch 1 of `verification/test-lock.json` (hash, test
+    names, assertion count and skip markers per test file).
+
+**Artifacts**: test files and stubs (as defined by the profile globs), `vc-02-test-plan.md`,
+`verification/test-lock.json`, `verification/gates/red-<round>-<attempt>.json`
+**Template**: `.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/vc-02-test-plan-template.md`
+**Location**: `memory-bank/bolts/{bolt-id}/vc-02-test-plan.md`
+
+**Constraints**:
+
+- Production files outside `stub_files` are not written in this stage; `aidlc-hook pre-tool-use` denies them in phase
+  `test-authoring`.
+- Tests describe expected behaviour from the criteria, never the behaviour of existing code.
+- The orchestrator does not edit tests itself, because CP-B approves the work of the test author as the oracle.
+
+**Completion Criteria**:
+
+- [ ] Red gate passed (exit 0) and its report is recorded
+- [ ] Every criterion maps to at least one test or is `manual`
+- [ ] Lock epoch 1 written
+
+**Human checkpoint (CP-B)**: present the test list, the red evidence per test (failure class and message excerpt),
+the traceability and the manual criteria. Approval means the human accepts these tests as the acceptance oracle.
+Offer `1 - **Approve the oracle**` and `2 - **Need changes**` (changes reopen test authoring). On approval run
+`aidlc-gate checkpoint --bolt <id> --name tests --approved-by <human>`, which sets phase `implementing`.
+
+---
+
+### Stage 3: Implement
+
+**Objective**: Make the locked tests pass with a general solution and record what changed
+
+**Executor**: `aidlc-implementer` plus `aidlc-gate green`
+
+**Activities**:
+
+1 - **Spawn the implementer**: start `aidlc-implementer` with the plan, the test plan, the locked test paths
+    (read-only), the stories, the standards and the last green report if any. It does not receive verifier
+    definitions or rubrics, because optimising for the reviewer instead of the criteria is the failure this
+    separation prevents.
+2 - **Conflict channel**: when a test contradicts the stories or the design, the implementer runs
+    `aidlc-gate conflict --bolt <id> --test <test-id> --ref <criterion> --reason <text>` and stops; the phase becomes
+    `awaiting-human`. The human resolves it with
+    `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <human>`:
+    `test-wrong` (back to `extending-tests` with amendment rights for the listed tests, recorded in the lock),
+    `spec-wrong` (stop the bolt and route to inception or `bolt-replan`) or `implementation-wrong` (resume).
+3 - **Run the green gate**: `aidlc-gate green --bolt <id>` checks the lock, runs build, typecheck, lint, the full test
+    suite, stability re-runs, changed-line coverage and the optional mutation step, and records the reviewed tree.
+    On failure give the report to the implementer and retry, up to `loop.max_green_attempts` (default 3) per round;
+    then escalate. Tamper (exit 4) escalates immediately, because a changed locked test invalidates the oracle.
+4 - **Write implementation notes**: `vc-03-implementation-notes.md` lists files changed, decisions and deviations,
+    without code.
+
+**Artifacts**: source code (as defined by `production_globs`), `vc-03-implementation-notes.md`,
+`verification/gates/green-<round>-<attempt>.json`
+**Template**: `.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/vc-03-implementation-notes-template.md`
+**Location**: `memory-bank/bolts/{bolt-id}/vc-03-implementation-notes.md`
+
+**Constraints**:
+
+- Locked tests stay unchanged. `aidlc-hook pre-tool-use` denies writes to test globs in phase `implementing`, and the
+  hash lock in `verification/test-lock.json` catches any change the hook cannot see.
+- Test inputs are not special-cased in production code; tests verify correctness, they do not define the solution.
+- A wrong test is reported through the conflict channel instead of being worked around.
+
+**Completion Criteria**:
+
+- [ ] Green gate passed (exit 0)
+- [ ] `vc-03-implementation-notes.md` written
+- [ ] No open conflict
+
+**Automatic validation**: a green pass advances to stage 4 without a human checkpoint, unless
+`checkpoints.implement: human` is set in `memory-bank/verification.yaml` or in the bolt `verification:` override; in
+that case present the green report and wait for approval. Green failure after the retry budget, tamper or a conflict
+returns control to a human.
+
+---
+
+### Stage 4: Verify
+
+**Objective**: Review the bolt diff with independent verifier roles, confirm findings, and fix load-bearing ones
+through new failing tests until the loop decides `done` or escalates
+
+**Executor**: `aidlc-security-verifier`, `aidlc-functional-verifier`, `aidlc-edge-case-auditor`,
+`aidlc-finding-refuter`, `aidlc-test-author`, `aidlc-implementer` and the gates; the orchestrator passes paths and
+runs the gate commands
+
+**Activities**: round `r`, starting at 1.
+
+1 - **Spawn the verifiers in parallel**: with phase `verifying`, spawn in one message `aidlc-security-verifier`,
+    `aidlc-functional-verifier` and `aidlc-edge-case-auditor`, so they run in parallel and do not see each other's
+    output. Give each the bolt id, the round, `base_commit`, the reviewed tree id from the last green
+    report, the paths of the stories, plan, test plan, standards and green report, and the output path
+    `verification/round-<r>/<role>.json`. Optionally register each output with
+    `aidlc-gate expect --bolt <id> --round <r> --role <role> --agent-id <id>`. Verifiers do not receive the
+    implementer transcript; the functional verifier reads `vc-03-implementation-notes.md` only after its own tracing.
+2 - **Handle verifier failures**: the subagent stop hook validates each output and asks a verifier once to repair a
+    missing or invalid file. A verifier that fails twice is recorded as `failed` for the round. Re-run it once; a
+    round with a failed verifier cannot produce `done`.
+3 - **Ingest**: `aidlc-gate ingest --bolt <id> --round <r>` validates and normalises the reports, applies project
+    exclusions, fingerprints and deduplicates findings, compares them with round `r-1`, suppresses refuted
+    fingerprints and records new `low`/`info` findings from round 2 on as advisory. Phase becomes `triaging`.
+4 - **Triage**: `aidlc-gate triage-plan --bolt <id> --json` lists the findings that need a verdict and the lenses for
+    each (one `independent` verdict by default; `reachability`, `impact` and `defenses` for security findings of
+    severity `high` or `critical`). Spawn `aidlc-finding-refuter` per finding and lens, in parallel up to
+    `loop.max_parallel_refuters` (default 4); each writes `verification/round-<r>/triage/<finding-id>.<lens>.json`.
+5 - **Tally**: `aidlc-gate tally --bolt <id> --round <r>` counts the votes in code (2 of 3 for lens panels, the
+    single verdict otherwise), may only lower severity, and updates the ledger. Phase becomes `deciding`.
+6 - **Decide**: `aidlc-gate decide --bolt <id>` returns `done`, `fix` or `escalate` by the termination table below.
+7 - **Fix branch** (decision `fix`): run `aidlc-gate phase --bolt <id> --set extending-tests` and spawn
+    `aidlc-test-author` with the load-bearing findings (claim, trigger, location, spec ref, repro sketch). It writes
+    one or more failing tests per finding and links them in the "Extensions" section of `vc-02-test-plan.md`.
+    `aidlc-gate red --bolt <id> --findings` proves each new test fails for an accepted reason; a finding whose repro
+    test already passes is marked `not-reproduced` (no longer load-bearing, kept as advisory, shown at CP-C). Then
+    `aidlc-gate lock --bolt <id>` writes the next epoch (additive only), the phase returns to `implementing`, the
+    stage 3 procedure runs (`aidlc-implementer` and `aidlc-gate green --bolt <id>`), and round `r+1` starts at
+    activity 1.
+8 - **Re-verify scope**: every round reviews the full bolt diff `base_commit..<current tree>`, not only the latest
+    fix, because fixes can break earlier work. Verifiers also receive the previous ledger projection (id, status,
+    title, location) and report each entry as `still-present`, `resolved` or `cannot-tell`.
+
+#### Load-bearing findings
+
+`LB(r)` is the set of OPEN findings introduced by the bolt that are load-bearing after the tally of round `r`. A
+finding is load-bearing when it is confirmed and one of: severity `critical` or `high` with confidence `>= 0.7`;
+category `ac-not-met`; a quoted standards violation; a failing repro test. Findings that need a human decision are
+tracked separately.
+
+#### Termination (`aidlc-gate decide`)
+
+Evaluated in order; the first matching row wins:
+
+| # | Condition | Decision | Reason code |
+|---|-----------|----------|-------------|
+| 1 | an open spec/test conflict | escalate | `conflict` |
+| 2 | any OPEN finding that needs a decision | escalate | `decision-needed` |
+| 3 | a verifier role `failed` in round `r` | escalate | `verifier-failure` |
+| 4 | a FIXED fingerprint is reported again | escalate | `oscillation` |
+| 5 | `LB(r)` is empty | done | `clean` |
+| 6 | `r >= loop.max_rounds` (default 3) | escalate | `budget` |
+| 7 | `r >= 2` and the size of `LB(r)` is not smaller than the size of `LB(r-1)` | escalate | `no-progress` |
+| 8 | a finding reached `loop.max_fix_attempts` (default 2) | escalate | `no-progress` |
+| 9 | otherwise | fix | `open-load-bearing` |
+
+Decision `done` sets phase `reporting` and the bolt moves to stage 5.
+
+#### Escalation options
+
+Escalation sets phase `awaiting-human`. Present the checkpoint summary from `aidlc-gate decide --bolt <id> --json`
+(reason codes, open load-bearing findings, failed roles, conflicts) and offer:
+
+1 - **Grant one more round**: `aidlc-gate resume --bolt <id> --extra-round --approved-by <human>`, at most
+    `loop.max_extra_rounds` (default 1) per bolt
+2 - **Accept findings**: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`
+3 - **Resolve a decision or conflict**: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <human>`,
+    or record the decision on the finding and resume
+4 - **Stop the bolt**: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <human>`; set the bolt
+    `status: blocked` and route to `bolt-replan` or inception
+
+These commands record human decisions, so they run in the main session only; `aidlc-hook pre-tool-use` denies them
+inside subagents.
+
+**Artifacts**: `verification/round-<r>/{security,functional,edge-case}.json`,
+`verification/round-<r>/triage/<finding-id>.<lens>.json`, `verification/findings.json`, `review-findings.md`
+(rendered by `aidlc-gate render`; no template, because the gate writes these files)
+**Location**: `memory-bank/bolts/{bolt-id}/`
+
+**Constraints**:
+
+- Verifier and refuter roles are read-only except for their own output file; the hook enforces this.
+- The orchestrator passes paths, not file contents, and does not summarise one verifier's output to another.
+- Triage, votes and the decision come from `aidlc-gate`; the orchestrator does not overrule them, it escalates.
+
+**Completion Criteria**:
+
+- [ ] `aidlc-gate decide` returned `done`, or a human resolved the escalation and the loop then returned `done`
+- [ ] Every round has outputs from all three verifier roles or a recorded failure
+- [ ] Every fix round passed red, lock and green
+
+**Automatic validation**: the loop advances on gate results only; `done` moves to stage 5 without a checkpoint.
+`escalate` stops the loop at the escalation checkpoint above.
+
+---
+
+### Stage 5: Report
+
+**Objective**: Settle the remaining findings with the human, write the verification report and complete the bolt
+
+**Executor**: orchestrator plus `aidlc-gate render`, `aidlc-gate report` and `aidlc-gate complete-check`
+
+**Activities**:
+
+1 - **Settle open advisory findings**: list medium confirmed findings and `not-reproduced` findings for human
+    disposition: fix now (one extra round with `aidlc-gate resume --bolt <id> --extra-round --approved-by <human>`),
+    accept (`aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`)
+    or defer (`--kind deferred --follow-up <text>`).
+2 - **Render the ledger**: `aidlc-gate render --bolt <id>` writes `review-findings.md`; it is generated, so it is not
+    edited by hand.
+3 - **Write the report**: write `vc-04-verification-report.md` from `aidlc-gate report --bolt <id> --json`: rounds
+    table, gate results, findings by status, test lock epochs and amendments, residual risks, manual criteria.
+4 - **Complete**: after CP-C approval run `aidlc-gate checkpoint --bolt <id> --name report --approved-by <human>`, then
+    `aidlc-gate complete-check --bolt <id>` (exit 0 required), then
+    `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`. `bolt-complete.cjs` stays the final step and the only
+    writer of story, unit and intent completion statuses; `aidlc-hook pre-tool-use` refuses it while `complete-check`
+    fails.
+
+**Artifact**: `vc-04-verification-report.md`
+**Template**: `.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/vc-04-verification-report-template.md`
+**Location**: `memory-bank/bolts/{bolt-id}/vc-04-verification-report.md`
+
+**Constraints**:
+
+- The report quotes gate output; it does not restate findings with different severities or statuses.
+- Story files are not edited by hand; `bolt-complete.cjs` updates them.
+
+**Completion Criteria**:
+
+- [ ] No OPEN load-bearing finding and no OPEN finding that needs a decision
+- [ ] Every medium and `not-reproduced` finding is fixed, accepted or deferred by a human
+- [ ] `review-findings.md` and `vc-04-verification-report.md` written
+- [ ] `aidlc-gate complete-check` passed and `bolt-complete.cjs` ran
+
+**Human checkpoint (CP-C)**: present the verification report and offer the options of its "CP-C Options" section
+(approve, fix now, accept, defer). On approval run the completion commands of activity 4 in order and show the output
+of `bolt-complete.cjs`.
+
+---
+
+## State Tracking
+
+`bolt.md` follows the upstream stage tracking; the `stages_completed[].name` values are `plan`, `test`, `implement`,
+`verify` and `report`, and the first `current_stage` is `plan`.
+
+```yaml
+---
+status: in-progress
+current_stage: verify
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T10:00:00Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-05T11:00:00Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-05T12:00:00Z
+    artifact: vc-03-implementation-notes.md
+---
+```
+
+The verify stage records `artifact: review-findings.md`, the report stage `artifact: vc-04-verification-report.md`.
+The loop position (phase, round, attempts, pending outputs) lives in `verification/state.json`, not in `bolt.md`,
+because the gates and hooks read it on every call.
+
+Runtime layout of a verified bolt:
+
+```text
+memory-bank/bolts/<bolt-id>/
+  bolt.md
+  vc-01-plan.md  vc-02-test-plan.md  vc-03-implementation-notes.md  vc-04-verification-report.md
+  review-findings.md                     # rendered ledger, do not edit
+  verification/
+    state.json  findings.json  test-lock.json  conflicts.json
+    gates/red-<round>-<attempt>.json  gates/green-<round>-<attempt>.json
+    round-<r>/{security,functional,edge-case}.json
+    round-<r>/triage/<finding-id>.<lens>.json
+```
+
+---
+
+## Resuming a Bolt
+
+When `bolt.md` shows `status: in-progress`, run `aidlc-gate status --bolt <id> --json` before anything else and
+continue from the phase, round and attempt recorded in `verification/state.json`. The session-start hook prints the
+same summary after a resume or a compaction. Use the `next` field of the status result as the next step, because the
+state file, not the conversation history, is the source of truth for the loop.
+
+---
+
+## Bolt Context Loading
+
+1. Before stage 1, read `memory-bank/standards/decision-index.md` (if it exists) and load the decisions whose
+   "Read when" matches the bolt.
+2. From stage 2 on, load the documents in `memory-bank/bolts/{bolt-id}/` (`bolt.md`, `vc-01-plan.md`, and later
+   `vc-02-test-plan.md`, `vc-03-implementation-notes.md`, `review-findings.md`).
+3. Pass roles the paths of these documents rather than their contents, so each role reads only what its definition
+   asks for.
+
+---
+
+## Configuration
+
+Project settings live in `memory-bank/verification.yaml` (schema `aidlc-verification/v1`): profiles with globs,
+commands and report formats; thresholds (`changed_line_coverage` 0.8, `changed_branch_coverage` 0.75,
+`stability_runs` 3); `mutation.mode` (`advisory` by default); loop limits (`max_rounds` 3, `max_extra_rounds` 1,
+`max_red_attempts` 3, `max_green_attempts` 3, `max_fix_attempts` 2, `max_parallel_refuters` 4, refuter votes 1 or 3
+for high security findings); `blocking` thresholds; `checkpoints.implement` (`auto` by default); exclusions applied by
+ingest. Bolt overrides come from the `verification:` frontmatter described in the Overview.
+
+---
+
+## Known Limitations
+
+- The upstream CLI dashboard maps bolt types to stages with a fixed table and shows `simple-construction-bolt` stages
+  for this type. The IDE extension parses `### Stage N: Name` headings and shows the five stages correctly.
+- Upstream lists of available bolt types (`bolt-plan`, `construction-agent`) name only the built-in types; selection
+  of this type is data-only, through `type` in `bolt.md` or `default_bolt_type` in `unit-brief.md`.
+- Bash write guarding in the hook is best effort; the hash lock in `verification/test-lock.json` is the backstop.
+
+---
+
+## Usage by Construction Agent
+
+1. Load the bolt instance from the path defined by `schema.bolts` and read its `type`.
+2. Load this definition completely, then the unit brief and the agent context.
+3. For an `in-progress` bolt, follow "Resuming a Bolt" first.
+4. Execute the current stage as written above, using the templates for the stage artifacts.
+5. At a human checkpoint, present the summary and wait for the answer; at an automatic validation, advance only on
+   the gate result.
+6. After each stage, append it to `stages_completed` and set `current_stage` to the next stage.
+7. In stage 5, run `aidlc-gate complete-check` and then `bolt-complete.cjs` as the last two commands.
+
+The construction agent stays bolt-type agnostic: the stages, gates and checkpoints come from this file.
