@@ -2,7 +2,7 @@
 unit: verifier-agents
 intent: verification-agents
 created: 2026-10-05T14:14:59Z
-last_updated: 2026-10-05T16:47:15Z
+last_updated: 2026-10-05T16:56:53Z
 ---
 
 # Construction Log: verifier-agents
@@ -32,7 +32,7 @@ last_updated: 2026-10-05T16:47:15Z
 | verifier-agents-shared-contract | findings-format-skill, verifier-common-protocol, third-party-notices | ✅ complete | - |
 | verifier-agents-security | security-verifier-agent, security-checklist-skill | [ ] planned | - |
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | [ ] planned | - |
-| verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | [ ] planned | - |
+| verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ⏳ in-progress | - |
 | verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | [ ] planned | - |
 
 ## Execution History
@@ -44,6 +44,8 @@ last_updated: 2026-10-05T16:47:15Z
 | 2026-10-05T16:46:25Z | verifier-agents-shared-contract | stage-complete | implement → test (three deliverables authored; acceptance checks 24/24 pass) |
 | 2026-10-05T16:47:10Z | verifier-agents-shared-contract | stage-complete | test (24/24 checks pass; sensitivity run 4/4 injected defects caught; test-walkthrough.md) |
 | 2026-10-05T16:47:15Z | verifier-agents-shared-contract | completed | bolt-complete.cjs: bolt complete; stories findings-format-skill, verifier-common-protocol, third-party-notices draft → complete |
+| 2026-10-05T16:51:04Z | verifier-agents-workers | started | Stage 1: plan |
+| 2026-10-05T16:56:53Z | verifier-agents-workers | stage-complete | plan → implement (acceptance checks and three dry-run fixtures written; red run 30/31 fail on missing role files and dry-run outputs, ownership check passes) |
 
 ## Execution Summary
 
@@ -52,7 +54,7 @@ last_updated: 2026-10-05T16:47:15Z
 | Original bolts planned | 5 |
 | Current bolt count | 5 |
 | Bolts completed | 1 |
-| Bolts in progress | 0 |
+| Bolts in progress | 1 |
 | Bolts remaining | 4 |
 | Replanning events | 0 |
 
