@@ -1,0 +1,269 @@
+// EN: Static scan of test files: test names, assertion counts, skip markers, literals.
+// RU: Статический разбор файлов тестов: имена тестов, число утверждений, маркеры пропуска, литералы.
+import type { ProfileConfig } from "./types.js";
+
+export interface TestFileScan {
+  readonly tests: string[];
+  readonly assertions: number;
+  readonly skip_markers: number;
+}
+
+interface Lexed {
+  /** EN: Same length as the source; comments and string contents are blanked. RU: Той же длины, что и исходный текст; комментарии и содержимое строк заменены пробелами. */
+  readonly code: string;
+  /** EN: Opening quote offset -> decoded value (`null` for interpolated templates). RU: Смещение открывающей кавычки -> значение (`null` для шаблонов с подстановкой). */
+  readonly strings: Map<number, string | null>;
+}
+
+const ESCAPES: Record<string, string> = {
+  n: "\n",
+  t: "\t",
+  r: "\r",
+  "0": "\0",
+};
+
+function lex(content: string, go: boolean): Lexed {
+  const code = content.split("");
+  const strings = new Map<number, string | null>();
+  const blank = (from: number, to: number): void => {
+    for (let k = from; k < to; k += 1) {
+      if (code[k] !== "\n") {
+        code[k] = " ";
+      }
+    }
+  };
+  let i = 0;
+  while (i < content.length) {
+    const char = content.charAt(i);
+    const next = content.charAt(i + 1);
+    if (char === "/" && next === "/") {
+      const end = content.indexOf("\n", i);
+      const stop = end === -1 ? content.length : end;
+      blank(i, stop);
+      i = stop;
+    } else if (char === "/" && next === "*") {
+      const end = content.indexOf("*/", i + 2);
+      const stop = end === -1 ? content.length : end + 2;
+      blank(i, stop);
+      i = stop;
+    } else if (char === '"' || char === "'" || char === "`") {
+      const raw = go && char === "`";
+      const rune = go && char === "'";
+      let j = i + 1;
+      let value = "";
+      let interpolated = false;
+      while (j < content.length && content.charAt(j) !== char) {
+        const c = content.charAt(j);
+        if (c === "\\" && !raw) {
+          const e = content.charAt(j + 1);
+          value += ESCAPES[e] ?? e;
+          j += 2;
+          continue;
+        }
+        if (char === "`" && !go && c === "$" && content.charAt(j + 1) === "{") {
+          interpolated = true;
+        }
+        if (c === "\n" && char !== "`") {
+          break;
+        }
+        value += c;
+        j += 1;
+      }
+      if (!rune) {
+        strings.set(i, interpolated ? null : value);
+      }
+      blank(i + 1, j);
+      i = j + 1;
+    } else {
+      i += 1;
+    }
+  }
+  return { code: code.join(""), strings };
+}
+
+function bodyRange(code: string, from: number): [number, number] | null {
+  const open = code.indexOf("{", from);
+  if (open === -1) {
+    return null;
+  }
+  let depth = 0;
+  for (let k = open; k < code.length; k += 1) {
+    const c = code.charAt(k);
+    if (c === "{") {
+      depth += 1;
+    } else if (c === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return [open, k];
+      }
+    }
+  }
+  return [open, code.length];
+}
+
+function countOccurrences(text: string, patterns: readonly string[]): number {
+  let count = 0;
+  for (const pattern of patterns) {
+    if (pattern === "") {
+      continue;
+    }
+    let at = text.indexOf(pattern);
+    while (at !== -1) {
+      count += 1;
+      at = text.indexOf(pattern, at + pattern.length);
+    }
+  }
+  return count;
+}
+
+interface Node {
+  readonly name: string;
+  readonly start: number;
+  readonly end: number;
+  readonly test: boolean;
+}
+
+const JS_CALL =
+  /\b(describe|suite|it|test)(?:\.(?:skip|only|todo|concurrent|sequential|fails))*\s*\(\s*(["'`])/g;
+const GO_FUNC = /\bfunc\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/g;
+const GO_RUN = /\b\w+\.Run\s*\(\s*(["`])/g;
+
+function jsTests(lexed: Lexed): string[] {
+  const nodes: Node[] = [];
+  const tests: { index: number; title: string }[] = [];
+  for (const match of lexed.code.matchAll(JS_CALL)) {
+    const quote = match.index + match[0].length - 1;
+    const title = lexed.strings.get(quote);
+    if (title === undefined || title === null) {
+      continue;
+    }
+    const titleEnd = lexed.code.indexOf(match[2] ?? '"', quote + 1) + 1;
+    if (match[1] === "describe" || match[1] === "suite") {
+      const callback = /(=>|\))\s*\{/.exec(lexed.code.slice(titleEnd));
+      if (callback !== null) {
+        const range = bodyRange(lexed.code, titleEnd + callback.index);
+        if (range !== null) {
+          nodes.push({
+            name: title,
+            start: range[0],
+            end: range[1],
+            test: false,
+          });
+        }
+      }
+    } else {
+      tests.push({ index: quote, title });
+    }
+  }
+  const names: string[] = [];
+  for (const test of tests) {
+    const ancestors = nodes
+      .filter((node) => node.start < test.index && test.index < node.end)
+      .sort((a, b) => a.start - b.start)
+      .map((node) => node.name);
+    names.push([...ancestors, test.title].join(" > "));
+  }
+  return names;
+}
+
+function goTests(lexed: Lexed): string[] {
+  const code = lexed.code;
+  const nodes: Node[] = [];
+  const order: { index: number; name: string }[] = [];
+  for (const match of code.matchAll(GO_FUNC)) {
+    const range = bodyRange(code, match.index + match[0].length);
+    if (range !== null) {
+      nodes.push({
+        name: match[1] ?? "",
+        start: range[0],
+        end: range[1],
+        test: true,
+      });
+    }
+    order.push({ index: match.index, name: match[1] ?? "" });
+  }
+  for (const match of code.matchAll(GO_RUN)) {
+    const quote = match.index + match[0].length - 1;
+    const title = lexed.strings.get(quote);
+    if (title === undefined || title === null) {
+      continue;
+    }
+    const titleEnd = code.indexOf(match[1] ?? '"', quote + 1) + 1;
+    const callback = /func\s*\([^)]*\)\s*\{/.exec(code.slice(titleEnd));
+    if (callback !== null) {
+      const range = bodyRange(code, titleEnd + callback.index);
+      if (range !== null) {
+        nodes.push({
+          name: title.replace(/ /g, "_"),
+          start: range[0],
+          end: range[1],
+          test: false,
+        });
+      }
+    }
+    order.push({ index: quote, name: title.replace(/ /g, "_") });
+  }
+  const names: string[] = [];
+  for (const item of order.sort((a, b) => a.index - b.index)) {
+    const own = nodes.find(
+      (node) => node.name === item.name && node.start > item.index,
+    );
+    const ancestors = nodes
+      .filter(
+        (node) =>
+          node !== own && node.start < item.index && item.index < node.end,
+      )
+      .sort((a, b) => a.start - b.start)
+      .map((node) => node.name);
+    const isFunc = nodes.some((node) => node.test && node.name === item.name);
+    names.push(
+      isFunc && ancestors.length === 0
+        ? item.name
+        : [...ancestors, item.name].join("/"),
+    );
+  }
+  return names;
+}
+
+/**
+ * EN: Test names (vitest: ` > `; Go: `/`), assertion count and skip marker count of one test file.
+ * RU: Имена тестов (vitest: ` > `; Go: `/`), число утверждений и маркеров пропуска одного файла тестов.
+ */
+export function scanTestFile(
+  file: string,
+  content: string,
+  profile: Pick<ProfileConfig, "assertion_patterns" | "skip_patterns">,
+): TestFileScan {
+  const go = file.endsWith(".go");
+  const lexed = lex(content, go);
+  const names = go ? goTests(lexed) : jsTests(lexed);
+  return {
+    tests: [...new Set(names)],
+    assertions: countOccurrences(lexed.code, profile.assertion_patterns),
+    skip_markers: countOccurrences(lexed.code, profile.skip_patterns),
+  };
+}
+
+/**
+ * EN: String literals and numbers of at least `minLength` characters, without duplicates.
+ * RU: Строковые литералы и числа длиной не менее `minLength` символов, без повторов.
+ */
+export function extractLiterals(content: string, minLength = 6): string[] {
+  const lexed = lex(content, false);
+  const found: { index: number; value: string }[] = [];
+  for (const [index, value] of lexed.strings) {
+    if (value !== null && value.length >= minLength) {
+      found.push({ index, value });
+    }
+  }
+  for (const match of lexed.code.matchAll(/(?<![\w.])\d{6,}(?![\w.])/g)) {
+    if (match[0].length >= minLength) {
+      found.push({ index: match.index, value: match[0] });
+    }
+  }
+  return [
+    ...new Set(
+      found.sort((a, b) => a.index - b.index).map((item) => item.value),
+    ),
+  ];
+}
