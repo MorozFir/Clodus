@@ -292,3 +292,27 @@ export async function findOrphans(
   }
   return [...found].sort();
 }
+
+/**
+ * EN: Existing files that match the overlay globs (searched below the literal directory prefix of each glob).
+ * RU: Существующие файлы, подходящие под glob-шаблоны overlay (поиск ниже литерального префикса каталога каждого шаблона).
+ */
+export async function findOverlayFiles(
+  root: string,
+  doc: ManifestDocument,
+): Promise<string[]> {
+  const found = new Set<string>();
+  for (const glob of doc.manifest.overlay) {
+    const literal = glob.split(/[*?{[]/)[0] ?? "";
+    const dir = literal.includes("/")
+      ? literal.slice(0, literal.lastIndexOf("/"))
+      : ".";
+    for (const file of await listFiles(join(root, dir))) {
+      const path = dir === "." ? file : posix.join(dir, file);
+      if (globMatchAny([glob], path)) {
+        found.add(path);
+      }
+    }
+  }
+  return [...found].sort();
+}
