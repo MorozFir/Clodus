@@ -3,39 +3,48 @@ id: node-toolchain-scaffold
 unit: node-toolchain
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [workspace-scaffold, upstream-script-dependencies, shared-cli-primitives]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - workspace-scaffold
+  - upstream-script-dependencies
+  - shared-cli-primitives
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T14:14:00.000Z
+completed: "2026-10-05T16:46:07Z"
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T14:40:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-05T16:40:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-05T16:44:00.000Z
+    artifact: test-walkthrough.md
 requires_bolts: []
-enables_bolts: [specsmd-vendoring-sync-cli, verification-gates-ledger, verification-gates-test-gates]
+enables_bolts:
+  - specsmd-vendoring-sync-cli
+  - verification-gates-ledger
+  - verification-gates-test-gates
 requires_units: []
 blocks: false
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
   max_dependencies: 1
   testing_scope: 1
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--node-toolchain-scaffold--verification-agents
 owned_paths:
-  - "package.json"
-  - "package-lock.json"
-  - ".npmrc"
-  - ".gitignore"
-  - "integrations/specsmd/{package.json,tsconfig.json,eslint.config.js,vitest.config.ts,.prettierrc.json}"
-  - "integrations/specsmd/bin/**"
-  - "integrations/specsmd/src/shared/**"
-  - "integrations/specsmd/testdata/node-toolchain-scaffold/**"
+  - package.json
+  - package-lock.json
+  - .npmrc
+  - .gitignore
+  - integrations/specsmd/{package.json,tsconfig.json,tsconfig.build.json,eslint.config.js,vitest.config.ts,.prettierrc.json}
+  - integrations/specsmd/bin/**
+  - integrations/specsmd/src/shared/**
+  - integrations/specsmd/testdata/node-toolchain-scaffold/**
 ---
 
 # Bolt: node-toolchain-scaffold
@@ -64,13 +73,13 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **1. plan**: Done → implementation-plan.md
+- [x] **2. implement**: Done → source + implementation-walkthrough.md
+- [x] **3. test**: Done → tests + test-walkthrough.md
 
 ## Expected Outputs
 
-- Root `package.json`, `package-lock.json`, `.npmrc`, `.gitignore` entries
+- Root `package.json`, `package-lock.json`, `.npmrc`, `.gitignore` entries (root `check` runs `aidlc-sync verify` only when `dist/bin/aidlc-sync.js` exists; approved by the coordinator)
 - `integrations/specsmd/` package skeleton with `bin` launchers
 - `integrations/specsmd/src/shared/**` with tests
 
@@ -90,10 +99,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

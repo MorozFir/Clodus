@@ -1,0 +1,37 @@
+#!/bin/sh
+# EN: Launcher for aidlc-hook. Resolves the repository root from the working directory, then runs dist/bin/aidlc-hook.js.
+# RU: Launcher для aidlc-hook. Определяет корень репозитория по рабочему каталогу и запускает dist/bin/aidlc-hook.js.
+
+NAME="aidlc-hook"
+HINT='run "npm ci" at the repository root'
+
+# EN: Root of the work tree that contains $PWD; outside git, the location of this script is used.
+# RU: Корень рабочего дерева, содержащего $PWD; вне git используется расположение этого скрипта.
+root=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$root" ]; then
+  root=$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd)
+fi
+entry="$root/integrations/specsmd/dist/bin/$NAME.js"
+
+if [ ! -f "$entry" ]; then
+  echo "$NAME: $HINT" >&2
+  # EN: Fail-closed rule (design 6.5) using only sh, ls and grep: with an active verified bolt,
+  # EN: write tools are denied until the install command is run; everything else is allowed.
+  # RU: Правило fail-closed (дизайн 6.5) только на sh, ls и grep: при активном verified-болте
+  # RU: инструменты записи запрещены до выполнения команды установки; остальное разрешено.
+  active=""
+  for state in $(ls "$root"/memory-bank/bolts/*/verification/state.json 2>/dev/null); do
+    if ! grep -Eq '"phase"[[:space:]]*:[[:space:]]*"(complete|aborted)"' "$state"; then
+      active="yes"
+    fi
+  done
+  if [ "$1" = "pre-tool-use" ] && [ -n "$active" ]; then
+    input=$(cat)
+    if printf '%s' "$input" | grep -Eq '"tool_name"[[:space:]]*:[[:space:]]*"(Edit|Write|MultiEdit|NotebookEdit)"'; then
+      printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"verification hooks are not built: run \"npm ci\" at the repository root"}}'
+    fi
+  fi
+  exit 0
+fi
+
+exec node "$entry" "$@"

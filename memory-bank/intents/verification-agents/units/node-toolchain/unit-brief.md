@@ -2,11 +2,11 @@
 unit: node-toolchain
 intent: verification-agents
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
-created: 2026-10-05T13:50:00Z
-updated: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
+updated: 2026-10-05T13:50:00.000Z
 ---
 
 # Unit Brief: node-toolchain
