@@ -3,13 +3,16 @@ id: verifier-agents-shared-contract
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [findings-format-skill, verifier-common-protocol, third-party-notices]
 created: 2026-10-05T13:50:00Z
-started: null
+started: 2026-10-05T14:14:59Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T14:19:34Z
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: []
@@ -59,7 +62,7 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
+- [x] **1. plan**: Complete → implementation-plan.md
 - [ ] **2. implement**: Pending → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
