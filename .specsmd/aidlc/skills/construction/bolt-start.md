@@ -259,19 +259,19 @@ node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
 
 ```text
 ════════════════════════════════════════
-Bolt Completion: 016-analytics-tracker
+Bolt Completion: analytics-tracker-events
 ════════════════════════════════════════
 
-Bolt: 016-analytics-tracker
-Intent: 007-installer-analytics
+Bolt: analytics-tracker-events
+Intent: installer-analytics
 Unit: analytics-tracker
 Stories: 12
 
 ✓ Bolt status: in-progress → complete
 
 Updating stories:
-  ✓ 001-initialize-mixpanel - draft → complete
-  ✓ 002-generate-machine-hash - draft → complete
+  ✓ initialize-mixpanel - draft → complete
+  ✓ generate-machine-hash - draft → complete
   ...
 
 Stories: 12 updated, 0 skipped, 0 errors
@@ -280,7 +280,7 @@ Stories: 12 updated, 0 skipped, 0 errors
 ✓ Intent status: construction → complete
 
 ════════════════════════════════════════
-✓ Bolt Complete: 016-analytics-tracker
+✓ Bolt Complete: analytics-tracker-events
 ════════════════════════════════════════
 ```
 
@@ -360,8 +360,8 @@ If construction log doesn't exist, create it using template:
 - `{path/to/artifact}` - {description}
 
 ### Stories Addressed
-- ✅ **{SSS}-{story-slug}**: {criteria} - Complete
-- ⏳ **{SSS}-{story-slug}**: {criteria} - In Progress
+- ✅ **{story-slug}**: {criteria} - Complete
+- ⏳ **{story-slug}**: {criteria} - In Progress
 
 ---
 
@@ -385,8 +385,8 @@ If construction log doesn't exist, create it using template:
 {List artifacts as defined by bolt type}
 
 ### Stories Delivered
-- ✅ **{SSS}-{story-slug}**: Complete
-- ✅ **{SSS}-{story-slug}**: Complete
+- ✅ **{story-slug}**: Complete
+- ✅ **{story-slug}**: Complete
 
 ### Actions
 

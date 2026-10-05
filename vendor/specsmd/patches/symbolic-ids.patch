@@ -1,6 +1,31 @@
+diff --git a/.specsmd/aidlc/agents/inception-agent.md b/.specsmd/aidlc/agents/inception-agent.md
+--- a/.specsmd/aidlc/agents/inception-agent.md
++++ b/.specsmd/aidlc/agents/inception-agent.md
+@@ -88,7 +88,7 @@
+ | Units | `{intent}/units.md` | `templates/inception/units-template.md` |
+ | Unit Brief | `{intent}/units/{unit}/unit-brief.md` | `templates/inception/unit-brief-template.md` |
+ | Stories | `{intent}/units/{unit}/stories/` | `templates/inception/stories-template.md` |
+-| Bolt Instances | `memory-bank/bolts/bolt-{unit}-{N}/bolt.md` | `templates/construction/bolt-template.md` |
++| Bolt Instances | `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md` | `templates/construction/bolt-template.md` |
+ 
+ ---
+ 
 diff --git a/.specsmd/aidlc/memory-bank.yaml b/.specsmd/aidlc/memory-bank.yaml
 --- a/.specsmd/aidlc/memory-bank.yaml
 +++ b/.specsmd/aidlc/memory-bank.yaml
+@@ -23,9 +23,9 @@
+     - initialized_at: "ISO 8601 timestamp"
+ 
+ # Dynamic structure (created by agents, not at init)
+-# - intents/{NNN}-{intent-name}/           → Created by Inception when intent is created
+-# - intents/{NNN}-{intent-name}/units/     → Created by Inception when units are defined
+-# - intents/{NNN}-{intent-name}/units/{unit-name}/stories/ → Created when stories are added
++# - intents/{intent-slug}/                 → Created by Inception when intent is created
++# - intents/{intent-slug}/units/           → Created by Inception when units are defined
++# - intents/{intent-slug}/units/{unit-slug}/stories/ → Created when stories are added
+ 
+ # Data Conventions (CRITICAL - Agents MUST follow these)
+ conventions:
 @@ -44,26 +44,27 @@
  # Naming Conventions (CRITICAL - Agents MUST follow these)
  # All names are derived from folder/file names - NO frontmatter prefixes needed
@@ -20,7 +45,7 @@ diff --git a/.specsmd/aidlc/memory-bank.yaml b/.specsmd/aidlc/memory-bank.yaml
 -    note: "3-digit prefix within intent, kebab-case name"
 +    format: "{unit-slug}"
 +    example: "indexer-core"
-+    note: "kebab-case, unique within intent"
++    note: "kebab-case, unique across the repository and all branches"
  
    stories:
 -    format: "{SSS}-{title-slug}.md"
@@ -42,3 +67,1172 @@ diff --git a/.specsmd/aidlc/memory-bank.yaml b/.specsmd/aidlc/memory-bank.yaml
      contents:
        - "bolt.md"                      # Bolt instance metadata
        - "ddd-01-domain-model.md"       # Stage 1 artifact (DDD bolt)
+diff --git a/.specsmd/aidlc/quick-start.md b/.specsmd/aidlc/quick-start.md
+--- a/.specsmd/aidlc/quick-start.md
++++ b/.specsmd/aidlc/quick-start.md
+@@ -217,15 +217,15 @@
+ 
+ memory-bank/                      # Created after project-init
+ ├── intents/                      # Your captured intents
+-│   └── {intent-name}/
++│   └── {intent-slug}/
+ │       ├── requirements.md
+ │       ├── system-context.md
+ │       ├── units.md
+ │       └── units/
+-│           └── {unit-name}/
++│           └── {unit-slug}/
+ │               ├── unit-brief.md
+ │               └── stories/
+-│                   └── {NNN}-{title}.md
++│                   └── {story-slug}.md
+ ├── bolts/                        # Bolt execution records
+ │   └── {bolt-id}/
+ │       ├── bolt.md               # Bolt definition
+diff --git a/.specsmd/aidlc/scripts/artifact-validator.cjs b/.specsmd/aidlc/scripts/artifact-validator.cjs
+--- a/.specsmd/aidlc/scripts/artifact-validator.cjs
++++ b/.specsmd/aidlc/scripts/artifact-validator.cjs
+@@ -72,10 +72,10 @@
+  * Regex patterns for naming conventions
+  */
+ const patterns = {
+-    intent: /^\d{3}-.+$/,           // {NNN}-{name}
+-    unit: /^\d{3}-.+$/,             // {UUU}-{name}
+-    story: /^\d{3}-.+$/,            // {SSS}-{title-slug}
+-    bolt: /^\d{3}-.+$/,             // {BBB}-{unit-name}
++    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug} (legacy 001-name also matches)
++    unit: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}
++    story: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,    // {story-slug}
++    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}
+     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
+ };
+ 
+@@ -117,7 +117,7 @@
+                         severity: 'error',
+                         file: path.join(INTENTS_DIR, dir),
+                         rule: 'intent.folder-pattern',
+-                        message: `Intent folder "${dir}" doesn't match {NNN}-{name} pattern`,
++                        message: `Intent folder "${dir}" doesn't match {intent-slug} pattern (kebab-case)`,
+                         fixable: false
+                     });
+                     issues++;
+@@ -135,7 +135,7 @@
+                         severity: 'error',
+                         file: path.join(BOLTS_DIR, dir),
+                         rule: 'bolt.folder-pattern',
+-                        message: `Bolt folder "${dir}" doesn't match {BBB}-{unit-name} pattern`,
++                        message: `Bolt folder "${dir}" doesn't match {unit-slug}-{bolt-slug} pattern (kebab-case)`,
+                         fixable: false
+                     });
+                     issues++;
+@@ -158,7 +158,7 @@
+                                 severity: 'error',
+                                 file: path.join(unitsDir, unitDir),
+                                 rule: 'unit.folder-pattern',
+-                                message: `Unit folder "${unitDir}" doesn't match {UUU}-{unit-name} pattern`,
++                                message: `Unit folder "${unitDir}" doesn't match {unit-slug} pattern (kebab-case)`,
+                                 fixable: false
+                             });
+                             issues++;
+@@ -177,7 +177,7 @@
+                                             severity: 'error',
+                                             file: path.join(storiesDir, storyFile),
+                                             rule: 'story.file-pattern',
+-                                            message: `Story file "${storyFile}" doesn't match {SSS}-{title-slug}.md pattern`,
++                                            message: `Story file "${storyFile}" doesn't match {story-slug}.md pattern (kebab-case)`,
+                                             fixable: false
+                                         });
+                                         issues++;
+diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/bolt-complete.cjs
+--- a/.specsmd/aidlc/scripts/bolt-complete.cjs
++++ b/.specsmd/aidlc/scripts/bolt-complete.cjs
+@@ -31,7 +31,7 @@
+  *
+  * Step 1: READ BOLT FILE
+  *   ┌─────────────────────────────────────────────────────────────────────┐
+- *   │ Input:  bolt-id (e.g., "016-analytics-tracker" or "016")           │
++ *   │ Input:  bolt-id (e.g., "analytics-tracker-events"; legacy "016")   │
+  *   │ Output: Bolt object with id, unit, intent, stories array           │
+  *   │                                                                  │
+  *   │ - Scans memory-bank/bolts/ for matching directory                 │
+@@ -97,7 +97,7 @@
+  *
+  *   memory-bank/
+  *   ├── bolts/
+- *   │   └── {BBB}-{unit}/
++ *   │   └── {unit-slug}-{bolt-slug}/
+  *   │       └── bolt.md              ← Updated: status, completed
+  *   ├── intents/
+  *   │   └── {intent}/
+@@ -106,7 +106,7 @@
+  *   │           └── {unit}/
+  *   │               ├── unit-brief.md  ← Updated: status (if all bolts complete)
+  *   │               └── stories/
+- *   │                   ├── 001-{story}.md  ← Updated: status, implemented
++ *   │                   ├── {story}.md  ← Updated: status, implemented
+  *   │                   └── ...
+  *
+  * ┌──────────────────────────────────────────────────────────────────────────┐
+@@ -115,11 +115,11 @@
+  *
+  *   From agent skill (bolt-start.md Step 10):
+  *
+- *     node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker
++ *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events
+  *
+  *   With optional stage name:
+  *
+- *     node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker --last-stage test
++ *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events --last-stage test
+  *
+  * ═══════════════════════════════════════════════════════════════════════════════
+  */
+diff --git a/.specsmd/aidlc/skills/construction/bolt-list.md b/.specsmd/aidlc/skills/construction/bolt-list.md
+--- a/.specsmd/aidlc/skills/construction/bolt-list.md
++++ b/.specsmd/aidlc/skills/construction/bolt-list.md
+@@ -73,20 +73,20 @@
+ 
+ ### Active Bolts
+ 
+-- ⏳ **002-auth-service** (auth-service, {bolt-type}) - Stage: {current-stage}, 2/4 (50%) ← working
++- ⏳ **auth-service-flows** (auth-service, {bolt-type}) - Stage: {current-stage}, 2/4 (50%) ← working
+ 
+ ### Planned Bolts
+ 
+-- [ ] **003-auth-service** (auth-service) - Stories: 005-*, 006-* - Ready ✅
+-- [ ] **004-payment-api** (payment-api) - Stories: 001-*, 002-*, 003-* - Ready ✅
++- [ ] **auth-service-hardening** (auth-service) - Stories: mfa-setup, session-mgmt - Ready ✅
++- [ ] **payment-api-charges** (payment-api) - Stories: create-charge, refund-charge, list-charges - Ready ✅
+ 
+ ### Blocked Bolts
+ 
+-- 🚫 **005-api-gateway** - Waiting for auth (since 2024-12-04)
++- 🚫 **api-gateway-routing** - Waiting for auth (since 2024-12-04)
+ 
+ ### Completed Bolts
+ 
+-- ✅ **001-auth-service** (auth-service) - Completed 2024-12-05 (4 hours)
++- ✅ **auth-service-foundation** (auth-service) - Completed 2024-12-05 (4 hours)
+ 
+ ### Summary
+ - **Total**: {n} bolts
+@@ -97,8 +97,8 @@
+ 
+ ### Actions
+ 
+-1 - **Continue active bolt**: Resume `002-auth-service`
+-2 - **Start planned bolt**: Begin `003-auth-service`
++1 - **Continue active bolt**: Resume `auth-service-flows`
++2 - **Start planned bolt**: Begin `auth-service-hardening`
+ 3 - **View bolt status**: Check detailed status
+ 4 - **Plan new bolts**: Create additional bolts
+ 
+diff --git a/.specsmd/aidlc/skills/construction/bolt-replan.md b/.specsmd/aidlc/skills/construction/bolt-replan.md
+--- a/.specsmd/aidlc/skills/construction/bolt-replan.md
++++ b/.specsmd/aidlc/skills/construction/bolt-replan.md
+@@ -33,9 +33,9 @@
+ ```markdown
+ ## Current Bolt Status: {unit-name}
+ 
+-- ✅ **001-auth-service** ({bolt-type}): 001-user-signup, 002-user-login - completed - No dependencies
+-- ⏳ **002-auth-service** ({bolt-type}): 003-password-reset, 004-email-verify - in-progress - requires 001-auth-service
+-- [ ] **003-auth-service** ({bolt-type}): 005-mfa-setup - planned - requires 002-auth-service
++- ✅ **auth-service-foundation** ({bolt-type}): user-signup, user-login - completed - No dependencies
++- ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify - in-progress - requires auth-service-foundation
++- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup - planned - requires auth-service-flows
+ 
+ ### Summary
+ 
+@@ -81,15 +81,14 @@
+ 
+    Stories not assigned to any bolt:
+ 
+-   - [ ] **006-session-mgmt**: Session management - Should
+-   - [ ] **007-api-keys**: API key generation - Could
++   - [ ] **session-mgmt**: Session management - Should
++   - [ ] **api-keys**: API key generation - Could
+    ```
+ 
+ 2. **Determine next bolt ID**:
+-   - List all directories in `memory-bank/bolts/`
+-   - Extract the 3-digit prefix from each (e.g., `015` from `015-auth-service`)
+-   - Find the highest number
+-   - Next bolt: `{next-BBB}-{unit-name}` (e.g., if highest is `015`, next is `016-auth-service`)
++   - Choose a symbolic ID `{unit-slug}-{bolt-slug}` (e.g., `auth-service-extensions`), kebab-case, no numeric prefix
++   - Check that the ID is not used in `memory-bank/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/bolts/`)
++   - Execution order is expressed through `requires_bolts`, not through numbering
+ 
+ 3. **Create new bolt(s)**:
+    - Use template: `.specsmd/aidlc/templates/construction/bolt-template.md`
+@@ -105,12 +104,12 @@
+ 
+    Created 1 new bolt:
+ 
+-   - [ ] **004-auth-service** ({bolt-type}): 006-session-mgmt, 007-api-keys - requires 003-auth-service
++   - [ ] **auth-service-extensions** ({bolt-type}): session-mgmt, api-keys - requires auth-service-hardening
+ 
+    Updated dependency graph:
+-   001-auth-service → 002-auth-service → 003-auth-service → 004-auth-service (NEW)
++   auth-service-foundation → auth-service-flows → auth-service-hardening → auth-service-extensions (NEW)
+ 
+-   File created: `memory-bank/bolts/004-auth-service/bolt.md`
++   File created: `memory-bank/bolts/auth-service-extensions/bolt.md`
+    ```
+ 
+ ---
+@@ -138,8 +137,8 @@
+ 
+    Splittable bolts (planned or in-progress):
+ 
+-   - ⏳ **002-auth-service** ({bolt-type}): 003-password-reset, 004-email-verify, 005-mfa-setup - in-progress - ⚠️ Confirm to split
+-   - [ ] **003-auth-service** ({bolt-type}): 006-session-mgmt, 007-api-keys, 008-rate-limit - planned - ✅ Can split
++   - ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify, mfa-setup - in-progress - ⚠️ Confirm to split
++   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt, api-keys, rate-limit - planned - ✅ Can split
+ 
+    Enter bolt ID to split:
+    ```
+@@ -147,21 +146,21 @@
+ 2. **Propose split**:
+ 
+    ```markdown
+-   ## Split Proposal: 003-auth-service
++   ## Split Proposal: auth-service-hardening
+ 
+-   Current: 3 stories (006-session-mgmt, 007-api-keys, 008-rate-limit)
++   Current: 3 stories (session-mgmt, api-keys, rate-limit)
+ 
+    Proposed split:
+ 
+-   - **003-auth-service**: 006-session-mgmt - Core feature
+-   - **004-auth-service**: 007-api-keys, 008-rate-limit - Related edge cases
++   - **auth-service-hardening**: session-mgmt - Core feature
++   - **auth-service-extensions**: api-keys, rate-limit - Related edge cases
+ 
+    Accept this split? (yes/no/customize)
+    ```
+ 
+ 3. **Execute split**:
+    - Archive or update original bolt file
+-   - Create new bolt files with next sequence number
++   - Create new bolt files with new symbolic IDs (checked as in Append step 2)
+    - Update dependencies on dependent bolts
+    - Update `enables_bolts` on prerequisite bolts
+ 
+@@ -170,17 +169,17 @@
+    ```markdown
+    ## Bolt Split Complete
+ 
+-   Original: 003-auth-service (updated)
++   Original: auth-service-hardening (updated)
+ 
+    Created:
+ 
+-   - [ ] **003-auth-service** ({bolt-type}): 006-session-mgmt - requires 002-auth-service
+-   - [ ] **004-auth-service** ({bolt-type}): 007-api-keys, 008-rate-limit - requires 003-auth-service
++   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt - requires auth-service-flows
++   - [ ] **auth-service-extensions** ({bolt-type}): api-keys, rate-limit - requires auth-service-hardening
+ 
+    Updated files:
+-   - `memory-bank/bolts/003-auth-service/bolt.md` (updated)
+-   - `memory-bank/bolts/004-auth-service/bolt.md` (created)
+-   - `memory-bank/bolts/002-auth-service/bolt.md` (updated enables_bolts)
++   - `memory-bank/bolts/auth-service-hardening/bolt.md` (updated)
++   - `memory-bank/bolts/auth-service-extensions/bolt.md` (created)
++   - `memory-bank/bolts/auth-service-flows/bolt.md` (updated enables_bolts)
+    ```
+ 
+ ---
+@@ -206,21 +205,21 @@
+    ```markdown
+    ## Current Execution Order
+ 
+-   001-auth-service (completed) → 002-auth-service (in-progress) → 003-auth-service (planned) → 004-auth-service (planned)
++   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-hardening (planned) → auth-service-extensions (planned)
+ 
+-   - 1 - **001-auth-service**: completed - ❌ Cannot move
+-   - 2 - **002-auth-service**: in-progress - ⚠️ Will pause if moved
+-   - 3 - **003-auth-service**: planned - ✅ Can move
+-   - 4 - **004-auth-service**: planned - ✅ Can move
++   - 1 - **auth-service-foundation**: completed - ❌ Cannot move
++   - 2 - **auth-service-flows**: in-progress - ⚠️ Will pause if moved
++   - 3 - **auth-service-hardening**: planned - ✅ Can move
++   - 4 - **auth-service-extensions**: planned - ✅ Can move
+    ```
+ 
+ 2. **Get new order**:
+ 
+    ```markdown
+    Enter new order for planned bolts (comma-separated IDs):
+-   Example: 004-auth-service, 003-auth-service
++   Example: auth-service-extensions, auth-service-hardening
+ 
+-   This will execute 004-auth-service before 003-auth-service.
++   This will execute auth-service-extensions before auth-service-hardening.
+    ```
+ 
+ 3. **Validate dependencies**:
+@@ -238,11 +237,11 @@
+ 
+    New execution order:
+ 
+-   001-auth-service (completed) → 002-auth-service (in-progress) → 004-auth-service (planned) → 003-auth-service (planned)
++   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-extensions (planned) → auth-service-hardening (planned)
+ 
+    Updated files:
+-   - `memory-bank/bolts/003-auth-service/bolt.md` (requires_bolts updated)
+-   - `memory-bank/bolts/004-auth-service/bolt.md` (requires_bolts updated)
++   - `memory-bank/bolts/auth-service-hardening/bolt.md` (requires_bolts updated)
++   - `memory-bank/bolts/auth-service-extensions/bolt.md` (requires_bolts updated)
+    ```
+ 
+ ---
+@@ -255,10 +254,10 @@
+ 
+ ```yaml
+ ---
+-id: 003-auth-service
++id: auth-service-hardening
+ type: ddd-construction-bolt
+-requires_bolts: [002-auth-service]
+-enables_bolts: [004-auth-service]
++requires_bolts: [auth-service-flows]
++enables_bolts: [auth-service-extensions]
+ requires_units: []
+ complexity:
+   avg_complexity: 2
+@@ -316,12 +315,12 @@
+ 
+ ### Example
+ 
+-After splitting 002-auth-service:
++After splitting auth-service-flows:
+ 
+ ```markdown
+ ## Replanning History
+ 
+-- **2025-12-07**: split - 002-auth-service → 002-auth-service, 003-auth-service - Scope too large - ✅ Approved
++- **2025-12-07**: split - auth-service-flows → auth-service-flows, auth-service-hardening - Scope too large - ✅ Approved
+ ```
+ 
+ ---
+diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
+--- a/.specsmd/aidlc/skills/construction/bolt-start.md
++++ b/.specsmd/aidlc/skills/construction/bolt-start.md
+@@ -259,19 +259,19 @@
+ 
+ ```text
+ ════════════════════════════════════════
+-Bolt Completion: 016-analytics-tracker
++Bolt Completion: analytics-tracker-events
+ ════════════════════════════════════════
+ 
+-Bolt: 016-analytics-tracker
+-Intent: 007-installer-analytics
++Bolt: analytics-tracker-events
++Intent: installer-analytics
+ Unit: analytics-tracker
+ Stories: 12
+ 
+ ✓ Bolt status: in-progress → complete
+ 
+ Updating stories:
+-  ✓ 001-initialize-mixpanel - draft → complete
+-  ✓ 002-generate-machine-hash - draft → complete
++  ✓ initialize-mixpanel - draft → complete
++  ✓ generate-machine-hash - draft → complete
+   ...
+ 
+ Stories: 12 updated, 0 skipped, 0 errors
+@@ -280,7 +280,7 @@
+ ✓ Intent status: construction → complete
+ 
+ ════════════════════════════════════════
+-✓ Bolt Complete: 016-analytics-tracker
++✓ Bolt Complete: analytics-tracker-events
+ ════════════════════════════════════════
+ ```
+ 
+@@ -360,8 +360,8 @@
+ - `{path/to/artifact}` - {description}
+ 
+ ### Stories Addressed
+-- ✅ **{SSS}-{story-slug}**: {criteria} - Complete
+-- ⏳ **{SSS}-{story-slug}**: {criteria} - In Progress
++- ✅ **{story-slug}**: {criteria} - Complete
++- ⏳ **{story-slug}**: {criteria} - In Progress
+ 
+ ---
+ 
+@@ -385,8 +385,8 @@
+ {List artifacts as defined by bolt type}
+ 
+ ### Stories Delivered
+-- ✅ **{SSS}-{story-slug}**: Complete
+-- ✅ **{SSS}-{story-slug}**: Complete
++- ✅ **{story-slug}**: Complete
++- ✅ **{story-slug}**: Complete
+ 
+ ### Actions
+ 
+diff --git a/.specsmd/aidlc/skills/construction/bolt-status.md b/.specsmd/aidlc/skills/construction/bolt-status.md
+--- a/.specsmd/aidlc/skills/construction/bolt-status.md
++++ b/.specsmd/aidlc/skills/construction/bolt-status.md
+@@ -97,8 +97,8 @@
+ 
+ ### Stories Covered
+ 
+-- ✅ **{SSS}-{story-slug}**: {story-title} - Implemented
+-- ⏳ **{SSS}-{story-slug}**: {story-title} - In Progress
++- ✅ **{story-slug}**: {story-title} - Implemented
++- ⏳ **{story-slug}**: {story-title} - In Progress
+ 
+ ### Artifacts Created
+ 
+@@ -147,8 +147,8 @@
+ 
+ ### Stories Delivered
+ 
+-- ✅ **{SSS}-{story-slug}**: {story-title} - All criteria passed
+-- ✅ **{SSS}-{story-slug}**: {story-title} - All criteria passed
++- ✅ **{story-slug}**: {story-title} - All criteria passed
++- ✅ **{story-slug}**: {story-title} - All criteria passed
+ 
+ ### Summary
+ All {n} stories implemented and tested.
+diff --git a/.specsmd/aidlc/skills/construction/navigator.md b/.specsmd/aidlc/skills/construction/navigator.md
+--- a/.specsmd/aidlc/skills/construction/navigator.md
++++ b/.specsmd/aidlc/skills/construction/navigator.md
+@@ -134,18 +134,18 @@
+ 
+ ### Available Bolts
+ 
+-- [ ] `001-auth-service` (auth-service, DDD) - planned
+-- [ ] `002-auth-service` (auth-service, DDD) - planned
+-- [ ] `003-api-gateway` (api-gateway, Simple) - planned
++- [ ] `auth-service-foundation` (auth-service, DDD) - planned
++- [ ] `auth-service-flows` (auth-service, DDD) - planned
++- [ ] `api-gateway-routing` (api-gateway, Simple) - planned
+ 
+ ### Quick Actions
+ 
+-1 - **Start 001-auth-service**: Begin first bolt
++1 - **Start auth-service-foundation**: Begin first bolt
+ 2 - **List all bolts**: View with details
+ 3 - **View bolt status**: Check specific bolt
+ 
+ ### Suggested Next Step
+-→ Start construction with `001-auth-service`
++→ Start construction with `auth-service-foundation`
+ 
+ **Type a number or enter a bolt ID.**
+ ```
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -63,7 +63,7 @@
+ 
+    ```yaml
+    ---
+-   unit: 001-expense-tracker-ui
++   unit: expense-tracker-ui
+    unit_type: frontend
+    default_bolt_type: simple-construction-bolt
+    ---
+@@ -191,39 +191,42 @@
+    *(Default: `memory-bank/bolts/{bolt-id}/`)*
+ 
+ 2. **Determine Bolt ID**:
+-   - List all directories in `memory-bank/bolts/`
+-   - Extract the 3-digit prefix from each (e.g., `015` from `015-auth-service`)
+-   - Find the highest number
+-   - Next bolt uses the next available number (e.g., if highest is `015`, next is `016`)
++   - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}` (e.g., `auth-service-foundation`), kebab-case, no numeric prefix
++   - `{bolt-slug}` names what the bolt delivers (e.g., `foundation`, `flows`, `hardening`)
++   - Before creating an ID, check that it is not used:
++     - in `memory-bank/` (directories under `memory-bank/bolts/`, `requires_bolts` and `enables_bolts` of existing bolts)
++     - in any branch: `git branch -a`
++     - in `dev`: `git ls-tree -r --name-only dev memory-bank/bolts/`
++   - Execution order is expressed through bolt dependencies (`requires_bolts`, `enables_bolts`), not through numbering
+ 
+-   **⚠️ CRITICAL**: The `{BBB}` prefix is a **GLOBAL** sequence across ALL bolts in `memory-bank/bolts/`, NOT per-unit.
++   **⚠️ CRITICAL**: IDs must allow independent creation in different branches without collisions. Never derive an ID from a counter.
+ 
+ 3. **Create Directory + File Per Bolt**:
+    For EACH bolt in the plan:
+-   - Create directory: `memory-bank/bolts/{BBB}-{unit-name}/`
+-   - Create file inside: `memory-bank/bolts/{BBB}-{unit-name}/bolt.md`
++   - Create directory: `memory-bank/bolts/{unit-slug}-{bolt-slug}/`
++   - Create file inside: `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md`
+    - Use template: `.specsmd/aidlc/templates/construction/bolt-template.md`
+ 
+    **Naming Convention** (from `memory-bank.yaml`):
+-   - Format: `{BBB}-{unit-name}/` where BBB is a **GLOBAL** 3-digit sequence
+-   - The number is global across ALL bolts in `memory-bank/bolts/` (not per-unit)
+-   - Example sequence: `001-auth-service/`, `002-auth-service/`, `003-payment-service/`, `004-auth-service/`
++   - Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
++   - The ID is unique across `memory-bank/bolts/`, all branches and `dev` (see step 2)
++   - Examples: `auth-service-foundation/`, `auth-service-flows/`, `payment-service-checkout/`, `auth-service-hardening/`
+ 
+-   **Example**: Planning bolts across multiple units (global numbering):
++   **Example**: Planning bolts across multiple units (order from dependencies):
+ 
+    ```text
+    memory-bank/bolts/
+-   ├── 001-auth-service/bolt.md     ← First bolt ever created
+-   ├── 002-auth-service/bolt.md     ← Second bolt (same unit, continues sequence)
+-   ├── 003-payment-service/bolt.md  ← Third bolt (different unit)
+-   ├── 004-auth-service/bolt.md     ← Fourth bolt (back to auth-service)
+-   └── 005-api-gateway/bolt.md      ← Fifth bolt (another unit)
++   ├── auth-service-foundation/bolt.md   ← requires_bolts: []
++   ├── auth-service-flows/bolt.md        ← requires_bolts: [auth-service-foundation]
++   ├── payment-service-checkout/bolt.md  ← requires_bolts: [auth-service-foundation]
++   ├── auth-service-hardening/bolt.md    ← requires_bolts: [auth-service-flows]
++   └── api-gateway-routing/bolt.md       ← requires_bolts: [auth-service-hardening]
+    ```
+ 
+    **Stage artifacts will be added to same directory during construction:**
+ 
+    ```text
+-   memory-bank/bolts/001-auth-service/
++   memory-bank/bolts/auth-service-foundation/
+    ├── bolt.md                      ← You create this now
+    └── {stage-artifacts}            ← Created during construction (varies by bolt type)
+    ```
+@@ -234,17 +237,17 @@
+ 
+    ```markdown
+    ---
+-   id: {BBB}-{unit-name}
+-   unit: {UUU}-{unit-name}
+-   intent: {NNN}-{intent-name}
++   id: {unit-slug}-{bolt-slug}
++   unit: {unit-slug}
++   intent: {intent-slug}
+    type: {bolt-type}  # From unit-brief.md or default (ddd-construction-bolt, simple-construction-bolt)
+    status: planned
+    stories: [story-1, story-2]
+    created: {date}
+ 
+    # Dependency Tracking (REQUIRED)
+-   requires_bolts: [001-auth-service]       # Bolts that must complete first
+-   enables_bolts: [003-auth-service, 001-api-service] # Bolts that depend on this
++   requires_bolts: [auth-service-foundation]       # Bolts that must complete first
++   enables_bolts: [auth-service-hardening, api-service-core] # Bolts that depend on this
+    requires_units: [auth-service]           # Units that must be complete
+    blocks: false                            # true if waiting on dependency
+ 
+@@ -256,7 +259,7 @@
+      testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
+    ---
+ 
+-   ## Bolt: {BBB}-{unit-name}
++   ## Bolt: {unit-slug}-{bolt-slug}
+ 
+    ### Objective
+    {What this bolt will accomplish}
+@@ -273,16 +276,16 @@
+ 
+    #### Bolt Dependencies (within intent)
+ 
+-   - **001-auth-service** (Required): Completed
+-   - **002-auth-service** (Optional): In Progress
++   - **auth-service-foundation** (Required): Completed
++   - **auth-service-flows** (Optional): In Progress
+ 
+    #### Unit Dependencies (cross-unit)
+ 
+    - **auth-service**: Needs auth tokens - Completed
+ 
+    #### Enables (other bolts waiting on this)
+-   - 003-auth-service
+-   - 001-api-service
++   - auth-service-hardening
++   - api-service-core
+    ```
+ 
+ ### 9. Validate Plan
+@@ -320,20 +323,20 @@
+ **⚠️ YOU MUST CREATE THESE DIRECTORIES AND FILES:**
+ 
+ ```text
+-memory-bank/bolts/{BBB}-{unit-name}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
++memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
+ ```
+ 
+ **Naming Convention** (from `memory-bank.yaml`):
+ 
+-- Format: `{BBB}-{unit-name}/` where BBB is a global 3-digit sequence
+-- Example: `001-auth-service/`, `002-auth-service/`, `016-analytics-tracker/`
++- Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
++- Example: `auth-service-foundation/`, `auth-service-flows/`, `analytics-tracker-events/`
+ 
+ **⚠️ DO NOT CREATE:**
+ 
+ - `bolt-plan.md` (summary doc)
+ - `README.md` files
+-- Flat files like `001-auth-service.md` (must be in directory)
+-- Old format like `bolt-{unit}-1/` (incorrect)
++- Flat files like `auth-service-foundation.md` (must be in directory)
++- Ordinal IDs with a numeric prefix or suffix (incorrect)
+ 
+ ### Summary (displayed to user)
+ 
+@@ -342,17 +345,17 @@
+ 
+ ### Bolts Created
+ 
+-- [ ] **001-auth-service** ({bolt-type}): 001-user-signup, 002-user-login
+-- [ ] **002-auth-service** ({bolt-type}): 003-password-reset, 004-email-verify
+-- [ ] **003-auth-service** ({bolt-type}): 005-mfa-setup
++- [ ] **auth-service-foundation** ({bolt-type}): user-signup, user-login
++- [ ] **auth-service-flows** ({bolt-type}): password-reset, email-verify
++- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup
+ 
+ ### Dependency Graph
+-001-auth-service ──► 002-auth-service ──► 003-auth-service
++auth-service-foundation ──► auth-service-flows ──► auth-service-hardening
+ 
+ ### Directories Created
+-✅ `memory-bank/bolts/001-auth-service/bolt.md`
+-✅ `memory-bank/bolts/002-auth-service/bolt.md`
+-✅ `memory-bank/bolts/003-auth-service/bolt.md`
++✅ `memory-bank/bolts/auth-service-foundation/bolt.md`
++✅ `memory-bank/bolts/auth-service-flows/bolt.md`
++✅ `memory-bank/bolts/auth-service-hardening/bolt.md`
+ 
+ ### Total
+ - {n} bolts created
+diff --git a/.specsmd/aidlc/skills/inception/intent-create.md b/.specsmd/aidlc/skills/inception/intent-create.md
+--- a/.specsmd/aidlc/skills/inception/intent-create.md
++++ b/.specsmd/aidlc/skills/inception/intent-create.md
+@@ -91,8 +91,8 @@
+ 
+ If existing intents are:
+ 
+-- `001-user-authentication`
+-- `002-product-catalog`
++- `user-authentication`
++- `product-catalog`
+ 
+ Then suggest:
+ 
+@@ -107,8 +107,8 @@
+ ## Create New Intent
+ 
+ Based on your existing intents:
+-- `001-user-authentication` - {brief description from requirements}
+-- `002-product-catalog` - {brief description from requirements}
++- `user-authentication` - {brief description from requirements}
++- `product-catalog` - {brief description from requirements}
+ 
+ Your project appears to be a **{inferred domain, e.g., "e-commerce platform"}**.
+ 
+@@ -129,11 +129,11 @@
+ - **"Who benefits from this?"** → Identify stakeholders
+ - **"What's in scope vs out of scope?"** → Set boundaries early
+ 
+-**IMPORTANT**: Intent names MUST have a 3-digit numeric prefix to indicate implementation order:
++**IMPORTANT**: Intent names MUST be symbolic kebab-case slugs without a numeric prefix:
+ 
+-- Format: `{NNN}-{intent-name}` (e.g., `001-user-authentication`, `002-payment-processing`)
+-- Check existing intents to determine next available number
+-- First intent is `001-*`, second is `002-*`, etc.
++- Format: `{intent-slug}` (e.g., `user-authentication`, `payment-processing`)
++- Check that the slug is not used in `memory-bank/intents/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/intents/`)
++- Implementation order is expressed through bolt dependencies, not through numbering
+ 
+ Note: All naming (units, stories) is derived from folder names. No prefix fields needed in frontmatter.
+ 
+diff --git a/.specsmd/aidlc/skills/inception/review.md b/.specsmd/aidlc/skills/inception/review.md
+--- a/.specsmd/aidlc/skills/inception/review.md
++++ b/.specsmd/aidlc/skills/inception/review.md
+@@ -82,8 +82,8 @@
+ - {unit-2}: S4, S5
+ 
+ **Bolt Plan** ({n} bolts)
+-- bolt-{unit-1}-1: Stories S1-S3
+-- bolt-{unit-2}-1: Stories S4-S5
++- {unit-1}-{bolt-slug}: Stories S1-S3
++- {unit-2}-{bolt-slug}: Stories S4-S5
+ 
+ Review the breakdown above. Any changes needed?
+ 1 - Looks good, continue
+@@ -126,7 +126,7 @@
+ 
+ ```markdown
+ ---
+-intent: {NNN}-{intent-name}
++intent: {intent-slug}
+ created: {original-date}
+ completed: {today}
+ status: complete
+diff --git a/.specsmd/aidlc/skills/inception/story-create.md b/.specsmd/aidlc/skills/inception/story-create.md
+--- a/.specsmd/aidlc/skills/inception/story-create.md
++++ b/.specsmd/aidlc/skills/inception/story-create.md
+@@ -130,32 +130,31 @@
+ 
+    **Read naming convention from `.specsmd/aidlc/memory-bank.yaml`**
+ 
+-   Format: `{SSS}-{title-slug}.md`
+-   - `{SSS}` = 3-digit story number (e.g., `001`, `002`)
+-   - `{title-slug}` = Kebab-case story title (e.g., `user-can-login`)
++   Format: `{story-slug}.md`
++   - `{story-slug}` = Kebab-case story title without a numeric prefix (e.g., `user-can-login`)
+ 
+    **DO NOT** create a single `stories.md` file with all stories
+ 
+    Use template: `.specsmd/aidlc/templates/inception/story-template.md`
+ 
+-   **Example for intent `001-user-authentication`, unit `auth-service` with 6 stories:**
++   **Example for intent `user-authentication`, unit `auth-service` with 6 stories:**
+ 
+    ```text
+-   001-user-authentication/
++   user-authentication/
+    └── units/
+        └── auth-service/
+            ├── unit-brief.md
+            └── stories/
+-               ├── 001-user-signup.md
+-               ├── 002-user-login.md
+-               ├── 003-user-logout.md
+-               ├── 004-invite-members.md
+-               ├── 005-remove-members.md
+-               └── 006-change-roles.md
++               ├── user-signup.md
++               ├── user-login.md
++               ├── user-logout.md
++               ├── invite-members.md
++               ├── remove-members.md
++               └── change-roles.md
+    ```
+ 
+    **Global uniqueness** comes from the full path:
+-   `memory-bank/intents/001-user-authentication/units/auth-service/stories/001-user-signup.md`
++   `memory-bank/intents/user-authentication/units/auth-service/stories/user-signup.md`
+ 
+ 4. **Link to Unit**:
+    Update unit's story index if one exists
+@@ -197,7 +196,7 @@
+    **Format - add ✅ GENERATED marker immediately after filename:**
+ 
+    ```markdown
+-   ### 001-user-signup.md ✅ GENERATED
++   ### user-signup.md ✅ GENERATED
+    **Title**: User Registration with Password Hashing
+    ```
+ 
+@@ -235,9 +234,9 @@
+ 
+    ### {intent-name}
+ 
+-   - [ ] **001-intent-AUTH-001** (auth): User signup - Must - Planned
+-   - [x] **001-intent-AUTH-002** (auth): User login - Must - ✅ GENERATED
+-   - [x] **001-intent-TASKS-001** (tasks): Create task - Must - ✅ COMPLETED
++   - [ ] **user-signup** (auth): User signup - Must - Planned
++   - [x] **user-login** (auth): User login - Must - ✅ GENERATED
++   - [x] **create-task** (tasks): Create task - Must - ✅ COMPLETED
+ 
+    ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/units.md b/.specsmd/aidlc/skills/inception/units.md
+--- a/.specsmd/aidlc/skills/inception/units.md
++++ b/.specsmd/aidlc/skills/inception/units.md
+@@ -152,13 +152,13 @@
+ 
+ ```yaml
+ ---
+-unit: {UUU}-{intent}-ui
++unit: {intent}-ui
+ unit_type: frontend
+ default_bolt_type: simple-construction-bolt
+ ---
+ ```
+ 
+-**Note**: The `unit` field uses the full folder name including the numeric prefix (e.g., `001-auth-service`, `002-auth-service-ui`). This matches the folder structure and enables direct path construction in scripts.
++**Note**: The `unit` field uses the full folder name, a symbolic slug without a numeric prefix (e.g., `auth-service`, `auth-service-ui`). This matches the folder structure and enables direct path construction in scripts.
+ 
+ ---
+ 
+@@ -195,10 +195,10 @@
+    Update `units.md` with all units for this intent
+ 
+ 3. **Create Unit Directories**:
+-   For each unit: `{schema.units}/{UUU}-{unit-name}/`
++   For each unit: `{schema.units}/{unit-slug}/`
+ 
+ 4. **Create Unit Brief** (CRITICAL):
+-   For each unit, create `{UUU}-{unit-name}/unit-brief.md` using `.specsmd/aidlc/templates/inception/unit-brief-template.md`
++   For each unit, create `{unit-slug}/unit-brief.md` using `.specsmd/aidlc/templates/inception/unit-brief-template.md`
+ 
+    This brief is the **input for Construction Agent**. Include:
+    - Purpose and scope
+@@ -211,16 +211,16 @@
+ 
+    ```yaml
+    ---
+-   unit: {UUU}-{unit-name}
+-   intent: {NNN}-{intent-name}
++   unit: {unit-slug}
++   intent: {intent-slug}
+    phase: inception
+    status: draft
+    ---
+    ```
+ 
+-   **Note**: The `unit` field uses the full folder name including the numeric prefix. This matches the folder structure and enables direct path construction in scripts.
++   **Note**: The `unit` field uses the full folder name, a symbolic slug without a numeric prefix. This matches the folder structure and enables direct path construction in scripts.
+ 
+-   Story naming uses the story title (e.g., `001-user-signup.md`). No prefix field needed.
++   Story naming uses the story title (e.g., `user-signup.md`). No prefix field needed.
+ 
+    **For frontend units**, also include:
+ 
+@@ -243,25 +243,25 @@
+ ## Output
+ 
+ ```markdown
+-## Unit Decomposition: {NNN}-{intent-name}
++## Unit Decomposition: {intent-slug}
+ 
+ ### Units Created
+ 
+-- [ ] **{UUU}-{unit-1}**: {purpose} - Dependencies: None - Stories: ~{n}
+-- [ ] **{UUU}-{unit-2}**: {purpose} - Dependencies: `{UUU}-{unit-1}` - Stories: ~{n}
++- [ ] **{unit-1}**: {purpose} - Dependencies: None - Stories: ~{n}
++- [ ] **{unit-2}**: {purpose} - Dependencies: `{unit-1}` - Stories: ~{n}
+ 
+ ### Dependency Graph
+ 
+-    {UUU}-{unit-1} ──► {UUU}-{unit-2} ──► {UUU}-{unit-3}
+-                    │
+-                    ▼
+-                {UUU}-{unit-4}
++    {unit-1} ──► {unit-2} ──► {unit-3}
++              │
++              ▼
++          {unit-4}
+ 
+ ### Artifacts Created
+ 
+ ✅ `{intent-path}/units.md`
+-✅ `{intent-path}/units/{UUU}-{unit-1}/unit-brief.md`
+-✅ `{intent-path}/units/{UUU}-{unit-2}/unit-brief.md`
++✅ `{intent-path}/units/{unit-1}/unit-brief.md`
++✅ `{intent-path}/units/{unit-2}/unit-brief.md`
+ 
+ ```
+ 
+diff --git a/.specsmd/aidlc/skills/master/analyze-context.md b/.specsmd/aidlc/skills/master/analyze-context.md
+--- a/.specsmd/aidlc/skills/master/analyze-context.md
++++ b/.specsmd/aidlc/skills/master/analyze-context.md
+@@ -90,7 +90,7 @@
+ 
+ For each unit:
+ 
+-- Find all bolts for unit: `memory-bank/bolts/bolt-{unit}-*/bolt.md`
++- Find all bolts for unit: `memory-bank/bolts/*/bolt.md` whose frontmatter `unit` equals the unit
+ - Determine expected status:
+   - If ANY bolt `in-progress` → unit should be `in-progress`
+   - If ALL bolts `complete` → unit should be `complete`
+@@ -119,7 +119,7 @@
+ | Artifact | Current Status | Expected Status | Reason |
+ |----------|----------------|-----------------|--------|
+ | unit-brief: file-watcher | draft | complete | All bolts complete |
+-| requirements: 011-vscode-extension | units-defined | construction | Has in-progress units |
++| requirements: vscode-extension | units-defined | construction | Has in-progress units |
+ 
+ ### Actions
+ 1 - **fix**: Update all statuses to expected values
+@@ -163,9 +163,9 @@
+ 
+ | Artifact | Old Status | New Status | Reason |
+ |----------|------------|------------|--------|
+-| 011-vscode-extension/units/file-watcher/unit-brief.md | draft | complete | All bolts complete (1/1) |
+-| 011-vscode-extension/units/extension-core/unit-brief.md | draft | complete | All bolts complete (1/1) |
+-| 011-vscode-extension/requirements.md | units-defined | construction | Has in-progress units |
++| vscode-extension/units/file-watcher/unit-brief.md | draft | complete | All bolts complete (1/1) |
++| vscode-extension/units/extension-core/unit-brief.md | draft | complete | All bolts complete (1/1) |
++| vscode-extension/requirements.md | units-defined | construction | Has in-progress units |
+ 
+ ---
+ ```
+diff --git a/.specsmd/aidlc/skills/operations/monitor.md b/.specsmd/aidlc/skills/operations/monitor.md
+--- a/.specsmd/aidlc/skills/operations/monitor.md
++++ b/.specsmd/aidlc/skills/operations/monitor.md
+@@ -141,7 +141,7 @@
+ 
+ ```markdown
+ ---
+-unit: {UUU}-{unit-name}
++unit: {unit-slug}
+ configured: {timestamp}
+ ---
+ 
+diff --git a/.specsmd/aidlc/templates/construction/bolt-template.md b/.specsmd/aidlc/templates/construction/bolt-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-template.md
+@@ -26,9 +26,9 @@
+ 
+ ```yaml
+ ---
+-id: bolt-{unit}-{sequence}
+-unit: {UUU}-{unit-name}
+-intent: {NNN}-{intent-name}
++id: {unit-slug}-{bolt-slug}
++unit: {unit-slug}
++intent: {intent-slug}
+ type: ddd-construction-bolt
+ status: planned
+ stories:
+@@ -63,7 +63,7 @@
+ 
+ | Field | Required | Description |
+ |-------|----------|-------------|
+-| `id` | **YES** | Bolt identifier (format: `{BBB}-{unit-name}`) |
++| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}`) |
+ | `unit` | **YES** | Parent unit ID |
+ | `intent` | **YES** | Parent intent ID |
+ | `type` | **YES** | Bolt type (`ddd-construction-bolt` or `simple-construction-bolt`) |
+@@ -152,9 +152,9 @@
+ 
+ ```yaml
+ ---
+-id: bolt-auth-service-1
+-unit: 001-auth-service
+-intent: 001-user-authentication
++id: auth-service-foundation
++unit: auth-service
++intent: user-authentication
+ type: ddd-construction-bolt
+ status: in-progress
+ stories:
+@@ -171,7 +171,7 @@
+ 
+ requires_bolts: []
+ enables_bolts:
+-  - bolt-auth-service-2
++  - auth-service-flows
+ requires_units: []
+ blocks: false
+ 
+@@ -182,7 +182,7 @@
+   testing_scope: 2
+ ---
+ 
+-# Bolt: bolt-auth-service-1
++# Bolt: auth-service-foundation
+ 
+ ## Overview
+ 
+diff --git a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md
+--- a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md
++++ b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md
+@@ -548,7 +548,7 @@
+ ## Relevant Prior Decisions
+ 
+ Found {n} ADR(s) that may apply to this bolt:
+-- ADR-001: Use JWT for Authentication → [View](bolts/001-auth-service/adr-001-jwt-auth.md)
++- ADR-001: Use JWT for Authentication → [View](bolts/auth-service-foundation/adr-001-jwt-auth.md)
+ 
+ These decisions may constrain or guide your approach. Proceed? (y/n)
+ ```
+diff --git a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-01-domain-model-template.md b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-01-domain-model-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-01-domain-model-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-01-domain-model-template.md
+@@ -1,6 +1,6 @@
+ ---
+-unit: {UUU}-{unit-name}
+-bolt: {BBB}-{unit-name}
++unit: {unit-slug}
++bolt: {unit-slug}-{bolt-slug}
+ stage: model
+ status: complete
+ updated: {YYYY-MM-DDTHH:MM:SSZ}
+diff --git a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-02-technical-design-template.md b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-02-technical-design-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-02-technical-design-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-02-technical-design-template.md
+@@ -1,6 +1,6 @@
+ ---
+-unit: {UUU}-{unit-name}
+-bolt: {BBB}-{unit-name}
++unit: {unit-slug}
++bolt: {unit-slug}-{bolt-slug}
+ stage: design
+ status: complete
+ updated: {YYYY-MM-DDTHH:MM:SSZ}
+diff --git a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-03-test-report-template.md b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-03-test-report-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-03-test-report-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt/ddd-03-test-report-template.md
+@@ -1,6 +1,6 @@
+ ---
+-unit: {UUU}-{unit-name}
+-bolt: {BBB}-{unit-name}
++unit: {unit-slug}
++bolt: {unit-slug}-{bolt-slug}
+ stage: test
+ status: complete
+ updated: {YYYY-MM-DDTHH:MM:SSZ}
+diff --git a/.specsmd/aidlc/templates/construction/construction-log-template.md b/.specsmd/aidlc/templates/construction/construction-log-template.md
+--- a/.specsmd/aidlc/templates/construction/construction-log-template.md
++++ b/.specsmd/aidlc/templates/construction/construction-log-template.md
+@@ -14,8 +14,8 @@
+ 
+ ```markdown
+ ---
+-unit: {UUU}-{unit-name}
+-intent: {NNN}-{intent-name}
++unit: {unit-slug}
++intent: {intent-slug}
+ created: {YYYY-MM-DDTHH:MM:SSZ}
+ last_updated: {YYYY-MM-DDTHH:MM:SSZ}
+ ---
+diff --git a/.specsmd/aidlc/templates/inception/inception-log-template.md b/.specsmd/aidlc/templates/inception/inception-log-template.md
+--- a/.specsmd/aidlc/templates/inception/inception-log-template.md
++++ b/.specsmd/aidlc/templates/inception/inception-log-template.md
+@@ -14,7 +14,7 @@
+ 
+ ```markdown
+ ---
+-intent: {NNN}-{intent-name}
++intent: {intent-slug}
+ created: {YYYY-MM-DDTHH:MM:SSZ}
+ completed: {YYYY-MM-DDTHH:MM:SSZ or null}
+ status: {in-progress | complete}
+diff --git a/.specsmd/aidlc/templates/inception/requirements-template.md b/.specsmd/aidlc/templates/inception/requirements-template.md
+--- a/.specsmd/aidlc/templates/inception/requirements-template.md
++++ b/.specsmd/aidlc/templates/inception/requirements-template.md
+@@ -8,7 +8,7 @@
+ 
+ ```yaml
+ ---
+-intent: {NNN}-{intent-name}
++intent: {intent-slug}
+ phase: inception
+ status: draft|in-progress|complete
+ created: {YYYY-MM-DDTHH:MM:SSZ}
+diff --git a/.specsmd/aidlc/templates/inception/stories-template.md b/.specsmd/aidlc/templates/inception/stories-template.md
+--- a/.specsmd/aidlc/templates/inception/stories-template.md
++++ b/.specsmd/aidlc/templates/inception/stories-template.md
+@@ -1,5 +1,5 @@
+ ---
+-intent: {NNN}-{intent-name}
++intent: {intent-slug}
+ phase: inception
+ status: stories-created
+ updated: {YYYY-MM-DDTHH:MM:SSZ}
+diff --git a/.specsmd/aidlc/templates/inception/story-template.md b/.specsmd/aidlc/templates/inception/story-template.md
+--- a/.specsmd/aidlc/templates/inception/story-template.md
++++ b/.specsmd/aidlc/templates/inception/story-template.md
+@@ -8,9 +8,9 @@
+ 
+ ```yaml
+ ---
+-id: {SSS}-{title-slug}
+-unit: {UUU}-{unit-name}
+-intent: {NNN}-{intent-name}
++id: {story-slug}
++unit: {unit-slug}
++intent: {intent-slug}
+ status: draft
+ priority: must|should|could
+ created: {YYYY-MM-DDTHH:MM:SSZ}
+@@ -24,7 +24,7 @@
+ ## Content
+ 
+ ```markdown
+-# Story: {SSS}-{title-slug}
++# Story: {story-slug}
+ 
+ ## User Story
+ 
+@@ -91,19 +91,19 @@
+ 
+ ```yaml
+ ---
+-id: 001-user-signup
+-unit: 001-auth-service
+-intent: 001-user-authentication
++id: user-signup
++unit: auth-service
++intent: user-authentication
+ status: ready
+ priority: must
+ created: 2024-12-05T10:00:00Z
+-assigned_bolt: 001-auth-service
++assigned_bolt: auth-service-foundation
+ implemented: false
+ ---
+ ```
+ 
+ ```markdown
+-# Story: 001-user-signup
++# Story: user-signup
+ 
+ ## User Story
+ 
+@@ -129,8 +129,8 @@
+ - None (first story)
+ 
+ ### Enables
+-- 002-user-login (User login)
+-- 003-email-verification (Email verification)
++- user-login (User login)
++- email-verification (Email verification)
+ 
+ ## Edge Cases
+ 
+diff --git a/.specsmd/aidlc/templates/inception/system-context-template.md b/.specsmd/aidlc/templates/inception/system-context-template.md
+--- a/.specsmd/aidlc/templates/inception/system-context-template.md
++++ b/.specsmd/aidlc/templates/inception/system-context-template.md
+@@ -1,5 +1,5 @@
+ ---
+-intent: {NNN}-{intent-name}
++intent: {intent-slug}
+ phase: inception
+ status: context-defined
+ updated: {YYYY-MM-DDTHH:MM:SSZ}
+diff --git a/.specsmd/aidlc/templates/inception/unit-brief-template.md b/.specsmd/aidlc/templates/inception/unit-brief-template.md
+--- a/.specsmd/aidlc/templates/inception/unit-brief-template.md
++++ b/.specsmd/aidlc/templates/inception/unit-brief-template.md
+@@ -8,8 +8,8 @@
+ 
+ ```yaml
+ ---
+-unit: {UUU}-{unit-name}
+-intent: {NNN}-{intent-name}
++unit: {unit-slug}
++intent: {intent-slug}
+ phase: inception
+ status: draft|ready
+ created: {YYYY-MM-DDTHH:MM:SSZ}
+@@ -17,7 +17,7 @@
+ ---
+ ```
+ 
+-**Note**: The `unit` field uses the full folder name including the 3-digit prefix (e.g., `001-auth-service`). This matches the folder structure and enables direct path construction in scripts. Story naming uses the story title (e.g., `001-user-signup.md`).
++**Note**: The `unit` field uses the full folder name, a symbolic slug without a numeric prefix (e.g., `auth-service`). This matches the folder structure and enables direct path construction in scripts. Story naming uses the story title (e.g., `user-signup.md`).
+ 
+ ---
+ 
+@@ -152,8 +152,8 @@
+ 
+ | Bolt | Type | Stories | Objective |
+ |------|------|---------|-----------|
+-| bolt-{unit}-1 | DDD | S1, S2 | Core entities |
+-| bolt-{unit}-2 | DDD | S3, S4 | API layer |
++| {unit}-core | DDD | S1, S2 | Core entities |
++| {unit}-api | DDD | S3, S4 | API layer |
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/templates/inception/units-template.md b/.specsmd/aidlc/templates/inception/units-template.md
+--- a/.specsmd/aidlc/templates/inception/units-template.md
++++ b/.specsmd/aidlc/templates/inception/units-template.md
+@@ -1,5 +1,5 @@
+ ---
+-intent: {NNN}-{intent-name}
++intent: {intent-slug}
+ phase: inception
+ status: units-decomposed
+ updated: {YYYY-MM-DDTHH:MM:SSZ}

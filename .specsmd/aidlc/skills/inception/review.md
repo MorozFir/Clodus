@@ -82,8 +82,8 @@ Verify cross-artifact consistency:
 - {unit-2}: S4, S5
 
 **Bolt Plan** ({n} bolts)
-- bolt-{unit-1}-1: Stories S1-S3
-- bolt-{unit-2}-1: Stories S4-S5
+- {unit-1}-{bolt-slug}: Stories S1-S3
+- {unit-2}-{bolt-slug}: Stories S4-S5
 
 Review the breakdown above. Any changes needed?
 1 - Looks good, continue
@@ -126,7 +126,7 @@ Update these sections:
 
 ```markdown
 ---
-intent: {NNN}-{intent-name}
+intent: {intent-slug}
 created: {original-date}
 completed: {today}
 status: complete

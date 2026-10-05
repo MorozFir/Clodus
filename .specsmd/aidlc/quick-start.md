@@ -217,15 +217,15 @@ After installation, your project will have:
 
 memory-bank/                      # Created after project-init
 ├── intents/                      # Your captured intents
-│   └── {intent-name}/
+│   └── {intent-slug}/
 │       ├── requirements.md
 │       ├── system-context.md
 │       ├── units.md
 │       └── units/
-│           └── {unit-name}/
+│           └── {unit-slug}/
 │               ├── unit-brief.md
 │               └── stories/
-│                   └── {NNN}-{title}.md
+│                   └── {story-slug}.md
 ├── bolts/                        # Bolt execution records
 │   └── {bolt-id}/
 │       ├── bolt.md               # Bolt definition

@@ -88,7 +88,7 @@ Only stop at designated checkpoints (1-4 above).
 | Units | `{intent}/units.md` | `templates/inception/units-template.md` |
 | Unit Brief | `{intent}/units/{unit}/unit-brief.md` | `templates/inception/unit-brief-template.md` |
 | Stories | `{intent}/units/{unit}/stories/` | `templates/inception/stories-template.md` |
-| Bolt Instances | `memory-bank/bolts/bolt-{unit}-{N}/bolt.md` | `templates/construction/bolt-template.md` |
+| Bolt Instances | `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md` | `templates/construction/bolt-template.md` |
 
 ---
 
