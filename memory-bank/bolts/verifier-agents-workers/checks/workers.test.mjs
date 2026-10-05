@@ -149,7 +149,6 @@ function assertRoleFileBasics(path, name) {
   return { text, fields, body };
 }
 
-const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'];
 const FILE_LINE = /^[^\s:]+:\d+(-\d+)?$/;
 const LENSES = ['independent', 'reachability', 'impact', 'defenses'];
 const VERDICTS = ['confirm', 'refute', 'predates', 'unverified'];
@@ -238,7 +237,11 @@ function traceability(text) {
 // RU: Запускает node --test с TAP-репортером и возвращает полное имя теста -> { ok, diag }.
 // RU: Полные имена соединяют заголовки describe и test через " > " (соглашение vitest для id тестов).
 function runTap(cwd, files) {
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd, encoding: 'utf8' });
+  // EN: NODE_TEST_CONTEXT is set by the outer runner; without removing it the child skips running files.
+  // RU: NODE_TEST_CONTEXT задаёт внешний раннер; если её не убрать, дочерний процесс не запускает файлы.
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd, encoding: 'utf8', env });
   const results = {};
   const stack = [];
   let last = null;
