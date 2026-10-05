@@ -4,6 +4,7 @@ intent: verification-agents
 created: 2026-10-05T14:14:59Z
 last_updated: 2026-10-05T21:44:04Z
 last_updated: 2026-10-05T21:47:14Z
+last_updated: 2026-10-05T21:51:32Z
 ---
 
 # Construction Log: verifier-agents
@@ -32,7 +33,7 @@ last_updated: 2026-10-05T21:47:14Z
 |---------|---------|--------|---------|
 | verifier-agents-shared-contract | findings-format-skill, verifier-common-protocol, third-party-notices | ✅ complete | - |
 | verifier-agents-security | security-verifier-agent, security-checklist-skill | ✅ complete | - |
-| verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | [ ] planned | - |
+| verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | ✅ complete | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
 | verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | [ ] planned | - |
 
@@ -55,6 +56,11 @@ last_updated: 2026-10-05T21:47:14Z
 | 2026-10-05T17:00:07Z | verifier-agents-workers | stage-complete | implement → test (three role definitions authored; static checks 28/28 pass, 3 dry-run checks pending) |
 | 2026-10-05T21:47:11Z | verifier-agents-workers | stage-complete | test (31/31 checks pass; dry runs: refuter defenses -> refute/sanitizer-present, refuter execution -> unverified, test author 2 findings -> 3 failing linked tests; refuter output rules fixed after 2 failed dry runs; sensitivity 6/6 defects caught; npm run check exit 0; test-walkthrough.md) |
 | 2026-10-05T21:47:14Z | verifier-agents-workers | completed | bolt-complete.cjs: bolt complete; stories test-author-agent, implementer-agent, finding-refuter-agent draft → complete |
+| 2026-10-05T16:50:13Z | verifier-agents-functional-edge | started | Stage 1: plan |
+| 2026-10-05T16:56:35Z | verifier-agents-functional-edge | stage-complete | plan → implement (acceptance checks and dry-run fixtures written; checks run red: 37/37 fail on missing files) |
+| 2026-10-05T21:43:01Z | verifier-agents-functional-edge | stage-complete | implement → test (two role definitions and the taxonomy skill authored; static checks 26/26 pass, dry-run checks pending) |
+| 2026-10-05T21:51:18Z | verifier-agents-functional-edge | stage-complete | test (37/37 checks pass; dry runs of both roles on fixtures, two attempts each; EC-2 dry-run check refined with coordinator approval; sensitivity run 7/7 injected defects caught; npm run check exit 0; test-walkthrough.md) |
+| 2026-10-05T21:51:32Z | verifier-agents-functional-edge | completed | bolt-complete.cjs: bolt complete; stories functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill draft → complete |
 
 ## Execution Summary
 
@@ -62,13 +68,15 @@ last_updated: 2026-10-05T21:47:14Z
 |--------|-------|
 | Original bolts planned | 5 |
 | Current bolt count | 5 |
-| Bolts completed | 3 |
+| Bolts completed | 4 |
 | Bolts in progress | 0 |
-| Bolts remaining | 2 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes
 
+- verifier-agents-functional-edge: human stage checkpoints delegated to the coordinator; one check change (edge-case
+  EC-2 dry-run check) approved by the coordinator and recorded in test-walkthrough.md.
 - verifier-agents-shared-contract: human stage checkpoints delegated to the coordinator (plan approved before
   dispatch); stages recorded here and in `bolt.md` without stopping.
 - verifier-agents-security: human stage checkpoints delegated to the coordinator (plan approved before dispatch);
