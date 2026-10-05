@@ -3,12 +3,12 @@ id: node-toolchain-scaffold
 unit: node-toolchain
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [workspace-scaffold, upstream-script-dependencies, shared-cli-primitives]
 created: 2026-10-05T13:50:00Z
-started: null
+started: 2026-10-05T14:14:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 
 # Bolt Dependencies (for execution ordering)
