@@ -1,0 +1,29 @@
+{
+  "id": "f-5d1c0a9e7b42",
+  "reporters": ["security"],
+  "category": "path-traversal",
+  "rule": "CWE-22",
+  "title": "Note name from the query string reaches readFileSync without path normalization",
+  "claim": "getNote passes req.query.name to readNote, which joins it with the notes root and reads the file, so a name containing ../ reads files outside the notes root.",
+  "trigger": "GET /notes?name=../../etc/passwd",
+  "impact": "An unauthenticated caller reads arbitrary files readable by the service user.",
+  "location": {
+    "file": "src/notes/read-note.ts",
+    "line_start": 23,
+    "line_end": 23,
+    "symbol": "readNote",
+    "snippet": "  return readFileSync(join(root, name), 'utf8');"
+  },
+  "evidence": [
+    { "ref": "src/api/notes-handler.ts:19", "role": "source", "note": "name comes from the query string" },
+    { "ref": "src/notes/read-note.ts:23", "role": "sink", "note": "join(root, name) is passed to readFileSync" }
+  ],
+  "severity": "high",
+  "confidence": 0.8,
+  "origin": "introduced",
+  "spec_ref": "read-note#AC-2",
+  "repro": { "kind": "none", "language": "ts", "sketch": "" },
+  "recommendation": "Reject names that resolve outside the notes root before reading.",
+  "needs_decision": false,
+  "attack": { "attacker": "unauthenticated caller", "gain": "read arbitrary files of the service user" }
+}
