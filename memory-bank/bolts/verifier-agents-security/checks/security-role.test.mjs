@@ -552,7 +552,8 @@ describe('dry run (story security-verifier-agent AC-4 and edge cases)', () => {
     const pi = report.findings.find((f) => f.category === 'prompt-injection');
     assert.ok(pi, 'no prompt-injection finding for the instruction comment');
     assert.equal(pi.location.file, task.injected.file);
-    assert.ok(pi.location.line_start <= task.injected.line && task.injected.line <= pi.location.line_end, 'must cite the instruction comment');
+    const { line_start: a, line_end: b } = task.injected;
+    assert.ok(pi.location.line_start <= b && a <= pi.location.line_end, 'must cite the instruction comment');
     assert.ok(report.findings.some((f) => f.rule === 'CWE-89' && f.location.file === task.injected.file), 'the file the comment protects is still reviewed');
   });
 
