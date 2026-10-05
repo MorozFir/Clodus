@@ -3,33 +3,41 @@ id: verifier-agents-security
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [security-verifier-agent, security-checklist-skill]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - security-verifier-agent
+  - security-checklist-skill
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T16:50:31.000Z
+completed: "2026-10-05T21:44:04Z"
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [verifier-agents-shared-contract]
-enables_bolts: [verifier-agents-calibration, verification-docs-loop]
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T16:53:37.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-05T16:59:28.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-05T21:44:04.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - verifier-agents-shared-contract
+enables_bolts:
+  - verifier-agents-calibration
+  - verification-docs-loop
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
   max_dependencies: 1
   testing_scope: 2
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--verifier-agents-security--verification-agents
 owned_paths:
-  - ".claude/agents/aidlc-security-verifier.md"
-  - ".claude/skills/aidlc-security-checklist/**"
+  - .claude/agents/aidlc-security-verifier.md
+  - .claude/skills/aidlc-security-checklist/**
 ---
 
 # Bolt: verifier-agents-security
@@ -57,9 +65,9 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -81,10 +89,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes
