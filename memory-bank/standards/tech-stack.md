@@ -2,8 +2,9 @@
 
 ## Overview
 Go is the primary language for all new tooling, shipped as a single binary that works both as a CLI and as an
-MCP server. TypeScript is limited to components that integrate with specs.md. All storage is local and
-embedded; model access goes through a provider abstraction.
+MCP server. TypeScript is limited to components that integrate with specs.md. Semantic storage (Qdrant, mem0)
+runs as self-hosted services via docker compose; local state is embedded SQLite. Model access goes through a
+provider abstraction.
 
 ## Languages
 - **Go** — all new tools: RAG, long-term memory, agent-wiki, documentation generation, verification, analytics.
@@ -34,14 +35,16 @@ or MCP.
 ## Infrastructure & Deployment
 - **GoReleaser**: release binaries for linux / darwin / windows, amd64 / arm64.
 - **Docker image**: published alongside releases for CI usage.
-- **Storage**: local, embedded (RAG index, memory store); no external services required.
+- **Services**: Qdrant + mem0 server, self-hosted via `deploy/compose.yaml` (local or shared team host).
+- **Local state**: embedded SQLite (`.clodus/state.db`).
+- See `data-stack.md`.
 
 ## Package Manager
 - **Go**: Go modules.
 - **TypeScript**: npm.
 
 ## Decision Relationships
-- Local embedded storage constrains the data-stack choice to embeddable databases / vector indexes
-  (no server-based DB) — decided in `data-stack`.
+- Qdrant and mem0 are external self-hosted services: `clodus` requires reachable endpoints for RAG and
+  memory features; SQLite is CGO-free (`ncruces/go-sqlite3`) to keep GoReleaser cross-compilation simple.
 - MCP mode decouples Go modules from specs.md; TS adapter is the only specs.md-aware code.
 - `Provider` abstraction allows switching between external APIs and closed-network models without code changes.

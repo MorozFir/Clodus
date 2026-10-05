@@ -84,6 +84,9 @@ internal/
 pkg/                   # stable public API only, when needed
 integrations/specsmd/  # TS package (npm), specs.md adapter
 docs/en/  docs/ru/     # bilingual documentation (mirrored)
+deploy/compose.yaml    # Qdrant + mem0 server
+.clodus/wiki/          # agent-wiki (Markdown, versioned)
+.clodus/state.db       # local state cache (git-ignored)
 ```
 
 **Conventions**
