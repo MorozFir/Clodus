@@ -3,37 +3,44 @@ id: verification-gates-ledger
 unit: verification-gates
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
-stories: [findings-schema-validation, fingerprint-and-dedup, ledger-state-machine, triage-vote-tally, review-findings-render]
-created: 2026-10-05T13:50:00Z
-started: 2026-10-05T16:52:00Z
-completed: null
-current_stage: implement
+status: complete
+stories:
+  - findings-schema-validation
+  - fingerprint-and-dedup
+  - ledger-state-machine
+  - triage-vote-tally
+  - review-findings-render
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T16:52:00.000Z
+completed: "2026-10-05T21:44:46Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-05T16:56:00Z
+    completed: 2026-10-05T16:56:00.000Z
     artifact: implementation-plan.md
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [node-toolchain-scaffold]
-enables_bolts: [verification-gates-loop-control]
+  - name: implement
+    completed: 2026-10-05T21:43:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-05T21:44:30.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - node-toolchain-scaffold
+enables_bolts:
+  - verification-gates-loop-control
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 3
   avg_uncertainty: 1
   max_dependencies: 1
   testing_scope: 2
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--verification-gates-ledger--verification-agents
 owned_paths:
-  - "integrations/specsmd/src/gate/ledger/**"
-  - "integrations/specsmd/src/schema/{findings,ledger,verdict}.schema.json"
-  - "integrations/specsmd/testdata/verification-gates-ledger/**"
+  - integrations/specsmd/src/gate/ledger/**
+  - integrations/specsmd/src/schema/{findings,ledger,verdict}.schema.json
+  - integrations/specsmd/testdata/verification-gates-ledger/**
 ---
 
 # Bolt: verification-gates-ledger
@@ -65,8 +72,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Done → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **2. implement**: Done → source + implementation-walkthrough.md
+- [x] **3. test**: Done → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -88,10 +95,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

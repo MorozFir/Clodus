@@ -2,7 +2,7 @@
 unit: verification-gates
 intent: verification-agents
 created: 2026-10-05T16:52:00Z
-last_updated: 2026-10-05T16:56:00Z
+last_updated: 2026-10-05T21:44:46Z
 ---
 
 # Construction Log: verification-gates
@@ -28,7 +28,7 @@ last_updated: 2026-10-05T16:56:00Z
 
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
-| verification-gates-ledger | findings-schema-validation, fingerprint-and-dedup, ledger-state-machine, triage-vote-tally, review-findings-render | ⏳ in-progress | - |
+| verification-gates-ledger | findings-schema-validation, fingerprint-and-dedup, ledger-state-machine, triage-vote-tally, review-findings-render | ✅ completed | - |
 
 ## Execution History
 
@@ -36,14 +36,17 @@ last_updated: 2026-10-05T16:56:00Z
 |------|------|-------|---------|
 | 2026-10-05T16:52:00Z | verification-gates-ledger | started | Stage 1: plan |
 | 2026-10-05T16:56:00Z | verification-gates-ledger | stage-complete | plan → implement |
+| 2026-10-05T21:43:00Z | verification-gates-ledger | stage-complete | implement → test |
+| 2026-10-05T21:44:30Z | verification-gates-ledger | stage-complete | test → complete |
+| 2026-10-05T21:44:46Z | verification-gates-ledger | completed | All 3 stages done |
 
 ## Execution Summary
 
 | Metric | Value |
 |--------|-------|
 | Original bolts planned | 4 |
-| Bolts completed | 0 |
-| Bolts in progress | 1 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
 | Replanning events | 0 |
 
 ## Notes
