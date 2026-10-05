@@ -2,11 +2,11 @@
 id: upstream-script-dependencies
 unit: node-toolchain
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
 assigned_bolt: node-toolchain-scaffold
-implemented: false
+implemented: true
 ---
 
 # Story: upstream-script-dependencies

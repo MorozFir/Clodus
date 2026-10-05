@@ -2,7 +2,7 @@
 unit: node-toolchain
 intent: verification-agents
 created: 2026-10-05T14:14:00Z
-last_updated: 2026-10-05T14:40:00Z
+last_updated: 2026-10-05T16:46:07Z
 ---
 
 # Construction Log: node-toolchain
@@ -26,7 +26,7 @@ last_updated: 2026-10-05T14:40:00Z
 
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
-| node-toolchain-scaffold | workspace-scaffold, upstream-script-dependencies, shared-cli-primitives | ⏳ in-progress | - |
+| node-toolchain-scaffold | workspace-scaffold, upstream-script-dependencies, shared-cli-primitives | ✅ completed | - |
 
 ## Execution History
 
@@ -34,6 +34,9 @@ last_updated: 2026-10-05T14:40:00Z
 |------|------|-------|---------|
 | 2026-10-05T14:14:00Z | node-toolchain-scaffold | started | Stage 1: plan |
 | 2026-10-05T14:40:00Z | node-toolchain-scaffold | stage-complete | plan → implement |
+| 2026-10-05T16:40:00Z | node-toolchain-scaffold | stage-complete | implement → test |
+| 2026-10-05T16:44:00Z | node-toolchain-scaffold | stage-complete | test → complete |
+| 2026-10-05T16:46:07Z | node-toolchain-scaffold | completed | All 3 stages done |
 
 ## Execution Summary
 
@@ -41,8 +44,8 @@ last_updated: 2026-10-05T14:40:00Z
 |--------|-------|
 | Original bolts planned | 1 |
 | Current bolt count | 1 |
-| Bolts completed | 0 |
-| Bolts in progress | 1 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
 | Bolts remaining | 0 |
 | Replanning events | 0 |
 
