@@ -3,19 +3,22 @@ id: verifier-agents-shared-contract
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories: [findings-format-skill, verifier-common-protocol, third-party-notices]
 created: 2026-10-05T13:50:00Z
 started: 2026-10-05T14:14:59Z
-completed: null
-current_stage: test
+completed: 2026-10-05T16:47:15Z
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-10-05T14:19:34Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-05T16:47:00Z
+    completed: 2026-10-05T16:46:25Z
     artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-05T16:47:10Z
+    artifact: test-walkthrough.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: []
@@ -67,7 +70,7 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 - [x] **1. plan**: Complete → implementation-plan.md
 - [x] **2. implement**: Complete → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -91,10 +94,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

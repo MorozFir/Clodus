@@ -2,7 +2,7 @@
 unit: verifier-agents
 intent: verification-agents
 created: 2026-10-05T14:14:59Z
-last_updated: 2026-10-05T16:47:00Z
+last_updated: 2026-10-05T16:47:15Z
 ---
 
 # Construction Log: verifier-agents
@@ -29,7 +29,7 @@ last_updated: 2026-10-05T16:47:00Z
 
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
-| verifier-agents-shared-contract | findings-format-skill, verifier-common-protocol, third-party-notices | ⏳ in-progress | - |
+| verifier-agents-shared-contract | findings-format-skill, verifier-common-protocol, third-party-notices | ✅ complete | - |
 | verifier-agents-security | security-verifier-agent, security-checklist-skill | [ ] planned | - |
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | [ ] planned | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | [ ] planned | - |
@@ -41,7 +41,9 @@ last_updated: 2026-10-05T16:47:00Z
 |------|------|-------|---------|
 | 2026-10-05T14:14:59Z | verifier-agents-shared-contract | started | Stage 1: plan |
 | 2026-10-05T14:19:34Z | verifier-agents-shared-contract | stage-complete | plan → implement (acceptance checks written and run red: 24/24 fail on missing files) |
-| 2026-10-05T16:47:00Z | verifier-agents-shared-contract | stage-complete | implement → test (three deliverables authored; acceptance checks 24/24 pass) |
+| 2026-10-05T16:46:25Z | verifier-agents-shared-contract | stage-complete | implement → test (three deliverables authored; acceptance checks 24/24 pass) |
+| 2026-10-05T16:47:10Z | verifier-agents-shared-contract | stage-complete | test (24/24 checks pass; sensitivity run 4/4 injected defects caught; test-walkthrough.md) |
+| 2026-10-05T16:47:15Z | verifier-agents-shared-contract | completed | bolt-complete.cjs: bolt complete; stories findings-format-skill, verifier-common-protocol, third-party-notices draft → complete |
 
 ## Execution Summary
 
@@ -49,8 +51,8 @@ last_updated: 2026-10-05T16:47:00Z
 |--------|-------|
 | Original bolts planned | 5 |
 | Current bolt count | 5 |
-| Bolts completed | 0 |
-| Bolts in progress | 1 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
 | Bolts remaining | 4 |
 | Replanning events | 0 |
 
