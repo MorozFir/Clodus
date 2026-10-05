@@ -1,0 +1,44 @@
+diff --git a/.specsmd/aidlc/memory-bank.yaml b/.specsmd/aidlc/memory-bank.yaml
+--- a/.specsmd/aidlc/memory-bank.yaml
++++ b/.specsmd/aidlc/memory-bank.yaml
+@@ -44,26 +44,27 @@
+ # Naming Conventions (CRITICAL - Agents MUST follow these)
+ # All names are derived from folder/file names - NO frontmatter prefixes needed
+ naming:
++  # Symbolic ids only (no ordinal prefixes); see CLAUDE.md section 4
+   intents:
+-    format: "{NNN}-{intent-name}"
+-    example: "001-user-authentication"
+-    note: "3-digit prefix indicates order, kebab-case name"
++    format: "{intent-slug}"
++    example: "rag-indexing"
++    note: "kebab-case, unique across all branches"
+ 
+   units:
+-    format: "{UUU}-{unit-name}"
+-    example: "001-auth-service"
+-    note: "3-digit prefix within intent, kebab-case name"
++    format: "{unit-slug}"
++    example: "indexer-core"
++    note: "kebab-case, unique within intent"
+ 
+   stories:
+-    format: "{SSS}-{title-slug}.md"
+-    example: "001-user-signup.md"
+-    note: "3-digit story number + kebab-case story title"
+-    full_path_example: "memory-bank/intents/001-user-authentication/units/001-auth-service/stories/001-user-signup.md"
++    format: "{story-slug}.md"
++    example: "chunk-markdown-files.md"
++    note: "kebab-case story title"
++    full_path_example: "memory-bank/intents/rag-indexing/units/indexer-core/stories/chunk-markdown-files.md"
+ 
+   bolts:
+-    format: "{BBB}-{unit-name}/"
+-    example: "001-auth-service/"
+-    note: "Global 3-digit sequence, unit name for context"
++    format: "{unit-slug}-{bolt-slug}/"
++    example: "indexer-core-chunking/"
++    note: "Symbolic id, unique across all branches; ordering via bolt dependencies"
+     contents:
+       - "bolt.md"                      # Bolt instance metadata
+       - "ddd-01-domain-model.md"       # Stage 1 artifact (DDD bolt)

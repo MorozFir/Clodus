@@ -92,7 +92,18 @@ mapping:
   - from: "{path}"
     to:
       - ".specsmd/aidlc/{path}"
-patches: []
+patches:
+  - id: symbolic-ids
+    file: vendor/specsmd/patches/symbolic-ids.patch
+    summary: Replace ordinal {NNN}/{UUU}/{SSS}/{BBB} naming with symbolic slugs (memory-bank.yaml naming block, captured from the existing local edit)
+    rationale: CLAUDE.md section 4
+    targets:
+      - .specsmd/aidlc/memory-bank.yaml
+    base_sha256:
+      .specsmd/aidlc/memory-bank.yaml: 1a9f55869a9deb810d9e0634ff8091121740d218e7d0182c87725d14173d7b18
+    result_sha256:
+      .specsmd/aidlc/memory-bank.yaml: 4d83d45f07284110955b63724f86bfe4165e3454b1ebfa524925ed7c37ac4a6e
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"
