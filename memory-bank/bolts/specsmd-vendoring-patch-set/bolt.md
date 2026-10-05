@@ -3,13 +3,16 @@ id: specsmd-vendoring-patch-set
 unit: specsmd-vendoring
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [symbolic-ids-patch, stale-paths-patch, agent-frontmatter-patch]
 created: 2026-10-05T13:50:00Z
-started: null
+started: 2026-10-05T21:58:19Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T22:00:00Z
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: [specsmd-vendoring-pristine-import, specsmd-vendoring-sync-cli]
@@ -62,8 +65,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
 ## Expected Outputs
