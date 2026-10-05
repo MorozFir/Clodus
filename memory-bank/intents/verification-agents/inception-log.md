@@ -111,7 +111,7 @@ The graph is acyclic (checked by topological sort); bolts without a dependency p
 - [x] Units decomposed
 - [x] Stories created for all units
 - [x] Bolts planned
-- [ ] Human review complete
+- [x] Human review complete
 
 ## Next Steps
 
@@ -133,3 +133,20 @@ verifier-agents definitions are independent; calibration needs verification-gate
 - Upstream `status-integrity.cjs` (run with temporary `NODE_PATH`): all statuses consistent.
 - Upstream `artifact-validator.cjs`: 80 issues, all naming-regex (`{NNN}/{UUU}/{SSS}/{BBB}`) caused by symbolic ids;
   resolved by the `symbolic-ids` patch (story `symbolic-ids-patch`).
+
+## Human review (2026-10-05T14:25:00Z)
+
+CP3 artifacts review and CP4 ready-for-construction: approved. Decisions on design.md section 10.2:
+
+| # | Question | Decision |
+|---|----------|----------|
+| 1 | Mutation testing | advisory (not a gate) |
+| 2 | Refuter model | default: `opus`, fresh context |
+| 3 | Loop limits | defaults: `max_rounds: 3`, `max_extra_rounds: 1`, `max_fix_attempts: 2`; escalation owner = bolt owner |
+| 4 | Hidden holdout tests | off |
+| 5 | Stage 3 checkpoint | automatic on green |
+| 6 | Docs wording | neutral wording, `.claude/` paths may be named, no agent/model words |
+| 7 | `bolt-type-discovery` patch | not added; selection stays data-only |
+| 8 | Default bolt type | every code-producing unit defaults to `tdd-verified-construction-bolt` via the `CLAUDE.md` rule |
+| 9 | Calibration thresholds | default proposal: recall >= 0.7, precision >= 0.8 |
+| 10 | Node baseline | `>=20.19` with `tsc` build |
