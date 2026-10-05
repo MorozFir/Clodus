@@ -1,0 +1,47 @@
+schema: aidlc-verification/v1
+default_profile: ts
+profiles:
+  go:
+    detect: [go.mod]
+    production_globs: ["cmd/**/*.go", "internal/**/*.go", "pkg/**/*.go"]
+    test_globs: ["**/*_test.go", "**/testdata/**"]
+    commands:
+      build: [go, build, ./...]
+      typecheck: null
+      lint: [golangci-lint, run]
+      test: [go, test, -json, -race, ./...]
+      test_selected: [go, test, -json, -race, -run, "{regex}", "{packages}"]
+      coverage: [go, test, -coverprofile, "{out}", ./...]
+      mutation: null
+    report_format: go-test-json
+    coverage_format: go-coverprofile
+    sentinel: ErrNotImplemented
+  ts:
+    detect: [integrations/specsmd/package.json]
+    production_globs: ["integrations/specsmd/src/**/*.ts"]
+    test_globs: ["integrations/specsmd/**/*.test.ts", "integrations/specsmd/testdata/**"]
+    commands:
+      build: [npm, run, build, -w, integrations/specsmd]
+      typecheck: [npm, run, typecheck, -w, integrations/specsmd]
+      lint: [npm, run, lint, -w, integrations/specsmd]
+      test: [npx, vitest, run, --reporter=json, "--outputFile={out}"]
+      test_selected: [npx, vitest, run, --reporter=json, "--outputFile={out}", -t, "{regex}"]
+      coverage: [npx, vitest, run, --coverage, --coverage.reporter=lcov, "--coverage.reportsDirectory={dir}"]
+      mutation: null
+    report_format: vitest-json
+    coverage_format: lcov
+    sentinel: NotImplementedError
+thresholds: { changed_line_coverage: 0.8, changed_branch_coverage: 0.75, stability_runs: 3 }
+mutation: { mode: advisory }
+loop:
+  max_rounds: 3
+  max_extra_rounds: 1
+  max_red_attempts: 3
+  max_green_attempts: 3
+  max_fix_attempts: 2
+  max_parallel_refuters: 4
+  refuter_votes: { default: 1, security_high: 3 }
+blocking: { severities: [critical, high], min_confidence: 0.7 }
+checkpoints: { implement: auto }
+exclusions:                                  # hard exclusions applied by ingest (regex on category/claim)
+  - { id: dos-volume, role: security, category: "^(dos|rate-limit)" }
