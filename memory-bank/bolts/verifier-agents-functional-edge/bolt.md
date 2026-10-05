@@ -3,43 +3,43 @@ id: verifier-agents-functional-edge
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
-stories: [functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill]
-created: 2026-10-05T13:50:00Z
-started: 2026-10-05T16:50:13Z
-completed: null
-current_stage: test
+status: complete
+stories:
+  - functional-verifier-agent
+  - edge-case-auditor-agent
+  - edge-case-taxonomy-skill
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T16:50:13.000Z
+completed: "2026-10-05T21:51:32Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-05T16:56:35Z
+    completed: 2026-10-05T16:56:35.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-05T21:43:01Z
+    completed: 2026-10-05T21:43:01.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-10-05T21:51:18Z
+    completed: 2026-10-05T21:51:18.000Z
     artifact: test-walkthrough.md
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [verifier-agents-shared-contract]
-enables_bolts: [verifier-agents-calibration, verification-docs-loop]
+requires_bolts:
+  - verifier-agents-shared-contract
+enables_bolts:
+  - verifier-agents-calibration
+  - verification-docs-loop
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
   max_dependencies: 1
   testing_scope: 2
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--verifier-agents-functional-edge--verification-agents
 owned_paths:
-  - ".claude/agents/aidlc-functional-verifier.md"
-  - ".claude/agents/aidlc-edge-case-auditor.md"
-  - ".claude/skills/aidlc-edge-case-taxonomy/**"
+  - .claude/agents/aidlc-functional-verifier.md
+  - .claude/agents/aidlc-edge-case-auditor.md
+  - .claude/skills/aidlc-edge-case-taxonomy/**
 ---
 
 # Bolt: verifier-agents-functional-edge
