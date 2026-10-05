@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -39,24 +45,48 @@ function makeProject(options: { dist?: boolean } = {}): string {
   return root;
 }
 
-function launch(root: string, name: string, args: string[], options: { cwd?: string; input?: string; env?: NodeJS.ProcessEnv } = {}) {
-  const result = spawnSync(join(root, "integrations", "specsmd", "bin", name), args, {
-    cwd: options.cwd ?? root,
-    encoding: "utf8",
-    input: options.input ?? "",
-    env: { ...process.env, ...options.env },
-  });
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+function launch(
+  root: string,
+  name: string,
+  args: string[],
+  options: { cwd?: string; input?: string; env?: NodeJS.ProcessEnv } = {},
+) {
+  const result = spawnSync(
+    join(root, "integrations", "specsmd", "bin", name),
+    args,
+    {
+      cwd: options.cwd ?? root,
+      encoding: "utf8",
+      input: options.input ?? "",
+      env: { ...process.env, ...options.env },
+    },
+  );
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
 }
 
 function writeState(root: string, bolt: string, phase: string): void {
   const dir = join(root, "memory-bank", "bolts", bolt, "verification");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "state.json"), JSON.stringify({ bolt, phase }, null, 2));
+  writeFileSync(
+    join(dir, "state.json"),
+    JSON.stringify({ bolt, phase }, null, 2),
+  );
 }
 
-const WRITE_INPUT = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: "x" } });
-const BASH_INPUT = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "npm ci" } });
+const WRITE_INPUT = JSON.stringify({
+  hook_event_name: "PreToolUse",
+  tool_name: "Write",
+  tool_input: { file_path: "x" },
+});
+const BASH_INPUT = JSON.stringify({
+  hook_event_name: "PreToolUse",
+  tool_name: "Bash",
+  tool_input: { command: "npm ci" },
+});
 
 describe("launcher files", () => {
   it.each(NAMES)("%s is an executable POSIX sh script", (name) => {
@@ -67,17 +97,27 @@ describe("launcher files", () => {
 });
 
 describe("launchers with a built dist", () => {
-  it.each(NAMES)("%s execs the matching dist file with arguments unchanged", (name) => {
-    const root = makeProject({ dist: true });
-    const result = launch(root, name, ["a b", "--flag=$HOME", "*", ""]);
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({ name, args: ["a b", "--flag=$HOME", "*", ""] });
-  });
+  it.each(NAMES)(
+    "%s execs the matching dist file with arguments unchanged",
+    (name) => {
+      const root = makeProject({ dist: true });
+      const result = launch(root, name, ["a b", "--flag=$HOME", "*", ""]);
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        name,
+        args: ["a b", "--flag=$HOME", "*", ""],
+      });
+    },
+  );
 
   it("passes the exit code of the command through", () => {
     const root = makeProject({ dist: true });
-    expect(launch(root, "aidlc-gate", [], { env: { STUB_EXIT: "3" } }).status).toBe(3);
-    expect(launch(root, "aidlc-sync", [], { env: { STUB_EXIT: "6" } }).status).toBe(6);
+    expect(
+      launch(root, "aidlc-gate", [], { env: { STUB_EXIT: "3" } }).status,
+    ).toBe(3);
+    expect(
+      launch(root, "aidlc-sync", [], { env: { STUB_EXIT: "6" } }).status,
+    ).toBe(6);
   });
 
   it("forwards stdin to the command", () => {
@@ -86,7 +126,9 @@ describe("launchers with a built dist", () => {
       join(root, "integrations", "specsmd", "dist", "bin", "aidlc-hook.js"),
       "process.stdin.pipe(process.stdout);\n",
     );
-    expect(launch(root, "aidlc-hook", ["stop"], { input: '{"x":1}' }).stdout).toBe('{"x":1}');
+    expect(
+      launch(root, "aidlc-hook", ["stop"], { input: '{"x":1}' }).stdout,
+    ).toBe('{"x":1}');
   });
 
   it("resolves the repository root from the working directory", () => {
@@ -120,8 +162,16 @@ describe("launchers with a built dist", () => {
 
   it("adds little start-up time over bare node", () => {
     const root = makeProject({ dist: true });
-    const stub = join(root, "integrations", "specsmd", "dist", "bin", "aidlc-sync.js");
-    const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+    const stub = join(
+      root,
+      "integrations",
+      "specsmd",
+      "dist",
+      "bin",
+      "aidlc-sync.js",
+    );
+    const median = (values: number[]): number =>
+      [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
     const time = (run: () => void): number => {
       const started = process.hrtime.bigint();
       run();
@@ -130,7 +180,9 @@ describe("launchers with a built dist", () => {
     const direct: number[] = [];
     const launched: number[] = [];
     for (let i = 0; i < 9; i += 1) {
-      direct.push(time(() => spawnSync(process.execPath, [stub], { cwd: root })));
+      direct.push(
+        time(() => spawnSync(process.execPath, [stub], { cwd: root })),
+      );
       launched.push(time(() => launch(root, "aidlc-sync", [])));
     }
     expect(median(launched) - median(direct)).toBeLessThan(150);
@@ -138,20 +190,30 @@ describe("launchers with a built dist", () => {
 });
 
 describe("launchers without dist", () => {
-  it.each(["aidlc-sync", "aidlc-gate"])("%s prints the install hint and exits 5", (name) => {
-    const root = makeProject();
-    const result = launch(root, name, ["status"]);
-    expect(result.status).toBe(5);
-    expect(result.stderr).toContain('run "npm ci" at the repository root');
-    expect(result.stdout).toBe("");
-  });
+  it.each(["aidlc-sync", "aidlc-gate"])(
+    "%s prints the install hint and exits 5",
+    (name) => {
+      const root = makeProject();
+      const result = launch(root, name, ["status"]);
+      expect(result.status).toBe(5);
+      expect(result.stderr).toContain('run "npm ci" at the repository root');
+      expect(result.stdout).toBe("");
+    },
+  );
 
   it("aidlc-hook allows everything when no verified bolt is active", () => {
     const root = makeProject();
     writeState(root, "done-bolt", "complete");
     writeState(root, "aborted-bolt", "aborted");
-    for (const event of ["pre-tool-use", "subagent-stop", "stop", "session-start"]) {
-      const result = launch(root, "aidlc-hook", [event], { input: WRITE_INPUT });
+    for (const event of [
+      "pre-tool-use",
+      "subagent-stop",
+      "stop",
+      "session-start",
+    ]) {
+      const result = launch(root, "aidlc-hook", [event], {
+        input: WRITE_INPUT,
+      });
       expect(result.status).toBe(0);
       expect(result.stdout).toBe("");
       expect(result.stderr).toContain('run "npm ci" at the repository root');
@@ -160,7 +222,9 @@ describe("launchers without dist", () => {
 
   it("aidlc-hook allows when there is no memory-bank at all", () => {
     const root = makeProject();
-    const result = launch(root, "aidlc-hook", ["pre-tool-use"], { input: WRITE_INPUT });
+    const result = launch(root, "aidlc-hook", ["pre-tool-use"], {
+      input: WRITE_INPUT,
+    });
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
   });
@@ -169,22 +233,34 @@ describe("launchers without dist", () => {
     const root = makeProject();
     writeState(root, "active-bolt", "implementing");
     for (const tool of ["Edit", "Write", "MultiEdit", "NotebookEdit"]) {
-      const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: {} });
+      const input = JSON.stringify({
+        hook_event_name: "PreToolUse",
+        tool_name: tool,
+        tool_input: {},
+      });
       const result = launch(root, "aidlc-hook", ["pre-tool-use"], { input });
       expect(result.status).toBe(0);
       const output = JSON.parse(result.stdout) as {
-        hookSpecificOutput: { hookEventName: string; permissionDecision: string; permissionDecisionReason: string };
+        hookSpecificOutput: {
+          hookEventName: string;
+          permissionDecision: string;
+          permissionDecisionReason: string;
+        };
       };
       expect(output.hookSpecificOutput.hookEventName).toBe("PreToolUse");
       expect(output.hookSpecificOutput.permissionDecision).toBe("deny");
-      expect(output.hookSpecificOutput.permissionDecisionReason).toContain("npm ci");
+      expect(output.hookSpecificOutput.permissionDecisionReason).toContain(
+        "npm ci",
+      );
     }
   });
 
   it("aidlc-hook still allows other tools so that the install command can run", () => {
     const root = makeProject();
     writeState(root, "active-bolt", "verifying");
-    const result = launch(root, "aidlc-hook", ["pre-tool-use"], { input: BASH_INPUT });
+    const result = launch(root, "aidlc-hook", ["pre-tool-use"], {
+      input: BASH_INPUT,
+    });
     expect(result.status).toBe(0);
     expect(result.stdout).toBe("");
   });
@@ -193,7 +269,9 @@ describe("launchers without dist", () => {
     const root = makeProject();
     writeState(root, "active-bolt", "verifying");
     for (const event of ["subagent-stop", "stop", "session-start"]) {
-      const result = launch(root, "aidlc-hook", [event], { input: WRITE_INPUT });
+      const result = launch(root, "aidlc-hook", [event], {
+        input: WRITE_INPUT,
+      });
       expect(result.status).toBe(0);
       expect(result.stdout).toBe("");
     }

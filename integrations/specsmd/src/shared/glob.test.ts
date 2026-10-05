@@ -92,8 +92,16 @@ const TABLE: readonly Row[] = [
     ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md",
     true,
   ],
-  ["memory-bank/bolts/*/verification/state.json", "memory-bank/bolts/b1/verification/state.json", true],
-  ["memory-bank/bolts/*/verification/state.json", "memory-bank/bolts/a/b/verification/state.json", false],
+  [
+    "memory-bank/bolts/*/verification/state.json",
+    "memory-bank/bolts/b1/verification/state.json",
+    true,
+  ],
+  [
+    "memory-bank/bolts/*/verification/state.json",
+    "memory-bank/bolts/a/b/verification/state.json",
+    false,
+  ],
   // empty pattern and empty path
   ["", "", true],
   ["", "a", false],

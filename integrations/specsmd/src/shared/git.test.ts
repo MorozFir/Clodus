@@ -44,7 +44,9 @@ describe("showToplevel and revParse", () => {
     expect(await revParse(repo, "HEAD^{tree}")).toBe(
       gitSync(repo, "rev-parse", "HEAD^{tree}"),
     );
-    await expect(revParse(repo, "no-such-ref")).rejects.toBeInstanceOf(GitError);
+    await expect(revParse(repo, "no-such-ref")).rejects.toBeInstanceOf(
+      GitError,
+    );
     await expect(revParse(repo, "--all")).rejects.toBeInstanceOf(UsageError);
   });
 });
@@ -121,21 +123,38 @@ describe("mergeFile", () => {
   });
 
   it("counts several conflicts", async () => {
-    const base = "1\nm\n2\nm\n3\nm\n4\n";
-    const ours = "1o\nm\n2\nm\n3o\nm\n4\n";
-    const theirs = "1t\nm\n2\nm\n3t\nm\n4\n";
+    const filler = "m1\nm2\nm3\nm4\nm5\nm6\nm7\nm8\n";
+    const base = `1\n${filler}3\n`;
+    const ours = `1o\n${filler}3o\n`;
+    const theirs = `1t\n${filler}3t\n`;
     const result = await mergeFile(input(ours, base, theirs));
     expect(result.conflicts).toBe(2);
   });
 
   it("handles bytes that are not valid UTF-8", async () => {
-    const base = Buffer.concat([Buffer.from("a\n"), Buffer.from([0xff, 0x0a]), Buffer.from("z\n")]);
-    const ours = Buffer.concat([Buffer.from("A\n"), Buffer.from([0xff, 0x0a]), Buffer.from("z\n")]);
-    const theirs = Buffer.concat([Buffer.from("a\n"), Buffer.from([0xff, 0x0a]), Buffer.from("Z\n")]);
+    const base = Buffer.concat([
+      Buffer.from("a\n"),
+      Buffer.from([0xff, 0x0a]),
+      Buffer.from("z\n"),
+    ]);
+    const ours = Buffer.concat([
+      Buffer.from("A\n"),
+      Buffer.from([0xff, 0x0a]),
+      Buffer.from("z\n"),
+    ]);
+    const theirs = Buffer.concat([
+      Buffer.from("a\n"),
+      Buffer.from([0xff, 0x0a]),
+      Buffer.from("Z\n"),
+    ]);
     const result = await mergeFile({ ours, base, theirs });
     expect(result.conflicts).toBe(0);
     expect([...result.merged]).toEqual([
-      ...Buffer.concat([Buffer.from("A\n"), Buffer.from([0xff, 0x0a]), Buffer.from("Z\n")]),
+      ...Buffer.concat([
+        Buffer.from("A\n"),
+        Buffer.from([0xff, 0x0a]),
+        Buffer.from("Z\n"),
+      ]),
     ]);
   });
 
@@ -225,7 +244,10 @@ describe("writeTreeOfPaths", () => {
     const bytesBefore = readFileSync(indexFile);
     const mtimeBefore = statSync(indexFile).mtimeMs;
     const lsBefore = gitSync(repo, "ls-files", "-s");
-    const tree = await writeTreeOfPaths(repo, ["vendor/aidlc", "untracked.txt"]);
+    const tree = await writeTreeOfPaths(repo, [
+      "vendor/aidlc",
+      "untracked.txt",
+    ]);
     expect(tree).toMatch(/^[0-9a-f]{40}$/);
     expect(readFileSync(indexFile).equals(bytesBefore)).toBe(true);
     expect(statSync(indexFile).mtimeMs).toBe(mtimeBefore);
@@ -274,9 +296,9 @@ describe("writeTreeOfPaths", () => {
     await expect(writeTreeOfPaths(repo, ["../x"])).rejects.toBeInstanceOf(
       UsageError,
     );
-    await expect(writeTreeOfPaths(repo, ["/etc/passwd"])).rejects.toBeInstanceOf(
-      UsageError,
-    );
+    await expect(
+      writeTreeOfPaths(repo, ["/etc/passwd"]),
+    ).rejects.toBeInstanceOf(UsageError);
   });
 
   it("fails with a typed error for a missing path", async () => {

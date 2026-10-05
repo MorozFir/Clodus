@@ -35,7 +35,9 @@ function capture(env: Record<string, string | undefined> = {}): Captured {
   };
 }
 
-type Handler = (ctx: CommandContext) => CommandOutcome | undefined | Promise<CommandOutcome | undefined>;
+type Handler = (
+  ctx: CommandContext,
+) => CommandOutcome | undefined | Promise<CommandOutcome | undefined>;
 
 function makeSpec(overrides: { run?: Handler; version?: string } = {}): {
   spec: CliSpec;
@@ -58,10 +60,18 @@ function makeSpec(overrides: { run?: Handler; version?: string } = {}): {
         name: "status",
         summary: "Show status",
         options: {
-          bolt: { type: "string", description: "Bolt id", required: true, valueName: "id" },
+          bolt: {
+            type: "string",
+            description: "Bolt id",
+            required: true,
+            valueName: "id",
+          },
           verbose: { type: "boolean", short: "v", description: "Verbose" },
         },
-        run: record(overrides.run ?? (() => ({ result: { bolt: "b1" }, text: "all good" }))),
+        run: record(
+          overrides.run ??
+            (() => ({ result: { bolt: "b1" }, text: "all good" })),
+        ),
       },
       {
         name: "patch",
@@ -70,9 +80,15 @@ function makeSpec(overrides: { run?: Handler; version?: string } = {}): {
           {
             name: "record",
             summary: "Record a patch",
-            positionals: [{ name: "patch-id", description: "Patch id", required: true }],
+            positionals: [
+              { name: "patch-id", description: "Patch id", required: true },
+            ],
             options: {
-              files: { type: "string", multiple: true, description: "Target file" },
+              files: {
+                type: "string",
+                multiple: true,
+                description: "Target file",
+              },
               summary: { type: "string", description: "Summary" },
             },
             run: record(),
@@ -105,7 +121,11 @@ function makeSpec(overrides: { run?: Handler; version?: string } = {}): {
         name: "upgrade",
         summary: "Upgrade",
         options: {
-          source: { type: "string", choices: ["git", "npm", "dir"], description: "Source" },
+          source: {
+            type: "string",
+            choices: ["git", "npm", "dir"],
+            description: "Source",
+          },
           "dry-run": { type: "boolean", description: "Plan only" },
         },
         run: record(),
@@ -170,7 +190,9 @@ describe("usage errors (exit 2)", () => {
   it("rejects unexpected positionals", async () => {
     const { spec } = makeSpec();
     const c = capture();
-    expect(await runCli(spec, ["status", "--bolt", "b", "extra"], c.io)).toBe(2);
+    expect(await runCli(spec, ["status", "--bolt", "b", "extra"], c.io)).toBe(
+      2,
+    );
     expect(c.err()).toContain("extra");
   });
 
@@ -191,7 +213,13 @@ describe("usage errors (exit 2)", () => {
   it("rejects an invalid log level", async () => {
     const { spec } = makeSpec();
     const c = capture();
-    expect(await runCli(spec, ["status", "--bolt", "b", "--log-level", "loud"], c.io)).toBe(2);
+    expect(
+      await runCli(
+        spec,
+        ["status", "--bolt", "b", "--log-level", "loud"],
+        c.io,
+      ),
+    ).toBe(2);
     expect(c.err()).toContain("loud");
   });
 
@@ -262,7 +290,17 @@ describe("dispatch", () => {
     const c = capture();
     const code = await runCli(
       spec,
-      ["patch", "record", "symbolic-ids", "--files", "a.md", "--files", "b.md", "--summary", "s"],
+      [
+        "patch",
+        "record",
+        "symbolic-ids",
+        "--files",
+        "a.md",
+        "--files",
+        "b.md",
+        "--summary",
+        "s",
+      ],
       c.io,
     );
     expect(code).toBe(0);
@@ -291,7 +329,9 @@ describe("dispatch", () => {
     expect(own.out()).toBe("conflict\n");
     expect(calls[0]?.command).toEqual(["conflict"]);
     const sub = capture();
-    expect(await runCli(spec, ["conflict", "resolve", "--as", "spec-wrong"], sub.io)).toBe(0);
+    expect(
+      await runCli(spec, ["conflict", "resolve", "--as", "spec-wrong"], sub.io),
+    ).toBe(0);
     expect(calls[1]?.command).toEqual(["conflict", "resolve"]);
     expect(calls[1]?.getString("as")).toBe("spec-wrong");
   });
@@ -330,10 +370,14 @@ describe("results", () => {
 
   it("prints a single result object in --json mode", async () => {
     const { spec } = makeSpec({
-      run: () => ({ result: { bolt: "b1", decision: "done", ok: "ignored", exit_code: 99 } }),
+      run: () => ({
+        result: { bolt: "b1", decision: "done", ok: "ignored", exit_code: 99 },
+      }),
     });
     const c = capture();
-    expect(await runCli(spec, ["status", "--bolt", "b1", "--json"], c.io)).toBe(0);
+    expect(await runCli(spec, ["status", "--bolt", "b1", "--json"], c.io)).toBe(
+      0,
+    );
     expect(c.out().endsWith("\n")).toBe(true);
     const parsed = JSON.parse(c.out()) as Record<string, unknown>;
     expect(parsed).toEqual({
@@ -344,7 +388,12 @@ describe("results", () => {
       bolt: "b1",
       decision: "done",
     });
-    expect(Object.keys(parsed).slice(0, 4)).toEqual(["schema", "command", "ok", "exit_code"]);
+    expect(Object.keys(parsed).slice(0, 4)).toEqual([
+      "schema",
+      "command",
+      "ok",
+      "exit_code",
+    ]);
   });
 
   it("maps a handler exit code to ok:false and the process exit code", async () => {
@@ -352,8 +401,14 @@ describe("results", () => {
       run: () => ({ exitCode: GATE_EXIT.FAIL, result: { reasons: ["red"] } }),
     });
     const c = capture();
-    expect(await runCli(spec, ["status", "--bolt", "b", "--json"], c.io)).toBe(3);
-    expect(JSON.parse(c.out())).toMatchObject({ ok: false, exit_code: 3, reasons: ["red"] });
+    expect(await runCli(spec, ["status", "--bolt", "b", "--json"], c.io)).toBe(
+      3,
+    );
+    expect(JSON.parse(c.out())).toMatchObject({
+      ok: false,
+      exit_code: 3,
+      reasons: ["red"],
+    });
     const plain = capture();
     expect(await runCli(spec, ["status", "--bolt", "b"], plain.io)).toBe(3);
   });
@@ -361,7 +416,9 @@ describe("results", () => {
   it("maps typed errors to their exit code, message on stderr", async () => {
     const { spec } = makeSpec({
       run: () => {
-        throw new AidlcError("config", "verification.yaml is missing", { exitCode: GATE_EXIT.CONFIG });
+        throw new AidlcError("config", "verification.yaml is missing", {
+          exitCode: GATE_EXIT.CONFIG,
+        });
       },
     });
     const c = capture();
@@ -373,11 +430,15 @@ describe("results", () => {
   it("puts ok:false, the exit code and the error in the --json result of a failing command", async () => {
     const { spec } = makeSpec({
       run: () => {
-        throw new AidlcError("config", "verification.yaml is missing", { exitCode: 5 });
+        throw new AidlcError("config", "verification.yaml is missing", {
+          exitCode: 5,
+        });
       },
     });
     const c = capture();
-    expect(await runCli(spec, ["status", "--bolt", "b", "--json"], c.io)).toBe(5);
+    expect(await runCli(spec, ["status", "--bolt", "b", "--json"], c.io)).toBe(
+      5,
+    );
     expect(c.out().trim().split("\n")).toHaveLength(1);
     expect(JSON.parse(c.out())).toEqual({
       schema: "tool-result/v1",
@@ -411,13 +472,18 @@ describe("results", () => {
     expect(c.err()).toContain("internal error: boom");
     expect(c.err()).not.toContain("at ");
     const debug = capture();
-    await runCli(spec, ["status", "--bolt", "b", "--log-level", "debug"], debug.io);
+    await runCli(
+      spec,
+      ["status", "--bolt", "b", "--log-level", "debug"],
+      debug.io,
+    );
     expect(debug.err()).toContain("Error: boom");
   });
 
   it("maps rejected promises the same way", async () => {
     const { spec } = makeSpec({
-      run: () => Promise.reject(new AidlcError("x", "async failure", { exitCode: 4 })),
+      run: () =>
+        Promise.reject(new AidlcError("x", "async failure", { exitCode: 4 })),
     });
     const c = capture();
     expect(await runCli(spec, ["status", "--bolt", "b"], c.io)).toBe(4);
@@ -457,15 +523,25 @@ describe("logging", () => {
     expect(env.err()).toContain("info line");
     expect(env.err()).not.toContain("debug line");
     const both = capture({ AIDLC_LOG_LEVEL: "info" });
-    await runCli(spec, ["status", "--bolt", "b", "--log-level", "error"], both.io);
+    await runCli(
+      spec,
+      ["status", "--bolt", "b", "--log-level", "error"],
+      both.io,
+    );
     expect(both.err()).not.toContain("warn line");
   });
 
   it("keeps stdout of --json clean of log lines", async () => {
     const { spec } = makeSpec({ run: logging });
     const c = capture();
-    await runCli(spec, ["status", "--bolt", "b", "--json", "--log-level", "debug"], c.io);
-    expect(() => JSON.parse(c.out())).not.toThrow();
+    await runCli(
+      spec,
+      ["status", "--bolt", "b", "--json", "--log-level", "debug"],
+      c.io,
+    );
+    expect(() => {
+      JSON.parse(c.out());
+    }).not.toThrow();
     expect(c.err()).toContain("debug line");
   });
 });

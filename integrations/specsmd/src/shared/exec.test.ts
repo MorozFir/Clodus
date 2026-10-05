@@ -7,7 +7,8 @@ import { cleanupTempDirs, makeTempDir } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
 
-const META = "a; echo injected && $(touch hacked) `touch hacked2` | cat > hacked3 *";
+const META =
+  "a; echo injected && $(touch hacked) `touch hacked2` | cat > hacked3 *";
 
 describe("exec", () => {
   it("passes shell metacharacters literally and reports the full result", async () => {
@@ -53,9 +54,12 @@ describe("exec", () => {
     const dir = makeTempDir();
     const cwd = await exec(["pwd", "-P"], { cwd: dir });
     expect(cwd.stdout.trim()).toMatch(/aidlc-test-/);
-    const env = await exec(["sh", "-c", 'printf "%s|%s" "$AIDLC_X" "${PATH+set}"'], {
-      env: { AIDLC_X: "1" },
-    });
+    const env = await exec(
+      ["sh", "-c", 'printf "%s|%s" "$AIDLC_X" "${PATH+set}"'],
+      {
+        env: { AIDLC_X: "1" },
+      },
+    );
     expect(env.stdout).toBe("1|set");
     const unset = await exec(["sh", "-c", 'printf "%s" "${AIDLC_X-unset}"'], {
       env: { AIDLC_X: undefined },

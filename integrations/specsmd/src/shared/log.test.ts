@@ -92,8 +92,13 @@ describe("createLogger", () => {
 
   it("renders structured attributes", () => {
     const { lines, logger } = capture({ level: "info" });
-    logger.info("indexed", { files: 3, name: "a b", ok: true, none: undefined });
-    expect(lines[0]).toBe('info: indexed files=3 name="a b" ok=true');
+    logger.info("indexed", {
+      files: 3,
+      name: "a b",
+      ok: true,
+      none: undefined,
+    });
+    expect(lines[0]).toBe('info: indexed files=3 name="a b" ok=true\n');
   });
 
   it("terminates each record with a newline", () => {

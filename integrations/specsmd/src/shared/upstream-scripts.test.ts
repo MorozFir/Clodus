@@ -13,7 +13,12 @@ import {
 afterEach(cleanupTempDirs);
 
 const SCRIPTS = join(REPOSITORY_ROOT, ".specsmd", "aidlc", "scripts");
-const FIXTURE = join(PACKAGE_ROOT, "testdata", "node-toolchain-scaffold", "memory-bank");
+const FIXTURE = join(
+  PACKAGE_ROOT,
+  "testdata",
+  "node-toolchain-scaffold",
+  "memory-bank",
+);
 
 // EN: The scripts must resolve their dependencies through the repository node_modules only.
 // RU: Скрипты должны находить зависимости только через node_modules репозитория.
@@ -45,7 +50,10 @@ describe("upstream script dependencies", () => {
   it("declares fs-extra and js-yaml in root dependencies with the upstream ranges", () => {
     const manifest = JSON.parse(
       readFileSync(join(REPOSITORY_ROOT, "package.json"), "utf8"),
-    ) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
     expect(manifest.dependencies?.["fs-extra"]).toBe("^11.1.1");
     expect(manifest.dependencies?.["js-yaml"]).toBe("^4.1.0");
     expect(manifest.devDependencies?.["fs-extra"]).toBeUndefined();
@@ -71,28 +79,42 @@ describe("upstream script dependencies", () => {
 
   it("completes a bolt in a temporary memory-bank using the repository node_modules", () => {
     const root = fixtureCopy();
-    const { status, output } = runScript("bolt-complete.cjs", root, ["fx-bolt"]);
+    const { status, output } = runScript("bolt-complete.cjs", root, [
+      "fx-bolt",
+    ]);
     expect(output).not.toContain("Cannot find module");
     expect(status).toBe(0);
 
     const bolt = parse(
-      readFileSync(join(root, "memory-bank/bolts/fx-bolt/bolt.md"), "utf8").split("---")[1] ?? "",
+      readFileSync(
+        join(root, "memory-bank/bolts/fx-bolt/bolt.md"),
+        "utf8",
+      ).split("---")[1] ?? "",
     ) as { status: string; current_stage: unknown; completed: string };
     expect(bolt.status).toBe("complete");
     expect(bolt.current_stage).toBeNull();
     expect(bolt.completed).toMatch(/^2\d{3}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
 
     const story = readFileSync(
-      join(root, "memory-bank/intents/fx-intent/units/fx-unit/stories/fx-story.md"),
+      join(
+        root,
+        "memory-bank/intents/fx-intent/units/fx-unit/stories/fx-story.md",
+      ),
       "utf8",
     );
     expect(story).toContain("status: complete");
     expect(story).toContain("implemented: true");
     expect(
-      readFileSync(join(root, "memory-bank/intents/fx-intent/units/fx-unit/unit-brief.md"), "utf8"),
+      readFileSync(
+        join(root, "memory-bank/intents/fx-intent/units/fx-unit/unit-brief.md"),
+        "utf8",
+      ),
     ).toContain("status: complete");
     expect(
-      readFileSync(join(root, "memory-bank/intents/fx-intent/requirements.md"), "utf8"),
+      readFileSync(
+        join(root, "memory-bank/intents/fx-intent/requirements.md"),
+        "utf8",
+      ),
     ).toContain("status: complete");
   });
 
@@ -101,9 +123,14 @@ describe("upstream script dependencies", () => {
     const boltFile = join(root, "memory-bank/bolts/fx-bolt/bolt.md");
     writeFileSync(
       boltFile,
-      readFileSync(boltFile, "utf8").replace("status: in-progress", "status: planned"),
+      readFileSync(boltFile, "utf8").replace(
+        "status: in-progress",
+        "status: planned",
+      ),
     );
-    const { status, output } = runScript("bolt-complete.cjs", root, ["fx-bolt"]);
+    const { status, output } = runScript("bolt-complete.cjs", root, [
+      "fx-bolt",
+    ]);
     expect(output).not.toContain("Cannot find module");
     expect(status).toBe(1);
     expect(output).toContain('expected "in-progress"');

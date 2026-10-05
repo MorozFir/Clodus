@@ -67,7 +67,7 @@ describe("writeAtomic", () => {
     const dir = makeTempDir();
     const target = join(dir, "target.txt");
     writeFileSync(target, "OLD-CONTENT");
-    const modules = transpileShared(["errors", "fs-atomic"]);
+    const modules = transpileShared(["errors", "exit-codes", "fs-atomic"]);
     const script = join(modules, "kill-child.mjs");
     writeFileSync(
       script,
@@ -77,7 +77,9 @@ await writeAtomic(process.argv[2], "NEW-CONTENT".repeat(100000), {
 });
 `,
     );
-    const child = spawnSync(process.execPath, [script, target], { encoding: "utf8" });
+    const child = spawnSync(process.execPath, [script, target], {
+      encoding: "utf8",
+    });
     expect(child.signal).toBe("SIGKILL");
     expect(readFileSync(target, "utf8")).toBe("OLD-CONTENT");
     // EN: A later write succeeds and replaces the target in full.
@@ -88,7 +90,9 @@ await writeAtomic(process.argv[2], "NEW-CONTENT".repeat(100000), {
 
   it("fails with the platform error when the directory does not exist", async () => {
     const dir = makeTempDir();
-    await expect(writeAtomic(join(dir, "missing", "a.txt"), "x")).rejects.toThrow();
+    await expect(
+      writeAtomic(join(dir, "missing", "a.txt"), "x"),
+    ).rejects.toThrow();
   });
 });
 
@@ -182,9 +186,15 @@ describe("withLock", () => {
     const dead = spawnSync("true").pid;
     writeFileSync(
       join(dir, ".lock"),
-      JSON.stringify({ pid: dead, createdAt: new Date().toISOString(), token: "old" }),
+      JSON.stringify({
+        pid: dead,
+        createdAt: new Date().toISOString(),
+        token: "old",
+      }),
     );
-    expect(await withLock(dir, () => "taken", { timeoutMs: 500 })).toBe("taken");
+    expect(await withLock(dir, () => "taken", { timeoutMs: 500 })).toBe(
+      "taken",
+    );
     expect(existsSync(join(dir, ".lock"))).toBe(false);
     expect(readdirSync(dir)).toEqual([]);
   });
@@ -192,7 +202,9 @@ describe("withLock", () => {
   it("replaces a lock with unreadable content", async () => {
     const dir = makeTempDir();
     writeFileSync(join(dir, ".lock"), "not json");
-    expect(await withLock(dir, () => "taken", { timeoutMs: 500 })).toBe("taken");
+    expect(await withLock(dir, () => "taken", { timeoutMs: 500 })).toBe(
+      "taken",
+    );
   });
 
   it("replaces a lock older than staleAfterMs even if the pid is alive", async () => {
@@ -206,7 +218,10 @@ describe("withLock", () => {
       }),
     );
     expect(
-      await withLock(dir, () => "taken", { timeoutMs: 500, staleAfterMs: 1000 }),
+      await withLock(dir, () => "taken", {
+        timeoutMs: 500,
+        staleAfterMs: 1000,
+      }),
     ).toBe("taken");
   });
 
@@ -245,9 +260,9 @@ describe("withLock", () => {
     const dir = makeTempDir();
     const blocker = join(dir, "file");
     writeFileSync(blocker, "x");
-    await expect(withLock(join(blocker, "sub"), () => 1)).rejects.toBeInstanceOf(
-      LockError,
-    );
+    await expect(
+      withLock(join(blocker, "sub"), () => 1),
+    ).rejects.toBeInstanceOf(LockError);
     expect(readdirSync(dir)).toEqual(["file"]);
   });
 
@@ -267,7 +282,7 @@ describe("withLock", () => {
 
   it("excludes a second process, times out, and recovers after the holder is killed", async () => {
     const dir = makeTempDir();
-    const modules = transpileShared(["errors", "fs-atomic"]);
+    const modules = transpileShared(["errors", "exit-codes", "fs-atomic"]);
     const script = join(modules, "hold-lock.mjs");
     writeFileSync(
       script,
