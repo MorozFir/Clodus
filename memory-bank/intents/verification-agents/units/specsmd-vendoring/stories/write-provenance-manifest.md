@@ -2,11 +2,11 @@
 id: write-provenance-manifest
 unit: specsmd-vendoring
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: '2026-10-05T13:50:00Z'
 assigned_bolt: specsmd-vendoring-pristine-import
-implemented: false
+implemented: true
 ---
 
 # Story: write-provenance-manifest

@@ -3,34 +3,40 @@ id: specsmd-vendoring-pristine-import
 unit: specsmd-vendoring
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [import-pristine-upstream, write-provenance-manifest]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - import-pristine-upstream
+  - write-provenance-manifest
+created: '2026-10-05T13:50:00Z'
+started: '2026-10-05T14:13:50Z'
+completed: '2026-10-05T14:15:54Z'
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
+stages_completed:
+  - name: plan
+    completed: '2026-10-05T14:14:04Z'
+    artifact: implementation-plan.md
+  - name: implement
+    completed: '2026-10-05T14:15:39Z'
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: '2026-10-05T14:15:54Z'
+    artifact: test-walkthrough.md
 requires_bolts: []
-enables_bolts: [specsmd-vendoring-patch-set]
+enables_bolts:
+  - specsmd-vendoring-patch-set
 requires_units: []
 blocks: false
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 1
   avg_uncertainty: 1
   max_dependencies: 2
   testing_scope: 1
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--specsmd-vendoring-pristine-import--verification-agents
 owned_paths:
-  - "vendor/specsmd/aidlc/**"
-  - "vendor/specsmd/UPSTREAM.yaml (initial)"
-  - ".gitattributes"
+  - vendor/specsmd/aidlc/**
+  - vendor/specsmd/UPSTREAM.yaml (initial)
+  - .gitattributes
 ---
 
 # Bolt: specsmd-vendoring-pristine-import
@@ -58,9 +64,9 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **1. plan**: Done → implementation-plan.md
+- [x] **2. implement**: Done → source + implementation-walkthrough.md
+- [x] **3. test**: Done → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -82,10 +88,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (no `npm run check` on this branch; `verify-pristine-import.sh` 12/12)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes
