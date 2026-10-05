@@ -1,8 +1,8 @@
 ---
 unit: verification-gates
 intent: verification-agents
-created: 2026-10-05T16:52:00Z
-last_updated: 2026-10-05T21:44:46Z
+created: 2026-10-05T16:50:00Z
+last_updated: 2026-10-05T21:57:08Z
 ---
 
 # Construction Log: verification-gates
@@ -29,6 +29,7 @@ last_updated: 2026-10-05T21:44:46Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | verification-gates-ledger | findings-schema-validation, fingerprint-and-dedup, ledger-state-machine, triage-vote-tally, review-findings-render | ✅ completed | - |
+| verification-gates-test-gates | verification-config-profiles, red-gate-failure-classification, test-lock-and-tamper-check, green-gate-changed-line-coverage | ✅ completed | - |
 
 ## Execution History
 
@@ -39,18 +40,23 @@ last_updated: 2026-10-05T21:44:46Z
 | 2026-10-05T21:43:00Z | verification-gates-ledger | stage-complete | implement → test |
 | 2026-10-05T21:44:30Z | verification-gates-ledger | stage-complete | test → complete |
 | 2026-10-05T21:44:46Z | verification-gates-ledger | completed | All 3 stages done |
+| 2026-10-05T16:50:00Z | verification-gates-test-gates | started | Stage 1: plan |
+| 2026-10-05T16:56:00Z | verification-gates-test-gates | stage-complete | plan → implement |
+| 2026-10-05T21:54:00Z | verification-gates-test-gates | stage-complete | implement → test |
+| 2026-10-05T21:57:00Z | verification-gates-test-gates | stage-complete | test → complete |
+| 2026-10-05T21:57:08Z | verification-gates-test-gates | completed | All 3 stages done |
 
 ## Execution Summary
 
 | Metric | Value |
 |--------|-------|
 | Original bolts planned | 4 |
-| Bolts completed | 1 |
+| Bolts completed | 2 |
 | Bolts in progress | 0 |
 | Replanning events | 0 |
 
 ## Notes
 
 Stage checkpoints are delegated to the coordinator, who approved the plan. Test-first is applied inside the implement
-stage: tests are written and observed failing before the corresponding source. Only the ledger bolt is recorded here;
-the other bolts of the unit append their own rows when they run.
+stage: tests are written and observed failing before the corresponding source. Each bolt of the unit appends its own
+rows when it runs.

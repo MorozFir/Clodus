@@ -2,11 +2,11 @@
 id: green-gate-changed-line-coverage
 unit: verification-gates
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
 assigned_bolt: verification-gates-test-gates
-implemented: false
+implemented: true
 ---
 
 # Story: green-gate-changed-line-coverage
