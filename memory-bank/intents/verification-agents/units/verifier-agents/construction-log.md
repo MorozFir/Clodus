@@ -2,7 +2,7 @@
 unit: verifier-agents
 intent: verification-agents
 created: 2026-10-05T14:14:59Z
-last_updated: 2026-10-05T16:56:35Z
+last_updated: 2026-10-05T21:43:01Z
 ---
 
 # Construction Log: verifier-agents
@@ -46,6 +46,7 @@ last_updated: 2026-10-05T16:56:35Z
 | 2026-10-05T16:47:15Z | verifier-agents-shared-contract | completed | bolt-complete.cjs: bolt complete; stories findings-format-skill, verifier-common-protocol, third-party-notices draft → complete |
 | 2026-10-05T16:50:13Z | verifier-agents-functional-edge | started | Stage 1: plan |
 | 2026-10-05T16:56:35Z | verifier-agents-functional-edge | stage-complete | plan → implement (acceptance checks and dry-run fixtures written; checks run red: 37/37 fail on missing files) |
+| 2026-10-05T21:43:01Z | verifier-agents-functional-edge | stage-complete | implement → test (two role definitions and the taxonomy skill authored; static checks 26/26 pass, dry-run checks pending) |
 
 ## Execution Summary
 
