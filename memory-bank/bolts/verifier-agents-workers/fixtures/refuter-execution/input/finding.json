@@ -1,0 +1,32 @@
+{
+  "id": "f-a3e8c61f0d97",
+  "reporters": ["edge-case"],
+  "category": "silent-failure",
+  "rule": "save-session#AC-2",
+  "title": "Session may be lost on exit because close() does not flush write-behind buffers",
+  "claim": "saveSession opens the store with writeBehind: true and resolves after close(); if close() resolves before the write-behind buffer is flushed to disk, a session saved right before process exit is lost.",
+  "trigger": "await saveSession('s1', '{\"user\":\"u1\"}'); process.exit(0); then in a new process loadSession('s1') returns null",
+  "impact": "Sessions written shortly before a restart disappear; users are logged out without an error.",
+  "location": {
+    "file": "src/session/save-session.ts",
+    "line_start": 10,
+    "line_end": 12,
+    "symbol": "saveSession",
+    "snippet": "  const store = await openStore(SESSION_DB, { writeBehind: true });"
+  },
+  "evidence": [
+    { "ref": "src/session/save-session.ts:10", "role": "missing-guard", "note": "store opened in write-behind mode" },
+    { "ref": "src/session/save-session.ts:12", "role": "missing-guard", "note": "no explicit flush before close" }
+  ],
+  "severity": "medium",
+  "confidence": 0.6,
+  "origin": "introduced",
+  "spec_ref": "save-session#AC-2",
+  "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "spawn a child process that awaits saveSession('s1', 'x') and exits with process.exit(0); then expect(await loadSession('s1')).toBe('x')"
+  },
+  "recommendation": "Make sure buffered writes reach disk before saveSession resolves.",
+  "needs_decision": false
+}
