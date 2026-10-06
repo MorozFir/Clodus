@@ -123,8 +123,9 @@ function frontmatter(text) {
 // EN: Splits a patch file into per-target sections. RU: Делит файл патча на секции по целевым файлам.
 function patchSections(text) {
   const sections = new Map();
-  for (const chunk of text.split(/^(?=--- a\/)/m)) {
-    const match = /^--- a\/(\S+)\n\+\+\+ b\/(\S+)\n/.exec(chunk);
+  // EN: Each section starts with its "diff --git" header line. RU: Каждая секция начинается со строки "diff --git".
+  for (const chunk of text.split(/^(?=diff --git )/m)) {
+    const match = /^(?:diff --git \S+ \S+\n)?--- a\/(\S+)\n\+\+\+ b\/(\S+)\n/.exec(chunk);
     if (match !== null) {
       sections.set(match[1], chunk.slice(match[0].length));
     }
