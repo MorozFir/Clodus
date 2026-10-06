@@ -3,13 +3,16 @@ id: verifier-agents-calibration
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [seeded-defect-corpus, verifier-calibration-run]
 created: 2026-10-05T13:50:00Z
-started: null
+started: 2026-10-06T03:12:19Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-06T03:23:54Z
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: [verifier-agents-security, verifier-agents-functional-edge, verifier-agents-workers, verification-gates-loop-control]
@@ -56,8 +59,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
 ## Expected Outputs
