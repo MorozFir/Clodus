@@ -1,7 +1,7 @@
 ---
 stage: test
 bolt: verification-gates-hooks
-created: 2026-10-06T03:40:00Z
+created: 2026-10-06T03:34:00Z
 ---
 
 ## Test Report: verification-gates-hooks
@@ -30,8 +30,8 @@ created: 2026-10-06T03:40:00Z
 | | EC `NotebookEdit` and `MultiEdit` follow `Edit` | `pre-tool-use.test.ts` "applies the same rules to MultiEdit", "applies the rules to NotebookEdit through notebook_path"; fixtures `pre-multiedit-test`, `pre-notebookedit-test` |
 | bash-command-guard-hook | AC-1 `bolt-complete.cjs <id>` denied with the failing conditions while `complete-check` fails | `bash-rules.test.ts` "completion gate for bolt-complete.cjs (AC-1)" (real loop state in `verifying`; 6 command variants; allowed when every condition holds in `reporting` with CP-C; invalid state denies); fixture `pre-bash-complete-fails` |
 | | AC-2 inside a role run, `checkpoint`, `finding accept`, `resume`, `abort`, `conflict resolve` denied | `bash-rules.test.ts` "human-only gate commands inside a role run (AC-2)" (11 forms incl. path, `node ...gate.js`, options before the sub-command, wrapped; main session allowed; `conflict`, `status`, `expect`, `red`, `green` allowed); fixtures `pre-bash-role-run-checkpoint`, `pre-bash-main-checkpoint` |
-| | AC-3 in `implementing`, writes to a test path denied (`>`, `tee`, `sed -i`, `rm`, `mv`, `cp`, `git checkout --`, `git restore`, `git stash`, `git reset --hard`, `git apply`, `patch`) | `bash-rules.test.ts` "write-like commands against tests (AC-3)": 49 denied command lines and 36 allowed ones (read forms, production paths, `/dev/null`, `git stash list`, `git apply --check`, text inside quotes or heredocs); tree-wide commands in 5 phases; fixtures `pre-bash-redirect-test`, `pre-bash-git-stash` |
-| | AC-4 read-only role: `npm install` denied; `git diff`, `rg`, profile test commands, `aidlc-gate status` allowed | `bash-rules.test.ts` "read-only roles (AC-4)": 23 allowed and 30 denied command lines, the same list for four roles, profile `test`/`test_selected` prefix matching, workers and main session unrestricted; fixtures `pre-bash-auditor-{npm-install,git-diff,gate-status}` |
+| | AC-3 in `implementing`, writes to a test path denied (`>`, `tee`, `sed -i`, `rm`, `mv`, `cp`, `git checkout --`, `git restore`, `git stash`, `git reset --hard`, `git apply`, `patch`) | `bash-rules.test.ts` "write-like commands against tests (AC-3)": 49 denied command lines, 11 tree-wide forms and 36 allowed ones (read forms, production paths, `/dev/null`, `git stash list`, `git apply --check`, text inside quotes or heredocs); tree-wide commands in 5 phases; fixtures `pre-bash-redirect-test`, `pre-bash-git-stash` |
+| | AC-4 read-only role: `npm install` denied; `git diff`, `rg`, profile test commands, `aidlc-gate status` allowed | `bash-rules.test.ts` "read-only roles (AC-4)": 23 allowed and 31 denied command lines, the same list for four roles, profile `test`/`test_selected` prefix matching, workers and main session unrestricted; fixtures `pre-bash-auditor-{npm-install,git-diff,gate-status}` |
 | | AC-5 no active bolt: any command allowed | `bash-rules.test.ts` "no active bolt (AC-5) and unrelated commands"; fixture `pre-bash-no-active-bolt` |
 | | EC `bash -c`, `eval`: inner string inspected once; unparsable denied for read-only roles, allowed with a warning otherwise | `shell.test.ts` "wrappers"; `bash-rules.test.ts` ("treats an unparsable command as allowed with a warning for a worker", wrapped forms in the allowlist and write lists); fixtures `pre-bash-unparsable-{worker,verifier}` |
 | | EC interpreter one-liners not detected (documented) | `bash-rules.test.ts` "allows interpreter one-liners, which are not detected (documented limit)"; fixture `pre-bash-interpreter-oneliner` |
