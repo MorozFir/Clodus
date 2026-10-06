@@ -3,34 +3,48 @@ id: verified-bolt-type-wiring
 unit: verified-bolt-type
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [hooks-settings-wiring, project-verification-config, loop-e2e-scenarios]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - hooks-settings-wiring
+  - project-verification-config
+  - loop-e2e-scenarios
+created: 2026-10-05T13:50:00.000Z
+started: "2026-10-06T07:45:00Z"
+completed: "2026-10-06T08:20:50Z"
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [verification-gates-hooks, verified-bolt-type-definition]
-enables_bolts: [verification-docs-loop]
+stages_completed:
+  - name: plan
+    completed: "2026-10-06T07:52:00Z"
+    artifact: implementation-plan.md
+  - name: implement
+    completed: "2026-10-06T08:12:00Z"
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: "2026-10-06T08:19:30Z"
+    artifact: test-walkthrough.md
+requires_bolts:
+  - verification-gates-hooks
+  - verified-bolt-type-definition
+enables_bolts:
+  - verification-docs-loop
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2
   max_dependencies: 2
   testing_scope: 3
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--verified-bolt-type-wiring--verification-agents
 owned_paths:
-  - ".claude/settings.json"
-  - "memory-bank/verification.yaml"
-  - "integrations/specsmd/test/e2e/**"
+  - .claude/settings.json
+  - memory-bank/verification.yaml
+  - integrations/specsmd/test/e2e/**
+extra_paths:
+  - integrations/specsmd/src/gate/tests/green.ts (+ tests)
+  - integrations/specsmd/src/gate/loop/complete-check.ts (+ tests)
+  - integrations/specsmd/src/gate/tests/test-scan.ts (+ tests)
+  - memory-bank/intents/verification-agents/design.md
 ---
 
 # Bolt: verified-bolt-type-wiring
@@ -59,9 +73,9 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **1. plan**: Done → implementation-plan.md
+- [x] **2. implement**: Done → source + implementation-walkthrough.md
+- [x] **3. test**: Done → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -84,11 +98,11 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
-- [ ] Code reviewed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
+- [x] Code reviewed
 
 ## Notes
 

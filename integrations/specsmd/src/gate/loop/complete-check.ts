@@ -2,13 +2,12 @@
 // RU: Ворота завершения: условия разделов 4.9 и 8.4 дизайна.
 import { existsSync } from "node:fs";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
-import { writeTreeOfPaths } from "../../shared/git.js";
 import { loadOrCreateLedger } from "../ledger/ledger-file.js";
 import { loadBearingSet } from "../ledger/ledger.js";
 import { isAtLeast, type Ledger } from "../ledger/types.js";
 import { checkTamper, readLock } from "../tests/lock.js";
 import type { TamperResult } from "../tests/types.js";
-import { listWorktreeFiles } from "../tests/worktree.js";
+import { reviewedTreeOf } from "../tests/worktree.js";
 import { openConflicts, readConflicts } from "./conflicts.js";
 import type { BoltPaths } from "./paths.js";
 import { readLoopState } from "./state.js";
@@ -28,8 +27,8 @@ export interface CompletionInput {
   // RU: `null`, если блокировку не удалось прочитать; тогда `lockProblem` объясняет причину.
   tamper: TamperResult | null;
   lockProblem?: string;
-  // EN: Tree id of the work tree for production and test globs now; `null` when it could not be computed.
-  // RU: Идентификатор дерева рабочего каталога для production- и test-шаблонов сейчас; `null`, если вычислить нельзя.
+  // EN: Reviewed tree id of the whole work tree now; `null` when it could not be computed.
+  // RU: Идентификатор проверенного дерева всего рабочего каталога сейчас; `null`, если вычислить нельзя.
   currentTree: string | null;
 }
 
@@ -186,14 +185,10 @@ export function evaluateCompletion(input: CompletionInput): CompletionResult {
 
 async function currentTreeOf(
   paths: BoltPaths,
-  profile: LoopState["config"]["profile_config"],
+  baseCommit: string,
 ): Promise<string | null> {
   try {
-    const files = await listWorktreeFiles(paths.root, [
-      ...profile.production_globs,
-      ...profile.test_globs,
-    ]);
-    return await writeTreeOfPaths(paths.root, files);
+    return await reviewedTreeOf(paths.root, baseCommit);
   } catch {
     return null;
   }
@@ -221,8 +216,7 @@ export async function gatherCompletionInput(
   } catch (error) {
     lockProblem = error instanceof Error ? error.message : String(error);
   }
-  const profile = state.config.profile_config;
-  const currentTree = await currentTreeOf(paths, profile);
+  const currentTree = await currentTreeOf(paths, state.base_commit);
   return {
     state,
     ledger,

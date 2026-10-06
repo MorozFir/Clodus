@@ -30,6 +30,7 @@ const KEYS = [
   "advisory_findings",
   "signals",
   "lock_epoch",
+  "scope",
   "reviewed_tree",
 ];
 const REQUIRED = [
@@ -238,14 +239,49 @@ export function validateGateReport(value: unknown): string[] {
         "literal",
         "test_file",
         "production_file",
+        "before",
+        "after",
       ]);
-      if (signal !== null) {
-        shape.oneOf(signal.kind, `${path}.kind`, ["special-casing"]);
+      if (signal === null) {
+        return;
+      }
+      shape.oneOf(signal.kind, `${path}.kind`, [
+        "special-casing",
+        "catch-all-handler",
+        "widened-tolerance",
+      ]);
+      shape.string(signal.test_file, `${path}.test_file`);
+      if (signal.kind === "special-casing") {
+        shape.string(signal.literal, `${path}.literal`);
+        shape.string(signal.production_file, `${path}.production_file`);
+      } else {
+        for (const key of ["before", "after"]) {
+          if (typeof signal[key] !== "number" || signal[key] < 0) {
+            shape.fail(`${path}.${key}`, "must be a number >= 0");
+          }
+        }
       }
     });
   }
   if (report.lock_epoch !== undefined) {
     shape.integer(report.lock_epoch, "lock_epoch", 1);
+  }
+  if (report.scope !== undefined) {
+    const scope = shape.object(report.scope, "scope", [
+      "production_globs",
+      "test_globs",
+      "files",
+    ]);
+    if (scope !== null) {
+      shape.required(
+        scope,
+        ["production_globs", "test_globs", "files"],
+        "scope",
+      );
+      for (const key of ["production_globs", "test_globs", "files"]) {
+        shape.strings(scope[key], `scope.${key}`);
+      }
+    }
   }
   if (report.reviewed_tree !== null) {
     shape.string(report.reviewed_tree, "reviewed_tree", /^[0-9a-f]{40,64}$/);

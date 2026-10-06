@@ -267,3 +267,89 @@ export function extractLiterals(content: string, minLength = 6): string[] {
     ),
   ];
 }
+
+const JS_CATCH_ALL = [
+  /(?<!\.)\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}/g,
+  /\.catch\s*\(\s*(?:function\s*\w*\s*\(\s*\w*\s*\)\s*\{\s*\}|(?:async\s*)?\(\s*\w*\s*\)\s*=>\s*(?:\{\s*\}|undefined|null|void 0))\s*\)/g,
+];
+const GO_CATCH_ALL = [
+  /\brecover\s*\(\s*\)/g,
+  /\bif\s+err\s*!=\s*nil\s*\{\s*\}/g,
+];
+
+/**
+ * EN: Number of catch-all handlers in a test file: empty `catch` blocks and promise catches that drop the error
+ * EN: (TypeScript), `recover()` calls and empty `if err != nil` branches (Go). Comments and strings are ignored.
+ * RU: Число обработчиков-ловушек в файле тестов: пустые блоки `catch` и перехваты промисов, отбрасывающие ошибку
+ * RU: (TypeScript), вызовы `recover()` и пустые ветки `if err != nil` (Go). Комментарии и строки игнорируются.
+ */
+export function countCatchAllHandlers(file: string, content: string): number {
+  const go = file.endsWith(".go");
+  const { code } = lex(content, go);
+  return (go ? GO_CATCH_ALL : JS_CATCH_ALL).reduce(
+    (total, pattern) => total + [...code.matchAll(pattern)].length,
+    0,
+  );
+}
+
+// EN: Top-level comma separated arguments of a call body; nested brackets stay together.
+// RU: Аргументы тела вызова через запятую верхнего уровня; вложенные скобки остаются вместе.
+function splitArguments(body: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let k = 0; k < body.length; k += 1) {
+    const c = body.charAt(k);
+    if ("([{".includes(c)) {
+      depth += 1;
+    } else if (")]}".includes(c)) {
+      depth -= 1;
+    } else if (c === "," && depth === 0) {
+      parts.push(body.slice(start, k));
+      start = k + 1;
+    }
+  }
+  parts.push(body.slice(start));
+  return parts.map((part) => part.trim()).filter((part) => part !== "");
+}
+
+const NUMBER = /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i;
+const TOLERANCE_KEY =
+  /\b(?:delta|epsilon|eps|tolerance|tol|atol|rtol)\s*:\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/gi;
+const CLOSE_TO = /\.toBeCloseTo\s*\(((?:[^()]|\([^()]*\))*)\)/g;
+const GO_DELTA = /\b(?:InDelta|InEpsilon)\s*\(((?:[^()]|\([^()]*\))*)\)/g;
+
+/**
+ * EN: The widest numeric tolerance used by the assertions of a test file, or `null` when there is none:
+ * EN: `toBeCloseTo(x, digits)` is `10^-digits` (two digits by default), tolerance options (`delta`, `epsilon`, `tol`, ...)
+ * EN: and the last argument of Go `InDelta`/`InEpsilon` are taken as written.
+ * RU: Наиболее широкий числовой допуск в утверждениях файла тестов либо `null`, если допусков нет:
+ * RU: `toBeCloseTo(x, digits)` - это `10^-digits` (по умолчанию две цифры), опции допуска (`delta`, `epsilon`, `tol`, ...)
+ * RU: и последний аргумент Go `InDelta`/`InEpsilon` берутся как записаны.
+ */
+export function maxTolerance(file: string, content: string): number | null {
+  const go = file.endsWith(".go");
+  const { code } = lex(content, go);
+  const values: number[] = [];
+  if (go) {
+    for (const match of code.matchAll(GO_DELTA)) {
+      const last = splitArguments(match[1] ?? "").at(-1);
+      if (last !== undefined && NUMBER.test(last)) {
+        values.push(Number(last));
+      }
+    }
+  } else {
+    for (const match of code.matchAll(CLOSE_TO)) {
+      const args = splitArguments(match[1] ?? "");
+      if (args.length === 1) {
+        values.push(10 ** -2);
+      } else if (args.length === 2 && NUMBER.test(args[1] ?? "")) {
+        values.push(10 ** -Number(args[1]));
+      }
+    }
+    for (const match of code.matchAll(TOLERANCE_KEY)) {
+      values.push(Number(match[1]));
+    }
+  }
+  return values.length === 0 ? null : Math.max(...values);
+}

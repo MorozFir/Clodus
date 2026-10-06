@@ -8,12 +8,18 @@ import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Hex } from "../../shared/hash.js";
 import { canonicalJson } from "./canonical-json.js";
 import { isRecord, Shape } from "./shape.js";
-import { extractLiterals, scanTestFile } from "./test-scan.js";
+import {
+  countCatchAllHandlers,
+  extractLiterals,
+  maxTolerance,
+  scanTestFile,
+} from "./test-scan.js";
 import type {
   EffectiveConfig,
   GateReport,
   LockAmendment,
   LockedFile,
+  GateSignal,
   SpecialCasingSignal,
   TamperResult,
   TestLock,
@@ -253,6 +259,48 @@ export function findSpecialCasing(input: {
   return signals.sort((a, b) =>
     key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0,
   );
+}
+
+/**
+ * EN: Signals about the test files themselves, compared with their content at the base commit (`null`: the file is new):
+ * EN: more catch-all handlers than before, and a numeric tolerance wider than before. A signal, never a failure.
+ * RU: Сигналы о самих файлах тестов относительно их содержимого в базовом коммите (`null`: файл новый):
+ * RU: обработчиков-ловушек больше, чем раньше, и числовой допуск шире прежнего. Сигнал, а не отказ.
+ */
+export function findTestFileSignals(
+  files: ReadonlyMap<
+    string,
+    { readonly current: string; readonly base: string | null }
+  >,
+): GateSignal[] {
+  const signals: GateSignal[] = [];
+  for (const [testFile, { current, base }] of files) {
+    const before = base === null ? 0 : countCatchAllHandlers(testFile, base);
+    const after = countCatchAllHandlers(testFile, current);
+    if (after > before) {
+      signals.push({
+        kind: "catch-all-handler",
+        test_file: testFile,
+        before,
+        after,
+      });
+    }
+    const wasTolerance = base === null ? null : maxTolerance(testFile, base);
+    const isTolerance = maxTolerance(testFile, current);
+    if (
+      wasTolerance !== null &&
+      isTolerance !== null &&
+      isTolerance > wasTolerance
+    ) {
+      signals.push({
+        kind: "widened-tolerance",
+        test_file: testFile,
+        before: wasTolerance,
+        after: isTolerance,
+      });
+    }
+  }
+  return signals;
 }
 
 /**

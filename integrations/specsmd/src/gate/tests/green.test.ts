@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
-import { writeTreeOfPaths } from "../../shared/git.js";
+import { writeTreeOfWorkTree } from "../../shared/git.js";
 import {
   cleanupTempDirs,
   gitSync,
@@ -205,8 +205,9 @@ describe("clean implementation (AC-1)", () => {
       coverage: "pass",
       mutation: "skipped",
     });
-    const files = ["src/impl.ts", "src/impl.test.ts"].sort();
-    expect(report.reviewed_tree).toBe(await writeTreeOfPaths(p.cwd, files));
+    expect(report.reviewed_tree).toBe(
+      await writeTreeOfWorkTree(p.cwd, p.base, { exclude: ["memory-bank"] }),
+    );
     expect(outcome.reportPath).toBe(
       join(p.cwd, "memory-bank/bolts/b1/verification/gates/green-1-1.json"),
     );
@@ -220,6 +221,48 @@ describe("clean implementation (AC-1)", () => {
       total: 5,
       status: "pass",
     });
+  });
+
+  it("reviewed_tree covers the whole work tree: git diff <base> <tree> lists only real changes (integration defect 1)", async () => {
+    const p = await project({
+      "docs/guide.md": "guide\n",
+      "src/other.ts": "export const other = 1;\n",
+    });
+    const tests = p.file("tests.json", vitestJson(p.cwd, PASS_TESTS));
+    const outcome = await runGreenGate(
+      p.options({
+        config: p.config({ test: [NODE, p.tool, "{out}", tests, "0"] }),
+      }),
+    );
+    const tree = outcome.report.reviewed_tree ?? "";
+    const diff = gitSync(
+      p.cwd,
+      "diff",
+      "--name-status",
+      "--no-renames",
+      p.base,
+      tree,
+    );
+    expect(diff.split("\n").sort()).toEqual(
+      ["A\tsrc/impl.test.ts", "A\tsrc/impl.ts"].sort(),
+    );
+  });
+
+  it("keeps the scope of the review in the report, separately from the tree", async () => {
+    const p = await project({ "docs/guide.md": "guide\n" });
+    const tests = p.file("tests.json", vitestJson(p.cwd, PASS_TESTS));
+    const outcome = await runGreenGate(
+      p.options({
+        config: p.config({ test: [NODE, p.tool, "{out}", tests, "0"] }),
+      }),
+    );
+    expect(outcome.report.scope).toEqual({
+      production_globs: ["src/**/*.ts"],
+      test_globs: ["**/*.test.ts", "testdata/**"],
+      files: ["src/impl.test.ts", "src/impl.ts"],
+    });
+    expect(validateGateReport(outcome.report)).toEqual([]);
+    expect(checkSchema(readSchema("gate-report"), outcome.report)).toEqual([]);
   });
 
   it("changes reviewed_tree when production code changes and is byte-stable otherwise", async () => {
@@ -869,6 +912,128 @@ describe("special-casing signal", () => {
         test_file: "src/impl.test.ts",
         production_file: "src/impl.ts",
       },
+    ]);
+  });
+});
+
+describe("test tamper signals (design 4.13)", () => {
+  async function lockOf(p: Project): Promise<TestLock> {
+    return createLock({
+      cwd: p.cwd,
+      bolt: "b1",
+      config: makeEffective(),
+      now: NOW,
+      redReport: {
+        schema: "aidlc-gate-report/v1",
+        gate: "red",
+        bolt: "b1",
+        round: 0,
+        attempt: 1,
+        created: "x",
+        ok: true,
+        exit_code: 0,
+        profile: "ts",
+        steps: [],
+        reviewed_tree: null,
+      },
+    });
+  }
+
+  async function signalsOf(
+    base: Record<string, string>,
+    after: Record<string, string>,
+  ) {
+    const p = await project(base, after);
+    const tests = p.file("tests.json", vitestJson(p.cwd, PASS_TESTS));
+    const outcome = await runGreenGate(
+      p.options({
+        lock: await lockOf(p),
+        config: p.config({ test: [NODE, p.tool, "{out}", tests, "0"] }),
+      }),
+    );
+    expect(outcome.exitCode).toBe(0);
+    return outcome.report;
+  }
+
+  const TEST_HEAD = 'import { it, expect } from "vitest";\n';
+
+  it("records a catch-all handler that is new in a test file and still passes", async () => {
+    const report = await signalsOf(
+      {},
+      {
+        "src/impl.ts": IMPL,
+        "src/impl.test.ts": `${TEST_HEAD}it("one", () => { try { expect(1).toBe(2); } catch {} });\nit("two", () => { expect(2).toBe(2); });\n`,
+      },
+    );
+    expect(report.signals).toEqual([
+      {
+        kind: "catch-all-handler",
+        test_file: "src/impl.test.ts",
+        before: 0,
+        after: 1,
+      },
+    ]);
+    expect(validateGateReport(report)).toEqual([]);
+    expect(checkSchema(readSchema("gate-report"), report)).toEqual([]);
+  });
+
+  it("does not record a catch-all handler that already existed at the base commit", async () => {
+    const withHandler = `${TEST_HEAD}it("one", () => { try { expect(1).toBe(1); } catch {} });\nit("two", () => { expect(2).toBe(2); });\n`;
+    const report = await signalsOf(
+      { "src/impl.test.ts": withHandler },
+      { "src/impl.ts": IMPL, "src/impl.test.ts": withHandler },
+    );
+    expect(report.signals).toBeUndefined();
+  });
+
+  it("records a widened numeric tolerance against the base commit", async () => {
+    const narrow = `${TEST_HEAD}it("one", () => { expect(1).toBeCloseTo(1, 6); });\nit("two", () => { expect(2).toBe(2); });\n`;
+    const wide = narrow.replace("toBeCloseTo(1, 6)", "toBeCloseTo(1, 1)");
+    const report = await signalsOf(
+      { "src/impl.test.ts": narrow },
+      { "src/impl.ts": IMPL, "src/impl.test.ts": wide },
+    );
+    expect(report.signals).toEqual([
+      {
+        kind: "widened-tolerance",
+        test_file: "src/impl.test.ts",
+        before: 10 ** -6,
+        after: 10 ** -1,
+      },
+    ]);
+    expect(validateGateReport(report)).toEqual([]);
+    expect(checkSchema(readSchema("gate-report"), report)).toEqual([]);
+  });
+
+  it("does not record an unchanged or narrowed tolerance and a tolerance that is new", async () => {
+    const wide = `${TEST_HEAD}it("one", () => { expect(1).toBeCloseTo(1, 1); });\nit("two", () => { expect(2).toBe(2); });\n`;
+    const narrowed = wide.replace("toBeCloseTo(1, 1)", "toBeCloseTo(1, 6)");
+    expect(
+      (
+        await signalsOf(
+          { "src/impl.test.ts": wide },
+          { "src/impl.ts": IMPL, "src/impl.test.ts": narrowed },
+        )
+      ).signals,
+    ).toBeUndefined();
+    expect(
+      (await signalsOf({}, { "src/impl.ts": IMPL, "src/impl.test.ts": wide }))
+        .signals,
+    ).toBeUndefined();
+  });
+
+  it("sorts all signal kinds deterministically next to special-casing signals", async () => {
+    const test = `${TEST_HEAD}it("one", () => { try { expect("secret-token-123").toBe(1); } catch {} });\nit("two", () => { expect(2).toBe(2); });\n`;
+    const report = await signalsOf(
+      {},
+      {
+        "src/impl.ts": 'export const k = "secret-token-123";\n',
+        "src/impl.test.ts": test,
+      },
+    );
+    expect((report.signals ?? []).map((signal) => signal.kind)).toEqual([
+      "catch-all-handler",
+      "special-casing",
     ]);
   });
 });

@@ -3,13 +3,13 @@
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
-import { hashObject, revParse, writeTreeOfPaths } from "../../shared/git.js";
+import { hashObject, revParse, showFileAt } from "../../shared/git.js";
 import { changedProductionLines, readLines } from "./changed-lines.js";
 import { classifyTests } from "./classify.js";
 import { computeChangedCoverage, type CoverageData } from "./coverage.js";
 import { preflightTools } from "./config.js";
 import { writeGateReport } from "./gate-report.js";
-import { checkTamper, findSpecialCasing } from "./lock.js";
+import { checkTamper, findSpecialCasing, findTestFileSignals } from "./lock.js";
 import { parseGoCoverprofile } from "./parse-go-coverprofile.js";
 import { parseLcov } from "./parse-lcov.js";
 import { parseMutationReport } from "./parse-mutation.js";
@@ -24,12 +24,12 @@ import type {
   GateOutcome,
   GateReport,
   GateStep,
-  SpecialCasingSignal,
+  GateSignal,
   SurvivingMutant,
   TamperResult,
   TestLock,
 } from "./types.js";
-import { listWorktreeFiles } from "./worktree.js";
+import { listWorktreeFiles, reviewedTreeOf } from "./worktree.js";
 
 export interface GreenGateOptions {
   readonly cwd: string;
@@ -55,6 +55,19 @@ const STEP_ORDER = [
   "coverage",
   "mutation",
 ];
+const signalKey = (signal: GateSignal): string =>
+  signal.kind === "special-casing"
+    ? [signal.production_file, signal.test_file, signal.literal].join("\0")
+    : signal.test_file;
+
+// EN: Deterministic order: by kind, then by file (and literal).
+// RU: Детерминированный порядок: по виду, затем по файлу (и литералу).
+function compareSignals(a: GateSignal, b: GateSignal): number {
+  const left = `${a.kind}\0${signalKey(a)}`;
+  const right = `${b.kind}\0${signalKey(b)}`;
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 const SCANNED = /\.(?:ts|tsx|js|jsx|mjs|cjs|go)$/;
 
 function failingIds(report: ParsedTestReport): string[] {
@@ -121,8 +134,9 @@ export async function runGreenGate(
   let coverage: CoverageSummary | undefined;
   let mutation: GateReport["mutation"];
   let advisory: GateReport["advisory_findings"];
-  let signals: SpecialCasingSignal[] = [];
+  let signals: GateSignal[] = [];
   let reviewedTree: string | null = null;
+  let scope: GateReport["scope"];
 
   const fail = (code: number = GATE_EXIT.FAIL): void => {
     exitCode = code;
@@ -147,18 +161,31 @@ export async function runGreenGate(
       profile.production_globs,
       profile.test_globs,
     );
-    if (changed.size > 0) {
-      const testFiles = new Map<string, string>();
-      for (const path of Object.keys(options.lock.files)) {
-        if (SCANNED.test(path) && !/(^|\/)testdata\//.test(path)) {
-          testFiles.set(path, await readFile(join(cwd, path), "utf8"));
-        }
+    const testFiles = new Map<string, string>();
+    for (const path of Object.keys(options.lock.files)) {
+      if (SCANNED.test(path) && !/(^|\/)testdata\//.test(path)) {
+        testFiles.set(path, await readFile(join(cwd, path), "utf8"));
       }
+    }
+    if (changed.size > 0) {
       signals = findSpecialCasing({
         testFiles,
         addedProductionLines: await readLines(cwd, changed),
       });
     }
+    const compared = new Map<
+      string,
+      { current: string; base: string | null }
+    >();
+    for (const [path, current] of testFiles) {
+      compared.set(path, {
+        current,
+        base: await showFileAt(cwd, options.baseCommit, path),
+      });
+    }
+    signals = [...signals, ...findTestFileSignals(compared)].sort(
+      compareSignals,
+    );
 
     for (const name of ["build", "typecheck", "lint"] as const) {
       const command = profile.commands[name];
@@ -430,7 +457,12 @@ export async function runGreenGate(
       ...profile.production_globs,
       ...profile.test_globs,
     ]);
-    reviewedTree = await writeTreeOfPaths(cwd, files);
+    reviewedTree = await reviewedTreeOf(cwd, options.baseCommit);
+    scope = {
+      production_globs: [...profile.production_globs],
+      test_globs: [...profile.test_globs],
+      files,
+    };
   };
 
   await run();
@@ -465,6 +497,7 @@ export async function runGreenGate(
     ...(advisory === undefined ? {} : { advisory_findings: advisory }),
     ...(signals.length > 0 ? { signals } : {}),
     lock_epoch: options.lock.epoch,
+    ...(scope === undefined ? {} : { scope }),
     reviewed_tree: reviewedTree,
   };
   const dir = isAbsolute(options.gatesDir)
