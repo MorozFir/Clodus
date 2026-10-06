@@ -80,7 +80,7 @@ node memory-bank/verification-calibration/tools/calibrate.mjs run \
 ```
 
 Options: `--fixtures a,b` limits the fixtures, `--roles security,functional` limits the verifier roles (the others are
-passed to ingest as failed), `--no-refute` skips the triage stage. The full protocol is 3 runs of every role on every
+passed to ingest as failed), `--no-refute` skips the triage stage, `--resume` keeps fixture runs that already reached `tally` and redoes the others (each concurrent role run is a separate CLI process of several hundred MB; lower `--parallel` on small machines). The full protocol is 3 runs of every role on every
 fixture (`--runs 1,2,3`); a partial run states which runs were executed in the report.
 
 Per fixture and run (`tools/calibrate.mjs`, function `runFixture`):

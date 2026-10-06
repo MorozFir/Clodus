@@ -431,6 +431,12 @@ async function refute(fixture, ctx, item, out, slot, validator, ledger) {
  */
 async function runFixture(fixture, run, options, slot, validator) {
   const out = join(options.results, fixture.id, `run-${run}`);
+  // EN: With --resume a fixture run whose tally result object exists is kept; any other partial run starts over.
+  // RU: С --resume прогон фикстуры с результатом tally сохраняется; любой другой частичный прогон начинается заново.
+  if (options.resume && existsSync(join(out, 'gate', 'tally.json'))) {
+    log(`${fixture.id} run ${run}: kept (resume)`);
+    return;
+  }
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   // EN: The work directory is named after the neutral bolt id, never after the fixture id, because roles see their cwd.
@@ -500,7 +506,7 @@ async function commandRun(values) {
   writeManifest(results, values.date, runs.some((n) => n > 1) ? corpus.map((f) => f.id) : []);
   const validator = await loadValidator();
   const slot = semaphore(Number(values.parallel ?? 6));
-  const options = { results, scratch: resolve(values.scratch), roles, refute: !values['no-refute'] };
+  const options = { results, scratch: resolve(values.scratch), roles, refute: !values['no-refute'], resume: Boolean(values.resume) };
   const jobs = corpus.flatMap((fixture) =>
     runs.map((run) =>
       runFixture(fixture, run, options, slot, validator).catch((error) => {
@@ -559,6 +565,7 @@ async function main() {
       runs: { type: 'string' },
       parallel: { type: 'string' },
       'no-refute': { type: 'boolean' },
+      resume: { type: 'boolean' },
     },
   });
   const [command, ...rest] = positionals;
@@ -584,7 +591,7 @@ async function main() {
       return 0;
     }
     default:
-      process.stderr.write('usage: calibrate.mjs check-corpus | validate-outputs [file...] | run --date D --scratch DIR [--fixtures a,b] [--roles r,s] [--runs 1,2,3] [--parallel N] [--no-refute] | score --date D | report --date D\n');
+      process.stderr.write('usage: calibrate.mjs check-corpus | validate-outputs [file...] | run --date D --scratch DIR [--fixtures a,b] [--roles r,s] [--runs 1,2,3] [--parallel N] [--no-refute] [--resume] | score --date D | report --date D\n');
       return 2;
   }
 }
