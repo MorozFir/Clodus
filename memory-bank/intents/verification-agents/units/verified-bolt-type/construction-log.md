@@ -27,7 +27,7 @@ last_updated: 2026-10-05T16:42:01Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | verified-bolt-type-definition | bolt-type-stages-and-checkpoints, stage-artifact-templates, bolt-type-selection-policy | ✅ completed | - |
-| verified-bolt-type-wiring | hooks-settings-wiring, project-verification-config, loop-e2e-scenarios | [ ] planned | - |
+| verified-bolt-type-wiring | hooks-settings-wiring, project-verification-config, loop-e2e-scenarios | ⏳ in-progress | - |
 
 ## Execution History
 
@@ -38,6 +38,8 @@ last_updated: 2026-10-05T16:42:01Z
 | 2026-10-05T14:23:46Z | verified-bolt-type-definition | stage-complete | Implement → Test |
 | 2026-10-05T16:41:48Z | verified-bolt-type-definition | stage-complete | Test → (final) |
 | 2026-10-05T16:42:01Z | verified-bolt-type-definition | completed | All 3 stages done; bolt-complete.cjs: bolt complete, 3 stories complete, unit unchanged (1 incomplete bolt) |
+| 2026-10-06T07:45:00Z | verified-bolt-type-wiring | started | Stage 1: Plan |
+| 2026-10-06T07:52:00Z | verified-bolt-type-wiring | stage-complete | Plan → Implement (checkpoint delegated to the coordinator) |
 
 ## Execution Summary
 

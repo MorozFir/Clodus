@@ -3,13 +3,16 @@ id: verified-bolt-type-wiring
 unit: verified-bolt-type
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [hooks-settings-wiring, project-verification-config, loop-e2e-scenarios]
 created: 2026-10-05T13:50:00Z
-started: null
+started: '2026-10-06T07:45:00Z'
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: '2026-10-06T07:52:00Z'
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: [verification-gates-hooks, verified-bolt-type-definition]
@@ -31,6 +34,12 @@ owned_paths:
   - ".claude/settings.json"
   - "memory-bank/verification.yaml"
   - "integrations/specsmd/test/e2e/**"
+# Non-owned paths edited by coordinator decision (integration defects found by calibration); recorded in the unit construction-log.md
+extra_paths:
+  - "integrations/specsmd/src/gate/tests/green.ts (+ tests)"
+  - "integrations/specsmd/src/gate/loop/complete-check.ts (+ tests)"
+  - "integrations/specsmd/src/gate/tests/test-scan.ts (+ tests)"
+  - "memory-bank/intents/verification-agents/design.md"
 ---
 
 # Bolt: verified-bolt-type-wiring
@@ -59,7 +68,7 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
+- [x] **1. plan**: Done → implementation-plan.md
 - [ ] **2. implement**: Pending → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
