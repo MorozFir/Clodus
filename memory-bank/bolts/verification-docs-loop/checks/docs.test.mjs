@@ -245,13 +245,15 @@ function gate() {
 }
 
 /**
- * EN: Every `aidlc-gate ...` invocation in code: command (with sub-command) and the flags it uses.
- * RU: Каждый вызов `aidlc-gate ...` в коде: команда (с подкомандой) и используемые флаги.
+ * EN: Every `aidlc-gate ...` invocation in code: command (with sub-command) and the flags it uses. An invocation starts
+ * EN: a code line or span, or follows a path separator; `aidlc-gate` inside a quoted message is not an invocation.
+ * RU: Каждый вызов `aidlc-gate ...` в коде: команда (с подкомандой) и используемые флаги. Вызов начинает строку или
+ * RU: фрагмент кода либо идет после разделителя пути; `aidlc-gate` внутри цитируемого сообщения - не вызов.
  */
 function gateInvocations(text) {
   const result = [];
   for (const line of codeOf(text).split("\n")) {
-    for (const match of line.matchAll(/aidlc-gate\s+([a-z-]+)(?:\s+([a-z-]+))?([^`|;&]*)/g)) {
+    for (const match of line.matchAll(/(?:^\s*|\/|=\S*\s)aidlc-gate\s+([a-z-]+)(?:\s+([a-z-]+))?([^`|;&]*)/g)) {
       const [, first, second, rest] = match;
       const flags = [...`${second ?? ""} ${rest}`.matchAll(/(?<![\w-])(--[a-z][\w-]*)/g)].map((m) => m[1]);
       result.push({ first, second, flags, line: line.trim() });
