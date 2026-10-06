@@ -13,7 +13,7 @@
 // RU:   report --date D                      пишет reports/<D>-calibration.md (добавляет results/<D>/notes.md)
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -294,7 +294,16 @@ function refuterTask(fixture, ctx, item) {
   ].join('\n');
 }
 
+// EN: Set when the CLI reports an exhausted usage or session limit; every later role run is skipped, because its
+// EN: result would measure the account, not the role.
+// RU: Устанавливается, когда CLI сообщает об исчерпанном лимите использования или сессии; последующие запуски ролей
+// RU: пропускаются, так как их результат измерял бы учетную запись, а не роль.
+let limitReached = null;
+
+class LimitError extends Error {}
+
 async function runRole(agent, task, cwd) {
+  if (limitReached !== null) throw new LimitError(limitReached);
   const args = [
     '-p',
     '--agent',
@@ -318,6 +327,11 @@ async function runRole(agent, task, cwd) {
     parsed = JSON.parse(result.stdout);
   } catch {
     parsed = { is_error: true, subtype: result.signal ? `killed-${result.signal}` : `exit-${result.code}` };
+  }
+  const reply = String(parsed.result ?? result.stderr ?? '');
+  if (parsed.is_error && /\b(session|usage) limit\b|hit your limit/i.test(reply)) {
+    limitReached = reply.slice(0, 200);
+    throw new LimitError(limitReached);
   }
   return {
     agent,
@@ -426,6 +440,26 @@ async function refute(fixture, ctx, item, out, slot, validator, ledger) {
 }
 
 /**
+ * EN: A fixture run is complete when tally succeeded and no role or refuter run ended with a CLI error (an
+ * EN: infrastructure failure such as a usage limit or a crash, as opposed to a role result such as error_max_turns).
+ * RU: Прогон фикстуры завершен, если tally прошел и ни один запуск роли или опровергателя не закончился ошибкой CLI
+ * RU: (сбой инфраструктуры, например лимит или аварийное завершение, в отличие от результата роли вроде error_max_turns).
+ */
+function completeRun(out) {
+  const tally = join(out, 'gate', 'tally.json');
+  if (!existsSync(tally) || readJson(tally).ok !== true) return false;
+  const metas = [
+    ...VERIFIER_ROLES.map((r) => join(out, `${r}.meta.json`)),
+    ...(existsSync(join(out, 'triage'))
+      ? readdirSync(join(out, 'triage'))
+          .filter((n) => n.endsWith('.meta.json'))
+          .map((n) => join(out, 'triage', n))
+      : []),
+  ].filter((p) => existsSync(p));
+  return metas.every((p) => !String(readJson(p).failure ?? '').startsWith('error:'));
+}
+
+/**
  * EN: One fixture, one run: prepare, the three verifiers in parallel, ingest, refuters per triage item, tally, decide.
  * RU: Одна фикстура, один прогон: подготовка, три верификатора параллельно, ingest, опровержения, tally, decide.
  */
@@ -433,7 +467,7 @@ async function runFixture(fixture, run, options, slot, validator) {
   const out = join(options.results, fixture.id, `run-${run}`);
   // EN: With --resume a fixture run whose tally result object exists is kept; any other partial run starts over.
   // RU: С --resume прогон фикстуры с результатом tally сохраняется; любой другой частичный прогон начинается заново.
-  if (options.resume && existsSync(join(out, 'gate', 'tally.json'))) {
+  if (options.resume && completeRun(out)) {
     log(`${fixture.id} run ${run}: kept (resume)`);
     return;
   }
