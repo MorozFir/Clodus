@@ -1,13 +1,13 @@
 // EN: Harness of the end-to-end tests: a temporary git repository with a tiny TypeScript module, the built launchers
 // EN: (`aidlc-gate`, `aidlc-hook`), the project hook wiring from `.claude/settings.json` and the project
 // EN: `memory-bank/verification.yaml`. Role outputs are scripted JSON; nothing touches the network.
-// EN: Time budget: every scenario runs real `vitest` processes of the workspace toolchain; the per-scenario timeout is
-// EN: 60 s (`SCENARIO_TIMEOUT_MS`), raise it through `AIDLC_E2E_TIMEOUT_MS` on a slow machine.
-// RU: Каркас сквозных тестов: временный git-репозиторий с крошечным TypeScript-модулем, собранные launcher-ы
-// RU: (`aidlc-gate`, `aidlc-hook`), подключение хуков проекта из `.claude/settings.json` и проектный
-// RU: `memory-bank/verification.yaml`. Выходные файлы ролей - заранее заданный JSON; сеть не используется.
-// RU: Бюджет времени: каждый сценарий запускает настоящие процессы `vitest` из инструментов рабочей области;
-// RU: тайм-аут сценария - 60 с (`SCENARIO_TIMEOUT_MS`), на медленной машине увеличивается через `AIDLC_E2E_TIMEOUT_MS`.
+// EN: Time budget: every scenario runs real `vitest` processes of the workspace toolchain. A scenario takes 5-25 s on an
+// EN: idle machine; the limit of 120 s (`SCENARIO_TIMEOUT_MS`) leaves room for running next to the whole test suite
+// EN: (measured: up to 60 s under full load). Raise it through `AIDLC_E2E_TIMEOUT_MS` on a slower machine.
+// RU: Бюджет времени: каждый сценарий запускает настоящие процессы `vitest` из инструментов рабочей области. Сценарий
+// RU: занимает 5-25 с на свободной машине; лимит 120 с (`SCENARIO_TIMEOUT_MS`) оставляет запас для запуска рядом со
+// RU: всем набором тестов (измерено: до 60 с при полной нагрузке). На более медленной машине увеличивается через
+// RU: `AIDLC_E2E_TIMEOUT_MS`.
 import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -37,7 +37,7 @@ import type { FindingBody, Role } from "../../src/gate/ledger/types.js";
 import type { LoopState } from "../../src/gate/loop/types.js";
 
 export const SCENARIO_TIMEOUT_MS = Number(
-  process.env["AIDLC_E2E_TIMEOUT_MS"] ?? 60_000,
+  process.env["AIDLC_E2E_TIMEOUT_MS"] ?? 120_000,
 );
 
 export const BOLT = "chunker-splitting";
@@ -48,6 +48,8 @@ export const TEST_FILE = `${PACKAGE_DIR}/src/chunk.test.ts`;
 export const T_SPLIT = `${TEST_FILE}::splits by heading`;
 export const T_JOIN = `${TEST_FILE}::joins parts`;
 export const T_EMPTY = `${TEST_FILE}::empty text has no parts`;
+export const T_HASHTAG = `${TEST_FILE}::a hashtag is not a heading`;
+export const T_INDENT = `${TEST_FILE}::an indented heading starts a part`;
 export const SETTINGS_PATH = join(REPOSITORY_ROOT, ".claude", "settings.json");
 export const VERIFICATION_PATH = join(
   REPOSITORY_ROOT,
@@ -250,11 +252,21 @@ export function join(parts: string[]): string {
 }
 `;
 
-// EN: Second implementation: the empty text has no parts.
-// RU: Вторая реализация: у пустого текста нет частей.
+// EN: Later implementations, each fixing one scripted finding: V2 the empty text, V3 also a `#` without a space
+// EN: (not a heading), V4 also a heading indented by up to three spaces.
+// RU: Следующие реализации, каждая исправляет одно заданное замечание: V2 - пустой текст, V3 - еще `#` без пробела
+// RU: (не заголовок), V4 - еще заголовок с отступом до трех пробелов.
 export const IMPL_V2 = IMPL_V1.replace(
   "  const parts: string[] = [];\n",
   '  if (text === "") {\n    return [];\n  }\n  const parts: string[] = [];\n',
+);
+export const IMPL_V3 = IMPL_V2.replace(
+  'line.startsWith("#")',
+  "/^#{1,6} /.test(line)",
+);
+export const IMPL_V4 = IMPL_V3.replace(
+  "/^#{1,6} /.test(line)",
+  "/^ {0,3}#{1,6} /.test(line)",
 );
 
 export const TESTS_BASE = `import { expect, it } from "vitest";
@@ -276,10 +288,33 @@ it("empty text has no parts", () => {
 });
 `;
 
+export const TEST_HASHTAG = `
+it("a hashtag is not a heading", () => {
+  expect(split("a\\n#tag\\n")).toEqual(["a\\n#tag\\n"]);
+});
+`;
+
+export const TEST_INDENT = `
+it("an indented heading starts a part", () => {
+  expect(split("a\\n  # h\\nx\\n")).toEqual(["a\\n", "  # h\\nx\\n"]);
+});
+`;
+
 export const PLAN_BASE = `criteria:
   "chunking#AC-1": { tests: ["${T_SPLIT}"] }
   "chunking#AC-2": { tests: ["${T_JOIN}"] }
   "chunking#EC-1": { manual: "needs a 2 GB file" }`;
+
+const LEAN_OVERRIDE = `verification:
+  stability_runs: 1
+  profiles:
+    ts:
+      commands:
+        build: null
+        typecheck: null
+        lint: null
+        coverage: null
+`;
 
 const GITIGNORE = "node_modules\nintegrations/specsmd/dist\ncoverage\n";
 
@@ -290,6 +325,13 @@ export interface FixtureOptions {
   // EN: Leave `dist/` out of the fixture (the launcher then runs its fail-closed rule).
   // RU: Не создавать `dist/` в фикстуре (launcher тогда применяет правило fail-closed).
   readonly withoutDist?: boolean;
+  // EN: Lean gates through a bolt override (`verification:` in `bolt.md`): one stability re-run and no build, typecheck,
+  // EN: lint or coverage command. Scenarios about the loop mechanics use it to stay within the time budget; `clean-pass`
+  // EN: runs the full pipeline of the project config.
+  // RU: Облегченные ворота через переопределение болта (`verification:` в `bolt.md`): один повторный запуск и без
+  // RU: команд сборки, проверки типов, линтера и покрытия. Сценарии о механике цикла используют их ради бюджета
+  // RU: времени; `clean-pass` выполняет полный конвейер конфигурации проекта.
+  readonly lean?: boolean;
 }
 
 export class Fixture {
@@ -315,7 +357,7 @@ export class Fixture {
       })}\n`,
       [SRC_FILE]: NOT_IMPLEMENTED,
       "memory-bank/verification.yaml": options.config?.(config) ?? config,
-      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n---\n\n# Bolt\n`,
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${options.lean === true ? LEAN_OVERRIDE : ""}---\n\n# Bolt\n`,
       "docs/guide.md": "guide\n",
     });
     const bin = join(root, PACKAGE_DIR, "bin");
@@ -376,6 +418,26 @@ export class Fixture {
       findings: LedgerEntry[];
       rounds: Record<string, unknown>[];
     };
+  }
+
+  /** EN: The ledger entry of a finding. RU: Запись журнала о замечании. */
+  entry(id: string): LedgerEntry {
+    const found = this.ledger().findings.find((item) => item.id === id);
+    if (found === undefined) {
+      throw new Error(`finding ${id} not found`);
+    }
+    return found;
+  }
+
+  /** EN: Id of the finding with this title. RU: Идентификатор замечания с этим заголовком. */
+  idOf(title: string): string {
+    const found = this.ledger().findings.find(
+      (item) => item.report.title === title,
+    );
+    if (found === undefined) {
+      throw new Error(`finding "${title}" not found`);
+    }
+    return found.id;
   }
 
   // -------------------------------------------------------------------------
@@ -490,11 +552,16 @@ export class Fixture {
     );
   }
 
+  /** EN: Implementation v1 and the green gate from phase `implementing`. RU: Реализация v1 и зеленые ворота из фазы `implementing`. */
+  async toVerifyingFromImplementing(): Promise<void> {
+    this.write({ [SRC_FILE]: IMPL_V1 });
+    await this.must("green", "--bolt", BOLT);
+  }
+
   /** EN: Implementation v1 and the green gate: phase `verifying`, round 1. RU: Реализация v1 и зеленые ворота: фаза `verifying`, раунд 1. */
   async toVerifying(): Promise<void> {
     await this.toImplementing();
-    this.write({ [SRC_FILE]: IMPL_V1 });
-    await this.must("green", "--bolt", BOLT);
+    await this.toVerifyingFromImplementing();
   }
 
   writePlan(body: string): void {
@@ -540,24 +607,47 @@ export class Fixture {
     };
   }
 
-  /** EN: A functional finding that is load-bearing once confirmed. RU: Функциональное замечание, несущее после подтверждения. */
-  acFinding(needle = "const parts"): FindingBody {
+  /**
+   * EN: A functional finding that is load-bearing once confirmed (`ac-not-met`), located at the line with `needle`.
+   * RU: Функциональное замечание, несущее после подтверждения (`ac-not-met`), в строке с `needle`.
+   */
+  acFinding(kind: "empty" | "hashtag" | "indent" = "empty"): FindingBody {
+    const scripted = {
+      empty: {
+        needle: "const parts",
+        title: "Empty text yields one empty part",
+        claim: "split of an empty text returns [''] instead of no parts",
+        trigger: 'split("")',
+        sketch: 'expect(split("")).toEqual([])',
+      },
+      hashtag: {
+        needle: "startsWith",
+        title: "A hashtag line starts a part",
+        claim:
+          "a line that starts with # without a space is treated as a heading",
+        trigger: 'split("a\\n#tag\\n")',
+        sketch: 'expect(split("a\\n#tag\\n")).toEqual(["a\\n#tag\\n"])',
+      },
+      indent: {
+        needle: "test(line)",
+        title: "An indented heading is not recognised",
+        claim: "a heading indented by up to three spaces does not start a part",
+        trigger: 'split("a\\n  # h\\nx\\n")',
+        sketch: 'expect(split("a\\n  # h\\nx\\n")).toHaveLength(2)',
+      },
+    }[kind];
     const body = makeFinding({
       category: "ac-not-met",
       rule: "chunking#AC-1",
-      title: "Empty text yields one empty part",
-      claim: "split of an empty text returns [''] instead of no parts",
-      trigger: 'split("")',
-      impact: "an empty part is indexed",
-      location: this.locate(needle),
+      title: scripted.title,
+      claim: scripted.claim,
+      trigger: scripted.trigger,
+      impact: "wrong parts are indexed",
+      location: this.locate(scripted.needle),
       severity: "medium",
       confidence: 0.9,
       spec_ref: "chunking#AC-1",
-      repro: {
-        kind: "test",
-        language: "ts",
-        sketch: 'expect(split("")).toEqual([])',
-      },
+      repro: { kind: "test", language: "ts", sketch: scripted.sketch },
     });
     delete body.attack;
     return body;
@@ -685,5 +775,5 @@ export interface LedgerEntry {
   load_bearing: boolean;
   verification: { status: string };
   resolution: { kind: string; by: string } | null;
-  report: { location: { symbol: string } };
+  report: { title: string; location: { symbol: string } };
 }
