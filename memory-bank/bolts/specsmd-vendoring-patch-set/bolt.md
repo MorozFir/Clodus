@@ -3,40 +3,46 @@ id: specsmd-vendoring-patch-set
 unit: specsmd-vendoring
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
-stories: [symbolic-ids-patch, stale-paths-patch, agent-frontmatter-patch]
-created: 2026-10-05T13:50:00Z
-started: 2026-10-05T21:58:19Z
-completed: null
-current_stage: implement
+status: complete
+stories:
+  - symbolic-ids-patch
+  - stale-paths-patch
+  - agent-frontmatter-patch
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T21:58:19.000Z
+completed: "2026-10-06T02:44:30Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-05T22:00:00Z
+    completed: 2026-10-05T22:00:00.000Z
     artifact: implementation-plan.md
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [specsmd-vendoring-pristine-import, specsmd-vendoring-sync-cli]
-enables_bolts: [verification-docs-methodology]
+  - name: implement
+    completed: 2026-10-06T02:42:23.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-06T02:44:00.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - specsmd-vendoring-pristine-import
+  - specsmd-vendoring-sync-cli
+enables_bolts:
+  - verification-docs-methodology
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1
   max_dependencies: 2
   testing_scope: 2
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--specsmd-vendoring-patch-set--verification-agents
 owned_paths:
-  - "vendor/specsmd/patches/**"
-  - "vendor/specsmd/UPSTREAM.yaml (patches section)"
-  - ".specsmd/manifest.yaml"
-  - ".specsmd/aidlc/** (mapped files only)"
-  - ".claude/commands/specsmd-*.md"
-  - ".claude/agents/specsmd-*.md"
+  - vendor/specsmd/patches/**
+  - vendor/specsmd/UPSTREAM.yaml (patches section)
+  - .specsmd/manifest.yaml
+  - .specsmd/aidlc/** (mapped files only)
+  - .claude/commands/specsmd-*.md
+  - .claude/agents/specsmd-*.md
 ---
 
 # Bolt: specsmd-vendoring-patch-set
@@ -66,8 +72,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Complete → implementation-plan.md
-- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **2. implement**: Complete → patches + implementation-walkthrough.md
+- [x] **3. test**: Complete → checks/patch-set.test.mjs + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -90,10 +96,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes
