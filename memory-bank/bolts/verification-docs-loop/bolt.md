@@ -3,13 +3,16 @@ id: verification-docs-loop
 unit: verification-docs
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories: [verification-loop-guide, verifier-roles-reference, readme-bilingual-update]
 created: 2026-10-05T13:50:00Z
-started: null
+started: 2026-10-06T15:24:53Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-06T15:26:08Z
+    artifact: implementation-plan.md
 
 # Bolt Dependencies (for execution ordering)
 requires_bolts: [verified-bolt-type-wiring, verifier-agents-security, verifier-agents-functional-edge, verifier-agents-workers]
@@ -60,8 +63,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
 ## Expected Outputs
