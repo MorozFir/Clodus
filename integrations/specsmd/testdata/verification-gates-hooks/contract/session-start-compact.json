@@ -1,0 +1,28 @@
+{
+  "story": "session-resume-context-hook#AC-3",
+  "description": "session start after compaction injects the loop state",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "verifying",
+      "round": 1
+    }
+  },
+  "files": {},
+  "event": "session-start",
+  "input": {
+    "hook_event_name": "SessionStart",
+    "source": "compact",
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "context": [
+      "demo-bolt",
+      "verifying",
+      "round 1",
+      "load-bearing",
+      "aidlc-gate ingest --bolt demo-bolt --round 1"
+    ]
+  }
+}

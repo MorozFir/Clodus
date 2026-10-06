@@ -1,0 +1,27 @@
+{
+  "story": "bash-command-guard-hook#AC-3",
+  "description": "a redirect into a test path in implementing is denied",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "echo x > src/x.test.ts"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "aidlc-gate conflict"
+    ]
+  }
+}

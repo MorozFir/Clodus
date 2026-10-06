@@ -1,0 +1,28 @@
+{
+  "story": "bash-command-guard-hook#AC-1",
+  "description": "bolt-complete.cjs for a verified bolt whose complete-check fails is denied with the conditions",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "node .specsmd/aidlc/scripts/bolt-complete.cjs demo-bolt"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "complete-check",
+      "phase"
+    ]
+  }
+}

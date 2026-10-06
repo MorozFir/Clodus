@@ -1,0 +1,29 @@
+{
+  "story": "phase-write-guard-hook#AC-6",
+  "description": "rules come from the work tree of cwd; a relative path is resolved against cwd",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {
+    "pkg/.keep": ""
+  },
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "../src/x.test.ts"
+    },
+    "cwd": "${ROOT}/pkg",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "aidlc-gate conflict"
+    ]
+  }
+}

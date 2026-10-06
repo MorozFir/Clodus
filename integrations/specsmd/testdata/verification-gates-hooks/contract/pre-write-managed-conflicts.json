@@ -1,0 +1,27 @@
+{
+  "story": "phase-write-guard-hook#AC-4",
+  "description": "write of memory-bank/bolts/demo-bolt/verification/conflicts.json is denied as managed by aidlc-gate",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "memory-bank/bolts/demo-bolt/verification/conflicts.json"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "managed by aidlc-gate"
+    ]
+  }
+}
