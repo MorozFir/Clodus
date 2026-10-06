@@ -72,10 +72,12 @@ Exit code 2 is never used: for `PreToolUse` it would block the tool call, so a m
    to the real root. Paths outside the work tree are not guarded.
 5. **Bash guard.** A heuristic, documented as such (design 10.1 risk 1). Guarded targets for the phase are the same as for write
    tools. Write-like commands: redirects (`>`, `>>`, `>|`, `&>`, `N>`; `/dev/null` and descriptor duplication excluded), `tee`, `sed -i`,
-   `perl -pi`, `rm`, `mv` (every operand), `cp` (last operand or `-t`), `truncate`, `git checkout -- <paths>`, `git restore <paths>`.
-   Commands whose targets cannot be named (`git stash` except `list|show`, `git reset --hard`, `git apply` except `--check|--stat|--numstat|--summary`,
-   `patch` without a file operand, `git checkout`/`git restore` without a path, `git clean`) are denied while an active bolt
-   is in a phase that guards tests, because they can rewrite locked tests. Interpreter one-liners are not detected (the lock hash is the backstop).
+   `perl -pi`, `rm`, `mv` (every operand), `cp`/`ln`/`install`/`rsync` (last operand or `-t`), `truncate`, `dd of=`, `git checkout -- <paths>`,
+   `git restore <paths>`, `git rm`, `git mv`; shell wildcards in operands are expanded against the file system; `cd` is followed
+   inside one command line. Commands whose targets cannot be named (`git stash` except `list|show`, `git reset --hard`, `git apply`
+   except `--check|--stat|--numstat|--summary`, `patch` without a file operand, `git checkout`/`git restore` without a path,
+   `git clean`, `find -delete`, `find -exec <writer>`, `xargs <writer>`) are denied while any bolt is active, because they can rewrite
+   locked tests or managed files. Interpreter one-liners are not detected (the lock hash is the backstop).
 6. **Wrapped commands.** `bash|sh|zsh -c '<string>'` and `eval <string>` are replaced by the commands of the inner string, once.
    An inner string that cannot be tokenized (unbalanced quote) is denied for read-only roles and allowed with a stderr warning
    for everyone else. A second wrapper level is opaque: denied for read-only roles (not in the allowlist), allowed otherwise.
@@ -99,9 +101,12 @@ Exit code 2 is never used: for `PreToolUse` it would block the tool call, so a m
     true` always allows. The reason carries `nextCommand(state)` and the `aidlc-gate escalate` alternative.
 12. **`session-start`** returns `additionalContext` for every active bolt (bolt id, phase, round, open load-bearing count from the ledger,
     next step), for any source; the matcher in `.claude/settings.json` selects `resume|compact|clear`. An unreadable state yields no output and a stderr line.
-13. **Failure policy** (design 6.5): an internal error with an active state denies write tools on guarded paths of that bolt and allows
-    everything else; with a state file that is not valid JSON only the `verification/` directory of that bolt is guarded; with no active
-    bolt every error allows. Messages avoid vocabulary that `CLAUDE.md` section 1 reserves for agent-specific files.
+13. **Failure policy** (design 6.5): an internal error while a write tool call is evaluated with an active bolt denies that write tool
+    call (the set of guarded paths cannot be computed, the same answer as the launcher gives without `dist/`) and allows every other tool;
+    an internal error in a Bash call allows the call; with a state file that is not valid JSON only the `verification/` directory of that
+    bolt is guarded; with no active bolt every error allows. Deviation from the literal story wording "deny guarded writes, allow others"
+    for the internal-error case only: guarded cannot be told apart from unguarded once the evaluation itself failed. Messages avoid
+    vocabulary that `CLAUDE.md` section 1 reserves for agent-specific files.
 
 ### Test strategy
 
