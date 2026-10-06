@@ -2,11 +2,11 @@
 unit: verification-docs
 intent: verification-agents
 phase: inception
-status: in-progress
+status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
-created: 2026-10-05T13:50:00Z
-updated: 2026-10-06T02:48:42Z
+created: 2026-10-05T13:50:00.000Z
+updated: 2026-10-06T02:48:42.000Z
 ---
 
 # Unit Brief: verification-docs
@@ -66,9 +66,9 @@ configuration; README updates.
 |----------|-------|----------|--------|
 | aidlc-methodology-guide | AI-DLC methodology guide | Must | Planned |
 | vendoring-upgrade-guide | Vendoring and upgrade guide | Must | Planned |
-| verification-loop-guide | Verification loop guide | Must | Planned |
-| verifier-roles-reference | Roles and configuration reference | Must | Planned |
-| readme-bilingual-update | README update | Must | Planned |
+| verification-loop-guide | Verification loop guide | Must | Complete |
+| verifier-roles-reference | Roles and configuration reference | Must | Complete |
+| readme-bilingual-update | README update | Must | Complete |
 
 ---
 
