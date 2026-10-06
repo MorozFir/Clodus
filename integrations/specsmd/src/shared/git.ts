@@ -326,6 +326,44 @@ export async function writeTreeOfPaths(
   }
 }
 
+export interface WorkTreeOptions {
+  /** EN: Paths (relative to the repository root) that keep their content from the base tree. RU: Пути (относительно корня репозитория), сохраняющие содержимое из базового дерева. */
+  readonly exclude?: readonly string[];
+}
+
+/**
+ * EN: Tree id of the whole work tree (tracked, modified, deleted and untracked files that are not ignored), built in a
+ * EN: temporary `GIT_INDEX_FILE` seeded from `base`; the real index is not touched. `exclude` paths keep their content
+ * EN: from `base`, so `git diff <base> <tree>` lists only real changes and no out-of-scope file appears as deleted.
+ * RU: Идентификатор дерева всего рабочего каталога (отслеживаемые, измененные, удаленные и неотслеживаемые неигнорируемые
+ * RU: файлы), построенный во временном `GIT_INDEX_FILE` на основе `base`; реальный индекс не затрагивается. Пути из
+ * RU: `exclude` сохраняют содержимое из `base`, поэтому `git diff <base> <tree>` показывает только реальные изменения,
+ * RU: и ни один файл вне области не выглядит удаленным.
+ */
+export async function writeTreeOfWorkTree(
+  cwd: string,
+  base: string,
+  options: WorkTreeOptions = {},
+): Promise<string> {
+  assertRevision(base);
+  const top = await showToplevel(cwd);
+  const baseTree = (
+    await git(top, ["rev-parse", "--verify", "--quiet", `${base}^{tree}`])
+  ).stdout.trim();
+  const dir = await mkdtemp(join(tmpdir(), "aidlc-index-"));
+  try {
+    const env = { GIT_INDEX_FILE: join(dir, "index") };
+    await git(top, ["read-tree", baseTree], { env });
+    const exclude = (options.exclude ?? []).map(
+      (path) => `:(exclude,literal)${path.replace(/\/+$/, "")}`,
+    );
+    await git(top, ["add", "-A", "--", ".", ...exclude], { env });
+    return (await git(top, ["write-tree"], { env })).stdout.trim();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 /**
  * EN: True when there are no modified or untracked files (optionally limited to paths).
  * RU: True, если нет измененных или неотслеживаемых файлов (при необходимости только в указанных путях).

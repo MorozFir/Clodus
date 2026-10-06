@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
-import { writeTreeOfPaths } from "../../shared/git.js";
+import { writeTreeOfWorkTree } from "../../shared/git.js";
 import {
   cleanupTempDirs,
   gitSync,
@@ -205,8 +205,9 @@ describe("clean implementation (AC-1)", () => {
       coverage: "pass",
       mutation: "skipped",
     });
-    const files = ["src/impl.ts", "src/impl.test.ts"].sort();
-    expect(report.reviewed_tree).toBe(await writeTreeOfPaths(p.cwd, files));
+    expect(report.reviewed_tree).toBe(
+      await writeTreeOfWorkTree(p.cwd, p.base, { exclude: ["memory-bank"] }),
+    );
     expect(outcome.reportPath).toBe(
       join(p.cwd, "memory-bank/bolts/b1/verification/gates/green-1-1.json"),
     );
@@ -220,6 +221,48 @@ describe("clean implementation (AC-1)", () => {
       total: 5,
       status: "pass",
     });
+  });
+
+  it("reviewed_tree covers the whole work tree: git diff <base> <tree> lists only real changes (integration defect 1)", async () => {
+    const p = await project({
+      "docs/guide.md": "guide\n",
+      "src/other.ts": "export const other = 1;\n",
+    });
+    const tests = p.file("tests.json", vitestJson(p.cwd, PASS_TESTS));
+    const outcome = await runGreenGate(
+      p.options({
+        config: p.config({ test: [NODE, p.tool, "{out}", tests, "0"] }),
+      }),
+    );
+    const tree = outcome.report.reviewed_tree ?? "";
+    const diff = gitSync(
+      p.cwd,
+      "diff",
+      "--name-status",
+      "--no-renames",
+      p.base,
+      tree,
+    );
+    expect(diff.split("\n").sort()).toEqual(
+      ["A\tsrc/impl.test.ts", "A\tsrc/impl.ts"].sort(),
+    );
+  });
+
+  it("keeps the scope of the review in the report, separately from the tree", async () => {
+    const p = await project({ "docs/guide.md": "guide\n" });
+    const tests = p.file("tests.json", vitestJson(p.cwd, PASS_TESTS));
+    const outcome = await runGreenGate(
+      p.options({
+        config: p.config({ test: [NODE, p.tool, "{out}", tests, "0"] }),
+      }),
+    );
+    expect(outcome.report.scope).toEqual({
+      production_globs: ["src/**/*.ts"],
+      test_globs: ["**/*.test.ts", "testdata/**"],
+      files: ["src/impl.test.ts", "src/impl.ts"],
+    });
+    expect(validateGateReport(outcome.report)).toEqual([]);
+    expect(checkSchema(readSchema("gate-report"), outcome.report)).toEqual([]);
   });
 
   it("changes reviewed_tree when production code changes and is byte-stable otherwise", async () => {

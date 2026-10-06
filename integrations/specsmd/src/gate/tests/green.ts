@@ -3,7 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
-import { hashObject, revParse, writeTreeOfPaths } from "../../shared/git.js";
+import { hashObject, revParse } from "../../shared/git.js";
 import { changedProductionLines, readLines } from "./changed-lines.js";
 import { classifyTests } from "./classify.js";
 import { computeChangedCoverage, type CoverageData } from "./coverage.js";
@@ -29,7 +29,7 @@ import type {
   TamperResult,
   TestLock,
 } from "./types.js";
-import { listWorktreeFiles } from "./worktree.js";
+import { listWorktreeFiles, reviewedTreeOf } from "./worktree.js";
 
 export interface GreenGateOptions {
   readonly cwd: string;
@@ -123,6 +123,7 @@ export async function runGreenGate(
   let advisory: GateReport["advisory_findings"];
   let signals: SpecialCasingSignal[] = [];
   let reviewedTree: string | null = null;
+  let scope: GateReport["scope"];
 
   const fail = (code: number = GATE_EXIT.FAIL): void => {
     exitCode = code;
@@ -430,7 +431,12 @@ export async function runGreenGate(
       ...profile.production_globs,
       ...profile.test_globs,
     ]);
-    reviewedTree = await writeTreeOfPaths(cwd, files);
+    reviewedTree = await reviewedTreeOf(cwd, options.baseCommit);
+    scope = {
+      production_globs: [...profile.production_globs],
+      test_globs: [...profile.test_globs],
+      files,
+    };
   };
 
   await run();
@@ -465,6 +471,7 @@ export async function runGreenGate(
     ...(advisory === undefined ? {} : { advisory_findings: advisory }),
     ...(signals.length > 0 ? { signals } : {}),
     lock_epoch: options.lock.epoch,
+    ...(scope === undefined ? {} : { scope }),
     reviewed_tree: reviewedTree,
   };
   const dir = isAbsolute(options.gatesDir)

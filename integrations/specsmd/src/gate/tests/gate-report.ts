@@ -30,6 +30,7 @@ const KEYS = [
   "advisory_findings",
   "signals",
   "lock_epoch",
+  "scope",
   "reviewed_tree",
 ];
 const REQUIRED = [
@@ -246,6 +247,23 @@ export function validateGateReport(value: unknown): string[] {
   }
   if (report.lock_epoch !== undefined) {
     shape.integer(report.lock_epoch, "lock_epoch", 1);
+  }
+  if (report.scope !== undefined) {
+    const scope = shape.object(report.scope, "scope", [
+      "production_globs",
+      "test_globs",
+      "files",
+    ]);
+    if (scope !== null) {
+      shape.required(
+        scope,
+        ["production_globs", "test_globs", "files"],
+        "scope",
+      );
+      for (const key of ["production_globs", "test_globs", "files"]) {
+        shape.strings(scope[key], `scope.${key}`);
+      }
+    }
   }
   if (report.reviewed_tree !== null) {
     shape.string(report.reviewed_tree, "reviewed_tree", /^[0-9a-f]{40,64}$/);

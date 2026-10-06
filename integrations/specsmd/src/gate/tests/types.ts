@@ -232,6 +232,13 @@ export interface GateReport {
   }[];
   readonly signals?: readonly SpecialCasingSignal[];
   readonly lock_epoch?: number;
+  // EN: Files that match the production and test globs; the reviewed tree itself covers the whole work tree.
+  // RU: Файлы, подходящие под production- и test-шаблоны; само проверенное дерево охватывает весь рабочий каталог.
+  readonly scope?: {
+    readonly production_globs: readonly string[];
+    readonly test_globs: readonly string[];
+    readonly files: readonly string[];
+  };
   readonly reviewed_tree: string | null;
 }
 

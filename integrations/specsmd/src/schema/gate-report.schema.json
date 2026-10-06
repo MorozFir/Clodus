@@ -110,6 +110,16 @@
       }
     },
     "lock_epoch": { "type": "integer", "minimum": 1 },
+    "scope": {
+      "type": "object",
+      "required": ["production_globs", "test_globs", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "production_globs": { "type": "array", "items": { "type": "string" } },
+        "test_globs": { "type": "array", "items": { "type": "string" } },
+        "files": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "reviewed_tree": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[0-9a-f]{40,64}$" }] }
   },
   "$defs": {
