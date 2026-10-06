@@ -1,0 +1,27 @@
+{
+  "story": "phase-write-guard-hook#EC-1",
+  "description": "a path with .. is canonicalized before matching",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "docs/../src/x.test.ts"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "aidlc-gate conflict"
+    ]
+  }
+}

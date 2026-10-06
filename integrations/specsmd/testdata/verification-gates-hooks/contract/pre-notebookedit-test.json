@@ -1,0 +1,27 @@
+{
+  "story": "phase-write-guard-hook#EC-4",
+  "description": "NotebookEdit follows the rules of Edit through notebook_path",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "NotebookEdit",
+    "tool_input": {
+      "notebook_path": "${ROOT}/src/x.test.ts"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "aidlc-gate conflict"
+    ]
+  }
+}

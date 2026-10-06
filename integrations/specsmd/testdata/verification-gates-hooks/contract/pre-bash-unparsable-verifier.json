@@ -1,0 +1,29 @@
+{
+  "story": "bash-command-guard-hook#EC-1",
+  "description": "an unparsable command of a read-only role is denied",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "verifying",
+      "round": 1
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "echo \"abc"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1",
+    "agent_id": "a-2",
+    "agent_type": "aidlc-edge-case-auditor"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "parse"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "story": "session-resume-context-hook#AC-1",
+  "description": "the main session is blocked once in an automatic phase with the next command",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "verifying",
+      "round": 1
+    }
+  },
+  "files": {},
+  "event": "stop",
+  "input": {
+    "hook_event_name": "Stop",
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "block": [
+      "aidlc-gate ingest --bolt demo-bolt --round 1",
+      "aidlc-gate escalate"
+    ]
+  }
+}
