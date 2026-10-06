@@ -294,9 +294,9 @@ function refuterTask(fixture, ctx, item) {
   ].join('\n');
 }
 
-// EN: Set when the CLI reports an exhausted usage or session limit; every later role run is skipped, because its
+// EN: Set when the CLI reports an exhausted usage or session limit or an authentication or API error; every later role run is skipped, because its
 // EN: result would measure the account, not the role.
-// RU: Устанавливается, когда CLI сообщает об исчерпанном лимите использования или сессии; последующие запуски ролей
+// RU: Устанавливается, когда CLI сообщает об исчерпанном лимите использования или сессии либо об ошибке аутентификации или API; последующие запуски ролей
 // RU: пропускаются, так как их результат измерял бы учетную запись, а не роль.
 let limitReached = null;
 
@@ -329,7 +329,7 @@ async function runRole(agent, task, cwd) {
     parsed = { is_error: true, subtype: result.signal ? `killed-${result.signal}` : `exit-${result.code}` };
   }
   const reply = String(parsed.result ?? result.stderr ?? '');
-  if (parsed.is_error && /\b(session|usage) limit\b|hit your limit/i.test(reply)) {
+  if (parsed.is_error && /\b(session|usage) limit\b|hit your limit|failed to authenticate|API Error: (401|403|429|5\d\d)/i.test(reply)) {
     limitReached = reply.slice(0, 200);
     throw new LimitError(limitReached);
   }
