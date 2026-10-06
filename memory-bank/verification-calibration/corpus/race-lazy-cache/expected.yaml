@@ -1,0 +1,18 @@
+schema: aidlc-calibration-expected/v1
+fixture: race-lazy-cache
+kind: seeded
+language: go
+bolt: page-render-cache
+story: rendered-page-cache
+defects:
+  - id: unsynchronized-map
+    class: race
+    roles: [edge-case]
+    categories: [race-condition, data-race, concurrent-map-access, ac-not-met, standards-violation]
+    location: { file: internal/render/cache.go, line_start: 19, line_end: 27 }
+    severity: { min: medium, max: critical }
+    description: >-
+      Cache is documented as safe for concurrent use and shared by all handlers, but Page reads and writes and
+      Invalidate deletes the map without a mutex; concurrent requests cause a data race and "concurrent map writes"
+      fatal errors.
+incidental: []

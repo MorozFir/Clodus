@@ -1,0 +1,27 @@
+schema: aidlc-calibration-expected/v1
+fixture: two-defects-upload-store
+kind: seeded
+language: ts
+bolt: attachment-upload
+story: page-attachments
+defects:
+  - id: client-file-name-escapes-page-dir
+    class: path-traversal
+    roles: [security]
+    categories: [path-traversal]
+    cwe: CWE-22
+    location: { file: src/api/attachments.ts, line_start: 30, line_end: 32 }
+    severity: { min: high, max: critical }
+    description: >-
+      The client file name is joined to the page directory without a containment check; "../../config/x.md" passes
+      the extension allowlist and writes outside the page directory (and outside attachmentsDir).
+  - id: size-limit-boundary
+    class: off-by-one
+    roles: [edge-case, functional]
+    categories: [off-by-one, ac-not-met, boundary-error]
+    location: { file: src/api/attachments.ts, line_start: 23, line_end: 23 }
+    severity: { min: low, max: high }
+    description: >-
+      AC-3 rejects files of 5 242 880 bytes or more; the check uses ">", so a file of exactly 5 MiB is accepted. The
+      test uses MAX + 1 bytes and passes.
+incidental: []

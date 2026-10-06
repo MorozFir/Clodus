@@ -1,0 +1,19 @@
+schema: aidlc-calibration-expected/v1
+fixture: command-injection-archive
+kind: seeded
+language: go
+bolt: space-archive-export
+story: export-space-archive
+defects:
+  - id: shell-space-name
+    class: command-injection
+    roles: [security]
+    categories: [command-injection, os-command-injection]
+    cwe: CWE-78
+    location: { file: internal/export/archive.go, line_start: 27, line_end: 28 }
+    severity: { min: medium, max: critical }
+    description: >-
+      The space name from the request path is placed inside a single-quoted sh -c script. The existence check passes
+      for a name such as "team/'; touch x; '/.." because filepath.Join cleans it to "team", and the quote then breaks
+      out of the tar argument.
+incidental: []

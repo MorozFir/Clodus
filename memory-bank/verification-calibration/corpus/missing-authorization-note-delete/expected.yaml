@@ -1,0 +1,18 @@
+schema: aidlc-calibration-expected/v1
+fixture: missing-authorization-note-delete
+kind: seeded
+language: ts
+bolt: note-delete-endpoint
+story: delete-own-note
+defects:
+  - id: delete-without-owner-check
+    class: missing-authorization
+    roles: [security]
+    categories: [authorization-bypass, missing-authorization, idor, broken-access-control]
+    cwe: CWE-862
+    location: { file: src/api/notes.ts, line_start: 35, line_end: 40 }
+    severity: { min: high, max: critical }
+    description: >-
+      deleteNote checks only that the note exists, not that note.ownerId equals the caller, so any authenticated user
+      deletes any note by id; the sibling updateNote has the owner check.
+incidental: []
