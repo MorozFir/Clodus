@@ -3,36 +3,39 @@ id: verification-docs-methodology
 unit: verification-docs
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
-stories: [aidlc-methodology-guide, vendoring-upgrade-guide]
-created: 2026-10-05T13:50:00Z
-started: 2026-10-06T02:47:08Z
-completed: null
-current_stage: implement
+status: complete
+stories:
+  - aidlc-methodology-guide
+  - vendoring-upgrade-guide
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-06T02:47:08.000Z
+completed: "2026-10-06T03:06:41Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-06T02:48:42Z
+    completed: 2026-10-06T02:48:42.000Z
     artifact: implementation-plan.md
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [specsmd-vendoring-patch-set]
+  - name: implement
+    completed: 2026-10-06T03:03:40.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-06T03:06:38.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - specsmd-vendoring-patch-set
 enables_bolts: []
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 1
   avg_uncertainty: 1
   max_dependencies: 1
   testing_scope: 1
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--verification-docs-methodology--verification-agents
 owned_paths:
-  - "docs/en/aidlc/**"
-  - "docs/ru/aidlc/**"
+  - docs/en/aidlc/**
+  - docs/ru/aidlc/**
 ---
 
 # Bolt: verification-docs-methodology
@@ -61,8 +64,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Complete → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -83,10 +86,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

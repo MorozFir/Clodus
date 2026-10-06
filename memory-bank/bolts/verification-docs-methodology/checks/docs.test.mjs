@@ -539,7 +539,7 @@ describe("story vendoring-upgrade-guide", () => {
     }
   });
 
-  test("documented outputs of status, verify and patch list equal the built CLI", () => {
+  test("documented outputs of status, verify, materialize --dry-run and doctor equal the built CLI", () => {
     const en = readDoc("en", "vendoring");
     for (const args of [["status"], ["verify"], ["materialize", "--dry-run"]]) {
       const result = runSync(args);
