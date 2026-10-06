@@ -2,11 +2,11 @@
 id: verification-loop-guide
 unit: verification-docs
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
 assigned_bolt: verification-docs-loop
-implemented: false
+implemented: true
 ---
 
 # Story: verification-loop-guide
