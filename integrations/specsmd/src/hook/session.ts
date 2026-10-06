@@ -1,0 +1,137 @@
+// EN: `aidlc-hook stop` and `aidlc-hook session-start` (design 6.5): no silent stop in an automatic phase, and the loop
+// EN: state injected into a resumed, cleared or compacted session.
+// RU: `aidlc-hook stop` и `aidlc-hook session-start` (дизайн 6.5): без тихой остановки в автоматической фазе и с
+// RU: внедрением состояния цикла в возобновленную, очищенную или сжатую сессию.
+import { loadBearingSet } from "../gate/ledger/ledger.js";
+import { loadOrCreateLedger } from "../gate/ledger/ledger-file.js";
+import { nextCommand } from "../gate/loop/phases.js";
+import { logEvent } from "../gate/loop/state.js";
+import type { LoopState } from "../gate/loop/types.js";
+import { discoverActive } from "./active.js";
+import type { HookEnv } from "./pre-tool-use.js";
+import { mutateState } from "./state-update.js";
+import type { StopDecision } from "./subagent-stop.js";
+import { AUTOMATIC_PHASES, type HookInput } from "./types.js";
+import { findWorktreeRoot } from "./worktree.js";
+
+const ALLOW_STOP: StopDecision = { kind: "allow" };
+const STOP_EVENT = "stop-blocked";
+
+// EN: The stop was already blocked since the loop last entered the current phase (a history entry marks it).
+// RU: Остановка уже блокировалась с момента последнего входа цикла в текущую фазу (отметка - запись в истории).
+function alreadyBlocked(state: LoopState): boolean {
+  let entered = -1;
+  state.history.forEach((entry, position) => {
+    if (entry.to === state.phase) {
+      entered = position;
+    }
+  });
+  return state.history
+    .slice(entered + 1)
+    .some((entry) => entry.event === STOP_EVENT);
+}
+
+function stopReason(state: LoopState): string {
+  const round = state.round > 0 ? ` (round ${String(state.round)})` : "";
+  return (
+    `Bolt ${state.bolt} is in phase ${state.phase}${round}, which runs without a human. ` +
+    `Continue with: ${nextCommand(state) ?? "aidlc-gate status"}. ` +
+    `To hand over to a human instead run: aidlc-gate escalate --bolt ${state.bolt} --reason <text>.`
+  );
+}
+
+/**
+ * EN: Blocks the stop of the main session once per phase entry while an active bolt is in an automatic phase.
+ * RU: Блокирует остановку основной сессии один раз на вход в фазу, пока активный болт находится в автоматической фазе.
+ */
+export async function mainStop(
+  input: HookInput,
+  env: HookEnv,
+): Promise<StopDecision> {
+  if (input.stopHookActive || input.cwd === undefined) {
+    return ALLOW_STOP;
+  }
+  const root = findWorktreeRoot(input.cwd);
+  if (root === null) {
+    return ALLOW_STOP;
+  }
+  for (const view of discoverActive(root, env.stderr)) {
+    const state = view.state;
+    if (
+      state === null ||
+      !AUTOMATIC_PHASES.includes(state.phase) ||
+      alreadyBlocked(state)
+    ) {
+      continue;
+    }
+    let reason = null as string | null;
+    try {
+      await mutateState(view, env, (fresh, now) => {
+        if (fresh.phase !== state.phase || alreadyBlocked(fresh)) {
+          return null;
+        }
+        reason = stopReason(fresh);
+        return logEvent(fresh, now, STOP_EVENT, `phase ${fresh.phase}`);
+      });
+    } catch (error) {
+      env.stderr(
+        `aidlc-hook: cannot take the verification lock or write the state of bolt ${view.bolt} (${error instanceof Error ? error.message : String(error)}); the stop is allowed\n`,
+      );
+      return ALLOW_STOP;
+    }
+    if (reason !== null) {
+      return { kind: "block", reason };
+    }
+  }
+  return ALLOW_STOP;
+}
+
+async function openLoadBearing(view: {
+  paths: { ledgerPath: string };
+  bolt: string;
+}): Promise<string> {
+  try {
+    const ledger = await loadOrCreateLedger(view.paths.ledgerPath, view.bolt);
+    return String(loadBearingSet(ledger).length);
+  } catch {
+    return "unknown (the findings ledger cannot be read)";
+  }
+}
+
+/**
+ * EN: Context for a new, resumed, cleared or compacted session: one block per active bolt, or `null` when none is active.
+ * RU: Контекст для новой, возобновленной, очищенной или сжатой сессии: блок на каждый активный болт либо `null`.
+ */
+export async function sessionStart(
+  input: HookInput,
+  env: HookEnv,
+): Promise<string | null> {
+  if (input.cwd === undefined) {
+    return null;
+  }
+  const root = findWorktreeRoot(input.cwd);
+  if (root === null) {
+    return null;
+  }
+  const blocks: string[] = [];
+  for (const view of discoverActive(root, env.stderr)) {
+    const state = view.state;
+    if (state === null) {
+      continue;
+    }
+    const lines = [
+      `Verified bolt ${state.bolt} is active.`,
+      `- phase: ${state.phase} (round ${String(state.round)})`,
+      `- open load-bearing findings: ${await openLoadBearing(view)}`,
+    ];
+    if (state.escalation !== null) {
+      lines.push(`- waiting for a human: ${state.escalation.summary}`);
+    }
+    lines.push(
+      `- next step: ${nextCommand(state) ?? "none"}`,
+      `- state: memory-bank/bolts/${state.bolt}/verification/ is managed by aidlc-gate; read it, do not edit it by hand`,
+    );
+    blocks.push(lines.join("\n"));
+  }
+  return blocks.length === 0 ? null : blocks.join("\n\n");
+}
