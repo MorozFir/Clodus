@@ -2,11 +2,11 @@
 unit: verification-docs
 intent: verification-agents
 phase: inception
-status: stories-defined
+status: in-progress
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00Z
-updated: 2026-10-05T13:50:00Z
+updated: 2026-10-06T02:48:42Z
 ---
 
 # Unit Brief: verification-docs
