@@ -1,0 +1,151 @@
+// EN: Story hooks-settings-wiring: `.claude/settings.json` registers the hook entries of design 6.1, and the registered
+// EN: command lines work from a session whose working directory is not the work tree.
+// RU: История hooks-settings-wiring: `.claude/settings.json` регистрирует точки входа хуков из дизайна 6.1, а
+// RU: зарегистрированные командные строки работают из сеанса, рабочий каталог которого не является рабочим деревом.
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanupTempDirs, makeTempDir } from "../../src/shared/test-helpers.js";
+import {
+  BOLT,
+  Fixture,
+  SCENARIO_TIMEOUT_MS,
+  SETTINGS_PATH,
+  SRC_FILE,
+  TEST_FILE,
+  V,
+} from "./harness.js";
+
+afterEach(cleanupTempDirs);
+
+const launcher = (entry: string): string =>
+  `"$CLAUDE_PROJECT_DIR"/integrations/specsmd/bin/aidlc-hook ${entry}`;
+
+const DESIGN_6_1 = {
+  hooks: {
+    PreToolUse: [
+      {
+        matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        hooks: [
+          { type: "command", command: launcher("pre-tool-use"), timeout: 15 },
+        ],
+      },
+    ],
+    SubagentStop: [
+      {
+        hooks: [
+          { type: "command", command: launcher("subagent-stop"), timeout: 30 },
+        ],
+      },
+    ],
+    Stop: [
+      {
+        hooks: [{ type: "command", command: launcher("stop"), timeout: 15 }],
+      },
+    ],
+    SessionStart: [
+      {
+        matcher: "resume|compact|clear",
+        hooks: [
+          { type: "command", command: launcher("session-start"), timeout: 15 },
+        ],
+      },
+    ],
+  },
+};
+
+const readSettings = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(SETTINGS_PATH, "utf8")) as Record<string, unknown>;
+
+describe("settings file (AC-1, AC-4)", () => {
+  it("matches design 6.1: events, matchers, commands through $CLAUDE_PROJECT_DIR, timeouts", () => {
+    expect(readSettings()).toEqual(DESIGN_6_1);
+  });
+
+  it("has no keys besides hooks, so no permission list of unrelated tools is introduced", () => {
+    expect(Object.keys(readSettings())).toEqual(["hooks"]);
+  });
+});
+
+describe("hook command lines", () => {
+  it(
+    "are inert without an active verified bolt: no output, no denial, for every entry (AC-2)",
+    async () => {
+      const fixture = Fixture.create();
+      const edit = await fixture.preWrite(TEST_FILE);
+      const bash = await fixture.preBash("sed -i s/a/b/ " + TEST_FILE);
+      const subagent = await fixture.hook("SubagentStop", "subagent-stop", {
+        agent_id: "a-1",
+        agent_type: "aidlc-security-verifier",
+      });
+      const stop = await fixture.hook("Stop", "stop", {});
+      const session = await fixture.hook("SessionStart", "session-start", {
+        source: "resume",
+      });
+      for (const run of [edit, bash, subagent, stop, session]) {
+        expect(run).toMatchObject({ code: 0, stdout: "", stderr: "" });
+      }
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "deny the edit of a locked test in phase implementing with the documented JSON, from any session directory (AC-3)",
+    async () => {
+      const fixture = Fixture.create();
+      await fixture.toImplementing();
+      const elsewhere = makeTempDir("aidlc-session-");
+      const denied = await fixture.hook(
+        "PreToolUse",
+        "pre-tool-use",
+        {
+          hook_event_name: "PreToolUse",
+          tool_name: "Edit",
+          tool_input: { file_path: TEST_FILE },
+        },
+        { cwd: elsewhere },
+      );
+      expect(denied.code).toBe(0);
+      expect(denied.json).toMatchObject({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+        },
+      });
+      expect(
+        (
+          denied.json["hookSpecificOutput"] as {
+            permissionDecisionReason: string;
+          }
+        ).permissionDecisionReason,
+      ).toContain("aidlc-gate conflict");
+      const allowed = await fixture.preWrite(SRC_FILE);
+      expect(allowed).toMatchObject({ code: 0, stdout: "" });
+      const state = await fixture.preWrite(`${V}/state.json`);
+      expect(JSON.stringify(state.json)).toContain("managed by aidlc-gate");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "fail closed when dist/ is not built: write tools are denied while a bolt is active, everything else is allowed",
+    async () => {
+      const built = Fixture.create();
+      await built.toImplementing();
+      const fixture = Fixture.create({ withoutDist: true });
+      fixture.write({
+        [`${V}/state.json`]: built.read(`${V}/state.json`),
+      });
+      expect(BOLT).toBeTruthy();
+      const write = await fixture.preWrite(SRC_FILE);
+      expect(write.code).toBe(0);
+      expect(JSON.stringify(write.json)).toContain("npm ci");
+      expect(write.json).toMatchObject({
+        hookSpecificOutput: { permissionDecision: "deny" },
+      });
+      const bash = await fixture.preBash("ls");
+      expect(bash).toMatchObject({ code: 0, stdout: "" });
+      expect(bash.stderr).toContain('run "npm ci"');
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+});
