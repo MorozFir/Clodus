@@ -1,7 +1,7 @@
 ---
 stage: implement
 bolt: verified-bolt-type-wiring
-created: 2026-10-06T08:25:00Z
+created: 2026-10-06T08:12:00Z
 ---
 
 ## Implementation Walkthrough: verified-bolt-type-wiring

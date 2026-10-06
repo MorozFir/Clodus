@@ -2,11 +2,11 @@
 id: loop-e2e-scenarios
 unit: verified-bolt-type
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
 assigned_bolt: verified-bolt-type-wiring
-implemented: false
+implemented: true
 ---
 
 # Story: loop-e2e-scenarios

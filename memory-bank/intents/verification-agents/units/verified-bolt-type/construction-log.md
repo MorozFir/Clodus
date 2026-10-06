@@ -2,7 +2,7 @@
 unit: verified-bolt-type
 intent: verification-agents
 created: 2026-10-05T14:15:20Z
-last_updated: 2026-10-05T16:42:01Z
+last_updated: 2026-10-06T08:20:50Z
 ---
 
 # Construction Log: verified-bolt-type
@@ -27,7 +27,7 @@ last_updated: 2026-10-05T16:42:01Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | verified-bolt-type-definition | bolt-type-stages-and-checkpoints, stage-artifact-templates, bolt-type-selection-policy | ✅ completed | - |
-| verified-bolt-type-wiring | hooks-settings-wiring, project-verification-config, loop-e2e-scenarios | ⏳ in-progress | - |
+| verified-bolt-type-wiring | hooks-settings-wiring, project-verification-config, loop-e2e-scenarios | ✅ completed | - |
 
 ## Execution History
 
@@ -40,8 +40,9 @@ last_updated: 2026-10-05T16:42:01Z
 | 2026-10-05T16:42:01Z | verified-bolt-type-definition | completed | All 3 stages done; bolt-complete.cjs: bolt complete, 3 stories complete, unit unchanged (1 incomplete bolt) |
 | 2026-10-06T07:45:00Z | verified-bolt-type-wiring | started | Stage 1: Plan |
 | 2026-10-06T07:52:00Z | verified-bolt-type-wiring | stage-complete | Plan → Implement (checkpoint delegated to the coordinator) |
-| 2026-10-06T08:25:00Z | verified-bolt-type-wiring | stage-complete | Implement → Test |
-| 2026-10-06T08:32:00Z | verified-bolt-type-wiring | stage-complete | Test → (final) |
+| 2026-10-06T08:12:00Z | verified-bolt-type-wiring | stage-complete | Implement → Test |
+| 2026-10-06T08:19:30Z | verified-bolt-type-wiring | stage-complete | Test → (final) |
+| 2026-10-06T08:20:50Z | verified-bolt-type-wiring | completed | All 3 stages done; bolt-complete.cjs: bolt complete, 3 stories complete, unit complete |
 
 ## Execution Summary
 
@@ -49,9 +50,9 @@ last_updated: 2026-10-05T16:42:01Z
 |--------|-------|
 | Original bolts planned | 2 |
 | Current bolt count | 2 |
-| Bolts completed | 1 |
+| Bolts completed | 2 |
 | Bolts in progress | 0 |
-| Bolts remaining | 1 |
+| Bolts remaining | 0 |
 | Replanning events | 0 |
 
 ## Notes
