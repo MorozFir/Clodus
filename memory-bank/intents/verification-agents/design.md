@@ -457,6 +457,16 @@ planning ─CP-A─> test-authoring ─red ok─> locking ─CP-B─> implementi
 Phase transitions are only made by `aidlc-gate`, which validates preconditions; `state.json`, `findings.json` and
 `test-lock.json` are never edited by tools other than `aidlc-gate` (hook 6.3).
 
+Accepted deviation (recorded at bolt `verified-bolt-type-wiring`): `aidlc-hook` is the second writer of `state.json`,
+limited to `pending_outputs` (the stop counter of 6.4 and the `failed` mark of a role), the stop marker of 6.5 and a
+history entry. It cannot race with `aidlc-gate` because both writers use the same primitives: the exclusive lock
+`verification/.lock` (`withLock`) around a fresh read-change-write cycle, and `writeAtomic` (temporary file + `rename`).
+A hook that cannot take the lock within its timeout (3 s) writes nothing and allows the stop, so a long `aidlc-gate
+green` never turns into a stop loop; a state that fails its schema is never written. Routing these two writes through
+`aidlc-gate` was rejected: the hook would have to start a second process inside its 15-30 s timeout. Test:
+`integrations/specsmd/test/e2e/state-writers.test.ts` runs hook processes and gate commands in parallel and asserts that no
+update is lost.
+
 ### 4.4 Stage 1: Plan
 
 Inputs: `bolt.md`, `unit-brief.md`, the bolt's stories, standards from `context-config.yaml`, `memory-bank/verification.yaml`,
@@ -681,9 +691,12 @@ planned test gets one class:
 - Lock with epoch `> 1` (`kind: extension`) is additive-only: no test file removed, no test name removed, assertion
   count per file non-decreasing, skip markers non-increasing; otherwise refused unless an approved amendment for
   those files exists (from a resolved conflict).
-- Heuristics reported as signals (not failures) to the functional verifier: string/number literals of length `>= 6`
-  from test files that appear in changed production code (special-casing); new catch-all handlers in tests;
-  widened numeric tolerances.
+- Heuristics reported as signals (not failures) to the functional verifier, in `signals` of the green report:
+  `special-casing` (string/number literals of length `>= 6` from test files that appear in changed production code),
+  `catch-all-handler` (a test file has more catch-all handlers than at `base_commit`: empty `catch` blocks and promise
+  catches that drop the error in TS; `recover()` calls and empty `if err != nil` branches in Go) and `widened-tolerance`
+  (the widest numeric tolerance of a test file is larger than at `base_commit`: `toBeCloseTo` digits, `delta`/`epsilon`/`tol`
+  options, Go `InDelta`/`InEpsilon`; a file that is new at the base has no baseline and gives no tolerance signal).
 - Assertion and skip marker patterns come from the profile (`assert.`, `require.`, `t.Error`, `t.Fatal`, `expect(`;
   `t.Skip`, `.skip(`, `.only(`, `.todo(`, `xit(`).
 
@@ -702,8 +715,12 @@ Steps (each recorded in `gates/green-<round>-<attempt>.json`, schema `aidlc-gate
 6. Mutation (optional, `mutation.mode: off|advisory|gate`, default `advisory`): run profile mutation command limited
    to changed files; surviving mutants become advisory findings (`role: gate`, category `surviving-mutant`) or fail
    the gate in `gate` mode.
-7. Record `reviewed_tree` = tree id of the work tree for `production_globs + test_globs` (temporary index +
-   `write-tree`). `complete-check` requires the current tree id to equal the last passing green `reviewed_tree`.
+7. Record `reviewed_tree` = tree id of the whole work tree, built in a temporary index seeded from `base_commit`
+   (`read-tree <base_commit>`, `add -A`, `write-tree`; the real index is untouched). `memory-bank/` keeps its
+   `base_commit` content in this tree: bolt documents, logs and runtime artifacts are written by the loop after green and are
+   not reviewed code. `git diff <base_commit> <reviewed_tree>` therefore lists only real changes and no file outside the
+   globs appears as deleted. The report keeps the scope separately: `scope: {production_globs, test_globs, files}`.
+   `complete-check` requires the tree computed the same way now to equal the last passing green `reviewed_tree`.
 
 ### 4.15 Project verification config: `memory-bank/verification.yaml`
 

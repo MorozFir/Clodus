@@ -76,6 +76,23 @@ function newestMtime(dir: string, accept: (name: string) => boolean): number {
   return newest;
 }
 
+function signatureOf(dir: string): string {
+  const entries: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+      } else {
+        const info = statSync(path);
+        entries.push(`${path}:${String(info.size)}:${String(info.mtimeMs)}`);
+      }
+    }
+  };
+  walk(dir);
+  return entries.sort().join("\n");
+}
+
 let snapshot: string | undefined;
 
 /**
@@ -123,7 +140,22 @@ export function builtDist(): string {
   process.on("exit", () => {
     rmSync(root, { recursive: true, force: true });
   });
-  cpSync(DIST, join(root, "dist"), { recursive: true });
+  // EN: Another test file may rebuild `dist/` while it is copied: the copy is accepted only when the listing, sizes and
+  // EN: modification times of `dist/` are the same before and after it.
+  // RU: Другой файл тестов может пересобирать `dist/` во время копирования: копия принимается, только если перечень,
+  // RU: размеры и времена изменения `dist/` до и после копирования совпадают.
+  for (let attempt = 1; ; attempt += 1) {
+    const before = signatureOf(DIST);
+    rmSync(join(root, "dist"), { recursive: true, force: true });
+    cpSync(DIST, join(root, "dist"), { recursive: true });
+    if (signatureOf(DIST) === before) {
+      break;
+    }
+    if (attempt === 20) {
+      throw new Error("dist/ keeps changing: it cannot be copied");
+    }
+    spawnSync("sleep", ["0.3"]);
+  }
   writeFileSync(join(root, "package.json"), '{"type":"module"}\n');
   symlinkSync(
     join(REPOSITORY_ROOT, "node_modules"),

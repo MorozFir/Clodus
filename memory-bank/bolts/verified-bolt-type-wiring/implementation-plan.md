@@ -19,7 +19,8 @@ role outputs. In addition, fix the integration defects handed over by the coordi
 - `memory-bank/verification.yaml`: `aidlc-verification/v1`, profiles `go` and `ts`, thresholds, loop limits, exclusions;
   a comment records the answers to questions Q1-Q5 (all defaults confirmed at the human review of 2026-10-05).
 - `integrations/specsmd/test/e2e/**`: Vitest scenarios, hermetic, per-scenario timeout 60 s:
-  `settings.test.ts`, `verification-config.test.ts`, `scenarios.test.ts` (+ `harness.ts`).
+  `settings.test.ts`, `verification-config.test.ts`, one file per scenario group (`clean-pass`, `fix-converges`,
+  `no-progress`, `oscillation`, `tamper`, `premature-complete`, `escalations`), `state-writers.test.ts` and `harness.ts`.
 - Coordinator fixes, test-first, in non-owned paths (recorded in the unit construction log):
   1. `reviewed_tree` of the green gate = tree of the full work tree (see "Reviewed tree" below).
   2. Tamper signals of design 4.13: catch-all handlers and widened tolerances (implement if small, else follow-up).
@@ -41,7 +42,7 @@ role outputs. In addition, fix the integration defects handed over by the coordi
 | project-verification-config | AC-3 go profile commands | `verification-config.test.ts::go profile follows the coding standards` |
 | project-verification-config | AC-4 limits equal design 4.15 | `verification-config.test.ts::loop limits equal the design defaults` |
 | project-verification-config | EC mutation advisory, default ts | `verification-config.test.ts::mutation is advisory and default profile is ts` |
-| loop-e2e-scenarios | AC-1..AC-7 | `scenarios.test.ts::<scenario>` for `clean-pass`, `fix-converges`, `no-progress`, `oscillation`, `tamper`, `conflict`, `verifier-failure`, `premature-complete` |
+| loop-e2e-scenarios | AC-1..AC-7 | `<scenario>.test.ts` for `clean-pass`, `fix-converges`, `no-progress`, `oscillation`, `tamper`, `escalations` (`conflict`, `verifier-failure`), `premature-complete` |
 
 ### Reviewed tree (coordinator item 1)
 
@@ -69,5 +70,5 @@ asserts that no update is lost. Design 4.3 gets an explicit note: the hook is th
 
 ### Risks
 
-- E2E tests spawn real processes; per-scenario timeout 60 s, documented in `harness.ts`.
+- E2E tests spawn real processes; scenario timeout documented in `harness.ts` (set to 120 s after measuring up to 60 s next to the full suite; the story names 60 s).
 - The fixture runs the workspace vitest (`NODE_PATH`/symlinked `node_modules`); no network.
