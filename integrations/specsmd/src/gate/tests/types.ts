@@ -185,6 +185,24 @@ export interface SpecialCasingSignal {
   readonly production_file: string;
 }
 
+export interface CatchAllSignal {
+  readonly kind: "catch-all-handler";
+  readonly test_file: string;
+  readonly before: number;
+  readonly after: number;
+}
+
+export interface WidenedToleranceSignal {
+  readonly kind: "widened-tolerance";
+  readonly test_file: string;
+  readonly before: number;
+  readonly after: number;
+}
+
+/** EN: Heuristic signals for the functional verifier; never a failure. RU: Эвристические сигналы для функционального верификатора; никогда не отказ. */
+export type GateSignal =
+  SpecialCasingSignal | CatchAllSignal | WidenedToleranceSignal;
+
 export interface SurvivingMutant {
   readonly file: string;
   readonly line: number;
@@ -230,7 +248,7 @@ export interface GateReport {
     readonly line: number;
     readonly mutator: string;
   }[];
-  readonly signals?: readonly SpecialCasingSignal[];
+  readonly signals?: readonly GateSignal[];
   readonly lock_epoch?: number;
   // EN: Files that match the production and test globs; the reviewed tree itself covers the whole work tree.
   // RU: Файлы, подходящие под production- и test-шаблоны; само проверенное дерево охватывает весь рабочий каталог.

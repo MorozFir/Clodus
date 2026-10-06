@@ -326,6 +326,21 @@ export async function writeTreeOfPaths(
   }
 }
 
+/**
+ * EN: Content of `path` at the revision, or `null` when the revision has no such file.
+ * RU: Содержимое `path` в ревизии либо `null`, если в ревизии нет такого файла.
+ */
+export async function showFileAt(
+  cwd: string,
+  rev: string,
+  path: string,
+): Promise<string | null> {
+  assertRevision(rev);
+  const argv = ["git", "show", `${rev}:${path}`];
+  const result = await exec(argv, { cwd, env: GIT_ENV });
+  return result.status === 0 ? result.stdout : null;
+}
+
 export interface WorkTreeOptions {
   /** EN: Paths (relative to the repository root) that keep their content from the base tree. RU: Пути (относительно корня репозитория), сохраняющие содержимое из базового дерева. */
   readonly exclude?: readonly string[];

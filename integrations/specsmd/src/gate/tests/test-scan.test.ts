@@ -1,7 +1,12 @@
 // EN: Tests of the static test file scan (story test-lock-and-tamper-check, AC-1, AC-5).
 // RU: Тесты статического разбора файлов тестов (история test-lock-and-tamper-check, AC-1, AC-5).
 import { describe, expect, it } from "vitest";
-import { extractLiterals, scanTestFile } from "./test-scan.js";
+import {
+  countCatchAllHandlers,
+  extractLiterals,
+  maxTolerance,
+  scanTestFile,
+} from "./test-scan.js";
 
 const TS_PROFILE = {
   assertion_patterns: ["expect(", "assert."],
@@ -152,5 +157,85 @@ describe("extractLiterals", () => {
     expect(
       extractLiterals('s := `raw string value`\nt := "interpreted"'),
     ).toEqual(["raw string value", "interpreted"]);
+  });
+});
+
+describe("countCatchAllHandlers (design 4.13 signals)", () => {
+  const count = (content: string, file = "a.test.ts"): number =>
+    countCatchAllHandlers(file, content);
+
+  it("counts empty catch blocks, also when only a comment is inside", () => {
+    expect(count("try { run(); } catch {}")).toBe(1);
+    expect(count("try { run(); } catch (e) { /* ignore */ }")).toBe(1);
+    expect(count("try {\n run();\n} catch (error) {\n  // nothing\n}\n")).toBe(
+      1,
+    );
+  });
+
+  it("counts promise catches that discard the error", () => {
+    expect(count("p.catch(() => {});")).toBe(1);
+    expect(count("p.catch(() => undefined);")).toBe(1);
+    expect(count("p.catch(() => null);")).toBe(1);
+    expect(count("p.catch(function () {});")).toBe(1);
+  });
+
+  it("does not count handlers that assert on or rethrow the error", () => {
+    expect(
+      count("try { run(); } catch (e) { expect(e).toBeInstanceOf(Error); }"),
+    ).toBe(0);
+    expect(count("p.catch((e) => { throw e; });")).toBe(0);
+    expect(count("try { run(); } finally { done(); }")).toBe(0);
+  });
+
+  it("ignores text in comments and strings", () => {
+    expect(count('const a = "catch {}"; // catch {}\n/* catch {} */')).toBe(0);
+  });
+
+  it("counts several handlers", () => {
+    expect(count("try { a(); } catch {}\ntry { b(); } catch (e) {}")).toBe(2);
+  });
+
+  it("counts recover calls and empty error branches in Go", () => {
+    const go =
+      "func TestA(t *testing.T) {\n\tdefer func() { recover() }()\n\tif err != nil {\n\t}\n}\n";
+    expect(count(go, "x_test.go")).toBe(2);
+    expect(
+      count(
+        "func TestA(t *testing.T) {\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n",
+        "x_test.go",
+      ),
+    ).toBe(0);
+  });
+});
+
+describe("maxTolerance (design 4.13 signals)", () => {
+  const tol = (content: string, file = "a.test.ts"): number | null =>
+    maxTolerance(file, content);
+
+  it("reads toBeCloseTo digits, with the default of two digits", () => {
+    expect(tol("expect(a).toBeCloseTo(1, 5);")).toBe(10 ** -5);
+    expect(tol("expect(a).toBeCloseTo(1);")).toBe(10 ** -2);
+  });
+
+  it("reads numeric tolerance options and keeps the widest value", () => {
+    expect(tol("check(a, { delta: 0.5 });")).toBe(0.5);
+    expect(
+      tol("check(a, { epsilon: 1e-9 }); check(b, { tolerance: 0.01 });"),
+    ).toBe(0.01);
+    expect(tol("expect(a).toBeCloseTo(1, 8); check(a, { atol: 0.2 });")).toBe(
+      0.2,
+    );
+  });
+
+  it("reads the delta argument of Go assertions", () => {
+    expect(tol("assert.InDelta(t, 1.0, got, 0.01)", "x_test.go")).toBe(0.01);
+    expect(tol("assert.InEpsilon(t, 1.0, got, 0.001)", "x_test.go")).toBe(
+      0.001,
+    );
+  });
+
+  it("returns null when the file has no tolerance and ignores comments and strings", () => {
+    expect(tol("expect(a).toBe(1);")).toBeNull();
+    expect(tol('// toBeCloseTo(1, 1)\nconst s = "delta: 5";')).toBeNull();
   });
 });

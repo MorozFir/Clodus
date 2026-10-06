@@ -95,7 +95,14 @@ describe("validateGateReport", () => {
           test_file: "t",
           production_file: "p",
         },
+        { kind: "catch-all-handler", test_file: "t", before: 0, after: 2 },
+        { kind: "widened-tolerance", test_file: "t", before: 1e-6, after: 0.1 },
       ],
+      scope: {
+        production_globs: ["src/**"],
+        test_globs: ["**/*.test.ts"],
+        files: ["src/a.ts"],
+      },
       lock_epoch: 1,
       reviewed_tree: "a".repeat(40),
     };
@@ -107,6 +114,23 @@ describe("validateGateReport", () => {
     const issues = validateGateReport({ ...REPORT, exit_code: 9, steps: "x" });
     expect(issues.join("\n")).toMatch(/exit_code/);
     expect(issues.join("\n")).toMatch(/steps/);
+  });
+
+  it("rejects a count signal without numbers and an unknown signal kind", () => {
+    const issues = validateGateReport({
+      ...REPORT,
+      signals: [
+        { kind: "catch-all-handler", test_file: "t", before: "0", after: 1 },
+        { kind: "other", test_file: "t" },
+      ],
+    });
+    expect(issues.join("\n")).toMatch(/signals\[?0\]?.*before/);
+    expect(issues.join("\n")).toMatch(/kind/);
+    const bad = {
+      ...REPORT,
+      signals: [{ kind: "widened-tolerance", test_file: "t", before: 1 }],
+    };
+    expect(checkSchema(readSchema("gate-report"), bad)).not.toEqual([]);
   });
 
   it("rejects non-objects", () => {

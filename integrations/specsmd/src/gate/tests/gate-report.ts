@@ -239,9 +239,27 @@ export function validateGateReport(value: unknown): string[] {
         "literal",
         "test_file",
         "production_file",
+        "before",
+        "after",
       ]);
-      if (signal !== null) {
-        shape.oneOf(signal.kind, `${path}.kind`, ["special-casing"]);
+      if (signal === null) {
+        return;
+      }
+      shape.oneOf(signal.kind, `${path}.kind`, [
+        "special-casing",
+        "catch-all-handler",
+        "widened-tolerance",
+      ]);
+      shape.string(signal.test_file, `${path}.test_file`);
+      if (signal.kind === "special-casing") {
+        shape.string(signal.literal, `${path}.literal`);
+        shape.string(signal.production_file, `${path}.production_file`);
+      } else {
+        for (const key of ["before", "after"]) {
+          if (typeof signal[key] !== "number" || signal[key] < 0) {
+            shape.fail(`${path}.${key}`, "must be a number >= 0");
+          }
+        }
       }
     });
   }

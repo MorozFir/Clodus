@@ -98,15 +98,30 @@
     "signals": {
       "type": "array",
       "items": {
-        "type": "object",
-        "required": ["kind", "literal", "test_file", "production_file"],
-        "additionalProperties": false,
-        "properties": {
-          "kind": { "const": "special-casing" },
-          "literal": { "type": "string" },
-          "test_file": { "type": "string" },
-          "production_file": { "type": "string" }
-        }
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "literal", "test_file", "production_file"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "const": "special-casing" },
+              "literal": { "type": "string" },
+              "test_file": { "type": "string" },
+              "production_file": { "type": "string" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "test_file", "before", "after"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "enum": ["catch-all-handler", "widened-tolerance"] },
+              "test_file": { "type": "string" },
+              "before": { "type": "number", "minimum": 0 },
+              "after": { "type": "number", "minimum": 0 }
+            }
+          }
+        ]
       }
     },
     "lock_epoch": { "type": "integer", "minimum": 1 },
