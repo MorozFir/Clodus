@@ -40,6 +40,8 @@ last_updated: 2026-10-05T16:42:01Z
 | 2026-10-05T16:42:01Z | verified-bolt-type-definition | completed | All 3 stages done; bolt-complete.cjs: bolt complete, 3 stories complete, unit unchanged (1 incomplete bolt) |
 | 2026-10-06T07:45:00Z | verified-bolt-type-wiring | started | Stage 1: Plan |
 | 2026-10-06T07:52:00Z | verified-bolt-type-wiring | stage-complete | Plan → Implement (checkpoint delegated to the coordinator) |
+| 2026-10-06T08:25:00Z | verified-bolt-type-wiring | stage-complete | Implement → Test |
+| 2026-10-06T08:32:00Z | verified-bolt-type-wiring | stage-complete | Test → (final) |
 
 ## Execution Summary
 
@@ -56,3 +58,16 @@ last_updated: 2026-10-05T16:42:01Z
 
 - Human checkpoints of `verified-bolt-type-definition` are delegated to the coordinator, who approved the plan
   before dispatch; stages are recorded here and in `bolt.md` without pausing.
+
+- Bolt `verified-bolt-type-wiring`: non-owned paths edited by decision of the coordinator (integration defects found by
+  calibration), each test-first:
+  1. `integrations/specsmd/src/shared/git.ts`, `src/gate/tests/{worktree,green,types,gate-report}.ts`,
+     `src/gate/loop/complete-check.ts`, `src/schema/gate-report.schema.json` (+ tests): `reviewed_tree` is the tree of the
+     whole work tree over `base_commit` (`memory-bank/` keeps base content); `scope` kept in the green report.
+  2. `src/gate/tests/{test-scan,lock,green,types,gate-report}.ts`, `src/schema/gate-report.schema.json` (+ tests): signals
+     `catch-all-handler` and `widened-tolerance` of design 4.13 implemented.
+  3. Calibration results of `memory-bank/verification-calibration/` are not merged on this branch: not used.
+  4. `memory-bank/intents/verification-agents/design.md`: accepted deviation of 4.3 (hook writes `state.json` under the gate
+     lock with atomic writes), 4.13 signal kinds, 4.14 step 7. `test/e2e/state-writers.test.ts` proves no lost update.
+- Scenario timeout of the E2E tests is 120 s instead of the 60 s of the story `loop-e2e-scenarios`: measured wall time
+  next to the whole suite reached about 70 s.
