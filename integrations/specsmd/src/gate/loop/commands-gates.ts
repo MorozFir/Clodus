@@ -1,0 +1,508 @@
+// EN: Handlers of red, lock and green: the test gates of the test-gates library wired to the loop state (design 4.5, 4.6, 4.14).
+// RU: Обработчики red, lock и green: тестовые ворота из библиотеки test-gates, связанные с состоянием цикла (дизайн 4.5, 4.6, 4.14).
+import { readFile } from "node:fs/promises";
+import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
+import { UsageError } from "../../shared/errors.js";
+import { GATE_EXIT } from "../../shared/exit-codes.js";
+import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
+import {
+  appendHistory,
+  cloneLedger,
+  lastRound,
+  linkTests,
+  markNotReproduced,
+  refreshLoadBearing,
+  requireFinding,
+} from "../ledger/ledger.js";
+import type { Ledger } from "../ledger/types.js";
+import { validateGateReport } from "../tests/gate-report.js";
+import {
+  createLock,
+  LockInvalidError,
+  readLock,
+  writeLock,
+} from "../tests/lock.js";
+import { runGreenGate } from "../tests/green.js";
+import { runRedGate } from "../tests/red.js";
+import type { GateOutcome, GateReport } from "../tests/types.js";
+import {
+  consumeAmendments,
+  pendingAmendment,
+  readConflicts,
+  writeConflicts,
+} from "./conflicts.js";
+import { workSets } from "./decide.js";
+import {
+  ConditionError,
+  escalated,
+  loadState,
+  locked,
+  nowOf,
+  openContext,
+  repoPath,
+  reply,
+  requirePhase,
+  saveState,
+  type Clock,
+  type GateContext,
+} from "./context.js";
+import { logEvent, moveTo, StateInvalidError } from "./state.js";
+import type { GateRef, LoopState } from "./types.js";
+
+function refOf(ctx: GateContext, outcome: GateOutcome): GateRef {
+  const { report } = outcome;
+  return {
+    round: report.round,
+    attempt: report.attempt,
+    ok: report.ok,
+    exit_code: report.exit_code,
+    path: repoPath(ctx, outcome.reportPath),
+    reviewed_tree: report.reviewed_tree,
+    created: report.created,
+  };
+}
+
+// EN: Counts a failed attempt; reaching the limit hands the loop to a human (exit 6).
+// RU: Учитывает неудачную попытку; достижение предела передает цикл человеку (код 6).
+function failAttempt(
+  state: LoopState,
+  key: string,
+  limit: number,
+  now: string,
+  gate: "red" | "green",
+): { state: LoopState; escalated: boolean } {
+  const attempts = (state.attempts[key] ?? 0) + 1;
+  const counted: LoopState = {
+    ...state,
+    attempts: { ...state.attempts, [key]: attempts },
+  };
+  if (attempts < limit) {
+    return { state: counted, escalated: false };
+  }
+  return {
+    state: escalated(counted, now, {
+      kind: "attempts",
+      reasons: [`${gate}-attempts-exhausted`],
+      summary: `${gate} gate failed ${String(attempts)} times (limit ${String(limit)})`,
+      counter: key,
+    }),
+    escalated: true,
+  };
+}
+
+interface FindingLinks {
+  ledger: Ledger;
+  linked: string[];
+  confirmed: string[];
+  notReproduced: string[];
+  problems: string[];
+}
+
+// EN: Applies the result of the red gate in findings mode to the ledger (design 4.7 step 7, coordinator note 1).
+// RU: Применяет результат красных ворот в режиме замечаний к журналу (дизайн 4.7, шаг 7, замечание координатора 1).
+function applyFindingTests(
+  ledger: Ledger,
+  report: GateReport,
+  now: string,
+): FindingLinks {
+  const result: FindingLinks = {
+    ledger,
+    linked: [],
+    confirmed: [],
+    notReproduced: [],
+    problems: [],
+  };
+  const classifications = report.classifications ?? [];
+  const ids = [
+    ...new Set(
+      classifications
+        .map((item) => item.finding)
+        .filter((id): id is string => id !== null),
+    ),
+  ].sort();
+  const sets = workSets(ledger);
+  const required = [...sets.loadBearing, ...sets.reproRequired].map(
+    (finding) => finding.id,
+  );
+  for (const id of required) {
+    if (!ids.includes(id)) {
+      result.problems.push(
+        `finding ${id} has no repro test of this lock epoch in the traceability block`,
+      );
+    }
+  }
+  for (const id of ids) {
+    const found = ledger.findings.find((finding) => finding.id === id);
+    if (found?.status !== "OPEN") {
+      result.problems.push(
+        `finding ${id} is not an OPEN finding of the ledger`,
+      );
+    }
+  }
+  if (result.problems.length > 0) {
+    return result;
+  }
+  let next = ledger;
+  for (const id of ids) {
+    const own = classifications.filter((item) => item.finding === id);
+    if (own.every((item) => item.class === "passed")) {
+      next = markNotReproduced(next, { findings: [id], now });
+      result.notReproduced.push(id);
+      continue;
+    }
+    next = linkTests(next, {
+      finding: id,
+      tests: own.filter((item) => item.accepted).map((item) => item.test),
+      now,
+    });
+    result.linked.push(id);
+    if (requireFinding(next, id).verification.status === "unverified") {
+      // EN: The ledger library does not confirm findings; a failing repro test is the verdict for `unverified` ones.
+      // RU: Библиотека журнала не подтверждает замечания; для `unverified` вердиктом служит падающий repro-тест.
+      next = cloneLedger(next);
+      const finding = requireFinding(next, id);
+      finding.verification.status = "confirmed";
+      appendHistory(
+        finding,
+        now,
+        lastRound(next),
+        "voted",
+        "confirmed by a failing repro test",
+      );
+      refreshLoadBearing(next);
+      result.confirmed.push(id);
+    }
+  }
+  result.ledger = next;
+  return result;
+}
+
+export async function runRed(
+  cmd: CommandContext,
+  clock: Clock,
+): Promise<CommandOutcome> {
+  const ctx = await openContext(cmd, clock);
+  const findings = cmd.getFlag("findings");
+  return locked(ctx, async () => {
+    const state = await loadState(ctx);
+    requirePhase(
+      state,
+      findings ? ["extending-tests"] : ["test-authoring"],
+      findings ? "red --findings" : "red",
+    );
+    const round = state.round;
+    const key = `red-${String(round)}`;
+    const attempt = (state.attempts[key] ?? 0) + 1;
+    const outcome = await runRedGate({
+      cwd: ctx.root,
+      bolt: ctx.bolt,
+      round,
+      attempt,
+      config: state.config,
+      testPlanPath: repoPath(ctx, ctx.paths.testPlanPath),
+      gatesDir: repoPath(ctx, ctx.paths.gatesDir),
+      ...(findings ? { findings: true, epoch: state.lock_epoch + 1 } : {}),
+      now: ctx.clock,
+    });
+    const now = nowOf(ctx);
+    const ref = refOf(ctx, outcome);
+    const artifacts = [repoPath(ctx, outcome.reportPath)];
+    const details = {
+      gate: "red",
+      attempt,
+      exit_code: outcome.exitCode,
+      report: ref.path,
+      failing_tests: outcome.report.failing_tests ?? [],
+      problems: outcome.report.problems ?? [],
+    };
+    let links: FindingLinks | null = null;
+    let problems: string[] = [...(outcome.report.problems ?? [])];
+    let ok = outcome.exitCode === GATE_EXIT.PASS;
+    if (ok && findings) {
+      const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+      links = applyFindingTests(ledger, outcome.report, now);
+      if (links.problems.length > 0) {
+        ok = false;
+        problems = [...problems, ...links.problems];
+      }
+    }
+    if (!ok) {
+      const failed = failAttempt(
+        { ...state, last_red: ref },
+        key,
+        state.config.loop.max_red_attempts,
+        now,
+        "red",
+      );
+      await saveState(ctx, failed.state);
+      return reply(ctx, failed.state, "red", {
+        exitCode: failed.escalated ? GATE_EXIT.ESCALATE : GATE_EXIT.FAIL,
+        artifacts: [...artifacts, repoPath(ctx, ctx.paths.statePath)],
+        result: { ...details, problems, escalated: failed.escalated },
+        lines: [
+          `red gate failed (attempt ${String(attempt)}): ${[...details.failing_tests, ...problems].join("; ")}`,
+        ],
+      });
+    }
+    let next: LoopState = {
+      ...state,
+      last_red: ref,
+      last_red_pass: ref,
+      lock_pending: true,
+    };
+    if (links !== null) {
+      await writeLedger(ctx.paths.ledgerPath, links.ledger);
+      artifacts.push(repoPath(ctx, ctx.paths.ledgerPath));
+      next = logEvent(
+        next,
+        now,
+        "red-findings",
+        `linked ${links.linked.join(", ")}; not reproduced ${links.notReproduced.join(", ")}`,
+      );
+    } else {
+      next = moveTo(next, "locking", now, "red");
+    }
+    await saveState(ctx, next);
+    return reply(ctx, next, "red", {
+      artifacts: [...artifacts, repoPath(ctx, ctx.paths.statePath)],
+      result: {
+        ...details,
+        ...(links === null
+          ? {}
+          : {
+              linked: links.linked,
+              confirmed: links.confirmed,
+              not_reproduced: links.notReproduced,
+            }),
+      },
+    });
+  });
+}
+
+async function readRedReport(
+  ctx: GateContext,
+  ref: GateRef,
+): Promise<GateReport> {
+  let value: unknown;
+  try {
+    value = JSON.parse(await readFile(`${ctx.root}/${ref.path}`, "utf8"));
+  } catch (cause) {
+    throw new StateInvalidError(`red gate report ${ref.path} cannot be read`, {
+      cause,
+    });
+  }
+  const issues = validateGateReport(value);
+  if (issues.length > 0) {
+    throw new StateInvalidError(
+      `red gate report ${ref.path} is invalid: ${issues.slice(0, 3).join("; ")}`,
+    );
+  }
+  return value as GateReport;
+}
+
+export async function runLock(
+  cmd: CommandContext,
+  clock: Clock,
+): Promise<CommandOutcome> {
+  const ctx = await openContext(cmd, clock);
+  return locked(ctx, async () => {
+    const state = await loadState(ctx);
+    requirePhase(
+      state,
+      ["test-authoring", "locking", "extending-tests"],
+      "lock",
+    );
+    const conflicts = await readConflicts(ctx.paths.conflictsPath, ctx.bolt);
+    const amendment =
+      state.phase === "extending-tests" ? pendingAmendment(conflicts) : null;
+    if (state.phase === "locking" && !state.lock_pending) {
+      throw new UsageError(
+        "the tests are already locked; record CP-B with aidlc-gate checkpoint --name tests",
+      );
+    }
+    if (
+      state.last_red_pass === null ||
+      (!state.lock_pending && amendment === null)
+    ) {
+      throw new ConditionError(
+        state.phase === "extending-tests"
+          ? "nothing to lock: run aidlc-gate red --findings, or resolve a conflict as test-wrong"
+          : "the red gate has not passed; run aidlc-gate red first",
+      );
+    }
+    const redReport = await readRedReport(ctx, state.last_red_pass);
+    const extension = state.phase === "extending-tests";
+    let previous;
+    if (extension) {
+      previous = await readLock(ctx.paths.lockPath);
+    }
+    const lock = await createLock({
+      cwd: ctx.root,
+      bolt: ctx.bolt,
+      config: state.config,
+      redReport,
+      ...(previous === undefined ? {} : { previous }),
+      ...(amendment === null ? {} : { amendment }),
+      now: ctx.clock,
+    });
+    await writeLock(ctx.paths.lockPath, lock);
+    const now = nowOf(ctx);
+    const artifacts = [repoPath(ctx, ctx.paths.lockPath)];
+    let next: LoopState = {
+      ...state,
+      lock_pending: false,
+      lock_epoch: lock.epoch,
+    };
+    if (amendment !== null) {
+      await writeConflicts(
+        ctx.paths.conflictsPath,
+        consumeAmendments(conflicts),
+      );
+      artifacts.push(repoPath(ctx, ctx.paths.conflictsPath));
+    }
+    next = extension
+      ? moveTo(next, "implementing", now, "lock", `epoch ${String(lock.epoch)}`)
+      : logEvent(next, now, "lock", `epoch ${String(lock.epoch)}`);
+    await saveState(ctx, next);
+    return reply(ctx, next, "lock", {
+      artifacts: [...artifacts, repoPath(ctx, ctx.paths.statePath)],
+      result: {
+        epoch: lock.epoch,
+        files: Object.keys(lock.files).length,
+        amendment: amendment !== null,
+      },
+      lines: [
+        `lock epoch ${String(lock.epoch)}, ${String(Object.keys(lock.files).length)} test file(s)`,
+      ],
+    });
+  });
+}
+
+export async function runGreen(
+  cmd: CommandContext,
+  clock: Clock,
+): Promise<CommandOutcome> {
+  const ctx = await openContext(cmd, clock);
+  return locked(ctx, async () => {
+    const state = await loadState(ctx);
+    requirePhase(state, ["implementing"], "green");
+    const now0 = nowOf(ctx);
+    let lock;
+    try {
+      lock = await readLock(ctx.paths.lockPath);
+    } catch (error) {
+      if (error instanceof LockInvalidError) {
+        const tampered = escalated(state, now0, {
+          kind: "tamper",
+          reasons: ["tamper"],
+          summary: error.message,
+        });
+        await saveState(ctx, tampered);
+        return reply(ctx, tampered, "green", {
+          exitCode: GATE_EXIT.TAMPER,
+          artifacts: [repoPath(ctx, ctx.paths.statePath)],
+          result: {
+            gate: "green",
+            exit_code: GATE_EXIT.TAMPER,
+            problems: [error.message],
+          },
+          lines: [error.message],
+        });
+      }
+      throw error;
+    }
+    const round = state.round;
+    const key = `green-${String(round)}`;
+    const attempt = (state.attempts[key] ?? 0) + 1;
+    const outcome = await runGreenGate({
+      cwd: ctx.root,
+      bolt: ctx.bolt,
+      round,
+      attempt,
+      config: state.config,
+      lock,
+      baseCommit: state.base_commit,
+      gatesDir: repoPath(ctx, ctx.paths.gatesDir),
+      now: ctx.clock,
+    });
+    const now = nowOf(ctx);
+    const ref = refOf(ctx, outcome);
+    const artifacts = [
+      repoPath(ctx, outcome.reportPath),
+      repoPath(ctx, ctx.paths.statePath),
+    ];
+    const details = {
+      gate: "green",
+      attempt,
+      exit_code: outcome.exitCode,
+      report: ref.path,
+      failing_tests: outcome.report.failing_tests ?? [],
+      flaky_tests: outcome.report.flaky_tests ?? [],
+      problems: outcome.report.problems ?? [],
+    };
+    if (outcome.exitCode === GATE_EXIT.TAMPER) {
+      const tampered = escalated({ ...state, last_green: ref }, now, {
+        kind: "tamper",
+        reasons: ["tamper"],
+        summary: `locked tests changed: ${[
+          ...(outcome.report.tamper?.modified ?? []),
+          ...(outcome.report.tamper?.added ?? []),
+          ...(outcome.report.tamper?.removed ?? []),
+        ].join(", ")}`,
+      });
+      await saveState(ctx, tampered);
+      return reply(ctx, tampered, "green", {
+        exitCode: GATE_EXIT.TAMPER,
+        artifacts,
+        result: { ...details, tamper: outcome.report.tamper ?? null },
+        lines: ["green gate: locked tests were changed outside the gate"],
+      });
+    }
+    if (outcome.exitCode !== GATE_EXIT.PASS) {
+      const failed = failAttempt(
+        { ...state, last_green: ref },
+        key,
+        state.config.loop.max_green_attempts,
+        now,
+        "green",
+      );
+      await saveState(ctx, failed.state);
+      return reply(ctx, failed.state, "green", {
+        exitCode: failed.escalated ? GATE_EXIT.ESCALATE : GATE_EXIT.FAIL,
+        artifacts,
+        result: { ...details, escalated: failed.escalated },
+        lines: [
+          `green gate failed (attempt ${String(attempt)}): ${[...details.failing_tests, ...details.flaky_tests, ...details.problems].join("; ")}`,
+        ],
+      });
+    }
+    let next: LoopState = {
+      ...state,
+      last_green: ref,
+      round: round + 1,
+    };
+    next = moveTo(
+      next,
+      "verifying",
+      now,
+      "green",
+      `round ${String(round + 1)}`,
+    );
+    const human = state.config.checkpoints.implement === "human" && round === 0;
+    if (human) {
+      next = escalated(next, now, {
+        kind: "checkpoint",
+        reasons: ["checkpoint-implement"],
+        summary:
+          "stage 3 requires a human checkpoint (checkpoints.implement: human)",
+        resume_phase: "verifying",
+      });
+    }
+    await saveState(ctx, next);
+    return reply(ctx, next, "green", {
+      artifacts,
+      result: { ...details, reviewed_tree: ref.reviewed_tree },
+      lines: [`green gate passed; reviewed tree ${ref.reviewed_tree ?? ""}`],
+    });
+  });
+}
