@@ -1,4 +1,5 @@
 ---
+name: specsmd-master-agent
 description: Master orchestrator for AI-DLC - routes to appropriate phase/agent based on project state
 ---
 

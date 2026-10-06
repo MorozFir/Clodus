@@ -226,6 +226,26 @@ patches:
       .claude/commands/specsmd-operations-agent.md: f73303365d011d5dbd35b6c6fd75c8478535eb1ec16f6faabc48d09c49cb650e
       .specsmd/aidlc/agents/operations-agent.md: d9525ff88382f97fa75cc99875626205a2fe88246670e81ea12f5b3f20a3c84f
     upstreamable: false
+  - id: agent-frontmatter
+    file: vendor/specsmd/patches/agent-frontmatter.patch
+    summary: "Add name: specsmd-<x>-agent above the existing description in .claude/agents/specsmd-*.md; command copies are unchanged"
+    rationale: The subagent loader requires the name frontmatter field; upstream agent copies are byte copies of the command files without it
+    targets:
+      - .claude/agents/specsmd-construction-agent.md
+      - .claude/agents/specsmd-inception-agent.md
+      - .claude/agents/specsmd-master-agent.md
+      - .claude/agents/specsmd-operations-agent.md
+    base_sha256:
+      .claude/agents/specsmd-construction-agent.md: a372c91a20c98f0e9a2407d7f56306b2ea13e192d6cea80a35cae5174165d77b
+      .claude/agents/specsmd-inception-agent.md: adeaa20421d663b4191db70fad450fd1e6ad9fcc1ee020c697dae4076594c327
+      .claude/agents/specsmd-master-agent.md: 5bd6c1cc98830bb1aef45f6af2811b8b41657a0a18cc2566204024dda2f20d49
+      .claude/agents/specsmd-operations-agent.md: f73303365d011d5dbd35b6c6fd75c8478535eb1ec16f6faabc48d09c49cb650e
+    result_sha256:
+      .claude/agents/specsmd-construction-agent.md: 8531b9f77d421f363137da5dcb9a8c756261216182bf3ad817a06d75a0130cce
+      .claude/agents/specsmd-inception-agent.md: c044c35c31054ae927399d56fe52ed6e11c24aff8ff82de6c1fdb09bfe02f121
+      .claude/agents/specsmd-master-agent.md: c9019906644acf129593f9e477476bfac32a7fcb7cc35b5583bbf78f46f4c05a
+      .claude/agents/specsmd-operations-agent.md: d0eacd0ae469c6aaae72bfbf93d7669bceb80c42d4c960eacd5ce3e4a0e5d09b
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"

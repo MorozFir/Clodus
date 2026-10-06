@@ -1,4 +1,5 @@
 ---
+name: specsmd-inception-agent
 description: Planning phase agent - requirements gathering, story creation, and bolt planning
 ---
 

@@ -1,4 +1,5 @@
 ---
+name: specsmd-construction-agent
 description: Building phase agent - execute bolts through DDD stages (model, test, implement)
 ---
 

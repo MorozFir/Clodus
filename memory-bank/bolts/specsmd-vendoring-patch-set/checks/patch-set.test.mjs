@@ -478,13 +478,29 @@ describe("patch set on the repository", () => {
       git(["add", "-A"], upstream);
       const tree = git(["rev-parse", `${git(["write-tree"], upstream).trim()}:src/flows/aidlc`], upstream).trim();
       rmSync(join(upstream, ".git"), { recursive: true, force: true });
-      const result = sync(
-        ["upgrade", "--ref", "v0.1.75", "--source", "dir", "--from", upstream, "--expect-tree", tree, "--dry-run", "--json"],
-        dir,
+      const upgrade = ["upgrade", "--ref", "v0.1.75", "--source", "dir", "--from", upstream, "--expect-tree", tree];
+      // EN: The dry run plans the patch as empty. RU: Пробный прогон помечает патч как пустой.
+      const plan = sync([...upgrade, "--dry-run", "--json"], dir);
+      assert.equal(plan.status, 0, plan.stdout + plan.stderr);
+      assert.deepEqual(
+        plan.json.patches.map((item) => [item.id, item.status]),
+        [
+          ["symbolic-ids", "clean"],
+          ["stale-paths", "clean"],
+          ["agent-frontmatter", "empty"],
+        ],
       );
+      // EN: The real upgrade drops it and keeps the other patches. RU: Реальное обновление удаляет его, остальные остаются.
+      const result = sync([...upgrade, "--json"], dir);
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.deepEqual(result.json.dropped_patches, ["agent-frontmatter"]);
       assert.deepEqual(result.json.conflicted, []);
+      const upgraded = parseYaml(readFileSync(join(dir, "vendor/specsmd/UPSTREAM.yaml"), "utf8"));
+      assert.deepEqual(
+        upgraded.patches.map((entry) => entry.id),
+        ["symbolic-ids", "stale-paths"],
+      );
+      assert.equal(sync(["verify"], dir).status, 0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

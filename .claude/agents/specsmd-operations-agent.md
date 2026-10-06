@@ -1,4 +1,5 @@
 ---
+name: specsmd-operations-agent
 description: Deployment phase agent - build, deploy, verify, and monitor releases
 ---
 
