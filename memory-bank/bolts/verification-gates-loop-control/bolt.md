@@ -3,35 +3,46 @@ id: verification-gates-loop-control
 unit: verification-gates
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [loop-state-and-phases, decide-termination, complete-check-gate, spec-test-conflict-channel]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - loop-state-and-phases
+  - decide-termination
+  - complete-check-gate
+  - spec-test-conflict-channel
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-05T22:05:00.000Z
+completed: "2026-10-06T03:02:55Z"
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [verification-gates-ledger, verification-gates-test-gates]
-enables_bolts: [verification-gates-hooks, verifier-agents-calibration]
+stages_completed:
+  - name: plan
+    completed: 2026-10-05T22:20:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-06T02:55:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-06T03:00:00.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - verification-gates-ledger
+  - verification-gates-test-gates
+enables_bolts:
+  - verification-gates-hooks
+  - verifier-agents-calibration
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 3
   avg_uncertainty: 2
   max_dependencies: 2
   testing_scope: 2
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--verification-gates-loop-control--verification-agents
 owned_paths:
-  - "integrations/specsmd/src/gate/loop/**"
-  - "integrations/specsmd/src/bin/aidlc-gate.ts"
-  - "integrations/specsmd/src/schema/loop-state.schema.json"
-  - "integrations/specsmd/testdata/verification-gates-loop-control/**"
+  - integrations/specsmd/src/gate/loop/**
+  - integrations/specsmd/src/bin/aidlc-gate.ts
+  - integrations/specsmd/src/schema/loop-state.schema.json
+  - integrations/specsmd/testdata/verification-gates-loop-control/**
 ---
 
 # Bolt: verification-gates-loop-control
@@ -61,9 +72,9 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- ✅ **1. plan**: Complete → implementation-plan.md
+- ✅ **2. implement**: Complete → source + implementation-walkthrough.md
+- ✅ **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -87,10 +98,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

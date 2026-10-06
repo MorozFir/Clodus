@@ -1,0 +1,428 @@
+// EN: Tests of init, status, phase and checkpoint (loop-state-and-phases AC-1, AC-2, AC-5, edge cases).
+// RU: Тесты init, status, phase и checkpoint (loop-state-and-phases AC-1, AC-2, AC-5, граничные случаи).
+import { mkdirSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { withLock } from "../../shared/fs-atomic.js";
+import { cleanupTempDirs } from "../../shared/test-helpers.js";
+import { BOLT, Project } from "./test-helpers.js";
+import { validateLoopState } from "./state.js";
+
+afterEach(cleanupTempDirs);
+
+const VERIFICATION = `memory-bank/bolts/${BOLT}/verification`;
+
+describe("init (AC-1)", () => {
+  it("creates verification/ and state.json in phase planning with base_commit and the config snapshot", async () => {
+    const project = new Project();
+    const head = project.git("rev-parse", "HEAD");
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(0);
+    expect(result.json).toMatchObject({
+      schema: "aidlc-gate-result/v1",
+      command: "init",
+      bolt: BOLT,
+      ok: true,
+      exit_code: 0,
+      phase: "planning",
+    });
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(true);
+    const state = project.state();
+    expect(validateLoopState(state)).toEqual([]);
+    expect(state).toMatchObject({
+      schema: "aidlc-loop-state/v1",
+      phase: "planning",
+      round: 0,
+      base_commit: head,
+    });
+    expect(state.config.profile).toBe("ts");
+    expect(state.config.loop.max_rounds).toBe(3);
+    expect(state.config.exclusions).toEqual([
+      { id: "dos-volume", role: "security", category: "^dos" },
+    ]);
+    expect(result.json["artifacts"]).toContain(`${VERIFICATION}/state.json`);
+  });
+
+  it("applies the verification block of bolt.md over the project config", async () => {
+    const project = new Project();
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\ntype: tdd-verified-construction-bolt\nverification:\n  max_rounds: 5\n---\n`,
+    });
+    project.commitAll();
+    await project.must("init", "--bolt", BOLT);
+    expect(project.state().config.loop.max_rounds).toBe(5);
+  });
+
+  it("refuses an already initialized bolt with exit 2 (edge case)", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const again = await project.run("init", "--bolt", BOLT);
+    expect(again.code).toBe(2);
+    expect(again.stderr).toContain("already");
+    const reinit = await project.run("init", "--bolt", BOLT, "--reinit");
+    expect(reinit.code).toBe(2);
+  });
+
+  it("re-initializes an aborted bolt and keeps the old directory (edge case)", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    await project.must(
+      "abort",
+      "--bolt",
+      BOLT,
+      "--reason",
+      "wrong scope",
+      "--approved-by",
+      "hana",
+    );
+    const result = await project.run("init", "--bolt", BOLT, "--reinit");
+    expect(result.code).toBe(0);
+    expect(project.state().phase).toBe("planning");
+    const archived = result.json["archived"];
+    expect(typeof archived).toBe("string");
+    expect(String(archived)).toMatch(/verification\.aborted-/);
+    expect(project.exists(`${String(archived)}/state.json`)).toBe(true);
+  });
+
+  it("exits 2 when the bolt type is not tdd-verified-construction-bolt (edge case)", async () => {
+    const project = new Project({ boltType: "simple-construction-bolt" });
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("tdd-verified-construction-bolt");
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(false);
+  });
+
+  it("exits 2 for an unknown bolt and for an id that is not a slug", async () => {
+    const project = new Project();
+    expect((await project.run("init", "--bolt", "no-such-bolt")).code).toBe(2);
+    expect((await project.run("init", "--bolt", "../etc")).code).toBe(2);
+  });
+
+  it("exits 3 when production or test files in scope are uncommitted", async () => {
+    const project = new Project();
+    project.write({ "src/new.ts": "export const n = 1;\n" });
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(result.stderr).toContain("src/new.ts");
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(false);
+  });
+
+  it("ignores uncommitted files outside the scope and the bolt documents", async () => {
+    const project = new Project();
+    project.write({
+      "notes/todo.md": "x\n",
+      [`memory-bank/bolts/${BOLT}/vc-01-plan.md`]: "# plan\n",
+    });
+    expect((await project.run("init", "--bolt", BOLT)).code).toBe(0);
+  });
+
+  it("exits 5 when memory-bank/verification.yaml is missing", async () => {
+    const project = new Project();
+    project.git("rm", "-q", "memory-bank/verification.yaml");
+    project.commitAll();
+    expect((await project.run("init", "--bolt", BOLT)).code).toBe(5);
+  });
+});
+
+describe("status", () => {
+  it("reports phase, round, checkpoints and the next command", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const result = await project.run("status", "--bolt", BOLT);
+    expect(result.code).toBe(0);
+    expect(result.json).toMatchObject({
+      command: "status",
+      bolt: BOLT,
+      phase: "planning",
+      round: 0,
+      open_load_bearing: 0,
+      open_conflicts: 0,
+      next: `aidlc-gate checkpoint --bolt ${BOLT} --name plan --approved-by <name>`,
+    });
+  });
+
+  it("exits 2 when the bolt is not initialized and exits 4 for a corrupt state file", async () => {
+    const project = new Project();
+    expect((await project.run("status", "--bolt", BOLT)).code).toBe(2);
+    mkdirSync(project.paths.verificationDir, { recursive: true });
+    project.write({ [`${VERIFICATION}/state.json`]: "{broken" });
+    expect((await project.run("status", "--bolt", BOLT)).code).toBe(4);
+  });
+
+  it("prints a plain summary with the next command without --json", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const result = await project.runPlain("status", "--bolt", BOLT);
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain("planning");
+    expect(result.stdout).toContain("next:");
+  });
+});
+
+describe("phase (AC-2)", () => {
+  it("exits 2 for planning -> implementing", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const result = await project.run(
+      "phase",
+      "--bolt",
+      BOLT,
+      "--set",
+      "implementing",
+    );
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("planning");
+    expect(project.state().phase).toBe("planning");
+  });
+
+  it("requires CP-A before test-authoring, then performs the change", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    expect(
+      (await project.run("phase", "--bolt", BOLT, "--set", "test-authoring"))
+        .code,
+    ).toBe(2);
+    await project.must(
+      "checkpoint",
+      "--bolt",
+      BOLT,
+      "--name",
+      "plan",
+      "--approved-by",
+      "hana",
+    );
+    const result = await project.run(
+      "phase",
+      "--bolt",
+      BOLT,
+      "--set",
+      "test-authoring",
+    );
+    expect(result.code).toBe(0);
+    expect(result.json).toMatchObject({
+      phase: "test-authoring",
+      next: `aidlc-gate red --bolt ${BOLT}`,
+    });
+    expect(project.state().history.at(-1)).toMatchObject({
+      event: "phase",
+      from: "planning",
+      to: "test-authoring",
+    });
+  });
+
+  it("names the owning command for a transition that has one", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    await project.must(
+      "checkpoint",
+      "--bolt",
+      BOLT,
+      "--name",
+      "plan",
+      "--approved-by",
+      "hana",
+    );
+    await project.must("phase", "--bolt", BOLT, "--set", "test-authoring");
+    const result = await project.run(
+      "phase",
+      "--bolt",
+      BOLT,
+      "--set",
+      "locking",
+    );
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("red");
+  });
+
+  it("is an idempotent no-op for the current phase and rejects an unknown phase", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const same = await project.run(
+      "phase",
+      "--bolt",
+      BOLT,
+      "--set",
+      "planning",
+    );
+    expect(same.code).toBe(0);
+    expect(project.state().history).toHaveLength(1);
+    expect(
+      (await project.run("phase", "--bolt", BOLT, "--set", "sleeping")).code,
+    ).toBe(2);
+  });
+
+  it("never leaves a final phase", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    await project.must(
+      "abort",
+      "--bolt",
+      BOLT,
+      "--reason",
+      "stop",
+      "--approved-by",
+      "hana",
+    );
+    expect(
+      (await project.run("phase", "--bolt", BOLT, "--set", "planning")).code,
+    ).toBe(2);
+  });
+});
+
+describe("checkpoint (AC-3)", () => {
+  it("records CP-A with the approver and a timestamp and keeps the phase", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const result = await project.run(
+      "checkpoint",
+      "--bolt",
+      BOLT,
+      "--name",
+      "plan",
+      "--approved-by",
+      "hana",
+    );
+    expect(result.code).toBe(0);
+    const state = project.state();
+    expect(state.phase).toBe("planning");
+    expect(state.checkpoints.plan).toMatchObject({ approved_by: "hana" });
+    expect(state.checkpoints.plan?.at).toMatch(/^2026-10-05T14:00:\d\dZ$/);
+    expect(result.json["next"]).toBe(
+      `aidlc-gate phase --bolt ${BOLT} --set test-authoring`,
+    );
+  });
+
+  it("rejects a checkpoint in the wrong phase, a repeated checkpoint and a blank approver", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    expect(
+      (
+        await project.run(
+          "checkpoint",
+          "--bolt",
+          BOLT,
+          "--name",
+          "tests",
+          "--approved-by",
+          "hana",
+        )
+      ).code,
+    ).toBe(2);
+    expect(
+      (
+        await project.run(
+          "checkpoint",
+          "--bolt",
+          BOLT,
+          "--name",
+          "report",
+          "--approved-by",
+          "hana",
+        )
+      ).code,
+    ).toBe(2);
+    expect(
+      (
+        await project.run(
+          "checkpoint",
+          "--bolt",
+          BOLT,
+          "--name",
+          "plan",
+          "--approved-by",
+          "  ",
+        )
+      ).code,
+    ).toBe(2);
+    await project.must(
+      "checkpoint",
+      "--bolt",
+      BOLT,
+      "--name",
+      "plan",
+      "--approved-by",
+      "hana",
+    );
+    expect(
+      (
+        await project.run(
+          "checkpoint",
+          "--bolt",
+          BOLT,
+          "--name",
+          "plan",
+          "--approved-by",
+          "hana",
+        )
+      ).code,
+    ).toBe(2);
+    expect(
+      (
+        await project.run(
+          "checkpoint",
+          "--bolt",
+          BOLT,
+          "--name",
+          "design",
+          "--approved-by",
+          "hana",
+        )
+      ).code,
+    ).toBe(2);
+  });
+});
+
+describe("serialization (edge case)", () => {
+  it("a command waits for verification/.lock and fails when it stays taken", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    const result = await withLock(project.paths.verificationDir, async () =>
+      project.run(
+        "checkpoint",
+        "--bolt",
+        BOLT,
+        "--name",
+        "plan",
+        "--approved-by",
+        "hana",
+      ),
+    );
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("lock");
+    expect(project.state().checkpoints.plan).toBeUndefined();
+  });
+});
+
+describe("every command with --json returns a result with a next hint (AC-5)", () => {
+  it("init, status, phase and checkpoint", async () => {
+    const project = new Project();
+    const results = [
+      await project.must("init", "--bolt", BOLT),
+      await project.must("status", "--bolt", BOLT),
+      await project.must(
+        "checkpoint",
+        "--bolt",
+        BOLT,
+        "--name",
+        "plan",
+        "--approved-by",
+        "hana",
+      ),
+      await project.must("phase", "--bolt", BOLT, "--set", "test-authoring"),
+    ];
+    for (const result of results) {
+      expect(result.json).toMatchObject({
+        schema: "aidlc-gate-result/v1",
+        bolt: BOLT,
+        ok: true,
+      });
+      expect(typeof result.json["next"]).toBe("string");
+      expect(Array.isArray(result.json["artifacts"])).toBe(true);
+    }
+  });
+
+  it("an error also yields a parseable result with the exit code", async () => {
+    const project = new Project();
+    const result = await project.run("status", "--bolt", BOLT);
+    expect(result.json).toMatchObject({ ok: false, exit_code: 2 });
+  });
+});
