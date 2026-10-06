@@ -2,11 +2,11 @@
 unit: specsmd-vendoring
 intent: verification-agents
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
-created: 2026-10-05T13:50:00Z
-updated: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
+updated: 2026-10-05T13:50:00.000Z
 ---
 
 # Unit Brief: specsmd-vendoring
@@ -86,9 +86,9 @@ installed AI-DLC files reproducible from it (pristine + mapping + recorded patch
 | upgrade-with-three-way-merge | Upgrade by per-patch 3-way merge | Must | Complete |
 | record-and-rebase-patches | Record, list and drop patches | Must | Complete |
 | sync-doctor-checks | Status and doctor checks | Must | Complete |
-| symbolic-ids-patch | Symbolic ids patch | Must | Planned |
-| stale-paths-patch | Stale paths patch | Must | Planned |
-| agent-frontmatter-patch | Subagent frontmatter patch | Must | Planned |
+| symbolic-ids-patch | Symbolic ids patch | Must | Complete |
+| stale-paths-patch | Stale paths patch | Must | Complete |
+| agent-frontmatter-patch | Subagent frontmatter patch | Must | Complete |
 
 ---
 

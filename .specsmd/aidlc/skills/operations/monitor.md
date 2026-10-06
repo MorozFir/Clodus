@@ -141,7 +141,7 @@ Create/update `deployment/monitoring.md`:
 
 ```markdown
 ---
-unit: {UUU}-{unit-name}
+unit: {unit-slug}
 configured: {timestamp}
 ---
 

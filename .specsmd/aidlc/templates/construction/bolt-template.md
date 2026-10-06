@@ -26,9 +26,9 @@ memory-bank/bolts/{bolt-id}/
 
 ```yaml
 ---
-id: bolt-{unit}-{sequence}
-unit: {UUU}-{unit-name}
-intent: {NNN}-{intent-name}
+id: {unit-slug}-{bolt-slug}
+unit: {unit-slug}
+intent: {intent-slug}
 type: ddd-construction-bolt
 status: planned
 stories:
@@ -63,7 +63,7 @@ Before creating a bolt, verify ALL required fields are present:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `id` | **YES** | Bolt identifier (format: `{BBB}-{unit-name}`) |
+| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}`) |
 | `unit` | **YES** | Parent unit ID |
 | `intent` | **YES** | Parent intent ID |
 | `type` | **YES** | Bolt type (`ddd-construction-bolt` or `simple-construction-bolt`) |
@@ -152,9 +152,9 @@ Before creating a bolt, verify ALL required fields are present:
 
 ```yaml
 ---
-id: bolt-auth-service-1
-unit: 001-auth-service
-intent: 001-user-authentication
+id: auth-service-foundation
+unit: auth-service
+intent: user-authentication
 type: ddd-construction-bolt
 status: in-progress
 stories:
@@ -171,7 +171,7 @@ stages_completed:
 
 requires_bolts: []
 enables_bolts:
-  - bolt-auth-service-2
+  - auth-service-flows
 requires_units: []
 blocks: false
 
@@ -182,7 +182,7 @@ complexity:
   testing_scope: 2
 ---
 
-# Bolt: bolt-auth-service-1
+# Bolt: auth-service-foundation
 
 ## Overview
 

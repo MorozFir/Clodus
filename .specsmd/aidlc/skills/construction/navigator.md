@@ -134,18 +134,18 @@ When user selects an option:
 
 ### Available Bolts
 
-- [ ] `001-auth-service` (auth-service, DDD) - planned
-- [ ] `002-auth-service` (auth-service, DDD) - planned
-- [ ] `003-api-gateway` (api-gateway, Simple) - planned
+- [ ] `auth-service-foundation` (auth-service, DDD) - planned
+- [ ] `auth-service-flows` (auth-service, DDD) - planned
+- [ ] `api-gateway-routing` (api-gateway, Simple) - planned
 
 ### Quick Actions
 
-1 - **Start 001-auth-service**: Begin first bolt
+1 - **Start auth-service-foundation**: Begin first bolt
 2 - **List all bolts**: View with details
 3 - **View bolt status**: Check specific bolt
 
 ### Suggested Next Step
-→ Start construction with `001-auth-service`
+→ Start construction with `auth-service-foundation`
 
 **Type a number or enter a bolt ID.**
 ```

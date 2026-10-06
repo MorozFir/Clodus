@@ -63,7 +63,7 @@ Review all stories to understand:
 
    ```yaml
    ---
-   unit: 001-expense-tracker-ui
+   unit: expense-tracker-ui
    unit_type: frontend
    default_bolt_type: simple-construction-bolt
    ---
@@ -191,39 +191,42 @@ Establish execution order based on dependencies:
    *(Default: `memory-bank/bolts/{bolt-id}/`)*
 
 2. **Determine Bolt ID**:
-   - List all directories in `memory-bank/bolts/`
-   - Extract the 3-digit prefix from each (e.g., `015` from `015-auth-service`)
-   - Find the highest number
-   - Next bolt uses the next available number (e.g., if highest is `015`, next is `016`)
+   - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}` (e.g., `auth-service-foundation`), kebab-case, no numeric prefix
+   - `{bolt-slug}` names what the bolt delivers (e.g., `foundation`, `flows`, `hardening`)
+   - Before creating an ID, check that it is not used:
+     - in `memory-bank/` (directories under `memory-bank/bolts/`, `requires_bolts` and `enables_bolts` of existing bolts)
+     - in any branch: `git branch -a`
+     - in `dev`: `git ls-tree -r --name-only dev memory-bank/bolts/`
+   - Execution order is expressed through bolt dependencies (`requires_bolts`, `enables_bolts`), not through numbering
 
-   **⚠️ CRITICAL**: The `{BBB}` prefix is a **GLOBAL** sequence across ALL bolts in `memory-bank/bolts/`, NOT per-unit.
+   **⚠️ CRITICAL**: IDs must allow independent creation in different branches without collisions. Never derive an ID from a counter.
 
 3. **Create Directory + File Per Bolt**:
    For EACH bolt in the plan:
-   - Create directory: `memory-bank/bolts/{BBB}-{unit-name}/`
-   - Create file inside: `memory-bank/bolts/{BBB}-{unit-name}/bolt.md`
+   - Create directory: `memory-bank/bolts/{unit-slug}-{bolt-slug}/`
+   - Create file inside: `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md`
    - Use template: `.specsmd/aidlc/templates/construction/bolt-template.md`
 
    **Naming Convention** (from `memory-bank.yaml`):
-   - Format: `{BBB}-{unit-name}/` where BBB is a **GLOBAL** 3-digit sequence
-   - The number is global across ALL bolts in `memory-bank/bolts/` (not per-unit)
-   - Example sequence: `001-auth-service/`, `002-auth-service/`, `003-payment-service/`, `004-auth-service/`
+   - Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
+   - The ID is unique across `memory-bank/bolts/`, all branches and `dev` (see step 2)
+   - Examples: `auth-service-foundation/`, `auth-service-flows/`, `payment-service-checkout/`, `auth-service-hardening/`
 
-   **Example**: Planning bolts across multiple units (global numbering):
+   **Example**: Planning bolts across multiple units (order from dependencies):
 
    ```text
    memory-bank/bolts/
-   ├── 001-auth-service/bolt.md     ← First bolt ever created
-   ├── 002-auth-service/bolt.md     ← Second bolt (same unit, continues sequence)
-   ├── 003-payment-service/bolt.md  ← Third bolt (different unit)
-   ├── 004-auth-service/bolt.md     ← Fourth bolt (back to auth-service)
-   └── 005-api-gateway/bolt.md      ← Fifth bolt (another unit)
+   ├── auth-service-foundation/bolt.md   ← requires_bolts: []
+   ├── auth-service-flows/bolt.md        ← requires_bolts: [auth-service-foundation]
+   ├── payment-service-checkout/bolt.md  ← requires_bolts: [auth-service-foundation]
+   ├── auth-service-hardening/bolt.md    ← requires_bolts: [auth-service-flows]
+   └── api-gateway-routing/bolt.md       ← requires_bolts: [auth-service-hardening]
    ```
 
    **Stage artifacts will be added to same directory during construction:**
 
    ```text
-   memory-bank/bolts/001-auth-service/
+   memory-bank/bolts/auth-service-foundation/
    ├── bolt.md                      ← You create this now
    └── {stage-artifacts}            ← Created during construction (varies by bolt type)
    ```
@@ -234,17 +237,17 @@ Establish execution order based on dependencies:
 
    ```markdown
    ---
-   id: {BBB}-{unit-name}
-   unit: {UUU}-{unit-name}
-   intent: {NNN}-{intent-name}
+   id: {unit-slug}-{bolt-slug}
+   unit: {unit-slug}
+   intent: {intent-slug}
    type: {bolt-type}  # From unit-brief.md or default (ddd-construction-bolt, simple-construction-bolt)
    status: planned
    stories: [story-1, story-2]
    created: {date}
 
    # Dependency Tracking (REQUIRED)
-   requires_bolts: [001-auth-service]       # Bolts that must complete first
-   enables_bolts: [003-auth-service, 001-api-service] # Bolts that depend on this
+   requires_bolts: [auth-service-foundation]       # Bolts that must complete first
+   enables_bolts: [auth-service-hardening, api-service-core] # Bolts that depend on this
    requires_units: [auth-service]           # Units that must be complete
    blocks: false                            # true if waiting on dependency
 
@@ -256,7 +259,7 @@ Establish execution order based on dependencies:
      testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
    ---
 
-   ## Bolt: {BBB}-{unit-name}
+   ## Bolt: {unit-slug}-{bolt-slug}
 
    ### Objective
    {What this bolt will accomplish}
@@ -273,16 +276,16 @@ Establish execution order based on dependencies:
 
    #### Bolt Dependencies (within intent)
 
-   - **001-auth-service** (Required): Completed
-   - **002-auth-service** (Optional): In Progress
+   - **auth-service-foundation** (Required): Completed
+   - **auth-service-flows** (Optional): In Progress
 
    #### Unit Dependencies (cross-unit)
 
    - **auth-service**: Needs auth tokens - Completed
 
    #### Enables (other bolts waiting on this)
-   - 003-auth-service
-   - 001-api-service
+   - auth-service-hardening
+   - api-service-core
    ```
 
 ### 9. Validate Plan
@@ -320,20 +323,20 @@ Check the plan against:
 **⚠️ YOU MUST CREATE THESE DIRECTORIES AND FILES:**
 
 ```text
-memory-bank/bolts/{BBB}-{unit-name}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
+memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
 ```
 
 **Naming Convention** (from `memory-bank.yaml`):
 
-- Format: `{BBB}-{unit-name}/` where BBB is a global 3-digit sequence
-- Example: `001-auth-service/`, `002-auth-service/`, `016-analytics-tracker/`
+- Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
+- Example: `auth-service-foundation/`, `auth-service-flows/`, `analytics-tracker-events/`
 
 **⚠️ DO NOT CREATE:**
 
 - `bolt-plan.md` (summary doc)
 - `README.md` files
-- Flat files like `001-auth-service.md` (must be in directory)
-- Old format like `bolt-{unit}-1/` (incorrect)
+- Flat files like `auth-service-foundation.md` (must be in directory)
+- Ordinal IDs with a numeric prefix or suffix (incorrect)
 
 ### Summary (displayed to user)
 
@@ -342,17 +345,17 @@ memory-bank/bolts/{BBB}-{unit-name}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
 
 ### Bolts Created
 
-- [ ] **001-auth-service** ({bolt-type}): 001-user-signup, 002-user-login
-- [ ] **002-auth-service** ({bolt-type}): 003-password-reset, 004-email-verify
-- [ ] **003-auth-service** ({bolt-type}): 005-mfa-setup
+- [ ] **auth-service-foundation** ({bolt-type}): user-signup, user-login
+- [ ] **auth-service-flows** ({bolt-type}): password-reset, email-verify
+- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup
 
 ### Dependency Graph
-001-auth-service ──► 002-auth-service ──► 003-auth-service
+auth-service-foundation ──► auth-service-flows ──► auth-service-hardening
 
 ### Directories Created
-✅ `memory-bank/bolts/001-auth-service/bolt.md`
-✅ `memory-bank/bolts/002-auth-service/bolt.md`
-✅ `memory-bank/bolts/003-auth-service/bolt.md`
+✅ `memory-bank/bolts/auth-service-foundation/bolt.md`
+✅ `memory-bank/bolts/auth-service-flows/bolt.md`
+✅ `memory-bank/bolts/auth-service-hardening/bolt.md`
 
 ### Total
 - {n} bolts created

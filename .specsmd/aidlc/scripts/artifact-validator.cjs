@@ -72,10 +72,10 @@ function updateFrontmatter(content, newFrontmatter) {
  * Regex patterns for naming conventions
  */
 const patterns = {
-    intent: /^\d{3}-.+$/,           // {NNN}-{name}
-    unit: /^\d{3}-.+$/,             // {UUU}-{name}
-    story: /^\d{3}-.+$/,            // {SSS}-{title-slug}
-    bolt: /^\d{3}-.+$/,             // {BBB}-{unit-name}
+    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug} (legacy 001-name also matches)
+    unit: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}
+    story: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,    // {story-slug}
+    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}
     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
 };
 
@@ -117,7 +117,7 @@ class ArtifactValidator {
                         severity: 'error',
                         file: path.join(INTENTS_DIR, dir),
                         rule: 'intent.folder-pattern',
-                        message: `Intent folder "${dir}" doesn't match {NNN}-{name} pattern`,
+                        message: `Intent folder "${dir}" doesn't match {intent-slug} pattern (kebab-case)`,
                         fixable: false
                     });
                     issues++;
@@ -135,7 +135,7 @@ class ArtifactValidator {
                         severity: 'error',
                         file: path.join(BOLTS_DIR, dir),
                         rule: 'bolt.folder-pattern',
-                        message: `Bolt folder "${dir}" doesn't match {BBB}-{unit-name} pattern`,
+                        message: `Bolt folder "${dir}" doesn't match {unit-slug}-{bolt-slug} pattern (kebab-case)`,
                         fixable: false
                     });
                     issues++;
@@ -158,7 +158,7 @@ class ArtifactValidator {
                                 severity: 'error',
                                 file: path.join(unitsDir, unitDir),
                                 rule: 'unit.folder-pattern',
-                                message: `Unit folder "${unitDir}" doesn't match {UUU}-{unit-name} pattern`,
+                                message: `Unit folder "${unitDir}" doesn't match {unit-slug} pattern (kebab-case)`,
                                 fixable: false
                             });
                             issues++;
@@ -177,7 +177,7 @@ class ArtifactValidator {
                                             severity: 'error',
                                             file: path.join(storiesDir, storyFile),
                                             rule: 'story.file-pattern',
-                                            message: `Story file "${storyFile}" doesn't match {SSS}-{title-slug}.md pattern`,
+                                            message: `Story file "${storyFile}" doesn't match {story-slug}.md pattern (kebab-case)`,
                                             fixable: false
                                         });
                                         issues++;
