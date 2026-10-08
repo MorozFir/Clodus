@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-06T02:48:42.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: verification-docs
@@ -64,14 +64,14 @@ configuration; README updates.
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| aidlc-methodology-guide | AI-DLC methodology guide | Must | Planned |
-| vendoring-upgrade-guide | Vendoring and upgrade guide | Must | Planned |
+| aidlc-methodology-guide | AI-DLC methodology guide | Must | Complete |
+| vendoring-upgrade-guide | Vendoring and upgrade guide | Must | Complete |
 | verification-loop-guide | Verification loop guide | Must | Complete |
 | verifier-roles-reference | Roles and configuration reference | Must | Complete |
 | readme-bilingual-update | README update | Must | Complete |
-| design-construction-sync | Design synchronized with the implementation | Must | Planned |
-| intent-status-closure | Status hierarchy and review record | Must | Planned |
-| inception-construction-closure | Construction closure in the inception log | Must | Planned |
+| design-construction-sync | Design synchronized with the implementation | Must | In Progress |
+| intent-status-closure | Status hierarchy and review record | Must | In Progress |
+| inception-construction-closure | Construction closure in the inception log | Must | In Progress |
 
 ---
 

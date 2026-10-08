@@ -111,10 +111,10 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Status
 
-- **Planned**: 3
+- **Planned**: 0
 - **Generated**: 76
-- **In Progress**: 0
-- **Completed**: 0
+- **In Progress**: 3
+- **Completed**: 73
 
 ## Stories by Priority
 

@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-05T13:50:00.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: verification-gates
@@ -72,32 +72,46 @@ completion gate, and hook entrypoints that enforce role and phase rules (design 
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 17 |
-| Must Have | 16 |
-| Should Have | 1 |
+| Total Stories | 31 |
+| Must Have | 23 |
+| Should Have | 8 |
 | Could Have | 0 |
 
 ### Stories
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| findings-schema-validation | Validate role outputs | Must | Planned |
-| fingerprint-and-dedup | Fingerprint, group, dedup | Must | Planned |
-| ledger-state-machine | Forward-only ledger | Must | Planned |
-| triage-vote-tally | Triage plan and vote tally | Must | Planned |
-| review-findings-render | Render review-findings.md | Must | Planned |
-| verification-config-profiles | Verification config and profiles | Must | Planned |
-| red-gate-failure-classification | Red gate | Must | Planned |
-| test-lock-and-tamper-check | Test lock and tamper check | Must | Planned |
-| green-gate-changed-line-coverage | Green gate | Must | Planned |
-| loop-state-and-phases | Loop state and phases | Must | Planned |
-| decide-termination | Termination decision | Must | Planned |
-| complete-check-gate | Completion gate | Must | Planned |
-| spec-test-conflict-channel | SPEC_TEST_CONFLICT channel | Must | Planned |
-| phase-write-guard-hook | Phase write guard | Must | Planned |
-| bash-command-guard-hook | Bash guard | Must | Planned |
-| verifier-output-stop-hook | Role output stop hook | Must | Planned |
-| session-resume-context-hook | Resume context hook | Should | Planned |
+| findings-schema-validation | Validate role outputs | Must | Complete |
+| fingerprint-and-dedup | Fingerprint, group, dedup | Must | Complete |
+| ledger-state-machine | Forward-only ledger | Must | Complete |
+| triage-vote-tally | Triage plan and vote tally | Must | Complete |
+| review-findings-render | Render review-findings.md | Must | Complete |
+| verification-config-profiles | Verification config and profiles | Must | Complete |
+| red-gate-failure-classification | Red gate | Must | Complete |
+| test-lock-and-tamper-check | Test lock and tamper check | Must | Complete |
+| green-gate-changed-line-coverage | Green gate | Must | Complete |
+| loop-state-and-phases | Loop state and phases | Must | Complete |
+| decide-termination | Termination decision | Must | Complete |
+| complete-check-gate | Completion gate | Must | Complete |
+| spec-test-conflict-channel | SPEC_TEST_CONFLICT channel | Must | Complete |
+| phase-write-guard-hook | Phase write guard | Must | Complete |
+| bash-command-guard-hook | Bash guard | Must | Complete |
+| verifier-output-stop-hook | Role output stop hook | Must | Complete |
+| session-resume-context-hook | Resume context hook | Should | Complete |
+| bash-redirect-write-operators | Redirect write operators in the Bash guard | Must | Complete |
+| hook-root-anchoring | Hook root not movable by a nested repository | Must | Complete |
+| test-command-profile-argv-match | Full argument match of profile test commands | Must | Complete |
+| cd-tracking-unknown-cwd | `cd` options and unknown working directory | Must | Complete |
+| shell-wrapper-options-unwrap | Shell wrapper options before `-c` | Should | Complete |
+| diff-prefix-and-empty-parse-gate | Diff prefixes and unparsable diff in the green gate | Must | Complete |
+| red-gate-plan-criteria-coverage | Red gate expects the plan criteria | Must | Complete |
+| upgrade-state-validation | Upgrade state validation and containment | Must | Complete |
+| sync-symlink-refusal | Sync refuses writes through symbolic links | Should | Complete |
+| ingest-idempotent-retry | Idempotent ingest retry | Should | Complete |
+| test-support-locked-globs | Test support files locked with the tests | Should | Complete |
+| validate-bolt-before-lock | Bolt validated before the lock | Should | Complete |
+| upgrade-source-dir-excludes-git | `.git` excluded from a directory source | Should | Complete |
+| trusted-commands-documentation | Trust model of repository-supplied commands | Should | Complete |
 
 ---
 
@@ -173,6 +187,7 @@ TypeScript; hand-written validators matching published JSON Schemas; `fast-check
 | verification-gates-test-gates | simple-construction-bolt | verification-config-profiles, red-gate-failure-classification, test-lock-and-tamper-check, green-gate-changed-line-coverage | Test gates library |
 | verification-gates-loop-control | simple-construction-bolt | loop-state-and-phases, decide-termination, complete-check-gate, spec-test-conflict-channel | `aidlc-gate` CLI |
 | verification-gates-hooks | simple-construction-bolt | phase-write-guard-hook, bash-command-guard-hook, verifier-output-stop-hook, session-resume-context-hook | `aidlc-hook` |
+| verification-gates-review-fixes | simple-construction-bolt | bash-redirect-write-operators, hook-root-anchoring, test-command-profile-argv-match, cd-tracking-unknown-cwd, shell-wrapper-options-unwrap, diff-prefix-and-empty-parse-gate, red-gate-plan-criteria-coverage, upgrade-state-validation, sync-symlink-refusal, ingest-idempotent-retry, test-support-locked-globs, validate-bolt-before-lock, upgrade-source-dir-excludes-git, trusted-commands-documentation | Fixes of the final review, round 1 (appended in construction 2026-10-08) |
 
 ---
 
