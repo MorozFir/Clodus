@@ -42,6 +42,8 @@ owned_paths:
   - docs/ru/verification/roles.md
   - memory-bank/bolts/verifier-agents-*/checks/**
   - memory-bank/bolts/verification-docs-loop/checks/docs.test.mjs
+  - docs/en/verification/configuration.md
+  - docs/ru/verification/configuration.md
 ---
 
 # Bolt: verifier-agents-tuning
@@ -71,6 +73,8 @@ Owned path notes:
 - `memory-bank/bolts/verifier-agents-*/checks/**`: only where a role check must follow an approved rule change.
 - `memory-bank/bolts/verification-docs-loop/checks/docs.test.mjs`: coordinator-approved; only the `pending` assertion
   of the calibration test is replaced by assertions for both report links and the result values.
+- `docs/{en,ru}/verification/configuration.md`: coordinator-approved; the link to section 3.6 uses one explicit anchor
+  in both languages, so the documentation check "same inline code and links per section" passes.
 
 ## Stories Included
 

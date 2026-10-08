@@ -78,6 +78,7 @@ last_updated: 2026-10-08T15:38:11Z
 | 2026-10-08T15:36:00Z | verifier-agents-tuning | started | Stage 1: plan |
 | 2026-10-08T15:38:11Z | verifier-agents-tuning | stage-complete | plan → implement (acceptance checks `checks/tuning.test.mjs` written and run red: 19/23 fail on missing rubric and reporting rules, corpus tests, labels, run 2 report and docs; 3 new unit tests of the `debatable` label fail; coordinator approved the change of `verification-docs-loop/checks/docs.test.mjs`) |
 | 2026-10-08T16:31:07Z | verifier-agents-tuning | paused | implement: role files changed (`.claude/agents/aidlc-functional-verifier.md`, `.claude/agents/aidlc-finding-refuter.md`, `.claude/skills/aidlc-findings-format/SKILL.md`), corpus label review applied, docs check changed (coordinator-approved); calibration run 2026-10-08 stopped by a session limit after the verifier stage (48 verifier runs ok, no refuter runs); resume with `calibrate.mjs run --date 2026-10-08 --resume` after the reset |
+| 2026-10-08T16:52:10Z | verifier-agents-tuning | non-owned edit | coordinator-approved: `docs/en/verification/configuration.md`, `docs/ru/verification/configuration.md` link section 3.6 through the explicit anchor `trust-model-of-commands` in both languages (the `verification-docs-loop` check "configuration: same inline code and links per section" failed on the topic branch); paths added to owned_paths; calibration run 2026-10-08 resumed after the limit reset with `--resume --parallel 2` |
 
 ## Execution Summary
 

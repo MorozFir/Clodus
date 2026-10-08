@@ -136,6 +136,8 @@ ts:
 
 В этом проекте задано `{ id: dos-volume, role: security, category: "^(dos|rate-limit)" }`.
 
+<a id="trust-model-of-commands"></a>
+
 ### 3.6 Модель доверия к командам
 
 Каждая команда в `memory-bank/verification.yaml` (`build`, `typecheck`, `lint`, `test`, `test_selected`, `coverage`,
@@ -159,7 +161,7 @@ ts:
 Необязательный frontmatter `verification:` в `bolt.md` переопределяет конфигурацию проекта для одного bolt. Он
 объединяется при `aidlc-gate init --bolt <id>` и фиксируется в `verification/state.json`; последующие правки `bolt.md`
 не меняют идущий цикл. Причину каждого переопределения нужно указать в `vc-01-plan.md`. Заданные здесь команды —
-тоже доверенный входной ввод репозитория, см. [3.6](#36-модель-доверия-к-командам).
+тоже доверенный входной ввод репозитория, см. [3.6](#trust-model-of-commands).
 
 | Ключ | Действие |
 |------|----------|

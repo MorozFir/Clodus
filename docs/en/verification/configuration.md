@@ -136,6 +136,8 @@ holdout tests are off; stage 3 is validated automatically on a green gate.
 
 This project defines `{ id: dos-volume, role: security, category: "^(dos|rate-limit)" }`.
 
+<a id="trust-model-of-commands"></a>
+
 ### 3.6 Trust model of commands
 
 Every command in `memory-bank/verification.yaml` (`build`, `typecheck`, `lint`, `test`, `test_selected`, `coverage`,
@@ -157,7 +159,7 @@ Review guidance:
 Optional `verification:` frontmatter in `bolt.md` overrides the project configuration for one bolt. It is merged at
 `aidlc-gate init --bolt <id>` and snapshotted in `verification/state.json`; later edits of `bolt.md` do not change a
 running loop. Give a reason for each override in `vc-01-plan.md`. Commands set here are trusted repository input as
-well, see [3.6](#36-trust-model-of-commands).
+well, see [3.6](#trust-model-of-commands).
 
 | Key | Effect |
 |-----|--------|
