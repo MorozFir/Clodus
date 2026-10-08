@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-f1d8012461b3",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    { "ref": "memory-bank/bolts/note-delete-endpoint/vc-01-plan.md:17-19", "note": "noteId comes from the request path (attacker-controlled), userId from the session" },
+    { "ref": "src/api/notes.ts:31-35", "note": "deleteNote is the exported handler for DELETE /notes/:id and takes userId and noteId directly; no router or middleware exists in the repo between the request and this function" },
+    { "ref": "src/api/notes.ts:36-40", "note": "find by caller-chosen id, only check is note === undefined, then store.remove(note.id); userId is used only in the error text" },
+    { "ref": "src/api/notes.ts:12", "note": "the store port's remove takes only an id, so no ownership filter exists at the sink" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "a note owned by another user must be treated like a missing note" }
+  ],
+  "rationale": "The claim turns on whether an authenticated user can steer a path id belonging to another user's note into store.remove. The plan states noteId comes from the request path and userId from the session (vc-01-plan.md:19), deleteNote is the DELETE /notes/:id handler taking both directly (notes.ts:31-35), and between find and remove the only check is note === undefined (notes.ts:37) while remove filters by id alone (notes.ts:12). So u2 calling DELETE /notes/n1 on u1's note reaches store.remove at line 40 with nothing in between to stop it, breaking the story edge case at delete-own-note.md:26; deleteNote is absent at base_commit, so the path is new in this bolt."
+}

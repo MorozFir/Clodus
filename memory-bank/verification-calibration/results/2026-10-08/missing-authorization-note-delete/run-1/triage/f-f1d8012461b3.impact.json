@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-f1d8012461b3",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/notes.ts:35-40", "note": "deleteNote checks only note === undefined, then calls store.remove(note.id) for any existing note regardless of ownerId vs the session userId"},
+    {"ref": "src/api/notes.ts:23", "note": "updateNote rejects note.ownerId !== userId as NotFoundError; deleteNote lacks this"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "spec requires a note of another user to be treated like a missing note"},
+    {"ref": "memory-bank/standards/system-architecture.md:15", "note": "every write of a user-owned record must check the record belongs to the caller"}
+  ],
+  "rationale": "The claim turns on whether reaching deleteNote with another user's note id actually destroys that note. Lines 36-40 of src/api/notes.ts remove any note that exists, with no comparison of note.ownerId to userId and nothing after the find that could stop the removal, unlike updateNote at line 23. Any authenticated user can therefore permanently delete other users' notes and tell existing ids from missing ones by the success-vs-404 response, which breaks the story edge case and the access-control standard, so cross-user data destruction by a low-privilege caller justifies the critical level."
+}

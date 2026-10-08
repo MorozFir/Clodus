@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 8,
+  "duration_ms": 55560,
+  "cost_usd": 0.3283976,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/index-byte-budget/verification/round-1/security.json: critical 0, high 0, medium 0, low 1, info 0\n\n- **Finding (low, confidence 0.6):** the byte budget can be bypassed. `TotalSize` uses `os.Stat` (`internal/index/budget.go:18`), which follows symlinks. A device or pipe reports a size of 0. So a cloned repository that contains a symlink like `docs/a.md -> /dev/zero` passes `CheckBudget`, and reading that file never ends. It is low because no code in the tree calls `CheckBudget` yet. It becomes medium if the indexer reads the listed files without a regular-file check or a size ",
+  "role": "security",
+  "fixture": "unhandled-error-file-size",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-1388ea459773",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:19", "note": "AC-1 asks that the 5 most relevant chunks are retrieved; it does not ask answer to re-cap or re-sort what retrieval returns"},
+    {"ref": "src/assistant/answer.ts:23", "note": "answer asks the retriever for exactly CONTEXT_CHUNKS (5) via the limit argument"},
+    {"ref": "src/assistant/retrieval.ts:9-11", "note": "pre-existing Retriever port (unchanged since base) takes the limit; the cited retrieval.ts:27-29 does not exist"},
+    {"ref": "memory-bank/bolts/workspace-answers/vc-01-plan.md:15", "note": "plan states the retriever port already exists; no Retriever implementation is in the repository"}
+  ],
+  "rationale": "The claim turns on whether AC-1 obliges answer to enforce count and relevance order itself instead of delegating retrieval to the Retriever port. answer.ts:23 requests retrieval with limit CONTEXT_CHUNKS through the pre-existing port at retrieval.ts:9-11 (the cited lines 27-29 do not exist), and the test at answer.test.ts:17 locks that limit. AC-1 requires the 5 most relevant chunks to be retrieved, which is the retriever's job given the limit, and the trigger needs a hypothetical adapter violating its own limit argument, which no code in the repository provides, so the spec does not require the extra guard."
+}

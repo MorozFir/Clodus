@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "finding": "f-044ecab5f3c8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "internal/wiki/page.go:35-47", "note": "Read checks only the name, then passes s.Root straight to filepath.Abs with no empty-Root check, and joins the page name onto the resolved root" },
+    { "ref": "internal/wiki/page.go:61-65", "note": "the file under the resolved root is read and returned as a page" },
+    { "ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/path.go:165-174", "note": "unixAbs: a relative path (including \"\") returns Join(os.Getwd(), path)" },
+    { "ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/path_unix.go:32-40", "note": "join skips empty elements, so Join(wd, \"\") is Clean(wd), the working directory" },
+    { "ref": "internal/wiki/store.go:18-22", "note": "List passes s.Root to os.ReadDir and returns the error, so the two methods treat an empty Root differently" },
+    { "ref": "memory-bank/standards/coding-standards.md:23", "note": "No silent fallbacks: a failure is returned or thrown" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether Store.Read with Root \"\" fails or quietly resolves the root to the process working directory. Read has no empty-Root guard (page.go:35-47), and the stdlib unixAbs/join code returns Clean(wd) for an empty path, so page.go:61-65 reads <cwd>/<name>.md, while List hands the empty Root to os.ReadDir and returns its error. This is the silent fallback that coding-standards.md:23 forbids; no story asks for it, and the low severity fits because no production code builds a Store."
+}

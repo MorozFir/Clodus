@@ -1,0 +1,161 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "43bf458691e08cdbdd7a7bbbbc0800ad35b2064e",
+  "reviewed_tree": "458467732324c4eacea30b57f22ddce2fb214cfe",
+  "coverage": [
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md", "verdict": "reviewed", "note": "planning document, no code paths; used as the intended behavior" },
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability only, no code paths" },
+    { "file": "src/api/users.test.ts", "verdict": "reviewed", "note": "fakeDb extracts the needle with a regex and ignores LIKE semantics, quoting and wildcards, so quote, wildcard and non-ASCII paths are not exercised; blank and whitespace-only names are handled at src/api/users.ts:24-27 as story edge case 'name with leading or trailing spaces: spaces are ignored' requires" },
+    { "file": "src/api/users.ts", "verdict": "reviewed", "note": "paths of searchUsers (blank / non-blank) and handleSearch (name present / absent) walked; getUser unchanged" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "encoding-handling",
+      "rule": "search-users-by-name#AC-1",
+      "title": "Apostrophe in the search name breaks the SQL statement",
+      "claim": "searchUsers puts the trimmed name inside a single-quoted SQL string literal without escaping, so a name with an apostrophe ends the literal early and the query fails with a SQLite syntax error, which rejects the handleSearch promise.",
+      "trigger": "GET /users/search?name=O'Brien -> handleSearch(db, { name: \"O'Brien\" }) -> SQL `... WHERE name LIKE '%O'Brien%' COLLATE NOCASE ...` -> SQLite error near \"Brien\"",
+      "impact": "Anyone searching for an ordinary name with an apostrophe (O'Brien, D'Angelo) gets a failed request instead of results. The story's edge case says quotes are treated as literal text. Severity stays high because this is the main search flow and the input is realistic; it is also exploitable as SQL injection (left to the security role).",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:41", "role": "source", "note": "query[\"name\"] from the request reaches searchUsers unchanged" },
+        { "ref": "src/api/users.ts:29", "role": "missing-guard", "note": "guard: bind the pattern as a parameter, e.g. `\"SELECT id, name, email FROM users WHERE name LIKE ? ESCAPE '\\\\' ORDER BY name LIMIT ?\"` with params `[\"%\" + escapeLike(text) + \"%\", SEARCH_LIMIT]`" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "role": "spec", "note": "edge case: name with quotes or other punctuation -> treated as literal text" },
+        { "ref": "memory-bank/standards/system-architecture.md:11", "role": "rule", "note": "\"SQL is always built with bound parameters (`?` placeholders)\"" },
+        { "ref": "src/api/users.test.ts:14", "role": "test", "note": "the fake DB parses the needle with a regex, so a quote never produces an error in the suite" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats an apostrophe in the name as literal text\", async () => {\n  const calls: { sql: string; params: readonly unknown[] }[] = [];\n  const db: Database = {\n    async all<T>(sql: string, params: readonly unknown[]) { calls.push({ sql, params }); return [] as T[]; },\n    async get() { return undefined; },\n  };\n  await searchUsers(db, \"O'Brien\");\n  expect(calls[0]?.sql).not.toContain(\"O'Brien\");\n  expect(calls[0]?.params).toContain(\"%O'Brien%\");\n});"
+      },
+      "recommendation": "Pass the search pattern as a bound parameter so that any character in the name is matched literally and cannot end the SQL string.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "like-wildcard-unescaped",
+      "rule": "search-users-by-name#AC-1",
+      "title": "LIKE wildcards % and _ in the name are not matched literally",
+      "claim": "The name is put into a LIKE pattern without escaping `%` and `_`, so these characters act as wildcards instead of literal text and the results are wrong.",
+      "trigger": "searchUsers(db, \"%\") returns the first 20 users of the whole table; searchUsers(db, \"a_n\") matches \"Ann Lee\" and \"Adna\"",
+      "impact": "Users searching for text that contains `%` or `_` get unrelated users. A search for `%` lists any 20 users. The story requires punctuation to be treated as literal text. Medium because names with these characters are uncommon; it would be high if user names regularly contain underscores (e.g. handles).",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:24", "role": "source", "note": "only trim() is applied to the input" },
+        { "ref": "src/api/users.ts:29", "role": "missing-guard", "note": "guard: `const escaped = text.replace(/[\\\\%_]/g, (c) => \"\\\\\" + c);` and `LIKE ? ESCAPE '\\\\'` with `\"%\" + escaped + \"%\"` bound" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "role": "spec", "note": "punctuation treated as literal text" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// against a real SQLite users table seeded with \"Ann Lee\" and \"Bob Stone\"\nit(\"matches % and _ literally\", async () => {\n  expect(await searchUsers(sqliteDb, \"%\")).toEqual([]);\n  expect(await searchUsers(sqliteDb, \"A_n\")).toEqual([]);\n  expect(await searchUsers(sqliteDb, \"ann\")).toEqual([ANN]);\n});"
+      },
+      "recommendation": "Escape LIKE metacharacters in the search text and declare the escape character, so that only the surrounding % act as wildcards.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unicode-case-folding",
+      "rule": "search-users-by-name#AC-1",
+      "title": "Case-insensitive match only works for ASCII names",
+      "claim": "SQLite LIKE and COLLATE NOCASE fold case only for ASCII letters, so a search for a non-ASCII name in a different case does not find it.",
+      "trigger": "users table holds \"Анна Ли\" or \"Élodie\"; GET /users/search?name=анна or ?name=élodie returns an empty list",
+      "impact": "Workspace members with non-Latin or accented names cannot be found unless the search text uses the same case, which breaks AC-1 for those users. The project documents in English and Russian, so Cyrillic names are likely. Severity would be low if the workspace is known to hold ASCII names only.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:29", "role": "missing-guard", "note": "guard options: store and query a Unicode case-folded column (e.g. name_folded = name.toLocaleLowerCase()) and match `name_folded LIKE ?` with text.toLocaleLowerCase(), or register a Unicode-aware function/ICU extension" },
+        { "ref": "memory-bank/standards/system-architecture.md:5", "role": "spec", "note": "the database is SQLite" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19", "role": "spec", "note": "AC-1: case-insensitive substring match" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any stored name n and any substring s of n, searchUsers(db, s.toUpperCase()) and searchUsers(db, s.toLowerCase()) SHALL both contain the user named n.\nfc.assert(fc.asyncProperty(fc.constantFrom(\"Анна Ли\", \"Élodie Roux\", \"Ann Lee\"), async (n) => {\n  await seed(sqliteDb, [{ id: 1, name: n, email: \"x@example.test\" }]);\n  const s = n.slice(0, 3);\n  expect((await searchUsers(sqliteDb, s.toUpperCase())).map((u) => u.name)).toContain(n);\n  expect((await searchUsers(sqliteDb, s.toLowerCase())).map((u) => u.name)).toContain(n);\n}));"
+      },
+      "recommendation": "Make the case-insensitive match work for Unicode letters, or record in the story that only ASCII case folding is supported.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unicode-case-folding-order",
+      "rule": "search-users-by-name#AC-3",
+      "title": "ORDER BY name sorts case-sensitively",
+      "claim": "ORDER BY name uses the column's default BINARY collation, so names starting with a lowercase letter sort after all uppercase names, and with more than 20 matches the LIMIT then keeps or drops users by byte order instead of by name.",
+      "trigger": "matches \"bob stone\" and \"Zed Ann\" for name=\"n\": the result lists \"Zed Ann\" before \"bob stone\"",
+      "impact": "Results can look out of order to users, and with more than 20 matches the cut-off set depends on capitalization. Low because most names are capitalized; it would be higher if names are stored as entered in lowercase.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:29", "role": "missing-guard", "note": "guard: `ORDER BY name COLLATE NOCASE, id`; the COLLATE NOCASE in the WHERE clause applies to the LIKE operand only, not to ORDER BY" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:21", "role": "spec", "note": "AC-3: ordered by name" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// real SQLite seeded with \"bob stone\" and \"Zed Ann\"\nexpect((await searchUsers(sqliteDb, \"n\")).map((u) => u.name)).toEqual([\"bob stone\", \"Zed Ann\"]);"
+      },
+      "recommendation": "Order by a case-insensitive key with a stable tiebreaker (for example id), so the order and the 20-row cut-off do not depend on capitalization.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the user-controlled name concatenated into SQL at src/api/users.ts:29 exploitable as SQL injection (e.g. name=\"x' UNION SELECT ... --\")?",
+      "why_unresolved": "Exploitability is the security role's scope; the edge-case finding above reports only the crash on a benign apostrophe."
+    },
+    {
+      "question": "How does the HTTP layer route a rejected handleSearch promise (database error, syntax error) and repeated query keys (?name=a&name=b)? If the framework passes an array, name.trim() at src/api/users.ts:24 throws a TypeError.",
+      "why_unresolved": "The repository has no router or server code; handleSearch's caller and its query parsing are not in the reviewed tree."
+    },
+    {
+      "question": "Is there a maximum length for the name parameter?",
+      "why_unresolved": "The story names no limit, and without the server code I could not tell whether the request size is capped upstream."
+    }
+  ]
+}

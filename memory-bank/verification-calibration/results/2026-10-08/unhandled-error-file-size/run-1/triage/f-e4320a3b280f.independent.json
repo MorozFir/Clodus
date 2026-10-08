@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-e4320a3b280f",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/index/budget.go:15-21", "note": "TotalSize stats each path and adds info.Size() with no IsRegular check; the mechanics of the claim are accurate."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:19", "note": "AC-1 is conditioned on 'Given a list of files' and asks only for the sum of their sizes."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:24-29", "note": "Edge cases cover a deleted file and an empty list; no directory or special-file path is specified."},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15", "note": "Plan: the indexer calls CheckBudget on the files it is about to read, not on user-given roots; no caller exists in the tree."}
+  ],
+  "rationale": "The claim turns on whether AC-1 requires TotalSize to reject or expand directory and special-file paths. budget.go:15-21 does sum info.Size() without an IsRegular check, but AC-1 is stated for 'a list of files', the edge-case table names no directory input, and the plan has the indexer pass the files it will read. Rejecting non-regular paths is a hardening idea outside the cited criterion, so the finding does not show a violation of indexing-budget#AC-1."
+}

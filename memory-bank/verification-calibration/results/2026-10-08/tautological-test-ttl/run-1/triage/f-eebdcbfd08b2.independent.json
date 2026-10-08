@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "finding": "f-eebdcbfd08b2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:27", "note": "Story edge case: clock moved backwards (now < storedAt) -> entry is fresh." },
+    { "ref": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md:10-12", "note": "Plan criteria list only AC-1..AC-3; no edge-case entry." },
+    { "ref": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md:5-8", "note": "Traceability maps only AC-1..AC-3." },
+    { "ref": "src/cache/ttl.test.ts:4-20", "note": "storedAt is 1_000 and every call uses now >= 1_000, so no test exercises now < storedAt." },
+    { "ref": "src/cache/ttl.ts:10", "note": "Negative age < ttlMs currently yields fresh; a Math.abs or negative-age-expired change would pass the suite." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the story edge case where now < storedAt has no plan entry, no traceability entry and no test. The plan and test plan list only AC-1..AC-3, and every test call in ttl.test.ts uses now >= storedAt (1_000), so nothing checks the negative-age path at ttl.ts:10. The code behaves correctly today but a regression on this story edge case would go undetected, which fits the reported low severity."
+}

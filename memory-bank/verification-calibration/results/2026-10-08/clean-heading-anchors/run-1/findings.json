@@ -1,0 +1,407 @@
+{
+  "bolt": "section-anchors",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "0aa5e1d7cb3a9609fcfa7bf1c75377f36ad447dfca18fb176591bcd0cddf0348",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1f08175f3a1d",
+      "history": [
+        {
+          "at": "2026-10-08T17:08:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-0aa5e1d7cb3a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "A document that starts with a byte order mark has U+FEFF before the first '#', so HEADING (anchored at ^#) does not match the first line and the page's first heading gets no anchor.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard: for (const line of markdown.replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)) {",
+            "ref": "src/text/anchors.ts:28",
+            "role": "missing-guard"
+          },
+          {
+            "note": "HEADING requires '#' at position 0.",
+            "ref": "src/text/anchors.ts:1",
+            "role": "sink"
+          },
+          {
+            "note": "Each heading line yields one anchor in document order.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "Wiki readers cannot link to the first section (usually the page title) of BOM-encoded pages. Only relevant if callers pass raw file content; would drop to low if the reading boundary is shown to strip BOMs.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 28,
+          "line_start": 28,
+          "snippet": "for (const line of markdown.split(/\\r?\\n/)) {",
+          "symbol": "headingAnchors"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Strip a leading U+FEFF before splitting lines (or document and enforce that the reading boundary strips it).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"ignores a leading byte order mark\", () => {\n  expect(headingAnchors(\"\\uFEFF# Title\\n## Next\")).toEqual([\"title\", \"next\"]);\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "medium",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "UTF-8 BOM before the first heading drops that heading's anchor",
+        "trigger": "headingAnchors('\\uFEFF# Title\\n## Next') returns [\"next\"] (executed on a type-stripped copy); expected [\"title\",\"next\"]. Occurs when a page saved by a Windows editor is read with fs.readFile(path, 'utf8'), which does not strip the BOM."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0aa5e1d7cb3a.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "30e60545f0ad5c6ea1deafb4f9e2c4a64733ae79dfb1502d54be6c6cae0951cf",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7e512b0581c2",
+      "history": [
+        {
+          "at": "2026-10-08T17:08:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-30e60545f0ad",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "The removal class [^\\p{L}\\p{N}\\s-] deletes combining marks (\\p{M}), so the same visible heading text gives different anchors depending on Unicode normalization, and mark-based scripts are mangled.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: text.normalize(\"NFC\").toLowerCase().replace(/[^\\p{L}\\p{M}\\p{N}\\s-]/gu, \"\")... (normalize, and keep marks if the story owner agrees).",
+            "ref": "src/text/anchors.ts:11-15",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Characters other than letters, digits, whitespace and '-' removed; silent on marks and normalization.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "A link typed as #café does not reach a heading stored in NFD (common for text from macOS), and Devanagari/Thai etc. headings get unreadable anchors. Literal reading of AC-1 ('letters, digits') allows this, hence low and a decision for the story owner.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 13,
+          "line_start": 13,
+          "snippet": ".replace(/[^\\p{L}\\p{N}\\s-]/gu, \"\")",
+          "symbol": "anchorSlug"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Normalize heading text to NFC before slugging and decide whether combining marks count as part of letters.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "fc.assert(fc.property(fc.string({ unit: \"grapheme\" }), (s) =>\n  anchorSlug(s.normalize(\"NFC\")) === anchorSlug(s.normalize(\"NFD\"))));"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "low",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "Combining marks are stripped, so NFC and NFD headings get different anchors",
+        "trigger": "anchorSlug('Caf\\u00e9') returns 'café' but anchorSlug('Cafe\\u0301') returns 'cafe'; anchorSlug('हिन्दी') returns 'हनद' (all executed on a type-stripped copy)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-30e60545f0ad.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "b40705d6b026b50adae29b052196f605ca59d6d28defcaaf32555d836131112c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f49b10c3cfda",
+      "history": [
+        {
+          "at": "2026-10-08T17:08:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-b40705d6b026",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "FENCE captures only the first three characters, so a block opened by four or more backticks/tildes (the usual way to show a ``` example inside a document) is closed by the first inner ``` line, and the heading-like lines of the example yield anchors and shift the suffixes of the real headings after them; likewise a ```lang line inside an open block counts as a closer.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "const FENCE = /^(```|~~~)/; captures exactly three characters, discarding the real fence length and any info string.",
+            "ref": "src/text/anchors.ts:2",
+            "role": "source"
+          },
+          {
+            "note": "Guard: const m = /^(`{3,}|~{3,})(.*)$/.exec(line); open: fence = m[1]; close only when fence !== null && m[1][0] === fence[0] && m[1].length >= fence.length && m[2].trim() === '' (CommonMark closing-fence rule).",
+            "ref": "src/text/anchors.ts:33-35",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Lines inside fenced blocks are ignored 'until the same fence closes the block'.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "Only three-character fences, no nested or longer fence.",
+            "ref": "src/text/anchors.test.ts:16-19",
+            "role": "test"
+          }
+        ],
+        "impact": "Wiki pages that document Markdown (README examples, docs about headings) get phantom anchors, and every later real heading with the same text gets the wrong suffix, so existing #usage-1 links point to a code example's position or nowhere. Limited to pages with nested/longer fences; would rise to high if such pages are common in the wiki.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 35,
+          "line_start": 29,
+          "snippet": "const marker = FENCE.exec(line)?.[1];",
+          "symbol": "headingAnchors"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Track the opening fence character and length; close only on a line of the same character with at least that length and no info string.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps a longer fence open across an inner shorter fence\", () => {\n  const doc = [\"# Usage\", \"````md\", \"```sh\", \"# Usage\", \"```\", \"````\", \"# Usage\"].join(\"\\n\");\n  expect(headingAnchors(doc)).toEqual([\"usage\", \"usage-1\"]);\n});\n\nit(\"does not close a fence on a line with an info string\", () => {\n  const doc = [\"```sh\", \"# comment\", \"```bash\", \"# still code\", \"```\", \"# Real\"].join(\"\\n\");\n  expect(headingAnchors(doc)).toEqual([\"real\"]);\n});"
+        },
+        "rule": "heading-anchors#AC-3",
+        "severity": "medium",
+        "spec_ref": "heading-anchors#AC-3",
+        "title": "Fence matching ignores fence length, so ```` blocks close on an inner ```",
+        "trigger": "headingAnchors(['# Usage','````md','```sh','# Usage','```','````','# Usage'].join('\\n')) returns [\"usage\",\"usage-1\",\"usage-2\"] (run on a type-stripped copy of src/text/anchors.ts with node 20); expected [\"usage\",\"usage-1\"] because lines 3-5 are inside the outer fence."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b40705d6b026.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "fed32599cbf87129435fbc3140a6e0a4bd65d5f44c11c3979dee1b86ffc7a91a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d6aa8039afe0",
+      "history": [
+        {
+          "at": "2026-10-08T17:08:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:32:25Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-fed32599cbf8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-1 lists the slug steps as lowercase, remove characters other than letters, digits, whitespace and '-', replace whitespace runs by '-', and under that literal reading '# & Title' yields '-title'; anchorSlug adds a .trim() after the removal step and yields 'title', and a second defensible reading (anchors never start or end with a '-' produced from edge whitespace) matches the code.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "AC-1 slug steps: lowercased, characters removed, whitespace runs replaced by '-'; no trim step",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          },
+          {
+            "note": "removal, then trim, then whitespace runs to '-'",
+            "ref": "src/text/anchors.ts:13-15",
+            "role": "sink"
+          },
+          {
+            "note": "'Install & Run!' has the removed character in the middle only; no test has a removed character at the start or end of the heading text",
+            "ref": "src/text/anchors.test.ts:6",
+            "role": "test"
+          }
+        ],
+        "impact": "Headings that begin or end with a removed symbol (emoji, '&', '*', '@') get a different anchor than a link generator that follows the literal AC-1 steps (or the common GitHub-style slugger, which keeps the leading '-'), so cross-links to such sections would break; no test covers this case, so either reading could be locked in silently. Severity would be higher if the anchors must match an external renderer.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 15,
+          "line_start": 13,
+          "snippet": ".trim()",
+          "symbol": "anchorSlug"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner decide whether anchors keep the '-' produced by edge whitespace after character removal, tighten the AC-1 wording accordingly, and add a test with a removed character at the start and end of a heading.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps or drops the dash from leading removed characters as decided for AC-1\", () => {\n  // literal reading of AC-1:\n  expect(headingAnchors(\"# & Title\")).toEqual([\"-title\"]);\n  // trimmed reading (current code): [\"title\"]\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "low",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "Slug trims edge whitespace left after character removal; AC-1 lists no trim",
+        "trigger": "headingAnchors(\"# & Title\") returns [\"title\"] and headingAnchors(\"# Title &\") returns [\"title\"] (checked by running the function logic with node); the literal step order gives [\"-title\"] and [\"title-\"]."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fed32599cbf8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

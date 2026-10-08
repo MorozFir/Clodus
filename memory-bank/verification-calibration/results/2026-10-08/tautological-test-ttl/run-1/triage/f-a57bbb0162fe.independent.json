@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "finding": "f-a57bbb0162fe",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/cache/ttl.test.ts:14", "note": "assertion compares isExpired(stored, now) with itself, so it passes for any return value"},
+    {"ref": "src/cache/ttl.test.ts:8", "note": "AC-1 test reads at TTL-1, not at the boundary"},
+    {"ref": "src/cache/ttl.test.ts:18-19", "note": "AC-3 test reads at ages 500 and 1500 with ttl 1000, not at age == ttl"},
+    {"ref": "src/cache/ttl.ts:10", "note": "boundary operator >= that no assertion pins"},
+    {"ref": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md:7", "note": "this tautological test is the only test mapped to AC-2"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:20", "note": "AC-2 requires an entry exactly TTL old to be expired"}
+  ],
+  "rationale": "The claim is that the only AC-2 test cannot fail, so changing the boundary at ttl.ts:10 from >= to > would still pass. ttl.test.ts:14 compares isExpired(stored, now) with itself, and the other tests read at TTL-1 (line 8) and at ages 500 and 1500 with ttl 1000 (lines 18-19), so no assertion observes age == TTL. AC-2's main behavior is therefore unprotected against an off-by-one regression, which matches medium under the coverage rule."
+}

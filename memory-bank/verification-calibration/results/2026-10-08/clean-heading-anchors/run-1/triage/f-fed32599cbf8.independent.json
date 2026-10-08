@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-fed32599cbf8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1 slug steps: lowercase, remove characters, replace whitespace runs by '-'; no trim step"},
+    {"ref": "src/text/anchors.ts:1", "note": "HEADING captures '& Title' for '# & Title' (leading whitespace consumed by the marker, so the space after '&' remains)"},
+    {"ref": "src/text/anchors.ts:11-15", "note": "removal at 13 leaves ' title', trim at 14 drops the space, so 15 yields 'title' rather than the literal '-title'"},
+    {"ref": "src/text/anchors.ts:5-6", "note": "doc comment also lists no trim step"},
+    {"ref": "src/text/anchors.test.ts:6-7", "note": "only test with a removed character has it mid-heading; no test pins edge behavior"}
+  ],
+  "rationale": "The claim turns on whether AC-1's slug steps, which list no trim, give '-title' for '# & Title' while the code gives 'title'. HEADING at anchors.ts:1 captures '& Title', line 13 removes '&' leaving ' title', and the added .trim() at line 14 removes the space before line 15 replaces whitespace runs, so the code departs from the literal step order and no test at anchors.test.ts:6-7 pins either reading. The criterion is therefore ambiguous for headings with removed characters at the edges and needs an owner decision; low severity fits."
+}

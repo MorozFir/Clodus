@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-9d4da0c931b5",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:29-33", "note": "storeAttachment writes the bytes straight to <attachmentsDir>/<pageId>/<fileName> and lets any writeFile rejection propagate to the caller; the failure is not hidden"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19-27", "note": "AC-1 to AC-3 and the edge cases cover the storage path, the type allowlist, the size limit and directory parts; none of them covers keeping an earlier same-name attachment when a write fails or requires atomic replacement"},
+    {"ref": "memory-bank/standards/coding-standards.md:17-23", "note": "the cited error-handling rule asks for typed thrown errors with cause, handle-or-return, and no silent fallbacks; it says nothing about atomic or temp-file-and-rename writes"}
+  ],
+  "rationale": "The claim depends on whether the spec or the cited standard requires a failed re-upload to leave the earlier same-name attachment intact. storeAttachment writes directly to the target at src/api/attachments.ts:32 and lets the error propagate, while AC-1 to AC-3, the edge-case table (page-attachments.md:19-27) and the error-handling section (coding-standards.md:17-23) never require atomic replacement or keeping the previous file. Whatever flag 'w' does on a partial write, the story and the cited rule do not require the behavior this finding says is missing, so the reported defect is a hardening suggestion and not a spec violation."
+}

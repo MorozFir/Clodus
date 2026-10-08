@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-77193224c57c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a listed file that no longer exists makes TotalSize drop the os.Stat error and fail by crashing, when it should refuse the run with a returned error. budget.go:18 discards the os.Stat error with `_`, line 19 calls info.Size() unconditionally, and TotalSize's signature at line 15 returns only int64, so CheckBudget at line 27 has no error to return. This breaks the 'Never discard an error with `_`' rule and the story edge case that a deleted file must stop the run: either the nil FileInfo panics or the missing file silently counts toward the size, and in neither case does CheckBudget return an error.",
+  "evidence": [
+    {"ref": "internal/index/budget.go:15-22", "note": "TotalSize returns only int64; the os.Stat error is discarded at line 18 and Size() is called unconditionally at line 19"},
+    {"ref": "internal/index/budget.go:26-31", "note": "CheckBudget can only return ErrBudgetExceeded or nil; no stat error reaches it"},
+    {"ref": "memory-bank/standards/coding-standards.md:19-20", "note": "Never discard an error with `_`"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "note": "deleted file between listing and budget check -> the run is not started"}
+  ]
+}

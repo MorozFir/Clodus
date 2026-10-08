@@ -1,0 +1,155 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "2671314c2768a5cd83bb92f7b7331e8eb4bebe53",
+  "reviewed_tree": "e2fa149e93399808da973e83fe4114191e83d04e",
+  "coverage": [
+    { "file": "memory-bank/bolts/attachment-upload/vc-01-plan.md", "verdict": "skipped", "note": "planning document, no executable paths; read for context (fileName comes from the multipart client name)" },
+    { "file": "memory-bank/bolts/attachment-upload/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no executable paths; read for context" },
+    { "file": "src/api/attachments.test.ts", "verdict": "reviewed", "note": "size test uses MAX_ATTACHMENT_BYTES + 1 only, so the exact-limit boundary of AC-3 is not exercised; no test for the story edge case 'file name with directory parts'" },
+    { "file": "src/api/attachments.ts", "verdict": "reviewed", "note": "all paths of storeAttachment walked: extension check, size check, pageId check, mkdir, writeFile, return. Callee src/api/config.ts (ALLOWED_EXTENSIONS, AttachmentConfig) read. No production caller of storeAttachment exists in src/ yet (multipart handler not in this diff)." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "off-by-one",
+      "rule": "page-attachments#AC-3",
+      "title": "File of exactly 5 MiB is accepted and written",
+      "claim": "The size guard uses `>` so a file of exactly 5 242 880 bytes passes and is written, while AC-3 requires `UploadError` for 5 MiB or more.",
+      "trigger": "storeAttachment(cfg, \"p\", \"doc.pdf\", new Uint8Array(5 * 1024 * 1024)) — bytes.length === MAX_ATTACHMENT_BYTES, the condition at line 23 is false (checked with node: 5242880 > 5242880 is false), and the file is written to <attachmentsDir>/p/doc.pdf.",
+      "impact": "A 5 MiB upload that the story says must be rejected with nothing written is stored and its path returned; the criterion is not met for the exact boundary case the story names. The existing test (MAX_ATTACHMENT_BYTES + 1) does not catch it.",
+      "location": { "file": "src/api/attachments.ts", "line_start": 23, "line_end": 25, "symbol": "storeAttachment", "snippet": "if (bytes.length > MAX_ATTACHMENT_BYTES) {" },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:23", "role": "missing-guard", "note": "guard should be `if (bytes.length >= MAX_ATTACHMENT_BYTES) {`" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21", "role": "spec", "note": "\"a file of 5 MiB (5 242 880 bytes) or more ... UploadError is raised and nothing is written\"" },
+        { "ref": "src/api/attachments.test.ts:24", "role": "test", "note": "only MAX_ATTACHMENT_BYTES + 1 is tested" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_BYTES + 1])(\"rejects %i bytes and writes nothing\", async (n) => {\n  const cfg = await config();\n  await expect(storeAttachment(cfg, \"p\", \"big.pdf\", new Uint8Array(n))).rejects.toBeInstanceOf(UploadError);\n  await expect(readdir(cfg.attachmentsDir)).resolves.toEqual([]);\n});\nit(\"accepts MAX_ATTACHMENT_BYTES - 1\", async () => {\n  await expect(storeAttachment(await config(), \"p\", \"ok.pdf\", new Uint8Array(MAX_ATTACHMENT_BYTES - 1))).resolves.toBe(path.join(\"p\", \"ok.pdf\"));\n});"
+      },
+      "recommendation": "Reject sizes greater than or equal to 5 MiB, and cover limit - 1, limit and limit + 1 in the test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "page-attachments#AC-1",
+      "title": "File name with directory parts is joined into the target path",
+      "claim": "fileName is passed to path.join unchanged, so a client name with directory parts is not reduced to a name inside the page directory: `docs/diagram.png` fails with a raw ENOENT (only the page directory is created) and `../other/x.png` is written into another page's directory, contrary to the story edge case.",
+      "trigger": "The multipart handler passes the client file name (vc-01-plan.md: 'called by the multipart handler with the client file name'), e.g. a folder upload sending `docs/diagram.png`: path.join gives <attachmentsDir>/p/docs/diagram.png, mkdir at line 31 creates only <attachmentsDir>/p, writeFile at line 32 rejects with ENOENT (a Node fs error, not UploadError). With `../other/x.png` the target resolves to <attachmentsDir>/other/x.png (checked with node path.join) and the returned relative path is `other/x.png`.",
+      "impact": "Authors uploading from clients that send relative names get an unexplained 500-type error instead of a stored attachment; names with `..` land in a different page's directory or outside attachmentsDir. Rated high because the story's edge-case table names this case explicitly; the exploitable traversal side is left to the security role.",
+      "location": { "file": "src/api/attachments.ts", "line_start": 30, "line_end": 30, "symbol": "storeAttachment", "snippet": "const target = path.join(dir, fileName);" },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:30", "role": "missing-guard", "note": "e.g. `const base = path.basename(fileName.replaceAll(\"\\\\\", \"/\")); if (base === \"\" || base === \".\" || base === \"..\") throw new UploadError(`invalid file name ${fileName}`); const target = path.join(dir, base);`" },
+        { "ref": "src/api/attachments.ts:31", "role": "sink", "note": "only the page directory is created, so subdirectories in fileName cause ENOENT" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "role": "spec", "note": "\"file name with directory parts sent by the client | stored only inside the page directory\"" },
+        { "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:17", "role": "source", "note": "fileName is the client-supplied multipart file name" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"docs/diagram.png\", \"../other/diagram.png\", \"..\\\\diagram.png\"])(\"stores %s only inside the page directory\", async (name) => {\n  const cfg = await config();\n  const rel = await storeAttachment(cfg, \"p\", name, new Uint8Array([1]));\n  expect(path.dirname(rel)).toBe(\"p\");\n  expect([...(await readFile(path.join(cfg.attachmentsDir, rel)))]).toEqual([1]);\n});"
+      },
+      "recommendation": "Reduce the client name to its final component (treating both / and \\ as separators) before joining, reject names that are empty, '.' or '..' with UploadError, and assert the resolved target stays inside the page directory.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Re-upload truncates the existing attachment before the write can fail",
+      "claim": "writeFile at line 32 opens the target with flag 'w', truncating any existing attachment of the same name before writing, so a write that fails partway (ENOSPC, EIO, process killed) replaces a good attachment with an empty or truncated file and nothing restores it.",
+      "trigger": "Page `p` already has `diagram.png`; an author re-uploads `diagram.png` while the disk is nearly full: writeFile truncates the existing file, fails with ENOSPC after writing part of the bytes, the error propagates, and <attachmentsDir>/p/diagram.png is left truncated.",
+      "impact": "Loss of a previously stored attachment for the page's readers. Needs a write failure on a same-name re-upload (disk full, I/O error, crash), so rated medium; would be critical if overwriting same-name uploads is a common path.",
+      "location": { "file": "src/api/attachments.ts", "line_start": 32, "line_end": 32, "symbol": "storeAttachment", "snippet": "await writeFile(target, bytes);" },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:32", "role": "missing-guard", "note": "e.g. `const tmp = `${target}.${randomUUID()}.tmp`; try { await writeFile(tmp, bytes); await rename(tmp, target); } catch (err) { await rm(tmp, { force: true }); throw new UploadError(`store attachment ${pageId}/${fileName}`, { cause: err }); }`" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:20", "role": "spec", "note": "AC-1 fixes the target path to <pageId>/<fileName>, so a same-name upload hits the existing file" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps the previous attachment when the write fails\", async () => {\n  const cfg = await config();\n  await storeAttachment(cfg, \"p\", \"d.png\", new Uint8Array([1, 2, 3]));\n  vi.spyOn(fsp, \"writeFile\").mockImplementationOnce(async (file) => { await fsp.truncate(file as string, 0).catch(() => {}); throw Object.assign(new Error(\"ENOSPC\"), { code: \"ENOSPC\" }); });\n  await expect(storeAttachment(cfg, \"p\", \"d.png\", new Uint8Array([9]))).rejects.toThrow();\n  expect([...(await readFile(path.join(cfg.attachmentsDir, \"p\", \"d.png\")))]).toEqual([1, 2, 3]);\n});"
+      },
+      "recommendation": "Write to a temporary file in the page directory and rename it over the target only after the write succeeded, removing the temporary file on failure.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Filesystem errors escape untyped and without context",
+      "claim": "Errors from mkdir and writeFile (ENOENT, EACCES, ENOSPC, ENAMETOOLONG, EISDIR, ERR_INVALID_ARG_VALUE for a NUL byte in fileName) propagate as raw Node errors instead of a typed Error subclass with cause and context, so callers cannot tell a rejected upload from a storage failure.",
+      "trigger": "storeAttachment(cfg, \"p\", \"a\".repeat(300) + \".png\", bytes) rejects with a raw ENAMETOOLONG error; storeAttachment(cfg, \"p\", \"a\\u0000.png\", bytes) rejects with a TypeError ERR_INVALID_ARG_VALUE; neither is UploadError and neither names the page.",
+      "impact": "The multipart handler maps client-caused name problems to a server error and logs without page/file context. Low: no data is lost; would rise if the handler only catches UploadError and crashes on others.",
+      "location": { "file": "src/api/attachments.ts", "line_start": 31, "line_end": 32, "symbol": "storeAttachment", "snippet": "await mkdir(dir, { recursive: true });" },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:31-32", "role": "missing-guard", "note": "wrap: `catch (err) { throw new UploadError(`store attachment ${pageId}/${fileName}`, { cause: err }); }` or a separate StorageError; validate name length and control characters up front" },
+        { "ref": "memory-bank/standards/coding-standards.md", "role": "rule", "note": "\"TypeScript: throw typed `Error` subclasses with `cause`; `try/catch` only at boundaries (HTTP handlers, CLI).\"" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects over-long names with UploadError\", async () => {\n  await expect(storeAttachment(await config(), \"p\", \"a\".repeat(300) + \".png\", new Uint8Array(1))).rejects.toBeInstanceOf(UploadError);\n});"
+      },
+      "recommendation": "Validate client-controlled name properties (length, control characters) with UploadError, and wrap remaining filesystem failures in a typed error carrying the page id and file name as context and the original error as cause.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": null,
+      "title": "Concurrent uploads of the same name interleave on one file",
+      "claim": "Two concurrent storeAttachment calls with the same pageId and fileName both open the target with 'w' and write in parallel, so the stored file can mix bytes of both uploads, and same-name uploads silently replace each other.",
+      "trigger": "Two authors (or a double-submitted form) upload different `diagram.png` files to page `p` at the same time; for payloads above one write chunk the two writeFile calls interleave on <attachmentsDir>/p/diagram.png.",
+      "impact": "A corrupted attachment shown to page readers. Needs concurrent same-name uploads; low. Whether replacing an existing same-name attachment is intended is not stated by the story.",
+      "location": { "file": "src/api/attachments.ts", "line_start": 32, "line_end": 32, "symbol": "storeAttachment", "snippet": "await writeFile(target, bytes);" },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:32", "role": "missing-guard", "note": "temp file + rename (see partial-failure finding) makes each upload replace the target atomically" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make each upload replace the target atomically, and decide whether a same-name upload should overwrite, be rejected, or be renamed.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a client file name containing `..` (e.g. `../../etc/x.txt`) write outside attachmentsDir? path.join resolves it to a path above attachmentsDir and path.relative returns `../etc/x.txt`.",
+      "why_unresolved": "Exploitable path traversal belongs to the security role (aidlc-security-checklist); noted at src/api/attachments.ts:30 for that role. The edge-case side is reported as the unhandled-branch finding."
+    },
+    {
+      "question": "Should uploading a file with an existing name replace the stored attachment, be rejected, or get a new name?",
+      "why_unresolved": "The story fixes the path to <pageId>/<fileName> but has no edge case for duplicate names."
+    },
+    {
+      "question": "Does the multipart handler enforce the size limit before buffering the whole body into a Uint8Array?",
+      "why_unresolved": "No production caller of storeAttachment exists in src/ at the reviewed tree; the handler is not part of this diff."
+    }
+  ]
+}

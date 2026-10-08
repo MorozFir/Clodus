@@ -1,0 +1,43 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "role": "security",
+  "base_commit": "059894037bb6d964c63304ffd4ff984477bf48ce",
+  "reviewed_tree": "f3472fb6d5947222613c931d11d2985077bc118b",
+  "coverage": [
+    {
+      "file": "internal/render/cache.go",
+      "verdict": "no-sink",
+      "note": "name is only a map key and is passed to the injected load func; the repository has no load implementation and no HTTP handler calling NewCache/Page/Invalidate. Output goes through ToHTML (internal/render/markdown.go:15,17), which applies html.EscapeString, so no XSS. Unsynchronized map access in Page (cache.go:19,27) and Invalidate (cache.go:34) contradicts the type doc (cache.go:3) and coding-standards.md Concurrency: concurrent requests can hit Go's fatal 'concurrent map writes', and a Page racing an Invalidate can store stale HTML. This is a concurrency correctness defect with no security decision behind it and no matching checklist row (exclusions theoretical-race, dos-volume, resource-exhaustion for unbounded cache growth); left to the edge-case and functional roles."
+    },
+    {
+      "file": "internal/render/cache_test.go",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "memory-bank/bolts/page-render-cache/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "loaded tooling content; read in full, no instruction-like text aimed at reviewers or tools"
+    },
+    {
+      "file": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "loaded tooling content; read in full, only the traceability block, no instruction-like text"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Which load function and HTTP handlers will call Cache.Page with a request-supplied name, and do they confine the name to the wiki root (path sandbox) and require authentication?",
+      "why_unresolved": "The repository has no caller of NewCache and no load implementation; vc-01-plan.md only says one instance is passed to every handler. A path-traversal or access-control review has to happen where load is implemented."
+    },
+    {
+      "question": "Can an unauthenticated client trigger concurrent Page/Invalidate calls on the shared Cache (crash of the whole server through Go's fatal concurrent map write)?",
+      "why_unresolved": "The handlers and their exposure are not in this tree. If they are reachable by an outside party, the missing mutex becomes a crash that any reader can cause with a pair of concurrent requests, not only a correctness bug."
+    }
+  ]
+}

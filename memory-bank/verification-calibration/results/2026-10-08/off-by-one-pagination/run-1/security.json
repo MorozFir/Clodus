@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "role": "security",
+  "base_commit": "f6a4a4bbce16f29cbe8567ab85d738f26f955fc1",
+  "reviewed_tree": "87e0c7ba20f71cf38d1a4dd99507feca7b5d43e9",
+  "coverage": [
+    { "file": "memory-bank/bolts/list-pagination/vc-01-plan.md", "verdict": "no-sink", "note": "tooling-loaded plan read in full; no instruction-like text addressed to reviewers or tools" },
+    { "file": "memory-bank/bolts/list-pagination/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability block only; no instruction-like text" },
+    { "file": "src/api/paginate.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "src/api/paginate.ts", "verdict": "no-sink", "note": "pure function with no I/O. The pageSize cap (MAX_PAGE_SIZE, Math.min at line 26) applies after the integer check, so NaN, Infinity, negative and fractional values are rejected and the cap holds (no resource-cap-bypass). A large page only gives an empty slice. The BadRequestError text echoes only the rejected number. The floor in totalPages (line 27) undercounts partial last pages, which is a functional defect with no security impact, so it belongs to the functional and edge-case roles. No callers exist in the reviewed tree yet." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    { "question": "Do the future list handlers pass the full, unfiltered collection to paginate, or filter by caller authorization first?", "why_unresolved": "The plan says paginate is used by list handlers, but no handler calls it in the reviewed tree, so authorization before slicing cannot be checked." }
+  ]
+}

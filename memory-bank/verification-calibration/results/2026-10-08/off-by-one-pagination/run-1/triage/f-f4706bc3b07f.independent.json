@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "finding": "f-f4706bc3b07f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/paginate.test.ts:5", "note": "only fixture is 30 items, a multiple of size 10"},
+    {"ref": "src/api/paginate.test.ts:14-17", "note": "AC-2 assertions use only 30/10, where floor and ceil both give 3"},
+    {"ref": "src/api/paginate.ts:27", "note": "Math.floor drops a partial last page yet passes the test"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "note": "AC-2 requires counting every page holding at least one item, for any list length"}
+  ],
+  "rationale": "The claim turns on whether any AC-2 assertion uses a list length that is not a multiple of the page size. The only fixture is 30 items (paginate.test.ts:5) and the AC-2 test checks only size 10 (lines 15-16), where Math.floor at paginate.ts:27 yields the same 3 as a ceiling, so the current undercount passes. The main behavior of AC-2, counting a partial last page, is unobserved by any assertion, so the medium coverage severity stands."
+}

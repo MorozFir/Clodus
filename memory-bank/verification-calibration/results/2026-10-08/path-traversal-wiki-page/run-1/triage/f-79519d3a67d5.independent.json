@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-79519d3a67d5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:26", "note": "edge case: guides/setup -> guides/setup.md under the root"},
+    {"ref": "internal/wiki/page.go:25", "note": "filepath.Join(s.Root, name+\".md\") is the only code handling nested names"},
+    {"ref": "internal/wiki/page_test.go:10-31", "note": "the only tests read flat names onboarding and absent; no nested page"},
+    {"ref": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md:5-7", "note": "traceability lists only AC-1 and AC-2, no EC-1"}
+  ],
+  "rationale": "The claim turns on whether any test observes the story edge case that a sub-directory name like guides/setup reads guides/setup.md under the root. page_test.go, the only test file in the repository, holds two tests that use the flat names onboarding and absent, and the traceability block maps only AC-1 and AC-2. The edge case is untested while AC-1's main behavior is asserted, so the coverage gap is real and the reported low severity fits."
+}

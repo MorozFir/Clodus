@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-7b52e98cfc7c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/notes.ts:36-40", "note": "find, await, then unconditional remove; nothing between the two awaits rechecks existence"},
+    {"ref": "src/api/notes.ts:12", "note": "remove returns Promise<void>, so deleteNote cannot learn that the note was already gone"},
+    {"ref": "src/api/notes.test.ts:14-16", "note": "store used by the tests silently ignores a missing id, so the second interleaved delete resolves"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:20", "note": "AC-2: an id with no note must raise NotFoundError"}
+  ],
+  "rationale": "The claim turns on whether two interleaved deleteNote calls for one note can both resolve. deleteNote awaits store.find at line 36 and then calls store.remove at line 40 with no atomic check, and remove returns void (line 12), so when both finds run before either remove, both calls pass the undefined check and resolve; with the test store, which ignores a missing id (notes.test.ts:14-16), the repro sketch gets zero rejections. The second delete is applied to a note that is already gone but returns success instead of the NotFoundError AC-2 requires; the code is new in this bolt (deleteNote is absent at base_commit), and low severity fits since no data is lost."
+}

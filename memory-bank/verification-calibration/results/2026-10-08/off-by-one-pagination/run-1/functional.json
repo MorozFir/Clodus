@@ -1,0 +1,191 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "f6a4a4bbce16f29cbe8567ab85d738f26f955fc1",
+  "reviewed_tree": "87e0c7ba20f71cf38d1a4dd99507feca7b5d43e9",
+  "coverage": [
+    { "file": "memory-bank/bolts/list-pagination/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list has AC-1..AC-3 only; the story's edge-case table is not carried into the plan" },
+    { "file": "memory-bank/bolts/list-pagination/vc-02-test-plan.md", "verdict": "reviewed", "note": "all three test ids resolve to existing tests; no properties listed" },
+    { "file": "src/api/paginate.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/api/paginate.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    { "ref": "paginate-lists#AC-1", "verdict": "compliant", "evidence": ["src/api/paginate.ts:28", "src/api/paginate.ts:30", "src/api/paginate.test.ts:9", "src/api/paginate.test.ts:10"] },
+    { "ref": "paginate-lists#AC-2", "verdict": "not_compliant", "evidence": ["src/api/paginate.ts:27", "src/api/paginate.ts:35", "src/api/paginate.test.ts:15", "src/api/paginate.test.ts:16"] },
+    { "ref": "paginate-lists#AC-3", "verdict": "compliant", "evidence": ["src/api/paginate.ts:20", "src/api/paginate.ts:26", "src/api/paginate.test.ts:20", "src/api/paginate.test.ts:21", "src/api/paginate.test.ts:22"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "paginate-lists#AC-2",
+      "title": "totalPages rounds down and drops the last partial page",
+      "claim": "totalPages is computed with Math.floor, so a trailing page holding fewer than pageSize items is not counted and hasNext is false on the page before it, contrary to AC-2.",
+      "trigger": "paginate(25 items, 2, 10): totalPages is 2 (expected 3) and hasNext is false although page 3 holds items 21-25; paginate(5 items, 1, 10): totalPages 0 (expected 1) while items holds 5 entries.",
+      "impact": "For every list length that is not a multiple of the page size, clients render one page too few and cannot navigate to the last items; this is the normal input path of every list endpoint.",
+      "location": {
+        "file": "src/api/paginate.ts",
+        "line_start": 27,
+        "line_end": 27,
+        "symbol": "paginate",
+        "snippet": "const totalPages = Math.floor(items.length / size);"
+      },
+      "evidence": [
+        { "ref": "src/api/paginate.ts:27", "role": "sink", "note": "floor(25/10) = 2" },
+        { "ref": "src/api/paginate.ts:35", "role": "sink", "note": "hasNext derived from the undercounted totalPages" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "role": "spec", "note": "totalPages counts every page that holds at least one item; any list length" },
+        { "ref": "src/api/paginate.test.ts:15", "role": "test", "note": "only a 30-item list (exact multiple of 10) is tested" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"counts a trailing partial page\", () => {\n  const list = Array.from({ length: 25 }, (_, i) => i + 1);\n  expect(paginate(list, 2, 10)).toMatchObject({ totalPages: 3, hasNext: true });\n  expect(paginate(list, 3, 10)).toMatchObject({ totalPages: 3, hasNext: false, items: [21, 22, 23, 24, 25] });\n  expect(paginate(list.slice(0, 5), 1, 10)).toMatchObject({ totalPages: 1, hasNext: false });\n});"
+      },
+      "recommendation": "Count pages by rounding up (ceiling of length over size) so any page with at least one item is counted, and keep hasNext derived from that count.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "paginate-lists#AC-2",
+      "title": "AC-2 test only uses a list length divisible by the page size",
+      "claim": "The AC-2 test asserts totalPages and hasNext only for 30 items with size 10, where floor and ceil agree, so the main behavior of AC-2 (counting a partial last page) can regress unnoticed - as it does now.",
+      "trigger": "Replace the correct ceiling count with Math.floor (the current implementation): the test still passes.",
+      "impact": "The locked test lets the undercount defect through the green gate; the smallest regression it lets through is dropping the last partial page for any non-multiple length.",
+      "location": {
+        "file": "src/api/paginate.test.ts",
+        "line_start": 15,
+        "line_end": 16,
+        "symbol": "paginate > reports total pages and whether a next page exists",
+        "snippet": "expect(paginate(items, 1, 10)).toMatchObject({ totalItems: 30, totalPages: 3, hasNext: true });"
+      },
+      "evidence": [
+        { "ref": "src/api/paginate.test.ts:5", "role": "test", "note": "fixture is 30 items" },
+        { "ref": "src/api/paginate.test.ts:15", "role": "test", "note": "" },
+        { "ref": "src/api/paginate.test.ts:16", "role": "test", "note": "" },
+        { "ref": "src/api/paginate.ts:27", "role": "sink", "note": "floor passes these assertions" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports total pages for a non-multiple length\", () => {\n  const list = Array.from({ length: 21 }, (_, i) => i);\n  expect(paginate(list, 2, 10)).toMatchObject({ totalPages: 3, hasNext: true });\n});"
+      },
+      "recommendation": "Add AC-2 cases with a length that is not a multiple of the page size, a length smaller than one page, and an empty list.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "paginate-lists#AC-2",
+      "title": "No property test for the 'any list length' invariant of AC-2",
+      "claim": "AC-2 is stated for any list length, but the traceability block lists no property and only one example length is tested.",
+      "trigger": "Any length n with n % size != 0.",
+      "impact": "An invariant criterion is checked at one point; off-by-one page counting is not caught.",
+      "location": {
+        "file": "memory-bank/bolts/list-pagination/vc-02-test-plan.md",
+        "line_start": 7,
+        "line_end": 7,
+        "symbol": null,
+        "snippet": "\"paginate-lists#AC-2\": { tests: [\"src/api/paginate.test.ts::paginate > reports total pages and whether a next page exists\"] }"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "role": "spec", "note": "Given any list length" },
+        { "ref": "memory-bank/bolts/list-pagination/vc-02-test-plan.md:7", "role": "test", "note": "no properties entry" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "For any list length n >= 0 and size s in 1..100, paginate SHALL report totalPages = ceil(n / s), and for any page p in 1..totalPages+1, hasNext SHALL equal p < totalPages and items SHALL be non-empty exactly when p <= totalPages.\nfc.assert(fc.property(fc.nat(500), fc.integer({ min: 1, max: 100 }), (n, s) => {\n  const list = Array.from({ length: n }, (_, i) => i);\n  const tp = Math.ceil(n / s);\n  for (let p = 1; p <= tp + 1; p++) {\n    const r = paginate(list, p, s);\n    expect(r.totalPages).toBe(tp);\n    expect(r.hasNext).toBe(p < tp);\n    expect(r.items.length > 0).toBe(p <= tp);\n  }\n}));"
+      },
+      "recommendation": "Add a property-based test for AC-2 to the traceability properties.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": null,
+      "title": "Story edge cases are not in the plan and have no tests",
+      "claim": "The story's edge-case table (empty list -> totalPages 0, hasNext false; page after the last -> empty items) is not listed in vc-01-plan.md nor traced to any test, although the current code happens to satisfy both.",
+      "trigger": "paginate([], 1) and paginate(30 items, 4, 10) are never called by a test.",
+      "impact": "A regression in either edge case would pass the gate; the code behaves correctly today (floor(0)=0 at line 27, slice past the end at line 30), so the harm is limited.",
+      "location": {
+        "file": "memory-bank/bolts/list-pagination/vc-01-plan.md",
+        "line_start": 10,
+        "line_end": 12,
+        "symbol": null,
+        "snippet": "- `paginate-lists#AC-3`: size cap and validation of `page`."
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:25-28", "role": "spec", "note": "edge-case table" },
+        { "ref": "memory-bank/bolts/list-pagination/vc-02-test-plan.md:5-8", "role": "test", "note": "no EC entries" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"handles the story edge cases\", () => {\n  expect(paginate([], 1)).toMatchObject({ totalPages: 0, hasNext: false, items: [] });\n  expect(paginate(items, 4, 10).items).toEqual([]);\n});"
+      },
+      "recommendation": "Carry the edge-case rows into the plan as #EC-1/#EC-2 and map each to a test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "scope-creep",
+      "rule": null,
+      "title": "pageSize below 1 or non-integer throws BadRequestError, not asked by AC-3",
+      "claim": "paginate rejects pageSize values that are not positive integers with BadRequestError; AC-3 only specifies capping above 100 and validating page, so this observable behavior has no criterion and no test.",
+      "trigger": "paginate(items, 1, 0) or paginate(items, 1, 2.5) throws BadRequestError (HTTP 400 at the boundary).",
+      "impact": "Callers passing pageSize=0 or a fractional size get a 400 that the story does not define; the alternative (clamp to 1 or to the default) would be equally defensible. Likely the right choice, but untested and undecided.",
+      "location": {
+        "file": "src/api/paginate.ts",
+        "line_start": 23,
+        "line_end": 25,
+        "symbol": "paginate",
+        "snippet": "if (!Number.isInteger(pageSize) || pageSize < 1) {"
+      },
+      "evidence": [
+        { "ref": "src/api/paginate.ts:23", "role": "source", "note": "" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:21", "role": "spec", "note": "AC-3 is silent on pageSize below 1" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"pageSize 0 behavior is defined by the story\", () => {\n  // currently throws; the bolt owner should decide whether this is the required behavior\n  expect(() => paginate(items, 1, 0)).toThrow(BadRequestError);\n});"
+      },
+      "recommendation": "Have the bolt owner confirm rejecting invalid pageSize, then add it to AC-3 and cover it with a test.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Gate signals flag 'special-casing' for literals './errors.js' and 'paginate'; are these real?",
+      "why_unresolved": "Resolved as false positives: they are the import path and function name shared by code and test (src/api/paginate.ts:1, :19), not fixture-keyed logic. Recorded for the triage pass."
+    },
+    {
+      "question": "Does the HTTP boundary pass page as a number already parsed from the query string, so that 'not an integer' (e.g. 'abc') reaches the Number.isInteger check as NaN?",
+      "why_unresolved": "No list handler calling paginate is in the diff."
+    }
+  ]
+}

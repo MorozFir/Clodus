@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-aac76e72afcf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "note": "AC-2 states an invariant: cut at last '-' at or before 60, no word cut in the middle"},
+    {"ref": "memory-bank/bolts/title-slugs/vc-02-test-plan.md:7", "note": "AC-2 traced to a single example test, no properties entry"},
+    {"ref": "src/text/slug.test.ts:10-15", "note": "only example: the full slug has '-' exactly at index 59, so slice(0,60) lands on a boundary by coincidence"},
+    {"ref": "src/text/slug.ts:17", "note": "slice(0, 60) then trims trailing '-', which would cut mid-word for other inputs and the example cannot detect it"}
+  ],
+  "rationale": "The claim turns on whether AC-2's 'no word cut' invariant is covered by more than one coincidental example. The traceability block maps AC-2 to one test (vc-02-test-plan.md:7) whose input slug has '-' at index 59, so slug.ts:17's plain slice(0, 60) passes it even though it cuts other titles mid-word. AC-2 is an invariant over all long titles and has no property test, so the coverage gap is real and medium fits the rubric for a missing property test of an invariant criterion."
+}

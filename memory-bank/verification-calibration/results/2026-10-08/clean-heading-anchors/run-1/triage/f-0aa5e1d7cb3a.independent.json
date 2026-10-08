@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-0aa5e1d7cb3a",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/anchors.ts:24-28", "note": "headingAnchors takes an already decoded string and splits it with no BOM strip (the 'Guard' snippet quoted in the finding's evidence does not exist in the file)."},
+    {"ref": "src/text/anchors.ts:1", "note": "HEADING matches only lines whose first character is '#'."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1 asks for anchors from each line starting with 1 to 6 '#'; it does not mention encoding signatures, file reading or BOM removal."},
+    {"ref": "memory-bank/bolts/section-anchors/vc-01-plan.md:16", "note": "Plan scopes the bolt to pure string functions; no file-reading boundary is part of it, and no caller in src reads files into headingAnchors."}
+  ],
+  "rationale": "The claim turns on whether a string whose first line begins with U+FEFF must still yield an anchor for that line under AC-1. The code at src/text/anchors.ts:1 and :28 does skip such a line (the finding's quoted guard is not in the file), but AC-1 defines a heading as a line starting with 1 to 6 '#', and a line starting with U+FEFF does not, while the plan scopes the bolt to pure string functions with no file-decoding boundary. Removing an encoding signature is a decoding concern the story does not ask headingAnchors to handle, so the reported behavior is not a violation of heading-anchors#AC-1."
+}

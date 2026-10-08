@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-4b42de425d46",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "internal/export/exporter.go:34-35", "note": "spaceDir joins Root with the raw name and does no name validation, so \"\" and \".\" both resolve to Root (or Root/. ), which is a directory" },
+    { "ref": "internal/export/archive.go:19-22", "note": "The only gate is os.Stat + IsDir; it has no check that the name is one direct child entry, so Root passes and ErrUnknownSpace is not returned" },
+    { "ref": "internal/export/archive.go:23-31", "note": "OutDir is created and out becomes OutDir/.tar.gz or OutDir/..tar.gz; tar runs with -C Root and the name '' (fails with a generic error) or '.' (archives the whole root and returns success)" },
+    { "ref": "internal/export/exporter.go:19-31", "note": "Spaces() lists only directory entries of Root, so neither \"\" nor \".\" names an existing space" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:20", "note": "AC-2: a name that does not exist must return ErrUnknownSpace and write no archive" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that Archive treats \"\" and \".\" as existing spaces because their path resolves to Root itself. Archive's only guard is os.Stat(spaceDir(space)) with IsDir at archive.go:19-22, and spaceDir at exporter.go:34-35 joins the raw name onto Root with no single-element check, so both names reach MkdirAll and the tar call at archive.go:23-31 instead of returning ErrUnknownSpace. That breaks AC-2, because neither name is a space that Spaces() would list. The finding's 'missing-guard' note quotes the recommended check, which is not in the code; that check is missing, which is exactly what the finding claims."
+}

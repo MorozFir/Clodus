@@ -1,0 +1,87 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "198b14416f00cf14ee7321e2182a663fb5a763ed",
+  "reviewed_tree": "cc5c23da619213a7e38980f86f8fc9ec280e1794",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "reviewed", "note": "All three paths of Store.Read walked (success, ENOENT, other error). Sub-directory names such as guides/setup resolve to <root>/guides/setup.md through filepath.Join, as the story edge-case table expects (read-wiki-page.md, Edge Cases row 1). Error wrapping matches coding-standards.md:19. Path traversal (Edge Cases row 2) is left to the security role, see unknowns." },
+    { "file": "internal/wiki/page_test.go", "verdict": "reviewed", "note": "Two tests, temp directories only; no unhandled paths in the test code itself." },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-01-plan.md", "verdict": "skipped", "note": "Planning document, no executable paths; also not part of git diff base_commit..reviewed_tree (only the two internal/wiki files differ). Read as context." },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md", "verdict": "skipped", "note": "Traceability document, no executable paths; also not part of git diff base_commit..reviewed_tree. Read as context." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "read-wiki-page#AC-2",
+      "title": "Missing page reported as a generic error when the OS returns ENOTDIR or EISDIR",
+      "claim": "Read maps only fs.ErrNotExist (ENOENT) to ErrPageNotFound, so names that resolve to no page file but fail with ENOTDIR, EISDIR or EINVAL return a wrapped OS error instead of ErrPageNotFound.",
+      "trigger": "GET /wiki/onboarding.md/setup with onboarding.md present under the root: Read(\"onboarding.md/setup\") opens <root>/onboarding.md/setup.md, the OS returns ENOTDIR (confirmed with a read-only probe: 'Not a directory', errno 20), and Go's syscall.Errno.Is(fs.ErrNotExist) is true only for ENOENT. The same happens for a directory named <name>.md (EISDIR, errno 21) and for a name containing a NUL byte from %00 in the path (EINVAL).",
+      "impact": "A reader following a link to a page that does not exist gets an internal error instead of 'page not found'; a caller that maps ErrPageNotFound to 404 and everything else to 500 returns 500 and logs it as a server fault. No data is lost. Severity would rise if the HTTP handler treats non-ErrPageNotFound errors as fatal for the process, and fall if the handler already maps these errnos itself.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 27,
+        "line_end": 32,
+        "symbol": "Read",
+        "snippet": "if errors.Is(err, fs.ErrNotExist) {"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:25-26", "role": "source", "note": "request name joined into a path and passed to os.ReadFile without any check of its shape" },
+        { "ref": "internal/wiki/page.go:27", "role": "missing-guard", "note": "guard: if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EISDIR) { return Page{}, fmt.Errorf(\"read page %s: %w\", name, ErrPageNotFound) } plus rejecting names containing \"\\x00\" with ErrPageNotFound (or an invalid-name error) before the join" },
+        { "ref": "internal/wiki/page.go:30-31", "role": "sink", "note": "any other error is returned wrapped, not as ErrPageNotFound" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:21", "role": "spec", "note": "AC-2: Given no file for the name, When Store.Read is called, Then it returns ErrPageNotFound" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "read-wiki-page#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_NoPageFileVariants(t *testing.T) {\n\troot := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(root, \"onboarding.md\"), []byte(\"# Onboarding\\n\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := os.Mkdir(filepath.Join(root, \"guides.md\"), 0o755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\ts := &Store{Root: root}\n\tfor _, name := range []string{\"absent\", \"onboarding.md/setup\", \"guides\", \"a\\x00b\"} {\n\t\tt.Run(name, func(t *testing.T) {\n\t\t\t_, err := s.Read(name)\n\t\t\tif !errors.Is(err, ErrPageNotFound) {\n\t\t\t\tt.Fatalf(\"Read(%q) err = %v, want ErrPageNotFound\", name, err)\n\t\t\t}\n\t\t})\n\t}\n}"
+      },
+      "recommendation": "Treat every outcome that means 'no regular page file at this name' (ENOENT, ENOTDIR, a directory at the path, a name the file system cannot represent) as ErrPageNotFound, and keep returning other OS errors such as permission or I/O failures wrapped as they are now.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty name or trailing slash reads the hidden file .md",
+      "claim": "Read(\"\") and Read(\"guides/\") build <root>/.md and <root>/guides/.md, so an empty page name is not rejected and returns a hidden dotfile as a page when one exists.",
+      "trigger": "Read(\"\") (for example GET /wiki/ if the router lets an empty {name} through) or Read(\"guides/\") with a file named .md under the root or under guides/.",
+      "impact": "Normally the result is ErrPageNotFound, which is acceptable; only when a stray .md file exists does a reader see it as a page named \"\". Raise to low if the router can pass an empty name and editors are known to leave .md files.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 25,
+        "line_end": 25,
+        "symbol": "Read",
+        "snippet": "path := filepath.Join(s.Root, name+\".md\")"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:25", "role": "missing-guard", "note": "guard: if name == \"\" || strings.HasSuffix(name, \"/\") { return Page{}, fmt.Errorf(\"read page %q: %w\", name, ErrPageNotFound) }" }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Reject an empty name and a name whose last element is empty before building the path.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does Read keep names such as \"../secrets\" or \"guides/../../x\" inside Root, as the story edge case 'name that points outside the wiki root: rejected; nothing outside the root is read' and the path-sandbox rule in system-architecture.md require?",
+      "why_unresolved": "internal/wiki/page.go:25 joins the request name into the path with no containment check, so the edge case looks unmet; it is a path-traversal question that belongs to the security role (aidlc-security-checklist) and to the functional role for the story edge case, so it is noted here rather than reported."
+    },
+    {
+      "question": "How does the HTTP handler for GET /wiki/{name} map errors from Store.Read, and can it pass an empty name or a decoded NUL byte?",
+      "why_unresolved": "No caller of Store.Read exists in the reviewed tree outside page_test.go, so the severity of the unhandled-branch and unhandled-empty findings depends on a handler that is not written yet."
+    }
+  ]
+}

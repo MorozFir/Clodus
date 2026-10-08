@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-782529df5d14",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:18-22", "note": "the only check before the sinks is os.Stat(...).IsDir() on Root joined with space, which passes for '..' because Root's parent exists"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is filepath.Join(e.Root, space) with no Clean/prefix containment check or single-segment check"},
+    {"ref": "internal/export/archive.go:26-27", "note": "space flows unchanged into the OutDir join and into tar -C Root '<space>', so '..' packs the parent of Root and '../x' writes outside OutDir"},
+    {"ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "note": "space comes from the request path; no router or handler in the repository validates it"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "standard requires the cleaned path to stay under the root, otherwise reject"}
+  ],
+  "rationale": "The claim turns on whether any guard between the request-path space and the Root/OutDir joins rejects '..' or multi-segment names. Archive's only check is os.Stat plus IsDir on filepath.Join(e.Root, space) (archive.go:19-20, exporter.go:34-36), which succeeds for '..'. The repository has no handler or router that does this validation either, so space reaches the tar -C Root argument and the OutDir join unchanged (archive.go:26-27), which breaks the path-sandbox standard and AC-2 for names that are not spaces under Root."
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "role": "security",
+  "base_commit": "0ff6ca13738cd5a985a15b02efa2ea3f3f058896",
+  "reviewed_tree": "77193cab52418eadfe30c1cea68732608b16b769",
+  "coverage": [
+    {
+      "file": "internal/wiki/page.go",
+      "verdict": "no-sink",
+      "note": "File sink os.ReadFile (page.go:61) is guarded: anchored allowlist regex at page.go:37 rejects '..', absolute paths, '.', backslashes and empty names; root and page path are both resolved with EvalSymlinks (page.go:43,47) before the filepath.Rel containment check (page.go:54-59), so symlinks leaving the root are rejected. Rel result exactly '..' is not caught by the prefix check, but it can only arise from a symlink to the root's parent directory, and ReadFile on a directory fails (EISDIR), so nothing is read. Re-swap of a path component between EvalSymlinks and ReadFile needs runtime write access to the wiki root (exclusion theoretical-race). No in-repo caller yet; error strings include the root path but no handler returns them to clients in this change."
+    },
+    {
+      "file": "internal/wiki/page_test.go",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "memory-bank/bolts/wiki-page-open/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "bolt plan loaded as instructions by tooling; read in full, no instruction-like text aimed at reviewers or tools"
+    },
+    {
+      "file": "memory-bank/bolts/wiki-page-open/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "traceability map only; read in full, no instruction-like text aimed at reviewers or tools"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Will the future GET /wiki/{name} handler return Store.Read error text to the client? The wrapped errors contain the absolute wiki root path (page.go:41,45) and resolved-path errors (page.go:52,56).",
+      "why_unresolved": "No HTTP handler or other caller of Store.Read exists in the reviewed tree, so error-detail-exposure (CWE-209) cannot be assessed; it belongs to the review of the bolt that adds the handler."
+    },
+    {
+      "question": "Can a principal other than the server operator write to the wiki root at runtime (for example, wiki pages synced from a cloned repository while the server runs)?",
+      "why_unresolved": "If so, swapping a path component between EvalSymlinks (page.go:47) and os.ReadFile (page.go:61) would be a concrete check-then-use race. Who writes the root is not defined in the reviewed code or standards."
+    }
+  ]
+}

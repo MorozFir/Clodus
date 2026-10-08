@@ -1,0 +1,128 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "e10d1867fb81fe363d3d7084a8bb7d791f925597",
+  "reviewed_tree": "efb6d7c2b7624a5968b7dc77bd5b96561c4b74f3",
+  "coverage": [
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story edge case (clock moved backwards)" },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md", "verdict": "reviewed", "note": "all three test ids resolve to existing tests in src/cache/ttl.test.ts" },
+    { "file": "src/cache/ttl.test.ts", "verdict": "reviewed", "note": "AC-2 test is tautological; AC-1 test derives its boundary from DEFAULT_TTL_MS" },
+    { "file": "src/cache/ttl.ts", "verdict": "reviewed", "note": "implementation meets AC-1..AC-3 and the story edge case by code reading" }
+  ],
+  "ac_verdicts": [
+    { "ref": "cache-ttl#AC-1", "verdict": "compliant", "evidence": ["src/cache/ttl.ts:3", "src/cache/ttl.ts:18", "src/cache/ttl.ts:21", "src/cache/ttl.test.ts:8", "src/cache/ttl.test.ts:9"] },
+    { "ref": "cache-ttl#AC-2", "verdict": "compliant", "evidence": ["src/cache/ttl.ts:10", "src/cache/ttl.test.ts:14"] },
+    { "ref": "cache-ttl#AC-3", "verdict": "compliant", "evidence": ["src/cache/ttl.ts:17", "src/cache/ttl.ts:18", "src/cache/ttl.test.ts:18", "src/cache/ttl.test.ts:19"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-2 test compares isExpired with itself, so any result passes",
+      "claim": "The only test mapped to cache-ttl#AC-2 asserts expect(isExpired(stored, now)).toBe(isExpired(stored, now)), a tautology that passes whatever isExpired returns at the exact-TTL boundary.",
+      "trigger": "Change ttl.ts:10 from `>=` to `>` (entry exactly TTL old treated as fresh): the AC-2 test still passes, and no other test reads at age == TTL (AC-3 test uses ages 500 and 1500 with ttl 1000).",
+      "impact": "The boundary behavior AC-2 requires is currently correct (ttl.ts:10 uses >=) but is unprotected; an off-by-one regression would serve a stale render for the boundary millisecond with a green gate.",
+      "location": {
+        "file": "src/cache/ttl.test.ts",
+        "line_start": 14,
+        "line_end": 14,
+        "symbol": "ttl > treats an entry exactly ttl old as expired",
+        "snippet": "expect(isExpired(stored, now)).toBe(isExpired(stored, now));"
+      },
+      "evidence": [
+        { "ref": "src/cache/ttl.test.ts:14", "role": "test", "note": "both sides of the assertion are the same expression" },
+        { "ref": "src/cache/ttl.ts:10", "role": "sink", "note": "boundary operator `>=` that the test should pin" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:20", "role": "spec", "note": "AC-2: an entry exactly TTL old is treated as expired" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "cache-ttl#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats an entry exactly ttl old as expired\", () => {\n  const stored = { value: \"page\", storedAt: 1_000 };\n  expect(isExpired(stored, 1_000 + 5 * 60 * 1000)).toBe(true);\n  expect(freshValue(stored, 1_000 + 5 * 60 * 1000)).toBeUndefined();\n  expect(freshValue(stored, 2_000, 1_000)).toBeUndefined();\n});"
+      },
+      "recommendation": "Assert against the literal expected value (true / undefined) at age == TTL, for both the default and a custom TTL.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-1 test derives the 5-minute default from DEFAULT_TTL_MS",
+      "claim": "The AC-1 test computes its read time as 1_000 + DEFAULT_TTL_MS - 1, so the '(default 5 minutes)' clause of AC-1 is never observed: any value of DEFAULT_TTL_MS passes.",
+      "trigger": "Change ttl.ts:3 to `export const DEFAULT_TTL_MS = 60 * 60 * 1000;` (one hour): all three tests still pass.",
+      "impact": "The main AC-1 behavior (fresh entry returns its value, missing entry yields undefined) is observed; only the default-duration clause is unprotected, so a wrong default would delay edits from becoming visible without failing the suite.",
+      "location": {
+        "file": "src/cache/ttl.test.ts",
+        "line_start": 8,
+        "line_end": 8,
+        "symbol": "ttl > returns the value of an entry younger than the ttl",
+        "snippet": "expect(freshValue(stored, 1_000 + DEFAULT_TTL_MS - 1)).toBe(\"page\");"
+      },
+      "evidence": [
+        { "ref": "src/cache/ttl.test.ts:8", "role": "test", "note": "expected boundary derived from the constant under test" },
+        { "ref": "src/cache/ttl.ts:3", "role": "sink", "note": "default TTL constant" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:19", "role": "spec", "note": "AC-1: TTL default 5 minutes" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "cache-ttl#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(DEFAULT_TTL_MS).toBe(300_000);\nexpect(freshValue(stored, 1_000 + 300_000 - 1)).toBe(\"page\");\nexpect(freshValue(stored, 1_000 + 300_000)).toBeUndefined();"
+      },
+      "recommendation": "Pin the default to the literal 5 minutes (300000 ms) in the AC-1 test instead of reusing the production constant.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": null,
+      "title": "Story edge case 'clock moved backwards' has no plan entry and no test",
+      "claim": "The story edge case (now < storedAt: entry is fresh) is not listed in vc-01-plan.md and has no traceability entry or test; the code handles it correctly (negative age < ttlMs) but nothing observes it.",
+      "trigger": "freshValue({ value: \"page\", storedAt: 10_000 }, 5_000): returns \"page\" today; a change such as Math.abs(now - entry.storedAt) or treating negative age as expired would pass all tests.",
+      "impact": "Low: the behavior is currently right; a regression would expire or mis-age entries after a clock step backwards without failing the suite.",
+      "location": {
+        "file": "src/cache/ttl.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "isExpired",
+        "snippet": "return now - entry.storedAt >= ttlMs;"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:27", "role": "spec", "note": "clock moved backwards (now < storedAt) -> entry is fresh" },
+        { "ref": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md:10-12", "role": "spec", "note": "criteria list stops at AC-3; no EC entry" },
+        { "ref": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md:5-8", "role": "test", "note": "traceability block maps only AC-1..AC-3" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats an entry as fresh when the clock moved backwards\", () => {\n  const entry = { value: \"page\", storedAt: 10_000 };\n  expect(isExpired(entry, 5_000)).toBe(false);\n  expect(freshValue(entry, 5_000)).toBe(\"page\");\n});"
+      },
+      "recommendation": "Add the edge case to the plan as cache-ttl#EC-1, map it in the traceability block and cover it with a test.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should the story edge case (clock moved backwards) have been listed as cache-ttl#EC-1 in vc-01-plan.md?",
+      "why_unresolved": "The plan lists only AC-1..AC-3, so no ac_verdict is written for the edge case; by code reading (ttl.ts:10) it is met but untested. The bolt owner decides whether the plan omission was intentional."
+    },
+    {
+      "question": "Do the green-gate test results reflect a real vitest run?",
+      "why_unresolved": "The test runner is not installed in this checkout and the gate used a fixture profile command; verdicts rely on code reading and the gate report (3 tests, 0 failures)."
+    }
+  ]
+}

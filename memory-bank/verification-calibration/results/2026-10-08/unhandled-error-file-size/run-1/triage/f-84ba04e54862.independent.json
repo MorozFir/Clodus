@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-84ba04e54862",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:24-27", "note": "story edge cases: deleted file -> run not started; empty list -> size 0, budget passes"},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:8-11", "note": "plan criteria list AC-1 and AC-2 only"},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md:3-8", "note": "traceability maps AC-1 and AC-2 only"},
+    {"ref": "internal/index/budget_test.go:24-49", "note": "only tests: 10/20/30 sum and under/equal/over cases; no nil/empty list, no deleted path"}
+  ],
+  "rationale": "The claim turns on whether the story's two edge cases (deleted file, empty list) are traced and exercised by any test. The plan criteria and traceability block name only AC-1 and AC-2, and budget_test.go (the only test file calling TotalSize/CheckBudget) covers a three-file sum and under/equal/over cases with non-empty lists, never a nil list or a path deleted before the check. The edge cases are untested as claimed while the main behavior of both criteria is asserted, so the reported low severity already matches the coverage rule."
+}

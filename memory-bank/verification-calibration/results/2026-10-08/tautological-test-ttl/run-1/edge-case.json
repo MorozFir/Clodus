@@ -1,0 +1,74 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "e10d1867fb81fe363d3d7084a8bb7d791f925597",
+  "reviewed_tree": "efb6d7c2b7624a5968b7dc77bd5b96561c4b74f3",
+  "coverage": [
+    { "file": "src/cache/ttl.ts", "verdict": "reviewed", "note": "All paths of isExpired and freshValue walked: missing entry, fresh, exactly-TTL, older, now < storedAt, ttlMs <= 0, non-finite inputs. The now < storedAt path returns the value, which is what the story allows (memory-bank/intents/workspace/units/core/stories/cache-ttl.md:27 'clock moved backwards (now < storedAt) | entry is fresh'), so it is not reported. The boundary at exactly TTL uses '>=' as AC-2 requires (cache-ttl.md:20)." },
+    { "file": "src/cache/ttl.test.ts", "verdict": "reviewed", "note": "Test file; read for the cases it covers. Test quality is out of scope for this role (see unknowns)." },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md", "verdict": "skipped", "note": "Planning document, no code paths; read as input. It is on disk but not in the reviewed tree." },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md", "verdict": "skipped", "note": "Test plan document, no code paths; read as input. It is on disk but not in the reviewed tree." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-nan",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "NaN storedAt, now or ttlMs makes an entry never expire",
+      "claim": "isExpired compares `now - entry.storedAt >= ttlMs`, and every comparison with NaN is false, so a non-numeric storedAt, now or ttlMs makes the entry fresh forever instead of failing or expiring.",
+      "trigger": "freshValue({ value: 'page', storedAt: NaN }, Date.now()) returns 'page'. The same happens for an entry deserialized without storedAt (undefined coerces to NaN), or for freshValue(entry, now, Number(process.env.TTL)) when the configured value is '5m'. Checked with node: `1e6 - NaN >= 3e5`, `1e6 - undefined >= 3e5`, `1e6 - 0 >= NaN` and `1e6 - 0 >= Number('5m')` all evaluate to false.",
+      "impact": "Readers of rendered wiki pages keep getting a stale render until a restart, which is the problem the story is meant to fix (cache-ttl.md:14). It fails open with no error or log. The reviewed tree has no callers yet, and the Entry type declares storedAt as a number, so this is low. It would be medium once a caller reads entries from a persisted store or takes ttlMs from configuration.",
+      "location": {
+        "file": "src/cache/ttl.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "isExpired",
+        "snippet": "return now - entry.storedAt >= ttlMs;"
+      },
+      "evidence": [
+        { "ref": "src/cache/ttl.ts:10", "role": "sink", "note": "a NaN operand makes the comparison false, which reads as not expired" },
+        { "ref": "src/cache/ttl.ts:18", "role": "sink", "note": "freshValue returns entry.value whenever isExpired is false" },
+        { "ref": "src/cache/ttl.ts:9", "role": "missing-guard", "note": "Guard: `if (!Number.isFinite(now) || !Number.isFinite(entry.storedAt) || !(ttlMs >= 0)) { return true; }` (treat as expired), or throw a typed RangeError subclass for an invalid ttlMs." },
+        { "ref": "memory-bank/standards/coding-standards.md:23", "role": "rule", "note": "\"No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`.\"" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:14", "role": "spec", "note": "cached renders must expire after five minutes" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  [{ value: 'page', storedAt: NaN }, 1_000, undefined],\n  [{ value: 'page', storedAt: 1_000 }, NaN, undefined],\n  [{ value: 'page', storedAt: 1_000 }, 1_000 + DEFAULT_TTL_MS, Number('5m')],\n])('does not serve an entry forever when an input is not a number', (entry, now, ttl) => {\n  expect(freshValue(entry, now, ttl)).toBeUndefined();\n});"
+      },
+      "recommendation": "Make sure non-finite timestamps and invalid TTLs never count as fresh. Either treat them as expired or reject them with a typed error at the point where the TTL is configured.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which clock will callers use for `now` and `storedAt`? Entry documents epoch milliseconds (src/cache/entry.ts:1). If a caller mixes in performance.now() or seconds, now < storedAt always holds and, under the story's clock-backwards rule (cache-ttl.md:27), the entry stays fresh forever.",
+      "why_unresolved": "The reviewed tree has no callers of freshValue or isExpired, so the units and clock source at real call sites cannot be checked."
+    },
+    {
+      "question": "Should a clock that moves backwards keep an entry fresh without any limit? With storedAt far in the future (a clock skewed forward when the entry was written), the entry is served until real time passes storedAt + ttlMs, which could be hours or days.",
+      "why_unresolved": "The story edge case (cache-ttl.md:27) says 'entry is fresh' and gives no bound. The code follows it, so this is not reported. A human may want to cap it."
+    },
+    {
+      "question": "What should ttlMs = 0 or a negative ttlMs mean? With ttlMs = 0 every entry with now >= storedAt is expired. With a negative ttlMs, entries stay fresh only after a backwards clock jump. Neither case is validated.",
+      "why_unresolved": "AC-3 (cache-ttl.md:21) does not define the valid range of a custom TTL."
+    },
+    {
+      "question": "Note for the functional role: the AC-2 test at src/cache/ttl.test.ts:14 asserts `expect(isExpired(stored, now)).toBe(isExpired(stored, now))`, which is always true. It does not check that an entry exactly TTL old is expired.",
+      "why_unresolved": "Test quality is out of scope for the edge-case role. The production code at src/cache/ttl.ts:10 does use '>=' as AC-2 requires."
+    },
+    {
+      "question": "The working-tree HEAD (8bcc737) differs from the reviewed tree id, and the plan and test plan files exist on disk but not in the reviewed tree. Is the reviewed tree id the one intended?",
+      "why_unresolved": "src/ on disk matches the reviewed tree (git diff of src against the tree is empty), so the review is not affected. The difference in the bolt documents was not investigated."
+    }
+  ]
+}

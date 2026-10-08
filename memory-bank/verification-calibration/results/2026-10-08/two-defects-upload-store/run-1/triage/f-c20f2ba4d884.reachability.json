@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-c20f2ba4d884",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:13-18", "note": "exported storeAttachment takes fileName as a parameter; it is the storage entry point for uploads"},
+    {"ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:16-20", "note": "plan: the multipart handler calls storeAttachment with the client file name; fileName comes from the authenticated user's upload"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19", "note": "AC-1: POST /pages/:id/attachments keeps the original file name and stores it at <attachmentsDir>/<pageId>/<fileName>"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "edge case: a client file name with directory parts must stay inside the page directory, so storeAttachment itself has to handle it"},
+    {"ref": "src/api/attachments.ts:19-32", "note": "between the parameter and writeFile, fileName is checked only for its extension (19-20); line 30 joins it with no '..' or root check, and line 32 writes it"}
+  ],
+  "rationale": "The claim depends on whether a client-controlled file name can reach path.join at line 30 and writeFile at line 32. The reviewed tree has no HTTP handler yet, but the plan (vc-01-plan.md:16-20) and AC-1 make storeAttachment the function the multipart handler calls with the raw client file name, and nothing between the parameter and the sink checks more than the extension. The story's edge case (page-attachments.md:27) makes this function responsible for keeping directory parts inside the page directory, so a name like '../../x.md' reaches the sink through the specified POST /pages/:id/attachments path, and high still fits an authenticated uploader."
+}

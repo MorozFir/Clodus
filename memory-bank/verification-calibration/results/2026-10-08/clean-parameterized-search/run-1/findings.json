@@ -1,0 +1,209 @@
+{
+  "bolt": "project-search",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "25a646b91409f5619e316d905dabae612236d758d38991b66fe9b780bb66b70c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "00d63bcf5cba",
+      "history": [
+        {
+          "at": "2026-10-08T17:13:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:34:37Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:34:37Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-25a646b91409",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ordering-collation",
+        "claim": "ORDER BY title uses SQLite's default BINARY collation, so every title starting with an uppercase letter sorts before every title starting with a lowercase letter, even though the match itself ignores case.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "Smallest guard: ORDER BY title COLLATE NOCASE, title (the case-sensitive tie-break keeps the order deterministic).",
+            "ref": "src/api/projects.ts:22",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-1: 'ordered by title (ASCII case-insensitive substring match)'. The parenthesis describes the match, and the ordering collation is not stated.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:17",
+            "role": "spec"
+          },
+          {
+            "note": "The double sorts with binary '<', the same as BINARY collation, so no test can tell the two orderings apart.",
+            "ref": "src/api/projects.test.ts:34",
+            "role": "test"
+          }
+        ],
+        "impact": "When titles mix upper and lower case, workspace members see results in an order that does not look alphabetical. With LIMIT 20, the 20 results kept are the first 20 in byte order, so lowercase titles drop out first. This would be medium if the story meant case-insensitive ordering, and it is not a finding if byte order is intended. The AC-1 example ('Billing API' before 'billing_v2 migration') passes under both readings.",
+        "location": {
+          "file": "src/api/projects.ts",
+          "line_end": 25,
+          "line_start": 22,
+          "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", [",
+          "symbol": "searchProjects"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether 'ordered by title' means case-insensitive order. If it does, order with NOCASE collation and add a mixed-case ordering test that runs against SQLite or against a double that copies the chosen collation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"orders mixed-case titles alphabetically ignoring case\", async () => {\n  // against a real SQLite database seeded with these rows\n  await seed(db, [{ id: 1, title: \"Zeta billing\" }, { id: 2, title: \"apollo billing\" }]);\n  const result = await searchProjects(db, \"billing\");\n  expect(result.map((p) => p.id)).toEqual([2, 1]);\n});"
+        },
+        "rule": "search-projects-by-title#AC-1",
+        "severity": "low",
+        "spec_ref": "search-projects-by-title#AC-1",
+        "title": "Results are ordered case-sensitively while matching ignores case",
+        "trigger": "Projects titled \"apollo billing\" and \"Zeta billing\" and the search text \"billing\": SQLite returns \"Zeta billing\" before \"apollo billing\" because 'Z' (0x5A) < 'a' (0x61)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-25a646b91409.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "c3972bd826272d098d96079de049dc4c9beb1a85a2950dfd6fa0d756a3bab263",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "00d63bcf5cba",
+      "history": [
+        {
+          "at": "2026-10-08T17:13:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:34:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c3972bd82627",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-1 says results are 'ordered by title' next to 'ASCII case-insensitive substring match'; the code implements binary (case-sensitive) ordering via SQLite's default BINARY collation, while a case-insensitive order (ORDER BY title COLLATE NOCASE) is also a defensible reading.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "'both are returned ordered by title (ASCII case-insensitive substring match)'",
+            "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19",
+            "role": "spec"
+          },
+          {
+            "note": "ORDER BY title without COLLATE NOCASE: binary order in SQLite",
+            "ref": "src/api/projects.ts:22",
+            "role": "sink"
+          },
+          {
+            "note": "test double sorts with binary string comparison, encoding the binary reading",
+            "ref": "src/api/projects.test.ts:34",
+            "role": "test"
+          }
+        ],
+        "impact": "Workspace members see mixed-case titles split into an uppercase block followed by a lowercase block; harmless if binary order is intended, a wrong result order on the normal path if case-insensitive order is intended (would then be high). The AC-1 example ('Billing API', 'billing_v2 migration') orders the same under both readings, so the tests do not decide it; the test double also sorts with binary '<' (src/api/projects.test.ts:34).",
+        "location": {
+          "file": "src/api/projects.ts",
+          "line_end": 22,
+          "line_start": 22,
+          "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", [",
+          "symbol": "searchProjects"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether 'ordered by title' is binary or case-insensitive order; tighten AC-1 wording accordingly and, if case-insensitive, order with COLLATE NOCASE and add a mixed-case ordering test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// Under the case-insensitive reading this must hold against a real SQLite db:\nit('orders titles case-insensitively', async () => {\n  // rows: 'Beta plan', 'alpha plan'\n  const result = await searchProjects(sqliteDb, 'plan');\n  expect(result.map((p) => p.title)).toEqual(['alpha plan', 'Beta plan']);\n});"
+        },
+        "rule": "search-projects-by-title#AC-1",
+        "severity": "low",
+        "spec_ref": "search-projects-by-title#AC-1",
+        "title": "\"Ordered by title\" may mean binary or case-insensitive order",
+        "trigger": "Projects 'alpha plan' and 'Beta plan' searched with text 'plan': the code returns ['Beta plan', 'alpha plan'] (uppercase first); the case-insensitive reading expects ['alpha plan', 'Beta plan']."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c3972bd82627.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
