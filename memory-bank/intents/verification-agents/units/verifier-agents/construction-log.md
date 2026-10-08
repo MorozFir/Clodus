@@ -10,6 +10,7 @@ last_updated: 2026-10-08T13:23:39Z
 last_updated: 2026-10-08T13:26:21Z
 last_updated: 2026-10-08T13:26:11Z
 last_updated: 2026-10-08T15:33:48Z
+last_updated: 2026-10-08T15:38:11Z
 ---
 
 # Construction Log: verifier-agents
@@ -42,7 +43,7 @@ last_updated: 2026-10-08T15:33:48Z
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | ✅ complete | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
 | verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | ✅ complete | - |
-| verifier-agents-tuning | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | ⏳ planned | appended 2026-10-08 |
+| verifier-agents-tuning | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | ⏳ in-progress | appended 2026-10-08 |
 
 ## Execution History
 
@@ -74,6 +75,8 @@ last_updated: 2026-10-08T15:33:48Z
 | 2026-10-08T13:23:39Z | verifier-agents-calibration | stage-complete | implement → test (corpus 16 fixtures, harness, runbook, notices register; calibration run 1: 48 verifier + 121 refuter runs, 0 failed, report 2026-10-06; pass^3 not run by human decision; 50/50 unit tests, acceptance checks 20/20) |
 | 2026-10-08T13:26:11Z | verifier-agents-calibration | stage-complete | test (acceptance checks 20/20, unit tests 50/50, npm run check exit 0, check-corpus 0 issues, validate-outputs 12/12, sensitivity 6/6; notices skill-level rows kept as partial for the functional-edge check; test-walkthrough.md) |
 | 2026-10-08T13:26:21Z | verifier-agents-calibration | completed | bolt-complete.cjs: bolt complete; stories seeded-defect-corpus, verifier-calibration-run draft → complete; unit stories-defined → complete |
+| 2026-10-08T15:36:00Z | verifier-agents-tuning | started | Stage 1: plan |
+| 2026-10-08T15:38:11Z | verifier-agents-tuning | stage-complete | plan → implement (acceptance checks `checks/tuning.test.mjs` written and run red: 19/23 fail on missing rubric and reporting rules, corpus tests, labels, run 2 report and docs; 3 new unit tests of the `debatable` label fail; coordinator approved the change of `verification-docs-loop/checks/docs.test.mjs`) |
 
 ## Execution Summary
 
@@ -82,8 +85,8 @@ last_updated: 2026-10-08T15:33:48Z
 | Original bolts planned | 5 |
 | Current bolt count | 6 |
 | Bolts completed | 5 |
-| Bolts in progress | 0 |
-| Bolts remaining | 1 |
+| Bolts in progress | 1 |
+| Bolts remaining | 0 |
 | Replanning events | 1 |
 
 ## Notes

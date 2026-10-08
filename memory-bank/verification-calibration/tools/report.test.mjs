@@ -101,6 +101,14 @@ describe('renderReport', () => {
     assert.match(text, /\| clean \| functional \| 1 \| fp \|/);
   });
 
+  it('lists debatable findings for label review with their label', () => {
+    const debatable = { ...clean, id: 'arguable', incidental: [{ id: 'i1', label: 'debatable', categories: ['sql-injection'], location: { file: 'src/a.ts', line_start: 3, line_end: 3 } }] };
+    const base = input();
+    const run = { ...classifyRun({ fixture: debatable, role: 'edge-case', run: { status: 'ok', findings: [{ ...hit, severity: 'medium' }] } }), run: 1 };
+    const out = renderReport({ ...base, runs: [...base.runs, run] });
+    assert.match(out, /\| arguable \| edge-case \| 1 \| debatable \| medium \|/);
+  });
+
   it('records refuter agreement, model versions and prompt file hashes', () => {
     assert.match(text, /## Refuter agreement/);
     assert.match(text, /1\.00 \(1\/1\)/);

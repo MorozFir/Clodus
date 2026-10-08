@@ -3,7 +3,7 @@ id: verifier-agents-tuning
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - functional-severity-root-cause
   - refuter-coverage-severity
@@ -11,10 +11,13 @@ stories:
   - verifier-calibration-rerun
   - calibration-results-docs
 created: 2026-10-08T15:33:48Z
-started: null
+started: 2026-10-08T15:36:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-08T15:38:11Z
+    artifact: implementation-plan.md
 requires_bolts:
   - verifier-agents-calibration
   - verification-gates-review-fixes
@@ -86,8 +89,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
 ## Expected Outputs

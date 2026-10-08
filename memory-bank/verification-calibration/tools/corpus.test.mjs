@@ -158,6 +158,17 @@ describe('checkFixture', () => {
     assert.match(checkFixture(dir).join('\n'), /reveal/);
   });
 
+  it('accepts incidental labels valid, invalid and debatable and reports any other label', () => {
+    const entry = (label) =>
+      `${EXPECTED}incidental:\n  - id: i1\n    label: ${label}\n    reviewed_by: coordinator\n    categories: [sql-injection]\n    location: { file: src/users.ts, line_start: 2, line_end: 2 }\n`;
+    for (const label of ['valid', 'invalid', 'debatable']) {
+      const { dir } = makeFixture({ 'expected.yaml': entry(label) });
+      assert.deepEqual(checkFixture(dir), [], label);
+    }
+    const { dir } = makeFixture({ 'expected.yaml': entry('maybe') });
+    assert.match(checkFixture(dir).join('\n'), /label must be valid, invalid or debatable/);
+  });
+
   it('requires a clean control to have no defects', () => {
     const { dir } = makeFixture({
       'expected.yaml': EXPECTED.replace('kind: seeded', 'kind: clean'),
