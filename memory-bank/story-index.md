@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 68
+- **Total stories**: 73
 - **Generated**: 68
-- **Last updated**: 2026-10-08T12:52:00Z
+- **Last updated**: 2026-10-08T15:33:48Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -81,6 +81,11 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **third-party-notices.md** ✅ GENERATED (verifier-agents, bolt `verifier-agents-shared-contract`): `.claude/THIRD_PARTY_NOTICES.md` listing every adapted prompt source with URL, pinned commit, license and m... - Must
 - [x] **verifier-calibration-run.md** ✅ GENERATED (verifier-agents, bolt `verifier-agents-calibration`): a runbook and a first dated calibration report per role - Should
 - [x] **verifier-common-protocol.md** ✅ GENERATED (verifier-agents, bolt `verifier-agents-shared-contract`): a skill `aidlc-verifier-protocol` holding the shared section structure, tone rules, evidence bar, scope rul... - Must
+- [ ] **functional-severity-root-cause.md** ⏳ DRAFT (verifier-agents, bolt `verifier-agents-tuning`): severity of coverage findings and one finding per root cause in the functional verifier - Must
+- [ ] **refuter-coverage-severity.md** ⏳ DRAFT (verifier-agents, bolt `verifier-agents-tuning`): severity adjustment of coverage findings and the backstop rule in the finding refuter - Must
+- [ ] **calibration-corpus-label-review.md** ⏳ DRAFT (verifier-agents, bolt `verifier-agents-tuning`): accepted labels of calibration run 1 applied to the corpus, `debatable` label - Should
+- [ ] **verifier-calibration-rerun.md** ⏳ DRAFT (verifier-agents, bolt `verifier-agents-tuning`): calibration run 2 and a dated report compared with run 1 - Should
+- [ ] **calibration-results-docs.md** ⏳ DRAFT (verifier-agents, bolt `verifier-agents-tuning`): calibration results of both runs in the roles reference - Should
 
 ### verification-agents / verified-bolt-type
 
@@ -103,12 +108,12 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Status
 
-- **Planned**: 0
+- **Planned**: 5
 - **Generated**: 68
 - **In Progress**: 0
 - **Completed**: 0
 
 ## Stories by Priority
 
-- **Must**: 58
-- **Should**: 10
+- **Must**: 60
+- **Should**: 13

@@ -9,6 +9,7 @@ last_updated: 2026-10-06T03:23:54Z
 last_updated: 2026-10-08T13:23:39Z
 last_updated: 2026-10-08T13:26:21Z
 last_updated: 2026-10-08T13:26:11Z
+last_updated: 2026-10-08T15:33:48Z
 ---
 
 # Construction Log: verifier-agents
@@ -30,6 +31,7 @@ last_updated: 2026-10-08T13:26:11Z
 
 | Date | Action | Change | Reason | Approved |
 |------|--------|--------|--------|----------|
+| 2026-10-08T15:33:48Z | append | new bolt verifier-agents-tuning (5 stories, requires verifier-agents-calibration and verification-gates-review-fixes) | calibration run 1 (report 2026-10-06) below thresholds: functional precision on clean controls 0.25, edge-case 0.50; human decided to tune now, keep thresholds and the default bolt type | Yes (coordinator) |
 
 ## Current Bolt Structure
 
@@ -40,6 +42,7 @@ last_updated: 2026-10-08T13:26:11Z
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | ✅ complete | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
 | verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | ✅ complete | - |
+| verifier-agents-tuning | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | ⏳ planned | appended 2026-10-08 |
 
 ## Execution History
 
@@ -77,11 +80,11 @@ last_updated: 2026-10-08T13:26:11Z
 | Metric | Value |
 |--------|-------|
 | Original bolts planned | 5 |
-| Current bolt count | 5 |
+| Current bolt count | 6 |
 | Bolts completed | 5 |
 | Bolts in progress | 0 |
-| Bolts remaining | 0 |
-| Replanning events | 0 |
+| Bolts remaining | 1 |
+| Replanning events | 1 |
 
 ## Notes
 
