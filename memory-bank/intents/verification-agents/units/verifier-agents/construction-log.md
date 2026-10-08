@@ -7,6 +7,7 @@ last_updated: 2026-10-05T21:47:14Z
 last_updated: 2026-10-05T21:51:32Z
 last_updated: 2026-10-06T03:23:54Z
 last_updated: 2026-10-08T13:23:39Z
+last_updated: 2026-10-08T13:26:11Z
 ---
 
 # Construction Log: verifier-agents
@@ -67,6 +68,7 @@ last_updated: 2026-10-08T13:23:39Z
 | 2026-10-06T03:23:54Z | verifier-agents-calibration | non-owned edit | coordinator-approved gate fix (option A): `integrations/specsmd/src/gate/ledger/validate.ts`, `integrations/specsmd/src/schema/findings.schema.json`, `integrations/specsmd/src/gate/ledger/validate.test.ts` accept `attack: null` (test-first: 1 new test red, then green; npm run check exit 0) |
 | 2026-10-06T03:23:54Z | verifier-agents-calibration | stage-complete | plan → implement (acceptance checks and library unit tests written and run red: 21/24 fail on missing libraries, corpus, runbook, report and planned notices rows) |
 | 2026-10-08T13:23:39Z | verifier-agents-calibration | stage-complete | implement → test (corpus 16 fixtures, harness, runbook, notices register; calibration run 1: 48 verifier + 121 refuter runs, 0 failed, report 2026-10-06; pass^3 not run by human decision; 50/50 unit tests, acceptance checks 20/20) |
+| 2026-10-08T13:26:11Z | verifier-agents-calibration | stage-complete | test (acceptance checks 20/20, unit tests 50/50, npm run check exit 0, check-corpus 0 issues, validate-outputs 12/12, sensitivity 6/6; notices skill-level rows kept as partial for the functional-edge check; test-walkthrough.md) |
 
 ## Execution Summary
 
