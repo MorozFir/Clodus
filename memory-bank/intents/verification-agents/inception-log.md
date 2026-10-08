@@ -1,8 +1,8 @@
 ---
 intent: verification-agents
 created: 2026-10-05T13:50:00Z
-completed: null
-status: in-progress
+completed: 2026-10-08T18:04:21Z
+status: complete
 ---
 
 # Inception Log: verification-agents
@@ -82,8 +82,8 @@ The graph is acyclic (checked by topological sort); bolts without a dependency p
 |------------|--------|-------|
 | CP1 Clarifying questions | ✅ | Requirements and fixed decisions provided by the coordinator brief (2026-10-05) |
 | CP2 Requirements approval | ✅ | Requirements are the user's verbatim intent plus coordinator-fixed decisions |
-| CP3 Artifacts review | ⏳ pending human | On approval: stories `draft` -> `ready`, requirements `units-defined` -> `inception-complete` (unit briefs already `stories-defined` per upstream status-integrity) |
-| CP4 Ready for construction | ⏳ pending human | Wave 1 bolts can start in parallel |
+| CP3 Artifacts review | ✅ | Approved in the human review of 2026-10-05T14:25:00Z (section "Human review"). On approval: stories `draft` -> `ready`, requirements `units-defined` -> `inception-complete` (unit briefs already `stories-defined` per upstream status-integrity) |
+| CP4 Ready for construction | ✅ | Approved in the human review of 2026-10-05T14:25:00Z (section "Human review"). Wave 1 bolts can start in parallel |
 
 ## Decision Log
 
@@ -150,3 +150,46 @@ CP3 artifacts review and CP4 ready-for-construction: approved. Decisions on desi
 | 8 | Default bolt type | every code-producing unit defaults to `tdd-verified-construction-bolt` via the `CLAUDE.md` rule |
 | 9 | Calibration thresholds | default proposal: recall >= 0.7, precision >= 0.8 |
 | 10 | Node baseline | `>=20.19` with `tsc` build |
+
+## Construction closure (2026-10-08)
+
+Construction of the intent is complete; the intent status in `requirements.md` is `complete`.
+
+**Scope**: 17 bolts planned at inception, 20 bolts executed (3 appended by `bolt-replan`:
+`verification-gates-review-fixes`, `verifier-agents-tuning`, `verification-docs-design-sync`); 76 stories (54 at
+inception, 22 appended; 63 Must, 13 Should), all `complete`; 6 units `complete`. All bolts used
+`simple-construction-bolt` (design 9.4).
+
+**Final review of the intent, round 1** (topic branch tree `f66b9ed`, base `dev` `8c7218a`): the verifier and refuter
+roles ran with a `sonnet` override instead of the defined `opus` (the `opus` run stopped on API session and weekly
+limits; override approved by the coordinator). 25 candidates after deduplication, 20 triaged (28 verdicts), 12 confirmed
+(final severity 5 high, 3 medium, 4 low), 8 refuted, 5 low findings not triaged. Fixes: F1 (`attack: null` rejected by
+the gate) in `verifier-agents-calibration`; F2-F12 (Bash guard redirects, hook root, profile test commands, `cd`
+tracking, diff prefixes, red gate plan criteria, upgrade state, symbolic links, idempotent `ingest`, locked test
+support files, shell wrapper options) in `verification-gates-review-fixes`, each with a failing-first test. Decisions
+on the review notes: N1 fixed with F1; N2 calibration bolt completed and merged; N3 deferred (follow-up); N4 trust model
+documented (design 4.15, configuration reference 3.6); N5 `--source dir` fixed, other questions open; N6 not addressed
+(per-bolt reviews are the design scope). This review is the "Code reviewed" record of every bolt.
+
+**Calibration** (thresholds: recall >= 0.7 on seeded defects, precision >= 0.8 on clean controls; 16 fixtures; run 1
+before tuning, run 2 after the tuning of the functional verifier and the refuter and the label review of run 1):
+
+| Role | Recall run 1 | Precision run 1 | Recall run 2 | Precision run 2 | Meets thresholds (run 1 / run 2) |
+|------|--------------|-----------------|--------------|-----------------|----------------------------------|
+| security | 1.00 | 1.00 | 0.83 | 1.00 | yes / yes |
+| functional | 1.00 | 0.25 | 1.00 | 1.00 | no / yes |
+| edge-case | 0.80 | 0.50 | 1.00 | 0.50 | no / no |
+
+Refuter agreement with labels: 0.71 (run 1), 0.94 (run 2). pass^3 not measured. Reports:
+`memory-bank/verification-calibration/reports/2026-10-06-calibration.md` and `2026-10-08-calibration.md`. Human
+decision (2026-10-08, through the coordinator): thresholds kept; `tdd-verified-construction-bolt` stays the default
+bolt type for code-producing units although the edge-case auditor misses the precision threshold.
+
+**Follow-ups** (details in `design.md` section 10.3): N3 integrity hash of `state.json` and `findings.json` checked by
+`complete-check`; pass^3 runs on the calibration subset; human decision on the proposed labels of the report
+2026-10-08; growth of the security seeded set; role model and `maxTurns` for intent-wide reviews; open questions of the
+final review (assertion value changes under the lock, re-reported `ACCEPTED` fingerprints, `convergence-low`
+suppression, untriaged low findings).
+
+**Documentation**: `design.md` aligned with the implementation ("Changed in construction" notes); bilingual
+documentation in `docs/{en,ru}/aidlc/` and `docs/{en,ru}/verification/`, `README.md`, `README.ru.md`.
