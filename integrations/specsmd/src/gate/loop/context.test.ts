@@ -17,12 +17,8 @@ describe("a bolt that does not exist", () => {
     ["abort", "--reason", "x", "--approved-by", "hana"],
   ])("exits 2 for `%s` and creates nothing", async (...command) => {
     const project = new Project();
-    const result = await project.run(
-      command[0] ?? "",
-      "--bolt",
-      "typo",
-      ...command.slice(1),
-    );
+    const [name, ...rest] = command as [string, ...string[]];
+    const result = await project.run(name, "--bolt", "typo", ...rest);
     expect(result.code).toBe(2);
     expect(result.stdout + result.stderr).toMatch(/bolt typo does not exist/);
     expect(project.exists("memory-bank/bolts/typo")).toBe(false);

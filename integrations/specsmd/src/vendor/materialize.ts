@@ -1,8 +1,14 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { SYNC_EXIT } from "../shared/exit-codes.js";
 import { loadContext } from "./context.js";
-import { WORK_DIR, applyChanges, withSyncLock, type Change } from "./fs-ops.js";
+import {
+  WORK_DIR,
+  applyChanges,
+  resolveInsideReal,
+  withSyncLock,
+  type Change,
+} from "./fs-ops.js";
 import {
   renderInstalledManifest,
   sameInstalledManifest,
@@ -105,7 +111,10 @@ async function run(options: MaterializeOptions): Promise<MaterializeReport> {
   for (const path of [...modifiedPaths].sort()) {
     const current = await readWork(root, path);
     if (current !== undefined) {
-      const destination = join(root, WORK_DIR, "backup", path);
+      const destination = await resolveInsideReal(
+        root,
+        `${WORK_DIR}/backup/${path}`,
+      );
       await mkdir(dirname(destination), { recursive: true });
       await writeFile(destination, current.content);
       backedUp.push(path);

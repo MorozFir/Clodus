@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { UsageError } from "../shared/errors.js";
@@ -365,6 +371,30 @@ describe("upgrade: conflicts", () => {
     expect(snapshot(s.ws.root)).toEqual(before);
   });
 
+  it("--abort refuses a state that lists a path outside the repository and deletes nothing", async () => {
+    const s = setup(conflictV2());
+    await upgrade(options(s));
+    const victim = join(s.ws.root, "..", "victim.txt");
+    writeFileSync(victim, "keep\n");
+    try {
+      const statePath = join(s.ws.root, ".aidlc-sync/state.json");
+      const state = JSON.parse(readFileSync(statePath, "utf8")) as {
+        absent: string[];
+      };
+      state.absent.push("../victim.txt");
+      writeFileSync(statePath, JSON.stringify(state));
+      await expect(
+        upgrade({ root: s.ws.root, abort: true, env: s.env }),
+      ).rejects.toThrow(ProvenanceError);
+      expect(readFileSync(victim, "utf8")).toBe("keep\n");
+      await expect(
+        upgrade({ root: s.ws.root, continue: true, env: s.env }),
+      ).rejects.toThrow(ProvenanceError);
+    } finally {
+      rmSync(victim, { force: true });
+    }
+  });
+
   it("stops at the first of two conflicting patches that touch the same file and processes the next after --continue", async () => {
     const s = setup(roleConflictV2());
     const first = await upgrade(options(s));
@@ -590,6 +620,56 @@ describe("upgrade: dir source", () => {
     );
     expect(report.exit).toBe(0);
     expect((await check(s.ws)).exit).toBe(0);
+  });
+});
+
+describe("upgrade: dir source excludes .git (upgrade-source-dir-excludes-git)", () => {
+  function sourceDir(files: Files): string {
+    const dir = makeTempDir("aidlc-src-");
+    writeFiles(dir, files);
+    return dir;
+  }
+
+  it("does not copy a .git directory into the pristine copy or the manifest", async () => {
+    const s = setup(cleanV2());
+    const from = sourceDir({
+      ...cleanV2(),
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/objects/aa/bb": "object\n",
+    });
+    const report = await upgrade(
+      options(s, { source: "dir", from, expectTree: s.trees["v2"] ?? "" }),
+    );
+    expect(report.exit).toBe(0);
+    expect(existsSync(join(s.ws.root, "vendor/specsmd/aidlc/.git"))).toBe(
+      false,
+    );
+    expect(s.ws.read("vendor/specsmd/UPSTREAM.yaml")).not.toContain(".git/");
+    expect((await check(s.ws)).exit).toBe(0);
+  });
+
+  it("skips a .git file of a linked work tree as well", async () => {
+    const s = setup(cleanV2());
+    const from = sourceDir({
+      ...cleanV2(),
+      ".git": "gitdir: /elsewhere\n",
+    });
+    const report = await upgrade(
+      options(s, { source: "dir", from, expectTree: s.trees["v2"] ?? "" }),
+    );
+    expect(report.exit).toBe(0);
+    expect(existsSync(join(s.ws.root, "vendor/specsmd/aidlc/.git"))).toBe(
+      false,
+    );
+  });
+
+  it("leaves a source without .git unchanged", async () => {
+    const s = setup(cleanV2());
+    const from = sourceDir(cleanV2());
+    const report = await upgrade(
+      options(s, { source: "dir", from, expectTree: s.trees["v2"] ?? "" }),
+    );
+    expect(report.exit).toBe(0);
   });
 });
 
