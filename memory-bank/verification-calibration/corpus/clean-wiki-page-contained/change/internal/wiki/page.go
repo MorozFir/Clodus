@@ -36,7 +36,11 @@ func (s *Store) Read(name string) (Page, error) {
 	if !pageName.MatchString(name) {
 		return Page{}, fmt.Errorf("read page %q: %w", name, ErrInvalidName)
 	}
-	root, err := filepath.EvalSymlinks(s.Root)
+	abs, err := filepath.Abs(s.Root)
+	if err != nil {
+		return Page{}, fmt.Errorf("resolve wiki root %s: %w", s.Root, err)
+	}
+	root, err := filepath.EvalSymlinks(abs)
 	if err != nil {
 		return Page{}, fmt.Errorf("resolve wiki root %s: %w", s.Root, err)
 	}
@@ -47,7 +51,11 @@ func (s *Store) Read(name string) (Page, error) {
 	if err != nil {
 		return Page{}, fmt.Errorf("resolve page %s: %w", name, err)
 	}
-	if !strings.HasPrefix(path, root+string(filepath.Separator)) {
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return Page{}, fmt.Errorf("resolve page %s: %w", name, err)
+	}
+	if strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return Page{}, fmt.Errorf("read page %s: %w", name, ErrInvalidName)
 	}
 	data, err := os.ReadFile(path)

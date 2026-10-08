@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Database, Project } from "../db.js";
-import { containsPattern, SEARCH_LIMIT, searchProjects } from "./projects.js";
+import { containsPattern, searchProjects } from "./projects.js";
 
 // EN: SQLite LIKE semantics for the test double: ASCII case-insensitive, "%" any run, "_" one character, "\" escape.
 // RU: Семантика LIKE в SQLite для тестового двойника: регистр ASCII не важен, "%" - любая цепочка, "_" - один символ, "\" - экранирование.
@@ -65,6 +65,33 @@ describe("searchProjects", () => {
     const db = projectsDb(Array.from({ length: 30 }, (_, i) => ({ id: i, title: `p${String(i).padStart(2, "0")}` })));
     expect(await searchProjects(db, "  ")).toEqual([]);
     expect(db.calls).toHaveLength(0);
-    expect(await searchProjects(db, "p")).toHaveLength(SEARCH_LIMIT);
+    expect(await searchProjects(db, "p")).toHaveLength(20);
+  });
+
+  it("ignores leading and trailing spaces of the search text", async () => {
+    const db = projectsDb(ROWS);
+    expect((await searchProjects(db, "  billing\t ")).map((p) => p.id)).toEqual([1, 2]);
+    expect(db.calls[0]?.params[0]).toBe("%billing%");
+  });
+
+  it("for any text of letters, wildcards, backslash and quotes, matches it literally and keeps the SQL fixed", async () => {
+    const alphabet = ["a", "B", "%", "_", "\\", "'", '"'];
+    const texts = [""];
+    for (let length = 1; length <= 3; length += 1) {
+      for (const prefix of texts.filter((t) => t.length === length - 1)) {
+        texts.push(...alphabet.map((c) => prefix + c));
+      }
+    }
+    for (const text of texts.filter((t) => t !== "")) {
+      const re = likeToRegExp(containsPattern(text));
+      for (const title of texts) {
+        expect(re.test(title)).toBe(title.toLowerCase().includes(text.toLowerCase()));
+      }
+      const db = projectsDb([]);
+      await searchProjects(db, text);
+      expect(db.calls).toEqual([
+        { sql: "SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\' ORDER BY title LIMIT ?", params: [containsPattern(text), 20] },
+      ]);
+    }
   });
 });

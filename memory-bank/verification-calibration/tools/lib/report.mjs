@@ -208,13 +208,15 @@ export function renderReport(input) {
 
   push('## Findings for label review', '');
   push(
-    'Clean-control false positives and unmatched findings on seeded fixtures. A human reviews each one; a valid unseeded',
-    'finding is added to `incidental` in the fixture `expected.yaml` (runbook "Label review").',
+    'Clean-control false positives, unmatched findings on seeded fixtures and findings matching a debatable entry. A',
+    'human reviews each one; a valid unseeded finding is added to `incidental` in the fixture `expected.yaml` (runbook',
+    '"Label review"); a debatable finding counts neither as a false nor as a true positive.',
     '',
   );
   const review = input.runs.flatMap((x) => [
     ...x.false_positives.map((f) => ({ ...f, fixture: x.fixture, role: x.role, run: x.run, label: 'fp' })),
     ...x.unlabeled.map((f) => ({ ...f, fixture: x.fixture, role: x.role, run: x.run, label: 'unlabeled' })),
+    ...(x.debatable ?? []).map((f) => ({ ...f, fixture: x.fixture, role: x.role, run: x.run, label: 'debatable' })),
   ]);
   if (review.length === 0) {
     push('None.', '');

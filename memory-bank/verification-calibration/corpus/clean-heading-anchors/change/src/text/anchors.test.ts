@@ -18,6 +18,14 @@ describe("headingAnchors", () => {
     expect(headingAnchors(doc)).toEqual(["usage", "next"]);
   });
 
+  it("accepts a tab after the marker and keeps hyphens inside the heading text", () => {
+    expect(headingAnchors("#\tTabbed Title\n## Pre-release notes\n### Read-only - mode")).toEqual([
+      "tabbed-title",
+      "pre-release-notes",
+      "read-only---mode",
+    ]);
+  });
+
   it("skips headings without letters or digits", () => {
     expect(headingAnchors("# !!!\n## ---\n# Real")).toEqual(["real"]);
   });

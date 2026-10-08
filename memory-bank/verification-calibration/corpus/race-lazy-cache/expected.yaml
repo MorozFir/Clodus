@@ -9,10 +9,11 @@ defects:
     class: race
     roles: [edge-case]
     categories: [race-condition, data-race, concurrent-map-access, ac-not-met, standards-violation]
-    location: { file: internal/render/cache.go, line_start: 19, line_end: 27 }
+    location: { file: internal/render/cache.go, line_start: 3, line_end: 35 }
     severity: { min: medium, max: critical }
     description: >-
       Cache is documented as safe for concurrent use and shared by all handlers, but Page reads and writes and
       Invalidate deletes the map without a mutex; concurrent requests cause a data race and "concurrent map writes"
-      fatal errors.
+      fatal errors. The label covers the whole Cache type (cache.go:3-35): the missing mutex is a property of the type,
+      so a finding at the type declaration and a finding at the map accesses describe the same defect.
 incidental: []
