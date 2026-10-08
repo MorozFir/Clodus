@@ -377,6 +377,6 @@ describe('calibration-results-docs', () => {
       }
       assert.deepEqual(numbers(ruRow), numbers(enRow), `${role}: numbers differ between en and ru`);
     }
-    assert.doesNotMatch(`${en}\n${ru}`, /\b(LLM|Claude|AI|agent|model|модел|агент)/i, 'neutral wording');
+    assert.doesNotMatch(`${en}\n${ru}`, /\b(LLM|Claude|AI|agents?|models?)\b|модел|агент/i, 'neutral wording (whole words; aidlc is the methodology name)');
   });
 });
