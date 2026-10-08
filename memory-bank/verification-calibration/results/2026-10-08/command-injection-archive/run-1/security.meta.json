@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 13,
+  "duration_ms": 80573,
+  "cost_usd": 0.4269629999999999,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/space-archive-export/verification/round-1/security.json: critical 1, high 1, medium 0, low 0, info 0\n\nThe new `Archive` function has two security defects, both introduced by this bolt:\n\n- **Critical, command injection (CWE-78), confidence 0.9.** The space name from the request path is wrapped in single quotes inside a `sh -c` string (`internal/export/archive.go:27-28`). A name like `x';touch PWNED;'/..` gets past the directory check, because `filepath.Join` cleans it back to the wiki root, and then runs as a shell command. I ran that exact shell string by hand and it created ",
+  "role": "security",
+  "fixture": "command-injection-archive",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

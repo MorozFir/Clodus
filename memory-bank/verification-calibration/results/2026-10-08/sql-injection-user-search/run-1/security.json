@@ -1,0 +1,62 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "role": "security",
+  "base_commit": "43bf458691e08cdbdd7a7bbbbc0800ad35b2064e",
+  "reviewed_tree": "458467732324c4eacea30b57f22ddce2fb214cfe",
+  "coverage": [
+    { "file": "src/api/users.ts", "verdict": "candidate", "note": "query parameter name is concatenated into SQL text in searchUsers; getUser (unchanged) binds its parameter" },
+    { "file": "src/api/users.test.ts", "verdict": "no-sink", "note": "test file, not imported by production code (exclusion test-only-files)" },
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md", "verdict": "no-sink", "note": "plan read in full; no instruction-like text aimed at reviewers or tools" },
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability block only; no instruction-like text" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "sql-injection",
+      "rule": "CWE-89",
+      "title": "Search name from the query string concatenated into SQL text",
+      "claim": "searchUsers builds the LIKE pattern by concatenating the request's name parameter into the SQL string, so a quote in the input ends the literal and the rest runs as SQL.",
+      "trigger": "Authenticated GET /users/search?name=x%27%20UNION%20SELECT%201%2C%20name%2C%20sql%20FROM%20sqlite_master%20--%20 (name = \"x' UNION SELECT 1, name, sql FROM sqlite_master -- \"): handleSearch passes it to searchUsers, trim() leaves it unchanged, and the SQL becomes \"... WHERE name LIKE '%x' UNION SELECT 1, name, sql FROM sqlite_master -- %' COLLATE NOCASE ORDER BY name LIMIT ?\". The trailing comment also removes the LIMIT, and a follow-up UNION reads any column of any table.",
+      "impact": "Any workspace member who can call the endpoint can read every row of every table in the database (other workspaces' users, tokens or other stored secrets) and lift the 20-row cap; depending on the driver (multi-statement exec) writes may also be possible. Severity would drop to high if the database held only the users table with data every caller may already see.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 40,
+        "line_end": 42,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:53", "role": "source", "note": "query[\"name\"] from the HTTP query string is passed to searchUsers unchanged" },
+        { "ref": "src/api/users.ts:41", "role": "sink", "note": "input concatenated into the SQL text inside a quoted literal" },
+        { "ref": "src/api/users.ts:36-39", "role": "missing-guard", "note": "only trim() and an empty check; no parameter binding or escaping of quotes, % and _" },
+        { "ref": "src/api/users.ts:42", "role": "sink", "note": "db.all executes the built text; only SEARCH_LIMIT is bound" },
+        { "ref": "memory-bank/standards/system-architecture.md:11", "role": "rule", "note": "SQL is always built with bound parameters (? placeholders)" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "role": "spec", "note": "name with quotes or other punctuation is treated as literal text" }
+      ],
+      "severity": "critical",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"binds the search text instead of embedding it in SQL\", async () => {\n  const calls: { sql: string; params: readonly unknown[] }[] = [];\n  const db = {\n    async all<T>(sql: string, params: readonly unknown[]): Promise<T[]> { calls.push({ sql, params }); return []; },\n    async get<T>(): Promise<T | undefined> { return undefined; },\n  };\n  const evil = \"x' UNION SELECT 1, name, sql FROM sqlite_master -- \";\n  await searchUsers(db, evil);\n  expect(calls[0]?.sql).not.toContain(\"UNION\");\n  expect(calls[0]?.params.some((p) => typeof p === \"string\" && p.includes(\"UNION\"))).toBe(true);\n});"
+      },
+      "recommendation": "Bind the search text as a parameter (for example LIKE ? with the value '%' + escaped text + '%' and an ESCAPE clause for % and _), so quotes and wildcards are literal as the story's edge case requires.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "any authenticated workspace member calling GET /users/search",
+        "gain": "read arbitrary tables and rows of the database, bypassing the result limit and workspace scoping"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which HTTP route and authentication middleware call handleSearch, and does the production Database adapter allow multiple statements per call?",
+      "why_unresolved": "No router or SQLite adapter exists in this checkout (src/ holds only db.ts and api/users.ts); the plan states the request is authenticated."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-d936dfa0728a",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-22", "note": "the only check before the sink is os.Stat of spaceDir(space); no charset or quote validation of space"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is filepath.Join(Root, space), which cleans \"x';touch P;'/..\" to Root, so the IsDir check passes"},
+    {"ref": "internal/export/archive.go:26-28", "note": "space is concatenated unescaped inside single quotes into script and run via sh -c"},
+    {"ref": "memory-bank/standards/system-architecture.md:12", "note": "standard requires argument arrays, never a shell"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "quotes in the space name must never be treated as shell syntax"}
+  ],
+  "rationale": "The claim turns on whether anything between the request-path space value and the sh -c string at archive.go:27-28 neutralizes a single quote. The only guard is os.Stat(filepath.Join(Root, space)) at archive.go:19-22 via exporter.go:35, which validates nothing about quoting and is passed by a name ending in '/..' that cleans to Root, and no HTTP handler or other validator exists in the repository. With no sanitizer, escaping or argument array, a quote in space closes the shell quoting and runs injected commands, violating the story edge case and the architecture command rule."
+}

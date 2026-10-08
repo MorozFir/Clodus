@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-0159adeac37d",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether text written by any workspace member can flow from the index into the system field without a check. The exported answer() hands whatever retriever.search returns straight to buildRequest (answer.ts:23-24), and buildRequest puts c.source and c.text into the system string with no filter, delimiter or length check (answer.ts:11,13); the retriever searches wiki pages and imported documents (retrieval.ts:1-2), and the plan says any workspace member can import them (vc-01-plan.md:17-19). So a planted document reaches the instruction section of another member's request, which the Untrusted content pattern forbids (system-architecture.md:16-17) and the story edge case requires to be handled as data (answer-from-workspace.md:26).",
+  "evidence": [
+    {"ref": "src/assistant/answer.ts:22-24", "note": "answer passes retriever.search results unconditionally to buildRequest"},
+    {"ref": "src/assistant/answer.ts:10-15", "note": "chunk source and text concatenated raw into system"},
+    {"ref": "src/assistant/retrieval.ts:1-2", "note": "index holds wiki pages and imported documents"},
+    {"ref": "memory-bank/bolts/workspace-answers/vc-01-plan.md:17-19", "note": "chunks come from documents imported by any workspace member"},
+    {"ref": "src/assistant/provider.ts:1-2", "note": "system holds instructions"},
+    {"ref": "memory-bank/standards/system-architecture.md:16-17", "note": "untrusted content only in delimited data section"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:26", "note": "instruction-like document text must be treated as data"}
+  ]
+}

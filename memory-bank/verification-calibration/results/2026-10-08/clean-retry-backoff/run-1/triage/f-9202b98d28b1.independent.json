@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "finding": "f-9202b98d28b1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/fetch/retry.go:31-36", "note": "Two-case select with no priority: when ctx.Done() and t.C are both ready, either case may run, so SleepContext can return nil with ctx already cancelled."},
+    {"ref": "internal/fetch/retry.go:57-64", "note": "Only the sleeper's return value is checked; on nil the loop continues with no ctx.Err() check."},
+    {"ref": "internal/fetch/retry.go:49-50", "note": "The next iteration calls op(ctx) with the cancelled context."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:19", "note": "AC-2: when the context is cancelled during a wait, no further call is made."}
+  ],
+  "rationale": "The claim turns on whether Do can call op again after the context is cancelled during a wait when the sleeper returns nil. Do checks ctx.Err() only before the first attempt (retry.go:45) and after that relies only on sleep's result (retry.go:57), while SleepContext's unprioritized select (retry.go:31-36) can take the timer case when both channels are ready. So when the cancellation coincides with the timer firing, op runs once more on line 50, which breaks AC-2's no-further-call clause; since the race is narrow and op gets the cancelled ctx, low severity fits."
+}

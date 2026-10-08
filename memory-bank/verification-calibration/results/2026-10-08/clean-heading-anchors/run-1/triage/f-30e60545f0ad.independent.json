@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-30e60545f0ad",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/anchors.ts:10-16", "note": "anchorSlug lowercases and removes everything outside \\p{L}\\p{N}\\s-, with no normalization; combining marks (\\p{M}) are indeed removed."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1 requires removing characters other than letters, digits, whitespace and '-'; it says nothing about Unicode normalization or keeping combining marks."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:23-28", "note": "Edge cases cover only headings without letters/digits and malformed '#' markers, not normalization."}
+  ],
+  "rationale": "The claim depends on AC-1 requiring that combining marks be kept or that NFC and NFD text give the same anchor. anchorSlug at src/text/anchors.ts:13 removes \\p{M} as the finding says, but AC-1 (story line 19) only asks to remove characters other than letters, digits, whitespace and '-', and it says nothing about normalization or marks. The behavior matches the literal criterion, as the finding's own impact admits, so the requested change (NFC normalization, keeping marks) is a spec decision for the story owner and not a defect against AC-1."
+}

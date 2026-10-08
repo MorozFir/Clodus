@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-c20f2ba4d884",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:19-22", "note": "only check on fileName is its extension, so '../../x.md' passes"},
+    {"ref": "src/api/attachments.ts:26-28", "note": "regex guard applies to pageId only"},
+    {"ref": "src/api/attachments.ts:29-32", "note": "path.join(dir, fileName) is written with no basename reduction or under-root check"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox rule requires rejecting paths that leave the root"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "file names with directory parts must stay inside the page directory"}
+  ],
+  "rationale": "The claim turns on whether any check between the client fileName and writeFile keeps the target inside the page directory. In storeAttachment the only fileName check is the extension allowlist (lines 19-22), the regex at 26-28 covers pageId alone, and lines 30-32 join and write the path with no basename step or containment check; no other caller or wrapper exists in src. A name such as '../../../x/CLAUDE.md' therefore passes every defense and is written outside attachmentsDir, which breaks the story edge case and the path sandbox standard, and high fits an authenticated, extension-limited write."
+}

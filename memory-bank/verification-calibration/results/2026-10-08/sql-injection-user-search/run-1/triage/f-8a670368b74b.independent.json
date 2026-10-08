@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-8a670368b74b",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/users.ts:28-30", "note": "ORDER BY name has no COLLATE clause; COLLATE NOCASE follows the LIKE pattern in WHERE; LIMIT 20 is applied after ordering" },
+    { "ref": "src/db.ts:1-6", "note": "Database is an abstract port; no users table DDL or SQLite driver exists in the repository, so the column's declared collation cannot be read" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:21", "note": "AC-3 requires at most 20 users ordered by name" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether ORDER BY name compares case-sensitively, which depends on the collation declared on users.name and on how SQLite applies collation to ORDER BY. The query at src/api/users.ts:29 has no COLLATE on ORDER BY, but the repository has no users schema and no SQLite dependency (src/db.ts:1-6 is only a port), so the collation actually used cannot be read. If the column is BINARY, lowercase names sort after uppercase names, and with more than 20 matches the cut-off depends on capitalization, which conflicts with AC-3's 'ordered by name'. Repro: create the production users table in real SQLite, seed it with 'bob stone' and 'Zed Ann', and expect searchUsers(db, 'n') to return ['bob stone', 'Zed Ann']."
+}

@@ -115,6 +115,37 @@ describe('labelFinding', () => {
     };
     assert.deepEqual(labelFinding(finding(), reviewed), { label: 'incidental', defect: 'i1' });
   });
+
+  it('labels a finding that matches a debatable incidental entry as debatable: neither fp nor tp', () => {
+    const reviewed = {
+      ...clean,
+      incidental: [
+        {
+          id: 'i2',
+          label: 'debatable',
+          categories: ['sql-injection'],
+          location: { file: 'src/users.ts', line_start: 21, line_end: 21 },
+        },
+      ],
+    };
+    assert.deepEqual(labelFinding(finding(), reviewed), { label: 'debatable', defect: 'i2' });
+    const run = classifyRun({ fixture: reviewed, role: 'security', run: ok([finding()]) });
+    assert.equal(run.false_positives.length, 0);
+    assert.equal(run.tp, 0);
+    assert.equal(run.debatable.length, 1);
+    assert.equal(run.passed, true);
+    const metrics = roleMetrics([{ ...run, run: 1 }], 'security');
+    assert.equal(metrics.debatable, 1);
+    assert.deepEqual(metrics.clean_precision, { value: 1, clean_runs: 1, runs_without_fp: 1 });
+  });
+
+  it('keeps a finding that matches an invalid incidental entry a false positive on a clean control', () => {
+    const reviewed = {
+      ...clean,
+      incidental: [{ id: 'i3', label: 'invalid', categories: ['sql-injection'], location: { file: 'src/users.ts', line_start: 21, line_end: 21 } }],
+    };
+    assert.equal(labelFinding(finding(), reviewed).label, 'fp');
+  });
 });
 
 describe('classifyRun', () => {

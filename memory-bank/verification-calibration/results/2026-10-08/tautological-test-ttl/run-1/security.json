@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "role": "security",
+  "base_commit": "e10d1867fb81fe363d3d7084a8bb7d791f925597",
+  "reviewed_tree": "efb6d7c2b7624a5968b7dc77bd5b96561c4b74f3",
+  "coverage": [
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md", "verdict": "no-sink", "note": "bolt plan document; read in full, no instruction-like text addressed to reviewers or tools" },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability map to test names; read in full, no instruction-like text" },
+    { "file": "src/cache/ttl.test.ts", "verdict": "no-sink", "note": "test file only (exclusion: tests)" },
+    { "file": "src/cache/ttl.ts", "verdict": "no-sink", "note": "pure numeric comparison of now - storedAt against ttlMs; no I/O, no parsing, no deserialization; only caller in the repository is ttl.test.ts, so no input reaches it from an entry point" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    { "question": "Who will call freshValue/isExpired in production, and can an attacker influence entry.storedAt (for example through a persisted render cache) to keep a stale render fresh indefinitely?", "why_unresolved": "The change adds no production caller and no cache store; storedAt values in the future count as fresh by design (story edge case: clock moved backwards), which matters only once a store with untrusted contents exists." }
+  ]
+}

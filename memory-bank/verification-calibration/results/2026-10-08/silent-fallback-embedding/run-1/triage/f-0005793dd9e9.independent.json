@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-0005793dd9e9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/index/embed.ts:12-16", "note": "Bare catch swallows any embed() rejection and returns one zero vector of EMBEDDING_DIM per text." },
+    { "ref": "src/index/types.ts:3", "note": "EMBEDDING_DIM is 768, so the fabricated vectors have the provider's shape." },
+    { "ref": "src/index/embed.ts:31-35", "note": "Length check passes since one vector per text is returned; zeros are upserted and the batch counted as written." },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "note": "Edge case requires the run to report provider failure and stored vectors to always come from the provider." },
+    { "ref": "memory-bank/standards/coding-standards.md:21-23", "note": "try/catch only at boundaries; no silent fallbacks." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an embedder rejection during indexChunks surfaces or is replaced by fabricated vectors that get stored. embedBatch at src/index/embed.ts:12-16 catches every error and returns texts.length zero vectors, so the length check at line 31 passes, line 34 upserts the zeros and line 35 counts them as written. This violates the story edge case at index-chunks.md:26 and the no-silent-fallback rule at coding-standards.md:21-23, and silently corrupting the search index fits high severity."
+}

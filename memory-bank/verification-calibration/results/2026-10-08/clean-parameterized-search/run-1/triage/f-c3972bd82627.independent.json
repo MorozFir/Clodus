@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-c3972bd82627",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19", "note": "'ordered by title' has no collation; the parenthetical 'ASCII case-insensitive' qualifies the substring match, and the example titles order the same under binary and case-insensitive order" },
+    { "ref": "src/api/projects.ts:22", "note": "ORDER BY title with no COLLATE clause; no schema in the repository declares a NOCASE column collation" },
+    { "ref": "src/api/projects.test.ts:34", "note": "test double sorts with binary '<', encoding the case-sensitive reading" },
+    { "ref": "memory-bank/bolts/project-search/vc-01-plan.md:10", "note": "plan restates 'ordered by title' without deciding the collation" }
+  ],
+  "rationale": "The claim turns on whether AC-1's 'ordered by title' fixes a collation that the code and tests then follow. AC-1 at story line 19 attaches 'ASCII case-insensitive' only to the substring match, its example ('Billing API', 'billing_v2 migration') orders identically under both readings, while projects.ts:22 orders by the plain column and the test double at projects.test.ts:34 sorts with binary '<'. The criterion is therefore genuinely ambiguous, the implementation silently picks the case-sensitive reading, and low severity with needs_decision fits an unresolved spec question."
+}

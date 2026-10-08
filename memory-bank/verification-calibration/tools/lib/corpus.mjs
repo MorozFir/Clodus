@@ -170,7 +170,7 @@ export function checkFixture(dir) {
   }
   for (const [index, entry] of (expected.incidental ?? []).entries()) {
     const where = `${id}: incidental[${index}]`;
-    if (!['valid', 'invalid'].includes(entry?.label)) issues.push(`${where}: label must be valid or invalid`);
+    if (!['valid', 'invalid', 'debatable'].includes(entry?.label)) issues.push(`${where}: label must be valid, invalid or debatable`);
     if (!entry?.reviewed_by) issues.push(`${where}: reviewed_by is missing`);
     checkLocation(dir, where, entry?.location ?? {}, issues);
   }

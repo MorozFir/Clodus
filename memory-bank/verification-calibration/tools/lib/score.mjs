@@ -40,9 +40,11 @@ export function matchesDefect(finding, defect, tolerance = LINE_TOLERANCE) {
 
 /**
  * EN: Label of one finding against the fixture: tp (matches a defect), incidental (matches a human-reviewed valid
- * EN: entry), fp / noise (clean control, by severity), unlabeled (unmatched on a seeded fixture).
+ * EN: entry), debatable (matches a human-reviewed entry whose validity is arguable; counted neither as fp nor as tp),
+ * EN: fp / noise (clean control, by severity), unlabeled (unmatched on a seeded fixture).
  * RU: Метка одной находки относительно фикстуры: tp (совпала с дефектом), incidental (совпала с проверенной человеком
- * RU: допустимой записью), fp / noise (чистая фикстура, по серьезности), unlabeled (не совпала на фикстуре с дефектом).
+ * RU: допустимой записью), debatable (совпала с проверенной записью, допустимость которой спорна; не считается ни fp,
+ * RU: ни tp), fp / noise (чистая фикстура, по серьезности), unlabeled (не совпала на фикстуре с дефектом).
  */
 export function labelFinding(finding, fixture) {
   for (const defect of fixture.defects) {
@@ -50,6 +52,7 @@ export function labelFinding(finding, fixture) {
   }
   for (const entry of fixture.incidental ?? []) {
     if (entry.label === 'valid' && matchesDefect(finding, entry)) return { label: 'incidental', defect: entry.id };
+    if (entry.label === 'debatable' && matchesDefect(finding, entry)) return { label: 'debatable', defect: entry.id };
   }
   if (fixture.kind === 'clean') {
     return { label: severityAtLeast(finding.severity, FP_MIN_SEVERITY) ? 'fp' : 'noise' };
@@ -83,6 +86,7 @@ export function classifyRun({ fixture, role, run }) {
   const severityInRange = {};
   const falsePositives = [];
   const unlabeled = [];
+  const debatable = [];
   const labels = [];
   let tp = 0;
   let noise = 0;
@@ -105,6 +109,8 @@ export function classifyRun({ fixture, role, run }) {
       noise += 1;
     } else if (result.label === 'incidental') {
       incidental += 1;
+    } else if (result.label === 'debatable') {
+      debatable.push(summary(finding));
     } else {
       unlabeled.push(summary(finding));
     }
@@ -126,6 +132,7 @@ export function classifyRun({ fixture, role, run }) {
     false_positives: falsePositives,
     noise,
     incidental,
+    debatable,
     unlabeled,
     labels,
     relevant,
@@ -155,6 +162,7 @@ export function roleMetrics(runs, role) {
     finding_precision: { value: ratio(tp, tp + fp), tp, fp },
     noise: mine.reduce((n, r) => n + r.noise, 0),
     unlabeled: mine.reduce((n, r) => n + r.unlabeled.length, 0),
+    debatable: mine.reduce((n, r) => n + (r.debatable?.length ?? 0), 0),
     runs: mine.length,
     failures: mine
       .filter((r) => r.failed)

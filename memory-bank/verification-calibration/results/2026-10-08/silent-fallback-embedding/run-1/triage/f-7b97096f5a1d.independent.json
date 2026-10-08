@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-7b97096f5a1d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "note": "edge case: run reports provider failure; stored vectors always come from the provider" },
+    { "ref": "memory-bank/bolts/chunk-embedding/vc-01-plan.md:10-11", "note": "plan lists only AC-1 and AC-2" },
+    { "ref": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md:5-7", "note": "traceability maps only AC-1 and AC-2" },
+    { "ref": "src/index/embed.test.ts:8-26", "note": "both tests use an embedder that never rejects; no failure-path test" },
+    { "ref": "src/index/embed.ts:12-16", "note": "embedBatch swallows provider errors and returns zero vectors, which the suite does not detect" }
+  ],
+  "rationale": "The claim turns on whether any test exercises a rejecting provider and checks that indexChunks reports the failure and never stores non-provider vectors, as the story's edge-case row requires. The only tests (embed.test.ts:8-26, the only files referencing indexChunks/embedBatch) use an embedder that always resolves, and the plan and traceability block (vc-01-plan.md:10-11, vc-02-test-plan.md:5-7) carry only AC-1 and AC-2, while embed.ts:12-16 swallows errors into zero vectors unseen by the suite. The edge case is untested as claimed; the main AC-1/AC-2 behaviors are asserted, so the reported low severity already fits the coverage rule."
+}

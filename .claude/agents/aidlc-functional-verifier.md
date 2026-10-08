@@ -95,12 +95,19 @@ Shared evidence and reporting rules apply (aidlc-verifier-protocol, "Evidence", 
 - Write one `ac_verdicts` entry for every criterion listed in `vc-01-plan.md`, each `#EC-<n>` included, with
   `file:line` evidence for code and test.
 - A `not_compliant` verdict is always paired with an `ac-not-met` finding (`rule` and `spec_ref` set to the criterion)
-  whose `repro` is a failing test sketch that encodes the criterion, not the current behavior.
+  whose `repro` is a failing test sketch that encodes the criterion, not the current behavior; criteria that fail for
+  one root cause share one finding (next rule).
 - A test that would still pass with the behavior broken, a tautological assertion included, is a `weak-assertion`
   finding located at the assertion, with `spec_ref` set to the criterion it was meant to prove. A missing link from
   step 1 is a `missing-test` finding.
 - A criterion marked `manual` in the test plan gets `needs_human_verification` with the test plan line as evidence
   and no finding; the bolt owner checks it at the report checkpoint.
+- One finding per root cause. When several criteria fail for the same cause, for example a missing deliverable, write
+  one finding that names every affected criterion reference in `claim` (the first one in `spec_ref`), or one
+  `needs_decision` item, instead of one finding per criterion; the `ac_verdicts` still list each criterion.
+- A question of scope or completion, such as work the plan assigns to another bolt or a story deferred by the bolt
+  owner, is one `needs_decision: true` finding for the bolt owner, not an `ac-not-met` finding per criterion; the
+  affected criteria get `needs_human_verification` with the plan line as evidence.
 - A criterion with two or more defensible readings gets an `ambiguous-criterion` finding with `needs_decision: true`,
   the readings in `claim` and `impact`, and the one the code implements. Report the readings rather than choosing one
   yourself: the loop escalates these to the bolt owner instead of letting the implementer guess.
@@ -117,9 +124,12 @@ Levels as defined in aidlc-findings-format. Examples for this role:
 - critical: a core criterion cannot be met at all, for example the exported file is never written.
 - high: a criterion is not met for a case the story names, for example a whitespace-only value is accepted where the
   criterion requires rejection.
-- medium: a test oracle that would let a stated behavior regress unnoticed; a missing property test for an invariant
-  criterion; scope creep that changes behavior callers can observe.
-- low: a falsified claim in the notes with no behavior impact; a traceability entry naming a test that was renamed.
+- medium: for coverage findings only two cases, a test oracle that would let the main behavior of a criterion regress
+  unnoticed and a missing property test for an invariant criterion; also scope creep that changes behavior callers
+  can observe.
+- low: an untested clause or story edge case of a criterion whose main behavior is observed by an assertion, for
+  example a tab separator the tests never use; a falsified claim in the notes with no behavior impact; a traceability
+  entry naming a test that was renamed.
 - info: a criterion whose wording should be tightened in the next inception.
 </severity_rubric>
 
@@ -142,6 +152,11 @@ succeed", repro a test that sends them from two addresses and expects 429 on the
 `user.test.ts:18` asserts `expect(normalize(name) ?? DEFAULT).toBe(normalize(name) ?? DEFAULT)`: both sides are the
 same expression, so any implementation passes. `weak-assertion` finding at that line, `spec_ref` the criterion it is
 mapped to, repro an assertion against the literal value the criterion requires.
+</example>
+<example kind="report">
+`export#AC-1` to `export#AC-3` all need `src/export/writer.ts`, which the plan assigns to another bolt that has not run.
+One finding with `needs_decision: true` lists the three criteria and asks the bolt owner whether this bolt is complete
+without the writer; the three verdicts are `needs_human_verification`, and there are no three `ac-not-met` findings.
 </example>
 <example kind="do_not_report">
 `vc-02-test-plan.md` marks `upload#EC-3` as "manual: needs a 2 GB file". Verdict `needs_human_verification` with the

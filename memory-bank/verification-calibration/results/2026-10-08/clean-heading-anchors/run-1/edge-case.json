@@ -1,0 +1,176 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "1253000642d77da1cb8a93712e1ed73b348de757",
+  "reviewed_tree": "37ae73018338502c3211706d16bde56b7560b0a4",
+  "coverage": [
+    {
+      "file": "memory-bank/bolts/section-anchors/vc-01-plan.md",
+      "verdict": "skipped",
+      "note": "Plan document, no executable paths; read for criteria list."
+    },
+    {
+      "file": "memory-bank/bolts/section-anchors/vc-02-test-plan.md",
+      "verdict": "skipped",
+      "note": "Traceability document, no executable paths; read for test mapping."
+    },
+    {
+      "file": "src/text/anchors.test.ts",
+      "verdict": "reviewed",
+      "note": "Call sites match the exported signatures (string -> string, string -> string[]). Fence test covers only three-character fences without nesting."
+    },
+    {
+      "file": "src/text/anchors.ts",
+      "verdict": "reviewed",
+      "note": "Walked every path: fence open/close/other marker, heading match/no match, empty slug skip, suffix loop. Allowed by story and not reported: headings without letters or digits produce no anchor (heading-anchors.md:27); seven '#' or no space after '#' is not a heading (heading-anchors.md:28); suffix collisions like '# A','# A','# A 1' -> a, a-1, a-1-1 follow 'first free suffix' (heading-anchors.md:20). Empty input returns []. No error-handling sites, no I/O, no callers outside the test file yet."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "heading-anchors#AC-3",
+      "title": "Fence matching ignores fence length, so ```` blocks close on an inner ```",
+      "claim": "FENCE captures only the first three characters, so a block opened by four or more backticks/tildes (the usual way to show a ``` example inside a document) is closed by the first inner ``` line, and the heading-like lines of the example yield anchors and shift the suffixes of the real headings after them; likewise a ```lang line inside an open block counts as a closer.",
+      "trigger": "headingAnchors(['# Usage','````md','```sh','# Usage','```','````','# Usage'].join('\\n')) returns [\"usage\",\"usage-1\",\"usage-2\"] (run on a type-stripped copy of src/text/anchors.ts with node 20); expected [\"usage\",\"usage-1\"] because lines 3-5 are inside the outer fence.",
+      "impact": "Wiki pages that document Markdown (README examples, docs about headings) get phantom anchors, and every later real heading with the same text gets the wrong suffix, so existing #usage-1 links point to a code example's position or nowhere. Limited to pages with nested/longer fences; would rise to high if such pages are common in the wiki.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 29,
+        "line_end": 35,
+        "symbol": "headingAnchors",
+        "snippet": "const marker = FENCE.exec(line)?.[1];"
+      },
+      "evidence": [
+        {
+          "ref": "src/text/anchors.ts:2",
+          "role": "source",
+          "note": "const FENCE = /^(```|~~~)/; captures exactly three characters, discarding the real fence length and any info string."
+        },
+        {
+          "ref": "src/text/anchors.ts:33-35",
+          "role": "missing-guard",
+          "note": "Guard: const m = /^(`{3,}|~{3,})(.*)$/.exec(line); open: fence = m[1]; close only when fence !== null && m[1][0] === fence[0] && m[1].length >= fence.length && m[2].trim() === '' (CommonMark closing-fence rule)."
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:21",
+          "role": "spec",
+          "note": "Lines inside fenced blocks are ignored 'until the same fence closes the block'."
+        },
+        {
+          "ref": "src/text/anchors.test.ts:16-19",
+          "role": "test",
+          "note": "Only three-character fences, no nested or longer fence."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps a longer fence open across an inner shorter fence\", () => {\n  const doc = [\"# Usage\", \"````md\", \"```sh\", \"# Usage\", \"```\", \"````\", \"# Usage\"].join(\"\\n\");\n  expect(headingAnchors(doc)).toEqual([\"usage\", \"usage-1\"]);\n});\n\nit(\"does not close a fence on a line with an info string\", () => {\n  const doc = [\"```sh\", \"# comment\", \"```bash\", \"# still code\", \"```\", \"# Real\"].join(\"\\n\");\n  expect(headingAnchors(doc)).toEqual([\"real\"]);\n});"
+      },
+      "recommendation": "Track the opening fence character and length; close only on a line of the same character with at least that length and no info string.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "heading-anchors#AC-1",
+      "title": "UTF-8 BOM before the first heading drops that heading's anchor",
+      "claim": "A document that starts with a byte order mark has U+FEFF before the first '#', so HEADING (anchored at ^#) does not match the first line and the page's first heading gets no anchor.",
+      "trigger": "headingAnchors('\\uFEFF# Title\\n## Next') returns [\"next\"] (executed on a type-stripped copy); expected [\"title\",\"next\"]. Occurs when a page saved by a Windows editor is read with fs.readFile(path, 'utf8'), which does not strip the BOM.",
+      "impact": "Wiki readers cannot link to the first section (usually the page title) of BOM-encoded pages. Only relevant if callers pass raw file content; would drop to low if the reading boundary is shown to strip BOMs.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 28,
+        "line_end": 28,
+        "symbol": "headingAnchors",
+        "snippet": "for (const line of markdown.split(/\\r?\\n/)) {"
+      },
+      "evidence": [
+        {
+          "ref": "src/text/anchors.ts:28",
+          "role": "missing-guard",
+          "note": "Guard: for (const line of markdown.replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)) {"
+        },
+        {
+          "ref": "src/text/anchors.ts:1",
+          "role": "sink",
+          "note": "HEADING requires '#' at position 0."
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+          "role": "spec",
+          "note": "Each heading line yields one anchor in document order."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"ignores a leading byte order mark\", () => {\n  expect(headingAnchors(\"\\uFEFF# Title\\n## Next\")).toEqual([\"title\", \"next\"]);\n});"
+      },
+      "recommendation": "Strip a leading U+FEFF before splitting lines (or document and enforce that the reading boundary strips it).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "heading-anchors#AC-1",
+      "title": "Combining marks are stripped, so NFC and NFD headings get different anchors",
+      "claim": "The removal class [^\\p{L}\\p{N}\\s-] deletes combining marks (\\p{M}), so the same visible heading text gives different anchors depending on Unicode normalization, and mark-based scripts are mangled.",
+      "trigger": "anchorSlug('Caf\\u00e9') returns 'café' but anchorSlug('Cafe\\u0301') returns 'cafe'; anchorSlug('हिन्दी') returns 'हनद' (all executed on a type-stripped copy).",
+      "impact": "A link typed as #café does not reach a heading stored in NFD (common for text from macOS), and Devanagari/Thai etc. headings get unreadable anchors. Literal reading of AC-1 ('letters, digits') allows this, hence low and a decision for the story owner.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 13,
+        "line_end": 13,
+        "symbol": "anchorSlug",
+        "snippet": ".replace(/[^\\p{L}\\p{N}\\s-]/gu, \"\")"
+      },
+      "evidence": [
+        {
+          "ref": "src/text/anchors.ts:11-15",
+          "role": "missing-guard",
+          "note": "Guard: text.normalize(\"NFC\").toLowerCase().replace(/[^\\p{L}\\p{M}\\p{N}\\s-]/gu, \"\")... (normalize, and keep marks if the story owner agrees)."
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+          "role": "spec",
+          "note": "Characters other than letters, digits, whitespace and '-' removed; silent on marks and normalization."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "fc.assert(fc.property(fc.string({ unit: \"grapheme\" }), (s) =>\n  anchorSlug(s.normalize(\"NFC\")) === anchorSlug(s.normalize(\"NFD\"))));"
+      },
+      "recommendation": "Normalize heading text to NFC before slugging and decide whether combining marks count as part of letters.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do future callers of headingAnchors strip a UTF-8 BOM before passing file content?",
+      "why_unresolved": "No production caller of src/text/anchors.ts exists in the reviewed tree; only the test file imports it."
+    },
+    {
+      "question": "Should fences indented by 1-3 spaces or setext headings (Title / ===) be recognized?",
+      "why_unresolved": "AC-1 and AC-3 only describe '#' lines and fences at line start; the code follows that literally, so not reported."
+    }
+  ]
+}

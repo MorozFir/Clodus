@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-96db9cb9ce75",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive_test.go:37-48", "note": "entries helper appends only h.Name and never reads the entry body (finding cited line 80, the helper is at 26-49)"},
+    {"ref": "internal/export/archive_test.go:60-69", "note": "AC-1 test compares only the set of entry names"},
+    {"ref": "internal/export/archive_test.go:20", "note": "source content '# Home\\n' is written but never compared"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19", "note": "AC-1 requires team/ with all its files"}
+  ],
+  "rationale": "The claim turns on whether TestArchive_WritesSpaceArchive observes the content of archived files or only their names. The entries helper at archive_test.go:37-48 collects only h.Name and the test at 60-69 checks only the name set, so a zero-length or wrong-body team/pages/home.md would pass (the finding's line 80 is a mismatch; the helper sits at 26-49). The main AC-1 behavior (archive at the right path with the right entries) is asserted and only the file-content clause is untested, so the reported low severity fits."
+}

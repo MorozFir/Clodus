@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "9b9d8743b6b6903395707cd7728c1c5b0411156b",
+  "reviewed_tree": "b8ad9f95be70620ff51e07f148f4e0069c71c317",
+  "coverage": [
+    { "file": "memory-bank/bolts/project-search/vc-01-plan.md", "verdict": "reviewed", "note": "Lists AC-1..AC-3 only; the story's edge-case row (leading/trailing spaces) has no #EC reference but is mapped under AC-1 in the test plan and tested at src/api/projects.test.ts:71-75." },
+    { "file": "memory-bank/bolts/project-search/vc-02-test-plan.md", "verdict": "reviewed", "note": "All 5 traced test ids resolve to existing tests in src/api/projects.test.ts and reach searchProjects/containsPattern." },
+    { "file": "src/api/projects.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/api/projects.test.ts", "verdict": "reviewed", "note": "Gate special-casing signals ('../db.js', 'searchProjects') are the import path and the function under test, not fixture-keyed logic." }
+  ],
+  "ac_verdicts": [
+    { "ref": "search-projects-by-title#AC-1", "verdict": "compliant", "evidence": ["src/api/projects.ts:18", "src/api/projects.ts:22", "src/api/projects.test.ts:48-51", "src/api/projects.test.ts:71-75", "src/api/projects.test.ts:60"] },
+    { "ref": "search-projects-by-title#AC-2", "verdict": "compliant", "evidence": ["src/api/projects.ts:9-11", "src/api/projects.ts:22-25", "src/api/projects.test.ts:53-62", "src/api/projects.test.ts:77-96"] },
+    { "ref": "search-projects-by-title#AC-3", "verdict": "compliant", "evidence": ["src/api/projects.ts:3", "src/api/projects.ts:18-21", "src/api/projects.ts:22-25", "src/api/projects.test.ts:64-69", "src/api/projects.test.ts:92-94"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "search-projects-by-title#AC-1",
+      "title": "\"Ordered by title\" may mean binary or case-insensitive order",
+      "claim": "AC-1 says results are 'ordered by title' next to 'ASCII case-insensitive substring match'; the code implements binary (case-sensitive) ordering via SQLite's default BINARY collation, while a case-insensitive order (ORDER BY title COLLATE NOCASE) is also a defensible reading.",
+      "trigger": "Projects 'alpha plan' and 'Beta plan' searched with text 'plan': the code returns ['Beta plan', 'alpha plan'] (uppercase first); the case-insensitive reading expects ['alpha plan', 'Beta plan'].",
+      "impact": "Workspace members see mixed-case titles split into an uppercase block followed by a lowercase block; harmless if binary order is intended, a wrong result order on the normal path if case-insensitive order is intended (would then be high). The AC-1 example ('Billing API', 'billing_v2 migration') orders the same under both readings, so the tests do not decide it; the test double also sorts with binary '<' (src/api/projects.test.ts:34).",
+      "location": { "file": "src/api/projects.ts", "line_start": 22, "line_end": 22, "symbol": "searchProjects", "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", [" },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19", "role": "spec", "note": "'both are returned ordered by title (ASCII case-insensitive substring match)'" },
+        { "ref": "src/api/projects.ts:22", "role": "sink", "note": "ORDER BY title without COLLATE NOCASE: binary order in SQLite" },
+        { "ref": "src/api/projects.test.ts:34", "role": "test", "note": "test double sorts with binary string comparison, encoding the binary reading" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "search-projects-by-title#AC-1",
+      "repro": { "kind": "test", "language": "ts", "sketch": "// Under the case-insensitive reading this must hold against a real SQLite db:\nit('orders titles case-insensitively', async () => {\n  // rows: 'Beta plan', 'alpha plan'\n  const result = await searchProjects(sqliteDb, 'plan');\n  expect(result.map((p) => p.title)).toEqual(['alpha plan', 'Beta plan']);\n});" },
+      "recommendation": "Bolt owner decides whether 'ordered by title' is binary or case-insensitive order; tighten AC-1 wording accordingly and, if case-insensitive, order with COLLATE NOCASE and add a mixed-case ordering test.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Does the production SQLite connection leave PRAGMA case_sensitive_like off, so that LIKE is ASCII case-insensitive as AC-1 requires?", "why_unresolved": "src/db.ts only declares the Database interface; the SQLite implementation and its connection setup are not in this checkout, and all tests use an in-memory double (src/api/projects.test.ts:25-38) that models LIKE with a JS regex rather than running real SQLite." },
+    { "question": "Is AC-2's literal matching confirmed against real SQLite LIKE ... ESCAPE '\\' semantics?", "why_unresolved": "The oracle is the test's own LIKE model (likeToRegExp, src/api/projects.test.ts:7-23); exact-SQL assertions pin the statement, but no test executes it on SQLite. The test runner is not installed, so nothing was run." },
+    { "question": "What happens when the query-string 'title' is missing or not a string (title.trim() at src/api/projects.ts:18 would throw)?", "why_unresolved": "No criterion names this case and the HTTP handler calling searchProjects is not in the diff; left to the edge-case auditor." }
+  ]
+}

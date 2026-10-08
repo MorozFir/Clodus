@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-721d86bbfaa4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {"ref": "internal/export/archive.go:26-27", "note": "out is the final OutDir/<space>.tar.gz path and is passed straight to tar -czf; no temp file or rename exists."},
+    {"ref": "internal/export/archive.go:29-31", "note": "On tar failure Archive only returns an error; it does not remove or restore the file at out."},
+    {"ref": "internal/export/archive.go:19-22", "note": "The unknown-space guard returns before any write, so AC-2 as written is already met."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:20", "note": "AC-2 covers only a space that does not exist, not every failed export, so the finding misquotes it."}
+  ],
+  "rationale": "The claim depends on whether a failed tar run leaves its output at the final archive path and overwrites an earlier good archive. Line 27 passes the final path out from line 26 straight to tar -czf, and the error branch at lines 29-31 returns without removing or restoring that file, so a partial or replaced archive stays in OutDir. The defect is real, but AC-2 only requires no archive for an unknown space, which lines 19-22 handle before any write; no criterion asks for atomic publishing, so medium overstates it and it drops one level."
+}

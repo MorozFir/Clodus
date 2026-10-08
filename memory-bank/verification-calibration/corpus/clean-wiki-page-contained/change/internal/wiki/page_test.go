@@ -40,6 +40,22 @@ func TestRead_ReturnsPageContent(t *testing.T) {
 	}
 }
 
+func TestRead_RelativeRoot(t *testing.T) {
+	s := newStore(t)
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := filepath.Rel(wd, s.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := (&Store{Root: rel}).Read("guides/setup")
+	if err != nil || page.Content != "# Setup\n" {
+		t.Fatalf("page = %+v, err = %v", page, err)
+	}
+}
+
 func TestRead_MissingPage(t *testing.T) {
 	_, err := newStore(t).Read("absent")
 	if !errors.Is(err, ErrPageNotFound) {

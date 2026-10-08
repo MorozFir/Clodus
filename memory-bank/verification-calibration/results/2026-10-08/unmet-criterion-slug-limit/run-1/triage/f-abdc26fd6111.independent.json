@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-abdc26fd6111",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:27", "note": "edge case: first word longer than 60 yields its first 60 characters"},
+    {"ref": "memory-bank/bolts/title-slugs/vc-01-plan.md:10-12", "note": "plan lists AC-1..AC-3 only, no edge case"},
+    {"ref": "memory-bank/bolts/title-slugs/vc-02-test-plan.md:5-8", "note": "traceability maps only AC-1..AC-3"},
+    {"ref": "src/text/slug.test.ts:4-20", "note": "no test with a word longer than 60 characters"},
+    {"ref": "src/text/slug.ts:17", "note": "edge case met only by fixed-length slice"}
+  ],
+  "rationale": "The claim turns on whether the story's long-first-word edge case is planned and covered by a test. The story lists it at page-title-slugs.md:27, but the plan (vc-01-plan.md:10-12) and the traceability (vc-02-test-plan.md:5-8) name only AC-1..AC-3, and the three tests in slug.test.ts:4-20 never pass a word longer than 60 characters. The edge case is satisfied today only by the plain slice at slug.ts:17, so a word-boundary fix for AC-2 could break it with no test failing; low severity fits."
+}

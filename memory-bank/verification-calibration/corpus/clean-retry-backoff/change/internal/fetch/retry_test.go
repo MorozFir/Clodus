@@ -3,6 +3,7 @@ package fetch
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 )
@@ -59,6 +60,49 @@ func TestDo_RetriesWithDoublingCappedDelays(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDo_ReturnsTheLastErrorWrapped(t *testing.T) {
+	errs := []error{errors.New("attempt 1"), errors.New("attempt 2"), errors.New("attempt 3")}
+	calls := 0
+	op := func(context.Context) error {
+		err := errs[calls]
+		calls++
+		return err
+	}
+	r := &recorder{}
+	err := Do(context.Background(), Policy{Attempts: len(errs), Base: time.Millisecond, Max: time.Second}, r.sleep, op)
+	if calls != len(errs) {
+		t.Fatalf("calls = %d, want %d", calls, len(errs))
+	}
+	if !errors.Is(err, errs[2]) || errors.Is(err, errs[0]) || errors.Is(err, errs[1]) {
+		t.Fatalf("err = %v, want only the error of the last attempt", err)
+	}
+	if err == errs[2] {
+		t.Fatalf("err = %v, want the last error wrapped with context", err)
+	}
+}
+
+func TestDo_LargeMaxDelaysNeverOverflow(t *testing.T) {
+	const maxDelay = time.Duration(math.MaxInt64)
+	r := &recorder{}
+	op, calls := failing(100, errors.New("down"))
+	if err := Do(context.Background(), Policy{Attempts: 100, Base: time.Nanosecond, Max: maxDelay}, r.sleep, op); err == nil {
+		t.Fatal("err = nil, want the last error")
+	}
+	if *calls != 100 || len(r.delays) != 99 {
+		t.Fatalf("calls = %d, delays = %d, want 100 and 99", *calls, len(r.delays))
+	}
+	prev := time.Duration(0)
+	for i, d := range r.delays {
+		if d <= 0 || d < prev || d > maxDelay {
+			t.Fatalf("delay %d = %v after %v, want positive, non-decreasing and at most %v", i, d, prev, maxDelay)
+		}
+		prev = d
+	}
+	if prev != maxDelay {
+		t.Fatalf("last delay = %v, want %v", prev, maxDelay)
 	}
 }
 

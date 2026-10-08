@@ -1,0 +1,88 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "0ff6ca13738cd5a985a15b02efa2ea3f3f058896",
+  "reviewed_tree": "77193cab52418eadfe30c1cea68732608b16b769",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "reviewed", "note": "Store.Read traced against AC-1 to AC-3 and the story edge cases" },
+    { "file": "internal/wiki/page_test.go", "verdict": "reviewed", "note": "all four mapped tests resolve and reach Store.Read; oracles checked by mutation reasoning" },
+    { "file": "memory-bank/bolts/wiki-page-open/vc-01-plan.md", "verdict": "reviewed", "note": "criterion list and approach; no code" },
+    { "file": "memory-bank/bolts/wiki-page-open/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block; every test id resolves to an existing test" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "open-wiki-page#AC-1",
+      "verdict": "compliant",
+      "evidence": ["internal/wiki/page.go:47", "internal/wiki/page.go:65", "internal/wiki/page_test.go:26-38", "internal/wiki/page_test.go:53-55"]
+    },
+    {
+      "ref": "open-wiki-page#AC-2",
+      "verdict": "compliant",
+      "evidence": ["internal/wiki/page.go:48-49", "internal/wiki/page_test.go:60-62"]
+    },
+    {
+      "ref": "open-wiki-page#AC-3",
+      "verdict": "compliant",
+      "evidence": ["internal/wiki/page.go:36-37", "internal/wiki/page.go:54-60", "internal/wiki/page_test.go:72", "internal/wiki/page_test.go:75-79"]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "open-wiki-page#AC-3",
+      "title": "Allowlist accepts digits; AC-3 says 'lowercase words'",
+      "claim": "AC-3 admits two readings - (a) words of lowercase letters only, so a name like `release-2` or `v2/setup` is invalid, or (b) lowercase alphanumeric words, so it is valid - and the code implements reading (b) through the character class [a-z0-9].",
+      "trigger": "Store.Read(\"release-2\") with an existing release-2.md: reading (a) expects ErrInvalidName, the code returns the page",
+      "impact": "Under reading (a), names with digits are accepted contrary to the story; under reading (b), the code is correct. No test pins either reading, so a later change of the character class would go unnoticed. Low because both readings stay inside the wiki root and no traversal is possible either way.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 24,
+        "line_end": 24,
+        "symbol": "pageName",
+        "snippet": "var pageName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$`)"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "role": "spec", "note": "\"a name that is not lowercase words joined by `-` and `/`\"" },
+        { "ref": "internal/wiki/page.go:24", "role": "missing-guard", "note": "digits are part of the allowed word class" },
+        { "ref": "internal/wiki/page_test.go:75", "role": "test", "note": "no rejected or accepted case contains a digit" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_NameWithDigits(t *testing.T) {\n\ts := newStore(t)\n\tif err := os.WriteFile(filepath.Join(s.Root, \"release-2.md\"), []byte(\"x\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\t_, err := s.Read(\"release-2\")\n\t// reading (a): want ErrInvalidName; reading (b): want nil\n\tif !errors.Is(err, ErrInvalidName) {\n\t\tt.Fatalf(\"err = %v, want ErrInvalidName under reading (a)\", err)\n\t}\n}"
+      },
+      "recommendation": "Have the bolt owner state whether digits are allowed in page names, tighten the AC-3 wording accordingly, and add a test case that pins the chosen reading.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the page file be swapped for a symbolic link between filepath.EvalSymlinks (page.go:47) and os.ReadFile (page.go:61), defeating the containment check?",
+      "why_unresolved": "Time-of-check/time-of-use exploitability depends on who can write under the wiki root; out of scope for the functional role, left to aidlc-security-verifier."
+    },
+    {
+      "question": "Should a valid name whose path hits a non-directory component (e.g. a file `notes` and name `notes/x`, giving ENOTDIR) or a directory named `<name>.md` (EISDIR at page.go:61) return ErrPageNotFound per AC-2?",
+      "why_unresolved": "Only fs.ErrNotExist is mapped at page.go:48; these paths return a wrapped raw error. Boundary/error-path question for aidlc-edge-case-auditor; behavior not executed because the Go toolchain is not installed."
+    },
+    {
+      "question": "Should a dangling symbolic link `<name>.md` whose target would lie outside the root return ErrInvalidName (story edge case on links outside the root) rather than ErrPageNotFound?",
+      "why_unresolved": "EvalSymlinks fails with ErrNotExist before the containment check, so page.go:48-49 returns ErrPageNotFound; the story only names links to an existing file outside the root, so this is not a criterion violation as written."
+    },
+    {
+      "question": "Are the gate special-casing signals (literals \"errors\" and \"path/filepath\") real?",
+      "why_unresolved": "They are import paths shared by page.go:4,8 and page_test.go:4,6, not test-input literals; judged false positives, no production branch recognizes a fixture."
+    },
+    {
+      "question": "Do the mapped tests pass when executed here?",
+      "why_unresolved": "The Go toolchain is not installed in this checkout; relied on green-0-1.json (4 tests, 0 failures)."
+    }
+  ]
+}

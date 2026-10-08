@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-9114578d179a",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:21", "note": "AC-3 only requires an empty slug for titles without letters or digits; it does not require a non-empty slug for titles that have letters"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19", "note": "AC-1 requires a lowercase ASCII slug with diacritics removed and every run of other characters turned into one '-', which is what happens to Cyrillic, CJK, ß, Ł"},
+    {"ref": "src/text/slug.ts:10-13", "note": "stripDiacritics, lowercase, non-[a-z0-9] runs to '-', trim end dashes: a direct implementation of AC-1"},
+    {"ref": "src/text/normalize.ts:6", "note": "NFKD plus removal of U+0300-U+036F combining marks, i.e. 'diacritics removed' as AC-1 states"}
+  ],
+  "rationale": "The claim turns on reading AC-3 as requiring a non-empty slug for any title that contains letters, so that 'Привет мир' slugifying to '' would be a violation. AC-3 (story line 21) states only the one direction, empty slug for a title without letters or digits, while AC-1 (line 19) mandates lowercase ASCII output with every run of other characters becoming one '-', and slug.ts:10-13 does exactly that. The described behavior is real but is what the spec prescribes, so transliteration or a non-empty fallback is a product decision for a spec change, not a defect against page-title-slugs#AC-3."
+}

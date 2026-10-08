@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "finding": "f-8dfd6e8874c2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:24", "note": "regexp accepts 'notes/today' and segments of any length, so these are valid names"},
+    {"ref": "internal/wiki/page.go:47-53", "note": "only errors.Is(err, fs.ErrNotExist) maps to ErrPageNotFound; any other EvalSymlinks error returns as 'resolve page'"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/symlink.go:85-87", "note": "walkSymlinks returns the raw os.Lstat error (ENOTDIR, ENAMETOOLONG)"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/symlink.go:99-101", "note": "symlink loop gives a plain 'too many links' error, not ErrNotExist"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/syscall/syscall_unix.go:126-127", "note": "Errno matches ErrNotExist only for ENOENT"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:20", "note": "AC-2: no file for a valid name returns ErrPageNotFound"}
+  ],
+  "rationale": "The claim turns on whether lookup errors other than ENOENT for a valid name with no page file reach ErrPageNotFound. Read maps only fs.ErrNotExist (page.go:48), while EvalSymlinks returns the raw Lstat error (symlink.go:85-87) and syscall.Errno matches ErrNotExist only for ENOENT (syscall_unix.go:126-127), so ENOTDIR for 'notes/today' when 'notes' is a regular file and ENAMETOOLONG for a 300-byte segment both come back as the generic 'resolve page' error. Those names pass the regexp at page.go:24 and have no file, so AC-2 is violated."
+}

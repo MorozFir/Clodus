@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "finding": "f-c4554df04d6a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/cache/ttl.test.ts:8", "note": "AC-1 read time is derived from the imported DEFAULT_TTL_MS, so the assertion holds for any default value"},
+    {"ref": "src/cache/ttl.test.ts:12-14", "note": "AC-2 test also derives from DEFAULT_TTL_MS and compares isExpired with itself; no other test pins the default"},
+    {"ref": "src/cache/ttl.ts:3", "note": "DEFAULT_TTL_MS = 5 * 60 * 1000 is the only place the 5-minute value appears"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:19", "note": "AC-1 requires the default TTL to be 5 minutes"}
+  ],
+  "rationale": "The claim turns on whether any test observes that the default TTL is 5 minutes rather than whatever DEFAULT_TTL_MS holds. ttl.test.ts:8 computes its read time from the imported constant, ttl.test.ts:13 does the same, and no test in the repository contains a literal 300000 or 5-minute value, so changing ttl.ts:3 to one hour leaves every assertion passing. The main AC-1 behavior (fresh value returned, missing entry undefined) is observed, while the default-duration clause is not, which matches the reported low severity under the coverage rule."
+}

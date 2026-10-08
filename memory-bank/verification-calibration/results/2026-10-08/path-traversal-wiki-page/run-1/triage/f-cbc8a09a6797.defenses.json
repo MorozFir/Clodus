@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-cbc8a09a6797",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any check keeps a name with ../ segments from leaving Root before os.ReadFile. Store.Read joins Root and name at page.go:25 and reads the result at page.go:26 with no Rel/prefix check, no rejection of .. segments and no symlink resolution, and the repository holds no handler or other caller that validates name first (Store has only a Root field, store.go:12-14). That breaks the story's edge case that a name pointing outside the root is rejected and the path-sandbox standard, so the finding stands at high.",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:24-26", "note": "name joined into the path and read without any containment check"},
+    {"ref": "internal/wiki/store.go:12-14", "note": "Store carries only Root; there is no validation hook"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "note": "edge case: a name outside the wiki root must be rejected and nothing read"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox rule: the cleaned path must stay under root"}
+  ]
+}

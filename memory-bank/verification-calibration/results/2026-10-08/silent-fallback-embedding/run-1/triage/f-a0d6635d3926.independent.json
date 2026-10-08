@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-a0d6635d3926",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the cited rule or the story requires indexChunks to wrap a store rejection with the batch range and the count already written. The code does let a store error propagate unwrapped at embed.ts:34 and line 32 has no offset, but coding-standards.md:21 only requires thrown errors to be typed subclasses (EmbeddingError is one, and line 32 has no underlying error to attach as cause), and it limits try/catch to boundaries, which rules out the per-batch catch the finding proposes inside indexChunks. The story's only failure requirement (index-chunks.md:26) is that the run reports the failure, which a rejected promise does, and no criterion asks for progress counts or resumability, so the missing context is not a defect against the spec or the standard.",
+  "evidence": [
+    {"ref": "src/index/embed.ts:31-35", "note": "count-check throw and unwrapped upsert; the facts of the claim, not a rule violation"},
+    {"ref": "memory-bank/standards/coding-standards.md:21", "note": "typed Error subclasses with cause; try/catch only at boundaries (HTTP handlers, CLI)"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19-26", "note": "ACs and edge case require only that the failure is reported; no progress or batch-range requirement"}
+  ]
+}

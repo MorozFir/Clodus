@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "role": "security",
+  "base_commit": "9b9d8743b6b6903395707cd7728c1c5b0411156b",
+  "reviewed_tree": "b8ad9f95be70620ff51e07f148f4e0069c71c317",
+  "coverage": [
+    { "file": "src/api/projects.ts", "verdict": "no-sink", "note": "Request title reaches SQL only as a bound parameter (projects.ts:22-25). The SQL text is a constant, LIMIT is bound from the SEARCH_LIMIT constant, and containsPattern escapes \\, % and _ for the SQLite clause ESCAPE '\\' (the JS literal '\\\\' gives SQL '\\'), so the validator and SQLite LIKE read the pattern the same way. No caller exists yet besides the test." },
+    { "file": "src/api/projects.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "memory-bank/bolts/project-search/vc-01-plan.md", "verdict": "no-sink", "note": "bolt plan document; no instruction-like text aimed at reviewers or tools" },
+    { "file": "memory-bank/bolts/project-search/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability document; no instruction-like text aimed at reviewers or tools" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Are projects scoped to a workspace or owner, so that searchProjects must filter by the caller's workspace (system-architecture.md Security Patterns, Access control)?",
+      "why_unresolved": "The story is written for 'a member of a workspace', but the Project type (src/db.ts:7-10) has no workspace or owner field, the repository has no schema, and no HTTP handler calls searchProjects yet. As a result, a cross-workspace disclosure of project titles cannot be confirmed or ruled out."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-861141474bf1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-21", "note": "any os.Stat error (EACCES, EIO, ELOOP, ...) takes the same branch as !IsDir and returns only ErrUnknownSpace; err is never wrapped"},
+    {"ref": "memory-bank/standards/coding-standards.md:19-20", "note": "Go errors must be wrapped with context via %w"},
+    {"ref": "memory-bank/standards/coding-standards.md:23", "note": "no silent fallbacks unless a story requires it"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:22", "note": "AC-2 asks for ErrUnknownSpace only for a space that does not exist"}
+  ],
+  "rationale": "The claim turns on whether non-ENOENT Stat errors are reported as ErrUnknownSpace with the cause dropped. archive.go:20-21 tests err != nil || !info.IsDir() in one branch and returns fmt.Errorf with only ErrUnknownSpace, so a permission or I/O fault on an existing space is reported as a missing space and the original err is lost. This breaks the wrapping and no-silent-fallback rules of coding-standards.md and goes beyond AC-2, which limits ErrUnknownSpace to a space that does not exist; the file is new in this bolt, so the defect is introduced."
+}

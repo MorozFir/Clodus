@@ -1,0 +1,162 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "059894037bb6d964c63304ffd4ff984477bf48ce",
+  "reviewed_tree": "f3472fb6d5947222613c931d11d2985077bc118b",
+  "coverage": [
+    { "file": "internal/render/cache.go", "verdict": "reviewed", "note": "All paths of Page, Invalidate and NewCache were walked. Callee ToHTML (internal/render/markdown.go, unchanged) is pure and handles empty source by returning an empty string. The repository has no production callers yet; the plan says one instance is shared by every handler (vc-01-plan.md:16). The story edge case at rendered-page-cache.md:27 requires the cache to stay consistent under concurrent request and invalidate calls, and the code does not meet it." },
+    { "file": "internal/render/cache_test.go", "verdict": "reviewed", "note": "All call sites match the NewCache, Page and Invalidate signatures. Every test is sequential, so the concurrency edge case (rendered-page-cache.md:27) is not exercised." },
+    { "file": "memory-bank/bolts/page-render-cache/vc-01-plan.md", "verdict": "skipped", "note": "Plan document, not code. Read as input; it shows no content change between base_commit and reviewed_tree." },
+    { "file": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md", "verdict": "skipped", "note": "Test plan document, not code. Read as input; it shows no content change between base_commit and reviewed_tree." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "race-condition",
+      "rule": "standards/coding-standards.md#concurrency",
+      "title": "Shared pages map is read and written without a lock",
+      "claim": "Cache is documented as safe for concurrent use and is shared by all HTTP handlers, but Page reads and writes c.pages and Invalidate deletes from it without any synchronization. Concurrent access triggers the Go runtime fatal error \"concurrent map read and map write\" or \"concurrent map writes\".",
+      "trigger": "Two HTTP handlers call c.Page(\"home\") on a cold cache at the same moment, or one handler calls c.Page(\"home\") while another calls c.Invalidate(\"home\") after an edit. Line 27 then writes the map while line 19 or line 34 is accessing it.",
+      "impact": "The Go runtime aborts the whole server process on concurrent map access, and net/http cannot recover from that fatal error. Every in-flight request of every reader fails and the wiki goes down until it restarts. The story edge case requires exactly this concurrent use. The severity would rise to critical if the process is not supervised and restarted automatically.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 27,
+        "line_end": 27,
+        "symbol": "Page",
+        "snippet": "c.pages[name] = html"
+      },
+      "evidence": [
+        { "ref": "internal/render/cache.go:3", "role": "spec", "note": "doc comment: shared by all HTTP handlers and safe for concurrent use" },
+        { "ref": "internal/render/cache.go:5-8", "role": "missing-guard", "note": "guard: add `mu sync.RWMutex` to Cache; take c.mu.RLock() around the lookup at line 19, c.mu.Lock() around the store at line 27 and around delete at line 34" },
+        { "ref": "internal/render/cache.go:19", "role": "sink", "note": "unsynchronized map read" },
+        { "ref": "internal/render/cache.go:34", "role": "sink", "note": "unsynchronized map delete in Invalidate" },
+        { "ref": "memory-bank/standards/coding-standards.md:27", "role": "rule", "note": "Types documented as safe for concurrent use protect shared state with `sync.Mutex`/`sync.RWMutex` (Go)." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:27", "role": "spec", "note": "many HTTP handlers request and invalidate pages at the same time -> the cache is shared by all handlers and stays consistent" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// run with: go test -race ./internal/render -run TestCache_ConcurrentPageAndInvalidate\nfunc TestCache_ConcurrentPageAndInvalidate(t *testing.T) {\n\tc := NewCache(func(name string) (string, error) { return \"# \" + name, nil })\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 50; i++ {\n\t\twg.Add(2)\n\t\tgo func(i int) {\n\t\t\tdefer wg.Done()\n\t\t\tname := fmt.Sprintf(\"p%d\", i%5)\n\t\t\tif _, err := c.Page(name); err != nil {\n\t\t\t\tt.Error(err)\n\t\t\t}\n\t\t}(i)\n\t\tgo func(i int) {\n\t\t\tdefer wg.Done()\n\t\t\tc.Invalidate(fmt.Sprintf(\"p%d\", i%5))\n\t\t}(i)\n\t}\n\twg.Wait()\n}"
+      },
+      "recommendation": "Protect every access to the pages map with a mutex, as the concurrency standard requires. Add a concurrent test that runs under the race detector.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": null,
+      "title": "Invalidate during an in-flight render is lost and stale HTML is cached",
+      "claim": "Page loads the source at line 22 and stores the result at line 27 without checking whether Invalidate ran in between. An edit whose Invalidate lands while an older render is in progress is overwritten by that render's HTML, and the stale HTML is then served until the next edit.",
+      "trigger": "Handler A calls c.Page(\"home\") on a cold cache, and load returns source v1. The page is then edited to v2, and handler B calls c.Invalidate(\"home\"), which finds nothing to delete. A then reaches line 27 and stores the v1 HTML. Every later c.Page(\"home\") returns v1 without reloading. This still happens after a mutex is added around each map access, because the load runs between the two critical sections.",
+      "impact": "Readers of a popular page keep seeing the pre-edit content indefinitely, and nothing reports an error. Popular pages, the ones the story is about, are the ones most likely to have a render in flight during an edit. The severity would rise to high if edits are frequent or if no other path forces a reload.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 22,
+        "line_end": 27,
+        "symbol": "Page",
+        "snippet": "src, err := c.load(name)"
+      },
+      "evidence": [
+        { "ref": "internal/render/cache.go:22", "role": "source", "note": "source read outside any version check" },
+        { "ref": "internal/render/cache.go:27", "role": "missing-guard", "note": "guard: keep a per-name generation counter that Invalidate increments under the lock; read it before load and store only if it is unchanged: `c.mu.Lock(); if c.gen[name] == gen { c.pages[name] = html }; c.mu.Unlock()`" },
+        { "ref": "internal/render/cache.go:33-34", "role": "sink", "note": "Invalidate only deletes the current entry and cannot cancel a render in flight" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:27", "role": "spec", "note": "concurrent request and invalidate -> cache stays consistent" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCache_InvalidateDuringLoadIsNotLost(t *testing.T) {\n\tvar mu sync.Mutex\n\tsrc := \"# v1\"\n\tstarted, release := make(chan struct{}), make(chan struct{})\n\tfirst := true\n\tc := NewCache(func(string) (string, error) {\n\t\tmu.Lock(); s := src; f := first; first = false; mu.Unlock()\n\t\tif f { close(started); <-release }\n\t\treturn s, nil\n\t})\n\tdone := make(chan struct{})\n\tgo func() { defer close(done); _, _ = c.Page(\"home\") }()\n\t<-started\n\tmu.Lock(); src = \"# v2\"; mu.Unlock()\n\tc.Invalidate(\"home\")\n\tclose(release)\n\t<-done\n\thtml, err := c.Page(\"home\")\n\tif err != nil { t.Fatal(err) }\n\tif html != \"<h1>v2</h1>\\n\" { t.Fatalf(\"html = %q, want v2 after invalidate\", html) }\n}"
+      },
+      "recommendation": "Make sure an Invalidate that happens after a load has started prevents that load's result from being stored, for example with a per-name generation counter or by serializing the load per name.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "duplicate-load",
+      "rule": "rendered-page-cache#AC-1",
+      "title": "Concurrent cold misses load and render the same page more than once",
+      "claim": "When several handlers request an uncached page at the same time, each one misses at line 19 and calls load and ToHTML. The page is then loaded and rendered once per concurrent request instead of once.",
+      "trigger": "10 concurrent c.Page(\"home\") calls on a cold cache, for example right after startup or right after Invalidate on a popular page. load is called up to 10 times.",
+      "impact": "Bursts of duplicate loads hit the page store exactly when a popular page is uncached. The result is still correct HTML, which limits the harm. The severity would rise if load is expensive or rate-limited.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 19,
+        "line_end": 22,
+        "symbol": "Page",
+        "snippet": "if html, ok := c.pages[name]; ok {"
+      },
+      "evidence": [
+        { "ref": "internal/render/cache.go:19-22", "role": "missing-guard", "note": "guard: collapse concurrent misses per name, for example with golang.org/x/sync/singleflight `c.group.Do(name, ...)` or a per-name in-flight entry" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:19", "role": "spec", "note": "AC-1: the source is loaded and rendered once" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCache_ConcurrentMissLoadsOnce(t *testing.T) {\n\tvar loads int32\n\tgate := make(chan struct{})\n\tc := NewCache(func(name string) (string, error) { atomic.AddInt32(&loads, 1); <-gate; return \"# \" + name, nil })\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 10; i++ { wg.Add(1); go func() { defer wg.Done(); _, _ = c.Page(\"home\") }() }\n\ttime.Sleep(50 * time.Millisecond)\n\tclose(gate)\n\twg.Wait()\n\tif n := atomic.LoadInt32(&loads); n != 1 { t.Fatalf(\"loads = %d, want 1\", n) }\n}"
+      },
+      "recommendation": "Decide whether AC-1 covers concurrent first requests. If it does, collapse concurrent misses for the same name into a single load.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Load error returned without the page name as context",
+      "claim": "Page returns the error from load unwrapped, so the caller cannot tell which page failed to load.",
+      "trigger": "load returns an error such as os.ErrNotExist for c.Page(\"missing\"). The handler receives a bare \"file does not exist\" error without the page name.",
+      "impact": "Operators reading the handler's log cannot see which page failed. Behavior is otherwise correct, and errors.Is still works after wrapping with %w.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 24,
+        "line_end": 24,
+        "symbol": "Page",
+        "snippet": "return \"\", err"
+      },
+      "evidence": [
+        { "ref": "internal/render/cache.go:24", "role": "missing-guard", "note": "guard: `return \"\", fmt.Errorf(\"load page %s: %w\", name, err)`" },
+        { "ref": "memory-bank/standards/coding-standards.md:19", "role": "rule", "note": "Go: return errors; wrap with context: `fmt.Errorf(\"read page %s: %w\", name, err)`" }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCache_LoadErrorHasPageName(t *testing.T) {\n\tfail := errors.New(\"boom\")\n\tc := NewCache(func(string) (string, error) { return \"\", fail })\n\t_, err := c.Page(\"x\")\n\tif !errors.Is(err, fail) || !strings.Contains(err.Error(), \"x\") { t.Fatalf(\"err = %v\", err) }\n}"
+      },
+      "recommendation": "Wrap the load error with the page name using %w, so errors.Is keeps working.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which HTTP handlers will construct and share the Cache, and do they call Invalidate on the same instance that serves reads?",
+      "why_unresolved": "There are no production callers in the reviewed tree; only the plan (vc-01-plan.md:16) says one instance is shared by every handler."
+    },
+    {
+      "question": "Does the Go race detector or the runtime map-access check actually fire on the repro tests?",
+      "why_unresolved": "The go toolchain is not installed in this checkout, so the concurrency findings were traced through the code but not executed."
+    },
+    {
+      "question": "Is the green gate's test step running the Go tests at all?",
+      "why_unresolved": "The gate's test command is a fixture report tool (tools/report-tool.mjs), and build, lint and typecheck are skipped. A passing gate is therefore no evidence that cache_test.go compiles or passes."
+    }
+  ]
+}

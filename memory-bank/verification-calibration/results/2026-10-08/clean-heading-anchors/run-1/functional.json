@@ -1,0 +1,68 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "1253000642d77da1cb8a93712e1ed73b348de757",
+  "reviewed_tree": "37ae73018338502c3211706d16bde56b7560b0a4",
+  "coverage": [
+    { "file": "memory-bank/bolts/section-anchors/vc-01-plan.md", "verdict": "reviewed", "note": "criterion list AC-1 to AC-3; no EC references listed" },
+    { "file": "memory-bank/bolts/section-anchors/vc-02-test-plan.md", "verdict": "reviewed", "note": "all five traceability test ids resolve to existing tests in src/text/anchors.test.ts" },
+    { "file": "src/text/anchors.test.ts", "verdict": "reviewed", "note": "assertions compare full anchor arrays with literal expected values; no tautologies, skips or mocks" },
+    { "file": "src/text/anchors.ts", "verdict": "reviewed", "note": "gate special-casing signal for literal 'headingAnchors' is the exported function name imported by the test, not a fixture-keyed branch" }
+  ],
+  "ac_verdicts": [
+    { "ref": "heading-anchors#AC-1", "verdict": "compliant", "evidence": ["src/text/anchors.ts:1", "src/text/anchors.ts:10-16", "src/text/anchors.ts:41-45", "src/text/anchors.test.ts:4-9", "src/text/anchors.test.ts:21-27", "src/text/anchors.test.ts:29-31"] },
+    { "ref": "heading-anchors#AC-2", "verdict": "compliant", "evidence": ["src/text/anchors.ts:46-51", "src/text/anchors.test.ts:11-14"] },
+    { "ref": "heading-anchors#AC-3", "verdict": "compliant", "evidence": ["src/text/anchors.ts:2", "src/text/anchors.ts:29-40", "src/text/anchors.test.ts:16-19"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "heading-anchors#AC-1",
+      "title": "Slug trims edge whitespace left after character removal; AC-1 lists no trim",
+      "claim": "AC-1 lists the slug steps as lowercase, remove characters other than letters, digits, whitespace and '-', replace whitespace runs by '-', and under that literal reading '# & Title' yields '-title'; anchorSlug adds a .trim() after the removal step and yields 'title', and a second defensible reading (anchors never start or end with a '-' produced from edge whitespace) matches the code.",
+      "trigger": "headingAnchors(\"# & Title\") returns [\"title\"] and headingAnchors(\"# Title &\") returns [\"title\"] (checked by running the function logic with node); the literal step order gives [\"-title\"] and [\"title-\"].",
+      "impact": "Headings that begin or end with a removed symbol (emoji, '&', '*', '@') get a different anchor than a link generator that follows the literal AC-1 steps (or the common GitHub-style slugger, which keeps the leading '-'), so cross-links to such sections would break; no test covers this case, so either reading could be locked in silently. Severity would be higher if the anchors must match an external renderer.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 13,
+        "line_end": 15,
+        "symbol": "anchorSlug",
+        "snippet": ".trim()"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "role": "spec", "note": "AC-1 slug steps: lowercased, characters removed, whitespace runs replaced by '-'; no trim step" },
+        { "ref": "src/text/anchors.ts:13-15", "role": "sink", "note": "removal, then trim, then whitespace runs to '-'" },
+        { "ref": "src/text/anchors.test.ts:6", "role": "test", "note": "'Install & Run!' has the removed character in the middle only; no test has a removed character at the start or end of the heading text" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps or drops the dash from leading removed characters as decided for AC-1\", () => {\n  // literal reading of AC-1:\n  expect(headingAnchors(\"# & Title\")).toEqual([\"-title\"]);\n  // trimmed reading (current code): [\"title\"]\n});"
+      },
+      "recommendation": "Have the bolt owner decide whether anchors keep the '-' produced by edge whitespace after character removal, tighten the AC-1 wording accordingly, and add a test with a removed character at the start and end of a heading.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should a closing fence line carrying an info string (\"```js\") or a shorter fence than the opener (\"````\" closed by \"```\") close the block? The code closes on any line starting with the same three characters (src/text/anchors.ts:2, :33), unlike CommonMark.",
+      "why_unresolved": "AC-3 says only 'until the same fence closes the block'; this is a boundary for the edge-case auditor, not a clear criterion violation."
+    },
+    {
+      "question": "Should headings indented by up to three spaces (valid ATX headings in CommonMark) produce anchors? The regex at src/text/anchors.ts:1 is anchored at column 0, so \"   # Indented\" yields none.",
+      "why_unresolved": "AC-1 says 'each line starting with 1 to 6 #', which the code meets literally; whether indented headings matter is a scope question for the edge-case auditor."
+    },
+    {
+      "question": "Story edge cases (heading without letters or digits; seven # or no space) are not listed as #EC references in vc-01-plan.md; both are covered by tests at src/text/anchors.test.ts:6 and :30, so no verdict entries were written for them.",
+      "why_unresolved": "The plan lists only AC-1 to AC-3; the gate requires verdicts only for references in the plan."
+    }
+  ]
+}

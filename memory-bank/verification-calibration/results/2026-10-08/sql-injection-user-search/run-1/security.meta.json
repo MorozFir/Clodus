@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 9,
+  "duration_ms": 51941,
+  "cost_usd": 0.43235180000000006,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/user-search-endpoint/verification/round-1/security.json: critical 1, high 0, medium 0, low 0, info 0\n\nThe finding is a SQL injection: `searchUsers` in `src/api/users.ts:40-42` pastes the `name` query parameter straight into the SQL text. A signed-in user can therefore read any table and get past the 20-row limit. I rated it critical, confidence 0.95. If the database turns out to hold only user records every caller can already see, it drops to high. One question is in `unknowns`: which route and auth middleware call `handleSearch`, and whether the SQLite adapter runs more than",
+  "role": "security",
+  "fixture": "sql-injection-user-search",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

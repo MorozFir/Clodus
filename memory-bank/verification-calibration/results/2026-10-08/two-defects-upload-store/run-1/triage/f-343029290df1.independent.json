@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-343029290df1",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/standards/coding-standards.md:21", "note": "TS rule: errors thrown are typed subclasses, and try/catch belongs only at boundaries (HTTP handlers, CLI); context wrapping is stated for Go only (line 19)"},
+    {"ref": "memory-bank/standards/coding-standards.md:23", "note": "no-silent-fallback rule is met: a failure is thrown"},
+    {"ref": "src/api/attachments.ts:7-34", "note": "storeAttachment is a library function, not a boundary; every error it raises itself is UploadError (lines 21, 24, 27), and mkdir/writeFile rejections at 31-32 propagate unswallowed"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19-27", "note": "story asks for UploadError only on file type and size; nothing on name length or control characters"}
+  ],
+  "rationale": "The claim turns on whether the standard or story requires storeAttachment to wrap mkdir/writeFile failures in a typed error with page/file context. coding-standards.md:21 requires typed subclasses for thrown errors and confines try/catch to boundaries such as HTTP handlers, with context wrapping stated only for Go at line 19, and attachments.ts:31-32 lets fs rejections propagate rather than swallowing them, which satisfies line 23; the story at page-attachments.md:19-27 asks for UploadError only for type and size. Propagating fs errors from a non-boundary function is what the standard prescribes, the error is not silent, and no spec text requires name-length or NUL validation, so the finding describes a preference rather than a violation."
+}

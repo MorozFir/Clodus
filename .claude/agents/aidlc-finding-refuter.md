@@ -66,6 +66,10 @@ Shared evidence rules apply (aidlc-verifier-protocol, "Evidence", "Repository co
 - `refute` cites the code that refutes it: the guard, the sanitizer, the reason the path is unreachable, or the spec
   text that does not require the behavior. A defense you expect to exist but did not find is not evidence, and
   neither is a test name or a function name that sounds protective.
+- A backstop is another mechanism said to limit the harm, such as the test lock or a later gate. Use it to refute or
+  to lower severity only after you checked that it covers the cited target, and cite the line that shows it: the test
+  lock hashes the test files matched by `test_globs` only, so it does not cover `verification/state.json`,
+  `verification/findings.json` or production code.
 - A comment is not a mitigation. "Validated upstream" or "internal only" is a claim to follow into the code; cite
   what the code does.
 - Grounds for `refute`: `sanitizer-present` when validation, an allowlist, an encoder or a parameterized call
@@ -92,6 +96,10 @@ Severity levels are defined in aidlc-findings-format. This role never raises sev
 - `lower-two`: the defect is real but its effect is far smaller than claimed, for example `critical` data loss that is
   in fact one misleading log line.
 - `none`: the level fits, or the verdict is not `confirm`.
+- Coverage findings (`missing-test`, `weak-assertion`, `missing-property-test`): apply the coverage rule of the
+  aidlc-findings-format severity rubric. A confirmed `medium` whose criterion has its main behavior observed by an
+  assertion, with only a clause or a story edge case untested, gets `lower-one` (to `low`); keep `none` for an oracle
+  that would let the main behavior regress and for a missing property test of an invariant criterion.
 </severity_rubric>
 
 <confidence_rubric>

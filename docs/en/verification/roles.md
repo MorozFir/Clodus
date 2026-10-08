@@ -261,8 +261,20 @@ exclusions in `memory-bank/verification.yaml` are the places to tune recurring f
 ## 7. Calibration
 
 Calibration measures the verifier roles against a seeded-defect corpus before the bolt type is relied on as the
-default. It is produced by the bolt `verifier-agents-calibration`, which is not merged on this branch; the measured
-results are `pending` and the link to the first report will be added through `bolt-replan` when that bolt is merged.
+default. Two runs are reported, each with one run per role and fixture: run 1 ([report 2026-10-06](../../../memory-bank/verification-calibration/reports/2026-10-06-calibration.md))
+with the initial role definitions, and run 2 ([report 2026-10-08](../../../memory-bank/verification-calibration/reports/2026-10-08-calibration.md)) after the
+severity rules for test coverage findings were tuned in the functional verifier and the finding refuter and the corpus
+labels were reviewed. pass^3 consistency is not measured yet.
+
+| Role | Recall, run 1 | Precision on clean controls, run 1 | Recall, run 2 | Precision on clean controls, run 2 | Status after run 2 |
+|------|---------------|------------------------------------|---------------|------------------------------------|--------------------|
+| security | 1.00 (6/6) | 1.00 (4/4) | 0.83 (5/6) | 1.00 (4/4) | meets both thresholds |
+| functional | 1.00 (4/4) | 0.25 (1/4) | 1.00 (4/4) | 1.00 (4/4) | meets both thresholds |
+| edge-case | 0.80 (4/5) | 0.50 (2/4) | 1.00 (5/5) | 0.50 (2/4) | below the precision threshold |
+
+Agreement of the refuter role with the labels: 0.71 in run 1 and 0.94 in run 2. The security miss of run 2 is a
+finding placed at the input handler instead of the labeled query construction; the two clean-control findings of the
+edge-case role are listed for label review in the report. The thresholds and the default bolt type are unchanged.
 
 - Location: `memory-bank/verification-calibration/` with small fixtures (injection, path traversal, missing
   authorization, instruction injection through retrieved content, off-by-one, unhandled error path, silent fallback,

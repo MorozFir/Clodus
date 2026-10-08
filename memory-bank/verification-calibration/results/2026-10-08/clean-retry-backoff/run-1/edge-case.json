@@ -1,0 +1,89 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "b3302a1d36b6e81de8c13428a770f95f13348d03",
+  "reviewed_tree": "57a036483081f0c5066e02c23ff7403579b31d13",
+  "coverage": [
+    {
+      "file": "internal/fetch/retry.go",
+      "verdict": "reviewed",
+      "note": "All paths walked: invalid policy (line 42), cancelled before start (line 45), success, exhaustion (line 54), wait error (line 57), delay growth (lines 60-64). Delay growth cannot overflow: delay <= Max/2 implies 2*delay <= Max (story edge case 'very large M | delays never overflow'). No wait after success or after the last attempt (story edge case 'success on the first call | no wait'). Retrying every error is intended per the doc comment at retry.go:39-40 and the plan, so it is not reported. Do has no production callers in the reviewed tree (only internal/fetch/client.go:17 calls http.Client.Do), so there is no call-site contract to compare."
+    },
+    {
+      "file": "internal/fetch/retry_test.go",
+      "verdict": "reviewed",
+      "note": "Read for call-site contracts: every Do call passes a non-nil Sleeper and op and policies match the Policy field order. Test quality is left to the functional role."
+    },
+    {
+      "file": "memory-bank/bolts/fetch-retry/vc-01-plan.md",
+      "verdict": "skipped",
+      "note": "Planning document, no executable paths; read for intended behavior only."
+    },
+    {
+      "file": "memory-bank/bolts/fetch-retry/vc-02-test-plan.md",
+      "verdict": "skipped",
+      "note": "Traceability document, no executable paths; read for intended behavior only."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "retry-fetches#AC-2",
+      "title": "Do calls op again when the context is cancelled but the sleeper returns nil",
+      "claim": "After a wait, Do relies only on the sleeper's return value and never re-checks ctx.Err(), so a cancellation that lands as the wait ends leads to one more op call with an already-cancelled context.",
+      "trigger": "The context is cancelled at the moment the backoff timer fires: SleepContext's select (retry.go:31-36) sees both <-ctx.Done() and <-t.C ready and may pick the timer case, returning nil; or the context is cancelled just after the timer case is taken. Do then continues at line 60 and calls op(ctx) at line 50 although ctx.Err() != nil. A Sleeper that ignores ctx, or returns nil while ctx is cancelled, has the same effect.",
+      "impact": "AC-2 promises that after cancellation during a wait no further call is made; here the importer issues one extra fetch with a cancelled context. That fetch usually fails fast, and the returned error still wraps the context error (directly via the next wait's error, or through the op error when it wraps ctx.Err()), so the harm is one wasted call and a less specific error on a rare race. It would rise to medium if op had side effects that do not honor ctx, or if op swallowed the context error, because then the last attempt's error would not match context.Canceled.",
+      "location": {
+        "file": "internal/fetch/retry.go",
+        "line_start": 57,
+        "line_end": 59,
+        "symbol": "Do",
+        "snippet": "if serr := sleep(ctx, delay); serr != nil {"
+      },
+      "evidence": [
+        {
+          "ref": "internal/fetch/retry.go:31-36",
+          "role": "source",
+          "note": "select picks pseudo-randomly between ctx.Done() and t.C when both are ready, so a cancelled context can still yield nil."
+        },
+        {
+          "ref": "internal/fetch/retry.go:59",
+          "role": "missing-guard",
+          "note": "Add after the sleep: if cerr := ctx.Err(); cerr != nil { return fmt.Errorf(\"retry: wait after attempt %d: %w\", attempt, errors.Join(cerr, err)) }"
+        },
+        {
+          "ref": "internal/fetch/retry.go:50",
+          "role": "sink",
+          "note": "op(ctx) is called with the cancelled context on the next iteration."
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:19",
+          "role": "spec",
+          "note": "AC-2: cancelled during a wait -> no further call is made."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "retry-fetches#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestDo_NoCallAfterCancelWhenSleeperReturnsNil(t *testing.T) {\n\tboom := errors.New(\"boom\")\n\tctx, cancel := context.WithCancel(context.Background())\n\top, calls := failing(9, boom)\n\t// models SleepContext choosing t.C when the timer and the cancellation are ready together\n\tsleep := func(context.Context, time.Duration) error { cancel(); return nil }\n\terr := Do(ctx, Policy{Attempts: 5, Base: time.Millisecond, Max: time.Second}, sleep, op)\n\tif *calls != 1 {\n\t\tt.Fatalf(\"calls = %d, want 1 (no call after cancellation)\", *calls)\n\t}\n\tif !errors.Is(err, context.Canceled) || !errors.Is(err, boom) {\n\t\tt.Fatalf(\"err = %v, want context.Canceled joined with the last op error\", err)\n\t}\n}"
+      },
+      "recommendation": "Check ctx.Err() after every successful wait and return it joined with the last operation error, so that cancellation stops the loop regardless of how the sleeper resolves the race.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should Do stop retrying on errors that cannot succeed on retry, such as the 'status 404' error returned by fetch.Get (client.go:23) or a non-retryable status in general?",
+      "why_unresolved": "The doc comment (retry.go:39) and plan say every error is retried, and the story does not name non-retryable errors; no caller wires Get into Do yet, so whether wasted retries on permanent errors matter is a product decision, not a demonstrated failure."
+    }
+  ]
+}

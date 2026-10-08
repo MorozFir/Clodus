@@ -1,0 +1,166 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "0ff6ca13738cd5a985a15b02efa2ea3f3f058896",
+  "reviewed_tree": "77193cab52418eadfe30c1cea68732608b16b769",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "reviewed", "note": "All paths of Store.Read walked. Story edge cases '../secret', absolute path, empty name (open-wiki-page.md:27) and page symlink to an outside file (open-wiki-page.md:28) are handled by the regexp at page.go:36 and the containment check at page.go:58 and are not reported." },
+    { "file": "internal/wiki/page_test.go", "verdict": "reviewed", "note": "Test helpers and table cases read; the repro sketches below extend these tables." },
+    { "file": "memory-bank/bolts/wiki-page-open/vc-01-plan.md", "verdict": "skipped", "note": "Plan document, no code paths; read as input for the intended approach." },
+    { "file": "memory-bank/bolts/wiki-page-open/vc-02-test-plan.md", "verdict": "skipped", "note": "Traceability document, no code paths; read as input." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "open-wiki-page#AC-2",
+      "title": "Missing page for a valid name returned as a generic error, not ErrPageNotFound",
+      "claim": "Only fs.ErrNotExist (ENOENT) from EvalSymlinks is mapped to ErrPageNotFound; the other ways a valid name can have no file - ENAMETOOLONG for a segment over 255 bytes, ENOTDIR when a segment names an extension-less regular file, and the 'too many links' error of a symlink loop - fall through to the generic 'resolve page' error.",
+      "trigger": "GET /wiki/ followed by a 300-character name of 'a' characters (it matches the pageName regexp, which has no length bound): Lstat fails with ENAMETOOLONG, errors.Is(err, fs.ErrNotExist) is false, and Read returns 'resolve page aaa...: file name too long'. The same happens for 'notes/today' when the root contains a regular file named 'notes'.",
+      "impact": "A reader requesting a non-existent page gets an unexpected error instead of ErrPageNotFound, so a handler that maps the sentinel to 404 answers 500 for an ordinary request and logs it as a server fault. Nothing is read or lost; severity would be low if the HTTP layer bounded path length before calling Read.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 47,
+        "line_end": 53,
+        "symbol": "Store.Read",
+        "snippet": "if errors.Is(err, fs.ErrNotExist) {"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:24", "role": "source", "note": "pageName regexp accepts segments of any length" },
+        { "ref": "internal/wiki/page.go:48", "role": "missing-guard", "note": "guard: bound the segment length in validation (return ErrInvalidName for a segment over 255 bytes) and treat ENOTDIR as not found: `if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {`" },
+        { "ref": "internal/wiki/page.go:51-52", "role": "sink", "note": "every other lookup error becomes a generic 'resolve page' error" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:20", "role": "spec", "note": "AC-2: no file for a valid name returns ErrPageNotFound" },
+        { "ref": "internal/wiki/page_test.go:59-64", "role": "test", "note": "only the plain ENOENT case 'absent' is tested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_MissingPageUnusualLookupErrors(t *testing.T) {\n\ts := newStore(t)\n\tif err := os.WriteFile(filepath.Join(s.Root, \"notes\"), []byte(\"x\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tfor _, name := range []string{\"notes/today\", strings.Repeat(\"a\", 300)} {\n\t\tt.Run(name[:5], func(t *testing.T) {\n\t\t\t_, err := s.Read(name)\n\t\t\tif !errors.Is(err, ErrPageNotFound) && !errors.Is(err, ErrInvalidName) {\n\t\t\t\tt.Fatalf(\"err = %v, want ErrPageNotFound or ErrInvalidName\", err)\n\t\t\t}\n\t\t})\n\t}\n}"
+      },
+      "recommendation": "Make every 'no such page' outcome for a name that passed validation return ErrPageNotFound, and reject over-long segments as ErrInvalidName during validation.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "open-wiki-page#AC-3",
+      "title": "Dangling symlink to outside the root reported as ErrPageNotFound",
+      "claim": "When the page file or a directory on its path is a symlink whose target lies outside the root but does not exist, EvalSymlinks fails with ENOENT and Read returns ErrPageNotFound before the containment check runs, although the name resolves outside the wiki root.",
+      "trigger": "Root contains `linked.md -> /tmp/other/secret.md` where /tmp/other/secret.md does not exist (or `guides -> /tmp/other` and the name is `guides/absent`); Read(\"linked\") returns ErrPageNotFound instead of ErrInvalidName.",
+      "impact": "The rejection the story requires depends on whether the outside target exists, so the two sentinels reveal existence of .md files behind an outside symlink and the caller cannot rely on ErrInvalidName for outside names. No content is read; severity would rise if the error kind were exposed to untrusted callers as a probe (security overlap noted in unknowns).",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 47,
+        "line_end": 50,
+        "symbol": "Store.Read",
+        "snippet": "path, err := filepath.EvalSymlinks(filepath.Join(root, filepath.FromSlash(name)+\".md\"))"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:48-49", "role": "sink", "note": "ENOENT returns ErrPageNotFound before containment is known" },
+        { "ref": "internal/wiki/page.go:58", "role": "missing-guard", "note": "containment is only checked for fully resolvable paths; guard: on ENOENT, check whether any symlink on the path points outside root (e.g. resolve components with os.Lstat/os.Readlink) and return ErrInvalidName" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "role": "spec", "note": "AC-3: a name that resolves outside the root, including through a symbolic link, returns ErrInvalidName" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_DanglingOutsideSymlink(t *testing.T) {\n\ts := newStore(t)\n\tmissing := filepath.Join(t.TempDir(), \"gone.md\")\n\tif err := os.Symlink(missing, filepath.Join(s.Root, \"dangling.md\")); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif _, err := s.Read(\"dangling\"); !errors.Is(err, ErrInvalidName) {\n\t\tt.Fatalf(\"err = %v, want ErrInvalidName\", err)\n\t}\n}"
+      },
+      "recommendation": "Decide containment from the symlink targets on the path, not only from a successfully resolved path, so outside names are rejected whether or not their target exists.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "off-by-one",
+      "rule": "open-wiki-page#AC-3",
+      "title": "Containment check misses rel == \"..\" (target is the root's parent)",
+      "claim": "The check tests for the prefix \"../\" only, so a page symlink resolving to the root's parent directory (rel \"..\") or to the root itself (rel \".\") passes containment and Read fails later in os.ReadFile with 'is a directory' instead of ErrInvalidName.",
+      "trigger": "Root contains `up.md -> ..` (a symlink to the parent directory of the root); Read(\"up\") gives rel \"..\", HasPrefix(\"..\", \"../\") is false, and os.ReadFile returns EISDIR wrapped as 'read page up: read ...: is a directory'.",
+      "impact": "Nothing is read because the target is a directory, but an outside resolution is reported as a generic I/O error rather than ErrInvalidName, so the handler answers 500. Severity would rise if a later change replaced ReadFile with something that accepts directories (for example listing).",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 58,
+        "line_end": 60,
+        "symbol": "Store.Read",
+        "snippet": "if strings.HasPrefix(rel, \"..\"+string(filepath.Separator)) {"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:54", "role": "source", "note": "filepath.Rel(root, parent) returns \"..\" exactly" },
+        { "ref": "internal/wiki/page.go:58", "role": "missing-guard", "note": "guard: `if rel == \"..\" || strings.HasPrefix(rel, \"..\"+string(filepath.Separator)) {` plus a regular-file check on the resolved path" },
+        { "ref": "internal/wiki/page.go:61-63", "role": "sink", "note": "EISDIR surfaces as a generic read error" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_SymlinkToRootParent(t *testing.T) {\n\ts := newStore(t)\n\tif err := os.Symlink(\"..\", filepath.Join(s.Root, \"up.md\")); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif _, err := s.Read(\"up\"); !errors.Is(err, ErrInvalidName) {\n\t\tt.Fatalf(\"err = %v, want ErrInvalidName\", err)\n\t}\n}"
+      },
+      "recommendation": "Treat rel == \"..\" as outside the root and reject resolved paths that are not regular files.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Empty Store.Root silently serves pages from the working directory",
+      "claim": "filepath.Abs(\"\") returns the process working directory, so a Store with an empty Root reads any matching .md file from the current directory instead of failing, while Store.List with the same Root returns an error.",
+      "trigger": "Store{Root: \"\"} (for example an unset wiki-root setting) followed by Read(\"readme\") in a process started in the repository root returns README-like content of ./readme.md as a wiki page.",
+      "impact": "A misconfiguration is not reported; readers get files that are not wiki pages and the two Store methods disagree on the same configuration. Severity would rise to medium if Root comes from an optional setting whose default is empty.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 39,
+        "line_end": 42,
+        "symbol": "Store.Read",
+        "snippet": "abs, err := filepath.Abs(s.Root)"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:39", "role": "missing-guard", "note": "guard: `if s.Root == \"\" { return Page{}, fmt.Errorf(\"read page %s: wiki root not configured\", name) }` before filepath.Abs" },
+        { "ref": "internal/wiki/store.go:19-22", "role": "source", "note": "List calls os.ReadDir(s.Root), which fails for an empty Root" },
+        { "ref": "memory-bank/standards/coding-standards.md:23", "role": "rule", "note": "No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_EmptyRoot(t *testing.T) {\n\tdir := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(dir, \"page.md\"), []byte(\"x\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tt.Chdir(dir) // Go 1.24+; use os.Chdir with restore on 1.22\n\tif _, err := (&Store{Root: \"\"}).Read(\"page\"); err == nil {\n\t\tt.Fatal(\"want error for empty root\")\n\t}\n}"
+      },
+      "recommendation": "Reject an empty Root with an error instead of resolving it against the working directory.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is there a check-then-use race between filepath.EvalSymlinks at page.go:47 and os.ReadFile at page.go:61, where a path component is replaced by a symlink to an outside file after the containment check?",
+      "why_unresolved": "Exploitability depends on who can write inside the wiki root; this is a security-role question (aidlc-security-checklist), noted here for that role."
+    },
+    {
+      "question": "Can the ErrInvalidName/ErrPageNotFound distinction for symlinked paths (finding on page.go:47) be observed by untrusted callers as an existence probe outside the root?",
+      "why_unresolved": "The HTTP handler for GET /wiki/{name} is not in the reviewed tree, so the mapping of errors to responses is unknown."
+    },
+    {
+      "question": "Should Read bound the size of the page file or reject non-regular files such as a named pipe at <name>.md, which would block os.ReadFile indefinitely?",
+      "why_unresolved": "Who can create files in the wiki root and whether pages can be large is not stated by the story or architecture."
+    },
+    {
+      "question": "Do the repro sketches behave as described on the target platform?",
+      "why_unresolved": "No Go toolchain is installed in this checkout, so the triggers were traced through the code and the standard library contract (syscall.Errno.Is maps only ENOENT to fs.ErrNotExist) without execution."
+    }
+  ]
+}

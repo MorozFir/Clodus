@@ -1,0 +1,122 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "0e43e45ed55470fb5f1f42840111ab7ae7a00ed8",
+  "reviewed_tree": "11e48e0dd28822a5160043d4ba79d7f5c97090d1",
+  "coverage": [
+    { "file": "memory-bank/bolts/title-slugs/vc-01-plan.md", "verdict": "skipped", "note": "planning document, no executable paths; read for intended behavior" },
+    { "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no executable paths; read for test mapping" },
+    { "file": "src/text/slug.test.ts", "verdict": "reviewed", "note": "the AC-2 test title happens to put a '-' exactly at index 59, so the 60-character slice ends on a word boundary by chance (see the mid-word-truncation finding)" },
+    { "file": "src/text/slug.ts", "verdict": "reviewed", "note": "Paths covered: empty or symbol-only input -> '' (AC-3); length <= 60; length > 60. The story edge case 'first word longer than 60 characters -> the first 60 characters of that word' (page-title-slugs.md, Edge Cases table) is followed: 70 x 'x' -> 60 x 'x', not reported. Unchanged callee src/text/normalize.ts:5-7 (stripDiacritics, NFKD + strip U+0300-U+036F) read. No callers of slugify outside the test in the reviewed tree. No error-handling sites, so the standards' Error Handling rules have nothing to apply to." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "mid-word-truncation",
+      "rule": "page-title-slugs#AC-2",
+      "title": "Long slugs are cut at character 60 mid-word, not at the last '-'",
+      "claim": "For slugs over 60 characters, slugify takes slice(0, 60) and only trims trailing hyphens, so when index 60 falls inside a word that word is cut in the middle instead of the slug being cut at the last '-' at or before position 60.",
+      "trigger": "slugify(\"Quarterly planning notes for the platform team plus seventeen release trains\") returns \"quarterly-planning-notes-for-the-platform-team-plus-seventee\" (60 chars); expected \"quarterly-planning-notes-for-the-platform-team-plus\".",
+      "impact": "Wiki authors get truncated, unreadable URLs (\"seventee\") for any long title where character 60 is not a word boundary, which is most long titles. That is a wrong result on the main path for the case AC-2 names. The bundled test passes only because its title puts a hyphen at index 59.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 17,
+        "line_end": 17,
+        "symbol": "slugify",
+        "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");"
+      },
+      "evidence": [
+        { "ref": "src/text/slug.ts:17", "role": "missing-guard", "note": "Guard: `const cut = slug.slice(0, MAX_SLUG_LENGTH + 1); const i = cut.lastIndexOf(\"-\"); return i > 0 ? slug.slice(0, i) : slug.slice(0, MAX_SLUG_LENGTH);`. Looking one character past the limit lets a word that ends exactly at 60 be kept, and the i > 0 fallback keeps the story's 'first word longer than 60' case." },
+        { "ref": "src/text/slug.test.ts:10-15", "role": "test", "note": "the test title has '-' at index 59, so slice(0,60) ends with '-' and the mid-word path is never exercised" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "AC-2: cut at the last '-' at or before position 60, so that no word is cut in the middle" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "import fc from \"fast-check\";\nimport { MAX_SLUG_LENGTH, slugify } from \"./slug.js\";\n\nit(\"cuts long titles at a word boundary\", () => {\n  expect(slugify(\"Quarterly planning notes for the platform team plus seventeen release trains\"))\n    .toBe(\"quarterly-planning-notes-for-the-platform-team-plus\");\n});\n\nit(\"for any multi-word title, every word of a shortened slug is a whole word of the full slug\", () => {\n  const word = fc.stringMatching(/^[a-z0-9]{1,15}$/);\n  fc.assert(fc.property(fc.array(word, { minLength: 2, maxLength: 20 }), (words) => {\n    const full = words.join(\"-\");\n    const slug = slugify(words.join(\" \"));\n    expect(slug.length).toBeLessThanOrEqual(MAX_SLUG_LENGTH);\n    if (full.length > MAX_SLUG_LENGTH && words[0].length <= MAX_SLUG_LENGTH) {\n      expect(full.startsWith(slug + \"-\")).toBe(true);\n    }\n  }));\n});"
+      },
+      "recommendation": "When the slug is longer than MAX_SLUG_LENGTH, cut it at the last '-' at or before position 60. Use the first 60 characters only when no such hyphen exists, which is the story's first-word edge case.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "page-title-slugs#AC-3",
+      "title": "Non-Latin letters dropped: Cyrillic/CJK titles slugify to '' or lose letters",
+      "claim": "Letters that NFKD does not reduce to a-z (Cyrillic, Greek, CJK, ß, Ł, Ø, Æ) are silently turned into separators, so a title made of such letters gives an empty slug and mixed titles lose letters or split words.",
+      "trigger": "slugify(\"Привет мир\") returns \"\"; slugify(\"Straße in Łódź\") returns \"stra-e-in-odz\"; slugify(\"日本語 title\") returns \"title\".",
+      "impact": "Every page with a non-Latin title gets the same empty slug, which breaks the story's goal of stable, shareable links: URLs can collide or be empty. Latin titles with ß, Ł and similar letters get mangled words. Severity would rise to high if the workspace serves non-Latin users (the code comments are bilingual EN/RU, which suggests it does) and slugs are used as unique keys. It would drop to low if the product decides that only ASCII-transliterable titles are supported.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 12,
+        "line_end": 12,
+        "symbol": "slugify",
+        "snippet": ".replace(/[^a-z0-9]+/g, \"-\")"
+      },
+      "evidence": [
+        { "ref": "src/text/slug.ts:12", "role": "missing-guard", "note": "Every non-[a-z0-9] code unit is turned into '-'. Possible guard, pending a decision: transliterate before this step (for example a small map for ß->ss, ł->l, ø->o, æ->ae plus Cyrillic), or keep \\p{L}\\p{N} with the u flag." },
+        { "ref": "src/text/normalize.ts:6", "role": "source", "note": "NFKD + stripping U+0300-U+036F removes only combining marks; base letters like ß, Ł and Cyrillic pass through unchanged" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:21", "role": "spec", "note": "AC-3: an empty slug only for a title *without letters or digits*; 'Привет мир' has letters" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps a non-empty slug for titles with non-Latin letters\", () => {\n  expect(slugify(\"Привет мир\")).not.toBe(\"\");\n  expect(slugify(\"Straße\")).toBe(\"strasse\");\n});"
+      },
+      "recommendation": "Decide whether slugs must be ASCII-only (AC-1) or must stay non-empty for any title with letters (AC-3). Then either transliterate non-ASCII letters before filtering, or define and test an explicit fallback for titles that reduce to an empty slug.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "Combining marks outside U+0300-U+036F split words into separate slug words",
+      "claim": "stripDiacritics removes only the Combining Diacritical Marks block, so combining marks from other blocks survive NFKD and become '-' inside a word.",
+      "trigger": "a title with a combining mark from U+1DC0-U+1DFF or U+20D0-U+20FF, e.g. \"e\\u20D7vent\" (an arrow-above mark), gives \"e-vent\" instead of \"event\".",
+      "impact": "Rare titles get split words in the URL; no crash or data loss.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "slugify",
+        "snippet": "const slug = stripDiacritics(title)"
+      },
+      "evidence": [
+        { "ref": "src/text/normalize.ts:6", "role": "missing-guard", "note": "Guard: strip /\\p{M}/gu instead of the single U+0300-U+036F range" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(slugify(\"e\\u20D7vent\")).toBe(\"event\");"
+      },
+      "recommendation": "Strip all combining marks (Unicode category M) after NFKD so that marks from any block are removed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How will callers handle an empty slug (AC-3) and slug collisions? For example, does a page route or unique key fall back to an id?",
+      "why_unresolved": "slugify has no callers outside its test in the reviewed tree, so how routing or storage handles '' cannot be traced."
+    },
+    {
+      "question": "Does the real slugify behave exactly like the replica used to settle the triggers?",
+      "why_unresolved": "The test runner is not installed. The triggers were checked with node against a verbatim copy of the slug.ts and normalize.ts logic (regex range confirmed byte-wise as U+0300-U+036F), not by importing the module."
+    }
+  ]
+}

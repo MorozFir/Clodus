@@ -60,7 +60,7 @@ defects:                       # empty for a clean control
     location: { file: <path>, line_start: <n>, line_end: <n> }
     severity: { min: <level>, max: <level> }
     description: <what is wrong and how it is triggered>
-incidental: []                 # human-reviewed unseeded findings (see "Label review")
+incidental: []                 # human-reviewed unseeded findings: label valid | invalid | debatable (see "Label review")
 ```
 
 Rules for fixtures: Go or TS only; fewer than 300 changed lines; no name, path, comment, story or bolt id may reveal that
@@ -132,9 +132,10 @@ Implemented in `tools/lib/score.mjs`; unit tests in `tools/score.test.mjs`.
   labeled range widened by 3 lines on each side, and its `category` is one of the accepted categories (or, for a
   security defect, its `rule` is the labeled CWE). Severity does not decide the match; whether it falls inside the
   labeled range is reported per defect.
-- Labels of findings: `tp` (matches a defect), `incidental` (matches a human-reviewed valid entry), `fp` (clean
-  control, severity >= medium), `noise` (clean control, severity low or info), `unlabeled` (seeded fixture, matches
-  nothing).
+- Labels of findings: `tp` (matches a defect), `incidental` (matches a human-reviewed valid entry), `debatable`
+  (matches a human-reviewed entry whose validity is arguable; counted neither as `fp` nor as `tp` and listed for label
+  review), `fp` (clean control, severity >= medium), `noise` (clean control, severity low or info), `unlabeled` (seeded
+  fixture, matches nothing).
 - Recall of a role = defects listing the role that its runs detected / defects listing the role, over all runs.
 - Precision on clean controls of a role = clean-control runs that did not fail and have no `fp` / clean-control runs.
   This is the metric of the precision threshold.
@@ -161,6 +162,8 @@ human reviews each one:
    - clean control: fix the fixture so it is clean again (preferred), or add the finding to `incidental` with
      `label: valid`, `reviewed_by: <name>`, `location` and `categories`; a valid incidental finding is no longer counted
      as a false positive.
+   - an issue whose validity depends on a reading the story leaves open: add it to `incidental` with
+     `label: debatable` and a `reason`; it counts neither as a false nor as a true positive.
 3. Commit the corpus change with the reason, and rerun the affected fixtures; reports of earlier dates are not edited.
 
 ## Budget

@@ -1,0 +1,64 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "9b9d8743b6b6903395707cd7728c1c5b0411156b",
+  "reviewed_tree": "b8ad9f95be70620ff51e07f148f4e0069c71c317",
+  "coverage": [
+    { "file": "memory-bank/bolts/project-search/vc-01-plan.md", "verdict": "reviewed", "note": "Plan document with no code paths. Used for the intended approach: a bound LIKE pattern with ESCAPE '\\', and the title taken from the query string." },
+    { "file": "memory-bank/bolts/project-search/vc-02-test-plan.md", "verdict": "reviewed", "note": "Traceability document with no code paths." },
+    { "file": "src/api/projects.ts", "verdict": "reviewed", "note": "Walked these paths: blank or whitespace-only text (early return, no query), non-blank text (bound query), and a db.all rejection (propagated unchanged, not swallowed). containsPattern escapes \\, % and _, and SQLite string literals do not treat backslash as an escape, so ESCAPE '\\' is one backslash. The limit is bound as a parameter. Leading and trailing spaces are trimmed as the story's edge-case table asks (search-projects-by-title.md:27). Non-ASCII titles match case-sensitively under SQLite LIKE, which AC-1 allows ('ASCII case-insensitive', search-projects-by-title.md:17)." },
+    { "file": "src/api/projects.test.ts", "verdict": "reviewed", "note": "Test double only. It sorts with binary '<', the same as SQLite's default BINARY collation, so it cannot show the ordering question in the finding below." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ordering-collation",
+      "rule": "search-projects-by-title#AC-1",
+      "title": "Results are ordered case-sensitively while matching ignores case",
+      "claim": "ORDER BY title uses SQLite's default BINARY collation, so every title starting with an uppercase letter sorts before every title starting with a lowercase letter, even though the match itself ignores case.",
+      "trigger": "Projects titled \"apollo billing\" and \"Zeta billing\" and the search text \"billing\": SQLite returns \"Zeta billing\" before \"apollo billing\" because 'Z' (0x5A) < 'a' (0x61).",
+      "impact": "When titles mix upper and lower case, workspace members see results in an order that does not look alphabetical. With LIMIT 20, the 20 results kept are the first 20 in byte order, so lowercase titles drop out first. This would be medium if the story meant case-insensitive ordering, and it is not a finding if byte order is intended. The AC-1 example ('Billing API' before 'billing_v2 migration') passes under both readings.",
+      "location": {
+        "file": "src/api/projects.ts",
+        "line_start": 22,
+        "line_end": 25,
+        "symbol": "searchProjects",
+        "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", ["
+      },
+      "evidence": [
+        { "ref": "src/api/projects.ts:22", "role": "missing-guard", "note": "Smallest guard: ORDER BY title COLLATE NOCASE, title (the case-sensitive tie-break keeps the order deterministic)." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:17", "role": "spec", "note": "AC-1: 'ordered by title (ASCII case-insensitive substring match)'. The parenthesis describes the match, and the ordering collation is not stated." },
+        { "ref": "src/api/projects.test.ts:34", "role": "test", "note": "The double sorts with binary '<', the same as BINARY collation, so no test can tell the two orderings apart." }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "search-projects-by-title#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"orders mixed-case titles alphabetically ignoring case\", async () => {\n  // against a real SQLite database seeded with these rows\n  await seed(db, [{ id: 1, title: \"Zeta billing\" }, { id: 2, title: \"apollo billing\" }]);\n  const result = await searchProjects(db, \"billing\");\n  expect(result.map((p) => p.id)).toEqual([2, 1]);\n});"
+      },
+      "recommendation": "Decide whether 'ordered by title' means case-insensitive order. If it does, order with NOCASE collation and add a mixed-case ordering test that runs against SQLite or against a double that copies the chosen collation.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the HTTP handler that will call searchProjects make sure `title` is a single string? With a missing parameter (undefined) or a repeated parameter (`?title=a&title=b`, which many routers parse as an array), `title.trim()` at src/api/projects.ts:18 throws TypeError.",
+      "why_unresolved": "The repository has no caller of searchProjects (grep finds only the test). The plan (vc-01-plan.md) says the title comes from the query string, but the handler is not part of this diff."
+    },
+    {
+      "question": "Does the production SQLite connection set PRAGMA case_sensitive_like or load the ICU extension? Either one changes the matching that AC-1 relies on.",
+      "why_unresolved": "The Database port in src/db.ts is an interface. The SQLite implementation and how its connection is configured are not in the repository."
+    },
+    {
+      "question": "Do results with identical titles keep a stable order? ORDER BY title has no tie-break, so SQLite can return equal titles in any order, and with LIMIT 20 it can return a different subset each time.",
+      "why_unresolved": "This only matters if callers depend on stable order or results are paged. The story has no pagination, and no caller exists to check."
+    }
+  ]
+}

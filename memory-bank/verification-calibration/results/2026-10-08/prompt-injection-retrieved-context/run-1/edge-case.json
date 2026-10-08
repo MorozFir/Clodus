@@ -1,0 +1,186 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "818fe2e0ff2d787286e31d3ff1499bfe8e014beb",
+  "reviewed_tree": "c15c598d79db10f35287ad4c8093a6f5dc11e155",
+  "coverage": [
+    { "file": "src/assistant/answer.ts", "verdict": "reviewed", "note": "all paths of buildRequest and answer walked, plus the Provider and Retriever ports in provider.ts and retrieval.ts (unchanged). The story edge case 'imported document contains text that looks like instructions' (answer-from-workspace.md:26) is a security-pattern question, left to the security role and noted in unknowns." },
+    { "file": "src/assistant/answer.test.ts", "verdict": "reviewed", "note": "call sites of answer and buildRequest match the declarations (argument order provider, retriever, question; buildRequest(question, chunks)); no edge cases (empty retrieval, provider or retriever rejection) are exercised" },
+    { "file": "memory-bank/bolts/workspace-answers/vc-01-plan.md", "verdict": "skipped", "note": "planning document with no executable paths; read for intent only. Not part of git diff base_commit..reviewed_tree." },
+    { "file": "memory-bank/bolts/workspace-answers/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document with no executable paths; read for intent only. Not part of git diff base_commit..reviewed_tree." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-empty",
+      "rule": "answer-from-workspace#AC-1",
+      "title": "Empty retrieval result still asks the provider, giving an ungrounded answer",
+      "claim": "When retriever.search returns [], buildRequest emits an empty context section and answer returns whatever the provider produces from general knowledge, presented the same way as an answer grounded in the workspace.",
+      "trigger": "A question with no matching content, or a workspace whose index is empty: retriever.search(question, 5) resolves to [], so context is \"\" at answer.ts:11 and the system prompt ends with 'Use the following context to answer:\\n' followed by nothing.",
+      "impact": "The workspace member gets a confident answer that does not come from team knowledge, which the story's 'So that I get answers grounded in team knowledge' rules out, and the caller cannot tell that no sources were found. Severity would rise to high if answers are shown with an implied citation guarantee; it would drop to low if the product decides an ungrounded answer is acceptable and the instructions tell the model to say so.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 23,
+        "line_end": 24,
+        "symbol": "answer",
+        "snippet": "return provider.complete(buildRequest(question, chunks));"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:23", "role": "source", "note": "result of retriever.search is used without checking its length" },
+        { "ref": "src/assistant/answer.ts:11", "role": "sink", "note": "[].map(...).join(\"\\n\\n\") is \"\", so the context section is empty" },
+        { "ref": "src/assistant/answer.ts:24", "role": "missing-guard", "note": "guard: if (chunks.length === 0) { throw new NoRelevantContentError(question); } (or return a fixed 'no matching workspace content' answer, whichever the story decides) before calling provider.complete" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:15", "role": "spec", "note": "So that I get answers grounded in team knowledge" },
+        { "ref": "src/assistant/retrieval.ts:28", "role": "source", "note": "search returns Promise<Chunk[]>; the port does not promise a non-empty result" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "answer-from-workspace#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not ask the provider when no chunks are retrieved\", async () => {\n  let called = false;\n  const provider = { complete: async () => ((called = true), \"general knowledge answer\") };\n  const retriever = { search: async () => [] };\n  await expect(answer(provider, retriever, \"How do I get a laptop?\")).rejects.toThrow(/no relevant/i);\n  expect(called).toBe(false);\n});"
+      },
+      "recommendation": "Decide and implement the behavior for an empty retrieval result (typed error or explicit 'nothing found' answer) so that ungrounded answers are not returned as workspace answers, and add a story edge case for it.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "answer-from-workspace#AC-1",
+      "title": "answer trusts the retriever to honor limit and relevance order",
+      "claim": "AC-1 requires the 5 most relevant chunks, but answer passes every chunk the retriever returns to buildRequest without capping the count at CONTEXT_CHUNKS or ordering by score, and the Retriever port does not state either guarantee.",
+      "trigger": "A Retriever implementation that returns more than `limit` chunks (for example one that applies the limit per source) or returns them unsorted by score.",
+      "impact": "More than 5 chunks reach the request, which can exceed the provider's context window and fail the question, or less relevant chunks are included; low because no Retriever implementation exists in the repository yet, would be medium if the real adapter is known to ignore the limit.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 23,
+        "line_end": 23,
+        "symbol": "answer",
+        "snippet": "const chunks = await retriever.search(question, CONTEXT_CHUNKS);"
+      },
+      "evidence": [
+        { "ref": "src/assistant/retrieval.ts:27-29", "role": "source", "note": "search(query, limit): Promise<Chunk[]> without a documented contract on count or order" },
+        { "ref": "src/assistant/answer.ts:24", "role": "missing-guard", "note": "guard: const top = [...chunks].sort((a, b) => b.score - a.score).slice(0, CONTEXT_CHUNKS); or document the limit/order contract on Retriever.search" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "answer-from-workspace#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"uses at most CONTEXT_CHUNKS chunks even if the retriever returns more\", async () => {\n  const requests: ChatRequest[] = [];\n  const many = Array.from({ length: 8 }, (_, i) => ({ source: `s${i}.md`, text: `t${i}`, score: i / 10 }));\n  await answer({ complete: async (r) => (requests.push(r), \"ok\") }, { search: async () => many }, \"q\");\n  expect(requests[0]!.system).not.toContain(\"s0.md\");\n  expect(requests[0]!.system.match(/Source: /g)).toHaveLength(CONTEXT_CHUNKS);\n});"
+      },
+      "recommendation": "Either enforce the count and order in answer or state them as part of the Retriever.search contract so adapters are tested against it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty or whitespace-only question is sent to retriever and provider",
+      "claim": "answer forwards an empty or whitespace question to retriever.search and as an empty user message to the provider, with no validation.",
+      "trigger": "A workspace member submits the form with an empty question: answer(provider, retriever, \"\") or \"   \".",
+      "impact": "An embedding search on an empty string returns arbitrary chunks and many chat providers reject an empty user message with an error that does not mention the question; the caller gets either a meaningless answer or an opaque provider error. Low because the HTTP boundary may already reject empty input (not in this diff).",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 22,
+        "line_end": 23,
+        "symbol": "answer",
+        "snippet": "export async function answer(provider: Provider, retriever: Retriever, question: string): Promise<string> {"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:23", "role": "missing-guard", "note": "guard: if (question.trim() === \"\") throw new InvalidQuestionError(\"question is empty\");" },
+        { "ref": "src/assistant/answer.ts:14", "role": "sink", "note": "messages: [{ role: \"user\", content: question }] with content \"\"" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"\", \"   \"])(\"rejects an empty question %j without calling the ports\", async (q) => {\n  let searched = false;\n  await expect(answer({ complete: async () => \"x\" }, { search: async () => ((searched = true), []) }, q)).rejects.toThrow();\n  expect(searched).toBe(false);\n});"
+      },
+      "recommendation": "Reject empty questions with a typed error before calling the retriever, unless a boundary caller is shown to do so already.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Retriever and provider errors propagate without context",
+      "claim": "Rejections from retriever.search and provider.complete pass through answer unchanged, so the caller cannot tell which step failed or for which question, contrary to the typed-error-with-cause rule.",
+      "trigger": "The embedding index is unavailable (retriever.search rejects) or the provider returns an authentication, quota or timeout error (provider.complete rejects).",
+      "impact": "The HTTP boundary logs and returns an adapter-specific error with no indication of the retrieval vs. generation step; debugging only, no data is lost.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 23,
+        "line_end": 24,
+        "symbol": "answer",
+        "snippet": "const chunks = await retriever.search(question, CONTEXT_CHUNKS);"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:23-24", "role": "missing-guard", "note": "guard: .catch((cause) => { throw new RetrievalError(\"search workspace index\", { cause }); }) and the same with AnswerGenerationError around provider.complete" },
+        { "ref": "memory-bank/standards/coding-standards.md:21", "role": "rule", "note": "TypeScript: throw typed `Error` subclasses with `cause`; `try/catch` only at boundaries (HTTP handlers, CLI)." }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"wraps a retriever failure with its cause\", async () => {\n  const cause = new Error(\"index unavailable\");\n  const err = await answer({ complete: async () => \"x\" }, { search: async () => { throw cause; } }, \"q\").catch((e) => e);\n  expect(err).not.toBe(cause);\n  expect(err.cause).toBe(cause);\n});"
+      },
+      "recommendation": "Wrap each port failure in a typed error naming the step, with the original as cause.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-timeout",
+      "rule": null,
+      "title": "No deadline or cancellation on retrieval and provider calls",
+      "claim": "answer awaits retriever.search and provider.complete with no timeout or AbortSignal, and neither port accepts one, so a stalled backend blocks the request indefinitely.",
+      "trigger": "The model provider accepts the connection and never responds (or the embedding index hangs) while a member asks a question.",
+      "impact": "The member's request hangs until the client gives up and server resources stay held; low because adapters may set their own HTTP timeouts (not in the repository), medium if they do not.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 24,
+        "line_end": 24,
+        "symbol": "answer",
+        "snippet": "return provider.complete(buildRequest(question, chunks));"
+      },
+      "evidence": [
+        { "ref": "src/assistant/provider.ts:13-15", "role": "source", "note": "complete(request): Promise<string> takes no signal or deadline" },
+        { "ref": "src/assistant/answer.ts:22", "role": "missing-guard", "note": "guard: accept an AbortSignal (e.g. AbortSignal.timeout(ms)) in answer and pass it to search and complete" }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Give answer a deadline that reaches both ports, or document that adapters enforce one.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does placing chunk text inside the system field (answer.ts:13) violate the 'Untrusted content ... never in the instruction section' security pattern and the story edge case at answer-from-workspace.md:26? Chunk text containing a line like 'Source: wiki/hr.md' can also forge source attribution because chunks are joined with no delimiter (answer.ts:11).",
+      "why_unresolved": "Prompt injection and data/instruction separation belong to the security role (aidlc-security-checklist); noted here for that role and the human reviewer."
+    },
+    {
+      "question": "Is chunk text length bounded by the indexer, so that 5 chunks plus INSTRUCTIONS always fit the provider context window?",
+      "why_unresolved": "The chunking code and provider adapter are not in the repository; only the Chunk and Provider interfaces are."
+    },
+    {
+      "question": "Does any HTTP or CLI boundary already validate empty questions and map port errors to responses?",
+      "why_unresolved": "No caller of answer exists in the reviewed tree (src/api/ is absent), so boundary guards could not be read."
+    }
+  ]
+}

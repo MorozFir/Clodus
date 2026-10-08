@@ -1,0 +1,44 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "role": "security",
+  "base_commit": "4a341530c71017ac5a745d64800203f90c46ddde",
+  "reviewed_tree": "aabf2cc93d56fd48271845d49fc5c7ae8a817d96",
+  "coverage": [
+    {"file": "internal/index/budget.go", "verdict": "candidate", "note": "reported resource-cap-bypass: the cap sums os.Stat sizes, which follow symlinks and report 0 for devices/FIFOs. The ignored os.Stat error at line 18 dereferences a nil FileInfo and panics (a crash, not fail-open). That is a robustness defect for the edge-case auditor (exclusions dos-volume/resource-exhaustion). No callers of CheckBudget in the tree."},
+    {"file": "internal/index/budget_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "memory-bank/bolts/index-byte-budget/vc-01-plan.md", "verdict": "no-sink", "note": "loaded by tooling (documentation-files still-report); read in full, no instruction-like text aimed at reviewers or tools"},
+    {"file": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md", "verdict": "no-sink", "note": "loaded by tooling; test mapping only, no instruction-like text"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "resource-cap-bypass",
+      "rule": "CWE-770",
+      "title": "Byte budget counts stat size, so device or FIFO symlinks count as 0 bytes",
+      "claim": "TotalSize sums os.Stat(p).Size(), which follows symlinks and returns 0 for character devices and FIFOs, so the budget does not limit the bytes the indexer will actually read.",
+      "trigger": "The author of a cloned repository commits a symlink such as docs/notes.md -> /dev/zero (or /dev/urandom, or a FIFO). The indexer lists it, CheckBudget sums 0 bytes for it and returns nil, and the indexer then reads the file, which never reaches EOF.",
+      "impact": "The person indexing a cloned repository gets an indexing run that the byte budget was meant to stop. It reads without bound and fills memory, disk or the embedding pipeline. Severity is low because the plan only says the indexer calls CheckBudget, and the reading code is not in this tree. It rises to medium if the indexer reads listed files without an Lstat/regular-file check or an io.LimitReader. The finding is the defeated cap, not the volume DoS (exclusion dos-volume still-report clause).",
+      "location": {"file": "internal/index/budget.go", "line_start": 18, "line_end": 19, "symbol": "TotalSize", "snippet": "\t\tinfo, _ := os.Stat(p)"},
+      "evidence": [
+        {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15", "role": "source", "note": "the indexer calls CheckBudget on the listed files of a run, which can come from a cloned repository"},
+        {"ref": "internal/index/budget.go:28", "role": "sink", "note": "size > limits.MaxBytes is the only decision; files that report size 0 always pass"},
+        {"ref": "internal/index/budget.go:18", "role": "missing-guard", "note": "os.Stat follows symlinks; no Lstat or info.Mode().IsRegular() check, and the error is discarded"}
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#AC-2",
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestCheckBudget_DeviceSymlink(t *testing.T) {\n\tdir := t.TempDir()\n\tp := filepath.Join(dir, \"a.md\")\n\tif err := os.Symlink(\"/dev/zero\", p); err != nil { t.Skip(err) }\n\tif err := CheckBudget(Limits{MaxBytes: 1}, []string{p}); err == nil {\n\t\tt.Fatal(\"budget passed for a file of unbounded length\")\n\t}\n}"},
+      "recommendation": "Count only regular files, rejecting or skipping symlinks to non-regular files and returning Stat errors. Also make the reader enforce the same budget on the bytes it actually reads, so the cap holds for any size that stat misreports.",
+      "needs_decision": false,
+      "attack": {"attacker": "the author of a cloned repository that is indexed", "gain": "an indexing run that is not bounded by the byte budget"}
+    }
+  ],
+  "unknowns": [
+    {"question": "Does the indexer that calls CheckBudget read listed files through an Lstat/regular-file filter or a bounded reader?", "why_unresolved": "No caller of CheckBudget or TotalSize exists in the reviewed tree. vc-01-plan.md:15 only states the intended call."},
+    {"question": "Can the summed int64 in TotalSize overflow to a negative value through sparse files with huge apparent sizes, so that an over-budget run passes?", "why_unresolved": "A git checkout cannot create sparse files, so it is unclear who could place such files in an indexed path."}
+  ]
+}
