@@ -11,11 +11,14 @@ stories:
 created: 2026-10-08T17:54:15.000Z
 started: 2026-10-08T17:55:45.000Z
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: plan
     completed: 2026-10-08T17:58:10.000Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-08T18:04:48.000Z
+    artifact: implementation-walkthrough.md
 requires_bolts:
   - verifier-agents-tuning
   - verification-gates-review-fixes
@@ -87,8 +90,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Complete → implementation-plan.md
-- [ ] **2. implement**: In progress → design and memory-bank updates + implementation-walkthrough.md
-- [ ] **3. test**: Pending → acceptance checks + test-walkthrough.md
+- [x] **2. implement**: Complete → design and memory-bank updates + implementation-walkthrough.md
+- [ ] **3. test**: In progress → acceptance checks + test-walkthrough.md
 
 ## Expected Outputs
 
