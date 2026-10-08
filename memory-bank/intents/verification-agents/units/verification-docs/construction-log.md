@@ -2,7 +2,7 @@
 unit: verification-docs
 intent: verification-agents
 created: 2026-10-06T02:47:08Z
-last_updated: 2026-10-08T17:54:15Z
+last_updated: 2026-10-08T17:58:10Z
 ---
 
 # Construction Log: verification-docs
@@ -35,6 +35,8 @@ last_updated: 2026-10-08T17:54:15Z
 - **2026-10-06T15:44:49Z**: verification-docs-loop stage-complete - implement → test (checks 88/88 pass after 82/88 red; npm run check exit 0)
 - **2026-10-06T15:47:01Z**: verification-docs-loop stage-complete - test → complete (88/88 checks; sensitivity 12/12 defects caught; artifact-validator 0 issues)
 - **2026-10-06T15:47:34Z**: verification-docs-loop completed - All 3 stages done; bolt-complete.cjs: bolt complete, 3 stories complete, unit complete
+- **2026-10-08T17:55:45Z**: verification-docs-design-sync started - Stage 1: plan (checkpoints delegated to the coordinator)
+- **2026-10-08T17:58:10Z**: verification-docs-design-sync stage-complete - plan → implement (acceptance checks `checks/design-sync.test.mjs` written and run red: 14/18 fail on missing construction notes, follow-ups, statuses, review record, maintenance log and closure section; 4 regression and ownership checks pass)
 
 ## Maintenance
 

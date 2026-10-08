@@ -3,16 +3,19 @@ id: verification-docs-design-sync
 unit: verification-docs
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - design-construction-sync
   - intent-status-closure
   - inception-construction-closure
 created: 2026-10-08T17:54:15.000Z
-started: null
+started: 2026-10-08T17:55:45.000Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-08T17:58:10.000Z
+    artifact: implementation-plan.md
 requires_bolts:
   - verifier-agents-tuning
   - verification-gates-review-fixes
@@ -83,8 +86,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → design and memory-bank updates + implementation-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [ ] **2. implement**: In progress → design and memory-bank updates + implementation-walkthrough.md
 - [ ] **3. test**: Pending → acceptance checks + test-walkthrough.md
 
 ## Expected Outputs
