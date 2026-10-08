@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 54
+- **Total stories**: 68
 - **Generated**: 54
-- **Last updated**: 2026-10-05T13:50:00Z
+- **Last updated**: 2026-10-08T12:30:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -51,6 +51,20 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **triage-vote-tally.md** ✅ GENERATED (verification-gates, bolt `verification-gates-ledger`): a triage plan of which findings need refuter verdicts and a deterministic tally of those verdicts - Must
 - [x] **verification-config-profiles.md** ✅ GENERATED (verification-gates, bolt `verification-gates-test-gates`): `memory-bank/verification.yaml` (`aidlc-verification/v1`) loaded, validated and merged with bolt overrides - Must
 - [x] **verifier-output-stop-hook.md** ✅ GENERATED (verification-gates, bolt `verification-gates-hooks`): `aidlc-hook subagent-stop` to keep a verifier or refuter from finishing without a schema-valid output file - Must
+- [ ] **bash-redirect-write-operators.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `>&`, `N>&<file>` and `<>` with a file target to count as writes in the Bash guard - Must
+- [ ] **cd-tracking-unknown-cwd.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `cd` options skipped and an unknown directory failing closed for guarded paths - Must
+- [ ] **diff-prefix-and-empty-parse-gate.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): changed lines independent of the diff prefix configuration, an unparsable diff as a gate problem - Must
+- [ ] **hook-root-anchoring.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): hook root and launcher not movable by a nested repository - Must
+- [ ] **ingest-idempotent-retry.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `ingest` completing when the ledger already holds the round with identical reports - Should
+- [ ] **red-gate-plan-criteria-coverage.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `red` expecting the criteria of `vc-01-plan.md` - Must
+- [ ] **shell-wrapper-options-unwrap.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `bash <options> -c` unwrapped or opaque - Should
+- [ ] **sync-symlink-refusal.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `aidlc-sync` refusing writes through symlinks - Should
+- [ ] **test-command-profile-argv-match.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): profile test commands allowed to read-only roles only with the exact argument list - Must
+- [ ] **test-support-locked-globs.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): test helpers and runner config in `test_globs` - Should
+- [ ] **trusted-commands-documentation.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): trust model of repository-supplied commands in both documentation languages - Should
+- [ ] **upgrade-source-dir-excludes-git.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `upgrade --source dir` excluding `.git` - Should
+- [ ] **upgrade-state-validation.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): upgrade state validated on read and its paths contained - Must
+- [ ] **validate-bolt-before-lock.md** ⏳ DRAFT (verification-gates, bolt `verification-gates-review-fixes`): `--bolt` validated before the lock is taken - Should
 
 ### verification-agents / verifier-agents
 
@@ -89,12 +103,12 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Status
 
-- **Planned**: 0
+- **Planned**: 14
 - **Generated**: 54
 - **In Progress**: 0
 - **Completed**: 0
 
 ## Stories by Priority
 
-- **Must**: 51
-- **Should**: 3
+- **Must**: 58
+- **Should**: 10
