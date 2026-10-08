@@ -1,9 +1,9 @@
 ---
 intent: verification-agents
 phase: inception
-status: draft
+status: complete
 created: 2026-10-05T13:50:00Z
-updated: 2026-10-05T13:50:00Z
+updated: 2026-10-08T18:30:00Z
 inputs:
   - research/upstream-specsmd-aidlc.md
   - research/prompting-and-agent-architecture.md
@@ -14,6 +14,9 @@ inputs:
 
 This document is the construction contract for every bolt of the intent. Construction bolts implement exactly
 what is specified here; deviations go through `bolt-replan` and an update of this file.
+
+Construction changes are marked in place with a paragraph "Changed in construction (`<bolt-id>`)" in the section they
+change. Decisions and questions recorded at inception are kept; their outcome is added next to them.
 
 Notation: `[R1 §x]`, `[R2 §x]`, `[R3 §x]` refer to the three research reports in `research/`.
 
@@ -33,6 +36,18 @@ Notation: `[R1 §x]`, `[R2 §x]`, `[R3 §x]` refer to the three research reports
 | D8 | Findings ledger semantics follow upstream `main-v2` `review-findings.md`: `OPEN -> FIXED | REFUTED | ACCEPTED`, forward-only, bounded rounds, fresh-context reviewers, termination by executable gates | [R1 §5.6] |
 | D9 | Deterministic control (round counters, lock, fingerprints, vote tally, termination) lives in code and hooks; judgment lives in subagents | [R2 §0.5], [R3 §3.6] |
 | D10 | Verifier prompts adapt MIT/Apache-2.0 sources only; proprietary sources are used as ideas only | [R3 §0, §3.7] |
+
+**Changed in construction (`verification-docs-design-sync`)**: decisions D11-D15 were taken during construction; D8 and
+D9 hold with two refinements: the termination rule works on the set `W(r)` of load-bearing and repro-required findings
+(4.8), and `aidlc-hook` is a second, lock-serialized writer of a few `state.json` fields (4.3).
+
+| # | Decision | Source |
+|---|----------|--------|
+| D11 | Calibration thresholds: recall >= 0.7 on seeded defects, precision >= 0.8 on clean controls (5.9) | human review 2026-10-05, Q9 |
+| D12 | `tdd-verified-construction-bolt` stays the default bolt type of code-producing units (`CLAUDE.md` §7) although the edge-case auditor misses the precision threshold in calibration run 2 and pass^3 is not measured | human decision 2026-10-08, through the coordinator |
+| D13 | `attack` is nullable in `aidlc-findings/v1` for the functional and edge-case roles; security findings still require it (8.1) | final review F1, bolt `verifier-agents-calibration` |
+| D14 | Commands of `memory-bank/verification.yaml` and of `bolt.md` overrides are trusted repository input, run with the rights of the user (4.15) | final review N4, bolt `verification-gates-review-fixes` |
+| D15 | Coverage findings are graded by the cost of a regression; one finding per root cause; a refuter checks that a backstop covers the target before relying on it (5.4, 5.6) | calibration run 1, final review, bolt `verifier-agents-tuning` |
 
 ---
 
@@ -116,6 +131,23 @@ Notes:
   (`CLAUDE.md` §1). Code and docs use neutral terms: "verifier role", "review role", "worker role", "role
   definition file". Agent-specific wording is allowed only under `.claude/`, `.specsmd/`, `memory-bank/`.
 
+**Changed in construction (`verification-gates-review-fixes`)**: three bolts were appended by `bolt-replan`, each with
+its own `owned_paths` in `bolt.md`:
+
+- `verification-gates-review-fixes` (unit `verification-gates`): fixes of the final review in `src/hook/**`,
+  `src/gate/**`, `src/vendor/**`, `src/shared/git.ts`, `bin/aidlc-hook`, `memory-bank/verification.yaml` and section 3.6
+  of `docs/{en,ru}/verification/configuration.md`.
+- `verifier-agents-tuning` (unit `verifier-agents`):
+  `.claude/agents/aidlc-{functional-verifier,edge-case-auditor,finding-refuter}.md`,
+  `.claude/skills/aidlc-{findings-format,edge-case-taxonomy}/**`, `memory-bank/verification-calibration/**`,
+  `docs/{en,ru}/verification/{roles,configuration}.md`.
+- `verification-docs-design-sync` (unit `verification-docs`): this file and the other intent artifacts,
+  `memory-bank/story-index.md`, `memory-bank/maintenance-log.md`, status fields of stories and bolts.
+
+Coordinator-approved edits outside the owner were recorded in the construction logs: `verifier-agents-calibration`
+changed `src/gate/ledger/validate.ts` and `src/schema/findings.schema.json` (`attack: null`, 8.1);
+`verifier-agents-tuning` changed the documentation check of `verification-docs-loop`.
+
 ---
 
 ## 2. Node toolchain (unit `node-toolchain`)
@@ -160,6 +192,13 @@ Scripts: `build` (`tsc -p .`), `typecheck`, `lint` (zero warnings), `format:chec
 2. If `dist/bin/<name>.js` is missing, print `run "npm ci" at the repository root` to stderr. `aidlc-sync` and
    `aidlc-gate` exit `5` (config). `aidlc-hook` applies the fail-closed rule from 6.5 using only `sh` and `ls`.
 3. Otherwise `exec node dist/bin/<name>.js "$@"`.
+
+**Changed in construction (`verification-gates-review-fixes`)**: step 1 of `aidlc-hook` no longer stops at the nearest
+work tree. The launcher takes `CLAUDE_PROJECT_DIR` as the root when `$PWD` lies inside it; otherwise it climbs from
+`git rev-parse --show-toplevel` to the outermost enclosing work tree that holds
+`memory-bank/bolts/*/verification/state.json` (else the nearest one), and outside git it uses its own location. The hook itself resolves the root by the rule of 6.1.
+A repository created inside the work tree (`git init` in a sub-directory) therefore cannot move the root away from an
+active bolt. `aidlc-sync` and `aidlc-gate` keep `git rev-parse --show-toplevel`.
 
 ### 2.3 Shared modules (`src/shared/`)
 
@@ -346,6 +385,17 @@ upgrade state. **doctor**: `verify` + Node version + git version (`>=2.40` for `
 dependencies resolvable + every `.claude/agents/*.md` has `name` and `description` frontmatter + no `specsmd-`
 named overlay files.
 
+**Changed in construction (`verification-gates-review-fixes`)**:
+
+- Containment: every write, backup, stage, rollback and restore path of `materialize`, `upgrade`, `upgrade --continue`
+  and `upgrade --abort` must resolve inside the repository root. A target, any existing parent of it or a working
+  directory that is a symbolic link is refused before the first write; the root itself may be reached through a link.
+- Upgrade state: `.aidlc-sync/state.json` is validated on read: field types, `source` in `git|npm|dir`, `allow_drift`
+  boolean, and every path in `absent`, `completed`, `drifted`, `pending` and `conflicted[].path` non-empty, relative and
+  without `..`. An invalid state is a provenance error (exit 5) and no file is removed.
+- `upgrade --source dir`: `.git` of the source directory is excluded from the staged tree, the copy and
+  `pristine.files`.
+
 ### 3.6 CLI usage
 
 ```text
@@ -387,6 +437,12 @@ aidlc-sync upgrade --continue | --abort
 | Tag moved / npm tarball differs from git | tree or `gitHead` mismatch | exit 5, no files written |
 | Interrupted run | `.lock` + staging dir | stale lock removed after pid check; staging discarded; work tree untouched |
 | CRLF or mode change | sha256/mode mismatch | exit 5; `.gitattributes` sets `vendor/** -text` |
+| Committed symbolic link on a target path (e.g. `.specsmd -> /outside`) | link check before the first write | refused, nothing written outside the repository |
+| Crafted or edited `.aidlc-sync/state.json` (e.g. `absent: ["../victim.txt"]`) | validation of the state on read | exit 5, no file removed |
+| Source directory of `--source dir` holds `.git` | excluded while staging | not copied, not listed in `pristine.files` |
+
+**Changed in construction (`verification-gates-review-fixes`)**: the last three rows (final review F8, F9 and the open
+question on `--source dir`); the rules are in 3.5.
 
 ---
 
@@ -467,6 +523,10 @@ green` never turns into a stop loop; a state that fails its schema is never writ
 `integrations/specsmd/test/e2e/state-writers.test.ts` runs hook processes and gate commands in parallel and asserts that no
 update is lost.
 
+**Changed in construction (`verification-gates-loop-control`)**: `decide` with decision `fix` sets the phase
+`extending-tests` itself (the edge `deciding -> extending-tests` of the diagram); in `awaiting-human` it is a read-only
+evaluation. `aidlc-gate init --reinit` starts a new run after `aborted` and keeps the old directory.
+
 ### 4.4 Stage 1: Plan
 
 Inputs: `bolt.md`, `unit-brief.md`, the bolt's stories, standards from `context-config.yaml`, `memory-bank/verification.yaml`,
@@ -517,6 +577,12 @@ Output `vc-01-plan.md`. CP-A: present plan; on approval `aidlc-gate checkpoint -
    (4.12). Pass condition: every planned test executed and failed for an accepted reason; every criterion maps to at
    least one test or is `manual`; no planned test passes. On failure the test author gets the red report and retries
    (`loop.max_red_attempts`, default 3), then escalate.
+
+   **Changed in construction (`verification-gates-review-fixes`)**: in planned mode the red gate also expects every
+   criterion listed under `## Criteria` of `vc-01-plan.md` (bullet items that start with a `<story>#AC-<n>` or
+   `<story>#EC-<n>` reference in backticks, `###` subsections included). A criterion that the traceability block neither
+   maps to a test nor marks `manual` fails the gate (exit 3) with a problem that names it. An existing `vc-01-plan.md`
+   without criteria is a problem; a missing file adds no expectation; `red --findings` does not require plan criteria.
 4. `aidlc-gate lock --bolt <id>`: epoch 1 lock (4.13).
 5. CP-B: present test list, red evidence (per test: failure kind + message excerpt), traceability, manual criteria.
    Approval means the human accepts these tests as the acceptance oracle. `aidlc-gate checkpoint --name tests`.
@@ -570,6 +636,17 @@ Round `r` (starting at 1):
 8. Re-verify scope: always the full bolt diff `base_commit..<current tree>`; verifiers also receive the previous
    ledger projection (id, status, title, location) and state for each entry `still-present | resolved | cannot-tell`.
 
+**Changed in construction (`verification-gates-loop-control`)**: step 6 - `decide` with `fix` sets the phase
+`extending-tests` itself, so no `phase --set` follows. Step 3 - `ingest --failed-role <role>` records a role as `failed`
+for the round. Step 7 - besides load-bearing findings, the fix loop takes the repro-required findings of 4.8;
+`red --findings` sets such a finding `confirmed` when its repro test fails for an accepted reason and `not-reproduced`
+when it passes.
+
+**Changed in construction (`verification-gates-review-fixes`)**: step 3 - `ingest` is idempotent. When the ledger
+already holds round `r` with the same roles and fingerprints (for example the state write failed after the ledger
+write), a retry completes, sets `triaging` and leaves the ledger unchanged; other roles or findings on disk fail the
+command with the difference named.
+
 ### 4.8 Termination (`aidlc-gate decide`)
 
 Definitions: `LB(r)` = set of OPEN, introduced, load-bearing findings after tally in round `r`.
@@ -595,6 +672,12 @@ Escalation sets phase `awaiting-human` and prints a checkpoint summary. Human op
 1 grant one more round (`resume --extra-round`, at most `loop.max_extra_rounds`, default 1), 2 accept findings
 (`finding accept`), 3 resolve a decision/conflict, 4 stop the bolt (`abort`, bolt `status: blocked`) and route to
 `bolt-replan` or inception.
+
+**Changed in construction (`verification-gates-loop-control`)**: rows 5-8 use the work set `W(r) = LB(r) + RR(r)`
+instead of `LB(r)`. `RR(r)` (repro-required) = OPEN, introduced, non-advisory findings with
+`verification.status = unverified`, severity `>= medium` and no `needs_decision`; the ledger never treats an `unverified` finding as
+load-bearing, and without this set it would end the loop as `clean`. Row 5 requires `W(r)` empty; row 9 returns `fix`
+with reason `open-load-bearing` for `LB(r)` and `repro-required` for `RR(r)`.
 
 ### 4.9 Stage 5: Report
 
@@ -660,6 +743,10 @@ planned test gets one class:
 | `timeout` | no | test timeout |
 | `missing` | no | planned test id not found in the report |
 
+**Changed in construction (`verification-gates-review-fixes`)**: in planned mode the gate checks, in addition to the
+class of each planned test, that every criterion under `## Criteria` of `vc-01-plan.md` is covered by the traceability
+block (4.5 step 3).
+
 ### 4.13 Test lock and tamper detection
 
 `verification/test-lock.json` (schema `aidlc-test-lock/v1`):
@@ -722,6 +809,15 @@ Steps (each recorded in `gates/green-<round>-<attempt>.json`, schema `aidlc-gate
    globs appears as deleted. The report keeps the scope separately: `scope: {production_globs, test_globs, files}`.
    `complete-check` requires the tree computed the same way now to equal the last passing green `reviewed_tree`.
 
+**Changed in construction (`verification-gates-loop-control`)**: step 6 - surviving mutants are listed under
+`gate_advisory` of `aidlc-gate report --json`, not in the ledger, which takes verifier roles only. No mutation command
+is configured (`mutation: null` in both profiles), so the step is recorded as `skipped`.
+
+**Changed in construction (`verification-gates-review-fixes`)**: step 5 - the diff is produced with
+`--src-prefix=a/ --dst-prefix=b/`, so `diff.mnemonicPrefix`, `diff.noprefix`, `diff.srcPrefix` and `diff.dstPrefix` of
+the user configuration do not change it. The files parsed from the diff are compared with `git diff --name-only`; a
+mismatch fails the coverage step as a gate problem instead of passing with `n/a: no production lines changed`.
+
 ### 4.15 Project verification config: `memory-bank/verification.yaml`
 
 ```yaml
@@ -731,7 +827,7 @@ profiles:
   go:
     detect: [go.mod]
     production_globs: ["cmd/**/*.go", "internal/**/*.go", "pkg/**/*.go"]
-    test_globs: ["**/*_test.go", "**/testdata/**"]
+    test_globs: ["**/*_test.go", "**/testdata/**", "**/testutil/**", "**/testhelpers/**"]
     commands:
       build: [go, build, ./...]
       typecheck: null
@@ -746,7 +842,9 @@ profiles:
   ts:
     detect: [integrations/specsmd/package.json]
     production_globs: ["integrations/specsmd/src/**/*.ts"]
-    test_globs: ["integrations/specsmd/**/*.test.ts", "integrations/specsmd/testdata/**"]
+    test_globs: ["integrations/specsmd/**/*.test.ts", "integrations/specsmd/testdata/**",
+                 "integrations/specsmd/**/test-helpers.*", "integrations/specsmd/test/**",
+                 "integrations/specsmd/vitest.config.*"]
     commands:
       build: [npm, run, build, -w, integrations/specsmd]
       typecheck: [npm, run, typecheck, -w, integrations/specsmd]
@@ -776,6 +874,23 @@ exclusions:                                  # hard exclusions applied by ingest
 
 Commands are argument arrays (no shell). Placeholders `{out}`, `{dir}`, `{regex}`, `{packages}` are filled by the
 gate. Bolt-level overrides merge over the project config at `init` and are snapshotted in `state.json`.
+
+**Changed in construction (`verification-gates-review-fixes`)**:
+
+- `test_globs` above are the values of `memory-bank/verification.yaml`: test helpers, harnesses and the runner
+  configuration are locked and hashed with the tests (final review F11), because a change to them changes what the tests
+  prove.
+- Trust model: the `build`, `typecheck`, `lint`, `test`, `test_selected`, `coverage` and `mutation` commands of this file
+  and of the `verification:` overrides of `bolt.md` are trusted repository input. `aidlc-gate` runs them with the
+  rights of the user who starts it, without a sandbox; argument arrays are not passed to a shell. Changes to these files
+  are reviewed like code, and `aidlc-gate` is not run on an untrusted clone before they are read
+  (`docs/*/verification/configuration.md` section 3.6).
+
+**Changed in construction (`verification-gates-test-gates`)**: optional profile keys `assertion_patterns` and
+`skip_patterns` (literal substrings; defaults as in 4.13) and `mutation_format`. Bolt overrides also accept flat
+shorthands: `profile`, `production_globs`, `test_globs`, `stub_files`, the keys of `loop` (`max_rounds`, ...) and of
+`thresholds` (`changed_line_coverage`, `changed_branch_coverage`, `stability_runs`); any other key fails `init` with
+exit 5.
 
 ---
 
@@ -812,6 +927,18 @@ gate. Bolt-level overrides merge over the project config at `init` and are snaps
 Model diversity: implementer (`sonnet`) differs from verifiers and refuter (`opus`), which reduces self-preference
 [R2 §3.4]. Whether the refuter should use a different model family is an open question.
 
+**Changed in construction (`verification-docs-design-sync`)**: the role definitions keep the models and `maxTurns` of
+the table (Q2: refuter `opus` with a fresh context). Notes from the final review of the intent (round 1) and
+calibration:
+
+- The final review ran every verifier and refuter role with a `sonnet` override, because the `opus` run stopped on API
+  session and weekly limits before writing a report; its precision figures are not calibration data for the defined
+  roles.
+- On an intent-wide scope (227 criteria) the functional verifier reached `maxTurns` 60 and needed a resume, and the
+  edge-case auditor reviewed 39 of 312 files in depth. The roles are designed for the diff of one bolt: in calibration
+  runs (one fixture each) verifiers used on average 7.6-9.4 turns (at most 13) and the refuter 5.6 (at most 9).
+- Follow-ups are in 10.3.
+
 ### 5.3 Security verifier
 
 Adapted from Apache-2.0 `security-guidance` stage 1 (investigate) and MIT `claude-code-security-review`
@@ -836,6 +963,18 @@ Adapted from MIT PR-Agent ticket compliance, BMAD intent alignment/verification 
 quality: tests observe changed outputs, no tautologies, no mock-only or no-throw-only tests; (5) standards violations
 quote the rule; (6) scope creep and missing behavior; (7) special-casing and tamper signals from the gate; (8) claims
 check of `vc-03-implementation-notes.md` after tracing. Missing property tests for invariant criteria are findings.
+
+**Changed in construction (`verifier-agents-tuning`)**: after calibration run 1 (precision 0.25 on clean controls):
+
+- Coverage findings (`missing-test`, `weak-assertion`, `missing-property-test`) are graded by what a regression would
+  cost: an untested clause or story edge case of a criterion whose main behavior is observed by an assertion is `low`;
+  `medium` only for a test oracle that would let the main behavior regress and for a missing property test of an
+  invariant criterion. The rule is part of the severity rubric of `aidlc-findings-format`.
+- One finding per root cause: criteria that fail for the same cause share one finding (every reference in `claim`, the
+  first in `spec_ref`); `ac_verdicts` still list each criterion.
+- A question of scope or completion (work assigned to another bolt, a deferred story) is one `needs_decision: true`
+  finding; the affected criteria get `needs_human_verification`.
+- Every finding of the role writes `attack: null` (8.1).
 
 ### 5.5 Edge-case auditor
 
@@ -869,6 +1008,17 @@ mitigations; `predates` when the defect exists at `base_commit`; `unverified` wh
 }
 ```
 
+**Changed in construction (`verifier-agents-tuning`)**:
+
+- `severity_adjustment` of a confirmed coverage finding follows the coverage rule of 5.4: `lower-one` (to `low`) for a
+  `medium` whose criterion has its main behavior observed by an assertion; `none` for an oracle that would let the main
+  behavior regress and for a missing property test of an invariant criterion.
+- Backstop rule: a backstop argument (another mechanism limits the harm) is used to refute or to lower severity only
+  after the refuter checked that the mechanism covers the cited target, citing the line that shows it. The test lock
+  hashes the files matched by `test_globs` only; it does not cover `verification/state.json`,
+  `verification/findings.json` or production code (final review: several verdicts lowered severity with this argument
+  for targets the lock does not cover).
+
 ### 5.7 Test author and implementer
 
 Test author: writes tests from expected behavior in the criteria, never from current code behavior [R2 §4.3]; uses
@@ -893,6 +1043,31 @@ missing authorization, prompt injection via retrieved content, off-by-one, unhan
 unmet acceptance criterion, tautological test) plus clean controls, each with an expected-findings file. A runbook
 measures per role: recall on seeded defects, precision on clean controls, pass^3 consistency, refuter agreement with
 labels; results stored as dated reports; thresholds for "ready" are an open question.
+
+**Changed in construction (`verifier-agents-calibration`, `verifier-agents-tuning`)**:
+
+- Corpus: 16 fixtures under `memory-bank/verification-calibration/corpus/` (12 seeded, one of them with two defects, and
+  4 clean controls), each with `story.md`, `vc-01-plan.md`, `vc-02-test-plan.md`, a base tree, a change and
+  `expected.yaml`. Finding labels: `tp`, `fp`, `noise`, `unlabeled`, `incidental` (human-reviewed valid finding) and
+  `debatable` (counted neither as a true nor as a false positive). Procedure and scoring: `runbook.md`; harness
+  `tools/calibrate.mjs`; outputs `results/<date>/`; reports `reports/<date>-calibration.md`. Every run is ingested and
+  tallied by `aidlc-gate`.
+- Thresholds (Q9): recall >= 0.7 on seeded defects, precision >= 0.8 on clean controls (share of clean-control runs
+  without a finding of severity `>= medium`).
+- Results (run 1: `2026-10-06-calibration.md`, before tuning; run 2: `2026-10-08-calibration.md`, after the tuning of
+  5.4 and 5.6 and the label review of run 1):
+
+  | Role | Recall run 1 | Precision run 1 | Recall run 2 | Precision run 2 |
+  |------|--------------|-----------------|--------------|-----------------|
+  | security | 1.00 (6/6) | 1.00 (4/4) | 0.83 (5/6) | 1.00 (4/4) |
+  | functional | 1.00 (4/4) | 0.25 (1/4) | 1.00 (4/4) | 1.00 (4/4) |
+  | edge-case | 0.80 (4/5) | 0.50 (2/4) | 1.00 (5/5) | 0.50 (2/4) |
+
+  Refuter agreement with labels: 0.71 (run 1), 0.94 (run 2). The security miss of run 2 is a location mismatch (finding
+  at the source, label at the sink). pass^3 was not measured in either run (budget, session limits).
+- Decision (human, 2026-10-08, through the coordinator): thresholds kept; `tdd-verified-construction-bolt` stays the
+  default bolt type (D12) although the edge-case auditor misses the precision threshold in run 2 and the report of run 1
+  advised against making it the default on that run. Follow-ups in 10.3.
 
 ---
 
@@ -924,11 +1099,22 @@ labels; results stored as dated reports; thresholds for "ready" are an open ques
 The hook uses `cwd` from the input JSON to find the worktree root (`CLAUDE_PROJECT_DIR` stays at the session root
 when working in worktrees). Inside subagents the input carries `agent_id` and `agent_type`.
 
+**Changed in construction (`verification-gates-review-fixes`)**: root resolution. The hook starts at the nearest
+ancestor of `cwd` that holds `.git` (else `memory-bank`) and climbs to the outermost ancestor that holds
+`memory-bank/bolts/*/verification/state.json`. `CLAUDE_PROJECT_DIR` is an upper bound of this climb when `cwd` lies
+inside it; it is not the anchor, so a linked work tree outside the session directory keeps working, and with the
+variable unset or `cwd` outside it the climb is not bounded. Without any bolt state the nearest root is used. A nested
+repository therefore cannot move the root away from an active bolt; a work tree nested in a repository with its own
+active bolt is judged by the outer one.
+
 ### 6.2 Active bolt discovery
 
 Active bolts = `memory-bank/bolts/*/verification/state.json` with phase not in `{complete, aborted}` in the worktree
 of `cwd`. No active bolt -> every hook allows (exit 0, no output). Several active bolts -> rules of all of them apply
 (most restrictive wins).
+
+**Changed in construction (`verification-gates-review-fixes`)**: "the worktree of `cwd`" is the root resolved by the
+rule of 6.1.
 
 ### 6.3 `pre-tool-use`
 
@@ -956,6 +1142,28 @@ Bash (best effort; the lock hash is the backstop):
 Output: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"..."}}`
 on stdout with exit 0; allow = exit 0 with no output.
 
+**Changed in construction (`verification-gates-hooks`)**: tree-wide commands (`git stash`, `git reset --hard`,
+`git clean`, `git apply`, `patch` without an operand, `find -delete`, `find -exec <writer>`, `xargs rm`) are denied in
+every phase while any bolt is active, because they can rewrite guarded files without naming them.
+
+**Changed in construction (`verification-gates-review-fixes`)**, after the final review (F2-F5, F12):
+
+- Redirects: every redirect operator with a file target is a write and gets the decision of `>`: `>`, `>>`, `>|`, `&>`,
+  `&>>`, `N>`, `N>>`, `>&` and `N>&` with a target that is not a digit or `-`, `<>`, `N<>`. For a read-only role the
+  deny message names the redirect target.
+- `cd`, `pushd`, `popd`: the flags `-P`, `-L`, `-e`, `-@` and `--` are skipped and a static target is tracked. A target
+  that is not static (`$VAR`, command substitution, `~`, `-`, no argument, glob) makes the working directory unknown: a
+  later relative write is checked as if it ran in every directory of the work tree (`.git` and `node_modules` skipped;
+  more than 20 000 directories fails closed). A relative write to an unguarded name is still allowed.
+- Shell wrappers: `bash`/`sh` with options before `-c` (`--noprofile`, `-o pipefail`) are unwrapped and the inner
+  command is checked; a wrapper with an unknown long option is marked opaque, and an opaque command is denied for
+  read-only roles. `bash script.sh` and `bash -n script.sh` stay plain commands.
+- Profile test commands of the read-only allowlist are matched against the whole argument list of the `test` or
+  `test_selected` template. A placeholder stands for one token that is not an option; `{out}` and `{dir}` must point
+  outside the work tree; any extra argument (`--outputFile=<state file>`, `go test -exec`, `-o`) is denied.
+- "The lock hash is the backstop" holds for files matched by `test_globs` only. `state.json` and `findings.json` have no
+  integrity check; the Bash guard is their only protection against shell writes (follow-up N3 in 10.3).
+
 ### 6.4 `subagent-stop`
 
 For `agent_type` in verifier/refuter roles: the expected output path is read from `state.json`
@@ -963,6 +1171,10 @@ For `agent_type` in verifier/refuter roles: the expected output path is read fro
 missing or schema-invalid -> `{"decision":"block","reason":"<schema errors and the expected path>"}` once per
 `agent_id` (counter in `state.json`; `stop_hook_active` also honored if present); the second time allow and mark
 the role `failed` for the round. Other roles: allow.
+
+**Changed in construction (`verified-bolt-type-wiring`)**: the counter and the `failed` mark are written by `aidlc-hook`
+under `verification/.lock` (accepted deviation of 4.3); a hook that cannot take the lock within 3 s writes nothing and
+allows the stop.
 
 ### 6.5 `stop` and `session-start`
 
@@ -975,6 +1187,11 @@ so a fresh or compacted session resumes from files [R2 §2.4].
 Failure policy: hook internal error or missing `dist/` -> if an active `state.json` exists, `pre-tool-use` denies
 write tools on guarded globs (fail-closed) and allows everything else; with no active bolt, allow (fail-open). Hook
 p95 latency target: `< 300 ms` excluding `complete-check`.
+
+**Changed in construction (`verification-gates-hooks`)**: an internal error with an active bolt denies every write tool
+call, not only those on guarded globs, because guarded and unguarded paths cannot be told apart once the evaluation
+failed; Bash calls are allowed. The launcher without `dist/` answers the same way and looks for the bolt state at the
+root of 2.2.
 
 ---
 
@@ -1009,6 +1226,12 @@ aidlc-gate abort       --bolt <id> --reason <text> --approved-by <name>
 All commands: `--json` prints a result object on stdout; logs go to stderr; writes are atomic and serialized by
 `verification/.lock`.
 
+**Changed in construction (`verification-gates-loop-control`)**: additional options `init --reinit` (new run after
+`aborted`, the old directory is kept), `ingest --failed-role <security|functional|edge-case>` (repeatable; records a
+role as `failed` for the round), `finding accept --force-critical` (required to accept a `critical` finding) and `expect
+--role refuter` (with `--finding` and `--lens`). Bolt `verification-gates-review-fixes` added that `--bolt` is validated
+before the lock is taken: a bolt without `bolt.md` is a usage error and no directory is created.
+
 ### 7.2 Result object
 
 ```json
@@ -1016,6 +1239,9 @@ All commands: `--json` prints a result object on stdout; logs go to stderr; writ
   "exit_code": 0, "decision": "fix", "reasons": ["open-load-bearing"], "next": "aidlc-gate phase --bolt <id> --set extending-tests",
   "artifacts": ["memory-bank/bolts/<id>/verification/findings.json"] }
 ```
+
+**Changed in construction (`verification-gates-loop-control`)**: for `decide` = `fix` the command itself sets the phase
+`extending-tests`; `next` names the step that follows in that phase instead of `aidlc-gate phase --set extending-tests`.
 
 ### 7.3 Exit codes (`aidlc-gate`)
 
@@ -1074,6 +1300,11 @@ Validation: `security` findings require `rule` matching `^CWE-\d+$` and `attack`
 `snippet` occurs at the cited lines after whitespace normalization (otherwise the finding is kept with
 `evidence_mismatch: true` and confidence capped at 0.5).
 
+**Changed in construction (`verifier-agents-calibration`)**: `attack: null` is accepted by the schema and by the gate
+validator and normalized away; the functional and edge-case roles write `attack: null` on every finding, security
+findings still require the object. Before the change every non-security report with a finding failed `ingest` (final
+review F1, the only confirmed finding that blocked the loop).
+
 ### 8.2 Fingerprint and grouping
 
 - `normalized_snippet` = snippet with runs of whitespace collapsed to one space and trimmed.
@@ -1111,6 +1342,11 @@ Validation: `security` findings require `rule` matching `^CWE-\d+$` and `attack`
   "suppressed": [{ "fingerprint": "<hex>", "round": 2, "reason": "refuted-earlier | excluded:<rule-id> | convergence-low" }]
 }
 ```
+
+**Changed in construction (`verification-gates-ledger`)**: as implemented, a new `low` or `info` finding from round 2
+on is recorded as an advisory finding, not as a `suppressed` entry with reason `convergence-low`, and a re-reported
+fingerprint of an `ACCEPTED` finding is dropped without an entry. Both points were raised by the final review and are
+open (10.3).
 
 ### 8.4 State machine
 
@@ -1216,6 +1452,10 @@ Construction bolts of this intent use upstream `simple-construction-bolt` becaus
 | Unit slug reuse across intents breaks `updateUnitStatus` | wrong unit status | repo-wide unique unit slugs (id check before creation) |
 | Upstream dashboard/VS Code extension ignore symbolic intent folders | tooling blind spots | documented limitation |
 
+**Changed in construction (`verification-gates-review-fixes`)**: the first row holds for test files only; the shell
+guard was hardened after the final review (6.3), and loop state files are not hashed (N3 in 10.3). Calibration measured
+the noise and miss rows (5.9); a full calibration run (16 fixtures, 150-169 role runs) reported 31-32 USD.
+
 ### 10.2 Open questions for the human
 
 1. Mutation testing: `advisory` (default) or `gate`? Which Go tool (e.g. gremlins) and TS tool (Stryker) are allowed?
@@ -1233,3 +1473,37 @@ Construction bolts of this intent use upstream `simple-construction-bolt` becaus
 9. Calibration acceptance thresholds (e.g. recall >= 0.7 on seeded defects, precision >= 0.8 on clean controls)
    before the type becomes the default?
 10. Node baseline: keep `>=20.19` with a build step, or require Node 24 LTS and run TS directly?
+
+**Changed in construction (`verification-docs-design-sync`)**: Outcome (human review 2026-10-05, `inception-log.md`):
+1 advisory; 2 `opus` with a fresh context; 3 the defaults, escalation owner is the bolt owner; 4 off; 5 automatic on
+green; 6 neutral wording, `.claude/` paths may be named; 7 not added, selection stays data-only; 8 every code-producing
+unit (`CLAUDE.md` §7), kept on 2026-10-08 after calibration run 2 (D12); 9 recall >= 0.7, precision >= 0.8, kept on
+2026-10-08 (D11); 10 `>=20.19` with the `tsc` build.
+
+### 10.3 Follow-ups after construction
+
+Added in construction (bolt `verification-docs-design-sync`); none of them blocks the completion of the intent.
+
+1. Integrity of loop state (final review N3): an integrity hash of `state.json` and `findings.json` under
+   `verification/`, written by `aidlc-gate` and checked by `complete-check`, so that a shell write that passes the
+   best-effort guard of 6.3 is detected.
+2. pass^3: runs 2 and 3 on the subset `sql-injection-user-search`, `off-by-one-pagination`, `unmet-criterion-slug-limit`,
+   `clean-heading-anchors` (about 2 USD per fixture and run; `--parallel 2` when more than 3 GiB of memory is free).
+3. Label review: the proposed labels of the report 2026-10-08 are not applied and wait for a human decision:
+   `clean-heading-anchors` byte order mark finding -> `debatable`; `clean-wiki-page-contained` over-long name -> valid
+   defect, fix the fixture; `sql-injection-user-search` -> widen the label to the handler lines or match on CWE and
+   file. Then measure pass^3 of the edge-case auditor before tuning it (its single runs vary between 2/4 and 3/4 on
+   clean controls).
+4. Security seeded set: grow it (SSRF, unsafe deserialization, untrusted repository config) before relying on the
+   recall value; 6 seeded defects give a wide confidence interval.
+5. Role model and `maxTurns`: repeat an intent-wide review with the defined `opus` roles (round 1 ran on a `sonnet`
+   override), split an intent-wide review by bolt or unit instead of raising `maxTurns`, and surface the lens votes in
+   the tally output (the rule "minimum adjustment among confirming votes" hides a 2-of-3 lowering). A second
+   functional evidence error (cited lines beyond the end of a file, calibration run 2) would justify a rule that every
+   cited line is read before it is written.
+6. Open questions of the final review not addressed by the fixes: the additive-only lock does not detect a changed
+   assertion value with the same count; a re-reported `ACCEPTED` fingerprint is dropped silently; new round-2 `low` and
+   `info` findings are advisory instead of `suppressed` with `convergence-low` (8.3); untriaged low findings: no
+   leading-dash check of manifest repository and package values passed to `git` and `npm` (CWE-88), `abort` saves the
+   state before it updates `bolt.md`, brace expansion in `rm` operands is not expanded by the guard, a narrow race in
+   the stale-lock break.
