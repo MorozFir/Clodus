@@ -2,7 +2,7 @@
 intent: verification-agents
 phase: inception
 status: units-decomposed
-updated: 2026-10-05T13:50:00Z
+updated: 2026-10-08T18:04:21Z
 ---
 
 # verification-agents - Unit Decomposition
@@ -209,6 +209,9 @@ node-toolchain ──► specsmd-vendoring ────────────�
 | verification-docs-methodology | opus | specsmd-vendoring-patch-set |
 | verified-bolt-type-wiring | sonnet | verification-gates-hooks, verified-bolt-type-definition |
 | verification-docs-loop | opus | verified-bolt-type-wiring, verifier-agents-security, verifier-agents-functional-edge, verifier-agents-workers |
+| verification-gates-review-fixes | sonnet | verified-bolt-type-wiring, verification-docs-loop |
+| verifier-agents-tuning | opus | verifier-agents-calibration, verification-gates-review-fixes |
+| verification-docs-design-sync | opus | verifier-agents-tuning, verification-gates-review-fixes |
 
 ## Execution Order
 
@@ -225,3 +228,16 @@ Parallel waves (bolts in one wave have disjoint file ownership and no dependency
 
 Critical path: node-toolchain-scaffold → verification-gates-ledger/test-gates → loop-control → hooks →
 verified-bolt-type-wiring → verification-docs-loop.
+
+## Changed in construction
+
+The last three rows of the bolt table were appended by `bolt-replan` during construction (construction logs of the
+units). They add 22 stories; the intent has 20 bolts and 76 stories (63 Must, 13 Should).
+
+| Bolt | Unit | Stories | Reason |
+|------|------|---------|--------|
+| verification-gates-review-fixes | verification-gates | bash-redirect-write-operators, hook-root-anchoring, test-command-profile-argv-match, cd-tracking-unknown-cwd, shell-wrapper-options-unwrap, diff-prefix-and-empty-parse-gate, red-gate-plan-criteria-coverage, upgrade-state-validation, sync-symlink-refusal, ingest-idempotent-retry, test-support-locked-globs, validate-bolt-before-lock, upgrade-source-dir-excludes-git, trusted-commands-documentation | confirmed findings of the final review of the intent, round 1 |
+| verifier-agents-tuning | verifier-agents | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | calibration run 1 below the precision threshold for the functional and edge-case roles |
+| verification-docs-design-sync | verification-docs | design-construction-sync, intent-status-closure, inception-construction-closure | intent closure: design aligned with the implementation, status hierarchy, inception log |
+
+Execution after wave 6: verification-gates-review-fixes, then verifier-agents-tuning, then verification-docs-design-sync.

@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-05T13:50:00.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: specsmd-vendoring
@@ -79,8 +79,8 @@ installed AI-DLC files reproducible from it (pristine + mapping + recorded patch
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| import-pristine-upstream | Import pristine upstream AI-DLC flow | Must | Planned |
-| write-provenance-manifest | Provenance manifest | Must | Planned |
+| import-pristine-upstream | Import pristine upstream AI-DLC flow | Must | Complete |
+| write-provenance-manifest | Provenance manifest | Must | Complete |
 | verify-pristine-and-drift | Verify pristine integrity and drift | Must | Complete |
 | materialize-from-pristine | Materialize installed files | Must | Complete |
 | upgrade-with-three-way-merge | Upgrade by per-patch 3-way merge | Must | Complete |

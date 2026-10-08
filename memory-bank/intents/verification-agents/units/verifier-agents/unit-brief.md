@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-05T13:50:00.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: verifier-agents
@@ -67,28 +67,33 @@ refuter) — using current prompting practice and license-compatible reuse, and 
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 13 |
-| Must Have | 11 |
-| Should Have | 2 |
+| Total Stories | 18 |
+| Must Have | 13 |
+| Should Have | 5 |
 | Could Have | 0 |
 
 ### Stories
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| findings-format-skill | Findings format skill | Must | Planned |
-| verifier-common-protocol | Verifier common protocol skill | Must | Planned |
-| third-party-notices | Third-party notices | Must | Planned |
-| security-verifier-agent | Security verifier | Must | Planned |
-| security-checklist-skill | Security checklist skill | Must | Planned |
-| functional-verifier-agent | Functional verifier | Must | Planned |
-| edge-case-auditor-agent | Edge-case auditor | Must | Planned |
-| edge-case-taxonomy-skill | Edge-case taxonomy skill | Must | Planned |
-| test-author-agent | Test author | Must | Planned |
-| implementer-agent | Implementer | Must | Planned |
-| finding-refuter-agent | Finding refuter | Must | Planned |
-| seeded-defect-corpus | Seeded-defect corpus | Should | Planned |
-| verifier-calibration-run | Calibration run and report | Should | Planned |
+| findings-format-skill | Findings format skill | Must | Complete |
+| verifier-common-protocol | Verifier common protocol skill | Must | Complete |
+| third-party-notices | Third-party notices | Must | Complete |
+| security-verifier-agent | Security verifier | Must | Complete |
+| security-checklist-skill | Security checklist skill | Must | Complete |
+| functional-verifier-agent | Functional verifier | Must | Complete |
+| edge-case-auditor-agent | Edge-case auditor | Must | Complete |
+| edge-case-taxonomy-skill | Edge-case taxonomy skill | Must | Complete |
+| test-author-agent | Test author | Must | Complete |
+| implementer-agent | Implementer | Must | Complete |
+| finding-refuter-agent | Finding refuter | Must | Complete |
+| seeded-defect-corpus | Seeded-defect corpus | Should | Complete |
+| verifier-calibration-run | Calibration run and report | Should | Complete |
+| functional-severity-root-cause | Coverage severity and root-cause findings (functional) | Must | Complete |
+| refuter-coverage-severity | Coverage severity and backstop rule (refuter) | Must | Complete |
+| calibration-corpus-label-review | Label review of the calibration corpus | Should | Complete |
+| verifier-calibration-rerun | Calibration run 2 | Should | Complete |
+| calibration-results-docs | Calibration results in the roles reference | Should | Complete |
 
 ---
 
@@ -165,6 +170,7 @@ sections (design 5.1).
 | verifier-agents-functional-edge | simple-construction-bolt | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | Functional + edge-case roles |
 | verifier-agents-workers | simple-construction-bolt | test-author-agent, implementer-agent, finding-refuter-agent | Worker roles |
 | verifier-agents-calibration | simple-construction-bolt | seeded-defect-corpus, verifier-calibration-run | Calibration |
+| verifier-agents-tuning | simple-construction-bolt | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | Tuning after calibration run 1 and calibration run 2 (appended in construction 2026-10-08) |
 
 ---
 

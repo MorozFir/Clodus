@@ -131,7 +131,7 @@ The verified bolt type is produced by this intent and is not available to its ow
 - [x] All acceptance criteria and edge cases of the stories covered
 - [x] Tests passing (`npm run check` where code exists)
 - [x] Only owned paths changed (plus coordinator-approved paths in the frontmatter)
-- [ ] Code reviewed
+- [x] Code reviewed: role assessment of the final review of the intent, round 1 is the input of this bolt (verifier and refuter roles run with a `sonnet` override); changes measured by calibration run 2 (report 2026-10-08), no second review round
 
 ## Notes
 

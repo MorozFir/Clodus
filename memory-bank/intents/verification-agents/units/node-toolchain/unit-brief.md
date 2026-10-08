@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-05T13:50:00.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: node-toolchain
@@ -72,9 +72,9 @@ Provide the TypeScript workspace, build/test/lint toolchain and shared CLI primi
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| workspace-scaffold | TypeScript workspace scaffold | Must | Planned |
-| upstream-script-dependencies | Resolvable dependencies for upstream scripts | Must | Planned |
-| shared-cli-primitives | Shared CLI primitives | Must | Planned |
+| workspace-scaffold | TypeScript workspace scaffold | Must | Complete |
+| upstream-script-dependencies | Resolvable dependencies for upstream scripts | Must | Complete |
+| shared-cli-primitives | Shared CLI primitives | Must | Complete |
 
 ---
 

@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-06T02:48:42.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: verification-docs
@@ -55,8 +55,8 @@ configuration; README updates.
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 5 |
-| Must Have | 5 |
+| Total Stories | 8 |
+| Must Have | 8 |
 | Should Have | 0 |
 | Could Have | 0 |
 
@@ -64,11 +64,14 @@ configuration; README updates.
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| aidlc-methodology-guide | AI-DLC methodology guide | Must | Planned |
-| vendoring-upgrade-guide | Vendoring and upgrade guide | Must | Planned |
+| aidlc-methodology-guide | AI-DLC methodology guide | Must | Complete |
+| vendoring-upgrade-guide | Vendoring and upgrade guide | Must | Complete |
 | verification-loop-guide | Verification loop guide | Must | Complete |
 | verifier-roles-reference | Roles and configuration reference | Must | Complete |
 | readme-bilingual-update | README update | Must | Complete |
+| design-construction-sync | Design synchronized with the implementation | Must | Complete |
+| intent-status-closure | Status hierarchy and review record | Must | Complete |
+| inception-construction-closure | Construction closure in the inception log | Must | Complete |
 
 ---
 
@@ -140,6 +143,7 @@ Markdown; Mermaid diagrams where helpful.
 |------|------|---------|-----------|
 | verification-docs-methodology | simple-construction-bolt | aidlc-methodology-guide, vendoring-upgrade-guide | Methodology + vendoring docs |
 | verification-docs-loop | simple-construction-bolt | verification-loop-guide, verifier-roles-reference, readme-bilingual-update | Loop docs + README |
+| verification-docs-design-sync | simple-construction-bolt | design-construction-sync, intent-status-closure, inception-construction-closure | Intent closure (appended in construction 2026-10-08) |
 
 ---
 

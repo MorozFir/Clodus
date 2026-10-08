@@ -93,7 +93,7 @@ The verified bolt type is produced by this intent and is not available to its ow
 - [x] All acceptance criteria and edge cases of the stories covered
 - [x] Tests passing (`npm run check` where code exists)
 - [x] Only owned paths changed
-- [ ] Code reviewed
+- [x] Code reviewed: final review of the intent, round 1 (verifier and refuter roles run with a `sonnet` override; 25 candidates, 20 triaged, 12 confirmed findings, all fixed in `verifier-agents-calibration` and `verification-gates-review-fixes`)
 
 ## Notes
 

@@ -6,7 +6,7 @@ status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-05T13:50:00.000Z
-updated: 2026-10-05T13:50:00.000Z
+updated: 2026-10-08T18:04:21.000Z
 ---
 
 # Unit Brief: verified-bolt-type
@@ -71,12 +71,12 @@ whole loop end-to-end with scripted role outputs (design sections 4, 6.1, 9.3).
 
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
-| bolt-type-stages-and-checkpoints | Bolt type definition | Must | Planned |
-| stage-artifact-templates | Stage artifact templates | Must | Planned |
-| bolt-type-selection-policy | Selection policy | Must | Planned |
-| hooks-settings-wiring | Hook wiring | Must | Planned |
-| project-verification-config | Project verification config | Must | Planned |
-| loop-e2e-scenarios | Loop E2E scenarios | Must | Planned |
+| bolt-type-stages-and-checkpoints | Bolt type definition | Must | Complete |
+| stage-artifact-templates | Stage artifact templates | Must | Complete |
+| bolt-type-selection-policy | Selection policy | Must | Complete |
+| hooks-settings-wiring | Hook wiring | Must | Complete |
+| project-verification-config | Project verification config | Must | Complete |
+| loop-e2e-scenarios | Loop E2E scenarios | Must | Complete |
 
 ---
 
