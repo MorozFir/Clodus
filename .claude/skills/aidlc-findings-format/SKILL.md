@@ -70,11 +70,17 @@ severity costs a fix round and deflated severity can ship a defect.
   on a normal input path, a crash of a main flow, or an acceptance criterion not met for a case the story names.
 - `medium`: real harm that needs specific but plausible conditions or stays limited in scope, such as a mishandled
   boundary input, a silent failure on a secondary path, a missing check behind another guard, or a test that would let
-  a stated behavior regress unnoticed.
+  the main behavior of a criterion regress unnoticed.
 - `low`: small harm or an unlikely trigger, such as a misleading error message, a minor resource leak in a short-lived
   process, or a robustness gap with a concrete but rare failure mode.
 - `info`: an observation without a demonstrated failure, such as a hardening opportunity or context the human
   reviewer should know. Style preferences are not findings at any level.
+
+Coverage findings (`missing-test`, `weak-assertion`, `missing-property-test`) are graded by what a regression would
+cost, not by how much is untested. An untested clause or story edge case of a criterion whose main behavior is observed
+by an assertion is `low`. `medium` is used only for a test oracle that would let the main behavior of the criterion
+regress unnoticed and for a missing property test of an invariant criterion ("always", "never", "for any"). Code that
+does not meet a criterion is an `ac-not-met` finding graded by the levels above, whatever its tests show.
 
 ## Confidence rubric
 
