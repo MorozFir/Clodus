@@ -662,16 +662,33 @@ describe("story verifier-roles-reference: roles.md", () => {
     }
   });
 
-  test("calibration: runbook location, thresholds and pending status", () => {
+  test("calibration: runbook location, thresholds, links to the reports and their results", () => {
     const text = readDoc("en", "roles");
     const section = parseMarkdown(text).sections.find((item) => /calibration/i.test(item.title));
     assert.ok(section !== undefined, "calibration section");
     const body = section.lines.join("\n");
-    for (const word of ["memory-bank/verification-calibration/", "runbook.md", "recall", "precision", "`pending`"]) {
+    for (const word of ["memory-bank/verification-calibration/", "runbook.md", "recall", "precision"]) {
       assert.ok(body.includes(word), word);
     }
     assert.match(body, /recall[^\n]*0\.7/);
     assert.match(body, /precision[^\n]*0\.8/);
+    // EN: Every dated report is linked, and its recall and clean-control precision per role appear in the section.
+    // RU: Каждый датированный отчет связан ссылкой, а его recall и precision на чистых примерах по ролям есть в разделе.
+    const reports = readdirSync(join(ROOT, "memory-bank/verification-calibration/reports"))
+      .filter((name) => /^\d{4}-\d{2}-\d{2}-calibration\.md$/.test(name))
+      .sort();
+    assert.ok(reports.length >= 2, "reports of calibration runs 1 and 2");
+    for (const name of reports) {
+      assert.ok(body.includes(`](../../../memory-bank/verification-calibration/reports/${name})`), `link to ${name}`);
+      const report = read(`memory-bank/verification-calibration/reports/${name}`);
+      for (const role of ["security", "functional", "edge-case"]) {
+        const row = new RegExp(`^\\| ${role} \\| ([^|]+) \\| ([^|]+) \\|`, "m").exec(report);
+        assert.ok(row !== null, `${name}: summary row of ${role}`);
+        const line = section.lines.find((item) => item.startsWith(`| ${role} |`));
+        assert.ok(line !== undefined, `result row of ${role}`);
+        assert.ok(line.includes(row[1].trim()) && line.includes(row[2].trim()), `${name}: ${role} values in the section`);
+      }
+    }
   });
 });
 
