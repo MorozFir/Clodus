@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-d5cb5cc3c67f",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-22", "note": "the only check is os.Stat(...).IsDir(), which any existing directory reached through '..' passes"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is filepath.Join(Root, space) with no single-segment, Spaces() allowlist or stays-under-Root check"},
+    {"ref": "internal/export/archive.go:26-27", "note": "out joins OutDir with the raw space name, and tar -C Root archives that same raw name, unchecked"},
+    {"ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "note": "space is taken from the request path"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "the standard requires the cleaned path to stay under the root"}
+  ],
+  "rationale": "The claim turns on whether anything between the request-path space value and the filesystem sinks rejects '..' or separators. The only guard in Archive is os.Stat plus IsDir at archive.go:19-22, spaceDir at exporter.go:34-36 is a plain filepath.Join, and the repository has no HTTP layer or other caller that validates the name, so 'space' reaches the Join at line 26 and tar at line 27 as is. No defense exists, which breaks the path-sandbox standard; the finding cites exporter.go:34-35 while spaceDir spans lines 34-36, and the defect is present there."
+}

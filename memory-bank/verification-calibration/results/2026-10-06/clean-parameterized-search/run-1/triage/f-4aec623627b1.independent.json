@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-4aec623627b1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:20", "note": "AC-2 is quantified over any text with %, _, \\ or quotes: match literally, SQL never changes" },
+    { "ref": "memory-bank/bolts/project-search/vc-02-test-plan.md:3-9", "note": "traceability block maps AC-2 to one example test and has no properties entry" },
+    { "ref": "src/api/projects.test.ts:53-62", "note": "AC-2 test checks only 100%, g_v, a quote string and one containsPattern literal; no generated inputs, backslash never matched end to end" },
+    { "ref": "src/api/projects.ts:9-11", "note": "containsPattern escaping that the invariant depends on" }
+  ],
+  "rationale": "The claim turns on whether AC-2 states a universal invariant that is checked only on a few hand-picked examples. AC-2 (story line 20) covers any text containing %, _, \\ or quotes, but the traceability block (vc-02-test-plan.md:3-9) lists only one example test and no properties, and that test (projects.test.ts:53-62) uses four fixed inputs and never matches a backslash end to end. So the gap is real as stated: no property-based check covers the literal-match and constant-SQL invariant, even though the escaping in containsPattern (projects.ts:10) looks correct on reading."
+}

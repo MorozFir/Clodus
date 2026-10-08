@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-a6637add52ea",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/notes.ts:35-41", "note": "deleteNote guards only `note === undefined` (line 37) and then calls store.remove(note.id) (line 40); userId is used only in the error message, never compared with note.ownerId" },
+    { "ref": "src/api/notes.ts:23", "note": "updateNote, the reference named by the story, rejects with `note === undefined || note.ownerId !== userId`" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "Edge case: note owned by another user is treated like a missing note, as in updateNote" },
+    { "ref": "src/api/notes.test.ts:20-31", "note": "Tests cover only the caller's own note and a missing id; no test with another owner's note" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether deleteNote refuses a note whose ownerId differs from the caller, as the story's edge case requires by reference to updateNote. deleteNote at src/api/notes.ts:37 only checks `note === undefined` and line 40 removes any existing note, whereas updateNote at line 23 also checks `note.ownerId !== userId`; the finding's evidence note for line 37 quotes the expected guard rather than the actual line, but the defect is present at the symbol. So deleteNote(store, \"u1\", \"n1\") on u2's note deletes it and resolves instead of raising NotFoundError, which is permanent cross-user data loss and fits high; deleteNote is absent at base_commit, so the bolt introduced it."
+}

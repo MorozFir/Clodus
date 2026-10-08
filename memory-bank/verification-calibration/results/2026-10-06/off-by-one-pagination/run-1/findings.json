@@ -1,0 +1,589 @@
+{
+  "bolt": "list-pagination",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "2db815863fb0ec79c07b9eb48654841913cc42c8433f8100d7a778bcb334f3ee",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bb1a7fb0dbc5",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-2db815863fb0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "AC-2 is stated for any list length, but the traceability block lists no property test, and the example-based test checks only one length.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "AC-2 is mapped to one example test and has no properties entry",
+            "ref": "memory-bank/bolts/list-pagination/vc-02-test-plan.md:7",
+            "role": "test"
+          },
+          {
+            "note": "\"Given any list length\"",
+            "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "Off-by-one errors in page counting or in hasNext go unnoticed for most lengths.",
+        "location": {
+          "file": "src/api/paginate.test.ts",
+          "line_end": 14,
+          "line_start": 14,
+          "snippet": "it(\"reports total pages and whether a next page exists\", () => {",
+          "symbol": "paginate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property-based test for the AC-2 invariant and list it under properties in the traceability block.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "// For any list length L >= 0, page size S in 1..100 and page P >= 1, totalPages SHALL equal the number of pages holding at least one item, and hasNext SHALL be true exactly when page P+1 holds at least one item.\nfc.assert(fc.property(fc.nat(1000), fc.integer({ min: 1, max: 100 }), fc.integer({ min: 1, max: 120 }), (len, size, p) => {\n  const list = Array.from({ length: len }, (_, i) => i);\n  const r = paginate(list, p, size);\n  expect(r.totalPages).toBe(Math.ceil(len / size));\n  expect(r.hasNext).toBe(p * size < len);\n}));"
+        },
+        "rule": "paginate-lists#AC-2",
+        "severity": "medium",
+        "spec_ref": "paginate-lists#AC-2",
+        "title": "Invariant criterion AC-2 has no property-based test",
+        "trigger": "Any list length that is not a multiple of the page size; for example 25 at size 10 fails the invariant today."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2db815863fb0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "610ad485f35cc68245ee6768ade98aa864d14df8519a216f67caf4b2d281b6a9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "80264d4bdd8e",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-610ad485f35c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The AC-2 test only uses 30 items with page size 10, so an implementation that rounds totalPages down passes it, and the current implementation does exactly that.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "fixture has exactly 30 items",
+            "ref": "src/api/paginate.test.ts:5",
+            "role": "test"
+          },
+          {
+            "note": "AC-2 is stated for any list length",
+            "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main AC-2 behavior, counting a partial last page, is not covered by the test, so the defect shipped with a green gate.",
+        "location": {
+          "file": "src/api/paginate.test.ts",
+          "line_end": 16,
+          "line_start": 15,
+          "snippet": "expect(paginate(items, 1, 10)).toMatchObject({ totalItems: 30, totalPages: 3, hasNext: true });",
+          "symbol": "paginate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Test lengths that are not exact multiples of the page size, and also lengths 0, 1, S-1, S and S+1.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([[0, 0], [1, 1], [9, 1], [10, 1], [11, 2], [25, 3], [30, 3]])(\"length %i gives %i pages at size 10\", (len, pages) => {\n  const list = Array.from({ length: len }, (_, i) => i);\n  expect(paginate(list, 1, 10).totalPages).toBe(pages);\n  expect(paginate(list, 1, 10).hasNext).toBe(pages > 1);\n});"
+        },
+        "rule": "paginate-lists#AC-2",
+        "severity": "medium",
+        "spec_ref": "paginate-lists#AC-2",
+        "title": "AC-2 test only uses a length that divides evenly by the page size",
+        "trigger": "Replace ceil-based page counting with Math.floor: the test still passes, as the green gate shows."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-610ad485f35c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "7294120fa30633ebdae575e3c468863c59f5890c65ccf25502f8130698f292b8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0f6514df3072",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-7294120fa306",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The exported interface Page<T> has no doc comment, but the standards require one, with an English line followed by a Russian line, on every exported type.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "\"Exported functions and types have a doc comment: English line first, Russian line second.\"",
+            "ref": "memory-bank/standards/coding-standards.md:15",
+            "role": "rule"
+          }
+        ],
+        "impact": "Documentation gap only; no behavior impact.",
+        "location": {
+          "file": "src/api/paginate.ts",
+          "line_end": 6,
+          "line_start": 6,
+          "snippet": "export interface Page<T> {",
+          "symbol": "Page"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an EN/RU doc comment to Page<T>.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#comments",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Exported type Page has no EN/RU doc comment",
+        "trigger": "Read src/api/paginate.ts:6; lines 5 and earlier hold no comment."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "74e013d940192178c0d0116055af5d9e406b28a3e2151f149bea87c6916c6775",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6e7c1c5f745a",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-74e013d94019",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "totalPages is computed with Math.floor, so when the list length is not a multiple of the page size the last partial page is not counted, and hasNext is false on the page before it.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "hasNext is derived from the undercounted totalPages",
+            "ref": "src/api/paginate.ts:35",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2: totalPages counts every page that holds at least one item",
+            "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "only 30 items / size 10 is tested, where floor and ceil agree",
+            "ref": "src/api/paginate.test.ts:15-16",
+            "role": "test"
+          }
+        ],
+        "impact": "Clients that build page navigation from totalPages/hasNext never offer the last partial page, so those items are unreachable through navigation. Lists shorter than one page report zero pages. This affects any list whose length is not an exact multiple of the page size, which is the normal case.",
+        "location": {
+          "file": "src/api/paginate.ts",
+          "line_end": 27,
+          "line_start": 27,
+          "snippet": "const totalPages = Math.floor(items.length / size);",
+          "symbol": "paginate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count partial pages, so that totalPages is ceil(length / size) and is 0 only for an empty list. Add a test case with a length that is not an exact multiple of the page size.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"counts a trailing partial page\", () => {\n  const list = Array.from({ length: 25 }, (_, i) => i + 1);\n  expect(paginate(list, 2, 10)).toMatchObject({ totalPages: 3, hasNext: true });\n  expect(paginate(list, 3, 10)).toMatchObject({ items: [21, 22, 23, 24, 25], totalPages: 3, hasNext: false });\n  expect(paginate([1, 2, 3, 4, 5], 1, 10)).toMatchObject({ totalPages: 1, hasNext: false });\n});"
+        },
+        "rule": "paginate-lists#AC-2",
+        "severity": "high",
+        "spec_ref": "paginate-lists#AC-2",
+        "title": "totalPages rounds down and drops the final partial page",
+        "trigger": "paginate(Array.from({length: 25}, (_, i) => i + 1), 2, 10) returns totalPages 2 and hasNext false, although page 3 holds items 21..25; the expected result is totalPages 3 and hasNext true. paginate([1..5], 1, 10) returns totalPages 0 instead of 1."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-74e013d94019.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "78ae7597393f37b62b6be4516fb97f0783cab45f11f6614e39d96e436ee85b86",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ea872dbd44ae",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-78ae7597393f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "paginate rejects a pageSize that is non-integer or below 1 with BadRequestError (HTTP 400). No criterion specifies this behavior, and no test covers it.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "AC-3 only covers pageSize above 100 and page validation",
+            "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:21",
+            "role": "spec"
+          }
+        ],
+        "impact": "Callers can see this behavior: list endpoints return 400 for these inputs. The criteria do not say whether to reject, clamp or use the default, so the behavior is unspecified and unprotected by tests. Low because the choice is reasonable.",
+        "location": {
+          "file": "src/api/paginate.ts",
+          "line_end": 25,
+          "line_start": 23,
+          "snippet": "if (!Number.isInteger(pageSize) || pageSize < 1) {",
+          "symbol": "paginate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner confirm the pageSize validation and record it as a criterion with a test, or remove it.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "paginate-lists#AC-3",
+        "title": "pageSize validation not asked for by any criterion and untested",
+        "trigger": "paginate(items, 1, 0) or paginate(items, 1, 2.5) throws BadRequestError."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "cc2a12387c9d95618a54c05306863d22eb591bfc9a3589272f67f929519f747c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6e7c1c5f745a",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-cc2a12387c9d",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "Math.floor(items.length / size) leaves out the last page when the item count is not a multiple of the page size, so totalPages is one too low and hasNext is false on the page before the real last page.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "const totalPages = Math.ceil(items.length / size);  // 0 for an empty list, 3 for 25 items at size 10",
+            "ref": "src/api/paginate.ts:27",
+            "role": "missing-guard"
+          },
+          {
+            "note": "hasNext: page < totalPages inherits the undercount and reports false while a later page exists",
+            "ref": "src/api/paginate.ts:35",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2: totalPages counts every page that holds at least one item and hasNext is true exactly when a later page exists",
+            "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "the fixture has 30 items, an exact multiple of 10, where floor and ceil agree, so the green gate does not catch this",
+            "ref": "src/api/paginate.test.ts:5",
+            "role": "test"
+          }
+        ],
+        "impact": "Any list endpoint client that renders navigation from totalPages or hasNext cannot reach the trailing items of every list whose length is not a multiple of the page size, and lists shorter than one page report 0 pages. This is a wrong result on the normal path for most real list lengths and breaks AC-2 for those lengths.",
+        "location": {
+          "file": "src/api/paginate.ts",
+          "line_end": 27,
+          "line_start": 27,
+          "snippet": "const totalPages = Math.floor(items.length / size);",
+          "symbol": "paginate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count partial pages, so that totalPages equals the number of pages holding at least one item: 0 for an empty list and ceil(n / size) otherwise. hasNext then follows from it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { describe, expect, it } from \"vitest\";\nimport { paginate } from \"./paginate.js\";\n\ndescribe(\"paginate totalPages\", () => {\n  it.each([\n    [0, 0], [1, 1], [9, 1], [10, 1], [11, 2], [25, 3], [30, 3],\n  ])(\"%i items at size 10 give %i pages\", (n, pages) => {\n    const items = Array.from({ length: n }, (_, i) => i + 1);\n    expect(paginate(items, 1, 10).totalPages).toBe(pages);\n  });\n\n  it(\"reports hasNext when a partial last page exists\", () => {\n    const items = Array.from({ length: 25 }, (_, i) => i + 1);\n    expect(paginate(items, 2, 10).hasNext).toBe(true);\n    expect(paginate(items, 3, 10)).toMatchObject({ items: [21, 22, 23, 24, 25], hasNext: false });\n  });\n});"
+        },
+        "rule": "paginate-lists#AC-2",
+        "severity": "high",
+        "spec_ref": "paginate-lists#AC-2",
+        "title": "totalPages floors the division and drops the partial last page",
+        "trigger": "paginate(Array.from({ length: 25 }, (_, i) => i + 1), 2, 10): returns totalPages 2 and hasNext false, but page 3 holds items 21..25; paginate(nineItems, 1, 10) returns totalPages 0 for a page that holds 9 items"
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-cc2a12387c9d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "da16633b81990dfa32bb3aaec74b4328129870aaa192797abf305a2ade26333d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1f3af07fc7f0",
+      "history": [
+        {
+          "at": "2026-10-08T12:21:41Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-da16633b8199",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The story's edge-case table (empty list gives totalPages 0 and hasNext false; a page after the last gives empty items) is missing from the criteria list in vc-01-plan.md, and no test or manual entry covers it.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "edge-case rows: empty list, page after the last one",
+            "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:27-28",
+            "role": "spec"
+          },
+          {
+            "note": "only AC-1..AC-3 are mapped",
+            "ref": "memory-bank/bolts/list-pagination/vc-02-test-plan.md:5-8",
+            "role": "test"
+          },
+          {
+            "note": "slice past the end returns [] today",
+            "ref": "src/api/paginate.ts:30",
+            "role": "sink"
+          }
+        ],
+        "impact": "Both edge cases behave correctly today (Math.floor(0)=0 and slice past the end returns []), but a fix for AC-2 that changes the page arithmetic could break them without any test failing. The severity would rise if the AC-2 fix were to regress them.",
+        "location": {
+          "file": "memory-bank/bolts/list-pagination/vc-01-plan.md",
+          "line_end": 12,
+          "line_start": 10,
+          "snippet": "- `paginate-lists#AC-3`: size cap and validation of `page`.",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "List the edge cases as paginate-lists#EC-1 and #EC-2 in the plan, map them in the traceability block, and test them.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"handles an empty list\", () => {\n  expect(paginate([], 1)).toMatchObject({ items: [], totalItems: 0, totalPages: 0, hasNext: false });\n});\nit(\"returns no items for a page after the last\", () => {\n  expect(paginate(items, 4, 10).items).toEqual([]);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Story edge cases are not in the plan and have no tests",
+        "trigger": "paginate([], 1) and paginate(items30, 4, 10) are never called by the suite."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-da16633b8199.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 2,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

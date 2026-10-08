@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-ebb5ab56354f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    { "ref": "src/api/attachments.ts:26-28", "note": "pageId not matching /^[a-z0-9-]+$/ (e.g. \"Release_Notes\") throws UploadError before any write" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19-27", "note": "AC-1..AC-3 and the edge case constrain storage path, extension, size and file-name directory parts; nothing restricts the page id format" },
+    { "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:8-20", "note": "plan criteria, approach and security surface do not mention page id validation" }
+  ],
+  "rationale": "The claim turns on whether any criterion or plan item asks storeAttachment to reject page ids outside /^[a-z0-9-]+$/. Lines 26-28 of src/api/attachments.ts reject such ids with UploadError, while the story's AC-1..AC-3 and edge case and the plan's criteria and approach say nothing about page id format, and AC-1 states storage at <attachmentsDir>/<pageId>/<fileName> for an uploaded allowed file without a page id restriction. The rejection path is therefore unrequested behavior introduced in this bolt (the file does not exist at base_commit), so the trigger storeAttachment(cfg, \"Release_Notes\", \"a.png\", ...) rejects as claimed and needs a spec decision."
+}

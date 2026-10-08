@@ -1,0 +1,203 @@
+{
+  "bolt": "fetch-retry",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "8355a29443432c85a00cefd19ff62bca0b1bca049e9bcde4c368ca0f8144dbd0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "edf5cf4fe6c8",
+      "history": [
+        {
+          "at": "2026-10-08T17:11:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:34:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-8355a2944343",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "The story edge case 'delays never overflow' (mapped under AC-1) is an invariant over all policies but is only checked for Base=1ns, Max=MaxInt64, and the traceability block lists no property test.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "edge case 'very large M | delays never overflow'",
+            "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:26",
+            "role": "spec"
+          },
+          {
+            "note": "single fixed policy",
+            "ref": "internal/fetch/retry_test.go:88-91",
+            "role": "test"
+          },
+          {
+            "note": "capping logic the invariant protects",
+            "ref": "internal/fetch/retry.go:60-64",
+            "role": "sink"
+          }
+        ],
+        "impact": "Low: the current guard 'delay > p.Max/2' is correct for all inputs and the worst case is exercised by example; a regression on other combinations would go unnoticed. Would be medium if AC-1 itself were phrased as an invariant.",
+        "location": {
+          "file": "internal/fetch/retry_test.go",
+          "line_end": 106,
+          "line_start": 87,
+          "snippet": "func TestDo_LargeMaxDelaysNeverOverflow(t *testing.T) {",
+          "symbol": "TestDo_LargeMaxDelaysNeverOverflow"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property-based test over random valid policies asserting delays stay in [Base, Max], follow min(2*prev, Max) and never become negative, and list it under 'properties' in the traceability block.",
+        "repro": {
+          "kind": "property",
+          "language": "go",
+          "sketch": "// For any Attempts in [1,200], Base > 0 and Max >= Base, every recorded delay SHALL satisfy Base <= d <= Max, delays SHALL be non-decreasing, and delay[i+1] SHALL equal min(2*delay[i], Max).\nfunc TestDo_DelaysStayWithinBoundsProperty(t *testing.T) {\n\tf := func(n uint8, b, m uint64) bool {\n\t\tbase := time.Duration(b%math.MaxInt64) + 1\n\t\tmax := base + time.Duration(m%uint64(math.MaxInt64-int64(base)+1))\n\t\tr := &recorder{}\n\t\top, _ := failing(1000, errors.New(\"x\"))\n\t\t_ = Do(context.Background(), Policy{Attempts: int(n%200) + 1, Base: base, Max: max}, r.sleep, op)\n\t\tfor i, d := range r.delays {\n\t\t\tif d < base || d > max { return false }\n\t\t\tif i > 0 { want := r.delays[i-1] * 2; if r.delays[i-1] > max/2 { want = max }; if d != want { return false } }\n\t\t}\n\t\treturn true\n\t}\n\tif err := quick.Check(f, nil); err != nil { t.Fatal(err) }\n}"
+        },
+        "rule": "retry-fetches#AC-1",
+        "severity": "low",
+        "spec_ref": "retry-fetches#AC-1",
+        "title": "Delay overflow invariant checked by one example instead of a property",
+        "trigger": "A future change to the capping at retry.go:60-64 (for example 'if delay*2 > p.Max') that overflows only for some Base/Max combinations other than 1ns/MaxInt64 would pass TestDo_LargeMaxDelaysNeverOverflow."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8355a2944343.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "9202b98d28b1b76c0ee469a420e38d718b88fca75b906d7cf71a3ee0a4b60b8c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8c3c3ed88106",
+      "history": [
+        {
+          "at": "2026-10-08T17:11:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:34:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9202b98d28b1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "After a wait, Do relies only on the sleeper's return value and never re-checks ctx.Err(), so a cancellation that lands as the wait ends leads to one more op call with an already-cancelled context.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "select picks pseudo-randomly between ctx.Done() and t.C when both are ready, so a cancelled context can still yield nil.",
+            "ref": "internal/fetch/retry.go:31-36",
+            "role": "source"
+          },
+          {
+            "note": "Add after the sleep: if cerr := ctx.Err(); cerr != nil { return fmt.Errorf(\"retry: wait after attempt %d: %w\", attempt, errors.Join(cerr, err)) }",
+            "ref": "internal/fetch/retry.go:59",
+            "role": "missing-guard"
+          },
+          {
+            "note": "op(ctx) is called with the cancelled context on the next iteration.",
+            "ref": "internal/fetch/retry.go:50",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2: cancelled during a wait -> no further call is made.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "AC-2 promises that after cancellation during a wait no further call is made; here the importer issues one extra fetch with a cancelled context. That fetch usually fails fast, and the returned error still wraps the context error (directly via the next wait's error, or through the op error when it wraps ctx.Err()), so the harm is one wasted call and a less specific error on a rare race. It would rise to medium if op had side effects that do not honor ctx, or if op swallowed the context error, because then the last attempt's error would not match context.Canceled.",
+        "location": {
+          "file": "internal/fetch/retry.go",
+          "line_end": 59,
+          "line_start": 57,
+          "snippet": "if serr := sleep(ctx, delay); serr != nil {",
+          "symbol": "Do"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Check ctx.Err() after every successful wait and return it joined with the last operation error, so that cancellation stops the loop regardless of how the sleeper resolves the race.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestDo_NoCallAfterCancelWhenSleeperReturnsNil(t *testing.T) {\n\tboom := errors.New(\"boom\")\n\tctx, cancel := context.WithCancel(context.Background())\n\top, calls := failing(9, boom)\n\t// models SleepContext choosing t.C when the timer and the cancellation are ready together\n\tsleep := func(context.Context, time.Duration) error { cancel(); return nil }\n\terr := Do(ctx, Policy{Attempts: 5, Base: time.Millisecond, Max: time.Second}, sleep, op)\n\tif *calls != 1 {\n\t\tt.Fatalf(\"calls = %d, want 1 (no call after cancellation)\", *calls)\n\t}\n\tif !errors.Is(err, context.Canceled) || !errors.Is(err, boom) {\n\t\tt.Fatalf(\"err = %v, want context.Canceled joined with the last op error\", err)\n\t}\n}"
+        },
+        "rule": "retry-fetches#AC-2",
+        "severity": "low",
+        "spec_ref": "retry-fetches#AC-2",
+        "title": "Do calls op again when the context is cancelled but the sleeper returns nil",
+        "trigger": "The context is cancelled at the moment the backoff timer fires: SleepContext's select (retry.go:31-36) sees both <-ctx.Done() and <-t.C ready and may pick the timer case, returning nil; or the context is cancelled just after the timer case is taken. Do then continues at line 60 and calls op(ctx) at line 50 although ctx.Err() != nil. A Sleeper that ignores ctx, or returns nil while ctx is cancelled, has the same effect."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9202b98d28b1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

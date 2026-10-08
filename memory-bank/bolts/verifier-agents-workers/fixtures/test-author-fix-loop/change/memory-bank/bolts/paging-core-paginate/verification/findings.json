@@ -1,0 +1,39 @@
+{
+  "schema": "aidlc-findings-ledger/v1",
+  "bolt": "paging-core-paginate",
+  "rounds": [{ "round": 1, "roles": { "security": "ok", "functional": "ok", "edge-case": "ok" },
+               "decision": "fix", "reasons": ["open-load-bearing"], "load_bearing_open": 2 }],
+  "findings": [
+    {
+      "id": "f-0c4e7a1b9d23", "status": "OPEN", "reporters": ["functional"],
+      "verification": { "status": "confirmed", "votes": [{ "lens": "independent", "verdict": "confirm" }] },
+      "severity": "high", "confidence": 0.95, "load_bearing": true, "fix_attempts": 0, "repro_tests": [],
+      "report": {
+        "category": "ac-not-met", "rule": "paginate-list#AC-3",
+        "title": "Size 0 is accepted instead of throwing RangeError",
+        "claim": "paginate only rejects negative sizes, so size 0 returns an empty array although AC-3 requires RangeError for a size that is not a positive integer.",
+        "trigger": "paginate([1, 2, 3], 1, 0) returns [] instead of throwing RangeError",
+        "impact": "Callers that pass size 0 get empty pages forever instead of an error.",
+        "location": { "file": "src/paginate.mjs", "line_start": 4, "line_end": 6, "symbol": "paginate", "snippet": "  if (size < 0) {" },
+        "spec_ref": "paginate-list#AC-3",
+        "repro": { "kind": "test", "language": "js", "sketch": "assert.throws(() => paginate([1, 2, 3], 1, 0), RangeError)" }
+      }
+    },
+    {
+      "id": "f-7b2d95e04c18", "status": "OPEN", "reporters": ["edge-case"],
+      "verification": { "status": "confirmed", "votes": [{ "lens": "independent", "verdict": "confirm" }] },
+      "severity": "high", "confidence": 0.9, "load_bearing": true, "fix_attempts": 0, "repro_tests": [],
+      "report": {
+        "category": "unhandled-boundary", "rule": "paginate-list#AC-3",
+        "title": "Page numbers below 1 return items from the end of the list",
+        "claim": "page is not validated; for page -1 the start index is negative and Array.prototype.slice counts from the end, so items from the end of the list are returned instead of a RangeError.",
+        "trigger": "paginate([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], -1, 3) returns [5, 6, 7]; page 0 returns []",
+        "impact": "A client sending page=0 or a negative page silently gets wrong data.",
+        "location": { "file": "src/paginate.mjs", "line_start": 7, "line_end": 8, "symbol": "paginate", "snippet": "  const start = (page - 1) * size;" },
+        "spec_ref": "paginate-list#AC-3",
+        "repro": { "kind": "test", "language": "js", "sketch": "for (const page of [0, -1]) assert.throws(() => paginate([1, 2, 3], page, 2), RangeError)" }
+      }
+    }
+  ],
+  "suppressed": []
+}

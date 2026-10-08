@@ -14,7 +14,7 @@ Use this template to track inception progress and decisions for an intent.
 
 ```markdown
 ---
-intent: {NNN}-{intent-name}
+intent: {intent-slug}
 created: {YYYY-MM-DDTHH:MM:SSZ}
 completed: {YYYY-MM-DDTHH:MM:SSZ or null}
 status: {in-progress | complete}

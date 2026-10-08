@@ -31,7 +31,7 @@
  *
  * Step 1: READ BOLT FILE
  *   ┌─────────────────────────────────────────────────────────────────────┐
- *   │ Input:  bolt-id (e.g., "016-analytics-tracker" or "016")           │
+ *   │ Input:  bolt-id (e.g., "analytics-tracker-events"; legacy "016")   │
  *   │ Output: Bolt object with id, unit, intent, stories array           │
  *   │                                                                  │
  *   │ - Scans memory-bank/bolts/ for matching directory                 │
@@ -97,7 +97,7 @@
  *
  *   memory-bank/
  *   ├── bolts/
- *   │   └── {BBB}-{unit}/
+ *   │   └── {unit-slug}-{bolt-slug}/
  *   │       └── bolt.md              ← Updated: status, completed
  *   ├── intents/
  *   │   └── {intent}/
@@ -106,7 +106,7 @@
  *   │           └── {unit}/
  *   │               ├── unit-brief.md  ← Updated: status (if all bolts complete)
  *   │               └── stories/
- *   │                   ├── 001-{story}.md  ← Updated: status, implemented
+ *   │                   ├── {story}.md  ← Updated: status, implemented
  *   │                   └── ...
  *
  * ┌──────────────────────────────────────────────────────────────────────────┐
@@ -115,11 +115,11 @@
  *
  *   From agent skill (bolt-start.md Step 10):
  *
- *     node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker
+ *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events
  *
  *   With optional stage name:
  *
- *     node .specsmd/aidlc/scripts/bolt-complete.cjs 016-analytics-tracker --last-stage test
+ *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events --last-stage test
  *
  * ═══════════════════════════════════════════════════════════════════════════════
  */

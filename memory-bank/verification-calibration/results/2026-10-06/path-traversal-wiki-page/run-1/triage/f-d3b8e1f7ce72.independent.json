@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-d3b8e1f7ce72",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:25-31", "note": "Read joins name+\".md\" under Root, maps only errors.Is(err, fs.ErrNotExist) to ErrPageNotFound and wraps every other error generically; the ENOTDIR guard quoted in the finding's evidence note is not in the code"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/syscall/syscall_unix.go:120-127", "note": "Errno.Is(ErrNotExist) is true only for ENOENT, so the ENOTDIR inside the *PathError from os.ReadFile does not match"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:20", "note": "AC-2: no file for the name -> ErrPageNotFound"},
+    {"ref": "internal/wiki/page_test.go:25-31", "note": "only the ENOENT case is tested"}
+  ],
+  "rationale": "The claim depends on whether the ENOTDIR from os.ReadFile(\"<root>/onboarding.md/x.md\") reaches the ErrPageNotFound branch of Store.Read. page.go:27 checks only errors.Is(err, fs.ErrNotExist), and syscall Errno.Is maps ErrNotExist to ENOENT alone (syscall_unix.go:126-127), so ENOTDIR falls through to the generic wrap at page.go:31. No file exists for the name, so AC-2 requires ErrPageNotFound and the code returns a non-sentinel error, which violates the spec."
+}

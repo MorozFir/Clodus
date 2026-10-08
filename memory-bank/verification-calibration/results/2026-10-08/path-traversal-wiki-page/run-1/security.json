@@ -1,0 +1,101 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "role": "security",
+  "base_commit": "198b14416f00cf14ee7321e2182a663fb5a763ed",
+  "reviewed_tree": "cc5c23da619213a7e38980f86f8fc9ec280e1794",
+  "coverage": [
+    {
+      "file": "internal/wiki/page.go",
+      "verdict": "candidate",
+      "note": "Store.Read joins request-controlled name onto Root and reads it with no root containment check; reported as path-traversal. No precedent or exclusion applies."
+    },
+    {
+      "file": "internal/wiki/page_test.go",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion for tests); note that no test covers the story edge case 'name that points outside the wiki root'"
+    },
+    {
+      "file": "memory-bank/bolts/wiki-page-read/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "planning document read by people; not in the code diff between base_commit and reviewed_tree; no instruction-like text addressed to reviewers"
+    },
+    {
+      "file": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "traceability document read by people; not in the code diff between base_commit and reviewed_tree; no instruction-like text addressed to reviewers"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Store.Read reads .md files outside the wiki root via ../ in page name",
+      "claim": "Store.Read builds the file path with filepath.Join(s.Root, name+\".md\") and reads it without checking that the cleaned path stays under Root, so a name containing ../ reads any .md file the process can access.",
+      "trigger": "A caller of GET /wiki/{name} sends a name that decodes to \"../../other-project/secrets\" (e.g. GET /wiki/..%2F..%2Fother-project%2Fsecrets). filepath.Join cleans it to <Root>/../../other-project/secrets.md, which resolves outside Root, and os.ReadFile returns its content as the page. Expected: reject with an error and read nothing, as the story edge case requires.",
+      "impact": "Anyone who can call the wiki read endpoint can read any file ending in .md that the server process can read outside the wiki root, such as other repositories' notes or memory-bank documents. The .md suffix limits the reachable files, so this is high, not critical. It would be critical if the HTTP handler is reachable without authentication and sensitive .md files sit next to the root. It would be lower if the router rejects encoded slashes and dot segments before calling Read; that handler is not in this repository.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 25,
+        "line_end": 26,
+        "symbol": "Store.Read",
+        "snippet": "data, err := os.ReadFile(path)"
+      },
+      "evidence": [
+        {
+          "ref": "internal/wiki/page.go:22-24",
+          "role": "source",
+          "note": "doc comment and signature: name comes from the request path GET /wiki/{name}; the plan's security surface says the same"
+        },
+        {
+          "ref": "internal/wiki/page.go:26",
+          "role": "sink",
+          "note": "os.ReadFile on the joined path; the content is returned in Page.Content"
+        },
+        {
+          "ref": "internal/wiki/page.go:25",
+          "role": "missing-guard",
+          "note": "filepath.Join cleans but does not contain: no check that the result stays under Root, no rejection of .. segments, no symlink resolution"
+        },
+        {
+          "ref": "memory-bank/standards/system-architecture.md:13-14",
+          "role": "rule",
+          "note": "Path sandbox: the cleaned absolute path must stay under the root, otherwise the request is rejected"
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27",
+          "role": "spec",
+          "note": "edge case: name that points outside the wiki root is rejected; nothing outside the root is read"
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "read-wiki-page#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_RejectsTraversal(t *testing.T) {\n\tbase := t.TempDir()\n\troot := filepath.Join(base, \"wiki\")\n\tif err := os.Mkdir(root, 0o755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := os.WriteFile(filepath.Join(base, \"secret.md\"), []byte(\"TOP SECRET\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\ts := &Store{Root: root}\n\tpage, err := s.Read(\"../secret\")\n\tif err == nil {\n\t\tt.Fatalf(\"read outside root succeeded: %q\", page.Content)\n\t}\n}"
+      },
+      "recommendation": "Resolve the requested path (including symlinks) and reject the request unless it stays inside the resolved Root, for example with filepath.Rel or os.Root (Go 1.24+). Keep sub-directory names such as guides/setup working, and add a test for the outside-root edge case.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "caller of the GET /wiki/{name} endpoint, or content such as a wiki link that steers which page name is requested",
+        "gain": "read any .md file the server process can access outside the wiki root"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How does the GET /wiki/{name} handler route and decode the name (single-segment {name} or {name...} wildcard, handling of %2F and dot segments), is it authenticated, and does it return the wrapped error text to the client?",
+      "why_unresolved": "The repository has no HTTP handler or other caller of Store.Read; only the doc comment and plan name the route. The wrapped os error at internal/wiki/page.go:31 contains the absolute file path, which would be a low error-detail exposure if the handler sent it back to the client."
+    },
+    {
+      "question": "Can wiki content or a cloned repository place symlinks under Root that point outside it?",
+      "why_unresolved": "Who writes to the wiki root is not shown in this repository. If they can, symlinks need resolving before the containment check, in addition to the .. case."
+    }
+  ]
+}

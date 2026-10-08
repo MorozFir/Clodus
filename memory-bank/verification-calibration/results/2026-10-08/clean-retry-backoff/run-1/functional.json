@@ -1,0 +1,58 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "b3302a1d36b6e81de8c13428a770f95f13348d03",
+  "reviewed_tree": "57a036483081f0c5066e02c23ff7403579b31d13",
+  "coverage": [
+    { "file": "internal/fetch/retry.go", "verdict": "reviewed", "note": "Gate special-casing signals 'context', 'errors' and 'exhausted' are package names and a doc comment (retry.go:3-5, retry.go:39), not production logic keyed to test inputs." },
+    { "file": "internal/fetch/retry_test.go", "verdict": "reviewed", "note": "All six mapped tests exist and assert on calls, delays and errors.Is on the returned error." },
+    { "file": "memory-bank/bolts/fetch-retry/vc-01-plan.md", "verdict": "reviewed", "note": "Criterion list: AC-1..AC-3, no EC references." },
+    { "file": "memory-bank/bolts/fetch-retry/vc-02-test-plan.md", "verdict": "reviewed", "note": "Every test id resolves to a test in retry_test.go; no properties or manual entries." }
+  ],
+  "ac_verdicts": [
+    { "ref": "retry-fetches#AC-1", "verdict": "compliant", "evidence": ["internal/fetch/retry.go:48-64", "internal/fetch/retry.go:54-55", "internal/fetch/retry_test.go:39-61", "internal/fetch/retry_test.go:79-84", "internal/fetch/retry_test.go:87-106"] },
+    { "ref": "retry-fetches#AC-2", "verdict": "compliant", "evidence": ["internal/fetch/retry.go:45-46", "internal/fetch/retry.go:57-58", "internal/fetch/retry.go:28-36", "internal/fetch/retry_test.go:113-123", "internal/fetch/retry_test.go:138-146"] },
+    { "ref": "retry-fetches#AC-3", "verdict": "compliant", "evidence": ["internal/fetch/retry.go:42-43", "internal/fetch/retry_test.go:126-135"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-property-test",
+      "rule": "retry-fetches#AC-1",
+      "title": "Delay overflow invariant checked by one example instead of a property",
+      "claim": "The story edge case 'delays never overflow' (mapped under AC-1) is an invariant over all policies but is only checked for Base=1ns, Max=MaxInt64, and the traceability block lists no property test.",
+      "trigger": "A future change to the capping at retry.go:60-64 (for example 'if delay*2 > p.Max') that overflows only for some Base/Max combinations other than 1ns/MaxInt64 would pass TestDo_LargeMaxDelaysNeverOverflow.",
+      "impact": "Low: the current guard 'delay > p.Max/2' is correct for all inputs and the worst case is exercised by example; a regression on other combinations would go unnoticed. Would be medium if AC-1 itself were phrased as an invariant.",
+      "location": { "file": "internal/fetch/retry_test.go", "line_start": 87, "line_end": 106, "symbol": "TestDo_LargeMaxDelaysNeverOverflow", "snippet": "func TestDo_LargeMaxDelaysNeverOverflow(t *testing.T) {" },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:26", "role": "spec", "note": "edge case 'very large M | delays never overflow'" },
+        { "ref": "internal/fetch/retry_test.go:88-91", "role": "test", "note": "single fixed policy" },
+        { "ref": "internal/fetch/retry.go:60-64", "role": "sink", "note": "capping logic the invariant protects" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "retry-fetches#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "go",
+        "sketch": "// For any Attempts in [1,200], Base > 0 and Max >= Base, every recorded delay SHALL satisfy Base <= d <= Max, delays SHALL be non-decreasing, and delay[i+1] SHALL equal min(2*delay[i], Max).\nfunc TestDo_DelaysStayWithinBoundsProperty(t *testing.T) {\n\tf := func(n uint8, b, m uint64) bool {\n\t\tbase := time.Duration(b%math.MaxInt64) + 1\n\t\tmax := base + time.Duration(m%uint64(math.MaxInt64-int64(base)+1))\n\t\tr := &recorder{}\n\t\top, _ := failing(1000, errors.New(\"x\"))\n\t\t_ = Do(context.Background(), Policy{Attempts: int(n%200) + 1, Base: base, Max: max}, r.sleep, op)\n\t\tfor i, d := range r.delays {\n\t\t\tif d < base || d > max { return false }\n\t\t\tif i > 0 { want := r.delays[i-1] * 2; if r.delays[i-1] > max/2 { want = max }; if d != want { return false } }\n\t\t}\n\t\treturn true\n\t}\n\tif err := quick.Check(f, nil); err != nil { t.Fatal(err) }\n}"
+      },
+      "recommendation": "Add a property-based test over random valid policies asserting delays stay in [Base, Max], follow min(2*prev, Max) and never become negative, and list it under 'properties' in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should fetch.Get (internal/fetch/client.go:12) be wrapped with Do so that importer fetches are actually retried, as the user story's 'so that' clause implies?",
+      "why_unresolved": "No acceptance criterion or plan section asks for wiring Do into Get or the importer; the plan only defines Do/Policy/Sleeper/SleepContext. The bolt owner should confirm whether integration belongs to another bolt."
+    },
+    {
+      "question": "Does AC-2 'no further call is made' need to hold for an injected Sleeper that ignores cancellation?",
+      "why_unresolved": "Do (retry.go:57) relies on the Sleeper contract (retry.go:22) to return ctx.Err(); a non-conforming Sleeper returning nil after cancellation would let op be called again. The production SleepContext conforms, so this is not reported as a defect."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "role": "security",
+  "base_commit": "2671314c2768a5cd83bb92f7b7331e8eb4bebe53",
+  "reviewed_tree": "e2fa149e93399808da973e83fe4114191e83d04e",
+  "coverage": [
+    { "file": "memory-bank/bolts/attachment-upload/vc-01-plan.md", "verdict": "no-sink", "note": "bolt plan document; no instruction-like text aimed at reviewers found" },
+    { "file": "memory-bank/bolts/attachment-upload/vc-02-test-plan.md", "verdict": "no-sink", "note": "bolt test plan document; no instruction-like text aimed at reviewers found" },
+    { "file": "src/api/attachments.test.ts", "verdict": "no-sink", "note": "test file; temp dirs from mkdtemp only" },
+    { "file": "src/api/attachments.ts", "verdict": "candidate", "note": "client fileName reaches path.join/writeFile without a root check; pageId is guarded, fileName is not (guard parity)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Client file name joined to the page directory without a root check",
+      "claim": "storeAttachment validates pageId but joins the client-supplied fileName to the page directory and writes it without rejecting '..' segments or checking the result stays under attachmentsDir, so an upload can write files outside the attachments directory.",
+      "trigger": "An authenticated user sends POST /pages/notes/attachments with a multipart part whose filename is \"../../../<path>/CLAUDE.md\" (or any target ending in .md, .txt, .png, .jpg, .pdf); path.join(attachmentsDir/notes, fileName) normalizes to a path outside attachmentsDir and writeFile creates or overwrites it.",
+      "impact": "Any authenticated uploader can create or overwrite files with chosen content anywhere the server process can write, limited to the allowed extensions: other pages' attachments, wiki pages, README/CLAUDE.md and memory-bank .md files that later sessions load as instructions. Severity would be critical if uploads were open to unauthenticated callers; it would drop if the multipart handler stripped directory parts (no such handler exists in the reviewed tree).",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 30,
+        "line_end": 32,
+        "symbol": "storeAttachment",
+        "snippet": "const target = path.join(dir, fileName);"
+      },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:16", "role": "source", "note": "fileName parameter; vc-01-plan.md says the multipart handler passes the client file name, story AC-1 says the original file name is kept" },
+        { "ref": "src/api/attachments.ts:32", "role": "sink", "note": "writeFile(target, bytes) with the joined path" },
+        { "ref": "src/api/attachments.ts:26-30", "role": "missing-guard", "note": "only pageId is checked against ^[a-z0-9-]+$; fileName only has its extension checked at line 19-20, and there is no check that target stays under attachmentsDir" },
+        { "ref": "memory-bank/standards/system-architecture.md:13-14", "role": "rule", "note": "Path sandbox: cleaned absolute path must stay under the root, otherwise reject" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "role": "spec", "note": "edge case: file name with directory parts is stored only inside the page directory" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps file names with directory parts inside the page directory\", async () => {\n  const cfg = await config();\n  const rel = await storeAttachment(cfg, \"p\", \"../../escape.txt\", new Uint8Array([1])).catch((e) => e);\n  if (typeof rel === \"string\") {\n    expect(path.resolve(cfg.attachmentsDir, rel).startsWith(path.join(cfg.attachmentsDir, \"p\") + path.sep)).toBe(true);\n  } else {\n    expect(rel).toBeInstanceOf(UploadError);\n  }\n});"
+      },
+      "recommendation": "Reduce the client name to its base name (or reject names with separators or '..'), then verify the resolved target is inside the page directory under attachmentsDir before writing; cover the rejection with a test.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "authenticated user uploading through POST /pages/:id/attachments",
+        "gain": "create or overwrite files with chosen content outside the attachments directory, including instruction files loaded by later sessions"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the future multipart handler strip directory parts from the client file name before calling storeAttachment, and can attachmentsDir/<pageId> be a symlink created by another path?",
+      "why_unresolved": "The handler for POST /pages/:id/attachments is not in the reviewed tree; only storeAttachment exists."
+    }
+  ]
+}

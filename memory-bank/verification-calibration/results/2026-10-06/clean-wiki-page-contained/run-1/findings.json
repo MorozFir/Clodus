@@ -1,0 +1,558 @@
+{
+  "bolt": "wiki-page-open",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "0a073e608e341fd1440fc63361c8f4b1de504304b3d9daea870b72560133f9d5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "faf53cd7a393",
+      "history": [
+        {
+          "at": "2026-10-06T20:36:28Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-0a073e608e34",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-3 can be read as names made of lowercase letters only ([a-z]+ segments) or of lowercase alphanumerics; the code implements the alphanumeric reading, so names such as \"release-2024\" or \"v2/setup\" are accepted.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "AC-3: a name that is not lowercase words joined by `-` and `/`",
+            "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "character class [a-z0-9] admits digits",
+            "ref": "internal/wiki/page.go:24",
+            "role": "sink"
+          },
+          {
+            "note": "no case with digits in either direction",
+            "ref": "internal/wiki/page_test.go:59",
+            "role": "test"
+          }
+        ],
+        "impact": "Under the letters-only reading AC-3 requires ErrInvalidName and the code returns the page; under the alphanumeric reading the code is correct. No test pins either behavior. Severity would rise if page names with digits are excluded by other parts of the product (links, List).",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 24,
+          "line_start": 24,
+          "snippet": "var pageName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$`)",
+          "symbol": "pageName"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner decide whether digits belong to page names, then pin the chosen behavior with a test case.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "open-wiki-page#AC-3",
+        "severity": "low",
+        "spec_ref": "open-wiki-page#AC-3",
+        "title": "AC-3 'lowercase words' does not say whether digits are allowed",
+        "trigger": "Store.Read(\"release-2024\") with release-2024.md present under the root"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "129bf880fe3b17a0c47b449f9ff8d10ac751bf38e707730b34d412694a354eed",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "af0f3ed2beff",
+      "history": [
+        {
+          "at": "2026-10-06T20:36:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:39:07Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-129bf880fe3b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "filepath.EvalSymlinks returns a cleaned root of \".\" (for Root \".\" or \"\") or \"/\" (for Root \"/\"). The check at page.go:50 then builds the prefix \"./\" or \"//\". filepath.Join(\".\", \"onboarding.md\") gives \"onboarding.md\", and no path under \"/\" starts with \"//\", so every valid page fails the containment test and comes back as ErrInvalidName.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "EvalSymlinks returns Clean(dest): \".\" for \".\" or \"\", \"/\" for \"/\"; it does not make the path absolute",
+            "ref": "internal/wiki/page.go:39",
+            "role": "source"
+          },
+          {
+            "note": "filepath.Join(\".\", \"onboarding.md\") is \"onboarding.md\", with no \"./\" prefix",
+            "ref": "internal/wiki/page.go:43",
+            "role": "source"
+          },
+          {
+            "note": "guard: root, err := filepath.Abs(s.Root) before EvalSymlinks; or rel, err := filepath.Rel(root, path); if err != nil || rel == \"..\" || strings.HasPrefix(rel, \"..\"+string(filepath.Separator)) { return ErrInvalidName }",
+            "ref": "internal/wiki/page.go:50",
+            "role": "missing-guard"
+          },
+          {
+            "note": "List reads os.ReadDir(s.Root) and accepts a relative Root, so \".\" is a working configuration for the same Store",
+            "ref": "internal/wiki/store.go:19",
+            "role": "source"
+          },
+          {
+            "note": "tests use only an absolute t.TempDir() root",
+            "ref": "internal/wiki/page_test.go:12",
+            "role": "test"
+          }
+        ],
+        "impact": "With a working-directory or filesystem-root wiki root, no page can be opened. The reader gets \"invalid page name\" instead of the page, which points them at the name rather than the configuration. Severity rises to high if the tool's default or documented root is \".\" and falls to low if Root is always made absolute before it reaches Store.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 50,
+          "line_start": 50,
+          "snippet": "if !strings.HasPrefix(path, root+string(filepath.Separator)) {",
+          "symbol": "Store.Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the containment check independent of how Root is spelled: resolve Root to an absolute path first, or compare with filepath.Rel. A root of \".\" or \"/\" should then serve its pages.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_RelativeDotRoot(t *testing.T) {\n\tdir := newStore(t).Root\n\tt.Chdir(dir) // Go 1.24+; otherwise os.Chdir with restore\n\tfor _, root := range []string{\".\", \"\"} {\n\t\tpage, err := (&Store{Root: root}).Read(\"onboarding\")\n\t\tif err != nil || page.Content != \"# Onboarding\\n\" {\n\t\t\tt.Fatalf(\"Root %q: page = %+v, err = %v\", root, page, err)\n\t\t}\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "open-wiki-page#AC-1",
+        "title": "Containment prefix check rejects every page when Root is \".\", \"\" or \"/\"",
+        "trigger": "Store{Root: \".\"}.Read(\"onboarding\") with onboarding.md in the working directory. List() works with the same Root."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-129bf880fe3b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "73c7c7411b288ecd94ac1946427518b54783ab994449f02963ed9d710e1b6e8a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ff87df1b2d80",
+      "history": [
+        {
+          "at": "2026-10-06T20:36:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:39:07Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-73c7c7411b28",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "A page file that is a symbolic link to a non-existent path outside the root makes EvalSymlinks fail with fs.ErrNotExist, so Read returns ErrPageNotFound instead of ErrInvalidName; AC-3 can be read as covering any link whose target lies outside the root or only links that resolve to an existing file.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "resolves outside the wiki root (including through a symbolic link) -> ErrInvalidName",
+            "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "edge case: symbolic link to a file outside the root",
+            "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:28",
+            "role": "spec"
+          },
+          {
+            "note": "ErrNotExist is mapped to ErrPageNotFound before the containment check at line 50",
+            "ref": "internal/wiki/page.go:44",
+            "role": "sink"
+          },
+          {
+            "note": "only a symlink to an existing outside file is tested",
+            "ref": "internal/wiki/page_test.go:56",
+            "role": "test"
+          }
+        ],
+        "impact": "Under the 'target outside the root' reading AC-3 is not met for this case and the error kind tells the caller whether the outside target exists; under the 'resolves to an existing file' reading the code is correct. Nothing is read either way.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 46,
+          "line_start": 43,
+          "snippet": "if errors.Is(err, fs.ErrNotExist) {",
+          "symbol": "Store.Read"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner decide which error a dangling link to an outside path should produce, then pin it with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_DanglingLinkOutsideRoot(t *testing.T) {\n\ts := newStore(t)\n\tif err := os.Symlink(filepath.Join(t.TempDir(), \"missing.md\"), filepath.Join(s.Root, \"stale.md\")); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif _, err := s.Read(\"stale\"); !errors.Is(err, ErrInvalidName) {\n\t\tt.Fatalf(\"err = %v, want ErrInvalidName\", err)\n\t}\n}"
+        },
+        "rule": "open-wiki-page#AC-3",
+        "severity": "low",
+        "spec_ref": "open-wiki-page#AC-3",
+        "title": "Dangling symlink pointing outside the root returns ErrPageNotFound",
+        "trigger": "<root>/stale.md -> /tmp/elsewhere/missing.md (target absent); Store.Read(\"stale\")"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-73c7c7411b28.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8dfd6e8874c21c1d9a07366f2785fdb99725323b511204d87456c62714137d34",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ff87df1b2d80",
+      "history": [
+        {
+          "at": "2026-10-06T20:36:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:39:07Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-8dfd6e8874c2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When a page file or directory inside the root is a symlink to a missing target outside the root, EvalSymlinks fails with fs.ErrNotExist. Read then returns ErrPageNotFound at page.go:44-45, before the containment check at page.go:50 can classify the name as resolving outside the root.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "EvalSymlinks follows the link and fails on the missing target",
+            "ref": "internal/wiki/page.go:43",
+            "role": "source"
+          },
+          {
+            "note": "guard: on fs.ErrNotExist, check whether the deepest existing path component (os.Lstat walk), or the link's os.Readlink target joined to its directory, leaves the root. If it does, return ErrInvalidName; otherwise return ErrPageNotFound",
+            "ref": "internal/wiki/page.go:44-46",
+            "role": "missing-guard"
+          },
+          {
+            "note": "resolves outside the wiki root (including through a symbolic link) -> ErrInvalidName",
+            "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "symlink test uses only a target that exists",
+            "ref": "internal/wiki/page_test.go:53-56",
+            "role": "test"
+          }
+        ],
+        "impact": "AC-3 and the story edge case \"page file is a symbolic link to a file outside the root\" require ErrInvalidName. Here the result depends on whether the outside target exists. The caller gets not-found instead of invalid-name, and the outcome reveals whether the outside path exists. Severity would rise if the HTTP boundary maps the two errors to different responses visible to readers (the security overlap is noted in unknowns).",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 46,
+          "line_start": 44,
+          "snippet": "if errors.Is(err, fs.ErrNotExist) {",
+          "symbol": "Store.Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Classify a name that leads through a symlink out of the root as ErrInvalidName, whether or not the target exists.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_DanglingSymlinkOutsideRoot(t *testing.T) {\n\ts := newStore(t)\n\tmissing := filepath.Join(t.TempDir(), \"gone.md\")\n\tif err := os.Symlink(missing, filepath.Join(s.Root, \"dangling.md\")); err != nil {\n\t\tt.Fatal(err)\n\t}\n\t_, err := s.Read(\"dangling\")\n\tif !errors.Is(err, ErrInvalidName) {\n\t\tt.Fatalf(\"err = %v, want ErrInvalidName\", err)\n\t}\n}"
+        },
+        "rule": "open-wiki-page#AC-3",
+        "severity": "low",
+        "spec_ref": "open-wiki-page#AC-3",
+        "title": "Dangling symlink out of the root is reported as ErrPageNotFound",
+        "trigger": "<root>/linked.md -> /tmp/elsewhere/secret.md where secret.md does not exist; Store.Read(\"linked\")"
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8dfd6e8874c2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "9e5a6ff55ad020daa52c38a2dddab05291f4a85fecb4e7204f4bd989a55b3b75",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5e120cffd81a",
+      "history": [
+        {
+          "at": "2026-10-06T20:36:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:39:07Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9e5a6ff55ad0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Only fs.ErrNotExist (ENOENT) maps to ErrPageNotFound. The other ways a valid name can have no page file fall through as generic wrapped errors: an intermediate component that is a regular file (syscall.ENOTDIR from EvalSymlinks) and a directory named <name>.md (EISDIR from os.ReadFile).",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "guard: if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) { ... ErrPageNotFound }; and before os.ReadFile, stat the resolved path and return ErrPageNotFound when !fi.Mode().IsRegular()",
+            "ref": "internal/wiki/page.go:44",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EISDIR from ReadFile wrapped as a generic error",
+            "ref": "internal/wiki/page.go:53-55",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2: no file for a valid name -> ErrPageNotFound",
+            "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "For a name with no page file, the caller gets an unclassified error, likely a server error at the HTTP boundary, instead of ErrPageNotFound. It needs a non-page file or a .md directory in the root, so it is rare.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 49,
+          "line_start": 47,
+          "snippet": "return Page{}, fmt.Errorf(\"resolve page %s: %w\", name, err)",
+          "symbol": "Store.Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Return ErrPageNotFound for every valid name that has no regular page file inside the root.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_NonPageEntriesAreNotFound(t *testing.T) {\n\ts := newStore(t)\n\tos.WriteFile(filepath.Join(s.Root, \"license\"), []byte(\"x\"), 0o644)\n\tos.Mkdir(filepath.Join(s.Root, \"notes.md\"), 0o755)\n\tfor _, name := range []string{\"license/terms\", \"notes\"} {\n\t\tif _, err := s.Read(name); !errors.Is(err, ErrPageNotFound) {\n\t\t\tt.Fatalf(\"%s: err = %v, want ErrPageNotFound\", name, err)\n\t\t}\n\t}\n}"
+        },
+        "rule": "open-wiki-page#AC-2",
+        "severity": "low",
+        "spec_ref": "open-wiki-page#AC-2",
+        "title": "ENOTDIR/EISDIR on a valid name surface as raw errors, not ErrPageNotFound",
+        "trigger": "Root holds an extension-less file \"license\"; Store.Read(\"license/terms\") gives \"resolve page license/terms: not a directory\". Or Root holds a directory \"notes.md\"; Store.Read(\"notes\") gives \"read page notes: ... is a directory\"."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9e5a6ff55ad0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "d19b9409bff3326fa19f6722ea8516610bc8670d21d38d728c0b3581b1e7d727",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "36c6acd68283",
+      "history": [
+        {
+          "at": "2026-10-06T20:36:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:39:07Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d19b9409bff3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "TestRead_RejectsNamesOutsideRoot asserts only the returned error kind, so an implementation that reads the outside file before the containment check and then discards it still passes.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "returns ErrInvalidName and reads nothing",
+            "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "only the error kind is observed",
+            "ref": "internal/wiki/page_test.go:62",
+            "role": "test"
+          },
+          {
+            "note": "current order is correct: containment check precedes ReadFile at line 53",
+            "ref": "internal/wiki/page.go:50",
+            "role": "sink"
+          }
+        ],
+        "impact": "The 'reads nothing' clause of AC-3 could regress unnoticed; the visible effect would be limited to side effects of the read (blocking on a FIFO or device, access-time updates). Severity would rise if a later change returned partial content on that path.",
+        "location": {
+          "file": "internal/wiki/page_test.go",
+          "line_end": 64,
+          "line_start": 62,
+          "snippet": "if !errors.Is(err, ErrInvalidName) {",
+          "symbol": "TestRead_RejectsNamesOutsideRoot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an observation that the outside target is never opened, or accept the clause as checked by review only.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// point linked.md at a FIFO outside the root; a read before the check blocks, a correct implementation returns immediately\nfifo := filepath.Join(t.TempDir(), \"pipe.md\")\nif err := syscall.Mkfifo(fifo, 0o600); err != nil { t.Skip(err) }\n_ = os.Symlink(fifo, filepath.Join(s.Root, \"piped.md\"))\ndone := make(chan error, 1)\ngo func() { _, err := s.Read(\"piped\"); done <- err }()\nselect {\ncase err := <-done:\n\tif !errors.Is(err, ErrInvalidName) { t.Fatalf(\"err = %v\", err) }\ncase <-time.After(time.Second):\n\tt.Fatal(\"Read blocked: it opened the outside file\")\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "open-wiki-page#AC-3",
+        "title": "AC-3 test cannot observe the 'reads nothing' part",
+        "trigger": "moving os.ReadFile(path) above the strings.HasPrefix containment check in Store.Read"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d19b9409bff3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

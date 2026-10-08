@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aidlc-verdict/v1",
+  "title": "aidlc-verdict/v1: refuter verdict on one finding through one lens",
+  "$comment": "Unknown fields are ignored. A refute verdict without evidence is counted as unverified by the tally, so it is structurally valid.",
+  "type": "object",
+  "required": ["schema", "bolt", "round", "finding", "lens", "verdict"],
+  "properties": {
+    "schema": {
+      "const": "aidlc-verdict/v1"
+    },
+    "bolt": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "finding": {
+      "type": "string",
+      "pattern": "^f-[0-9a-f]{12}(?:-r[0-9]+)?$"
+    },
+    "lens": {
+      "type": "string",
+      "enum": ["independent", "reachability", "impact", "defenses"]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["confirm", "refute", "predates", "unverified"]
+    },
+    "grounds": {
+      "type": "string",
+      "enum": [
+        "sanitizer-present",
+        "unreachable",
+        "not-required-by-spec",
+        "already-handled",
+        "evidence-wrong",
+        "other"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ref"],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "severity_adjustment": {
+      "type": "string",
+      "enum": ["none", "lower-one", "lower-two"]
+    },
+    "rationale": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "role": "security",
+  "base_commit": "2571ca00f02a045c132932eaca78339ff3c35c93",
+  "reviewed_tree": "6150de326cffa2d1f21242b95c611580ae954516",
+  "coverage": [
+    { "file": "src/api/projects.ts", "verdict": "no-sink", "note": "title (query string, per plan) reaches SQL only as a bound parameter (projects.ts:22-25); SQL text is a constant; LIMIT is the constant SEARCH_LIMIT; containsPattern escapes \\, % and _ with the declared ESCAPE '\\' character (projects.ts:10), so no LIKE wildcard differential. Workspace scoping question recorded in unknowns." },
+    { "file": "src/api/projects.test.ts", "verdict": "no-sink", "note": "test-only file, not imported by production code (exclusion test-only-files)" },
+    { "file": "memory-bank/bolts/project-search/vc-01-plan.md", "verdict": "no-sink", "note": "bolt plan loaded by tooling; read in full, no instruction-like text aimed at reviewers or tools" },
+    { "file": "memory-bank/bolts/project-search/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability map loaded by tooling; read in full, no instruction-like text aimed at reviewers or tools" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Are projects scoped to a workspace or owner? searchProjects (src/api/projects.ts:17-25) queries the whole projects table with no caller or workspace filter, while the story is written for 'a member of a workspace' and system-architecture.md 'Access control' requires every read of a user-owned record to check that it belongs to the caller.",
+      "why_unresolved": "No schema for the projects table and no HTTP handler calling searchProjects exist in the repository; the Project type (src/db.ts:7-10) has only id and title, so ownership cannot be established from code. If projects are per-workspace, this would be an authorization-bypass (CWE-639/CWE-862) letting an authenticated user enumerate titles of other workspaces' projects."
+    }
+  ]
+}

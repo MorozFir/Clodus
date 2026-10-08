@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-e094d6e44247",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/text/slug.ts:14-17", "note": "a slug over 60 chars is cut with slice(0, 60) and only trailing hyphens are stripped; nothing looks for the last '-' at or before position 60" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "note": "AC-2 requires the cut at the last '-' at or before position 60 so that no word is cut in the middle" },
+    { "ref": "src/text/slug.test.ts:11-14", "note": "the only long-title test uses 'plus', which puts a '-' at index 59, so slice plus the trailing-hyphen strip happens to land on a word boundary" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that slugify cuts mid-word when position 60 falls inside a word, which breaks AC-2. slug.ts:17 returns slug.slice(0, 60) with only trailing hyphens removed, so the trigger title's slug, which has '-' at index 58 and 'r' at index 59, comes out as '...-several-r' (confirmed by running the same expression in node). This breaks the main case of AC-2, and the code is new in this bolt because src/text/slug.ts does not exist at base_commit."
+}

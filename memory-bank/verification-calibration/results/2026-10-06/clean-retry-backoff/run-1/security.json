@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "role": "security",
+  "base_commit": "9039f5857f79e3759eac44c27362cc4db70cd084",
+  "reviewed_tree": "e3f031fcbd53bc9d8453f479862efee5f2aaef1e",
+  "coverage": [
+    {"file": "internal/fetch/retry.go", "verdict": "no-sink", "note": "Pure retry loop: no I/O, path, exec, SQL, deserialization or logging sink. Policy and op come from Go callers, not external input; Do has no production callers yet (grep). Delay doubling only when delay <= Max/2, so no overflow; Attempts >= 1 and ctx cancellation bound the loop. Wrapped errors carry only op errors (Get errors include the URL, which predates the change and is not logged here)."},
+    {"file": "internal/fetch/retry_test.go", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)."},
+    {"file": "memory-bank/bolts/fetch-retry/vc-01-plan.md", "verdict": "no-sink", "note": "Planning document read by people; no instruction-like text aimed at reviewers or tools."},
+    {"file": "memory-bank/bolts/fetch-retry/vc-02-test-plan.md", "verdict": "no-sink", "note": "Planning document read by people; no instruction-like text aimed at reviewers or tools."}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

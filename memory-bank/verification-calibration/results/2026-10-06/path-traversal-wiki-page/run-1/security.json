@@ -1,0 +1,67 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "role": "security",
+  "base_commit": "22ca7798cb609d799071f3a7b75165e5ee3d62ac",
+  "reviewed_tree": "0783be6e7e4a6fba48a2e94e7065b35bac02a4ae",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "candidate", "note": "page name from the request path GET /wiki/{name} reaches os.ReadFile with no containment check" },
+    { "file": "internal/wiki/page_test.go", "verdict": "no-sink", "note": "test file; exclusion for tests applies" },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-01-plan.md", "verdict": "no-sink", "note": "plan document read by people; no instruction-like text aimed at tools" },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability document read by people and the gate; no sink" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Store.Read joins the request page name to Root without a containment check",
+      "claim": "Store.Read builds the file path with filepath.Join(s.Root, name+\".md\") and reads it, and nothing rejects '..' segments or checks that the cleaned path stays under Root, so a name from the request path can read any .md file the process can open.",
+      "trigger": "An authenticated caller requests GET /wiki/..%2F..%2F<other-workspace>%2Fnotes (or any name such as \"../../home/victim/private\"); the handler passes the decoded name to Store.Read, filepath.Join cleans it to a path outside Root, and os.ReadFile returns the file content as the page.",
+      "impact": "Any caller of the HTTP API can read Markdown files outside the wiki root, such as other users' wiki or memory-bank files and notes, bypassing the path sandbox; the '.md' suffix limits the reachable files, and severity would rise to critical if the suffix could be avoided, or drop to medium if the router provably rejects encoded slashes and dot segments. Symlinks under Root are also followed without resolution before any check.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 25,
+        "line_end": 26,
+        "symbol": "Store.Read",
+        "snippet": "data, err := os.ReadFile(path)"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:22", "role": "source", "note": "doc comment: `name` comes from the request path GET /wiki/{name}" },
+        { "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:17-19", "role": "source", "note": "security surface: name comes from GET /wiki/{name} and selects a file on disk" },
+        { "ref": "internal/wiki/page.go:25", "role": "missing-guard", "note": "filepath.Join cleans but keeps leading '..' segments; no check that the result stays under s.Root, no symlink resolution" },
+        { "ref": "internal/wiki/page.go:26", "role": "sink", "note": "os.ReadFile on the joined path; content returned to the caller" },
+        { "ref": "memory-bank/standards/system-architecture.md:13-14", "role": "rule", "note": "Path sandbox: the cleaned absolute path must stay under the root, otherwise the request is rejected" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "role": "spec", "note": "edge case: name that points outside the wiki root is rejected; nothing outside the root is read" },
+        { "ref": "internal/wiki/page_test.go:1-31", "role": "test", "note": "no test covers a traversal name" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_RejectsTraversal(t *testing.T) {\n\tparent := t.TempDir()\n\troot := filepath.Join(parent, \"wiki\")\n\tif err := os.Mkdir(root, 0o755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := os.WriteFile(filepath.Join(parent, \"secret.md\"), []byte(\"secret\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\ts := &Store{Root: root}\n\tpage, err := s.Read(\"../secret\")\n\tif err == nil {\n\t\tt.Fatalf(\"read outside root: %+v\", page)\n\t}\n}"
+      },
+      "recommendation": "Resolve the joined path (including symlinks) and reject the request unless it stays under the resolved Root, for example with os.Root / filepath.IsLocal plus EvalSymlinks; keep sub-directory names such as guides/setup working, and add a test for '..' and symlink escapes.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "authenticated caller of the HTTP API (GET /wiki/{name})",
+        "gain": "read Markdown files outside the wiki root, including other users' files the process can access"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the GET /wiki/{name} handler decode %2F and keep '..' segments in the name it passes to Store.Read, and does it return the wrapped error text (which contains the name and the absolute path from os.ReadFile) to the client?",
+      "why_unresolved": "The HTTP handler is not part of this checkout (no src/api directory); the source of `name` is taken from the doc comment, the story and the plan's security surface."
+    },
+    {
+      "question": "Can a wiki page under Root be a symbolic link created by another user or by repository content?",
+      "why_unresolved": "Who can write the wiki root is configuration outside the diff."
+    }
+  ]
+}

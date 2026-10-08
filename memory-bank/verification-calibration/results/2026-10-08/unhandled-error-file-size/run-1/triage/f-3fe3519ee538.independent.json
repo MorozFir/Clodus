@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-3fe3519ee538",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15", "note": "plan: the indexer calls CheckBudget before reading files"},
+    {"ref": "internal/index/budget.go:26-32", "note": "CheckBudget is defined; git grep finds callers only in budget_test.go:43"},
+    {"ref": "internal/index/index.go:1-7", "note": "the package holds only the Limits type; no indexer run function exists to call CheckBudget"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:14", "note": "story goal: a run refused when its files exceed a byte budget"}
+  ],
+  "rationale": "The claim is that the plan promises an indexer that calls CheckBudget before reading files, yet no production code calls it. The plan says this at vc-01-plan.md:15, but git grep finds CheckBudget only at its definition (budget.go:26) and in budget_test.go:43, and index.go holds only the Limits type with no run function. So the AC-2 function behavior is delivered, but the plan's wiring and the story goal of refusing a run are not; low severity with an owner decision fits."
+}

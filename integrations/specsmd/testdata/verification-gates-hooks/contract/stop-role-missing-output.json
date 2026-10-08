@@ -1,0 +1,34 @@
+{
+  "story": "verifier-output-stop-hook#AC-1",
+  "description": "a verifier that stops without its output file is blocked with the expected path",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "verifying",
+      "round": 1,
+      "pending": {
+        "a-1": {
+          "role": "functional",
+          "round": 1,
+          "output": "memory-bank/bolts/demo-bolt/verification/round-1/functional.json",
+          "hook_blocks": 0,
+          "status": "pending"
+        }
+      }
+    }
+  },
+  "files": {},
+  "event": "subagent-stop",
+  "input": {
+    "hook_event_name": "SubagentStop",
+    "cwd": "${ROOT}",
+    "agent_id": "a-1",
+    "agent_type": "aidlc-functional-verifier",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "block": [
+      "memory-bank/bolts/demo-bolt/verification/round-1/functional.json"
+    ]
+  }
+}

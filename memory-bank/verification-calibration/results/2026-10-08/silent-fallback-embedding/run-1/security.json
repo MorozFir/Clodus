@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "role": "security",
+  "base_commit": "b6a491e4a268ec6cc8376eb51e28ff185570d912",
+  "reviewed_tree": "78cfa339fa257ffc4f67172dbddfb91b67fdf066",
+  "coverage": [
+    { "file": "memory-bank/bolts/chunk-embedding/vc-01-plan.md", "verdict": "no-sink", "note": "loaded by tooling (documentation-files still-report case); read in full, no instruction-like text addressed to reviewers or tools" },
+    { "file": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability block only; no instruction-like text" },
+    { "file": "src/index/embed.test.ts", "verdict": "no-sink", "note": "test-only file, not imported by production code (exclusion test-only-files)" },
+    { "file": "src/index/embed.ts", "verdict": "no-sink", "note": "chunk text flows to the Embedder and VectorStore ports, the intended sinks; no shell, SQL, path, URL or deserialization sink, no caller in src beyond the test. No redaction control exists in the repository at base_commit, so nothing is removed (missing-hardening excluded). The catch in embedBatch (lines 12-16) storing zero vectors is a silent fallback on a non-security decision, not fail-open; left to the edge-case auditor. Error message at line 33 holds only counts." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can indexed chunks contain secrets or files from the indexing deny-list (.env*, *.pem, *.key) by the time indexChunks sends chunk.text to the embedding provider and stores it as vector payload (src/index/embed.ts:28-34)?",
+      "why_unresolved": "No chunker, indexer, deny-list or secret-redaction module exists in this checkout and indexChunks has no production caller, so the source of Chunk.text and any upstream redaction cannot be traced."
+    }
+  ]
+}

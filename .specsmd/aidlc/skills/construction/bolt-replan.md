@@ -33,9 +33,9 @@ Replan bolts during Construction phase - add new bolts, split existing ones, or 
 ```markdown
 ## Current Bolt Status: {unit-name}
 
-- ✅ **001-auth-service** ({bolt-type}): 001-user-signup, 002-user-login - completed - No dependencies
-- ⏳ **002-auth-service** ({bolt-type}): 003-password-reset, 004-email-verify - in-progress - requires 001-auth-service
-- [ ] **003-auth-service** ({bolt-type}): 005-mfa-setup - planned - requires 002-auth-service
+- ✅ **auth-service-foundation** ({bolt-type}): user-signup, user-login - completed - No dependencies
+- ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify - in-progress - requires auth-service-foundation
+- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup - planned - requires auth-service-flows
 
 ### Summary
 
@@ -81,15 +81,14 @@ Select an option (1-4):
 
    Stories not assigned to any bolt:
 
-   - [ ] **006-session-mgmt**: Session management - Should
-   - [ ] **007-api-keys**: API key generation - Could
+   - [ ] **session-mgmt**: Session management - Should
+   - [ ] **api-keys**: API key generation - Could
    ```
 
 2. **Determine next bolt ID**:
-   - List all directories in `memory-bank/bolts/`
-   - Extract the 3-digit prefix from each (e.g., `015` from `015-auth-service`)
-   - Find the highest number
-   - Next bolt: `{next-BBB}-{unit-name}` (e.g., if highest is `015`, next is `016-auth-service`)
+   - Choose a symbolic ID `{unit-slug}-{bolt-slug}` (e.g., `auth-service-extensions`), kebab-case, no numeric prefix
+   - Check that the ID is not used in `memory-bank/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/bolts/`)
+   - Execution order is expressed through `requires_bolts`, not through numbering
 
 3. **Create new bolt(s)**:
    - Use template: `.specsmd/aidlc/templates/construction/bolt-template.md`
@@ -105,12 +104,12 @@ Select an option (1-4):
 
    Created 1 new bolt:
 
-   - [ ] **004-auth-service** ({bolt-type}): 006-session-mgmt, 007-api-keys - requires 003-auth-service
+   - [ ] **auth-service-extensions** ({bolt-type}): session-mgmt, api-keys - requires auth-service-hardening
 
    Updated dependency graph:
-   001-auth-service → 002-auth-service → 003-auth-service → 004-auth-service (NEW)
+   auth-service-foundation → auth-service-flows → auth-service-hardening → auth-service-extensions (NEW)
 
-   File created: `memory-bank/bolts/004-auth-service/bolt.md`
+   File created: `memory-bank/bolts/auth-service-extensions/bolt.md`
    ```
 
 ---
@@ -138,8 +137,8 @@ Select an option (1-4):
 
    Splittable bolts (planned or in-progress):
 
-   - ⏳ **002-auth-service** ({bolt-type}): 003-password-reset, 004-email-verify, 005-mfa-setup - in-progress - ⚠️ Confirm to split
-   - [ ] **003-auth-service** ({bolt-type}): 006-session-mgmt, 007-api-keys, 008-rate-limit - planned - ✅ Can split
+   - ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify, mfa-setup - in-progress - ⚠️ Confirm to split
+   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt, api-keys, rate-limit - planned - ✅ Can split
 
    Enter bolt ID to split:
    ```
@@ -147,21 +146,21 @@ Select an option (1-4):
 2. **Propose split**:
 
    ```markdown
-   ## Split Proposal: 003-auth-service
+   ## Split Proposal: auth-service-hardening
 
-   Current: 3 stories (006-session-mgmt, 007-api-keys, 008-rate-limit)
+   Current: 3 stories (session-mgmt, api-keys, rate-limit)
 
    Proposed split:
 
-   - **003-auth-service**: 006-session-mgmt - Core feature
-   - **004-auth-service**: 007-api-keys, 008-rate-limit - Related edge cases
+   - **auth-service-hardening**: session-mgmt - Core feature
+   - **auth-service-extensions**: api-keys, rate-limit - Related edge cases
 
    Accept this split? (yes/no/customize)
    ```
 
 3. **Execute split**:
    - Archive or update original bolt file
-   - Create new bolt files with next sequence number
+   - Create new bolt files with new symbolic IDs (checked as in Append step 2)
    - Update dependencies on dependent bolts
    - Update `enables_bolts` on prerequisite bolts
 
@@ -170,17 +169,17 @@ Select an option (1-4):
    ```markdown
    ## Bolt Split Complete
 
-   Original: 003-auth-service (updated)
+   Original: auth-service-hardening (updated)
 
    Created:
 
-   - [ ] **003-auth-service** ({bolt-type}): 006-session-mgmt - requires 002-auth-service
-   - [ ] **004-auth-service** ({bolt-type}): 007-api-keys, 008-rate-limit - requires 003-auth-service
+   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt - requires auth-service-flows
+   - [ ] **auth-service-extensions** ({bolt-type}): api-keys, rate-limit - requires auth-service-hardening
 
    Updated files:
-   - `memory-bank/bolts/003-auth-service/bolt.md` (updated)
-   - `memory-bank/bolts/004-auth-service/bolt.md` (created)
-   - `memory-bank/bolts/002-auth-service/bolt.md` (updated enables_bolts)
+   - `memory-bank/bolts/auth-service-hardening/bolt.md` (updated)
+   - `memory-bank/bolts/auth-service-extensions/bolt.md` (created)
+   - `memory-bank/bolts/auth-service-flows/bolt.md` (updated enables_bolts)
    ```
 
 ---
@@ -206,21 +205,21 @@ Select an option (1-4):
    ```markdown
    ## Current Execution Order
 
-   001-auth-service (completed) → 002-auth-service (in-progress) → 003-auth-service (planned) → 004-auth-service (planned)
+   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-hardening (planned) → auth-service-extensions (planned)
 
-   - 1 - **001-auth-service**: completed - ❌ Cannot move
-   - 2 - **002-auth-service**: in-progress - ⚠️ Will pause if moved
-   - 3 - **003-auth-service**: planned - ✅ Can move
-   - 4 - **004-auth-service**: planned - ✅ Can move
+   - 1 - **auth-service-foundation**: completed - ❌ Cannot move
+   - 2 - **auth-service-flows**: in-progress - ⚠️ Will pause if moved
+   - 3 - **auth-service-hardening**: planned - ✅ Can move
+   - 4 - **auth-service-extensions**: planned - ✅ Can move
    ```
 
 2. **Get new order**:
 
    ```markdown
    Enter new order for planned bolts (comma-separated IDs):
-   Example: 004-auth-service, 003-auth-service
+   Example: auth-service-extensions, auth-service-hardening
 
-   This will execute 004-auth-service before 003-auth-service.
+   This will execute auth-service-extensions before auth-service-hardening.
    ```
 
 3. **Validate dependencies**:
@@ -238,11 +237,11 @@ Select an option (1-4):
 
    New execution order:
 
-   001-auth-service (completed) → 002-auth-service (in-progress) → 004-auth-service (planned) → 003-auth-service (planned)
+   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-extensions (planned) → auth-service-hardening (planned)
 
    Updated files:
-   - `memory-bank/bolts/003-auth-service/bolt.md` (requires_bolts updated)
-   - `memory-bank/bolts/004-auth-service/bolt.md` (requires_bolts updated)
+   - `memory-bank/bolts/auth-service-hardening/bolt.md` (requires_bolts updated)
+   - `memory-bank/bolts/auth-service-extensions/bolt.md` (requires_bolts updated)
    ```
 
 ---
@@ -255,10 +254,10 @@ When modifying bolts, always update dependencies:
 
 ```yaml
 ---
-id: 003-auth-service
+id: auth-service-hardening
 type: ddd-construction-bolt
-requires_bolts: [002-auth-service]
-enables_bolts: [004-auth-service]
+requires_bolts: [auth-service-flows]
+enables_bolts: [auth-service-extensions]
 requires_units: []
 complexity:
   avg_complexity: 2
@@ -316,12 +315,12 @@ Update Current Bolt Structure to reflect changes.
 
 ### Example
 
-After splitting 002-auth-service:
+After splitting auth-service-flows:
 
 ```markdown
 ## Replanning History
 
-- **2025-12-07**: split - 002-auth-service → 002-auth-service, 003-auth-service - Scope too large - ✅ Approved
+- **2025-12-07**: split - auth-service-flows → auth-service-flows, auth-service-hardening - Scope too large - ✅ Approved
 ```
 
 ---

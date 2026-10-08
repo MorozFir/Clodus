@@ -1,0 +1,912 @@
+// EN: Loading, validation and merging of `memory-bank/verification.yaml` (design 4.15).
+// RU: Загрузка, проверка и слияние `memory-bank/verification.yaml` (п. 4.15 дизайна).
+import { accessSync, constants, existsSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { delimiter, isAbsolute, join, resolve } from "node:path";
+import { parse as parseYaml } from "yaml";
+import { AidlcError } from "../../shared/errors.js";
+import { GATE_EXIT } from "../../shared/exit-codes.js";
+import { readFrontmatter } from "../../shared/frontmatter.js";
+import { canonicalJson } from "./canonical-json.js";
+import {
+  COMMAND_NAMES,
+  type Command,
+  type CommandName,
+  type EffectiveConfig,
+  type ProfileConfig,
+  type VerificationConfig,
+} from "./types.js";
+
+/**
+ * EN: Invalid or missing configuration; exit code 5.
+ * RU: Неверная или отсутствующая конфигурация; код завершения 5.
+ */
+export class ConfigError extends AidlcError {
+  constructor(message: string, options: { cause?: unknown } = {}) {
+    super("config", message, { exitCode: GATE_EXIT.CONFIG, ...options });
+  }
+}
+
+export const KNOWN_PLACEHOLDERS = ["out", "dir", "regex", "packages"] as const;
+
+export interface PlaceholderValues {
+  readonly out?: string;
+  readonly dir?: string;
+  readonly regex?: string;
+  readonly packages?: readonly string[];
+}
+
+type Json = Record<string, unknown>;
+
+const DEFAULT_ASSERTION_PATTERNS = [
+  "assert.",
+  "require.",
+  "t.Error",
+  "t.Fatal",
+  "expect(",
+];
+const DEFAULT_SKIP_PATTERNS = ["t.Skip", ".skip(", ".only(", ".todo(", "xit("];
+const DEFAULT_THRESHOLDS = {
+  changed_line_coverage: 0.8,
+  changed_branch_coverage: 0.75,
+  stability_runs: 3,
+};
+const DEFAULT_LOOP = {
+  max_rounds: 3,
+  max_extra_rounds: 1,
+  max_red_attempts: 3,
+  max_green_attempts: 3,
+  max_fix_attempts: 2,
+  max_parallel_refuters: 4,
+  refuter_votes: { default: 1, security_high: 3 },
+};
+const DEFAULT_BLOCKING = {
+  severities: ["critical", "high"],
+  min_confidence: 0.7,
+};
+const SEVERITIES = ["critical", "high", "medium", "low", "info"];
+const TOP_LEVEL_KEYS = [
+  "schema",
+  "default_profile",
+  "profiles",
+  "thresholds",
+  "mutation",
+  "loop",
+  "blocking",
+  "checkpoints",
+  "exclusions",
+];
+const PROFILE_KEYS = [
+  "detect",
+  "production_globs",
+  "test_globs",
+  "commands",
+  "report_format",
+  "coverage_format",
+  "mutation_format",
+  "sentinel",
+  "assertion_patterns",
+  "skip_patterns",
+];
+const PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
+
+function isRecord(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+class Issues {
+  readonly list: string[] = [];
+  add(path: string, message: string): void {
+    this.list.push(`${path}: ${message}`);
+  }
+}
+
+function stringList(
+  value: unknown,
+  path: string,
+  issues: Issues,
+  options: { nonEmpty?: boolean } = {},
+): string[] {
+  if (
+    !Array.isArray(value) ||
+    value.some((item) => typeof item !== "string" || item === "")
+  ) {
+    issues.add(path, "must be an array of non-empty strings");
+    return [];
+  }
+  if (options.nonEmpty === true && value.length === 0) {
+    issues.add(path, "must not be empty");
+  }
+  return value as string[];
+}
+
+function unknownKeys(
+  value: Json,
+  allowed: readonly string[],
+  path: string,
+  issues: Issues,
+): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      issues.add(path === "" ? key : `${path}.${key}`, "unknown key");
+    }
+  }
+}
+
+function validateCommand(
+  value: unknown,
+  path: string,
+  issues: Issues,
+): Command | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.some((item) => typeof item !== "string") ||
+    value[0] === ""
+  ) {
+    issues.add(
+      path,
+      typeof value === "string"
+        ? "must be an argument array (no shell commands), got a string"
+        : "must be an argument array of strings with a program as the first item",
+    );
+    return null;
+  }
+  const command = value as string[];
+  for (const argument of command) {
+    for (const match of argument.matchAll(PLACEHOLDER)) {
+      const name = match[1] ?? "";
+      if (!(KNOWN_PLACEHOLDERS as readonly string[]).includes(name)) {
+        issues.add(path, `unknown placeholder {${name}}`);
+      } else if (name === "packages" && argument !== "{packages}") {
+        issues.add(path, "{packages} must be a whole argument");
+      }
+    }
+  }
+  return command;
+}
+
+function enumValue<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+  path: string,
+  issues: Issues,
+  fallback?: T,
+): T {
+  if (value === undefined && fallback !== undefined) {
+    return fallback;
+  }
+  if (
+    typeof value === "string" &&
+    (allowed as readonly string[]).includes(value)
+  ) {
+    return value as T;
+  }
+  issues.add(path, `must be one of ${allowed.join(", ")}`);
+  return allowed[0] as T;
+}
+
+function validateProfile(
+  value: unknown,
+  path: string,
+  issues: Issues,
+): ProfileConfig {
+  const record = isRecord(value) ? value : {};
+  if (!isRecord(value)) {
+    issues.add(path, "must be an object");
+  }
+  unknownKeys(record, PROFILE_KEYS, path, issues);
+  const commandsRaw = isRecord(record.commands) ? record.commands : {};
+  if (!isRecord(record.commands)) {
+    issues.add(`${path}.commands`, "must be an object");
+  }
+  unknownKeys(commandsRaw, COMMAND_NAMES, `${path}.commands`, issues);
+  const commands = {} as Record<CommandName, Command | null>;
+  for (const name of COMMAND_NAMES) {
+    commands[name] = validateCommand(
+      commandsRaw[name],
+      `${path}.commands.${name}`,
+      issues,
+    );
+  }
+  if (
+    commands.test === null &&
+    !issues.list.some((i) => i.includes(`${path}.commands.test`))
+  ) {
+    issues.add(`${path}.commands.test`, "is required");
+  }
+  if (typeof record.sentinel !== "string" || record.sentinel === "") {
+    issues.add(`${path}.sentinel`, "must be a non-empty string");
+  }
+  return {
+    detect:
+      record.detect === undefined
+        ? []
+        : stringList(record.detect, `${path}.detect`, issues),
+    production_globs: stringList(
+      record.production_globs,
+      `${path}.production_globs`,
+      issues,
+      { nonEmpty: true },
+    ),
+    test_globs: stringList(record.test_globs, `${path}.test_globs`, issues, {
+      nonEmpty: true,
+    }),
+    commands,
+    report_format: enumValue(
+      record.report_format,
+      ["go-test-json", "vitest-json"],
+      `${path}.report_format`,
+      issues,
+    ),
+    coverage_format: enumValue(
+      record.coverage_format,
+      ["go-coverprofile", "lcov"],
+      `${path}.coverage_format`,
+      issues,
+    ),
+    mutation_format: enumValue(
+      record.mutation_format,
+      ["mutation-testing-json"],
+      `${path}.mutation_format`,
+      issues,
+      "mutation-testing-json",
+    ),
+    sentinel: typeof record.sentinel === "string" ? record.sentinel : "",
+    assertion_patterns:
+      record.assertion_patterns === undefined
+        ? DEFAULT_ASSERTION_PATTERNS
+        : stringList(
+            record.assertion_patterns,
+            `${path}.assertion_patterns`,
+            issues,
+          ),
+    skip_patterns:
+      record.skip_patterns === undefined
+        ? DEFAULT_SKIP_PATTERNS
+        : stringList(record.skip_patterns, `${path}.skip_patterns`, issues),
+  };
+}
+
+function ratio(
+  record: Json,
+  key: string,
+  fallback: number,
+  path: string,
+  issues: Issues,
+): number {
+  const value = record[key] ?? fallback;
+  if (typeof value !== "number" || value < 0 || value > 1) {
+    issues.add(`${path}.${key}`, "must be a number in [0, 1]");
+    return fallback;
+  }
+  return value;
+}
+
+function count(
+  record: Json,
+  key: string,
+  fallback: number,
+  min: number,
+  path: string,
+  issues: Issues,
+): number {
+  const value = record[key] ?? fallback;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min) {
+    issues.add(`${path}.${key}`, `must be an integer >= ${String(min)}`);
+    return fallback;
+  }
+  return value;
+}
+
+function section(
+  value: unknown,
+  path: string,
+  allowed: readonly string[],
+  issues: Issues,
+): Json {
+  if (value === undefined) {
+    return {};
+  }
+  if (!isRecord(value)) {
+    issues.add(path, "must be an object");
+    return {};
+  }
+  unknownKeys(value, allowed, path, issues);
+  return value;
+}
+
+interface ValidatedSections {
+  readonly thresholds: VerificationConfig["thresholds"];
+  readonly mutation: VerificationConfig["mutation"];
+  readonly loop: VerificationConfig["loop"];
+  readonly blocking: VerificationConfig["blocking"];
+  readonly checkpoints: VerificationConfig["checkpoints"];
+  readonly exclusions: VerificationConfig["exclusions"];
+}
+
+function validateSections(raw: Json, issues: Issues): ValidatedSections {
+  const thresholdsRaw = section(
+    raw.thresholds,
+    "thresholds",
+    Object.keys(DEFAULT_THRESHOLDS),
+    issues,
+  );
+  const thresholds = {
+    changed_line_coverage: ratio(
+      thresholdsRaw,
+      "changed_line_coverage",
+      DEFAULT_THRESHOLDS.changed_line_coverage,
+      "thresholds",
+      issues,
+    ),
+    changed_branch_coverage: ratio(
+      thresholdsRaw,
+      "changed_branch_coverage",
+      DEFAULT_THRESHOLDS.changed_branch_coverage,
+      "thresholds",
+      issues,
+    ),
+    stability_runs: count(
+      thresholdsRaw,
+      "stability_runs",
+      DEFAULT_THRESHOLDS.stability_runs,
+      1,
+      "thresholds",
+      issues,
+    ),
+  };
+  const mutationRaw = section(raw.mutation, "mutation", ["mode"], issues);
+  const mutation = {
+    mode: enumValue(
+      mutationRaw.mode,
+      ["off", "advisory", "gate"],
+      "mutation.mode",
+      issues,
+      "advisory",
+    ),
+  };
+  const loopRaw = section(raw.loop, "loop", Object.keys(DEFAULT_LOOP), issues);
+  const votesRaw = section(
+    loopRaw.refuter_votes,
+    "loop.refuter_votes",
+    ["default", "security_high"],
+    issues,
+  );
+  const loop = {
+    max_rounds: count(
+      loopRaw,
+      "max_rounds",
+      DEFAULT_LOOP.max_rounds,
+      1,
+      "loop",
+      issues,
+    ),
+    max_extra_rounds: count(
+      loopRaw,
+      "max_extra_rounds",
+      DEFAULT_LOOP.max_extra_rounds,
+      0,
+      "loop",
+      issues,
+    ),
+    max_red_attempts: count(
+      loopRaw,
+      "max_red_attempts",
+      DEFAULT_LOOP.max_red_attempts,
+      1,
+      "loop",
+      issues,
+    ),
+    max_green_attempts: count(
+      loopRaw,
+      "max_green_attempts",
+      DEFAULT_LOOP.max_green_attempts,
+      1,
+      "loop",
+      issues,
+    ),
+    max_fix_attempts: count(
+      loopRaw,
+      "max_fix_attempts",
+      DEFAULT_LOOP.max_fix_attempts,
+      1,
+      "loop",
+      issues,
+    ),
+    max_parallel_refuters: count(
+      loopRaw,
+      "max_parallel_refuters",
+      DEFAULT_LOOP.max_parallel_refuters,
+      1,
+      "loop",
+      issues,
+    ),
+    refuter_votes: {
+      default: count(
+        votesRaw,
+        "default",
+        DEFAULT_LOOP.refuter_votes.default,
+        1,
+        "loop.refuter_votes",
+        issues,
+      ),
+      security_high: count(
+        votesRaw,
+        "security_high",
+        DEFAULT_LOOP.refuter_votes.security_high,
+        1,
+        "loop.refuter_votes",
+        issues,
+      ),
+    },
+  };
+  const blockingRaw = section(
+    raw.blocking,
+    "blocking",
+    ["severities", "min_confidence"],
+    issues,
+  );
+  const severities =
+    blockingRaw.severities === undefined
+      ? DEFAULT_BLOCKING.severities
+      : stringList(blockingRaw.severities, "blocking.severities", issues);
+  for (const severity of severities) {
+    if (!SEVERITIES.includes(severity)) {
+      issues.add("blocking.severities", `unknown severity ${severity}`);
+    }
+  }
+  const blocking = {
+    severities,
+    min_confidence: ratio(
+      blockingRaw,
+      "min_confidence",
+      DEFAULT_BLOCKING.min_confidence,
+      "blocking",
+      issues,
+    ),
+  };
+  const checkpointsRaw = section(
+    raw.checkpoints,
+    "checkpoints",
+    ["implement"],
+    issues,
+  );
+  const checkpoints = {
+    implement: enumValue(
+      checkpointsRaw.implement,
+      ["auto", "human"],
+      "checkpoints.implement",
+      issues,
+      "auto",
+    ),
+  };
+  const exclusions: VerificationConfig["exclusions"][number][] = [];
+  if (raw.exclusions !== undefined) {
+    if (!Array.isArray(raw.exclusions)) {
+      issues.add("exclusions", "must be an array");
+    } else {
+      raw.exclusions.forEach((item: unknown, index: number) => {
+        const path = `exclusions[${String(index)}]`;
+        if (!isRecord(item) || typeof item.id !== "string" || item.id === "") {
+          issues.add(path, "must be an object with a non-empty id");
+          return;
+        }
+        unknownKeys(item, ["id", "role", "category", "claim"], path, issues);
+        exclusions.push({
+          id: item.id,
+          ...(typeof item.role === "string" ? { role: item.role } : {}),
+          ...(typeof item.category === "string"
+            ? { category: item.category }
+            : {}),
+          ...(typeof item.claim === "string" ? { claim: item.claim } : {}),
+        });
+      });
+    }
+  }
+  return { thresholds, mutation, loop, blocking, checkpoints, exclusions };
+}
+
+function validateConfig(raw: unknown, origin: string): VerificationConfig {
+  const issues = new Issues();
+  if (!isRecord(raw)) {
+    throw new ConfigError(`${origin}: the config must be a YAML mapping`);
+  }
+  unknownKeys(raw, TOP_LEVEL_KEYS, "", issues);
+  if (raw.schema !== "aidlc-verification/v1") {
+    issues.add("schema", 'must be "aidlc-verification/v1"');
+  }
+  const profilesRaw = isRecord(raw.profiles) ? raw.profiles : {};
+  if (!isRecord(raw.profiles) || Object.keys(profilesRaw).length === 0) {
+    issues.add("profiles", "must define at least one profile");
+  }
+  const profiles: Record<string, ProfileConfig> = {};
+  for (const [name, value] of Object.entries(profilesRaw)) {
+    profiles[name] = validateProfile(value, `profiles.${name}`, issues);
+  }
+  const defaultProfile = raw.default_profile;
+  if (defaultProfile !== undefined) {
+    if (typeof defaultProfile !== "string" || !(defaultProfile in profiles)) {
+      issues.add(
+        "default_profile",
+        `refers to an unknown profile "${typeof defaultProfile === "string" ? defaultProfile : JSON.stringify(defaultProfile)}"`,
+      );
+    }
+  }
+  const sections = validateSections(raw, issues);
+  if (issues.list.length > 0) {
+    throw new ConfigError(
+      `${origin}: invalid verification config:\n- ${issues.list.join("\n- ")}`,
+    );
+  }
+  return {
+    schema: "aidlc-verification/v1",
+    ...(typeof defaultProfile === "string"
+      ? { default_profile: defaultProfile }
+      : {}),
+    profiles,
+    ...sections,
+  };
+}
+
+/**
+ * EN: Parses and validates the YAML text; defaults are applied to omitted sections.
+ * RU: Разбирает и проверяет текст YAML; для пропущенных разделов подставляются значения по умолчанию.
+ */
+export function parseVerificationConfig(
+  source: string,
+  origin = "verification.yaml",
+): VerificationConfig {
+  let raw: unknown;
+  try {
+    raw = parseYaml(source);
+  } catch (error) {
+    throw new ConfigError(
+      `${origin}: cannot parse YAML: ${(error as Error).message}`,
+      {
+        cause: error,
+      },
+    );
+  }
+  return validateConfig(raw, origin);
+}
+
+/**
+ * EN: Reads and validates the config file.
+ * RU: Читает и проверяет файл конфигурации.
+ */
+export async function loadVerificationConfig(
+  path: string,
+): Promise<VerificationConfig> {
+  let text: string;
+  try {
+    text = await readFile(path, "utf8");
+  } catch (error) {
+    throw new ConfigError(
+      `verification config not found: ${path}; create it with schema "aidlc-verification/v1" (design 4.15)`,
+      { cause: error },
+    );
+  }
+  return parseVerificationConfig(text, path);
+}
+
+function mergeDeep(base: unknown, patch: unknown): unknown {
+  if (isRecord(base) && isRecord(patch)) {
+    const merged: Json = { ...base };
+    for (const [key, value] of Object.entries(patch)) {
+      merged[key] = key in base ? mergeDeep(base[key], value) : value;
+    }
+    return merged;
+  }
+  return patch;
+}
+
+const OVERRIDE_SECTIONS = [
+  "loop",
+  "thresholds",
+  "mutation",
+  "blocking",
+  "checkpoints",
+  "profiles",
+  "exclusions",
+];
+
+function normalizeOverride(override: unknown): {
+  sections: Json;
+  profile: string | undefined;
+  globs: Json;
+  stubFiles: unknown;
+} {
+  if (override === undefined || override === null) {
+    return { sections: {}, profile: undefined, globs: {}, stubFiles: [] };
+  }
+  if (!isRecord(override)) {
+    throw new ConfigError("bolt verification override must be a mapping");
+  }
+  const sections: Json = {};
+  const globs: Json = {};
+  let profile: string | undefined;
+  let stubFiles: unknown = [];
+  for (const [key, value] of Object.entries(override)) {
+    if (key === "profile") {
+      if (typeof value !== "string") {
+        throw new ConfigError("override.profile must be a string");
+      }
+      profile = value;
+    } else if (key === "production_globs" || key === "test_globs") {
+      globs[key] = value;
+    } else if (key === "stub_files") {
+      stubFiles = value;
+    } else if (OVERRIDE_SECTIONS.includes(key)) {
+      sections[key] = mergeDeep(sections[key] ?? {}, value);
+    } else if (key in DEFAULT_LOOP) {
+      sections.loop = mergeDeep(sections.loop ?? {}, { [key]: value });
+    } else if (key in DEFAULT_THRESHOLDS) {
+      sections.thresholds = mergeDeep(sections.thresholds ?? {}, {
+        [key]: value,
+      });
+    } else {
+      throw new ConfigError(`override: unknown key "${key}"`);
+    }
+  }
+  return { sections, profile, globs, stubFiles };
+}
+
+function pickProfile(
+  config: VerificationConfig,
+  cwd: string,
+  requested: string | undefined,
+): string {
+  if (requested !== undefined) {
+    if (!(requested in config.profiles)) {
+      throw new ConfigError(`unknown profile "${requested}"`);
+    }
+    return requested;
+  }
+  const detected = Object.entries(config.profiles)
+    .filter(
+      ([, profile]) =>
+        profile.detect.length > 0 &&
+        profile.detect.every((file) => existsSync(join(cwd, file))),
+    )
+    .map(([name]) => name);
+  if (detected.length === 1) {
+    return detected[0] as string;
+  }
+  if (config.default_profile !== undefined) {
+    return config.default_profile;
+  }
+  throw new ConfigError(
+    detected.length === 0
+      ? "no profile detected and no default_profile is set; set default_profile in memory-bank/verification.yaml"
+      : `profiles ${detected.join(", ")} are detected and no default_profile is set; set default_profile in memory-bank/verification.yaml`,
+  );
+}
+
+/**
+ * EN: Applies bolt overrides to the project config and resolves one profile.
+ * RU: Применяет переопределения болта к конфигурации проекта и выбирает один профиль.
+ */
+export function resolveEffectiveConfig(
+  config: VerificationConfig,
+  options: { cwd: string; override?: unknown },
+): EffectiveConfig {
+  const {
+    sections,
+    profile: requested,
+    globs,
+    stubFiles,
+  } = normalizeOverride(options.override);
+  const merged = mergeDeep(
+    JSON.parse(JSON.stringify(config)) as Json,
+    sections,
+  ) as Json;
+  const validated = validateConfig(merged, "bolt override");
+  const name = pickProfile(validated, options.cwd, requested);
+  const base = validated.profiles[name] as ProfileConfig;
+  let profileConfig = base;
+  if (Object.keys(globs).length > 0) {
+    const withGlobs = validateConfig(
+      {
+        ...(JSON.parse(JSON.stringify(validated)) as Json),
+        profiles: {
+          [name]: { ...(JSON.parse(JSON.stringify(base)) as Json), ...globs },
+        },
+        default_profile: name,
+      },
+      "bolt override",
+    );
+    profileConfig = withGlobs.profiles[name] as ProfileConfig;
+  }
+  const issues = new Issues();
+  const stubs = stringList(stubFiles, "stub_files", issues);
+  if (issues.list.length > 0) {
+    throw new ConfigError(`bolt override: ${issues.list.join("; ")}`);
+  }
+  return {
+    schema: "aidlc-verification/v1",
+    profile: name,
+    profile_config: profileConfig,
+    thresholds: validated.thresholds,
+    mutation: validated.mutation,
+    loop: validated.loop,
+    blocking: validated.blocking,
+    checkpoints: validated.checkpoints,
+    exclusions: validated.exclusions,
+    stub_files: stubs,
+  };
+}
+
+/**
+ * EN: Loads the project config and the `verification` block of the bolt file, then merges them.
+ * RU: Загружает конфигурацию проекта и блок `verification` файла болта, затем объединяет их.
+ */
+export async function loadEffectiveConfig(options: {
+  cwd: string;
+  bolt: string;
+  configPath?: string;
+}): Promise<EffectiveConfig> {
+  const configPath =
+    options.configPath ?? join(options.cwd, "memory-bank", "verification.yaml");
+  const config = await loadVerificationConfig(configPath);
+  const boltPath = join(
+    options.cwd,
+    "memory-bank",
+    "bolts",
+    options.bolt,
+    "bolt.md",
+  );
+  let override: unknown;
+  try {
+    override = (await readFrontmatter(boltPath)).get("verification");
+  } catch (error) {
+    throw new ConfigError(`cannot read bolt file ${boltPath}`, {
+      cause: error,
+    });
+  }
+  return resolveEffectiveConfig(config, { cwd: options.cwd, override });
+}
+
+/**
+ * EN: Canonical JSON of the effective config; identical inputs give identical bytes.
+ * RU: Каноничный JSON эффективной конфигурации; одинаковые входные данные дают одинаковые байты.
+ */
+export function snapshotConfig(config: EffectiveConfig): string {
+  return canonicalJson(config);
+}
+
+/**
+ * EN: Restores and validates an effective config from its snapshot.
+ * RU: Восстанавливает и проверяет эффективную конфигурацию из снимка.
+ */
+export function parseSnapshot(text: string): EffectiveConfig {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    throw new ConfigError("invalid config snapshot: not JSON", {
+      cause: error,
+    });
+  }
+  if (!isRecord(raw) || typeof raw.profile !== "string") {
+    throw new ConfigError("invalid config snapshot: missing profile");
+  }
+  const validated = validateConfig(
+    {
+      schema: raw.schema,
+      default_profile: raw.profile,
+      profiles: { [raw.profile]: raw.profile_config },
+      thresholds: raw.thresholds,
+      mutation: raw.mutation,
+      loop: raw.loop,
+      blocking: raw.blocking,
+      checkpoints: raw.checkpoints,
+      exclusions: raw.exclusions,
+    },
+    "config snapshot",
+  );
+  const issues = new Issues();
+  const stubs = stringList(raw.stub_files ?? [], "stub_files", issues);
+  if (issues.list.length > 0) {
+    throw new ConfigError(`invalid config snapshot: ${issues.list.join("; ")}`);
+  }
+  return {
+    schema: "aidlc-verification/v1",
+    profile: raw.profile,
+    profile_config: validated.profiles[raw.profile] as ProfileConfig,
+    thresholds: validated.thresholds,
+    mutation: validated.mutation,
+    loop: validated.loop,
+    blocking: validated.blocking,
+    checkpoints: validated.checkpoints,
+    exclusions: validated.exclusions,
+    stub_files: stubs,
+  };
+}
+
+/**
+ * EN: Substitutes known placeholders in one pass; `{packages}` expands into several arguments.
+ * RU: Подставляет известные заполнители за один проход; `{packages}` раскрывается в несколько аргументов.
+ */
+export function expandCommand(
+  command: Command,
+  values: PlaceholderValues,
+): string[] {
+  const expanded: string[] = [];
+  for (const argument of command) {
+    if (argument === "{packages}") {
+      if (values.packages === undefined) {
+        throw new ConfigError("placeholder {packages} has no value");
+      }
+      expanded.push(...values.packages);
+      continue;
+    }
+    expanded.push(
+      argument.replace(PLACEHOLDER, (_token, name: string) => {
+        if (name === "packages") {
+          throw new ConfigError("{packages} must be a whole argument");
+        }
+        if (!(KNOWN_PLACEHOLDERS as readonly string[]).includes(name)) {
+          throw new ConfigError(`unknown placeholder {${name}}`);
+        }
+        const value = values[name as "out" | "dir" | "regex"];
+        if (value === undefined) {
+          throw new ConfigError(`placeholder {${name}} has no value`);
+        }
+        return value;
+      }),
+    );
+  }
+  return expanded;
+}
+
+function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function findProgram(program: string, pathEnv: string): boolean {
+  if (program.includes("/")) {
+    return isExecutable(isAbsolute(program) ? program : resolve(program));
+  }
+  return pathEnv
+    .split(delimiter)
+    .filter((dir) => dir !== "")
+    .some((dir) => isExecutable(join(dir, program)));
+}
+
+/**
+ * EN: Checks that the program of every named command exists; a missing tool is exit 5 naming the command.
+ * RU: Проверяет, что программа каждой указанной команды существует; отсутствие инструмента - код 5 с именем команды.
+ */
+export function preflightTools(
+  config: EffectiveConfig,
+  names: readonly CommandName[],
+  options: { pathEnv?: string } = {},
+): void {
+  const pathEnv = options.pathEnv ?? process.env.PATH ?? "";
+  for (const name of names) {
+    const command = config.profile_config.commands[name];
+    if (command === null) {
+      if (name === "mutation" && config.mutation.mode === "gate") {
+        throw new ConfigError(
+          `mutation.mode is "gate" but commands.mutation is not configured for profile ${config.profile}`,
+        );
+      }
+      continue;
+    }
+    const program = command[0] as string;
+    if (!findProgram(program, pathEnv)) {
+      throw new ConfigError(
+        `tool "${program}" for commands.${name} (profile ${config.profile}) is not installed or not executable`,
+      );
+    }
+  }
+}

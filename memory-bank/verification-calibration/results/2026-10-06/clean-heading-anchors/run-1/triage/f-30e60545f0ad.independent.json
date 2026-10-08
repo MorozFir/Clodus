@@ -1,0 +1,15 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-30e60545f0ad",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/anchors.ts:11-13", "note": "lowercase, then remove everything except \\p{L}, \\p{N}, whitespace and '-'; no normalization"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1: lowercased, characters other than letters, digits, whitespace and '-' removed; nothing about Unicode normalization or keeping combining marks"}
+  ],
+  "rationale": "The claim depends on whether AC-1 requires keeping combining marks (\\p{M}) and making anchors stable across NFC/NFD forms. src/text/anchors.ts:11-13 lowercases the text and removes every character outside letters, digits, whitespace and '-', so marks are dropped, as the finding says. AC-1 (heading-anchors.md:19) asks for exactly that removal, and neither the story nor the plan says anything about normalization or marks, so the code meets the spec and the finding itself calls the change a product decision."
+}

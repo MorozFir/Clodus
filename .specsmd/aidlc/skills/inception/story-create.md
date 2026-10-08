@@ -130,32 +130,31 @@ Organize stories for bolt planning:
 
    **Read naming convention from `.specsmd/aidlc/memory-bank.yaml`**
 
-   Format: `{SSS}-{title-slug}.md`
-   - `{SSS}` = 3-digit story number (e.g., `001`, `002`)
-   - `{title-slug}` = Kebab-case story title (e.g., `user-can-login`)
+   Format: `{story-slug}.md`
+   - `{story-slug}` = Kebab-case story title without a numeric prefix (e.g., `user-can-login`)
 
    **DO NOT** create a single `stories.md` file with all stories
 
    Use template: `.specsmd/aidlc/templates/inception/story-template.md`
 
-   **Example for intent `001-user-authentication`, unit `auth-service` with 6 stories:**
+   **Example for intent `user-authentication`, unit `auth-service` with 6 stories:**
 
    ```text
-   001-user-authentication/
+   user-authentication/
    └── units/
        └── auth-service/
            ├── unit-brief.md
            └── stories/
-               ├── 001-user-signup.md
-               ├── 002-user-login.md
-               ├── 003-user-logout.md
-               ├── 004-invite-members.md
-               ├── 005-remove-members.md
-               └── 006-change-roles.md
+               ├── user-signup.md
+               ├── user-login.md
+               ├── user-logout.md
+               ├── invite-members.md
+               ├── remove-members.md
+               └── change-roles.md
    ```
 
    **Global uniqueness** comes from the full path:
-   `memory-bank/intents/001-user-authentication/units/auth-service/stories/001-user-signup.md`
+   `memory-bank/intents/user-authentication/units/auth-service/stories/user-signup.md`
 
 4. **Link to Unit**:
    Update unit's story index if one exists
@@ -197,7 +196,7 @@ This ensures each unit-brief shows its story count at a glance.
    **Format - add ✅ GENERATED marker immediately after filename:**
 
    ```markdown
-   ### 001-user-signup.md ✅ GENERATED
+   ### user-signup.md ✅ GENERATED
    **Title**: User Registration with Password Hashing
    ```
 
@@ -235,9 +234,9 @@ This ensures each unit-brief shows its story count at a glance.
 
    ### {intent-name}
 
-   - [ ] **001-intent-AUTH-001** (auth): User signup - Must - Planned
-   - [x] **001-intent-AUTH-002** (auth): User login - Must - ✅ GENERATED
-   - [x] **001-intent-TASKS-001** (tasks): Create task - Must - ✅ COMPLETED
+   - [ ] **user-signup** (auth): User signup - Must - Planned
+   - [x] **user-login** (auth): User login - Must - ✅ GENERATED
+   - [x] **create-task** (tasks): Create task - Must - ✅ COMPLETED
 
    ---
 

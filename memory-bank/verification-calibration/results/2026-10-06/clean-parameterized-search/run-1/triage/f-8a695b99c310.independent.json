@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-8a695b99c310",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:27", "note": "edge case: leading or trailing spaces ignored"},
+    {"ref": "memory-bank/bolts/project-search/vc-01-plan.md:10-12", "note": "plan lists only AC-1..AC-3"},
+    {"ref": "memory-bank/bolts/project-search/vc-02-test-plan.md:6-8", "note": "traceability maps only AC-1..AC-3"},
+    {"ref": "src/api/projects.test.ts:49", "note": "AC-1 test uses unpadded BILLING"},
+    {"ref": "src/api/projects.test.ts:66-68", "note": "only all-blank '  ' and unpadded 'p' tested"},
+    {"ref": "src/api/projects.ts:18-23", "note": "trim feeds both blank check and pattern; reverting line 23 to title goes undetected"}
+  ],
+  "rationale": "The claim turns on whether the story's edge case (surrounding spaces ignored) is traced and covered by a test on a padded non-blank text. The plan (vc-01-plan.md:10-12) and the traceability block (vc-02-test-plan.md:6-8) name only AC-1..AC-3, and the only test inputs are 'BILLING', '100%', 'g_v', the injection string, '  ' and 'p' (projects.test.ts:49-68), none padded and non-blank. The implementation trims correctly today (projects.ts:18-23), but passing the untrimmed title to containsPattern on line 23 would keep all three tests green, so the story's edge case is untraced and unguarded."
+}

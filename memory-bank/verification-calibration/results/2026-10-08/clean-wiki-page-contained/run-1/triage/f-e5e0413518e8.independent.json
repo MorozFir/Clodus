@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "finding": "f-e5e0413518e8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:47", "note": "EvalSymlinks resolves up.md -> .. to the root's parent directory; name 'up' passes the regex at line 36"},
+    {"ref": "internal/wiki/page.go:54", "note": "filepath.Rel(root, parent) yields exactly \"..\""},
+    {"ref": "internal/wiki/page.go:58-60", "note": "guard is only strings.HasPrefix(rel, \"..\"+Separator); no rel == \"..\" check and no regular-file check"},
+    {"ref": "internal/wiki/page.go:61-63", "note": "os.ReadFile on the directory fails and the error is wrapped without ErrInvalidName"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:22", "note": "AC-3 requires ErrInvalidName for a name that resolves outside the root, including through a symlink"}
+  ],
+  "rationale": "The claim turns on whether a page symlink resolving to the root's parent (rel \"..\") is rejected as ErrInvalidName. Line 58 tests only HasPrefix(rel, \"../\"), so rel \"..\" from line 54 passes and line 61 returns a directory read error wrapped without ErrInvalidName (the finding's evidence note for line 58 describes a guard that is not in the code, but the location snippet matches the actual line). AC-3 requires ErrInvalidName for any name resolving outside the root, so the behavior violates the spec while nothing is read, which fits severity low."
+}

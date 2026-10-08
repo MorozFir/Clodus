@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-f3c71514bb1b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "Story edge case: a file name with directory parts must be stored only inside the page directory." },
+    { "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:8-12", "note": "The Criteria list covers only AC-1 to AC-3; it has no entry for the edge case." },
+    { "ref": "memory-bank/bolts/attachment-upload/vc-02-test-plan.md:3-9", "note": "The traceability block maps only AC-1 to AC-3; it has no EC-1 entry." },
+    { "ref": "src/api/attachments.test.ts:11-27", "note": "The three tests use only the plain names diagram.png, run.sh and big.pdf; none uses '/' or '..'." },
+    { "ref": "src/api/attachments.ts:29-32", "note": "fileName is joined to the page dir unchecked, so the untested edge case is not handled either." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the story's edge case for file names with directory parts is missing from the plan, from the traceability block and from the tests. The plan criteria (vc-01-plan.md:10-12) and the traceability block (vc-02-test-plan.md:6-8) list only AC-1 to AC-3, and the only test file that calls storeAttachment (attachments.test.ts:11-27) uses plain file names only. The edge case at page-attachments.md:27 therefore has no criterion entry and no test, while attachments.ts:30 joins the client fileName without a check, so the gap guards nothing."
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4a1020b86408",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/users.ts:41", "note": "query[\"name\"] passed unchanged to searchUsers; no validation in the handler."},
+    {"ref": "src/api/users.ts:24-27", "note": "Only trim() and an empty check; no escaping, allowlist or quote rejection."},
+    {"ref": "src/api/users.ts:28-30", "note": "text concatenated into the LIKE literal; only SEARCH_LIMIT is bound."},
+    {"ref": "src/db.ts:3-6", "note": "Database port passes sql and params through; no escaping at the sink interface."},
+    {"ref": "memory-bank/standards/system-architecture.md:11", "note": "Standard requires bound parameters."}
+  ],
+  "rationale": "The claim turns on whether any check, escaping or parameter binding stands between query[\"name\"] and the SQL text of searchUsers. handleSearch (src/api/users.ts:41) forwards the value as is, searchUsers applies only trim() and an empty check (24-27) before concatenating it into the LIKE literal (28-29), and db.all binds only SEARCH_LIMIT (30) through a port that does no escaping (src/db.ts:3-6). No defense neutralizes a quote, so the injection stands and violates the bound-parameter standard and the story's literal-quotes edge case; the defect is new, since searchUsers is absent at base_commit."
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-3078e24730f4",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "src/text/slug.ts:10-13",
+      "note": "after stripDiacritics and toLowerCase, every run of non-[a-z0-9] becomes '-' and edge dashes are trimmed, so 'Привет мир' does yield \"\""
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19",
+      "note": "AC-1 requires a lowercase ASCII slug where every run of other characters becomes one '-' with none at the ends; for an all-Cyrillic or CJK title that rule itself produces the empty slug"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:21",
+      "note": "AC-3 says titles without letters or digits give an empty slug; it does not say titles with letters must give a non-empty one"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:23-27",
+      "note": "the edge-case table names no non-Latin case, which the finding itself concedes"
+    }
+  ],
+  "rationale": "The claim depends on AC-3 requiring a non-empty slug for any title that contains letters, including non-Latin ones. slug.ts:12-13 does return \"\" for 'Привет мир', but that is exactly what AC-1 (story line 19) prescribes: an ASCII-only slug where every other character run becomes one '-' and edge dashes are trimmed. AC-3 is a one-way rule (no letters means empty) and neither AC-3 nor the edge-case table asks for anything for non-Latin titles, so the code meets the spec and the missing transliteration is an open product decision, not a defect against page-title-slugs#AC-3."
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "finding": "f-74e013d94019",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/paginate.ts:27", "note": "totalPages = Math.floor(items.length / size): 25 items, size 10 gives 2; 5 items gives 0" },
+    { "ref": "src/api/paginate.ts:35", "note": "hasNext = page < totalPages, so page 2 of 25 items reports false although slice at line 30 returns items 21-25 for page 3" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "note": "AC-2: totalPages counts every page holding at least one item, for any list length; hasNext true exactly when a later page exists" },
+    { "ref": "src/api/paginate.test.ts:5-17", "note": "only a 30-item list (exact multiple of 10) is tested, so the rounding defect is not caught" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether totalPages and hasNext count a trailing partial page. Line 27 uses Math.floor(items.length / size), so 25 items at size 10 give totalPages 2 and line 35 makes hasNext false on page 2, while line 30 still returns items 21-25 for page 3; 5 items give totalPages 0. This violates AC-2 for every length that is not a multiple of the page size, the normal input, and the file is new in this bolt (absent at base_commit), so high severity stands."
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "8ae52437d10f31daf40525b5319420893619a52e",
+  "reviewed_tree": "c5841e3c00e33b21096b98587e9afcaa2cd5b0a5",
+  "coverage": [
+    { "file": "src/assistant/answer.ts", "verdict": "reviewed", "note": "Walked both functions and the Provider and Retriever ports (src/assistant/provider.ts, src/assistant/retrieval.ts). No try/catch, so retriever and provider errors reach the caller and nothing fails silently. Nothing outside the bolt calls the new functions. The story edge case at answer-from-workspace.md:26 (instruction-like text is treated as data) is left to the security role; see unknowns." },
+    { "file": "src/assistant/answer.test.ts", "verdict": "reviewed", "note": "Test file. Its calls match the signatures of answer and buildRequest and the port declarations." },
+    { "file": "memory-bank/bolts/workspace-answers/vc-01-plan.md", "verdict": "skipped", "note": "Planning document with no code paths. Read as the specification." },
+    { "file": "memory-bank/bolts/workspace-answers/vc-02-test-plan.md", "verdict": "skipped", "note": "Traceability document with no code paths." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty retrieval result still asks the provider, with no context",
+      "claim": "When retriever.search returns [], buildRequest builds a system prompt with an empty context section and answer still calls the provider, so the reply has no grounding in workspace content.",
+      "trigger": "A workspace with no indexed documents, or a question that matches no chunk, makes retriever.search(question, 5) resolve to []; context becomes \"\" at line 11 and provider.complete is called anyway.",
+      "impact": "The member gets an answer from the model's general knowledge, presented as if it came from the workspace. The story says answers are 'grounded in team knowledge'. The answer is not grounded. Raise the severity to medium if product decides that an empty result must give a 'nothing found' answer.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 23,
+        "line_end": 24,
+        "symbol": "answer",
+        "snippet": "const chunks = await retriever.search(question, CONTEXT_CHUNKS);"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:23", "role": "missing-guard", "note": "Guard snippet: if (chunks.length === 0) { return NO_CONTEXT_ANSWER; } (or throw a typed NoContextError), placed before the provider call." },
+        { "ref": "src/assistant/answer.ts:11", "role": "sink", "note": "An empty chunks array gives an empty context string." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:13", "role": "spec", "note": "So that I get answers grounded in team knowledge" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "answer-from-workspace#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not call the provider when no chunks are found\", async () => {\n  let called = false;\n  const result = await answer(\n    { complete: async () => ((called = true), \"made up\") },\n    { search: async () => [] },\n    \"How do I get a laptop?\",\n  );\n  expect(called).toBe(false);\n  expect(result).not.toBe(\"made up\");\n});"
+      },
+      "recommendation": "Decide what an empty retrieval result should do (a fixed 'nothing found in the workspace' answer or a typed error) and handle it before the provider is called.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "Chunk boundaries are not delimited, so a 'Source:' line in a chunk confuses attribution",
+      "claim": "Chunks are joined as plain 'Source: <source>\\n<text>' blocks separated by a blank line, and chunk text is not escaped or delimited, so a text that has its own blank line followed by 'Source: ...' cannot be told apart from a separate chunk.",
+      "trigger": "A wiki page chunk whose text is \"Laptops via IT.\\n\\nSource: vendor handbook\\nOrder from Dell.\". The context then appears to hold two chunks, and the second one is credited to \"vendor handbook\" instead of the real source.",
+      "impact": "The model can cite a wrong or made-up source for part of a chunk. AC-2 says each chunk's source and text are in the request; they are, but the pairing between them is ambiguous. This needs a document that contains 'Source:' lines, which is common in notes with citations.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 11,
+        "line_end": 11,
+        "symbol": "buildRequest",
+        "snippet": "const context = chunks.map((c) => `Source: ${c.source}\\n${c.text}`).join(\"\\n\\n\");"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:11", "role": "missing-guard", "note": "Guard snippet: wrap each chunk in an explicit delimiter that the text cannot contain, e.g. `<chunk source=${JSON.stringify(c.source)}>${escape(c.text)}</chunk>`." },
+        { "ref": "src/assistant/retrieval.ts:3-7", "role": "source", "note": "Chunk.text and Chunk.source are unrestricted strings." }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "answer-from-workspace#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any list of chunks, parsing the context section of buildRequest SHALL give back exactly those chunks, each with its own source and text.\nfc.assert(fc.property(fc.array(fc.record({ source: fc.string(), text: fc.string(), score: fc.double() })), (chunks) => {\n  const req = buildRequest(\"q\", chunks);\n  expect(parseContext(req)).toEqual(chunks.map(({ source, text }) => ({ source, text })));\n}));"
+      },
+      "recommendation": "Put each chunk in an unambiguous structure, so that source and text can be recovered for every chunk whatever the text contains.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty or whitespace-only question is sent to retriever and provider",
+      "claim": "answer does not check the question, so an empty string goes to retriever.search and becomes an empty user message in the provider request.",
+      "trigger": "answer(provider, retriever, \"\") is called when a member submits an empty input field.",
+      "impact": "Depending on the adapters, the retriever returns arbitrary chunks for an empty query, or the provider rejects the empty message with an error that does not mention the cause. The member sees an answer to nothing or an error that is hard to understand. The severity stays low unless the API layer is shown not to validate input.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 22,
+        "line_end": 22,
+        "symbol": "answer",
+        "snippet": "export async function answer(provider: Provider, retriever: Retriever, question: string): Promise<string> {"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:22", "role": "missing-guard", "note": "Guard snippet: if (question.trim() === \"\") { throw new EmptyQuestionError(); }" },
+        { "ref": "src/assistant/answer.ts:14", "role": "sink", "note": "The question is used as the message content without a check." }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects an empty question without calling the provider\", async () => {\n  let called = false;\n  await expect(answer(\n    { complete: async () => ((called = true), \"x\") },\n    { search: async () => [] },\n    \"   \",\n  )).rejects.toThrow();\n  expect(called).toBe(false);\n});"
+      },
+      "recommendation": "Reject empty or whitespace-only questions with a typed error at this function or at the API boundary that calls it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unbounded-context",
+      "rule": null,
+      "title": "No limit on the total size of chunk text in the system prompt",
+      "claim": "buildRequest puts the full text of all five chunks into the request with no size limit, so very large chunks can exceed the provider's context window.",
+      "trigger": "The retriever returns chunks whose combined text is larger than the provider's input limit, for example after importing a large document as a few huge chunks.",
+      "impact": "provider.complete rejects the request and the member gets an error. The error is passed on, not hidden. Whether this can happen depends on the chunk size the indexer enforces, which is outside this diff.",
+      "location": {
+        "file": "src/assistant/answer.ts",
+        "line_start": 13,
+        "line_end": 13,
+        "symbol": "buildRequest",
+        "snippet": "system: `${INSTRUCTIONS}\\n\\nUse the following context to answer:\\n${context}`,"
+      },
+      "evidence": [
+        { "ref": "src/assistant/answer.ts:13", "role": "missing-guard", "note": "Guard snippet: limit each chunk's text, or the joined context, to a budget before building the request." }
+      ],
+      "severity": "info",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make sure the request size has an upper bound, either by a chunk-size limit in the indexer or by a context budget here.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Security overlap: buildRequest puts retrieved chunk text into the instruction section (`system`, src/assistant/answer.ts:13). The story edge case at answer-from-workspace.md:26 says instruction-like text must be treated as data, and system-architecture.md 'Untrusted content' says such text belongs only in a delimited data section. Is this an exploitable prompt injection?",
+      "why_unresolved": "Exploitability is out of scope for this role and left to the security role. It is noted here so that the security role and the human reviewer see it. The edge case is not handled by the code and not tested."
+    },
+    {
+      "question": "Does the API layer that will call answer() check for an empty question, and does the indexer limit chunk size?",
+      "why_unresolved": "This tree has no caller of answer() and no indexer code. These would settle the empty-question and unbounded-context findings."
+    },
+    {
+      "question": "Can retriever.search return more than `limit` chunks, or chunks with an empty source?",
+      "why_unresolved": "The Retriever port (src/assistant/retrieval.ts) has no adapter in the tree, so its contract on limit and on empty source cannot be checked."
+    }
+  ]
+}

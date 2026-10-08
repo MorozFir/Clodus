@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clodus.invalid/schema/loop-state.schema.json",
+  "title": "aidlc-loop-state/v1",
+  "description": "verification/state.json of a verified bolt: phase machine, counters, checkpoints and the configuration snapshot (design 4.3, 6.4, 7). $defs also holds the conflicts file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "bolt",
+    "phase",
+    "round",
+    "base_commit",
+    "created",
+    "updated",
+    "config",
+    "extra_rounds_used",
+    "attempts",
+    "checkpoints",
+    "last_red",
+    "last_red_pass",
+    "last_green",
+    "lock_pending",
+    "lock_epoch",
+    "pending_outputs",
+    "round_stats",
+    "escalation",
+    "abort",
+    "history"
+  ],
+  "properties": {
+    "schema": { "const": "aidlc-loop-state/v1" },
+    "bolt": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "phase": { "$ref": "#/$defs/phase" },
+    "round": { "type": "integer", "minimum": 0 },
+    "base_commit": { "type": "string", "minLength": 1 },
+    "created": { "type": "string", "minLength": 1 },
+    "updated": { "type": "string", "minLength": 1 },
+    "config": {
+      "type": "object",
+      "description": "Effective configuration (project config merged with the bolt override, one resolved profile); validated by the verification-config rules."
+    },
+    "extra_rounds_used": { "type": "integer", "minimum": 0 },
+    "attempts": {
+      "type": "object",
+      "description": "Failed gate attempts per <gate>-<round>.",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "checkpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plan": { "$ref": "#/$defs/approval" },
+        "tests": { "$ref": "#/$defs/approval" },
+        "report": { "$ref": "#/$defs/approval" }
+      }
+    },
+    "last_red": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }] },
+    "last_red_pass": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }] },
+    "last_green": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }] },
+    "lock_pending": { "type": "boolean" },
+    "lock_epoch": { "type": "integer", "minimum": 0 },
+    "pending_outputs": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/pending-output" }
+    },
+    "round_stats": { "type": "array", "items": { "$ref": "#/$defs/round-stat" } },
+    "escalation": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/escalation" }] },
+    "abort": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "approved_by", "at"],
+          "properties": {
+            "reason": { "type": "string", "minLength": 1 },
+            "approved_by": { "type": "string", "minLength": 1 },
+            "at": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "history": { "type": "array", "items": { "$ref": "#/$defs/history-entry" } }
+  },
+  "$defs": {
+    "phase": {
+      "enum": [
+        "planning",
+        "test-authoring",
+        "locking",
+        "implementing",
+        "verifying",
+        "triaging",
+        "deciding",
+        "extending-tests",
+        "awaiting-human",
+        "reporting",
+        "complete",
+        "aborted"
+      ]
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved_by", "at"],
+      "properties": {
+        "approved_by": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "minLength": 1 }
+      }
+    },
+    "gate-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "attempt", "ok", "exit_code", "path", "reviewed_tree", "created"],
+      "properties": {
+        "round": { "type": "integer", "minimum": 0 },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "ok": { "type": "boolean" },
+        "exit_code": { "type": "integer", "minimum": 0 },
+        "path": { "type": "string", "minLength": 1 },
+        "reviewed_tree": { "type": ["string", "null"] },
+        "created": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pending-output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "round", "output", "hook_blocks", "status"],
+      "properties": {
+        "role": { "enum": ["security", "functional", "edge-case", "refuter"] },
+        "round": { "type": "integer", "minimum": 1 },
+        "output": { "type": "string", "minLength": 1 },
+        "finding": { "type": "string", "minLength": 1 },
+        "lens": { "type": "string", "minLength": 1 },
+        "hook_blocks": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["pending", "failed", "done"] }
+      }
+    },
+    "round-stat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "load_bearing", "repro_required"],
+      "properties": {
+        "round": { "type": "integer", "minimum": 1 },
+        "load_bearing": { "type": "integer", "minimum": 0 },
+        "repro_required": { "type": "integer", "minimum": 0 },
+        "decision": { "enum": ["done", "fix", "escalate"] },
+        "reasons": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "escalation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reasons", "summary", "at", "resume_phase"],
+      "properties": {
+        "kind": { "enum": ["decision", "attempts", "tamper", "conflict", "manual", "checkpoint"] },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "summary": { "type": "string" },
+        "at": { "type": "string", "minLength": 1 },
+        "resume_phase": { "$ref": "#/$defs/phase" },
+        "counter": { "type": "string", "minLength": 1 }
+      }
+    },
+    "history-entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "event"],
+      "properties": {
+        "at": { "type": "string", "minLength": 1 },
+        "event": { "type": "string", "minLength": 1 },
+        "from": { "$ref": "#/$defs/phase" },
+        "to": { "$ref": "#/$defs/phase" },
+        "detail": { "type": "string" }
+      }
+    },
+    "conflicts-file": {
+      "title": "aidlc-conflicts/v1",
+      "description": "verification/conflicts.json: SPEC_TEST_CONFLICT records.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "bolt", "conflicts"],
+      "properties": {
+        "schema": { "const": "aidlc-conflicts/v1" },
+        "bolt": { "type": "string", "minLength": 1 },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "test", "ref", "reason", "status", "created", "resolution"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^c-[0-9a-f]{12}$" },
+              "test": { "type": "string", "minLength": 1 },
+              "ref": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["open", "resolved"] },
+              "created": { "type": "string", "minLength": 1 },
+              "resolution": {
+                "oneOf": [
+                  { "type": "null" },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["as", "approved_by", "at", "files", "amendment_consumed"],
+                    "properties": {
+                      "as": { "enum": ["test-wrong", "spec-wrong", "implementation-wrong"] },
+                      "approved_by": { "type": "string", "minLength": 1 },
+                      "at": { "type": "string", "minLength": 1 },
+                      "files": { "type": "array", "items": { "type": "string" } },
+                      "amendment_consumed": { "type": "boolean" }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

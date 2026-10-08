@@ -14,8 +14,8 @@ Use this template to track construction progress and replanning decisions for a 
 
 ```markdown
 ---
-unit: {UUU}-{unit-name}
-intent: {NNN}-{intent-name}
+unit: {unit-slug}
+intent: {intent-slug}
 created: {YYYY-MM-DDTHH:MM:SSZ}
 last_updated: {YYYY-MM-DDTHH:MM:SSZ}
 ---

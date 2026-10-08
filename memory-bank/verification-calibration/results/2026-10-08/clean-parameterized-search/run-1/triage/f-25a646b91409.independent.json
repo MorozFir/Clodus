@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-25a646b91409",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19",
+      "note": "AC-1 says 'ordered by title (ASCII case-insensitive substring match)'; the case-insensitive qualifier is attached to the substring match, and no collation is stated for the ordering. Its example (Billing API before billing_v2 migration) holds under binary order."
+    },
+    {
+      "ref": "memory-bank/bolts/project-search/vc-01-plan.md:10",
+      "note": "Plan restates AC-1 as 'case-insensitive substring search ordered by title'; again only the search is case-insensitive."
+    },
+    {
+      "ref": "src/api/projects.ts:22",
+      "note": "ORDER BY title orders by title as AC-1 asks; the match uses LIKE, which is ASCII case-insensitive as required."
+    }
+  ],
+  "rationale": "The claim is a defect only if AC-1 requires case-insensitive ordering, which the finding itself says is undecided. AC-1 (story line 19) and the plan (line 10) attach 'case-insensitive' to the substring match and say only 'ordered by title' for the order, which src/api/projects.ts:22 does with ORDER BY title. Binary ordering is therefore a valid reading the spec does not forbid, and a case-insensitive order is a spec change for the owner rather than a defect in this bolt."
+}

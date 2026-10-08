@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-cbc8a09a6797",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/wiki/page.go:25",
+      "note": "filepath.Join(s.Root, name+\".md\") with name \"../secret\" cleans to <parent-of-root>/secret.md; no containment check follows"
+    },
+    {
+      "ref": "internal/wiki/page.go:26-33",
+      "note": "os.ReadFile reads the out-of-root path and its full content is returned to the caller as Page.Content"
+    },
+    {
+      "ref": "memory-bank/standards/system-architecture.md:5-7",
+      "note": "multi-user API where callers authenticate per user, so files outside the root can belong to other users"
+    },
+    {
+      "ref": "memory-bank/standards/system-architecture.md:13-14",
+      "note": "path sandbox rule requires rejecting paths whose cleaned form leaves the root"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27",
+      "note": "edge case requires a name pointing outside the root to be rejected with nothing read"
+    }
+  ],
+  "rationale": "The claim turns on whether a reached Store.Read with a '..' name discloses file content outside the wiki root. page.go:25 joins and cleans the name into a path outside Root with no containment check, and page.go:26-33 reads that file and returns its full content to the caller. Any authenticated caller can therefore read any .md file the process can open, including other users' files, which breaks the sandbox rule and the story's edge case; the .md suffix narrows the reachable files but not the confidentiality harm, so high fits."
+}

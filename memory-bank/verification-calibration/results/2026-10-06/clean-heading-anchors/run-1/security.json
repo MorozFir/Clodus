@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "role": "security",
+  "base_commit": "8414c47aebd4c9e14eaa6be728b378e41c5fdb18",
+  "reviewed_tree": "fd114e91d21581c36d6635cf26bc10d12c606805",
+  "coverage": [
+    { "file": "memory-bank/bolts/section-anchors/vc-01-plan.md", "verdict": "no-sink", "note": "tooling-loaded plan read in full; no instruction-like text addressed to reviewers or tools" },
+    { "file": "memory-bank/bolts/section-anchors/vc-02-test-plan.md", "verdict": "no-sink", "note": "tooling-loaded traceability block read in full; only test ids, no instruction-like text" },
+    { "file": "src/text/anchors.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files); not imported by production code" },
+    { "file": "src/text/anchors.ts", "verdict": "no-sink", "note": "pure string functions with no I/O, no callers in src/ yet; output is restricted to letters, digits and '-' (\\p{L}\\p{N}). Possible quadratic backtracking in HEADING on long whitespace lines is excluded (regex-dos)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Will anchors from headingAnchors later be put into HTML ids, URLs or file paths built from untrusted Markdown?",
+      "why_unresolved": "No caller exists in the reviewed tree; the current output charset (Unicode letters, digits, '-') carries no markup or path separators, but the sink context is not yet known."
+    }
+  ]
+}

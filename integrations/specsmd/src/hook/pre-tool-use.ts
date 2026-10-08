@@ -1,0 +1,98 @@
+// EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
+// RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
+import { checkBash } from "./bash-rules.js";
+import { discoverActive } from "./active.js";
+import { checkWritePath, type Caller } from "./path-rules.js";
+import {
+  ALLOW,
+  WRITE_TOOLS,
+  deny,
+  roleOfAgentType,
+  type Decision,
+  type HookInput,
+} from "./types.js";
+import { findWorktreeRoot, relativeToRoot } from "./worktree.js";
+
+export interface HookEnv {
+  readonly stderr: (text: string) => void;
+  readonly now: () => string;
+  // EN: Wait for `verification/.lock` in milliseconds (default 3000).
+  // RU: Ожидание `verification/.lock` в миллисекундах (по умолчанию 3000).
+  readonly lockTimeoutMs?: number;
+}
+
+function targetPath(input: HookInput): string | undefined {
+  for (const key of ["file_path", "notebook_path"]) {
+    const value = input.toolInput[key];
+    if (typeof value === "string" && value !== "") {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * EN: Allows or denies a write tool call or a Bash command. With no active verified bolt the answer is always allow; an
+ * EN: internal error with an active bolt denies write tools and allows everything else.
+ * RU: Разрешает или запрещает вызов инструмента записи либо команду Bash. Без активного проверяемого болта ответ всегда
+ * RU: «разрешить»; внутренняя ошибка при активном болте запрещает инструменты записи и разрешает остальное.
+ */
+export async function preToolUse(
+  input: HookInput,
+  env: HookEnv,
+): Promise<Decision> {
+  const isWrite =
+    input.toolName !== undefined && WRITE_TOOLS.includes(input.toolName);
+  const isBash = input.toolName === "Bash";
+  if ((!isWrite && !isBash) || input.cwd === undefined) {
+    return ALLOW;
+  }
+  const root = findWorktreeRoot(input.cwd);
+  if (root === null) {
+    return ALLOW;
+  }
+  const views = discoverActive(root, env.stderr);
+  if (views.length === 0) {
+    return ALLOW;
+  }
+  const caller: Caller = {
+    agentId: input.agentId,
+    role: roleOfAgentType(input.agentType),
+  };
+  try {
+    if (isWrite) {
+      const path = targetPath(input);
+      const rel =
+        path === undefined ? null : relativeToRoot(root, input.cwd, path);
+      if (rel === null) {
+        return ALLOW;
+      }
+      for (const view of views) {
+        const decision = checkWritePath(view, rel, caller);
+        if (decision.kind === "deny") {
+          return decision;
+        }
+      }
+      return ALLOW;
+    }
+    const command = input.toolInput["command"];
+    if (typeof command !== "string") {
+      return ALLOW;
+    }
+    return await checkBash(command, {
+      root,
+      cwd: input.cwd,
+      views,
+      caller,
+      warn: env.stderr,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    env.stderr(`aidlc-hook: internal error in pre-tool-use: ${message}\n`);
+    return isWrite
+      ? deny(
+          `aidlc-hook could not evaluate the write rules (${message}); write tools are denied while a verified bolt is active`,
+        )
+      : ALLOW;
+  }
+}

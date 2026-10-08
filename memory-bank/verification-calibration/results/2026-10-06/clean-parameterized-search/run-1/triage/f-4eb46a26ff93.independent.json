@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-4eb46a26ff93",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19", "note": "AC-1 says only 'ordered by title'; the parenthetical 'ASCII case-insensitive' qualifies the substring match, and the named example (Billing API before billing_v2 migration) holds under BINARY and NOCASE alike"},
+    {"ref": "memory-bank/bolts/project-search/vc-01-plan.md:10", "note": "plan restates 'case-insensitive substring search ordered by title' without naming an ordering collation"},
+    {"ref": "src/api/projects.ts:22", "note": "ORDER BY title sorts by title, which is what AC-1 asks for; LIMIT 20 per AC-3 is applied"}
+  ],
+  "rationale": "The claim turns on whether AC-1 requires a case-insensitive sort order rather than only a case-insensitive match. AC-1 (story line 19) says 'ordered by title' with the case-insensitivity attached to the substring match, the plan (line 10) adds no collation, and src/api/projects.ts:22 does order by title. The code's default-collation order is not a deviation from the spec as written; choosing a NOCASE order is a product decision, which the finding itself flags via needs_decision."
+}

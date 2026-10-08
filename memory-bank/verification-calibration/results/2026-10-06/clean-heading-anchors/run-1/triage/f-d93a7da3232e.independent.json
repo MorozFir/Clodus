@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-d93a7da3232e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1 requires a space or a tab after the 1-6 '#' marker"},
+    {"ref": "src/text/anchors.ts:1", "note": "[ \\t]+ in HEADING is the only tab support"},
+    {"ref": "src/text/anchors.test.ts:6", "note": "AC-1 test headings all use a space after '#'"},
+    {"ref": "src/text/anchors.test.ts:12-22", "note": "the other three tests also use only spaces after '#'; no test file contains a tab"}
+  ],
+  "rationale": "The claim is that no test puts a tab after the '#' marker, so dropping tab support from HEADING would leave the suite green. Every heading input in src/text/anchors.test.ts (lines 6, 12, 17, 22) uses a space after the marker, and anchors.ts is the only other file that mentions headingAnchors; tab support exists only in the [ \\t]+ of anchors.ts:1. AC-1 explicitly requires a tab to mark a heading, so this part of the criterion has no test and a regression to ' +' would go undetected."
+}

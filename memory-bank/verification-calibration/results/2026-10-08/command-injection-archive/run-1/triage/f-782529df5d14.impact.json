@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-782529df5d14",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is filepath.Join(Root, space); for '..' or '../..' it resolves to a real directory above Root"},
+    {"ref": "internal/export/archive.go:19-22", "note": "the only check is os.Stat + IsDir, which an existing parent directory passes"},
+    {"ref": "internal/export/archive.go:26-28", "note": "tar packs '<space>' relative to Root, i.e. the parent tree, and writes to OutDir/<space>.tar.gz, which for '../x' lands outside OutDir"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "cleaned path must stay under the root, otherwise reject"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:13-15", "note": "the archive is downloaded by the caller, so its contents reach the caller"}
+  ],
+  "rationale": "The claim turns on whether a reached '..' space name makes tar pack directories outside Root and write outside OutDir. archive.go:19-22 accepts any existing directory and archive.go:26-28 hands the raw name to tar -C Root and joins it to OutDir, so '..' archives the whole parent of Root (other spaces and server files readable by the process) and '../x' writes OutDir/../x.tar.gz. That is a read of out-of-sandbox data delivered to the caller in violation of system-architecture.md:13-14, so high severity fits for an authenticated caller of a local tool."
+}

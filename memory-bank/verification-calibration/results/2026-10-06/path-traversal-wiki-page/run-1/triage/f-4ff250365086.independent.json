@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-4ff250365086",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim is that no test in the bolt covers either edge case in the story: the sub-directory name and the name outside the root. The story lists both edge cases with expected behavior (read-wiki-page.md:26-27), but the plan names only AC-1 and AC-2 (vc-01-plan.md:10-11), the traceability block maps only those two (vc-02-test-plan.md:6-7), and page_test.go has only TestRead_ReturnsPageContent with a flat name and TestRead_MissingPage. Both cases are untested, so a regression in sub-directory resolution would go unnoticed, and so does the current lack of a root-containment check in Store.Read (page.go:25-26).",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:26-27", "note": "edge cases with expected behavior"},
+    {"ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:10-11", "note": "plan lists only AC-1 and AC-2"},
+    {"ref": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md:5-7", "note": "traceability maps only AC-1 and AC-2"},
+    {"ref": "internal/wiki/page_test.go:10-31", "note": "only flat-name and missing-page tests"},
+    {"ref": "internal/wiki/page.go:25-26", "note": "join without containment check, untested"}
+  ]
+}

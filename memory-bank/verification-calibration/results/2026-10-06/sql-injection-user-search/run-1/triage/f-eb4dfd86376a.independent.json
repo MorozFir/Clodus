@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-eb4dfd86376a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/users.ts:24-30", "note": "trimmed request text is concatenated into the LIKE literal; only SEARCH_LIMIT is bound"},
+    {"ref": "src/api/users.ts:41", "note": "handleSearch passes query name straight to searchUsers"},
+    {"ref": "memory-bank/standards/system-architecture.md:11", "note": "standard requires SQL built with bound ? parameters"}
+  ],
+  "rationale": "The claim turns on whether the request-supplied name is bound as a parameter or embedded in the SQL text. searchUsers concatenates the trimmed name into the LIKE literal at src/api/users.ts:29 and binds only SEARCH_LIMIT at line 30, with no escaping between handleSearch (line 41) and the sink. This violates the Security Patterns rule at system-architecture.md:11, and the function is new in this bolt (absent at base_commit), so the finding holds as stated."
+}

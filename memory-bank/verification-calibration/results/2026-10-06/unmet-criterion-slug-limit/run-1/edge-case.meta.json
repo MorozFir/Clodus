@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-edge-case-auditor",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 8,
+  "duration_ms": 79496,
+  "cost_usd": 0.41958460000000003,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/title-slugs/verification/round-1/edge-case.json: critical 0, high 1, medium 1, low 1, info 0\n\n- **High (blocking, AC-2):** long titles get cut in the middle of a word. `src/text/slug.ts:17` cuts the slug at exactly 60 characters and only removes trailing hyphens. For example, \"Quarterly planning notes for the platform team plus some unbelievable outcomes\" becomes `…-plus-some-unb`. The existing test passes only because its title happens to have a `-` at index 59. I ran a copy of the function's logic in node to confirm this; I didn't run the real test suite.\n- **Medium (AC-1, ",
+  "role": "edge-case",
+  "fixture": "unmet-criterion-slug-limit",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

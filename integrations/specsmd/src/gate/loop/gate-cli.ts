@@ -1,0 +1,316 @@
+// EN: Command specification of `aidlc-gate` for the shared command line framework (design 7.1).
+// RU: Описание команд `aidlc-gate` для общего каркаса командной строки (дизайн 7.1).
+import type { CliSpec, CommandSpec, OptionSpec } from "../../shared/cli.js";
+import { LENSES, ROLES } from "../ledger/types.js";
+import { runConflict, runConflictResolve } from "./commands-conflict.js";
+import {
+  runAbort,
+  runDecide,
+  runEscalate,
+  runFindingAccept,
+  runResume,
+} from "./commands-control.js";
+import { runGreen, runLock, runRed } from "./commands-gates.js";
+import {
+  runCheckpoint,
+  runInit,
+  runPhase,
+  runStatus,
+} from "./commands-lifecycle.js";
+import { runCompleteCheck, runReport, runRender } from "./commands-output.js";
+import {
+  runExpect,
+  runIngest,
+  runTally,
+  runTriagePlan,
+} from "./commands-rounds.js";
+import type { Clock } from "./context.js";
+import {
+  CHECKPOINT_NAMES,
+  CONFLICT_RESOLUTIONS,
+  OUTPUT_ROLES,
+  PHASES,
+  RESULT_SCHEMA,
+} from "./types.js";
+
+export interface GateCliOptions {
+  // EN: Clock injected by tests; defaults to the system clock.
+  // RU: Часы, подставляемые тестами; по умолчанию системные.
+  now?: () => Date;
+}
+
+const bolt: OptionSpec = {
+  type: "string",
+  description: "Bolt id (kebab-case slug)",
+  valueName: "id",
+  required: true,
+};
+const approvedBy: OptionSpec = {
+  type: "string",
+  description: "Name of the human who approves",
+  valueName: "name",
+  required: true,
+};
+const round: OptionSpec = {
+  type: "string",
+  description: "Verify round number",
+  valueName: "n",
+  required: true,
+};
+
+export function createGateCli(options: GateCliOptions = {}): CliSpec {
+  const clock: Clock = options.now ?? (() => new Date());
+  const command = (
+    name: string,
+    summary: string,
+    run: (
+      context: Parameters<typeof runInit>[0],
+      clock: Clock,
+    ) => ReturnType<typeof runInit>,
+    extra: Record<string, OptionSpec> = {},
+  ): CommandSpec => ({
+    name,
+    summary,
+    options: { bolt, ...extra },
+    run: (context) => run(context, clock),
+  });
+  return {
+    name: "aidlc-gate",
+    summary:
+      "Deterministic control of a verified bolt: gates, ledger, loop state",
+    resultSchema: RESULT_SCHEMA,
+    commands: [
+      command(
+        "init",
+        "Create verification/ and state.json for a bolt",
+        runInit,
+        {
+          reinit: {
+            type: "boolean",
+            description:
+              "Start again after an aborted run (the old directory is kept)",
+          },
+        },
+      ),
+      command("status", "Show phase, round and the next command", runStatus),
+      command(
+        "phase",
+        "Change the phase where no other command owns the transition",
+        runPhase,
+        {
+          set: {
+            type: "string",
+            description: "Target phase",
+            required: true,
+            choices: PHASES,
+          },
+        },
+      ),
+      command(
+        "checkpoint",
+        "Record a human approval (plan, tests, report)",
+        runCheckpoint,
+        {
+          name: {
+            type: "string",
+            description: "Checkpoint",
+            required: true,
+            choices: CHECKPOINT_NAMES,
+          },
+          "approved-by": approvedBy,
+        },
+      ),
+      command(
+        "red",
+        "Run the red gate for the planned or finding-linked tests",
+        runRed,
+        {
+          findings: {
+            type: "boolean",
+            description: "Check the repro tests of findings (fix loop)",
+          },
+        },
+      ),
+      command(
+        "lock",
+        "Freeze the test files (epoch 1, extension or amendment)",
+        runLock,
+      ),
+      command("green", "Run the green gate", runGreen),
+      {
+        name: "conflict",
+        summary: "Record a SPEC_TEST_CONFLICT and stop the loop for a human",
+        options: {
+          bolt,
+          test: {
+            type: "string",
+            description: "Test id <file>::<name>",
+            valueName: "test-id",
+            required: true,
+          },
+          ref: {
+            type: "string",
+            description: "Criterion the test contradicts",
+            valueName: "criterion",
+            required: true,
+          },
+          reason: {
+            type: "string",
+            description: "Why the test and the spec disagree",
+            valueName: "text",
+            required: true,
+          },
+        },
+        run: (context) => runConflict(context, clock),
+        subcommands: [
+          command(
+            "resolve",
+            "Record the human decision on a conflict",
+            runConflictResolve,
+            {
+              conflict: {
+                type: "string",
+                description: "Conflict id (c-...)",
+                valueName: "c-id",
+                required: true,
+              },
+              as: {
+                type: "string",
+                description: "Resolution",
+                required: true,
+                choices: CONFLICT_RESOLUTIONS,
+              },
+              "approved-by": approvedBy,
+            },
+          ),
+        ],
+      },
+      command(
+        "expect",
+        "Register the output a verifier or refuter must write",
+        runExpect,
+        {
+          round,
+          role: {
+            type: "string",
+            description: "Role",
+            required: true,
+            choices: OUTPUT_ROLES,
+          },
+          "agent-id": {
+            type: "string",
+            description: "Identifier of the running role",
+            valueName: "id",
+            required: true,
+          },
+          finding: {
+            type: "string",
+            description: "Finding id (refuter)",
+            valueName: "f-id",
+          },
+          lens: {
+            type: "string",
+            description: "Lens (refuter)",
+            choices: LENSES,
+          },
+        },
+      ),
+      command(
+        "ingest",
+        "Validate the role reports of a round and update the ledger",
+        runIngest,
+        {
+          round,
+          "failed-role": {
+            type: "string",
+            description: "Record a role as failed for the round",
+            choices: ROLES,
+            multiple: true,
+          },
+        },
+      ),
+      command(
+        "triage-plan",
+        "List the verdict files the refuters must write",
+        runTriagePlan,
+      ),
+      command("tally", "Count the verdicts and update the ledger", runTally, {
+        round,
+      }),
+      command("decide", "Decide: done, fix or escalate", runDecide),
+      command("escalate", "Hand the loop to a human", runEscalate, {
+        reason: {
+          type: "string",
+          description: "Why a human is needed",
+          valueName: "text",
+          required: true,
+        },
+      }),
+      command("resume", "Continue after a human decision", runResume, {
+        "approved-by": approvedBy,
+        "extra-round": {
+          type: "boolean",
+          description:
+            "Grant one more round (bounded by loop.max_extra_rounds)",
+        },
+      }),
+      {
+        name: "finding",
+        summary: "Human dispositions of findings",
+        subcommands: [
+          command(
+            "accept",
+            "Accept or defer an open finding",
+            runFindingAccept,
+            {
+              finding: {
+                type: "string",
+                description: "Finding id",
+                valueName: "f-id",
+                required: true,
+              },
+              kind: {
+                type: "string",
+                description: "Disposition",
+                required: true,
+                choices: ["accepted", "deferred"],
+              },
+              rationale: {
+                type: "string",
+                description: "Why the finding is acceptable",
+                valueName: "text",
+                required: true,
+              },
+              "approved-by": approvedBy,
+              "follow-up": {
+                type: "string",
+                description: "Follow-up for a deferred finding",
+                valueName: "text",
+              },
+              "force-critical": {
+                type: "boolean",
+                description: "Allow accepting a critical finding",
+              },
+            },
+          ),
+        ],
+      },
+      command("render", "Write review-findings.md from the ledger", runRender),
+      command("report", "Aggregate for the verification report", runReport),
+      command(
+        "complete-check",
+        "Check every completion condition",
+        runCompleteCheck,
+      ),
+      command("abort", "Stop the bolt", runAbort, {
+        reason: {
+          type: "string",
+          description: "Why the bolt is stopped",
+          valueName: "text",
+          required: true,
+        },
+        "approved-by": approvedBy,
+      }),
+    ],
+  };
+}

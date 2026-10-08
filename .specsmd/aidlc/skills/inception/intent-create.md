@@ -91,8 +91,8 @@ Analyze existing intents to understand project context and suggest related featu
 
 If existing intents are:
 
-- `001-user-authentication`
-- `002-product-catalog`
+- `user-authentication`
+- `product-catalog`
 
 Then suggest:
 
@@ -107,8 +107,8 @@ Then suggest:
 ## Create New Intent
 
 Based on your existing intents:
-- `001-user-authentication` - {brief description from requirements}
-- `002-product-catalog` - {brief description from requirements}
+- `user-authentication` - {brief description from requirements}
+- `product-catalog` - {brief description from requirements}
 
 Your project appears to be a **{inferred domain, e.g., "e-commerce platform"}**.
 
@@ -129,11 +129,11 @@ Ask clarifying questions to understand the intent:
 - **"Who benefits from this?"** → Identify stakeholders
 - **"What's in scope vs out of scope?"** → Set boundaries early
 
-**IMPORTANT**: Intent names MUST have a 3-digit numeric prefix to indicate implementation order:
+**IMPORTANT**: Intent names MUST be symbolic kebab-case slugs without a numeric prefix:
 
-- Format: `{NNN}-{intent-name}` (e.g., `001-user-authentication`, `002-payment-processing`)
-- Check existing intents to determine next available number
-- First intent is `001-*`, second is `002-*`, etc.
+- Format: `{intent-slug}` (e.g., `user-authentication`, `payment-processing`)
+- Check that the slug is not used in `memory-bank/intents/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/intents/`)
+- Implementation order is expressed through bolt dependencies, not through numbering
 
 Note: All naming (units, stories) is derived from folder names. No prefix fields needed in frontmatter.
 

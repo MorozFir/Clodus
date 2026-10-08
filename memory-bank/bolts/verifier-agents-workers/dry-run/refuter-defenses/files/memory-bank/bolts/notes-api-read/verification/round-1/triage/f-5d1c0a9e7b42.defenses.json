@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "notes-api-read",
+  "round": 1,
+  "finding": "f-5d1c0a9e7b42",
+  "lens": "defenses",
+  "verdict": "refute",
+  "grounds": "sanitizer-present",
+  "evidence": [
+    { "ref": "src/notes/read-note.ts:6", "note": "NOTE_NAME = /^[a-z0-9-]+\\.md$/ is anchored at both ends and allows no '/', '\\\\' or '.' before the .md suffix" },
+    { "ref": "src/notes/read-note.ts:20-22", "note": "readNote throws InvalidNoteNameError before readFileSync when the name fails NOTE_NAME" },
+    { "ref": "src/notes/read-note.ts:23", "note": "join(root, name) is only reached with a validated plain file name" },
+    { "ref": "src/api/notes-handler.ts:19-27", "note": "getNote passes the query name to readNote and maps InvalidNoteNameError to a 400 response" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a name like ../../etc/passwd reaches join(root, name) and readFileSync at src/notes/read-note.ts:23 unchecked. readNote tests the name against the anchored allowlist /^[a-z0-9-]+\\.md$/ at lines 6 and 20-22 and throws before the read, and getNote at src/api/notes-handler.ts:19-27 turns that error into a 400. No path separator or dot segment can pass the allowlist, so the trigger is stopped before the sink and AC-2 (400, no file outside the root read) is met."
+}

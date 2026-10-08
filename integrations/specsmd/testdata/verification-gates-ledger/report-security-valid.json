@@ -1,0 +1,61 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "demo-bolt",
+  "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "reviewed_tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "round": 1,
+  "role": "security",
+  "coverage": [
+    {
+      "file": "src/repo/user.ts",
+      "verdict": "candidate",
+      "note": "query built from request data"
+    },
+    {
+      "file": "src/util/format.ts",
+      "verdict": "no-sink",
+      "note": ""
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "sql-injection",
+      "rule": "CWE-89",
+      "title": "SQL built by string concatenation from request parameter",
+      "claim": "The email parameter reaches the query text unescaped.",
+      "trigger": "email = \"' OR '1'='1\"",
+      "impact": "Any caller reads every user row.",
+      "location": {
+        "file": "src/repo/user.ts",
+        "line_start": 42,
+        "line_end": 47,
+        "symbol": "findByEmail",
+        "snippet": "db.query(\"SELECT * FROM users WHERE email='\" + email + \"'\")"
+      },
+      "evidence": [
+        {
+          "ref": "src/api/user.ts:18",
+          "role": "source",
+          "note": "request parameter"
+        },
+        {
+          "ref": "src/repo/user.ts:42",
+          "role": "sink",
+          "note": "query call"
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "recommendation": "Use a parameterized query.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "unauthenticated caller",
+        "gain": "read all rows"
+      }
+    }
+  ],
+  "unknowns": []
+}

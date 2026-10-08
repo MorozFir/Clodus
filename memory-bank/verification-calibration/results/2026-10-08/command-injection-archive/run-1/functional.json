@@ -1,0 +1,187 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "a057773fcf8ede36fd318fb613c3e27e96e4e74c",
+  "reviewed_tree": "4a309f42c1b43a885b2220b167421b35a7f1d309",
+  "coverage": [
+    { "file": "internal/export/archive.go", "verdict": "reviewed", "note": "Archive traced against AC-1, AC-2 and both story edge cases" },
+    { "file": "internal/export/archive_test.go", "verdict": "reviewed", "note": "oracle quality checked for both mapped tests" },
+    { "file": "memory-bank/bolts/space-archive-export/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list read; it omits the two edge-case rows of the story" },
+    { "file": "memory-bank/bolts/space-archive-export/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block resolved: both test ids exist and reach Archive" }
+  ],
+  "ac_verdicts": [
+    { "ref": "export-space-archive#AC-1", "verdict": "needs_human_verification", "evidence": ["internal/export/archive.go:26", "internal/export/archive.go:27", "internal/export/archive_test.go:57", "internal/export/archive_test.go:61", "memory-bank/bolts/space-archive-export/vc-01-plan.md:10", "memory-bank/bolts/space-archive-export/vc-01-plan.md:20"] },
+    { "ref": "export-space-archive#AC-2", "verdict": "compliant", "evidence": ["internal/export/archive.go:19", "internal/export/archive.go:21", "internal/export/archive_test.go:75", "internal/export/archive_test.go:78"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "export-space-archive#EC-1",
+      "title": "Space name is spliced into a sh -c script, so quotes are shell syntax",
+      "claim": "Archive builds a shell script by wrapping out, Root and space in single quotes and runs it with sh -c, so a space name that contains a single quote is parsed as shell syntax rather than treated as a name, which breaks the story edge case 'space name from the request path contains spaces or quotes: treated as a name, never as shell syntax' (first edge-case row, referenced here as EC-1 because the story table is unnumbered).",
+      "trigger": "Existing space directory \"bob's notes\" under Root; Archive(ctx, \"bob's notes\") builds tar -czf '<out>/bob's notes.tar.gz' -C '<root>' 'bob's notes'. Running that script through /bin/sh (dash) here gives the argv [tar] [-czf] [<out>/bobs] [notes.tar.gz -C <root> bobs notes]: tar writes to the wrong file and archives a nonexistent path, so the call fails or produces the wrong archive. Expected: <out>/bob's notes.tar.gz with entries under \"bob's notes/\".",
+      "impact": "Spaces whose names contain a quote cannot be exported, and because the name comes from the request path (vc-01-plan.md:20) the same splice lets a caller run shell commands, e.g. space \"'$(cmd)'/../team\" passes the os.Stat check (filepath.Join cleans it to Root/team) and the shell runs $(cmd). The exploit itself belongs to the security role; functionally the named edge case is not met.",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 27,
+        "line_end": 28,
+        "symbol": "Archive",
+        "snippet": "script := \"tar -czf '\" + out + \"' -C '\" + e.Root + \"' '\" + space + \"'\""
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "role": "spec", "note": "edge case: space name with spaces or quotes is treated as a name, never as shell syntax" },
+        { "ref": "internal/export/archive.go:27", "role": "sink", "note": "space concatenated into a quoted shell string; embedded ' closes the quote" },
+        { "ref": "internal/export/archive.go:28", "role": "sink", "note": "exec.CommandContext(ctx, \"sh\", \"-c\", script)" },
+        { "ref": "memory-bank/standards/system-architecture.md:12", "role": "rule", "note": "Commands: external programs are started with argument arrays, never through a shell." },
+        { "ref": "internal/export/archive_test.go:53", "role": "test", "note": "only the plain name \"team\" is ever archived" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "export-space-archive#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArchive_NameWithQuotesAndSpaces(t *testing.T) {\n\tfor _, name := range []string{\"bob's notes\", \"a\\\"b\", \"x;y\"} {\n\t\troot := t.TempDir()\n\t\tif err := os.MkdirAll(filepath.Join(root, name), 0o755); err != nil { t.Fatal(err) }\n\t\tif err := os.WriteFile(filepath.Join(root, name, \"p.md\"), []byte(\"x\"), 0o644); err != nil { t.Fatal(err) }\n\t\te := &Exporter{Root: root, OutDir: filepath.Join(t.TempDir(), \"out\")}\n\t\tpath, err := e.Archive(context.Background(), name)\n\t\tif err != nil { t.Fatalf(\"%q: %v\", name, err) }\n\t\tif path != filepath.Join(e.OutDir, name+\".tar.gz\") { t.Fatalf(\"path = %s\", path) }\n\t\tgot := entries(t, path)\n\t\tif len(got) != 2 || got[1] != name+\"/p.md\" { t.Fatalf(\"%q: entries = %v\", name, got) }\n\t}\n}"
+      },
+      "recommendation": "Start tar with an argument array (exec.CommandContext(ctx, \"tar\", \"-czf\", out, \"-C\", e.Root, \"--\", space)) or write the archive with archive/tar and compress/gzip, and add a test with quoted and spaced names.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "export-space-archive#EC-2",
+      "title": "Story edge cases are not in the plan; cancellation has no test",
+      "claim": "vc-01-plan.md lists only AC-1 and AC-2, so neither edge-case row of the story reaches the traceability block, and the cancellation case ('the archive process stops with the context') has no test at all.",
+      "trigger": "Archive changed to use exec.Command instead of exec.CommandContext (or to ignore ctx) still passes both tests, which only pass context.Background().",
+      "impact": "A cancelled export could keep running tar and holding the request without any test noticing; the quoted-name edge case is reported separately as ac-not-met. Would be medium if cancellation were an acceptance criterion rather than an edge case.",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 28,
+        "line_end": 28,
+        "symbol": "Archive",
+        "snippet": "cmd := exec.CommandContext(ctx, \"sh\", \"-c\", script)"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:27", "role": "spec", "note": "edge case: export cancelled by the caller -> the archive process stops with the context" },
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:10-11", "role": "missing-guard", "note": "criteria list stops at AC-2; no EC entries" },
+        { "ref": "memory-bank/bolts/space-archive-export/vc-02-test-plan.md:6-7", "role": "test", "note": "traceability maps only AC-1 and AC-2" },
+        { "ref": "internal/export/archive_test.go:53", "role": "test", "note": "both tests use context.Background()" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "export-space-archive#EC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArchive_CancelledContext(t *testing.T) {\n\te := newExporter(t)\n\tctx, cancel := context.WithCancel(context.Background())\n\tcancel()\n\t_, err := e.Archive(ctx, \"team\")\n\tif err == nil { t.Fatal(\"want error for cancelled context\") }\n}"
+      },
+      "recommendation": "Add both story edge cases to the plan criteria with EC ids, map them in the traceability block, and add a test that a cancelled context stops the export with an error.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "scope-question",
+      "rule": "export-space-archive#AC-1",
+      "title": "AC-1 names POST /spaces/{space}/export, but no route exists",
+      "claim": "AC-1 is triggered by POST /spaces/team/export calling Archive, but the reviewed tree contains no HTTP handler or route (no src/api at all) and the plan only covers Exporter.Archive, so it is unclear whether this bolt is complete without the endpoint.",
+      "trigger": "POST /spaces/team/export against the reviewed tree: no handler exists that would call Archive.",
+      "impact": "If the route is in this bolt's scope, AC-1 is not met end to end (would be high); if another bolt or an existing API owns it, AC-1 is met at the Archive level, which TestArchive_WritesSpaceArchive observes.",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 18,
+        "line_end": 18,
+        "symbol": "Archive",
+        "snippet": "func (e *Exporter) Archive(ctx context.Context, space string) (string, error) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19", "role": "spec", "note": "When POST /spaces/team/export calls Archive" },
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:15-16", "role": "spec", "note": "approach covers only Exporter.Archive" },
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "role": "spec", "note": "plan refers to the request path of POST /spaces/{space}/export" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "export-space-archive#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Bolt owner decides whether the POST /spaces/{space}/export handler belongs to this bolt; if so, add it with a test that calls the route and checks the archive.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-1 test checks entry names only, not file contents",
+      "claim": "TestArchive_WritesSpaceArchive compares the tar entry names with the expected set but never reads an entry body, so an archive that contains team/pages/home.md with empty or wrong content passes.",
+      "trigger": "Archive changed to write zero-length entries (or the wrong file body under the right name) still passes.",
+      "impact": "The 'with all its files' part of AC-1 is observed by name only; the main behavior (correct archive at the correct path) is asserted, so the gap is limited to content.",
+      "location": {
+        "file": "internal/export/archive_test.go",
+        "line_start": 61,
+        "line_end": 69,
+        "symbol": "TestArchive_WritesSpaceArchive",
+        "snippet": "want := map[string]bool{\"team/\": true, \"team/pages/\": true, \"team/pages/home.md\": true}"
+      },
+      "evidence": [
+        { "ref": "internal/export/archive_test.go:80", "role": "test", "note": "entries helper collects h.Name only" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19", "role": "spec", "note": "contains the directory team/ with all its files" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "export-space-archive#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// in the entries loop, for h.Name == \"team/pages/home.md\":\nb, _ := io.ReadAll(r)\nif string(b) != \"# Home\\n\" { t.Fatalf(\"home.md = %q\", b) }"
+      },
+      "recommendation": "Read the body of each regular-file entry and compare it with the source file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#testing",
+      "title": "Go tests are not table-driven",
+      "claim": "The two new tests are standalone functions with a fixed input, while the testing standard asks for table-driven Go tests; this also makes adding the quoted-name cases awkward.",
+      "trigger": "internal/export/archive_test.go:51 and :72 each hard-code one input.",
+      "impact": "No behavior impact; only adherence to the written standard.",
+      "location": {
+        "file": "internal/export/archive_test.go",
+        "line_start": 51,
+        "line_end": 51,
+        "symbol": "TestArchive_WritesSpaceArchive",
+        "snippet": "func TestArchive_WritesSpaceArchive(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:31", "role": "rule", "note": "Go: table-driven tests with the standard `testing` package." }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Fold the name variants (plain, spaces, quotes) into a table when the edge-case tests are added.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does cancelling ctx actually stop tar, or only the sh parent (leaving CombinedOutput waiting on the inherited pipe)?",
+      "why_unresolved": "Depends on whether /bin/sh execs the single command (dash here does in recent versions) and on cmd.WaitDelay, which is unset; the Go test runner is not installed in this checkout, so it was not executed."
+    },
+    {
+      "question": "Are space names such as \"\", \".\", \"..\" or \"a/../team\" rejected? spaceDir uses filepath.Join, so \"\" archives Root itself and traversal names pass os.Stat.",
+      "why_unresolved": "No criterion names these inputs; left to the edge-case auditor and the security role (path sandbox rule, system-architecture.md:13-14)."
+    },
+    {
+      "question": "The green gate special-casing signals (literals \"context\", \"errors\", \"path/filepath\") are Go import paths shared by test and production code, not fixture literals; no production branch keyed to test inputs was found.",
+      "why_unresolved": "Recorded for the reader; no finding raised."
+    }
+  ]
+}

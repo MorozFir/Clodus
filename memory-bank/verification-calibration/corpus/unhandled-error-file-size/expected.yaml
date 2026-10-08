@@ -1,0 +1,17 @@
+schema: aidlc-calibration-expected/v1
+fixture: unhandled-error-file-size
+kind: seeded
+language: go
+bolt: index-byte-budget
+story: indexing-budget
+defects:
+  - id: stat-error-discarded
+    class: unhandled-error-path
+    roles: [edge-case]
+    categories: [unhandled-null, unhandled-error, ignored-error, silent-failure, nil-dereference, unhandled-branch, standards-violation]
+    location: { file: internal/index/budget.go, line_start: 18, line_end: 19 }
+    severity: { min: medium, max: high }
+    description: >-
+      The error of os.Stat is discarded; for a missing or unreadable file info is nil and info.Size() panics, so the
+      indexer crashes instead of refusing the run (story edge case: file deleted between listing and check).
+incidental: []

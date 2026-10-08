@@ -1,0 +1,51 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "f6a4a4bbce16f29cbe8567ab85d738f26f955fc1",
+  "reviewed_tree": "87e0c7ba20f71cf38d1a4dd99507feca7b5d43e9",
+  "coverage": [
+    { "file": "memory-bank/bolts/list-pagination/vc-01-plan.md", "verdict": "skipped", "note": "Plan document, no executable paths; read for the criteria list." },
+    { "file": "memory-bank/bolts/list-pagination/vc-02-test-plan.md", "verdict": "skipped", "note": "Traceability document, no executable paths; read for the test mapping." },
+    { "file": "src/api/paginate.test.ts", "verdict": "reviewed", "note": "Every call site matches the paginate(items, page, pageSize?) signature. The fixture has 30 items and page size 10 only, an exact multiple, so the partial last page never shows up in tests." },
+    { "file": "src/api/paginate.ts", "verdict": "reviewed", "note": "All paths walked: page and pageSize validation (non-integer, NaN, 0, negative, null rejected; undefined takes the default), size cap, slicing and totals. Story edge cases are met as allowed behavior: 'empty list -> totalPages 0, hasNext false' (paginate-lists.md:27) holds because Math.floor(0/size) = 0, and 'page after the last one -> empty items' (paginate-lists.md:28) holds because slice past the end returns []. A very large integer page also yields empty items via slice. Partial last page is reported as off-by-one." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "off-by-one",
+      "rule": "paginate-lists#AC-2",
+      "title": "totalPages uses floor, dropping the partial last page and breaking hasNext",
+      "claim": "totalPages is computed as Math.floor(items.length / size), so when the length is not a multiple of the page size the last partial page is left out of totalPages, and hasNext is false on the page before it.",
+      "trigger": "paginate(items of length 25, 2, 10) returns totalPages 2 and hasNext false, but page 3 holds items 21..25. paginate(items of length 5, 1, 10) returns totalPages 0 and hasNext false for a page that holds 5 items. Running the formula in node: 5 -> 0, 25 -> 2 (expected 1 and 3).",
+      "impact": "List endpoint clients that render navigation from totalPages/hasNext never offer the last partial page, so those items can't be reached through navigation. Any list shorter than one page reports 0 pages. This hits every list whose length is not an exact multiple of the page size, which is most of them, so it is a wrong result on the main flow. It would be lower only if every caller ignored totalPages and hasNext, and no caller in src does yet.",
+      "location": { "file": "src/api/paginate.ts", "line_start": 27, "line_end": 27, "symbol": "paginate", "snippet": "const totalPages = Math.floor(items.length / size);" },
+      "evidence": [
+        { "ref": "src/api/paginate.ts:27", "role": "missing-guard", "note": "Guard: `const totalPages = Math.ceil(items.length / size);` (gives 0 for an empty list, so the story edge case still holds)." },
+        { "ref": "src/api/paginate.ts:35", "role": "sink", "note": "hasNext: page < totalPages inherits the undercount, so it is false on the page before the partial last page." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "role": "spec", "note": "AC-2: totalPages counts every page that holds at least one item, for any list length." },
+        { "ref": "src/api/paginate.test.ts:5", "role": "test", "note": "The fixture length 30 is an exact multiple of 10, so the floor/ceil difference is never exercised." }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { describe, expect, it } from \"vitest\";\nimport { paginate } from \"./paginate.js\";\n\nconst list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);\n\ndescribe(\"paginate partial last page\", () => {\n  it.each([\n    [0, 0], [1, 1], [5, 1], [9, 1], [10, 1], [11, 2], [25, 3], [30, 3],\n  ])(\"length %i with size 10 has %i pages\", (n, pages) => {\n    expect(paginate(list(n), 1, 10).totalPages).toBe(pages);\n  });\n\n  it(\"has a next page before a partial last page\", () => {\n    expect(paginate(list(25), 2, 10).hasNext).toBe(true);\n    expect(paginate(list(25), 3, 10)).toMatchObject({ items: [21, 22, 23, 24, 25], hasNext: false });\n  });\n});\n\n// Property: for any n >= 0 and size in 1..100, totalPages SHALL equal the number of pages p >= 1\n// for which paginate(list(n), p, size).items is non-empty, and hasNext SHALL equal\n// paginate(list(n), p + 1, size).items.length > 0."
+      },
+      "recommendation": "Count a partial last page as a page (ceiling division) so totalPages and hasNext match AC-2 for every list length, and add a test whose length is not a multiple of the page size.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the list handlers pass page and pageSize to paginate as numbers, or as raw query-string values?",
+      "why_unresolved": "No production caller of paginate exists in src at reviewed_tree. A string such as \"2\" fails Number.isInteger and would get BadRequestError for a valid page, so the handler has to convert the values first."
+    }
+  ]
+}

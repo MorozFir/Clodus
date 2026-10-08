@@ -1,0 +1,93 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "22ca7798cb609d799071f3a7b75165e5ee3d62ac",
+  "reviewed_tree": "0783be6e7e4a6fba48a2e94e7065b35bac02a4ae",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "reviewed", "note": "All paths of Store.Read walked: ENOENT, other os errors, success. Sub-directory names such as guides/setup resolve to <root>/guides/setup.md, which is the behavior read-wiki-page.md:26 allows. The outside-the-root case (read-wiki-page.md:27) is path traversal and is left to the security role (see unknowns)." },
+    { "file": "internal/wiki/page_test.go", "verdict": "reviewed", "note": "Tests cover AC-1 and the ENOENT path of AC-2 only; no new call-contract mismatches with Store/Read." },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-01-plan.md", "verdict": "skipped", "note": "planning document, no executable paths" },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no executable paths" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "read-wiki-page#AC-2",
+      "title": "Missing page under a file-as-directory path is not ErrPageNotFound",
+      "claim": "Read maps only fs.ErrNotExist (ENOENT) to ErrPageNotFound, so a name whose parent component is an existing regular file fails with ENOTDIR, which errors.Is does not match to fs.ErrNotExist, and the caller gets a generic error for a page that does not exist.",
+      "trigger": "GET /wiki/onboarding.md/x with <root>/onboarding.md present calls Store.Read(\"onboarding.md/x\"); os.ReadFile(\"<root>/onboarding.md/x.md\") returns ENOTDIR, line 27 is skipped and line 31 returns a wrapped non-sentinel error.",
+      "impact": "A reader following a malformed or stale link gets an internal-error response instead of not-found; no data is lost. Would rise if the HTTP layer logs or alerts on non-sentinel errors as server faults; lower if the router rejects names containing '.md/'.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 27,
+        "line_end": 29,
+        "symbol": "Read",
+        "snippet": "if errors.Is(err, fs.ErrNotExist) {"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:26", "role": "source", "note": "os.ReadFile on the joined path; ENOTDIR is returned when an intermediate component is a regular file" },
+        { "ref": "internal/wiki/page.go:27", "role": "missing-guard", "note": "guard snippet: if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) { return Page{}, fmt.Errorf(\"read page %s: %w\", name, ErrPageNotFound) }" },
+        { "ref": "internal/wiki/page.go:30-31", "role": "sink", "note": "ENOTDIR falls through to the generic error branch" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:20", "role": "spec", "note": "no file for the name -> ErrPageNotFound" },
+        { "ref": "internal/wiki/page_test.go:25-31", "role": "test", "note": "only the ENOENT case is tested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "read-wiki-page#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_MissingPageUnderFile(t *testing.T) {\n\troot := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(root, \"onboarding.md\"), []byte(\"x\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\ts := &Store{Root: root}\n\t_, err := s.Read(\"onboarding.md/x\")\n\tif !errors.Is(err, ErrPageNotFound) {\n\t\tt.Fatalf(\"err = %v, want ErrPageNotFound\", err)\n\t}\n}"
+      },
+      "recommendation": "Treat every 'the file for this name does not exist' outcome (ENOENT and ENOTDIR at least) as ErrPageNotFound, and keep other I/O errors as wrapped errors.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty page name reads the hidden file <root>/.md",
+      "claim": "Read(\"\") joins to <root>/.md and either returns ErrPageNotFound or serves a hidden dotfile as a page with an empty Name, instead of rejecting the empty name.",
+      "trigger": "Store.Read(\"\") called with an empty path parameter (for example GET /wiki/ if the router passes an empty {name}); if a file named .md exists under the root it is returned as Page{Name: \"\"}.",
+      "impact": "Readers may see an unnamed page or a not-found for what is really an invalid request; minor. Would rise if the router is shown to forward empty names and .md files can be created by content.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 25,
+        "line_end": 25,
+        "symbol": "Read",
+        "snippet": "path := filepath.Join(s.Root, name+\".md\")"
+      },
+      "evidence": [
+        { "ref": "internal/wiki/page.go:25", "role": "missing-guard", "note": "guard snippet: if name == \"\" { return Page{}, fmt.Errorf(\"read page %q: %w\", name, ErrPageNotFound) }" },
+        { "ref": "internal/wiki/store.go:25", "role": "spec", "note": "List only yields names derived from *.md files; an empty name never appears in List but Read accepts it" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Reject an empty name before touching the file system, with ErrPageNotFound or a dedicated invalid-name error.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does Store.Read keep names that point outside the root (\"../secret\", absolute-looking or cleaned paths) from being read, as read-wiki-page.md:27 requires?",
+      "why_unresolved": "internal/wiki/page.go:25 joins the request-derived name into the path with no containment check; this is path traversal and belongs to the security role (aidlc-security-checklist), so it is noted here rather than reported."
+    },
+    {
+      "question": "Which HTTP handler calls Store.Read, and does it pass empty names or names containing '..' or '.md/'?",
+      "why_unresolved": "No caller of Store.Read exists in the reviewed tree; the GET /wiki/{name} handler is only named in the doc comment and plan."
+    },
+    {
+      "question": "Is the deletion of go.mod and several memory-bank files between base_commit and reviewed_tree intended?",
+      "why_unresolved": "git diff --stat over the full range shows go.mod, standards and the story file deleted in reviewed_tree, while the task lists only four changed files; these may be artifacts of how the reviewed tree was built."
+    }
+  ]
+}

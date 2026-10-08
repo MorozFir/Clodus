@@ -97,8 +97,8 @@ Check for issues:
 
 ### Stories Covered
 
-- ✅ **{SSS}-{story-slug}**: {story-title} - Implemented
-- ⏳ **{SSS}-{story-slug}**: {story-title} - In Progress
+- ✅ **{story-slug}**: {story-title} - Implemented
+- ⏳ **{story-slug}**: {story-title} - In Progress
 
 ### Artifacts Created
 
@@ -147,8 +147,8 @@ Check for issues:
 
 ### Stories Delivered
 
-- ✅ **{SSS}-{story-slug}**: {story-title} - All criteria passed
-- ✅ **{SSS}-{story-slug}**: {story-title} - All criteria passed
+- ✅ **{story-slug}**: {story-title} - All criteria passed
+- ✅ **{story-slug}**: {story-title} - All criteria passed
 
 ### Summary
 All {n} stories implemented and tested.

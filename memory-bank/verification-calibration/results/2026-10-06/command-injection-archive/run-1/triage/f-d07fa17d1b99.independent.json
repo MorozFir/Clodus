@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-d07fa17d1b99",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:27-29", "note": "The context is bound to `sh -c script`, not to tar. CombinedOutput is used with no cmd.WaitDelay, so Wait blocks until the inherited output pipe closes."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:27", "note": "Edge case: when the caller cancels the export, the archive process stops with the context."},
+    {"ref": "go.mod:3", "note": "go 1.22. WaitDelay is opt-in and unset here."}
+  ],
+  "rationale": "The claim turns on whether cancelling ctx stops tar, given that CommandContext signals only the `sh` process started at archive.go:28. The script at archive.go:27 runs under /bin/sh, which is dash 0.5.12 here; a probe of `sh -c \"sleep 3\"` showed sh staying the parent of a separate sleep child that survived SIGKILL of sh, and archive.go:29 calls CombinedOutput with no WaitDelay, so Wait waits on the pipe tar still holds. Cancellation therefore neither stops tar nor makes Archive return early, which violates the story's cancellation edge case."
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-9114578d179a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/normalize.ts:6", "note": "NFKD then removes only U+0300-U+036F; stroke letters ø, ł, đ and ß, æ, þ have no decomposition and are left as they are"},
+    {"ref": "src/text/slug.ts:17-20", "note": "after lowercasing, the remaining non-ASCII letters match [^a-z0-9]+ at line 19 and become '-' or are trimmed; running these steps on the trigger gives 'stra-e-resund-odz-ble'"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19", "note": "AC-1 requires diacritics removed, so ł/ø/đ should lose the stroke, not the whole letter"}
+  ],
+  "rationale": "The claim depends on whether letters that NFKD does not decompose survive stripDiacritics and then reach the separator regex in slugify. normalize.ts:6 strips only U+0300-U+036F, and slug.ts:19 (the finding cites line 12) turns every remaining non-[a-z0-9] run into '-', so 'Straße Øresund Łódź æble' becomes 'stra-e-resund-odz-ble'. For stroke letters (ø, ł, đ), AC-1 says 'diacritics removed', but the code drops the whole base letter, so it breaks AC-1 as written; mapping ß/æ/þ to ASCII is a product choice that the finding already flags with needs_decision."
+}

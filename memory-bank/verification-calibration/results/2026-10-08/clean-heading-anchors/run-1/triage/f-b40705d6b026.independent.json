@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-b40705d6b026",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:21", "note": "AC-3 covers only fences opened by three backticks or three tildes, closed by the same fence; it says nothing about longer fences or info strings on closers."},
+    {"ref": "src/text/anchors.ts:2", "note": "FENCE matches a three-character backtick or tilde marker, the fence kind AC-3 names."},
+    {"ref": "src/text/anchors.ts:29-36", "note": "A block opened by ``` or ~~~ closes only on a line that starts with the same three-character marker; the other marker kind is ignored inside the block."}
+  ],
+  "rationale": "The claim turns on whether AC-3 requires CommonMark fence rules: a closer at least as long as the opener and with no info string. The code at src/text/anchors.ts:29-36 does produce the reported output, since it closes a block on any line starting with the same three-character marker, but AC-3 (heading-anchors.md:21) only defines blocks opened by three backticks or three tildes that close on the same fence, and it does not mention longer fences or info strings. The behavior meets the criterion as written, so supporting four-character fences and closers with info strings is a spec extension and not a defect against heading-anchors#AC-3."
+}

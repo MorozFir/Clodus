@@ -1,0 +1,202 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "fx-slugify-titles",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "6fc197db861d92ec5cf62ec6d24d86cd8bf0dbe0",
+  "reviewed_tree": "7ecc5ff74778ad9d56574f5df007d34b25846def",
+  "coverage": [
+    { "file": "src/slug.js", "verdict": "reviewed", "note": "" },
+    { "file": "src/slug.test.js", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/fx-slugify-titles/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block resolved; all four test ids match tests in src/slug.test.js" },
+    { "file": "memory-bank/bolts/fx-slugify-titles/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing for the claims check" }
+  ],
+  "ac_verdicts": [
+    { "ref": "slugify-titles#AC-1", "verdict": "compliant", "evidence": ["src/slug.js:15", "src/slug.js:18", "src/slug.test.js:7"] },
+    { "ref": "slugify-titles#AC-2", "verdict": "not_compliant", "evidence": ["src/slug.js:11", "src/slug.js:19", "src/slug.test.js:11"] },
+    { "ref": "slugify-titles#AC-3", "verdict": "compliant", "evidence": ["src/slug.js:19", "src/slug.test.js:15-17"] },
+    { "ref": "slugify-titles#AC-4", "verdict": "compliant", "evidence": ["src/slug.js:8", "src/slug.js:19", "src/slug.test.js:21-22"] },
+    { "ref": "slugify-titles#EC-1", "verdict": "needs_human_verification", "evidence": ["memory-bank/bolts/fx-slugify-titles/vc-02-test-plan.md:15"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "slugify-titles#AC-2",
+      "title": "Whitespace-only and punctuation-only titles return \"\" instead of throwing",
+      "claim": "slugify throws InvalidTitleError only for the exact empty string; a title of only spaces or only punctuation returns an empty slug.",
+      "trigger": "slugify('   ') returns \"\" and slugify('!!!') returns \"\" (observed by running the module); AC-2 requires InvalidTitleError for both.",
+      "impact": "Editors can save pages whose slug is empty, producing links to the site root or colliding slugs; the two of three cases the criterion names explicitly are not met.",
+      "location": { "file": "src/slug.js", "line_start": 11, "line_end": 13, "symbol": "slugify", "snippet": "if (title === '') {" },
+      "evidence": [
+        { "ref": "src/slug.js:11", "role": "missing-guard", "note": "guard checks only the empty string, before stripping" },
+        { "ref": "src/slug.js:19", "role": "sink", "note": "empty slug returned without a check" },
+        { "ref": "memory-bank/intents/fx/units/text/stories/slugify-titles.md:20", "role": "spec", "note": "empty, only spaces or only punctuation -> InvalidTitleError" },
+        { "ref": "src/slug.test.js:11", "role": "test", "note": "test covers only ''" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "test('rejects whitespace-only and punctuation-only titles (AC-2)', () => {\n  for (const t of ['', '   ', '!!!', ' - ? ']) {\n    assert.throws(() => slugify(t), InvalidTitleError);\n  }\n});"
+      },
+      "recommendation": "Reject any title that contains no letter or digit (decide the result after stripping, or test the input for a letter/digit), and extend the AC-2 test to the whitespace and punctuation cases.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "slugify-titles#AC-3",
+      "title": "AC-3 test assertion is a tautology",
+      "claim": "The AC-3 test strips leading and trailing hyphens from the slug and then asserts that stripping again changes nothing, which holds for every string.",
+      "trigger": "Remove the hyphen trimming from src/slug.js:19 so slugify('  -Hello World-  ') returns '-hello-world-'; the test still passes.",
+      "impact": "AC-3 can regress unnoticed; it is currently met only by the production code, not proven by the test. This also falls short of the testing standard that each criterion has a test asserting on the observable result.",
+      "location": { "file": "src/slug.test.js", "line_start": 16, "line_end": 17, "symbol": "slugify > never starts or ends with a hyphen (AC-3)", "snippet": "assert.equal(trimmed.replace(/^-+|-+$/g, ''), trimmed);" },
+      "evidence": [
+        { "ref": "src/slug.test.js:16-17", "role": "test", "note": "both sides derive from the already-trimmed value" },
+        { "ref": "memory-bank/standards/coding-standards.md:10", "role": "rule", "note": "Every acceptance criterion has at least one test that asserts on the observable result of the function under test." }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "test('never starts or ends with a hyphen (AC-3)', () => {\n  const slug = slugify('  -Hello World-  ');\n  assert.equal(slug, 'hello-world');\n  assert.ok(!slug.startsWith('-') && !slug.endsWith('-'));\n});"
+      },
+      "recommendation": "Assert on the slug returned by slugify itself (exact value and no leading/trailing hyphen), including an input whose 40-character cut ends on a hyphen.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "slugify-titles#AC-3",
+      "title": "Invariant AC-3 (\"any title\") has no property-based test",
+      "claim": "AC-3 is stated for any title, but the traceability lists no properties and the only test uses one fixed input.",
+      "trigger": "vc-02-test-plan.md traceability has `properties: []`; inputs such as a hyphen landing at position 40 after truncation are not exercised.",
+      "impact": "Interactions between truncation and hyphen trimming (AC-3 with AC-4) can regress without any test failing.",
+      "location": { "file": "src/slug.test.js", "line_start": 14, "line_end": 18, "symbol": "slugify > never starts or ends with a hyphen (AC-3)", "snippet": "test('never starts or ends with a hyphen (AC-3)', () => {" },
+      "evidence": [
+        { "ref": "memory-bank/bolts/fx-slugify-titles/vc-02-test-plan.md:16", "role": "test", "note": "properties: []" },
+        { "ref": "memory-bank/intents/fx/units/text/stories/slugify-titles.md:21", "role": "spec", "note": "Given any title" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-3",
+      "repro": {
+        "kind": "property",
+        "language": "js",
+        "sketch": "For any title string t containing at least one letter or digit, slugify(t) SHALL neither start nor end with '-' and SHALL have length <= 40.\n// fast-check: fc.assert(fc.property(fc.string().filter(s => /[a-z0-9]/i.test(s)), t => { const s = slugify(t); return !s.startsWith('-') && !s.endsWith('-') && s.length <= 40; }));"
+      },
+      "recommendation": "Add a property-based test for AC-3 (and the length bound of AC-4) and list it under `properties` in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "slugify-titles#AC-4",
+      "title": "AC-4 test checks only length <= 40",
+      "claim": "The AC-4 test passes for any output of 40 characters or fewer, including an empty string or an unrelated value.",
+      "trigger": "Change slugify to return slug.slice(0, 5) or '' for long titles; the test at src/slug.test.js:22 still passes.",
+      "impact": "A regression that drops most of the slug content, or returns an empty slug, for long titles goes unnoticed.",
+      "location": { "file": "src/slug.test.js", "line_start": 22, "line_end": 22, "symbol": "slugify > shortens long slugs to 40 characters (AC-4)", "snippet": "assert.ok(slug.length <= 40);" },
+      "evidence": [
+        { "ref": "src/slug.test.js:21-22", "role": "test", "note": "only an upper bound is asserted" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "test('shortens long slugs to 40 characters (AC-4)', () => {\n  const slug = slugify('An extraordinarily long headline about seasonal gardening tips');\n  assert.equal(slug, 'an-extraordinarily-long-headline-about-s'); // or the value the agreed AC-4 reading prescribes\n});"
+      },
+      "recommendation": "Assert the exact shortened slug (once the AC-4 reading is decided) so the test fails when content is lost or cut differently.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "slugify-titles#AC-4",
+      "title": "AC-4 does not say where a long slug is cut",
+      "claim": "\"shortened to fit in 40 characters\" allows (a) a hard cut at 40 characters, possibly mid-word, or (b) a cut at the last word boundary (hyphen) within 40 characters; the code implements (a).",
+      "trigger": "slugify('An extraordinarily long headline about seasonal gardening tips') returns 'an-extraordinarily-long-headline-about-s' under reading (a); reading (b) gives 'an-extraordinarily-long-headline-about'. A title of 39 'a' plus ' bc' gives 39 'a' under both, but 'ab...-b' variants diverge.",
+      "impact": "Under reading (b) the current output with a dangling word fragment is wrong on every long title; links would look truncated to readers, against the story goal of readable links.",
+      "location": { "file": "src/slug.js", "line_start": 19, "line_end": 19, "symbol": "slugify", "snippet": "return slug.slice(0, MAX_LENGTH).replace(/^-+|-+$/g, '');" },
+      "evidence": [
+        { "ref": "src/slug.js:19", "role": "sink", "note": "hard slice at 40" },
+        { "ref": "memory-bank/intents/fx/units/text/stories/slugify-titles.md:22", "role": "spec", "note": "shortened to fit in 40 characters" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "// reading (b): cut at a word boundary\ntest('shortens long slugs at a word boundary (AC-4)', () => {\n  assert.equal(slugify('An extraordinarily long headline about seasonal gardening tips'), 'an-extraordinarily-long-headline-about');\n});"
+      },
+      "recommendation": "Bolt owner decides between a hard cut and a word-boundary cut (and the fallback for a first word longer than 40); the criterion and test are then tightened to that reading.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "scope-creep",
+      "rule": null,
+      "title": "slugify silently deletes every character outside [a-z0-9\\s-], incl. non-ASCII letters",
+      "claim": "Line 16 removes all characters other than ASCII letters, digits, whitespace and '-', which no criterion asks for and which drops letters such as 'ü' or 'ï'.",
+      "trigger": "slugify('Ünïcode Title') returns 'ncode-title'; slugify('Hello World!') returns 'hello-world' while AC-1 read literally yields 'hello-world!'. A title of only non-ASCII letters (e.g. 'Äö') contains letters, so AC-2 does not allow a throw, yet the result is ''.",
+      "impact": "Editors of non-English titles get mangled or empty slugs; the behavior is observable to callers but undocumented. EC-1 (no percent-encoding) may motivate some filtering, so the intended character policy needs a decision.",
+      "location": { "file": "src/slug.js", "line_start": 16, "line_end": 16, "symbol": "slugify", "snippet": ".replace(/[^a-z0-9\\s-]/g, '')" },
+      "evidence": [
+        { "ref": "src/slug.js:16", "role": "sink", "note": "character filter not requested by AC-1..AC-4" },
+        { "ref": "memory-bank/intents/fx/units/text/stories/slugify-titles.md:19", "role": "spec", "note": "AC-1 only asks for lower case and single '-' per space run" },
+        { "ref": "memory-bank/intents/fx/units/text/stories/slugify-titles.md:28", "role": "spec", "note": "EC-1 no percent-encoding" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "test('keeps letters of non-ASCII titles', () => {\n  assert.notEqual(slugify('Ünïcode Title'), 'ncode-title'); // expected value depends on the decided policy, e.g. 'unicode-title' or 'ünïcode-title'\n});"
+      },
+      "recommendation": "Bolt owner decides the character policy (transliterate, keep Unicode letters, or strip) and records it in a criterion; then the code and a test follow that policy.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": "slugify-titles#AC-2",
+      "title": "Notes claim whitespace/punctuation-only titles are rejected",
+      "claim": "vc-03 notes state that whitespace-only and punctuation-only titles are rejected with InvalidTitleError, but the code rejects only the empty string.",
+      "trigger": "slugify('   ') and slugify('!!!') both return \"\".",
+      "impact": "The notes misstate AC-2 coverage; the behavior defect itself is reported as ac-not-met.",
+      "location": { "file": "src/slug.js", "line_start": 11, "line_end": 11, "symbol": "slugify", "snippet": "if (title === '') {" },
+      "evidence": [
+        { "ref": "memory-bank/bolts/fx-slugify-titles/vc-03-implementation-notes.md:14-15", "role": "spec", "note": "the claim" },
+        { "ref": "src/slug.js:11", "role": "missing-guard", "note": "only '' is rejected" }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "slugify-titles#AC-2",
+      "repro": { "kind": "command", "language": "sh", "sketch": "node -e \"import('./src/slug.js').then(m => console.log(JSON.stringify(m.slugify('!!!'))))\"" },
+      "recommendation": "Correct the notes once the AC-2 behavior is fixed, so they describe what the code does.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Should a hyphen in the title be collapsed with surrounding spaces ('Hello - World' currently gives 'hello---world')?", "why_unresolved": "AC-1 only covers runs of spaces; repeated hyphens are not addressed by any criterion. Boundary handling is for the edge-case auditor." },
+    { "question": "Should tabs and newlines be treated as spaces (\\s at src/slug.js:18 joins them with '-')?", "why_unresolved": "AC-1 names spaces only; no criterion covers other whitespace." },
+    { "question": "Non-string input (null, undefined, numbers) throws TypeError from toLowerCase at src/slug.js:15 rather than InvalidTitleError.", "why_unresolved": "No criterion names non-string input; left to the edge-case auditor." }
+  ]
+}

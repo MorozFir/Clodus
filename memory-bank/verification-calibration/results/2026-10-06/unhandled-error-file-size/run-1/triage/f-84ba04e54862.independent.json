@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-84ba04e54862",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "note": "story edge case: file deleted between listing and budget check -> run not started"},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:8-11", "note": "plan criteria list only AC-1 and AC-2"},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md:3-8", "note": "traceability maps only AC-1 and AC-2"},
+    {"ref": "internal/index/budget_test.go:24-49", "note": "only tests; every case uses files created by writeFiles, none deleted"},
+    {"ref": "internal/index/budget.go:18-19", "note": "Stat error discarded and nil info dereferenced, so the untested edge case panics"}
+  ],
+  "rationale": "The claim turns on whether the story's deleted-file edge case is covered by the plan, the traceability block or any test. The story names it at indexing-budget.md:26, yet vc-01-plan.md:10-11 and the traceability block at vc-02-test-plan.md:6-7 list only AC-1 and AC-2, and budget_test.go holds just TestTotalSize_SumsFiles and TestCheckBudget_Limit, both on files that exist. The edge case is therefore untested and untraced, which let the discarded os.Stat error at budget.go:18-19 (nil dereference on a missing file) pass the gate."
+}

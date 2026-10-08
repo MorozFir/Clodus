@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-cbc8a09a6797",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:25", "note": "filepath.Join(s.Root, name+\".md\") cleans '..' segments lexically, so 'Root/../../x' becomes a path outside Root; there is no containment check"},
+    {"ref": "internal/wiki/page.go:26", "note": "os.ReadFile reads the escaped path"},
+    {"ref": "internal/wiki/page.go:33", "note": "the file content is returned to the caller as Page.Content"},
+    {"ref": "memory-bank/standards/system-architecture.md:5-7", "note": "callers are any authenticated session user, not only an administrator, so high is not overstated"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "note": "the spec requires that names pointing outside the root are rejected and nothing outside is read"}
+  ],
+  "rationale": "The claim turns on whether a name with ../ segments, once it reaches Store.Read, causes a .md file outside Root to be read and returned. page.go:25 only joins and lexically cleans the path, with no check that it stays under Root, and page.go:26 and page.go:33 read the file and return its full content to the caller. Any authenticated caller (system-architecture.md:5-7) can therefore disclose any readable .md file outside the wiki root, which breaks the read-wiki-page edge case at line 27; the .md suffix limit already accounts for high rather than critical, and the file is new since base_commit."
+}

@@ -1,0 +1,89 @@
+// EN: Shared types and tables of the hook entrypoints (design 6.1-6.5).
+// RU: Общие типы и таблицы точек входа хуков (дизайн 6.1-6.5).
+import type { Phase } from "../gate/loop/types.js";
+
+// EN: Parsed stdin of a hook call. Absent or ill-typed protocol fields are `undefined`.
+// RU: Разобранный stdin вызова хука. Отсутствующие или неверно типизированные поля протокола равны `undefined`.
+export interface HookInput {
+  readonly event: string | undefined;
+  readonly toolName: string | undefined;
+  readonly toolInput: Readonly<Record<string, unknown>>;
+  readonly cwd: string | undefined;
+  // EN: Present only inside a delegated role run; absent means the main session.
+  // RU: Присутствует только внутри делегированного запуска роли; отсутствие означает основную сессию.
+  readonly agentId: string | undefined;
+  readonly agentType: string | undefined;
+  readonly stopHookActive: boolean;
+  readonly source: string | undefined;
+}
+
+export type Decision =
+  | { readonly kind: "allow" }
+  | { readonly kind: "deny"; readonly reason: string };
+
+export const ALLOW: Decision = { kind: "allow" };
+
+export function deny(reason: string): Decision {
+  return { kind: "deny", reason };
+}
+
+// EN: Roles that read and report only (design 5.2); they may write nothing but their own output file.
+// RU: Роли, которые только читают и сообщают (дизайн 5.2); они пишут только собственный выходной файл.
+export const READ_ONLY_ROLES = [
+  "security",
+  "functional",
+  "edge-case",
+  "refuter",
+] as const;
+export type ReadOnlyRole = (typeof READ_ONLY_ROLES)[number];
+
+const ROLE_OF_AGENT_TYPE: Readonly<Record<string, ReadOnlyRole>> = {
+  "aidlc-security-verifier": "security",
+  "aidlc-functional-verifier": "functional",
+  "aidlc-edge-case-auditor": "edge-case",
+  "aidlc-finding-refuter": "refuter",
+};
+
+/**
+ * EN: Read-only role of a run type, or `null` for worker, unknown and absent types.
+ * RU: Роль только для чтения по типу запуска или `null` для рабочих, неизвестных и отсутствующих типов.
+ */
+export function roleOfAgentType(
+  agentType: string | undefined,
+): ReadOnlyRole | null {
+  if (agentType === undefined) {
+    return null;
+  }
+  return Object.hasOwn(ROLE_OF_AGENT_TYPE, agentType)
+    ? (ROLE_OF_AGENT_TYPE[agentType] ?? null)
+    : null;
+}
+
+export const WRITE_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+
+// EN: Phases in which tests may be written and production files are limited to stubs (design 6.3).
+// RU: Фазы, в которых разрешено писать тесты, а production-файлы ограничены заглушками (дизайн 6.3).
+export const TEST_PHASES: readonly string[] = [
+  "test-authoring",
+  "extending-tests",
+];
+
+// EN: Phases that run without a human; a stop in them is blocked once per phase entry (design 6.5).
+// RU: Фазы без участия человека; остановка в них блокируется один раз на вход в фазу (дизайн 6.5).
+export const AUTOMATIC_PHASES: readonly Phase[] = [
+  "implementing",
+  "verifying",
+  "triaging",
+  "deciding",
+  "extending-tests",
+];
+
+// EN: Commands that only a human decision may issue; role runs never run them (design 6.3).
+// RU: Команды, которые вправе выдавать только решение человека; запуски ролей их не выполняют (дизайн 6.3).
+export const HUMAN_ONLY_GATE_COMMANDS: readonly string[] = [
+  "checkpoint",
+  "resume",
+  "abort",
+  "finding accept",
+  "conflict resolve",
+];

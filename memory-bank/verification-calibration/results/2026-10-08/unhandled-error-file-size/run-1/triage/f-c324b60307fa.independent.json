@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-c324b60307fa",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "internal/index/budget.go:18-19", "note": "info, _ := os.Stat(p) discards the error, then total += info.Size() calls a method on info unconditionally." },
+    { "ref": "internal/index/budget.go:15", "note": "TotalSize returns only int64, so it has no error channel to report a stat failure." },
+    { "ref": "internal/index/budget.go:26-31", "note": "CheckBudget calls TotalSize with no recover and returns only the budget comparison result." },
+    { "ref": "/home/morozfir/sdk/go1.25.14/src/os/stat_unix.go:34-35", "note": "On a stat error os.Stat returns a nil FileInfo interface (return nil, &PathError{...}), so the Size call at budget.go:19 panics." },
+    { "ref": "memory-bank/standards/coding-standards.md:19-20", "note": "Go code must return wrapped errors and must never discard an error with `_`." },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "note": "Edge case: a file deleted between listing and the budget check means the run is not started." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a failing os.Stat in TotalSize leads to a crash instead of an error that reaches CheckBudget's caller. budget.go:18-19 discards the error and calls info.Size(), and Go's os.Stat returns a nil FileInfo on error (stat_unix.go:34-35), so a deleted or unreadable path causes a nil-interface panic; CheckBudget (budget.go:26-31) has no recover and no error path. That breaks the coding standard's ban on `_` errors and the story's deleted-file edge case, which asks for an ordinary refusal and not a process crash; budget.go does not exist at base_commit, so the bolt introduced the defect."
+}

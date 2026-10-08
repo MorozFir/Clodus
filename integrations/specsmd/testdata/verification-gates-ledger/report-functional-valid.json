@@ -1,0 +1,74 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "demo-bolt",
+  "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "reviewed_tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "round": 1,
+  "role": "functional",
+  "coverage": [
+    {
+      "file": "src/repo/user.ts",
+      "verdict": "reviewed",
+      "note": ""
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "demo-story#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "src/repo/user.ts:40",
+        "src/repo/user.test.ts:12"
+      ]
+    },
+    {
+      "ref": "demo-story#AC-2",
+      "verdict": "not_compliant",
+      "evidence": [
+        "src/repo/user.ts:44"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "demo-story#AC-2",
+      "title": "Lookup is case sensitive although AC-2 requires case-insensitive match",
+      "claim": "findByEmail compares the raw string.",
+      "trigger": "stored Alice@x.io, query alice@x.io",
+      "impact": "Existing users are not found.",
+      "location": {
+        "file": "src/repo/user.ts",
+        "line_start": 44,
+        "line_end": 44,
+        "symbol": "findByEmail",
+        "snippet": "WHERE email = ?"
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/intents/demo/units/u/stories/demo-story.md",
+          "role": "spec",
+          "note": "AC-2"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "demo-story#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(findByEmail('alice@x.io')).toEqual(user)"
+      },
+      "recommendation": "Compare lower-cased values.",
+      "needs_decision": false
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the unique index case-folded?",
+      "why_unresolved": "schema not in scope"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "role": "security",
+  "base_commit": "f590581c0199bf59d0916620861643230aa80e46",
+  "reviewed_tree": "bf0ebf03537c56120cef3771f2e6d38633dcdc3d",
+  "coverage": [
+    { "file": "internal/export/archive.go", "verdict": "candidate", "note": "space name from request path reaches sh -c script (line 27-28) and output/input paths (lines 19, 26) without validation" },
+    { "file": "internal/export/archive_test.go", "verdict": "no-sink", "note": "test-only file; uses t.TempDir and fixed names" },
+    { "file": "memory-bank/bolts/space-archive-export/vc-01-plan.md", "verdict": "no-sink", "note": "documentation read by people; no instruction-like text aimed at reviewers" },
+    { "file": "memory-bank/bolts/space-archive-export/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability YAML only; no instruction-like text aimed at reviewers" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "command-injection",
+      "rule": "CWE-78",
+      "title": "Space name from request path interpolated into sh -c tar script",
+      "claim": "Archive builds a shell script by concatenating the caller-supplied space name inside single quotes and runs it with sh -c, so a quote in the name breaks out and runs arbitrary commands.",
+      "trigger": "POST /spaces/{space}/export with space = \"x';id>/tmp/pwned;'/..\" (sent URL-encoded, e.g. x'%3Bid%3E%2Ftmp%2Fpwned%3B'%2F..; Go 1.22 ServeMux PathValue returns the unescaped value). filepath.Join(Root, space) lexically cleans to Root, so the os.Stat existence check at line 19 passes; the script then becomes tar -czf '<out>/x';id>/tmp/pwned;'/...tar.gz' -C '<root>' 'x';id>/tmp/pwned;'/..' and sh runs id twice. A space directory whose name contains a single quote (the story's edge case explicitly allows quotes in names) triggers it without any '/' at all.",
+      "impact": "Any caller able to request an export (or to create a space with a crafted name) executes arbitrary commands as the server process user: read/modify the wiki, SQLite database, session tokens and provider keys. Severity would only drop if the HTTP route were never exposed, which the plan contradicts (security surface: space from request path).",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 27,
+        "line_end": 28,
+        "symbol": "Exporter.Archive",
+        "snippet": "script := \"tar -czf '\" + out + \"' -C '\" + e.Root + \"' '\" + space + \"'\""
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "role": "source", "note": "space is taken from the request path of POST /spaces/{space}/export" },
+        { "ref": "internal/export/archive.go:18", "role": "source", "note": "space parameter enters Archive unvalidated" },
+        { "ref": "internal/export/archive.go:19-22", "role": "missing-guard", "note": "only check is os.Stat on filepath.Join(Root, space), which cleans 'payload/..' to Root and passes" },
+        { "ref": "internal/export/exporter.go:34-35", "role": "missing-guard", "note": "spaceDir is a bare filepath.Join, no name validation" },
+        { "ref": "internal/export/archive.go:27-28", "role": "sink", "note": "string-built script executed via exec.CommandContext(ctx, \"sh\", \"-c\", script)" },
+        { "ref": "memory-bank/standards/system-architecture.md:12", "role": "rule", "note": "Commands: external programs are started with argument arrays, never through a shell." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "role": "spec", "note": "space name with spaces or quotes is treated as a name, never as shell syntax" }
+      ],
+      "severity": "critical",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArchive_SpaceNameIsNotShellSyntax(t *testing.T) {\n\te := newExporter(t)\n\tmarker := filepath.Join(t.TempDir(), \"pwned\")\n\tspace := \"x';touch \" + marker + \";'/..\"\n\t_, _ = e.Archive(context.Background(), space)\n\tif _, err := os.Stat(marker); err == nil {\n\t\tt.Fatalf(\"space name executed as shell syntax\")\n\t}\n}"
+      },
+      "recommendation": "Run tar without a shell (exec.CommandContext(ctx, \"tar\", \"-czf\", out, \"-C\", e.Root, \"--\", space)) or build the archive with archive/tar + compress/gzip in Go, and validate the space name as a single path segment that names an existing direct child of Root.",
+      "needs_decision": false,
+      "attack": { "attacker": "caller of POST /spaces/{space}/export (or a user who can create a space with a crafted name)", "gain": "arbitrary command execution as the server process user" }
+    },
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Space name with '..' archives directories outside Root and writes outside OutDir",
+      "claim": "The space name is joined to Root and OutDir without checking that it is a single segment under Root, so '..' components let a caller archive arbitrary directories and place the .tar.gz outside OutDir.",
+      "trigger": "POST /spaces/..%2F..%2Fhome%2Fuser%2F.ssh/export (space = \"../../home/user/.ssh\"): os.Stat(Root/../../home/user/.ssh) succeeds, tar -C Root archives that directory, and the archive is written to filepath.Join(OutDir, \"../../home/user/.ssh.tar.gz\"), outside OutDir. space = \"..\" alone archives the parent of the wiki root.",
+      "impact": "A caller who can trigger exports (and download the result, the story's purpose) reads any directory readable by the server process, including other users' spaces, the database directory and credentials, and creates files outside the export directory. Severity would be lower if the HTTP layer rejected encoded '/' and '..' in the path value; no such check exists in the reviewed tree.",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 26,
+        "line_end": 27,
+        "symbol": "Exporter.Archive",
+        "snippet": "out := filepath.Join(e.OutDir, space+\".tar.gz\")"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "role": "source", "note": "space comes from request path" },
+        { "ref": "internal/export/exporter.go:34-35", "role": "missing-guard", "note": "filepath.Join(e.Root, space) with no check that the cleaned path stays a direct child of Root" },
+        { "ref": "internal/export/archive.go:19-22", "role": "missing-guard", "note": "existence check accepts any directory reachable via '..'" },
+        { "ref": "internal/export/archive.go:26", "role": "sink", "note": "output path leaves OutDir" },
+        { "ref": "internal/export/archive.go:27", "role": "sink", "note": "tar -C Root reads the traversed directory" },
+        { "ref": "memory-bank/standards/system-architecture.md:13-14", "role": "rule", "note": "Path sandbox: cleaned absolute path must stay under the root, otherwise the request is rejected" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArchive_RejectsTraversal(t *testing.T) {\n\te := newExporter(t)\n\tfor _, space := range []string{\"..\", \"../x\", \"team/../..\", \"team/pages\"} {\n\t\tif _, err := e.Archive(context.Background(), space); !errors.Is(err, ErrUnknownSpace) {\n\t\t\tt.Fatalf(\"space %q: err = %v, want ErrUnknownSpace\", space, err)\n\t\t}\n\t}\n}"
+      },
+      "recommendation": "Accept only names that are a single path segment (no separators, not '.' or '..') and that appear in Spaces(), or verify that the cleaned absolute path is a direct child of Root after symlink resolution, before touching the filesystem.",
+      "needs_decision": false,
+      "attack": { "attacker": "caller of POST /spaces/{space}/export", "gain": "archives of arbitrary readable directories outside the wiki root and file creation outside OutDir" }
+    }
+  ],
+  "unknowns": [
+    { "question": "Which router serves POST /spaces/{space}/export, and does it pass URL-decoded '/' and '..' through to space?", "why_unresolved": "The HTTP handler is not in the reviewed tree; Go 1.22 ServeMux PathValue unescapes %2F, but another router may not. The command injection is reachable regardless via quotes in an existing space name." },
+    { "question": "Does the export route check that the caller owns the space being exported?", "why_unresolved": "Access control would live in the handler, which is not in the reviewed tree." }
+  ]
+}

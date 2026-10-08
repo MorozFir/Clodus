@@ -8,8 +8,8 @@ Use this template when creating unit briefs during decomposition. This is the **
 
 ```yaml
 ---
-unit: {UUU}-{unit-name}
-intent: {NNN}-{intent-name}
+unit: {unit-slug}
+intent: {intent-slug}
 phase: inception
 status: draft|ready
 created: {YYYY-MM-DDTHH:MM:SSZ}
@@ -17,7 +17,7 @@ updated: {YYYY-MM-DDTHH:MM:SSZ}
 ---
 ```
 
-**Note**: The `unit` field uses the full folder name including the 3-digit prefix (e.g., `001-auth-service`). This matches the folder structure and enables direct path construction in scripts. Story naming uses the story title (e.g., `001-user-signup.md`).
+**Note**: The `unit` field uses the full folder name, a symbolic slug without a numeric prefix (e.g., `auth-service`). This matches the folder structure and enables direct path construction in scripts. Story naming uses the story title (e.g., `user-signup.md`).
 
 ---
 
@@ -152,8 +152,8 @@ Based on stories and complexity:
 
 | Bolt | Type | Stories | Objective |
 |------|------|---------|-----------|
-| bolt-{unit}-1 | DDD | S1, S2 | Core entities |
-| bolt-{unit}-2 | DDD | S3, S4 | API layer |
+| {unit}-core | DDD | S1, S2 | Core entities |
+| {unit}-api | DDD | S3, S4 | API layer |
 
 ---
 

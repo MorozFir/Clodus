@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aidlc-findings/v1",
+  "title": "aidlc-findings/v1: verifier report of one role and round",
+  "$comment": "Structural rules only; checks that need the bolt or the reviewed tree (criteria coverage, file, line range, snippet) are performed by the validator in src/gate/ledger/validate.ts. Unknown fields are ignored.",
+  "type": "object",
+  "required": [
+    "schema",
+    "bolt",
+    "round",
+    "role",
+    "base_commit",
+    "reviewed_tree",
+    "coverage",
+    "findings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aidlc-findings/v1"
+    },
+    "bolt": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "role": {
+      "type": "string",
+      "enum": ["security", "functional", "edge-case"]
+    },
+    "base_commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_tree": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "verdict"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["candidate", "no-sink", "reviewed", "skipped"]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ac_verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ref", "verdict"],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["compliant", "not_compliant", "needs_human_verification"]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "previous": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "state"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": ["still-present", "resolved", "cannot-tell"]
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question"],
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "why_unresolved": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["role"],
+        "properties": {
+          "role": {
+            "const": "security"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "findings": {
+            "items": {
+              "required": ["rule", "attack"],
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "pattern": "^CWE-\\d+$"
+                },
+                "attack": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["role"],
+        "properties": {
+          "role": {
+            "const": "functional"
+          }
+        }
+      },
+      "then": {
+        "required": ["ac_verdicts"]
+      }
+    },
+    {
+      "if": {
+        "required": ["role"],
+        "properties": {
+          "role": {
+            "enum": ["functional", "edge-case"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "findings": {
+            "items": {
+              "if": {
+                "required": ["severity"],
+                "properties": {
+                  "severity": {
+                    "enum": ["critical", "high", "medium"]
+                  }
+                }
+              },
+              "then": {
+                "required": ["repro"],
+                "properties": {
+                  "repro": {
+                    "required": ["kind"],
+                    "properties": {
+                      "kind": {
+                        "enum": ["test", "property", "command"]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "category",
+        "title",
+        "claim",
+        "location",
+        "evidence",
+        "severity",
+        "confidence",
+        "origin"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "type": ["string", "null"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "location": {
+          "type": "object",
+          "required": ["file", "line_start", "line_end", "snippet"],
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/.*)?$).+$"
+            },
+            "line_start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "line_end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "symbol": {
+              "type": ["string", "null"]
+            },
+            "snippet": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ref"],
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "source",
+                  "sink",
+                  "missing-guard",
+                  "test",
+                  "rule",
+                  "spec"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "info"]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["introduced", "predates_change"]
+        },
+        "spec_ref": {
+          "type": ["string", "null"]
+        },
+        "repro": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["test", "property", "command", "none"]
+            },
+            "language": {
+              "type": "string"
+            },
+            "sketch": {
+              "type": "string"
+            }
+          }
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "needs_decision": {
+          "type": "boolean"
+        },
+        "attack": {
+          "type": ["object", "null"],
+          "required": ["attacker", "gain"],
+          "properties": {
+            "attacker": {
+              "type": "string",
+              "minLength": 1
+            },
+            "gain": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

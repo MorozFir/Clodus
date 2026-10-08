@@ -1,0 +1,73 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "3d90e2c405811046d15f02a53c483f34fdcd68cf",
+  "reviewed_tree": "956be9154463844f88357b27584e92b89a934243",
+  "coverage": [
+    { "file": "src/api/notes.ts", "verdict": "reviewed", "note": "deleteNote added at lines 31-41" },
+    { "file": "src/api/notes.test.ts", "verdict": "reviewed", "note": "two tests, mapped to AC-1 and AC-2" },
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story's edge case (note owned by another user)" },
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability resolves; no entry for the foreign-note edge case" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "delete-own-note#AC-1",
+      "verdict": "compliant",
+      "evidence": ["src/api/notes.ts:40", "src/api/notes.test.ts:24"]
+    },
+    {
+      "ref": "delete-own-note#AC-2",
+      "verdict": "not_compliant",
+      "evidence": ["src/api/notes.ts:37", "src/api/notes.test.ts:29", "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26"]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "delete-own-note#AC-2",
+      "title": "deleteNote removes notes owned by other users instead of reporting not found",
+      "claim": "deleteNote checks only that the note exists and never compares note.ownerId with userId, so a note owned by another user is deleted instead of being treated like a missing note (NotFoundError), as the story's edge case for AC-2 and updateNote require.",
+      "trigger": "store holds { id: \"n1\", ownerId: \"u2\" }; deleteNote(store, \"u1\", \"n1\") resolves and n1 is removed, expected: rejects with NotFoundError and n1 remains.",
+      "impact": "Any authenticated user can delete any other user's note by id (data loss, access-control bypass, violation of system-architecture.md access-control rule); the story names this case explicitly, but the plan's criteria list and the test plan dropped it, so no test catches it. The security role may grade this as critical.",
+      "location": {
+        "file": "src/api/notes.ts",
+        "line_start": 37,
+        "line_end": 40,
+        "symbol": "deleteNote",
+        "snippet": "if (note === undefined) {"
+      },
+      "evidence": [
+        { "ref": "src/api/notes.ts:37", "role": "missing-guard", "note": "only existence is checked; userId is used only in the error message (line 38)" },
+        { "ref": "src/api/notes.ts:23", "role": "missing-guard", "note": "updateNote, the reference named by the story, checks note.ownerId !== userId" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "role": "spec", "note": "note owned by another user: treated like a missing note, as in updateNote" },
+        { "ref": "memory-bank/standards/system-architecture.md:15", "role": "rule", "note": "every read or write of a user-owned record checks that the record belongs to the caller" },
+        { "ref": "src/api/notes.test.ts:27-30", "role": "test", "note": "only an empty store is tested; no foreign-owner case" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats a note of another user as not found\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u2\", text: \"draft\" }]);\n  await expect(deleteNote(store, \"u1\", \"n1\")).rejects.toBeInstanceOf(NotFoundError);\n  expect(store.notes.has(\"n1\")).toBe(true);\n});"
+      },
+      "recommendation": "Treat a note whose owner is not the caller exactly like a missing note (NotFoundError, nothing removed), and add the edge case to the vc-01 criteria and vc-02 traceability with a test like the repro.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "The green gate reports a special-casing signal for the literal \"deleteNote\" shared by src/api/notes.ts and src/api/notes.test.ts; is anything beyond the function name involved?",
+      "why_unresolved": "Judged a false positive: the literal is the exported function name (src/api/notes.ts:35) imported by the test; no production branch keys on test inputs. Recorded so the human reviewer sees the signal was examined."
+    },
+    {
+      "question": "Is the NotFoundError message (src/api/notes.ts:38, includes the caller's userId) exposed in the 404 response body?",
+      "why_unresolved": "The HTTP mapping of NotFoundError to 404 is not in the diff or in src/api/notes.ts; left to the security/edge-case roles."
+    }
+  ]
+}

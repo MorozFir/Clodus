@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4a1020b86408",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/users.ts:33-42", "note": "handleSearch is the HTTP handler of GET /users/search and passes query[\"name\"] unchanged to searchUsers." },
+    { "ref": "src/api/users.ts:24-27", "note": "Only trim() and an empty check sit between the query value and the SQL text; a quote passes through." },
+    { "ref": "src/api/users.ts:28-30", "note": "The trimmed text is concatenated into the LIKE literal and run by db.all; only SEARCH_LIMIT is bound." },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:13-19", "note": "Any workspace member calls GET /users/search?name=..., so the caller controls name." },
+    { "ref": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md:16-21", "note": "Plan maps the query string to searchUsers via handleSearch and states name reaches the SQL query." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a caller-controlled name value can reach the concatenated SQL in searchUsers. handleSearch (src/api/users.ts:41) passes query[\"name\"] from GET /users/search straight to searchUsers, where only trim() and an empty check (lines 24-27) run before concatenation at line 29 and execution at line 30. Any authenticated workspace member, the stated attacker, therefore reaches the sink with a quote-bearing value, and the code is new in this bolt (absent at base_commit)."
+}

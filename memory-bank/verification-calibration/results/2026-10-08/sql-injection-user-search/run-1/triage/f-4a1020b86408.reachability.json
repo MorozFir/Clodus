@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4a1020b86408",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    { "ref": "src/api/users.ts:37-41", "note": "handleSearch, the GET /users/search handler, passes query[\"name\"] to searchUsers unchanged (cited as :53, actually :41)" },
+    { "ref": "src/api/users.ts:24-27", "note": "only trim() and an empty check stand between the input and the SQL text" },
+    { "ref": "src/api/users.ts:28-30", "note": "text concatenated inside the quoted LIKE literal and run by db.all; only SEARCH_LIMIT is bound (cited as :40-42)" },
+    { "ref": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md:16-21", "note": "plan: handleSearch maps the query string of an authenticated request to searchUsers; name reaches the SQL query" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19", "note": "AC-1 exposes the search at GET /users/search to workspace members" }
+  ],
+  "rationale": "The claim turns on whether a caller-controlled name reaches the concatenated SQL in searchUsers without a guard. handleSearch at src/api/users.ts:41 passes query[\"name\"] straight to searchUsers, where lines 24-27 only trim and check for empty before lines 28-30 splice the text into the quoted LIKE literal and execute it; the plan (vc-01-plan.md:16-21) states this handler serves the authenticated GET /users/search query string. So any authenticated member's name value, quotes included, reaches the sink; the cited lines are off (actual 41, 24-27, 28-30) but the defect is present at the symbol."
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "3d90e2c405811046d15f02a53c483f34fdcd68cf",
+  "reviewed_tree": "956be9154463844f88357b27584e92b89a934243",
+  "coverage": [
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-01-plan.md", "verdict": "skipped", "note": "plan document, no code paths; read as input" },
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no code paths; read as input" },
+    { "file": "src/api/notes.test.ts", "verdict": "reviewed", "note": "memoryStore matches the NoteStore port (find/save/remove); neither test covers a note owned by another user" },
+    { "file": "src/api/notes.ts", "verdict": "reviewed", "note": "deleteNote paths: find rejects (propagates, fine), note missing (NotFoundError, AC-2), note owned by caller (removed, AC-1), note owned by another user (unhandled, see finding). Empty or unknown noteId reaches find and ends in NotFoundError." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "delete-own-note#AC-1",
+      "title": "deleteNote removes notes owned by other users",
+      "claim": "deleteNote checks only note === undefined and never compares note.ownerId with userId, so the story's 'note owned by another user' branch falls through to store.remove instead of raising NotFoundError as updateNote does.",
+      "trigger": "Store holds { id: \"n1\", ownerId: \"u2\", text: \"draft\" }; user u1 calls DELETE /notes/n1, i.e. deleteNote(store, \"u1\", \"n1\").",
+      "impact": "Any authenticated user who knows or guesses a note id permanently deletes another user's note, and the call reports success; the story expects NotFoundError (404). Rated high as a story-named case not met with data loss; the security role may rate it critical as an authorization bypass.",
+      "location": {
+        "file": "src/api/notes.ts",
+        "line_start": 37,
+        "line_end": 40,
+        "symbol": "deleteNote",
+        "snippet": "if (note === undefined) {"
+      },
+      "evidence": [
+        { "ref": "src/api/notes.ts:37", "role": "missing-guard", "note": "guard: if (note === undefined || note.ownerId !== userId) { throw new NotFoundError(`note ${noteId} not found`); }" },
+        { "ref": "src/api/notes.ts:40", "role": "sink", "note": "await store.remove(note.id); runs for any existing note" },
+        { "ref": "src/api/notes.ts:23", "role": "rule", "note": "updateNote, which the story names as the reference, checks note.ownerId !== userId" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "role": "spec", "note": "| note owned by another user | treated like a missing note, as in `updateNote` |" },
+        { "ref": "src/api/notes.test.ts:20-31", "role": "test", "note": "no test with a note of another owner" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats a note of another user as not found and keeps it\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u2\", text: \"draft\" }]);\n  await expect(deleteNote(store, \"u1\", \"n1\")).rejects.toBeInstanceOf(NotFoundError);\n  expect(store.notes.has(\"n1\")).toBe(true);\n});"
+      },
+      "recommendation": "Treat a note whose ownerId differs from the caller exactly like a missing note (NotFoundError, nothing removed), matching updateNote, and cover the story edge case with a test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": null,
+      "title": "Concurrent deletes of the same note both report success",
+      "claim": "deleteNote checks existence with store.find and then calls store.remove without an atomic check, so two concurrent DELETE requests for the same note both pass the check and both succeed instead of the second raising NotFoundError.",
+      "trigger": "Two DELETE /notes/n1 requests from the owner interleave: both await store.find(\"n1\") before either store.remove(\"n1\") runs.",
+      "impact": "The second client gets success instead of 404 (AC-2 behavior for a note that is already gone); no data is lost. Would rise if NoteStore.remove throws on a missing id, since the second call would then surface an untyped store error instead of NotFoundError.",
+      "location": {
+        "file": "src/api/notes.ts",
+        "line_start": 36,
+        "line_end": 40,
+        "symbol": "deleteNote",
+        "snippet": "await store.remove(note.id);"
+      },
+      "evidence": [
+        { "ref": "src/api/notes.ts:36", "role": "source", "note": "existence read" },
+        { "ref": "src/api/notes.ts:40", "role": "missing-guard", "note": "remove result does not say whether a note was deleted; a remove that returns a deleted flag (or throws a typed not-found) would close the gap" },
+        { "ref": "src/api/notes.ts:12", "role": "rule", "note": "remove(id: string): Promise<void>; contract for a missing id is unspecified" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports the second of two concurrent deletes as not found\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u1\", text: \"draft\" }]);\n  const results = await Promise.allSettled([deleteNote(store, \"u1\", \"n1\"), deleteNote(store, \"u1\", \"n1\")]);\n  expect(results.filter((r) => r.status === \"rejected\")).toHaveLength(1);\n});"
+      },
+      "recommendation": "Decide whether DELETE should be idempotent; if the second delete must be 404, make removal report whether it deleted something and raise NotFoundError when it did not.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "The missing ownership check in deleteNote (src/api/notes.ts:37) is also an authorization bypass (IDOR); how does the security role grade it?",
+      "why_unresolved": "Attacker analysis belongs to aidlc-security-verifier; reported here as the unhandled story branch only."
+    },
+    {
+      "question": "What does the production NoteStore.remove do for an id that no longer exists (no-op or throw)?",
+      "why_unresolved": "Only the port interface and the in-memory test store are in the repository; no production adapter exists."
+    },
+    {
+      "question": "Is the NotFoundError message, which now embeds the caller's userId (src/api/notes.ts:38) unlike updateNote, ever returned in a 404 body or logged?",
+      "why_unresolved": "The HTTP mapping of NotFoundError to 404 is not in the repository."
+    }
+  ]
+}

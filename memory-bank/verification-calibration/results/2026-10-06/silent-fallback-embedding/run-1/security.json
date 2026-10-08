@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "role": "security",
+  "base_commit": "5e0048a9615197d4e692f8e48e505e5b31c126a3",
+  "reviewed_tree": "6558afc1adf2e0248ea46838d9051402938685eb",
+  "coverage": [
+    { "file": "memory-bank/bolts/chunk-embedding/vc-01-plan.md", "verdict": "no-sink", "note": "bolt plan loaded by tooling; read in full, no instruction-like text aimed at reviewers or tools" },
+    { "file": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability block only; read in full, no instruction-like text" },
+    { "file": "src/index/embed.test.ts", "verdict": "no-sink", "note": "test-only file, not imported by production code (exclusion test-only-files)" },
+    { "file": "src/index/embed.ts", "verdict": "no-sink", "note": "chunk text goes to the Embedder port and VectorStore.upsert (embedding/vector-payload sinks), but no caller exists in the tree and chunk sources are unknown, so no concrete path is shown (exclusion missing-hardening, precedent G9). The catch in embedBatch that writes zero vectors on provider failure is a silent failure with no security decision behind it, left to the edge-case and functional roles. The EmbeddingError message has only counts, and provider errors are neither logged nor echoed" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can chunks passed to indexChunks contain secrets or files on the deny-list (.env*, *.pem, *.key) that would then be sent to the embedding provider and stored as vector-payload text (src/index/embed.ts:28-36)?",
+      "why_unresolved": "indexChunks has no caller in the reviewed tree, and src/ has no chunker or redaction step. Whether redaction or indexing exclusions run upstream cannot be checked until a caller exists."
+    }
+  ]
+}

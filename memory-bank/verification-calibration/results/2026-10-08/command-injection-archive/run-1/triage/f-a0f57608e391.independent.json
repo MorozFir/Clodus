@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-a0f57608e391",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-22", "note": "only check is os.Stat of filepath.Join(Root, space); an existing dir named \"bob's notes\" passes"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is a plain filepath.Join with no name validation or quoting"},
+    {"ref": "internal/export/archive.go:27-28", "note": "space spliced between single quotes into a script run by sh -c; an embedded ' ends the quote"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "edge case requires quoted names to be treated as a name, never as shell syntax"}
+  ],
+  "rationale": "The claim turns on whether a space name containing a single quote reaches the shell as data. Archive only stats filepath.Join(Root, space) (archive.go:19-22, exporter.go:34-36) and then splices space between single quotes into a script run with sh -c (archive.go:27-28), so an embedded quote closes the quoting and the rest is parsed as shell syntax. The story edge case at export-space-archive.md:26 is therefore not met, and the code is new in this bolt (archive.go does not exist at base_commit)."
+}

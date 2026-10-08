@@ -1,6 +1,6 @@
 ---
-unit: {UUU}-{unit-name}
-bolt: {BBB}-{unit-name}
+unit: {unit-slug}
+bolt: {unit-slug}-{bolt-slug}
 stage: test
 status: complete
 updated: {YYYY-MM-DDTHH:MM:SSZ}

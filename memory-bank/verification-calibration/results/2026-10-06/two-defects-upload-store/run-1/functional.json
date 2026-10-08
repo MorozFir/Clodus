@@ -1,0 +1,255 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "f77dad217770acab8e0396d1ba843ec9f3561afa",
+  "reviewed_tree": "12fd96518be7fdfe86ac21f36c8a0156ca0237c7",
+  "coverage": [
+    { "file": "memory-bank/bolts/attachment-upload/vc-01-plan.md", "verdict": "reviewed", "note": "planning artifact; lists AC-1..AC-3 only and omits the story edge case (EC-1)" },
+    { "file": "memory-bank/bolts/attachment-upload/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block maps AC-1..AC-3 to one test each; no entry for the edge case" },
+    { "file": "src/api/attachments.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/api/attachments.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    { "ref": "page-attachments#AC-1", "verdict": "compliant", "evidence": ["src/api/attachments.ts:29", "src/api/attachments.ts:33", "src/api/attachments.test.ts:14", "src/api/attachments.test.ts:15", "src/api/attachments.test.ts:16"] },
+    { "ref": "page-attachments#AC-2", "verdict": "compliant", "evidence": ["src/api/attachments.ts:19", "src/api/attachments.ts:20", "src/api/config.ts:7", "src/api/attachments.test.ts:20"] },
+    { "ref": "page-attachments#AC-3", "verdict": "not_compliant", "evidence": ["src/api/attachments.ts:23", "src/api/attachments.test.ts:24", "src/api/attachments.test.ts:25"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "page-attachments#AC-3",
+      "title": "A file of exactly 5 MiB is accepted and written",
+      "claim": "The size guard uses `>` instead of `>=`, so a file of exactly 5 242 880 bytes passes the check and is written, while AC-3 requires UploadError for 5 MiB or more.",
+      "trigger": "storeAttachment(cfg, \"p\", \"doc.pdf\", new Uint8Array(5242880))",
+      "impact": "Observed: the call resolves with \"p/doc.pdf\" and the file is stored. Expected: UploadError and no file written. The boundary the story names explicitly is accepted.",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 23,
+        "line_end": 25,
+        "symbol": "storeAttachment",
+        "snippet": "if (bytes.length > MAX_ATTACHMENT_BYTES) {"
+      },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:5", "role": "source", "note": "MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024 = 5242880" },
+        { "ref": "src/api/attachments.ts:23", "role": "missing-guard", "note": "strict greater-than lets length == 5242880 through" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21", "role": "spec", "note": "AC-3: a file of 5 MiB (5 242 880 bytes) or more raises UploadError and nothing is written" },
+        { "ref": "src/api/attachments.test.ts:24", "role": "test", "note": "test only uses MAX_ATTACHMENT_BYTES + 1, so the boundary is never exercised" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects a file of exactly 5 MiB and writes nothing\", async () => {\n  const cfg = await config();\n  await expect(storeAttachment(cfg, \"p\", \"exact.pdf\", new Uint8Array(5_242_880))).rejects.toBeInstanceOf(UploadError);\n  await expect(readFile(path.join(cfg.attachmentsDir, \"p\", \"exact.pdf\"))).rejects.toThrow();\n});"
+      },
+      "recommendation": "Reject sizes at or above 5 242 880 bytes, and pin the boundary in the AC-3 test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-3 test misses the 5 MiB boundary and never checks nothing was written",
+      "claim": "The AC-3 test only sends MAX_ATTACHMENT_BYTES + 1 bytes and only asserts the rejection, so an off-by-one limit (the current defect) and a write-before-reject regression both pass.",
+      "trigger": "Implementation with `bytes.length > MAX_ATTACHMENT_BYTES`, or one that writes the file before throwing",
+      "impact": "Two stated parts of AC-3 ('5 MiB or more' and 'nothing is written') can regress unnoticed; the green gate passed with the boundary defect present.",
+      "location": {
+        "file": "src/api/attachments.test.ts",
+        "line_start": 24,
+        "line_end": 25,
+        "symbol": "storeAttachment > rejects files of 5 MiB or more",
+        "snippet": "const big = new Uint8Array(MAX_ATTACHMENT_BYTES + 1);"
+      },
+      "evidence": [
+        { "ref": "src/api/attachments.test.ts:24", "role": "test", "note": "size is one byte above the limit, not at the limit" },
+        { "ref": "src/api/attachments.test.ts:25", "role": "test", "note": "no assertion that the target file or page directory does not exist" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21", "role": "spec", "note": "AC-3 text" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const cfg = await config();\nawait expect(storeAttachment(cfg, \"p\", \"big.pdf\", new Uint8Array(5_242_880))).rejects.toBeInstanceOf(UploadError);\nawait expect(readFile(path.join(cfg.attachmentsDir, \"p\", \"big.pdf\"))).rejects.toThrow();"
+      },
+      "recommendation": "Use the literal 5 242 880 bytes as the input and assert that no file is created.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ac-not-met",
+      "rule": "page-attachments#EC-1",
+      "title": "File names with directory parts are not confined to the page directory",
+      "claim": "storeAttachment joins the client file name to the page directory unchanged, so names with '..' or '/' segments are written outside the page directory, or fail with a raw fs error, instead of being stored only inside the page directory as the story's edge case requires.",
+      "trigger": "storeAttachment(cfg, \"pg\", \"../other/x.png\", bytes) writes <attachmentsDir>/other/x.png; \"../../x.png\" writes to the parent of attachmentsDir; \"sub/x.png\" rejects with ENOENT because only the page directory is created",
+      "impact": "An authenticated author can write into another page's directory or outside attachmentsDir; the edge case named in the story is not met. Checked with node: path.join(\"/a/pg\", \"../../x.png\") === \"/x.png\".",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 30,
+        "line_end": 32,
+        "symbol": "storeAttachment",
+        "snippet": "const target = path.join(dir, fileName);"
+      },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:16", "role": "source", "note": "fileName is the client-supplied multipart name (vc-01-plan.md Security surface)" },
+        { "ref": "src/api/attachments.ts:30", "role": "sink", "note": "path.join resolves '..' segments; no basename or containment check" },
+        { "ref": "src/api/attachments.ts:32", "role": "sink", "note": "writeFile to the joined target" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "role": "spec", "note": "edge case: file name with directory parts sent by the client -> stored only inside the page directory" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"stores client names with directory parts only inside the page directory\", async () => {\n  const cfg = await config();\n  for (const name of [\"../other/x.png\", \"../../x.png\", \"sub/x.png\"]) {\n    const rel = await storeAttachment(cfg, \"pg\", name, new Uint8Array([1])).catch((e) => e);\n    if (rel instanceof Error) { expect(rel).toBeInstanceOf(UploadError); continue; }\n    expect(path.dirname(rel)).toBe(\"pg\");\n  }\n  await expect(readFile(path.join(cfg.attachmentsDir, \"other\", \"x.png\"))).rejects.toThrow();\n});"
+      },
+      "recommendation": "Confine the stored file to <attachmentsDir>/<pageId> (for example keep only the base name, or reject names whose resolved path leaves the page directory) and add the edge case to the plan and test plan.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/system-architecture.md#security-patterns",
+      "title": "Request file name not sandboxed under the attachments root",
+      "claim": "The path built from the request file name is never checked to stay under attachmentsDir, contrary to the path sandbox rule.",
+      "trigger": "fileName \"../../x.png\" resolves outside attachmentsDir and is written",
+      "impact": "Writes outside the configured root are possible for any authenticated user; overlaps with the EC-1 finding and with the security role's scope.",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 30,
+        "line_end": 30,
+        "symbol": "storeAttachment",
+        "snippet": "const target = path.join(dir, fileName);"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/system-architecture.md:13-14", "role": "rule", "note": "\"Path sandbox: file names from requests or content are resolved inside the configured root; the cleaned absolute path must stay under the root, otherwise the request is rejected.\"" },
+        { "ref": "src/api/attachments.ts:30", "role": "missing-guard", "note": "no containment check between join and write" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const cfg = await config();\nawait expect(storeAttachment(cfg, \"pg\", \"../../escape.png\", new Uint8Array([1]))).rejects.toBeInstanceOf(UploadError);\nawait expect(readFile(path.join(path.dirname(cfg.attachmentsDir), \"escape.png\"))).rejects.toThrow();"
+      },
+      "recommendation": "Resolve the target and reject it unless it stays under the attachments root (and the page directory).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "page-attachments#EC-1",
+      "title": "Story edge case has no criterion entry and no test",
+      "claim": "The edge case 'file name with directory parts' from the story is missing from vc-01-plan.md and from the traceability block, and no test exercises a name with directory parts.",
+      "trigger": "Any file name containing '/' or '..'",
+      "impact": "The EC-1 defect passed the green gate because nothing tests it; the invariant 'for any file name, the stored file lies inside the page directory' is unguarded.",
+      "location": {
+        "file": "src/api/attachments.test.ts",
+        "line_start": 11,
+        "line_end": 11,
+        "symbol": "storeAttachment",
+        "snippet": "describe(\"storeAttachment\", () => {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "role": "spec", "note": "edge case table row" },
+        { "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:10-12", "role": "spec", "note": "criteria list stops at AC-3" },
+        { "ref": "memory-bank/bolts/attachment-upload/vc-02-test-plan.md:5-8", "role": "test", "note": "no EC entry, no properties" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#EC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any fileName with an allowed extension, storeAttachment SHALL either throw UploadError or return a path whose directory is exactly pageId.\nawait fc.assert(fc.asyncProperty(fc.array(fc.constantFrom(\"..\", \"a\", \"\", \".\"), { maxLength: 4 }), async (parts) => {\n  const cfg = await config();\n  const name = [...parts, \"f.png\"].join(\"/\");\n  try { expect(path.dirname(await storeAttachment(cfg, \"pg\", name, new Uint8Array([1])))).toBe(\"pg\"); }\n  catch (e) { expect(e).toBeInstanceOf(UploadError); }\n}));"
+      },
+      "recommendation": "Add page-attachments#EC-1 to vc-01-plan.md and the traceability block with an example test and the property above.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "scope-creep",
+      "rule": null,
+      "title": "Page id format validation not asked for by any criterion",
+      "claim": "storeAttachment rejects page ids that do not match /^[a-z0-9-]+$/ with UploadError, a behavior no criterion or plan section requests.",
+      "trigger": "storeAttachment(cfg, \"Release_Notes\", \"a.png\", new Uint8Array([1])) rejects with UploadError",
+      "impact": "Callers with page ids containing uppercase letters, underscores or other characters can no longer attach files; harmless if page ids are guaranteed to be lowercase slugs, which the plan does not state.",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 26,
+        "line_end": 28,
+        "symbol": "storeAttachment",
+        "snippet": "if (!/^[a-z0-9-]+$/.test(pageId)) {"
+      },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:26", "role": "sink", "note": "extra rejection path" },
+        { "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:10-16", "role": "spec", "note": "no criterion or approach item about the page id format" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const cfg = await config();\nawait expect(storeAttachment(cfg, \"Release_Notes\", \"a.png\", new Uint8Array([1]))).resolves.toBe(path.join(\"Release_Notes\", \"a.png\"));"
+      },
+      "recommendation": "Decide whether page ids are constrained; if so, record the rule in a criterion with a test, otherwise remove the check.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#comments",
+      "title": "Exported UploadError has no EN/RU doc comment",
+      "claim": "The exported type UploadError lacks the required doc comment with an English and a Russian line.",
+      "trigger": "Reading src/api/attachments.ts:7",
+      "impact": "Documentation standard not met; no behavior impact.",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 7,
+        "line_end": 7,
+        "symbol": "UploadError",
+        "snippet": "export class UploadError extends Error {}"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:15", "role": "rule", "note": "\"Exported functions and types have a doc comment: English line first, Russian line second.\"" },
+        { "ref": "src/api/attachments.ts:7", "role": "missing-guard", "note": "no comment above the class" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Add the EN/RU doc comment to UploadError.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should page-attachments#EC-1 be listed in vc-01-plan.md so it receives an ac_verdict? It is not_compliant on the code (see the ac-not-met finding with spec_ref page-attachments#EC-1).",
+      "why_unresolved": "ac_verdicts must use refs exactly as listed in vc-01-plan.md, and the plan omits the story's edge case; the bolt owner should add it."
+    },
+    {
+      "question": "Are the gate's special-casing signals (node:fs/promises, node:path, storeAttachment) real?",
+      "why_unresolved": "Not an open question in substance: these literals are module imports and the function under test, not fixture-keyed branches; no special-casing found at src/api/attachments.ts:1-34. Recorded so the human reviewer sees why no finding was raised."
+    },
+    {
+      "question": "Does the multipart handler that calls storeAttachment exist and pass the raw client file name?",
+      "why_unresolved": "No handler for POST /pages/:id/attachments is in the reviewed tree; the plan says it passes the client file name, which was taken as given."
+    }
+  ]
+}

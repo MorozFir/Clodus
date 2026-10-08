@@ -8,9 +8,9 @@ Use this template when creating individual story files during story creation.
 
 ```yaml
 ---
-id: {SSS}-{title-slug}
-unit: {UUU}-{unit-name}
-intent: {NNN}-{intent-name}
+id: {story-slug}
+unit: {unit-slug}
+intent: {intent-slug}
 status: draft
 priority: must|should|could
 created: {YYYY-MM-DDTHH:MM:SSZ}
@@ -24,7 +24,7 @@ implemented: false
 ## Content
 
 ```markdown
-# Story: {SSS}-{title-slug}
+# Story: {story-slug}
 
 ## User Story
 
@@ -91,19 +91,19 @@ implemented: false
 
 ```yaml
 ---
-id: 001-user-signup
-unit: 001-auth-service
-intent: 001-user-authentication
+id: user-signup
+unit: auth-service
+intent: user-authentication
 status: ready
 priority: must
 created: 2024-12-05T10:00:00Z
-assigned_bolt: 001-auth-service
+assigned_bolt: auth-service-foundation
 implemented: false
 ---
 ```
 
 ```markdown
-# Story: 001-user-signup
+# Story: user-signup
 
 ## User Story
 
@@ -129,8 +129,8 @@ implemented: false
 - None (first story)
 
 ### Enables
-- 002-user-login (User login)
-- 003-email-verification (Email verification)
+- user-login (User login)
+- email-verification (Email verification)
 
 ## Edge Cases
 

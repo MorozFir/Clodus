@@ -73,20 +73,20 @@ Sort bolts by:
 
 ### Active Bolts
 
-- ⏳ **002-auth-service** (auth-service, {bolt-type}) - Stage: {current-stage}, 2/4 (50%) ← working
+- ⏳ **auth-service-flows** (auth-service, {bolt-type}) - Stage: {current-stage}, 2/4 (50%) ← working
 
 ### Planned Bolts
 
-- [ ] **003-auth-service** (auth-service) - Stories: 005-*, 006-* - Ready ✅
-- [ ] **004-payment-api** (payment-api) - Stories: 001-*, 002-*, 003-* - Ready ✅
+- [ ] **auth-service-hardening** (auth-service) - Stories: mfa-setup, session-mgmt - Ready ✅
+- [ ] **payment-api-charges** (payment-api) - Stories: create-charge, refund-charge, list-charges - Ready ✅
 
 ### Blocked Bolts
 
-- 🚫 **005-api-gateway** - Waiting for auth (since 2024-12-04)
+- 🚫 **api-gateway-routing** - Waiting for auth (since 2024-12-04)
 
 ### Completed Bolts
 
-- ✅ **001-auth-service** (auth-service) - Completed 2024-12-05 (4 hours)
+- ✅ **auth-service-foundation** (auth-service) - Completed 2024-12-05 (4 hours)
 
 ### Summary
 - **Total**: {n} bolts
@@ -97,8 +97,8 @@ Sort bolts by:
 
 ### Actions
 
-1 - **Continue active bolt**: Resume `002-auth-service`
-2 - **Start planned bolt**: Begin `003-auth-service`
+1 - **Continue active bolt**: Resume `auth-service-flows`
+2 - **Start planned bolt**: Begin `auth-service-hardening`
 3 - **View bolt status**: Check detailed status
 4 - **Plan new bolts**: Create additional bolts
 

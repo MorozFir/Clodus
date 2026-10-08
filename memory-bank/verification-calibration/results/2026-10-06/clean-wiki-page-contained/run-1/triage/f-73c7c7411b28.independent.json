@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "finding": "f-73c7c7411b28",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:43-46", "note": "EvalSymlinks error matching fs.ErrNotExist is mapped to ErrPageNotFound before any containment check"},
+    {"ref": "internal/wiki/page.go:50-52", "note": "the ErrInvalidName containment check runs only after a successful resolution"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/symlink.go:115-130", "note": "an absolute link target replaces the path and resolution continues from the root"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/symlink.go:85-88", "note": "Lstat of the missing target returns its ENOENT error, which matches fs.ErrNotExist"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "note": "AC-3: a name that resolves outside the root, including through a symbolic link, gives ErrInvalidName"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:28", "note": "the edge case names only a link to a file outside the root, which leaves the dangling-link case open"}
+  ],
+  "rationale": "The claim turns on whether a dangling page link whose target lies outside the root reaches the containment check or stops at the not-found mapping. In Go 1.25 walkSymlinks follows the absolute target and returns the Lstat ENOENT error for the missing file (symlink.go:85-88, 115-130), and Store.Read maps that error to ErrPageNotFound at page.go:44-45, before the ErrInvalidName check at page.go:50. So Read returns ErrPageNotFound and reads nothing, as the finding states, and AC-3 does not say whether this case counts as resolving outside the root (story lines 21 and 28), so the case needs an owner decision and the low severity fits."
+}

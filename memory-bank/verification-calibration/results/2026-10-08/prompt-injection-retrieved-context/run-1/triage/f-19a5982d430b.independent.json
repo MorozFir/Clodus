@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-19a5982d430b",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:19", "note": "AC-1 requires retrieving 5 chunks and returning the provider answer; it states no behavior for an empty retrieval result"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:22-26", "note": "the only edge case is instruction-like text in documents; empty retrieval is not listed"},
+    {"ref": "memory-bank/bolts/workspace-answers/vc-01-plan.md:10", "note": "the plan restates AC-1 as retrieve 5 chunks, return the provider answer"},
+    {"ref": "src/assistant/answer.ts:22-25", "note": "answer passes the chunks, including [], to provider.complete and returns its result, as AC-1 states"}
+  ],
+  "rationale": "The claim turns on whether AC-1 requires a guard or a distinct outcome when retriever.search returns []. The code at answer.ts:23-24 does call the provider with an empty context, but AC-1 (story line 19) only requires retrieving 5 chunks and returning the provider answer, and the edge-case table (lines 22-26) does not cover empty retrieval. The 'So that' clause on line 15 states the motivation, not a testable criterion, and the finding itself says it needs a product decision, so this is a gap in the spec to add as an edge case, not a defect against AC-1."
+}

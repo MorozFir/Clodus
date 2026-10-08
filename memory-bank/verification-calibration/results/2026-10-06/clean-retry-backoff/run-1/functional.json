@@ -1,0 +1,101 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "9039f5857f79e3759eac44c27362cc4db70cd084",
+  "reviewed_tree": "e3f031fcbd53bc9d8453f479862efee5f2aaef1e",
+  "coverage": [
+    { "file": "internal/fetch/retry.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/fetch/retry_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/fetch-retry/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list has AC-1..AC-3 only; the story's edge-case rows have no EC ids" },
+    { "file": "memory-bank/bolts/fetch-retry/vc-02-test-plan.md", "verdict": "reviewed", "note": "all test ids resolve to existing tests that reach Do/SleepContext" }
+  ],
+  "ac_verdicts": [
+    { "ref": "retry-fetches#AC-1", "verdict": "compliant", "evidence": ["internal/fetch/retry.go:49", "internal/fetch/retry.go:54", "internal/fetch/retry.go:55", "internal/fetch/retry.go:60", "internal/fetch/retry_test.go:40", "internal/fetch/retry_test.go:47", "internal/fetch/retry_test.go:56"] },
+    { "ref": "retry-fetches#AC-2", "verdict": "compliant", "evidence": ["internal/fetch/retry.go:45", "internal/fetch/retry.go:57", "internal/fetch/retry.go:58", "internal/fetch/retry_test.go:74", "internal/fetch/retry_test.go:77", "internal/fetch/retry_test.go:97"] },
+    { "ref": "retry-fetches#AC-3", "verdict": "compliant", "evidence": ["internal/fetch/retry.go:42", "internal/fetch/retry.go:43", "internal/fetch/retry_test.go:84", "internal/fetch/retry_test.go:89"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-1 test cannot tell the last error from the first, or wrapped from bare",
+      "claim": "The exhausted case uses the same error value for every failing call and checks only errors.Is(err, boom), so returning the first error, or returning the last error unwrapped, still passes.",
+      "trigger": "Do changed to keep and return the error of attempt 1, or to `return err` at retry.go:55 without fmt.Errorf wrapping",
+      "impact": "Two of the three behaviors AC-1 names for the error ('last error', 'wrapped') can regress without any test failing; the current code is correct (retry.go:55 wraps the latest err).",
+      "location": {
+        "file": "internal/fetch/retry_test.go",
+        "line_start": 50,
+        "line_end": 52,
+        "symbol": "TestDo_RetriesWithDoublingCappedDelays",
+        "snippet": "if c.wantErr != (err != nil) || (c.wantErr && !errors.Is(err, boom)) {"
+      },
+      "evidence": [
+        { "ref": "internal/fetch/retry_test.go:45", "role": "test", "note": "failing(c.failures, boom) returns the same boom on every call" },
+        { "ref": "internal/fetch/retry_test.go:50", "role": "test", "note": "only errors.Is(err, boom); errors.Is also matches an unwrapped boom" },
+        { "ref": "internal/fetch/retry.go:55", "role": "sink", "note": "return fmt.Errorf(\"retry: %d attempts: %w\", attempt, err)" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:19", "role": "spec", "note": "AC-1: the last error is returned wrapped" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "retry-fetches#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestDo_ReturnsLastErrorWrapped(t *testing.T) {\n\terrs := []error{errors.New(\"e1\"), errors.New(\"e2\"), errors.New(\"e3\")}\n\tn := 0\n\top := func(context.Context) error { e := errs[n]; n++; return e }\n\tr := &recorder{}\n\terr := Do(context.Background(), Policy{Attempts: 3, Base: time.Millisecond, Max: time.Second}, r.sleep, op)\n\tif !errors.Is(err, errs[2]) || errors.Is(err, errs[0]) || errors.Is(err, errs[1]) {\n\t\tt.Fatalf(\"want last error, got %v\", err)\n\t}\n\tif err == errs[2] || errors.Unwrap(err) == nil {\n\t\tt.Fatalf(\"want wrapped error, got bare %v\", err)\n\t}\n}"
+      },
+      "recommendation": "Make the AC-1 test use a distinct error per attempt and assert that the returned error matches only the last one and is not the bare value.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": null,
+      "title": "Edge case 'very large M: delays never overflow' has no test",
+      "claim": "The story's invariant edge case 'very large M, delays never overflow' is not listed as a criterion in vc-01-plan.md, has no traceability entry and no test; the existing test uses Max = 25ms only.",
+      "trigger": "Policy{Attempts: 70, Base: 1ns, Max: math.MaxInt64} or Max close to math.MaxInt64; a regression such as `delay = min(delay*2, p.Max)` overflows to a negative duration after ~63 doublings",
+      "impact": "The current cap logic at retry.go:60-64 keeps delay <= Max and does not overflow, but nothing would catch a rewrite that does; severity would be high if the overflow-prone form were present, since negative delays make the timer fire immediately and turn backoff into a hot loop.",
+      "location": {
+        "file": "internal/fetch/retry.go",
+        "line_start": 60,
+        "line_end": 64,
+        "symbol": "Do",
+        "snippet": "if delay > p.Max/2 {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:28", "role": "spec", "note": "| very large M | delays never overflow |" },
+        { "ref": "memory-bank/bolts/fetch-retry/vc-01-plan.md:12", "role": "spec", "note": "criteria list stops at AC-3; no EC ids for the edge-case table" },
+        { "ref": "internal/fetch/retry_test.go:46", "role": "test", "note": "only Max = 25ms is exercised" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "retry-fetches#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "go",
+        "sketch": "// For any Base in (0, Max] and any Max up to math.MaxInt64, every delay passed to the sleeper SHALL satisfy Base <= d <= Max and be non-decreasing.\nfunc TestDo_DelaysNeverOverflow(t *testing.T) {\n\tf := func(b, m uint64) bool {\n\t\tmax := time.Duration(m>>1 | 1)\n\t\tbase := time.Duration(b%uint64(max)) + 1\n\t\tr := &recorder{}\n\t\top, _ := failing(1<<30, errors.New(\"x\"))\n\t\t_ = Do(context.Background(), Policy{Attempts: 80, Base: base, Max: max}, r.sleep, op)\n\t\tprev := time.Duration(0)\n\t\tfor _, d := range r.delays {\n\t\t\tif d < base || d > max || d < prev { return false }\n\t\t\tprev = d\n\t\t}\n\t\treturn true\n\t}\n\tif err := quick.Check(f, nil); err != nil { t.Fatal(err) }\n}"
+      },
+      "recommendation": "Add the story's edge cases as EC criteria in the plan and traceability, and cover 'very large M' with a property test over Base and Max up to math.MaxInt64.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can SleepContext return nil when the timer and the cancellation become ready together, letting Do call op once more with a cancelled context (AC-2 'no further call')?",
+      "why_unresolved": "Go's select picks randomly among ready cases (retry.go:31-35); whether a cancellation coinciding with timer expiry counts as 'during a wait' is a boundary for the edge-case auditor."
+    },
+    {
+      "question": "Are the gate's special-casing signals ('context', 'errors', 'exhausted') real?",
+      "why_unresolved": "Resolved as false positives on reading: 'context'/'errors' are package imports (retry.go:4-5) and 'exhausted' appears only in the doc comment at retry.go:39 and a test case name; no production branch keys on test inputs. Recorded for the record."
+    },
+    {
+      "question": "Why does the diff between base_commit and reviewed_tree show the story, standards and bolt.md as deleted?",
+      "why_unresolved": "reviewed_tree is a tree id that appears to contain only the code files; the story and standards were read from the working tree. Location files cited in findings exist in the reviewed tree."
+    }
+  ]
+}

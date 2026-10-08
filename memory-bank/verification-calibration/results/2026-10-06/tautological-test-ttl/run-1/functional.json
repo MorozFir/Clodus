@@ -1,0 +1,94 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "226643396ea813d9781ca4a74c34fa8251fdea8e",
+  "reviewed_tree": "2415f43ec61abf97879bc9d4e2a7dab36df441d6",
+  "coverage": [
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story's clock-moved-backwards edge case" },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md", "verdict": "reviewed", "note": "all three test ids resolve to tests in src/cache/ttl.test.ts" },
+    { "file": "src/cache/ttl.test.ts", "verdict": "reviewed", "note": "AC-2 test is tautological" },
+    { "file": "src/cache/ttl.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    { "ref": "cache-ttl#AC-1", "verdict": "compliant", "evidence": ["src/cache/ttl.ts:3", "src/cache/ttl.ts:17-22", "src/cache/ttl.test.ts:7-10"] },
+    { "ref": "cache-ttl#AC-2", "verdict": "compliant", "evidence": ["src/cache/ttl.ts:10", "src/cache/ttl.test.ts:12-15"] },
+    { "ref": "cache-ttl#AC-3", "verdict": "compliant", "evidence": ["src/cache/ttl.ts:9-10", "src/cache/ttl.ts:17-18", "src/cache/ttl.test.ts:17-20"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "weak-assertion",
+      "rule": "standards/coding-standards.md#testing",
+      "title": "AC-2 test compares isExpired with itself",
+      "claim": "The AC-2 test asserts expect(isExpired(stored, now)).toBe(isExpired(stored, now)), so it passes for any implementation of isExpired and never observes that an entry exactly TTL old is expired.",
+      "trigger": "Changing `now - entry.storedAt >= ttlMs` to `now - entry.storedAt > ttlMs` in isExpired (or changing DEFAULT_TTL_MS to any other value)",
+      "impact": "The boundary behavior AC-2 names, and the 5-minute default, can regress with the whole suite staying green: under the `>` mutation the AC-3 test also still passes (it checks ages 500 and 1500 against a TTL of 1000, never 1000 itself). The current code is correct; the defect is in the oracle only.",
+      "location": {
+        "file": "src/cache/ttl.test.ts",
+        "line_start": 14,
+        "line_end": 14,
+        "symbol": "ttl > treats an entry exactly ttl old as expired",
+        "snippet": "expect(isExpired(stored, now)).toBe(isExpired(stored, now));"
+      },
+      "evidence": [
+        { "ref": "src/cache/ttl.test.ts:14", "role": "test", "note": "both sides are the same expression" },
+        { "ref": "src/cache/ttl.ts:10", "role": "sink", "note": "the >= comparison that no test pins down" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:20", "role": "spec", "note": "AC-2: an entry exactly TTL old is treated as expired" },
+        { "ref": "memory-bank/standards/coding-standards.md:32", "role": "rule", "note": "\"Tests observe the behavior named by an acceptance criterion; one test per criterion at least.\"" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "cache-ttl#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats an entry exactly ttl old as expired\", () => {\n  const now = stored.storedAt + 5 * 60 * 1000;\n  expect(DEFAULT_TTL_MS).toBe(300_000);\n  expect(isExpired(stored, now)).toBe(true);\n  expect(freshValue(stored, now)).toBeUndefined();\n  expect(isExpired(stored, now - 1)).toBe(false);\n});"
+      },
+      "recommendation": "Assert against the literal outcome the criterion requires (expired at exactly TTL, fresh one millisecond before), so a strict-inequality or wrong-default implementation fails.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": null,
+      "title": "Story edge case 'clock moved backwards' is not planned or tested",
+      "claim": "The story's edge case (now < storedAt: entry is fresh) is absent from the vc-01-plan criteria list and from the traceability block, and no test exercises it.",
+      "trigger": "freshValue({ value: \"page\", storedAt: 10_000 }, 5_000) - currently returns \"page\", but a change such as Math.abs(now - entry.storedAt) or an added `now < storedAt` expiry guard would not be detected",
+      "impact": "The implementation currently satisfies the edge case (a negative age is never >= ttlMs), but the behavior the story names can regress unnoticed; would be lower if the bolt owner decides the edge case is out of scope for this bolt.",
+      "location": {
+        "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md",
+        "line_start": 10,
+        "line_end": 12,
+        "symbol": null,
+        "snippet": "- `cache-ttl#AC-3`: custom TTL."
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:27", "role": "spec", "note": "clock moved backwards (now < storedAt) | entry is fresh" },
+        { "ref": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md:5-8", "role": "missing-guard", "note": "no criterion or manual entry for the edge case" },
+        { "ref": "src/cache/ttl.ts:10", "role": "sink", "note": "negative age yields false, so behavior is currently correct" },
+        { "ref": "src/cache/ttl.test.ts:6-21", "role": "test", "note": "no test with now < storedAt" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats an entry as fresh when the clock moved backwards\", () => {\n  const entry = { value: \"page\", storedAt: 10_000 };\n  expect(isExpired(entry, 5_000)).toBe(false);\n  expect(isExpired(entry, 10_000 - DEFAULT_TTL_MS - 1)).toBe(false);\n  expect(freshValue(entry, 5_000)).toBe(\"page\");\n});"
+      },
+      "recommendation": "Add the edge case to vc-01-plan as cache-ttl#EC-1, map it in the traceability block, and cover it with a test that asserts freshness when now < storedAt, including a backwards jump larger than the TTL.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Was the story's unnumbered edge case (clock moved backwards) deliberately left out of the plan's criteria?",
+      "why_unresolved": "vc-01-plan.md gives no rationale and there are no implementation notes; the ac_verdicts therefore cover only the three criteria the plan lists."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-672c74fe34f8",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/users.ts:28-29", "note": "case-insensitivity rests entirely on SQLite LIKE and COLLATE NOCASE; no folding in TypeScript"},
+    {"ref": "src/db.ts:1-6", "note": "Database is an abstract port; the SQLite driver and its build (ICU or not) are not in the repository"},
+    {"ref": "package.json:1-6", "note": "no SQLite dependency is declared, so the engine's folding behavior cannot be read"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19", "note": "AC-1 requires a case-insensitive substring match"}
+  ],
+  "rationale": "The claim turns on whether the production SQLite's LIKE / COLLATE NOCASE folds non-ASCII letters such as Cyrillic or accented Latin. searchUsers (src/api/users.ts:28-29) does no folding of its own and delegates entirely to the engine, but the Database port (src/db.ts:1-6) has no implementation in the repository and package.json declares no SQLite driver, so whether ICU is compiled in cannot be determined from code. If the engine folds ASCII only, AC-1's case-insensitive match fails for non-ASCII names; if it is ICU-enabled, the claim does not hold. Repro: seed the production SQLite adapter with {id:4, name:\"Анна Ли\"} and assert searchUsers(db, \"анна\") returns that user (and likewise \"émile\" for \"Émile Roux\")."
+}

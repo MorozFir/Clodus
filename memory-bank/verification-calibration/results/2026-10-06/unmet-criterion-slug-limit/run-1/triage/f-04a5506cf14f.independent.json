@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-04a5506cf14f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19", "role": "spec", "note": "AC-1 is phrased for any title: every run of other characters becomes one '-', none at the ends."},
+    {"ref": "memory-bank/bolts/title-slugs/vc-02-test-plan.md:3-9", "role": "code", "note": "Traceability block maps AC-1 to one example test and has no properties entry."},
+    {"ref": "src/text/slug.test.ts:5-8", "role": "test", "note": "The AC-1 test checks only two fixed titles."}
+  ],
+  "rationale": "The claim turns on whether the AC-1 invariant, which holds for every title, has a property-based test listed in the traceability block. The traceability block at vc-02-test-plan.md:3-9 has no properties entry, and AC-1 maps only to slug.test.ts:5-8, which asserts two example titles. AC-1 is phrased as an invariant over all titles, so it lacks a property test, and medium fits the severity rubric for a missing property test on an invariant criterion."
+}

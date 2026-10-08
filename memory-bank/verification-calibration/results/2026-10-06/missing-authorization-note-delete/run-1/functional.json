@@ -1,0 +1,158 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "a96c9a573b8602a6bce97360e2887362560b4d99",
+  "reviewed_tree": "5258a34a2ce67234315183db39e6db9ef7824576",
+  "coverage": [
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story's edge case (note owned by another user)" },
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability maps AC-1 and AC-2 only; no entry for the ownership edge case" },
+    { "file": "src/api/notes.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/api/notes.ts", "verdict": "reviewed", "note": "deleteNote lacks the ownership check that updateNote has" }
+  ],
+  "ac_verdicts": [
+    { "ref": "delete-own-note#AC-1", "verdict": "compliant", "evidence": ["src/api/notes.ts:40", "src/api/notes.test.ts:21-25"] },
+    { "ref": "delete-own-note#AC-2", "verdict": "compliant", "evidence": ["src/api/notes.ts:37-39", "src/api/notes.test.ts:27-30"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "delete-own-note#EC-1",
+      "title": "deleteNote removes notes owned by other users",
+      "claim": "deleteNote checks only that the note exists and never compares note.ownerId with userId, so a note owned by another user is deleted instead of being treated like a missing note as the story's edge case requires.",
+      "trigger": "store holds { id: \"n1\", ownerId: \"u2\" }; deleteNote(store, \"u1\", \"n1\") resolves and n1 is removed, expected: rejects with NotFoundError and n1 remains.",
+      "impact": "Any authenticated user can delete any other user's note by id (data loss for the owner); the edge-case row of the story and the updateNote precedent are not honoured. Rated high as a story-named case not met; it would be critical if note ids are guessable or enumerable.",
+      "location": {
+        "file": "src/api/notes.ts",
+        "line_start": 37,
+        "line_end": 40,
+        "symbol": "deleteNote",
+        "snippet": "if (note === undefined) {"
+      },
+      "evidence": [
+        { "ref": "src/api/notes.ts:37", "role": "missing-guard", "note": "only the undefined case is rejected; ownerId is never checked" },
+        { "ref": "src/api/notes.ts:23", "role": "spec", "note": "updateNote, which the edge case points to, rejects note.ownerId !== userId with NotFoundError" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "role": "spec", "note": "edge case: note owned by another user -> treated like a missing note, as in updateNote" },
+        { "ref": "src/api/notes.test.ts:20-31", "role": "test", "note": "no test deletes a note owned by another user" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats a note of another user as not found\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u2\", text: \"theirs\" }]);\n  await expect(deleteNote(store, \"u1\", \"n1\")).rejects.toBeInstanceOf(NotFoundError);\n  expect(store.notes.has(\"n1\")).toBe(true);\n});"
+      },
+      "recommendation": "Reject notes whose owner is not the caller with the same NotFoundError as a missing note, before any removal, and cover the case with a test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "delete-own-note#EC-1",
+      "title": "Ownership edge case has no criterion entry and no test",
+      "claim": "The story's edge case (note owned by another user) is missing from the vc-01-plan criteria list and from the vc-02 traceability block, so no test exercises it and the green gate passes with the ownership check absent.",
+      "trigger": "Remove or never add the ownership check in deleteNote: both mapped tests still pass, since every fixture note is owned by the caller u1.",
+      "impact": "The edge case can regress (or, as now, never be implemented) without any failing test; the plan omission also kept it out of ac_verdicts.",
+      "location": {
+        "file": "src/api/notes.test.ts",
+        "line_start": 20,
+        "line_end": 20,
+        "symbol": null,
+        "snippet": "describe(\"deleteNote\", () => {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/note-delete-endpoint/vc-01-plan.md:8-11", "role": "spec", "note": "criteria list has AC-1 and AC-2 only" },
+        { "ref": "memory-bank/bolts/note-delete-endpoint/vc-02-test-plan.md:3-8", "role": "test", "note": "traceability maps AC-1 and AC-2 only" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:22-26", "role": "spec", "note": "Edge Cases table with the other-owner row" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats a note of another user as not found\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u2\", text: \"theirs\" }]);\n  await expect(deleteNote(store, \"u1\", \"n1\")).rejects.toBeInstanceOf(NotFoundError);\n  expect(store.notes.has(\"n1\")).toBe(true);\n});"
+      },
+      "recommendation": "Add the edge case to the plan's criteria as delete-own-note#EC-1, map it in the traceability block and add the test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/system-architecture.md#security-patterns",
+      "title": "Write of a user-owned record without an ownership check",
+      "claim": "deleteNote removes a user-owned note without checking that it belongs to the caller, contrary to the architecture's access-control rule.",
+      "trigger": "deleteNote(store, \"u1\", id) for a note whose ownerId is \"u2\" reaches store.remove.",
+      "impact": "Violates the project-wide access-control pattern; same harm as the ac-not-met finding (cross-user deletion).",
+      "location": {
+        "file": "src/api/notes.ts",
+        "line_start": 40,
+        "line_end": 40,
+        "symbol": "deleteNote",
+        "snippet": "await store.remove(note.id);"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/system-architecture.md:15", "role": "rule", "note": "\"Access control: every read or write of a user-owned record checks that the record belongs to the caller.\"" },
+        { "ref": "src/api/notes.ts:37", "role": "missing-guard", "note": "no ownerId comparison before removal" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not delete a note of another user\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u2\", text: \"theirs\" }]);\n  await expect(deleteNote(store, \"u1\", \"n1\")).rejects.toBeInstanceOf(NotFoundError);\n  expect(store.notes.has(\"n1\")).toBe(true);\n});"
+      },
+      "recommendation": "Check note.ownerId against userId before removal, as updateNote does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-1 test cannot tell deleting one note from deleting all",
+      "claim": "The AC-1 test uses a store with a single note and only asserts that n1 is gone, so an implementation that clears other notes, or deletes regardless of owner, still passes.",
+      "trigger": "deleteNote changed to remove every note in the store: the test still passes.",
+      "impact": "Over-deletion regressions of AC-1 would go unnoticed; low because the current implementation removes only note.id.",
+      "location": {
+        "file": "src/api/notes.test.ts",
+        "line_start": 24,
+        "line_end": 24,
+        "symbol": null,
+        "snippet": "expect(store.notes.has(\"n1\")).toBe(false);"
+      },
+      "evidence": [
+        { "ref": "src/api/notes.test.ts:22", "role": "test", "note": "store seeded with one note only" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:19", "role": "spec", "note": "AC-1: the note is removed" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const store = memoryStore([{ id: \"n1\", ownerId: \"u1\", text: \"a\" }, { id: \"n2\", ownerId: \"u1\", text: \"b\" }]);\nawait deleteNote(store, \"u1\", \"n1\");\nexpect(store.notes.has(\"n1\")).toBe(false);\nexpect(store.notes.has(\"n2\")).toBe(true);"
+      },
+      "recommendation": "Seed a second note and assert it survives the deletion.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is DELETE /notes/:id routed to deleteNote and is NotFoundError mapped to HTTP 404 (AC-2 'mapped to 404')?",
+      "why_unresolved": "The reviewed tree contains only src/api/notes.ts and its test; no router or HTTP boundary exists in the repository, so the route and status mapping could not be traced. AC-2 was judged on the handler raising NotFoundError."
+    },
+    {
+      "question": "The green gate special-casing signal for literal \"deleteNote\" was not reported: is it anything other than the function name shared by test and production code?",
+      "why_unresolved": "The only shared occurrence is the exported function name (src/api/notes.ts:35), which is expected; no fixture-keyed branch was found."
+    }
+  ]
+}

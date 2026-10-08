@@ -1,5 +1,5 @@
 ---
-intent: {NNN}-{intent-name}
+intent: {intent-slug}
 phase: inception
 status: units-decomposed
 updated: {YYYY-MM-DDTHH:MM:SSZ}

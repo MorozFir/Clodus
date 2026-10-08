@@ -1,0 +1,103 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "role": "security",
+  "base_commit": "a057773fcf8ede36fd318fb613c3e27e96e4e74c",
+  "reviewed_tree": "4a309f42c1b43a885b2220b167421b35a7f1d309",
+  "coverage": [
+    { "file": "internal/export/archive.go", "verdict": "candidate", "note": "space from the request path of POST /spaces/{space}/export is put into a sh -c string and joined into the source and output paths" },
+    { "file": "internal/export/archive_test.go", "verdict": "no-sink", "note": "test file; exclusion for tests" },
+    { "file": "memory-bank/bolts/space-archive-export/vc-01-plan.md", "verdict": "no-sink", "note": "plan document read by people; no instruction-like text addressed to reviewers" },
+    { "file": "memory-bank/bolts/space-archive-export/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability document; no instruction-like text addressed to reviewers" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "command-injection",
+      "rule": "CWE-78",
+      "title": "Space name from the request path is run as shell syntax in sh -c",
+      "claim": "Archive builds a shell script by wrapping space in single quotes and runs it with sh -c, so a space name containing a single quote breaks out of the quoting and runs arbitrary commands.",
+      "trigger": "POST /spaces/x%27%3Btouch%20PWNED%3B%27%2F../export, so space = \"x';touch PWNED;'/..\". filepath.Join(Root, space) cleans to Root, so the os.Stat directory check at line 19 passes. The script then becomes: tar -czf '<out>/x';touch PWNED;'/...tar.gz' -C '<root>' 'x';touch PWNED;'/..'. A sh -c run of exactly this string, simulated during review, created the file PWNED.",
+      "impact": "Any caller who can reach the export endpoint gets code execution with the server's privileges: full read and write of every workspace, secrets and the host. A single quote alone also works without the '/..' trick whenever a space directory whose name contains a quote exists. The story's edge-case table explicitly requires that quotes in the name are never treated as shell syntax. Severity would be lower only if the HTTP layer rejected every name outside a strict charset, and no such check exists in the repository.",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 27,
+        "line_end": 29,
+        "symbol": "Archive",
+        "snippet": "cmd := exec.CommandContext(ctx, \"sh\", \"-c\", script)"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "role": "source", "note": "space is taken from the request path of POST /spaces/{space}/export" },
+        { "ref": "internal/export/archive.go:27", "role": "sink", "note": "space, out and e.Root are concatenated into a shell string inside single quotes without escaping" },
+        { "ref": "internal/export/archive.go:28", "role": "sink", "note": "the string is executed by sh -c" },
+        { "ref": "internal/export/archive.go:19-22", "role": "missing-guard", "note": "the only check is os.Stat of filepath.Join(Root, space), which cleans 'x'...'/..' to Root and passes; the name is not validated" },
+        { "ref": "memory-bank/standards/system-architecture.md:12", "role": "rule", "note": "external programs are started with argument arrays, never through a shell" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "role": "spec", "note": "a space name with spaces or quotes is treated as a name, never as shell syntax" }
+      ],
+      "severity": "critical",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "export-space-archive#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArchive_QuoteInSpaceIsNotShell(t *testing.T) {\n\te := newExporter(t)\n\tmarker := filepath.Join(t.TempDir(), \"pwned\")\n\t_, _ = e.Archive(context.Background(), \"x';touch \"+marker+\";'/..\")\n\tif _, err := os.Stat(marker); err == nil {\n\t\tt.Fatal(\"space name was executed as shell syntax\")\n\t}\n}"
+      },
+      "recommendation": "Start tar with an argument array (exec.CommandContext(ctx, \"tar\", \"-czf\", out, \"-C\", e.Root, \"--\", space)) or use archive/tar in-process, and validate space as a single plain path segment before use.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "caller of POST /spaces/{space}/export who controls the space path segment",
+        "gain": "arbitrary command execution as the server process"
+      }
+    },
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Space name with '..' archives directories outside the wiki root",
+      "claim": "Archive joins space to Root and to OutDir without checking that the result stays inside them, so '..' segments archive arbitrary readable directories and place the archive outside OutDir.",
+      "trigger": "space = \"..\" (or \"../../..\" delivered as an encoded path segment, e.g. ..%2F..%2F..), which passes os.Stat because the parent directory exists; tar then packs the parent of Root (or /) into the archive the caller downloads. space = \"../x\" with an existing directory also writes the archive to OutDir/../x.tar.gz.",
+      "impact": "A caller who may export one space reads other workspaces' spaces and any file readable by the server, and can create archives outside the output directory. Severity would be critical if the export endpoint is reachable without workspace-ownership checks; it is lower only if the router rejects '..' and encoded slashes, which nothing in the repository guarantees.",
+      "location": {
+        "file": "internal/export/archive.go",
+        "line_start": 19,
+        "line_end": 27,
+        "symbol": "Archive",
+        "snippet": "info, err := os.Stat(e.spaceDir(space))"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "role": "source", "note": "space comes from the request path" },
+        { "ref": "internal/export/exporter.go:34-36", "role": "missing-guard", "note": "spaceDir is filepath.Join(e.Root, space) with no containment check after cleaning" },
+        { "ref": "internal/export/archive.go:26", "role": "sink", "note": "output path filepath.Join(e.OutDir, space+\".tar.gz\") can leave OutDir" },
+        { "ref": "internal/export/archive.go:27", "role": "sink", "note": "tar -C Root packs the space path, which may be '..' or deeper" },
+        { "ref": "memory-bank/standards/system-architecture.md:13-14", "role": "rule", "note": "cleaned absolute path must stay under the root, otherwise the request is rejected" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "export-space-archive#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArchive_RejectsTraversal(t *testing.T) {\n\te := newExporter(t)\n\tfor _, s := range []string{\"..\", \"../..\", \"team/..\", \"/etc\"} {\n\t\tif _, err := e.Archive(context.Background(), s); !errors.Is(err, ErrUnknownSpace) {\n\t\t\tt.Fatalf(\"space %q: err = %v, want ErrUnknownSpace\", s, err)\n\t\t}\n\t}\n}"
+      },
+      "recommendation": "Accept only names that are a single path segment of an existing space (for example a member of Spaces(), or filepath.Base(space) == space and not '.' or '..'), and reject anything else with ErrUnknownSpace before touching the filesystem.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "caller of POST /spaces/{space}/export who controls the space path segment",
+        "gain": "download of directories outside the wiki root, including other workspaces' spaces and server files"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the HTTP handler for POST /spaces/{space}/export check that the caller owns the space, and does its router decode %2F into '/' in the path value?",
+      "why_unresolved": "The handler is not in the repository; with Go 1.22 net/http PathValue the segment is unescaped, which makes the '/..' variants reachable, but the actual router is unknown."
+    },
+    {
+      "question": "Does the error at archive.go:30, which embeds tar's combined output, reach the HTTP response?",
+      "why_unresolved": "The caller is not in the repository; if it does, it reveals absolute server paths (low impact)."
+    }
+  ]
+}

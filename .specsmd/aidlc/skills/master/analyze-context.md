@@ -90,7 +90,7 @@ For each completed bolt:
 
 For each unit:
 
-- Find all bolts for unit: `memory-bank/bolts/bolt-{unit}-*/bolt.md`
+- Find all bolts for unit: `memory-bank/bolts/*/bolt.md` whose frontmatter `unit` equals the unit
 - Determine expected status:
   - If ANY bolt `in-progress` → unit should be `in-progress`
   - If ALL bolts `complete` → unit should be `complete`
@@ -119,7 +119,7 @@ If inconsistencies found, report them:
 | Artifact | Current Status | Expected Status | Reason |
 |----------|----------------|-----------------|--------|
 | unit-brief: file-watcher | draft | complete | All bolts complete |
-| requirements: 011-vscode-extension | units-defined | construction | Has in-progress units |
+| requirements: vscode-extension | units-defined | construction | Has in-progress units |
 
 ### Actions
 1 - **fix**: Update all statuses to expected values
@@ -163,9 +163,9 @@ Append entry to `memory-bank/maintenance-log.md` (create if doesn't exist):
 
 | Artifact | Old Status | New Status | Reason |
 |----------|------------|------------|--------|
-| 011-vscode-extension/units/file-watcher/unit-brief.md | draft | complete | All bolts complete (1/1) |
-| 011-vscode-extension/units/extension-core/unit-brief.md | draft | complete | All bolts complete (1/1) |
-| 011-vscode-extension/requirements.md | units-defined | construction | Has in-progress units |
+| vscode-extension/units/file-watcher/unit-brief.md | draft | complete | All bolts complete (1/1) |
+| vscode-extension/units/extension-core/unit-brief.md | draft | complete | All bolts complete (1/1) |
+| vscode-extension/requirements.md | units-defined | construction | Has in-progress units |
 
 ---
 ```
