@@ -80,7 +80,12 @@ The `ts` profile of this repository:
 ts:
   detect: [integrations/specsmd/package.json]
   production_globs: ["integrations/specsmd/src/**/*.ts"]
-  test_globs: ["integrations/specsmd/**/*.test.ts", "integrations/specsmd/testdata/**"]
+  test_globs:
+    - "integrations/specsmd/**/*.test.ts"
+    - "integrations/specsmd/testdata/**"
+    - "integrations/specsmd/**/test-helpers.*"
+    - "integrations/specsmd/test/**"
+    - "integrations/specsmd/vitest.config.*"
   commands:
     build: [npm, run, build, -w, integrations/specsmd]
     typecheck: [npm, run, typecheck, -w, integrations/specsmd]
@@ -93,6 +98,9 @@ ts:
   coverage_format: lcov
   sentinel: NotImplementedError
 ```
+
+Test support files (helpers, harnesses) and the configuration of the test runner belong to `test_globs`: they decide
+what the tests prove, so they are written only in the test phases and are hashed by the lock together with the tests.
 
 ### 3.4 Thresholds, mutation, loop, blocking, checkpoints
 
@@ -128,11 +136,28 @@ holdout tests are off; stage 3 is validated automatically on a green gate.
 
 This project defines `{ id: dos-volume, role: security, category: "^(dos|rate-limit)" }`.
 
+### 3.6 Trust model of commands
+
+Every command in `memory-bank/verification.yaml` (`build`, `typecheck`, `lint`, `test`, `test_selected`, `coverage`,
+`mutation`) and every command set by the `verification:` overrides of a `bolt.md` is trusted repository input.
+`aidlc-gate` runs these commands with the rights of the user who starts it, without a sandbox. Commands are argument
+arrays and are not passed to a shell, which prevents quoting mistakes but does not limit what the started program does.
+
+Review guidance:
+
+- Review a change to `memory-bank/verification.yaml` or to the `verification:` key of a `bolt.md` like a change to
+  executable code: it decides which programs run on the next `aidlc-gate init`, `red`, `green` or `checkpoint tests`.
+- Read these files before running `aidlc-gate` in a repository or branch that you did not author.
+- Keep commands to tools that the project already uses; avoid commands that download or install software, and avoid
+  absolute paths to programs outside the repository.
+- Treat a change of `test_globs` or `production_globs` in the same way: it changes which files the loop protects.
+
 ## 4. Bolt overrides
 
 Optional `verification:` frontmatter in `bolt.md` overrides the project configuration for one bolt. It is merged at
 `aidlc-gate init --bolt <id>` and snapshotted in `verification/state.json`; later edits of `bolt.md` do not change a
-running loop. Give a reason for each override in `vc-01-plan.md`.
+running loop. Give a reason for each override in `vc-01-plan.md`. Commands set here are trusted repository input as
+well, see [3.6](#36-trust-model-of-commands).
 
 | Key | Effect |
 |-----|--------|
@@ -286,7 +311,9 @@ inside role runs.
 | `aidlc-hook session-start` | `SessionStart` | Inject the loop state of the active bolt into a resumed, compacted or cleared session |
 
 The hook reads one JSON object from stdin and finds the work tree from its `cwd` field, so each worktree is judged by
-its own bolts. Active bolts are the `memory-bank/bolts/*/verification/state.json` files whose phase is not `complete`
+its own bolts. The root is the outermost ancestor of the nearest `.git` that holds a bolt state, so a repository created
+inside the work tree does not move it; when `cwd` lies inside `CLAUDE_PROJECT_DIR`, the search stops at that directory.
+The launcher `bin/aidlc-hook` applies the same rule. Active bolts are the `memory-bank/bolts/*/verification/state.json` files whose phase is not `complete`
 or `aborted`; with several active bolts the rules of all of them apply. With no active bolt every entry allows and
 prints nothing. A decision is printed on stdout with exit code `0`; the hook never uses exit code `2`.
 
@@ -309,13 +336,14 @@ For `Edit`, `Write`, `MultiEdit` and `NotebookEdit` the target path is made rela
 |------|----------|
 | `bolt-complete.cjs <id>` for a verified bolt whose `complete-check` fails | deny with the failing conditions |
 | `aidlc-gate checkpoint`, `resume`, `abort`, `finding accept`, `conflict resolve` with `agent_id` present in the event | deny |
-| write-like command (`>`, `>>`, `tee`, `sed -i`, `perl -pi`, `rm`, `mv`, `cp`, `truncate`, `git checkout --`, `git restore`) whose path operands hit a guarded path of the phase | deny |
+| write-like command (`>`, `>>`, `>&` and `<>` with a file, `tee`, `sed -i`, `perl -pi`, `rm`, `mv`, `cp`, `truncate`, `git checkout --`, `git restore`) whose path operands hit a guarded path of the phase | deny |
 | tree-wide command (`git stash`, `git reset --hard`, `git clean`, `git apply`, `patch` without an operand, `find -delete`, `xargs rm`) while any verified bolt is active | deny |
-| read-only role running a command outside the allowlist (`git diff\|log\|show\|blame\|grep\|rev-parse`, `rg`, `grep`, `ls`, `cat`, `head`, `tail`, `wc`, profile test commands, `aidlc-gate status`) | deny |
+| read-only role running a command outside the allowlist (`git diff\|log\|show\|blame\|grep\|rev-parse`, `rg`, `grep`, `ls`, `cat`, `head`, `tail`, `wc`, profile test commands with exactly the arguments of the template, `aidlc-gate status`) | deny |
 | otherwise | allow |
 
 The Bash guard is a heuristic: interpreter one-liners, variable expansion in paths and sourced scripts are not
-detected. The hash lock of `aidlc-gate green` and `complete-check` is the backstop.
+detected. After a `cd` with a target that is not static (a variable, a substitution, `~`, `-`, no target), the working
+directory is unknown and a relative write target is denied when it is guarded in any directory of the work tree. The hash lock of `aidlc-gate green` and `complete-check` is the backstop.
 
 ### 6.4 `subagent-stop`, `stop`, `session-start`
 
