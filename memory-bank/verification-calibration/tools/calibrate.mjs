@@ -329,7 +329,7 @@ async function runRole(agent, task, cwd) {
     parsed = { is_error: true, subtype: result.signal ? `killed-${result.signal}` : `exit-${result.code}` };
   }
   const reply = String(parsed.result ?? result.stderr ?? '');
-  if (parsed.is_error && /\b(session|usage) limit\b|hit your limit|failed to authenticate|API Error: (401|403|429|5\d\d)/i.test(reply)) {
+  if (parsed.is_error && /\b(session|usage|weekly|daily|monthly) limit\b|hit your (\w+ )?limit|failed to authenticate|API Error: (401|403|429|5\d\d)/i.test(reply)) {
     limitReached = reply.slice(0, 200);
     throw new LimitError(limitReached);
   }
