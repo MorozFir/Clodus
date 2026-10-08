@@ -3,7 +3,7 @@ id: verification-gates-review-fixes
 unit: verification-gates
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bash-redirect-write-operators
   - hook-root-anchoring
@@ -20,13 +20,19 @@ stories:
   - upgrade-source-dir-excludes-git
   - trusted-commands-documentation
 created: 2026-10-08T12:25:00.000Z
-started: 2026-10-08T12:30:00Z
-completed: null
-current_stage: implement
+started: 2026-10-08T12:30:00.000Z
+completed: "2026-10-08T12:50:14Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-08T12:42:00Z
+    completed: 2026-10-08T12:42:00.000Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-08T12:47:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-08T12:50:10.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - verified-bolt-type-wiring
   - verification-docs-loop
@@ -41,41 +47,46 @@ complexity:
 executor: sonnet
 work_branch: feature/add-verefication-agents--construction--verification-gates-review-fixes--verification-agents
 owned_paths:
-  - integrations/specsmd/bin/aidlc-hook
-  - integrations/specsmd/src/hook/**
-  - integrations/specsmd/src/shared/git.ts
-  - integrations/specsmd/src/shared/git.test.ts
-  - integrations/specsmd/src/gate/tests/parse-diff-lines.ts
-  - integrations/specsmd/src/gate/tests/parse-diff-lines.test.ts
-  - integrations/specsmd/src/gate/tests/changed-lines.ts
-  - integrations/specsmd/src/gate/tests/changed-lines.test.ts
-  - integrations/specsmd/src/gate/tests/green.ts
-  - integrations/specsmd/src/gate/tests/green.test.ts
-  - integrations/specsmd/src/gate/tests/plan-criteria.ts
-  - integrations/specsmd/src/gate/tests/plan-criteria.test.ts
-  - integrations/specsmd/src/gate/tests/config.test.ts
-  - integrations/specsmd/src/gate/loop/commands-gates.ts
-  - integrations/specsmd/src/gate/loop/commands-gates.test.ts
-  - integrations/specsmd/src/gate/loop/commands-rounds.ts
-  - integrations/specsmd/src/gate/loop/commands-rounds.test.ts
-  - integrations/specsmd/src/gate/loop/context.ts
-  - integrations/specsmd/src/gate/loop/context.test.ts
-  - integrations/specsmd/src/gate/loop/test-helpers.ts
-  - integrations/specsmd/src/vendor/fs-ops.ts
-  - integrations/specsmd/src/vendor/fs-ops.test.ts
-  - integrations/specsmd/src/vendor/upgrade-state.ts
-  - integrations/specsmd/src/vendor/upgrade-state.test.ts
-  - integrations/specsmd/src/vendor/materialize.ts
-  - integrations/specsmd/src/vendor/materialize.test.ts
-  - integrations/specsmd/src/vendor/upgrade.ts
-  - integrations/specsmd/src/vendor/upgrade.test.ts
-  - integrations/specsmd/src/vendor/fetch.ts
-  - integrations/specsmd/src/vendor/fetch.test.ts
-  - integrations/specsmd/src/vendor/pristine.ts
-  - integrations/specsmd/src/vendor/test-helpers.ts
-  - memory-bank/verification.yaml
   - docs/en/verification/configuration.md
   - docs/ru/verification/configuration.md
+  - integrations/specsmd/bin/aidlc-hook
+  - integrations/specsmd/src/gate/loop/commands-gates.test.ts
+  - integrations/specsmd/src/gate/loop/commands-gates.ts
+  - integrations/specsmd/src/gate/loop/commands-rounds.test.ts
+  - integrations/specsmd/src/gate/loop/commands-rounds.ts
+  - integrations/specsmd/src/gate/loop/context.test.ts
+  - integrations/specsmd/src/gate/loop/context.ts
+  - integrations/specsmd/src/gate/tests/changed-lines.test.ts
+  - integrations/specsmd/src/gate/tests/changed-lines.ts
+  - integrations/specsmd/src/gate/tests/green-diff.test.ts
+  - integrations/specsmd/src/gate/tests/green.ts
+  - integrations/specsmd/src/gate/tests/parse-diff-lines.test.ts
+  - integrations/specsmd/src/gate/tests/parse-diff-lines.ts
+  - integrations/specsmd/src/gate/tests/plan-criteria.test.ts
+  - integrations/specsmd/src/gate/tests/plan-criteria.ts
+  - integrations/specsmd/src/gate/tests/red.test.ts
+  - integrations/specsmd/src/gate/tests/red.ts
+  - integrations/specsmd/src/hook/bash-rules.test.ts
+  - integrations/specsmd/src/hook/bash-rules.ts
+  - integrations/specsmd/src/hook/hook-spawn.test.ts
+  - integrations/specsmd/src/hook/pre-tool-use.test.ts
+  - integrations/specsmd/src/hook/shell.test.ts
+  - integrations/specsmd/src/hook/shell.ts
+  - integrations/specsmd/src/hook/worktree.test.ts
+  - integrations/specsmd/src/hook/worktree.ts
+  - integrations/specsmd/src/shared/git.test.ts
+  - integrations/specsmd/src/shared/git.ts
+  - integrations/specsmd/src/vendor/fetch.ts
+  - integrations/specsmd/src/vendor/fs-ops.test.ts
+  - integrations/specsmd/src/vendor/fs-ops.ts
+  - integrations/specsmd/src/vendor/materialize.test.ts
+  - integrations/specsmd/src/vendor/materialize.ts
+  - integrations/specsmd/src/vendor/upgrade-state.test.ts
+  - integrations/specsmd/src/vendor/upgrade-state.ts
+  - integrations/specsmd/src/vendor/upgrade.test.ts
+  - integrations/specsmd/src/vendor/upgrade.ts
+  - integrations/specsmd/test/e2e/verification-config.test.ts
+  - memory-bank/verification.yaml
 ---
 
 # Bolt: verification-gates-review-fixes
@@ -118,8 +129,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Complete → implementation-plan.md
-- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -142,10 +153,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed
 - [ ] Code reviewed
 
 ## Notes

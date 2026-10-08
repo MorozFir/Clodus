@@ -2,7 +2,7 @@
 unit: verification-gates
 intent: verification-agents
 created: 2026-10-05T16:50:00Z
-last_updated: 2026-10-08T12:30:00Z
+last_updated: 2026-10-08T12:50:14Z
 ---
 
 # Construction Log: verification-gates
@@ -33,7 +33,7 @@ last_updated: 2026-10-08T12:30:00Z
 | verification-gates-test-gates | verification-config-profiles, red-gate-failure-classification, test-lock-and-tamper-check, green-gate-changed-line-coverage | ✅ completed | - |
 | verification-gates-loop-control | loop-state-and-phases, decide-termination, complete-check-gate, spec-test-conflict-channel | ✅ completed | - |
 | verification-gates-hooks | phase-write-guard-hook, bash-command-guard-hook, verifier-output-stop-hook, session-resume-context-hook | ✅ completed | - |
-| verification-gates-review-fixes | bash-redirect-write-operators, hook-root-anchoring, test-command-profile-argv-match, cd-tracking-unknown-cwd, shell-wrapper-options-unwrap, diff-prefix-and-empty-parse-gate, red-gate-plan-criteria-coverage, upgrade-state-validation, sync-symlink-refusal, ingest-idempotent-retry, test-support-locked-globs, validate-bolt-before-lock, upgrade-source-dir-excludes-git, trusted-commands-documentation | ⏳ in-progress | added 2026-10-08 |
+| verification-gates-review-fixes | bash-redirect-write-operators, hook-root-anchoring, test-command-profile-argv-match, cd-tracking-unknown-cwd, shell-wrapper-options-unwrap, diff-prefix-and-empty-parse-gate, red-gate-plan-criteria-coverage, upgrade-state-validation, sync-symlink-refusal, ingest-idempotent-retry, test-support-locked-globs, validate-bolt-before-lock, upgrade-source-dir-excludes-git, trusted-commands-documentation | ✅ completed | added 2026-10-08 |
 
 ## Execution History
 
@@ -61,14 +61,17 @@ last_updated: 2026-10-08T12:30:00Z
 | 2026-10-06T03:34:04Z | verification-gates-hooks | completed | All 3 stages done |
 | 2026-10-08T12:30:00Z | verification-gates-review-fixes | started | Stage 1: plan |
 | 2026-10-08T12:42:00Z | verification-gates-review-fixes | stage-complete | plan → implement |
+| 2026-10-08T12:47:00Z | verification-gates-review-fixes | stage-complete | implement → test |
+| 2026-10-08T12:50:10Z | verification-gates-review-fixes | stage-complete | test → complete |
+| 2026-10-08T12:50:14Z | verification-gates-review-fixes | completed | All 3 stages done |
 
 ## Execution Summary
 
 | Metric | Value |
 |--------|-------|
 | Original bolts planned | 4 |
-| Bolts completed | 4 |
-| Bolts in progress | 1 |
+| Bolts completed | 5 |
+| Bolts in progress | 0 |
 | Replanning events | 1 |
 
 ## Notes

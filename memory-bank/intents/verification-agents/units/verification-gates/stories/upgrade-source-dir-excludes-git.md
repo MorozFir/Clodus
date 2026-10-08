@@ -2,11 +2,11 @@
 id: upgrade-source-dir-excludes-git
 unit: verification-gates
 intent: verification-agents
-status: draft
+status: complete
 priority: should
 created: 2026-10-08T12:25:00.000Z
 assigned_bolt: verification-gates-review-fixes
-implemented: false
+implemented: true
 ---
 
 # Story: upgrade-source-dir-excludes-git
