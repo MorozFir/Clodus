@@ -10,7 +10,7 @@ import {
   makeRepo,
   writeFiles,
 } from "../../shared/test-helpers.js";
-import { parseAddedLines } from "./parse-diff-lines.js";
+import { diffMismatch, parseAddedLines } from "./parse-diff-lines.js";
 import { fixture } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
@@ -93,5 +93,49 @@ describe("parseAddedLines (real git output)", () => {
     expect(added.get("src/a.ts")).toEqual([2, 5, 6]);
     expect(added.get("src/new.ts")).toEqual([1, 2, 3]);
     expect(added.has("src/gone.ts")).toBe(false);
+  });
+});
+
+describe("diffMismatch (diff-prefix-and-empty-parse-gate)", () => {
+  const diff = [
+    "diff --git a/src/x.ts b/src/x.ts",
+    "--- a/src/x.ts",
+    "+++ b/src/x.ts",
+    "@@ -2 +2 @@",
+    "+x",
+  ].join("\n");
+
+  it("accepts a diff whose paths are changed files", () => {
+    expect(diffMismatch(diff, parseAddedLines(diff), ["src/x.ts"])).toEqual([]);
+  });
+
+  it("accepts no diff and no changed file", () => {
+    expect(diffMismatch("", new Map(), [])).toEqual([]);
+  });
+
+  it("reports a path that is not a changed file, as left by an unexpected prefix", () => {
+    const odd = diff.replaceAll("b/src", "w/src").replaceAll("a/src", "i/src");
+    const problems = diffMismatch(odd, parseAddedLines(odd), ["src/x.ts"]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("w/src/x.ts");
+  });
+
+  it("reports changed files when the diff has no file header", () => {
+    const problems = diffMismatch("", new Map(), ["src/x.ts"]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("src/x.ts");
+  });
+
+  it("accepts changed files that appear only as a binary or mode-only header", () => {
+    const text = [
+      "diff --git a/img.bin b/img.bin",
+      "Binary files a/img.bin and b/img.bin differ",
+      "diff --git a/run.sh b/run.sh",
+      "old mode 100644",
+      "new mode 100755",
+    ].join("\n");
+    expect(
+      diffMismatch(text, parseAddedLines(text), ["img.bin", "run.sh"]),
+    ).toEqual([]);
   });
 });

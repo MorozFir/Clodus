@@ -7,8 +7,10 @@ import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { InvalidInputError } from "../ledger/errors.js";
 import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
+import { fingerprintOf } from "../ledger/fingerprint.js";
 import {
   applyReports,
+  lastRound,
   markFixed,
   type ExclusionRule,
 } from "../ledger/ledger.js";
@@ -16,6 +18,7 @@ import { readVerdicts, tally, triagePlan } from "../ledger/triage.js";
 import {
   LENSES,
   ROLES,
+  type Ledger,
   type Lens,
   type Report,
   type Role,
@@ -174,6 +177,54 @@ function criteriaOf(ctx: GateContext): string[] {
   }
 }
 
+// EN: Differences between the round already recorded in the ledger and the reports now on disk; empty when the ledger
+// EN: holds exactly this round (a retry after the state write was lost).
+// RU: Расхождения между раундом, уже записанным в журнале, и отчетами на диске; пусто, если журнал содержит именно
+// RU: этот раунд (повтор после потери записи состояния).
+function recordedRoundDifferences(
+  ledger: Ledger,
+  round: number,
+  reports: readonly Report[],
+  failedRoles: readonly Role[],
+): string[] {
+  const entry = ledger.rounds.find((item) => item.round === round);
+  const differences: string[] = [];
+  const expected: Record<string, string> = {};
+  for (const report of reports) {
+    expected[report.role] = "ok";
+  }
+  for (const role of failedRoles) {
+    expected[role] = "failed";
+  }
+  const recorded = JSON.stringify(
+    Object.entries(entry?.roles ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+  if (
+    recorded !==
+    JSON.stringify(
+      Object.entries(expected).sort(([a], [b]) => (a < b ? -1 : 1)),
+    )
+  ) {
+    differences.push(
+      `roles recorded ${recorded}, roles now ${JSON.stringify(expected)}`,
+    );
+  }
+  const known = new Set([
+    ...ledger.findings.map((finding) => finding.fingerprint),
+    ...ledger.suppressed.map((item) => item.fingerprint),
+  ]);
+  for (const report of reports) {
+    for (const finding of report.findings) {
+      if (!known.has(fingerprintOf(finding))) {
+        differences.push(
+          `a ${report.role} finding at ${finding.location.file}:${String(finding.location.line_start)} is not in the ledger`,
+        );
+      }
+    }
+  }
+  return differences;
+}
+
 interface RoleRead {
   report: Report | null;
   problem: string | null;
@@ -283,16 +334,50 @@ export async function runIngest(
     }
     const now = nowOf(ctx);
     const before = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
-    const applied = applyReports(before, {
-      round,
-      reports,
-      failedRoles,
-      exclusions: exclusionsOf(state),
-      now,
-    });
+    // EN: A previous run wrote the ledger and died before the state: the retry takes the ledger as it is when it holds
+    // EN: exactly these reports, instead of failing the round-order check of the library.
+    // RU: Предыдущий запуск записал журнал и упал до записи состояния: повтор берет журнал как есть, если в нем именно
+    // RU: эти отчеты, вместо отказа проверки порядка раундов библиотеки.
+    const recorded = lastRound(before) === round;
+    if (recorded) {
+      const differences = recordedRoundDifferences(
+        before,
+        round,
+        reports,
+        failedRoles,
+      );
+      if (differences.length > 0) {
+        throw new InvalidInputError(
+          `the ledger already holds round ${String(round)} with different reports: ${differences.join("; ")}`,
+          [repoPath(ctx, ctx.paths.ledgerPath)],
+        );
+      }
+    }
+    const applied = recorded
+      ? {
+          ledger: before,
+          added: before.findings
+            .filter((finding) => finding.first_round === round)
+            .map((finding) => finding.id)
+            .sort(),
+          oscillations:
+            before.rounds.find((item) => item.round === round)?.oscillation ??
+            [],
+        }
+      : applyReports(before, {
+          round,
+          reports,
+          failedRoles,
+          exclusions: exclusionsOf(state),
+          now,
+        });
     let ledger = applied.ledger;
     let fixed: string[] = [];
-    if (state.last_green?.ok === true && state.last_green.round === round - 1) {
+    if (
+      !recorded &&
+      state.last_green?.ok === true &&
+      state.last_green.round === round - 1
+    ) {
       const passingTests = ledger.findings
         .filter((finding) => finding.status === "OPEN")
         .flatMap((finding) => finding.repro_tests);
@@ -300,7 +385,9 @@ export async function runIngest(
       ledger = settled.ledger;
       fixed = settled.fixed;
     }
-    await writeLedger(ctx.paths.ledgerPath, ledger);
+    if (!recorded) {
+      await writeLedger(ctx.paths.ledgerPath, ledger);
+    }
     const pending = Object.fromEntries(
       Object.entries(state.pending_outputs).filter(
         ([, item]) => !(item.round === round && item.role !== "refuter"),

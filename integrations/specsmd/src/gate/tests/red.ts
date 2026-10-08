@@ -6,6 +6,7 @@ import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { classifyTests, type PlannedTest } from "./classify.js";
 import { preflightTools } from "./config.js";
 import { writeGateReport } from "./gate-report.js";
+import { extractPlanCriteria } from "./plan-criteria.js";
 import { runTestCommand } from "./run-tests.js";
 import { selectionFor } from "./select.js";
 import {
@@ -36,6 +37,13 @@ export interface RedGateOptions {
   /** EN: Only extensions of this lock epoch (findings mode). RU: Только расширения этой эпохи блокировки (режим замечаний). */
   readonly epoch?: number;
   readonly expectedCriteria?: readonly string[];
+  /**
+   * EN: `vc-01-plan.md`, relative to `cwd` or absolute: its criteria are expected in the traceability block. A missing file
+   * EN: adds no expectation; a file without criteria is a problem.
+   * RU: `vc-01-plan.md`, относительно `cwd` или абсолютный: его критерии ожидаются в блоке трассировки. Отсутствие файла
+   * RU: не добавляет ожиданий; файл без критериев - проблема.
+   */
+  readonly criteriaPlanPath?: string;
   readonly timeoutMs?: number;
   readonly now?: () => Date;
 }
@@ -115,7 +123,23 @@ export async function runRedGate(
       }
     } else {
       planned = plannedTests(traceability);
-      problems.push(...mappingProblems(traceability, options.expectedCriteria));
+      const expected = [...(options.expectedCriteria ?? [])];
+      if (options.criteriaPlanPath !== undefined) {
+        const text = await readFile(
+          resolvePath(cwd, options.criteriaPlanPath),
+          "utf8",
+        ).catch(() => undefined);
+        if (text !== undefined) {
+          const listed = extractPlanCriteria(text);
+          if (listed.length === 0) {
+            problems.push(
+              `${options.criteriaPlanPath} lists no criteria under "## Criteria"`,
+            );
+          }
+          expected.push(...listed);
+        }
+      }
+      problems.push(...mappingProblems(traceability, expected));
       if (planned.length === 0) {
         problems.push("the test plan lists no planned tests");
       }

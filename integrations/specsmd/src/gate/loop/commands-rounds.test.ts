@@ -1,6 +1,7 @@
 // EN: Tests of expect, ingest, triage-plan and tally (loop-state-and-phases AC-4, design 4.7, 6.4).
 // RU: Тесты expect, ingest, triage-plan и tally (loop-state-and-phases AC-4, дизайн 4.7, 6.4).
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanupTempDirs } from "../../shared/test-helpers.js";
 import type { Ledger } from "../ledger/types.js";
@@ -359,6 +360,117 @@ describe("ingest (AC-4)", () => {
     project.writeAllRoles(1);
     await project.must("ingest", "--bolt", BOLT, "--round", "1");
     expect(project.state().pending_outputs).toEqual({});
+  });
+});
+
+describe("ingest after a partial failure (ingest-idempotent-retry)", () => {
+  const files = (project: Project): { state: string; ledger: string } => ({
+    state: join(project.root, V, "state.json"),
+    ledger: join(project.root, V, "findings.json"),
+  });
+
+  it("completes the retry when the ledger holds the round and the state write was lost", async () => {
+    const project = await verifying();
+    project.writeAllRoles(1, {
+      security: [SECURITY],
+      functional: [acFinding()],
+    });
+    const { state, ledger } = files(project);
+    const before = readFileSync(state, "utf8");
+    const first = await project.must("ingest", "--bolt", BOLT, "--round", "1");
+    const ledgerAfter = readFileSync(ledger, "utf8");
+    writeFileSync(state, before);
+    expect(project.state().phase).toBe("verifying");
+
+    const retry = await project.run("ingest", "--bolt", BOLT, "--round", "1");
+    expect(retry.code).toBe(0);
+    expect(project.state().phase).toBe("triaging");
+    expect(readFileSync(ledger, "utf8")).toBe(ledgerAfter);
+    expect(retry.json["added"]).toEqual(first.json["added"]);
+    expect(retry.json["next"]).toBe(first.json["next"]);
+  });
+
+  it("completes the retry of a clean round", async () => {
+    const project = await verifying();
+    project.writeAllRoles(1);
+    const { state } = files(project);
+    const before = readFileSync(state, "utf8");
+    await project.must("ingest", "--bolt", BOLT, "--round", "1");
+    writeFileSync(state, before);
+    expect(
+      (await project.run("ingest", "--bolt", BOLT, "--round", "1")).code,
+    ).toBe(0);
+    expect(project.state().phase).toBe("triaging");
+  });
+
+  it("fails and names the difference when the reports changed after the ledger write", async () => {
+    const project = await verifying();
+    project.writeAllRoles(1, { security: [SECURITY] });
+    const { state, ledger } = files(project);
+    const before = readFileSync(state, "utf8");
+    await project.must("ingest", "--bolt", BOLT, "--round", "1");
+    const ledgerAfter = readFileSync(ledger, "utf8");
+    writeFileSync(state, before);
+    project.writeAllRoles(1, {
+      security: [SECURITY],
+      functional: [acFinding()],
+    });
+    const retry = await project.run("ingest", "--bolt", BOLT, "--round", "1");
+    expect(retry.code).toBe(7);
+    expect(retry.stdout + retry.stderr).toMatch(/already holds round 1/);
+    expect(readFileSync(ledger, "utf8")).toBe(ledgerAfter);
+    expect(project.state().phase).toBe("verifying");
+  });
+
+  it("fails when the roles of the recorded round differ from the roles that reported", async () => {
+    const project = await verifying();
+    project.writeAllRoles(1);
+    const { state } = files(project);
+    const before = readFileSync(state, "utf8");
+    rmSync(join(project.root, V, "round-1", "edge-case.json"));
+    await project.must(
+      "ingest",
+      "--bolt",
+      BOLT,
+      "--round",
+      "1",
+      "--failed-role",
+      "edge-case",
+    );
+    writeFileSync(state, before);
+    project.writeAllRoles(1);
+    const retry = await project.run("ingest", "--bolt", BOLT, "--round", "1");
+    expect(retry.code).toBe(7);
+    expect(retry.stdout + retry.stderr).toMatch(/already holds round 1/);
+  });
+
+  it("completes the retry of a round with a failed role", async () => {
+    const project = await verifying();
+    project.writeAllRoles(1);
+    const { state } = files(project);
+    const before = readFileSync(state, "utf8");
+    rmSync(join(project.root, V, "round-1", "edge-case.json"));
+    const args = [
+      "ingest",
+      "--bolt",
+      BOLT,
+      "--round",
+      "1",
+      "--failed-role",
+      "edge-case",
+    ];
+    await project.must(...args);
+    writeFileSync(state, before);
+    expect((await project.run(...args)).code).toBe(0);
+    expect(project.state().phase).toBe("triaging");
+  });
+
+  it("still rejects a round that is behind the ledger", async () => {
+    const project = await verifying();
+    project.writeAllRoles(1);
+    await project.must("ingest", "--bolt", BOLT, "--round", "1");
+    const retry = await project.run("ingest", "--bolt", BOLT, "--round", "1");
+    expect(retry.code).toBe(2);
   });
 });
 

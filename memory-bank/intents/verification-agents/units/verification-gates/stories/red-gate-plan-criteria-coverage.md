@@ -22,7 +22,7 @@ implemented: false
 - [ ] **Given** `vc-01-plan.md` lists `s#AC-1` and `s#AC-2` and the traceability block maps only `s#AC-1` to a failing test, **When** `aidlc-gate red` runs, **Then** exit code 3 and a problem that names `s#AC-2`
 - [ ] **Given** every criterion of `vc-01-plan.md` is mapped or marked manual, **When** `aidlc-gate red` runs, **Then** the criteria check passes
 - [ ] **Given** edge cases `s#EC-n` in `vc-01-plan.md`, **When** the criteria are parsed, **Then** they are expected like acceptance criteria
-- [ ] **Given** `vc-01-plan.md` is missing or has no `## Criteria` section, **When** `aidlc-gate red` runs in planned mode, **Then** a problem is reported and the gate fails
+- [ ] **Given** `vc-01-plan.md` exists but lists no criterion under `## Criteria`, **When** `aidlc-gate red` runs in planned mode, **Then** a problem is reported and the gate fails; a missing `vc-01-plan.md` adds no expectation
 - [ ] **Given** `aidlc-gate red --findings`, **When** it runs, **Then** the plan criteria are not required
 
 ## Technical Notes

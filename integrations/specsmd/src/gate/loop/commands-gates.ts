@@ -1,6 +1,7 @@
 // EN: Handlers of red, lock and green: the test gates of the test-gates library wired to the loop state (design 4.5, 4.6, 4.14).
 // RU: Обработчики red, lock и green: тестовые ворота из библиотеки test-gates, связанные с состоянием цикла (дизайн 4.5, 4.6, 4.14).
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
@@ -201,7 +202,14 @@ export async function runRed(
       config: state.config,
       testPlanPath: repoPath(ctx, ctx.paths.testPlanPath),
       gatesDir: repoPath(ctx, ctx.paths.gatesDir),
-      ...(findings ? { findings: true, epoch: state.lock_epoch + 1 } : {}),
+      ...(findings
+        ? { findings: true, epoch: state.lock_epoch + 1 }
+        : {
+            criteriaPlanPath: repoPath(
+              ctx,
+              join(ctx.paths.boltDir, "vc-01-plan.md"),
+            ),
+          }),
       now: ctx.clock,
     });
     const now = nowOf(ctx);

@@ -25,7 +25,7 @@ profiles:
   go:
     detect: [go.mod]
     production_globs: ["cmd/**/*.go", "internal/**/*.go", "pkg/**/*.go"]
-    test_globs: ["**/*_test.go", "**/testdata/**"]
+    test_globs: ["**/*_test.go", "**/testdata/**", "**/testutil/**", "**/testhelpers/**"]
     commands:
       build: [go, build, ./...]
       typecheck: null
@@ -40,7 +40,16 @@ profiles:
   ts:
     detect: [integrations/specsmd/package.json]
     production_globs: ["integrations/specsmd/src/**/*.ts"]
-    test_globs: ["integrations/specsmd/**/*.test.ts", "integrations/specsmd/testdata/**"]
+    # EN: Test support files and the runner configuration are locked with the tests: a change to a helper, a harness or
+    # EN: `vitest.config.*` (include patterns, thresholds) changes what the tests prove.
+    # RU: Вспомогательные файлы тестов и конфигурация запуска блокируются вместе с тестами: изменение хелпера, обвязки или
+    # RU: `vitest.config.*` (шаблоны include, пороги) меняет то, что доказывают тесты.
+    test_globs:
+      - "integrations/specsmd/**/*.test.ts"
+      - "integrations/specsmd/testdata/**"
+      - "integrations/specsmd/**/test-helpers.*"
+      - "integrations/specsmd/test/**"
+      - "integrations/specsmd/vitest.config.*"
     commands:
       build: [npm, run, build, -w, integrations/specsmd]
       typecheck: [npm, run, typecheck, -w, integrations/specsmd]

@@ -535,3 +535,77 @@ describe("misc", () => {
     writeFiles(s.cwd, {});
   });
 });
+
+describe("criteria of the plan document (red-gate-plan-criteria-coverage)", () => {
+  const PLAN_DOC = "memory-bank/bolts/b1/vc-01-plan.md";
+  const doc = (refs: string[]): string =>
+    `# Plan\n\n## Criteria\n\n${refs.map((ref) => `- \`${ref}\`: text`).join("\n")}\n\n## Scope\n`;
+
+  async function run(
+    document: string | undefined,
+    refsInPlan = BASIC_PLAN,
+  ): Promise<Awaited<ReturnType<typeof runRedGate>>> {
+    const s = setup(refsInPlan);
+    if (document !== undefined) {
+      writeFiles(s.cwd, { [PLAN_DOC]: document });
+    }
+    const report = s.report(
+      "tests.json",
+      vitestJson(s.cwd, [
+        failing("src/x.test.ts", "splits by heading", "AssertionError: x"),
+        failing("src/x.test.ts", "group > joins", "AssertionError: y"),
+      ]),
+    );
+    return runRedGate(
+      s.options({
+        config: makeEffective(
+          withTestCommand([NODE, s.tool, "{out}", report, "1"]),
+        ),
+        criteriaPlanPath: PLAN_DOC,
+      }),
+    );
+  }
+
+  it("fails and names a criterion of the plan document that the test plan omits", async () => {
+    const outcome = await run(doc(["s#AC-1", "s#AC-2", "s#EC-1", "s#AC-3"]));
+    expect(outcome.exitCode).toBe(3);
+    expect(outcome.report.problems?.join("\n")).toMatch(/s#AC-3/);
+    expect(outcome.report.problems?.join("\n")).not.toMatch(/s#AC-1/);
+  });
+
+  it("passes when every criterion is covered", async () => {
+    expect((await run(doc(["s#AC-1", "s#AC-2", "s#EC-1"]))).exitCode).toBe(0);
+  });
+
+  it("adds no expectation when the plan document does not exist", async () => {
+    expect((await run(undefined)).exitCode).toBe(0);
+  });
+
+  it("fails when the plan document lists no criteria", async () => {
+    const outcome = await run("# Plan\n\n## Scope\n");
+    expect(outcome.exitCode).toBe(3);
+    expect(outcome.report.problems?.join("\n")).toMatch(/lists no criteria/);
+  });
+
+  it("keeps the explicit expectedCriteria next to the plan document", async () => {
+    const s = setup(BASIC_PLAN);
+    writeFiles(s.cwd, { [PLAN_DOC]: doc(["s#AC-1"]) });
+    const report = s.report(
+      "tests.json",
+      vitestJson(s.cwd, [
+        failing("src/x.test.ts", "splits by heading", "AssertionError: x"),
+        failing("src/x.test.ts", "group > joins", "AssertionError: y"),
+      ]),
+    );
+    const outcome = await runRedGate(
+      s.options({
+        config: makeEffective(
+          withTestCommand([NODE, s.tool, "{out}", report, "1"]),
+        ),
+        criteriaPlanPath: PLAN_DOC,
+        expectedCriteria: ["s#AC-9"],
+      }),
+    );
+    expect(outcome.report.problems?.join("\n")).toMatch(/s#AC-9/);
+  });
+});

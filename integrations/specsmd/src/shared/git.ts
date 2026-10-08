@@ -115,14 +115,24 @@ export async function diffNameOnly(
 }
 
 /**
- * EN: Unified diff with zero context lines.
- * RU: Унифицированный diff без строк контекста.
+ * EN: Unified diff with zero context lines. The path prefixes are fixed to `a/` and `b/`, so the user's
+ * EN: `diff.mnemonicPrefix`, `diff.noprefix`, `diff.srcPrefix` and `diff.dstPrefix` do not change the output.
+ * RU: Унифицированный diff без строк контекста. Префиксы путей зафиксированы как `a/` и `b/`, поэтому пользовательские
+ * RU: `diff.mnemonicPrefix`, `diff.noprefix`, `diff.srcPrefix` и `diff.dstPrefix` не меняют вывод.
  */
 export async function diffUnified0(
   cwd: string,
   range: DiffRange,
 ): Promise<string> {
-  return (await git(cwd, ["diff", "-U0", ...diffArgs(range)])).stdout;
+  return (
+    await git(cwd, [
+      "diff",
+      "-U0",
+      "--src-prefix=a/",
+      "--dst-prefix=b/",
+      ...diffArgs(range),
+    ])
+  ).stdout;
 }
 
 export interface MergeInputs {
