@@ -3,41 +3,41 @@ id: verifier-agents-calibration
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
-stories: [seeded-defect-corpus, verifier-calibration-run]
-created: 2026-10-05T13:50:00Z
-started: 2026-10-06T03:12:19Z
-completed: null
-current_stage: test
+status: complete
+stories:
+  - seeded-defect-corpus
+  - verifier-calibration-run
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-06T03:12:19.000Z
+completed: "2026-10-08T13:26:15Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-06T03:23:54Z
+    completed: 2026-10-06T03:23:54.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-08T13:23:39Z
+    completed: 2026-10-08T13:23:39.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-10-08T13:26:11Z
+    completed: 2026-10-08T13:26:11.000Z
     artifact: test-walkthrough.md
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [verifier-agents-security, verifier-agents-functional-edge, verifier-agents-workers, verification-gates-loop-control]
+requires_bolts:
+  - verifier-agents-security
+  - verifier-agents-functional-edge
+  - verifier-agents-workers
+  - verification-gates-loop-control
 enables_bolts: []
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 2
   avg_uncertainty: 3
   max_dependencies: 2
   testing_scope: 3
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--verifier-agents-calibration--verification-agents
 owned_paths:
-  - "memory-bank/verification-calibration/**"
+  - memory-bank/verification-calibration/**
 ---
 
 # Bolt: verifier-agents-calibration

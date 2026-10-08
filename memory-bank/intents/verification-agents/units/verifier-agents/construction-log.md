@@ -7,6 +7,7 @@ last_updated: 2026-10-05T21:47:14Z
 last_updated: 2026-10-05T21:51:32Z
 last_updated: 2026-10-06T03:23:54Z
 last_updated: 2026-10-08T13:23:39Z
+last_updated: 2026-10-08T13:26:21Z
 last_updated: 2026-10-08T13:26:11Z
 ---
 
@@ -38,7 +39,7 @@ last_updated: 2026-10-08T13:26:11Z
 | verifier-agents-security | security-verifier-agent, security-checklist-skill | ✅ complete | - |
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | ✅ complete | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
-| verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | ⏳ in progress | - |
+| verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | ✅ complete | - |
 
 ## Execution History
 
@@ -69,6 +70,7 @@ last_updated: 2026-10-08T13:26:11Z
 | 2026-10-06T03:23:54Z | verifier-agents-calibration | stage-complete | plan → implement (acceptance checks and library unit tests written and run red: 21/24 fail on missing libraries, corpus, runbook, report and planned notices rows) |
 | 2026-10-08T13:23:39Z | verifier-agents-calibration | stage-complete | implement → test (corpus 16 fixtures, harness, runbook, notices register; calibration run 1: 48 verifier + 121 refuter runs, 0 failed, report 2026-10-06; pass^3 not run by human decision; 50/50 unit tests, acceptance checks 20/20) |
 | 2026-10-08T13:26:11Z | verifier-agents-calibration | stage-complete | test (acceptance checks 20/20, unit tests 50/50, npm run check exit 0, check-corpus 0 issues, validate-outputs 12/12, sensitivity 6/6; notices skill-level rows kept as partial for the functional-edge check; test-walkthrough.md) |
+| 2026-10-08T13:26:21Z | verifier-agents-calibration | completed | bolt-complete.cjs: bolt complete; stories seeded-defect-corpus, verifier-calibration-run draft → complete; unit stories-defined → complete |
 
 ## Execution Summary
 
@@ -76,9 +78,9 @@ last_updated: 2026-10-08T13:26:11Z
 |--------|-------|
 | Original bolts planned | 5 |
 | Current bolt count | 5 |
-| Bolts completed | 4 |
-| Bolts in progress | 1 |
-| Bolts remaining | 1 |
+| Bolts completed | 5 |
+| Bolts in progress | 0 |
+| Bolts remaining | 0 |
 | Replanning events | 0 |
 
 ## Notes
