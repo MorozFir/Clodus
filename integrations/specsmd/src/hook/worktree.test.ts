@@ -4,7 +4,12 @@ import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanupTempDirs, makeTempDir } from "../shared/test-helpers.js";
 import { link } from "./test-helpers.js";
-import { findWorktreeRoot, relativeToRoot, resolveReal } from "./worktree.js";
+import {
+  findWorktreeRoot,
+  listDirectories,
+  relativeToRoot,
+  resolveReal,
+} from "./worktree.js";
 
 afterEach(cleanupTempDirs);
 
@@ -47,6 +52,149 @@ describe("findWorktreeRoot", () => {
     mkdirSync(join(root, "real", ".git"), { recursive: true });
     link(root, "alias", join(root, "real"));
     expect(findWorktreeRoot(join(root, "alias"))).toBe(join(root, "real"));
+  });
+});
+
+// EN: A work tree root with a repository marker and an active bolt state.
+// RU: Корень рабочего дерева с маркером репозитория и состоянием активного болта.
+function withState(root: string, bolt = "b1"): void {
+  mkdirSync(join(root, ".git"), { recursive: true });
+  mkdirSync(join(root, "memory-bank", "bolts", bolt, "verification"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(root, "memory-bank", "bolts", bolt, "verification", "state.json"),
+    "{}\n",
+  );
+}
+
+describe("findWorktreeRoot with a nested repository (hook-root-anchoring)", () => {
+  it("climbs past a nested .git to the outer root that holds a bolt state", () => {
+    const root = dir();
+    withState(root);
+    mkdirSync(join(root, "scratch", ".git"), { recursive: true });
+    expect(findWorktreeRoot(join(root, "scratch"), undefined)).toBe(root);
+  });
+
+  it("climbs past several nested repositories", () => {
+    const root = dir();
+    withState(root);
+    mkdirSync(join(root, "a", ".git"), { recursive: true });
+    mkdirSync(join(root, "a", "b", "c", ".git"), { recursive: true });
+    expect(findWorktreeRoot(join(root, "a", "b", "c"), undefined)).toBe(root);
+  });
+
+  it("is not moved by a state planted inside the nested repository", () => {
+    const root = dir();
+    withState(root);
+    withState(join(root, "scratch"), "fake");
+    expect(findWorktreeRoot(join(root, "scratch"), undefined)).toBe(root);
+  });
+
+  it("recognizes a .git file of a linked work tree as the nested marker too", () => {
+    const root = dir();
+    withState(root);
+    mkdirSync(join(root, "scratch"));
+    writeFileSync(join(root, "scratch", ".git"), "gitdir: /elsewhere\n");
+    expect(findWorktreeRoot(join(root, "scratch"), undefined)).toBe(root);
+  });
+
+  it("keeps the nearest root when no ancestor holds a bolt state", () => {
+    const root = dir();
+    mkdirSync(join(root, ".git"));
+    mkdirSync(join(root, "scratch", ".git"), { recursive: true });
+    expect(findWorktreeRoot(join(root, "scratch"), undefined)).toBe(
+      join(root, "scratch"),
+    );
+  });
+
+  it("keeps a linked work tree outside the session directory", () => {
+    const session = dir();
+    withState(session, "other");
+    const worktree = dir();
+    withState(worktree);
+    mkdirSync(join(worktree, "pkg"));
+    expect(findWorktreeRoot(join(worktree, "pkg"), session)).toBe(worktree);
+  });
+
+  it("does not climb above CLAUDE_PROJECT_DIR when cwd is inside it", () => {
+    const outer = dir();
+    withState(outer, "outer-bolt");
+    const project = join(outer, "project");
+    withState(project);
+    mkdirSync(join(project, "scratch", ".git"), { recursive: true });
+    expect(findWorktreeRoot(join(project, "scratch"), project)).toBe(project);
+    expect(findWorktreeRoot(join(project, "scratch"), undefined)).toBe(outer);
+  });
+
+  it("climbs inside CLAUDE_PROJECT_DIR to the outermost state holder", () => {
+    const project = dir();
+    withState(project);
+    mkdirSync(join(project, "x", "y", ".git"), { recursive: true });
+    expect(findWorktreeRoot(join(project, "x", "y"), project)).toBe(project);
+  });
+
+  it("ignores a CLAUDE_PROJECT_DIR that does not exist", () => {
+    const root = dir();
+    withState(root);
+    mkdirSync(join(root, "scratch", ".git"), { recursive: true });
+    expect(findWorktreeRoot(join(root, "scratch"), join(root, "missing"))).toBe(
+      root,
+    );
+  });
+
+  it("reads CLAUDE_PROJECT_DIR from the environment by default", () => {
+    const root = dir();
+    withState(root);
+    mkdirSync(join(root, "scratch", ".git"), { recursive: true });
+    const previous = process.env["CLAUDE_PROJECT_DIR"];
+    process.env["CLAUDE_PROJECT_DIR"] = root;
+    try {
+      expect(findWorktreeRoot(join(root, "scratch"))).toBe(root);
+    } finally {
+      if (previous === undefined) delete process.env["CLAUDE_PROJECT_DIR"];
+      else process.env["CLAUDE_PROJECT_DIR"] = previous;
+    }
+  });
+
+  it("climbs from the real path of a cwd reached through a symlink", () => {
+    const root = dir();
+    withState(root);
+    mkdirSync(join(root, "scratch", ".git"), { recursive: true });
+    const other = dir();
+    link(other, "alias", join(root, "scratch"));
+    expect(findWorktreeRoot(join(other, "alias"), undefined)).toBe(root);
+  });
+});
+
+describe("listDirectories", () => {
+  it("lists directories relative to the root, without .git and node_modules", () => {
+    const root = dir();
+    mkdirSync(join(root, ".git", "objects"), { recursive: true });
+    mkdirSync(join(root, "node_modules", "x"), { recursive: true });
+    mkdirSync(join(root, "src", "deep"), { recursive: true });
+    mkdirSync(join(root, "docs"));
+    writeFileSync(join(root, "file.txt"), "x");
+    expect(listDirectories(root, 100)?.sort()).toEqual([
+      "",
+      "docs",
+      "src",
+      "src/deep",
+    ]);
+  });
+
+  it("does not follow symlinks", () => {
+    const root = dir();
+    mkdirSync(join(root, "real"));
+    link(root, "alias", join(root, "real"));
+    expect(listDirectories(root, 100)?.sort()).toEqual(["", "real"]);
+  });
+
+  it("returns null above the limit", () => {
+    const root = dir();
+    for (const name of ["a", "b", "c"]) mkdirSync(join(root, name));
+    expect(listDirectories(root, 2)).toBeNull();
+    expect(listDirectories(root, 3)).toHaveLength(4);
   });
 });
 

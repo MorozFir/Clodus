@@ -90,6 +90,10 @@ describe("redirects", () => {
     ["echo hi 2>>err.txt", "2>>", "err.txt"],
     ["echo hi > 'a b.txt'", ">", "a b.txt"],
     ["cat < in.txt", "<", "in.txt"],
+    ["cat <> rw.txt", "<>", "rw.txt"],
+    ["exec 3<>rw.txt", "3<>", "rw.txt"],
+    ["echo hi >& out.txt", ">&", "out.txt"],
+    ["echo hi 2>& out.txt", "2>&", "out.txt"],
   ])("extracts %s", (text, op, target) => {
     const [command] = parseCommandLine(text).commands;
     expect(command?.redirects).toEqual([{ op, target }]);
@@ -182,6 +186,52 @@ describe("wrappers", () => {
   it("does not unwrap a script invocation", () => {
     expect(words("bash script.sh -c")).toEqual([["bash", "script.sh", "-c"]]);
     expect(words("bash -c")).toEqual([["bash", "-c"]]);
+  });
+
+  it.each([
+    `bash --noprofile -c "rm t/a.test.ts"`,
+    `bash --norc --noprofile -c "rm t/a.test.ts"`,
+    `bash -o pipefail -c "rm t/a.test.ts"`,
+    `bash -eo pipefail -c "rm t/a.test.ts"`,
+    `bash +o history -c "rm t/a.test.ts"`,
+    `bash -O extglob -c "rm t/a.test.ts"`,
+    `bash --rcfile /tmp/rc -c "rm t/a.test.ts"`,
+    `bash --init-file /tmp/rc -c "rm t/a.test.ts"`,
+    `bash -e -u -c "rm t/a.test.ts"`,
+    `bash -ec "rm t/a.test.ts"`,
+    `bash -c -- "rm t/a.test.ts"`,
+    `sh --posix -c "rm t/a.test.ts"`,
+    `/bin/zsh -o errexit -c "rm t/a.test.ts"`,
+  ])("unwraps %s", (text) => {
+    const parsed = parseCommandLine(text);
+    expect(parsed.commands.map((c) => [...c.words])).toEqual([
+      ["rm", "t/a.test.ts"],
+    ]);
+    expect(parsed.commands.every((c) => !c.opaque)).toBe(true);
+  });
+
+  it.each([
+    `bash --unknown-option -c "rm x"`,
+    `bash --some-option=1 -c "rm x"`,
+  ])("marks %s opaque when the options cannot be read", (text) => {
+    const [command] = parseCommandLine(text).commands;
+    expect(command?.opaque).toBe(true);
+    expect(command?.words[0]).toBe("bash");
+  });
+
+  it.each([
+    "bash -n script.sh",
+    "bash -e script.sh",
+    "bash -o pipefail script.sh",
+    "bash --noprofile script.sh",
+    "bash -- script.sh",
+    "bash - ",
+    "bash",
+  ])("keeps %s a plain command", (text) => {
+    const parsed = parseCommandLine(text);
+    expect(parsed.commands).toHaveLength(1);
+    expect(parsed.commands[0]?.opaque).toBe(false);
+    expect(parsed.commands[0]?.words[0]).toBe("bash");
   });
 
   it("flags an unbalanced inner string as unparsable", () => {

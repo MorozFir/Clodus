@@ -20,7 +20,7 @@ implemented: false
 ## Acceptance Criteria
 
 - [ ] **Given** `bash --noprofile -c "rm t/a.test.ts"` or `bash -o pipefail -c "rm t/a.test.ts"`, **When** the line is parsed, **Then** the inner `rm` command is exposed
-- [ ] **Given** a wrapper whose inner string cannot be located (`bash --rcfile f -c`, `sh -c` without an argument, unknown long option with a value), **When** the line is parsed, **Then** the command is marked `opaque`
+- [ ] **Given** a wrapper with an unknown long option before `-c` (`bash --unknown-option -c "..."`), whose options cannot be read, **When** the line is parsed, **Then** the command is marked `opaque`
 - [ ] **Given** a read-only role, **When** an opaque wrapper is checked, **Then** deny
 - [ ] **Given** `bash script.sh` or `bash -n script.sh`, **When** the line is parsed, **Then** it stays a plain command and is not unwrapped
 
@@ -43,6 +43,8 @@ implemented: false
 | `-c` combined with other short options (`-lc`, `-ec`) | unwrapped as before |
 | `--` before the string | skipped |
 | wrapper nested more than one level | opaque as before |
+| `bash -c` without a string | plain command, nothing to run |
+| `-o name`, `-O name`, `+o name`, `--rcfile file`, `--init-file file` | the value word is skipped |
 
 ## Out of Scope
 

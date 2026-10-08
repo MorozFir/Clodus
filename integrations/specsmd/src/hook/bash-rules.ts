@@ -6,13 +6,17 @@
 // RU: интерпретаторов и косвенная запись не обнаруживаются, страховка - хеш блокировки тестов в `aidlc-gate green`
 // RU: и `complete-check`.
 import { readdirSync } from "node:fs";
-import { isAbsolute } from "node:path";
+import { isAbsolute, posix } from "node:path";
 import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
-import { parseCommandLine, type SimpleCommand } from "./shell.js";
+import {
+  parseCommandLine,
+  type Redirect,
+  type SimpleCommand,
+} from "./shell.js";
 import { ALLOW, deny, type Decision } from "./types.js";
-import { relativeToRoot } from "./worktree.js";
+import { listDirectories, relativeToRoot } from "./worktree.js";
 
 export interface BashContext {
   readonly root: string;
@@ -28,6 +32,7 @@ const GATE_WORD = /^aidlc-gate(?:\.js|\.ts)?$/;
 const NODE_WORDS = new Set(["node", "nodejs"]);
 const SINK_FILES = new Set(["/dev/null", "/dev/stdout", "/dev/stderr"]);
 const MAX_EXPANSION = 2000;
+const MAX_DIRECTORIES = 20_000;
 
 // EN: Arguments without options; everything after `--` is an operand.
 // RU: Аргументы без опций; все после `--` - операнды.
@@ -168,14 +173,28 @@ interface Writes {
   readonly treeWide: string | null;
 }
 
-const WRITE_OPS = /^(?:[0-9]*>>?|[0-9]*>\||&>>?)$/;
+const WRITE_OPS = /^(?:[0-9]*>>?|[0-9]*>\||&>>?|[0-9]*<>)$/;
+const DUPLICATE_OPS = /^[0-9]*>&$/;
+// EN: A descriptor to duplicate or close (`2>&1`, `>&-`, `3>&2-`) is not a file.
+// RU: Дескриптор для дублирования или закрытия (`2>&1`, `>&-`, `3>&2-`) не является файлом.
+const DESCRIPTOR_TARGET = /^(?:[0-9]+-?|-)$/;
+
+// EN: A redirect that creates or truncates a file: `>`, `>>`, `>|`, `&>`, `<>` and `>&` / `N>&` with a file target.
+// RU: Перенаправление, создающее или усекающее файл: `>`, `>>`, `>|`, `&>`, `<>` и `>&` / `N>&` с файлом в цели.
+function writesFile(redirect: Redirect): boolean {
+  if (SINK_FILES.has(redirect.target)) {
+    return false;
+  }
+  return (
+    WRITE_OPS.test(redirect.op) ||
+    (DUPLICATE_OPS.test(redirect.op) &&
+      !DESCRIPTOR_TARGET.test(redirect.target))
+  );
+}
 
 function redirectTargets(command: SimpleCommand): Target[] {
   return command.redirects
-    .filter(
-      (redirect) =>
-        WRITE_OPS.test(redirect.op) && !SINK_FILES.has(redirect.target),
-    )
+    .filter(writesFile)
     .map((redirect) => ({ path: redirect.target, directory: false }));
 }
 
@@ -449,10 +468,80 @@ function candidates(cwd: string, operand: string): string[] {
     : bases;
 }
 
+const hasGlob = (text: string): boolean => /[*?[]/.test(text);
+
+// EN: Directories of the work tree (relative, `""` is the root) that can be the unknown working directory. Cached per call.
+// RU: Каталоги рабочего дерева (относительные, `""` - корень), которые могут быть неизвестным рабочим каталогом. Кэш на вызов.
+interface Directories {
+  // EN: `undefined` until first needed; `null` when the work tree has more than MAX_DIRECTORIES directories.
+  // RU: `undefined`, пока не понадобилось; `null`, если в рабочем дереве больше MAX_DIRECTORIES каталогов.
+  list: string[] | null | undefined;
+}
+
+function directoriesOf(ctx: BashContext, cache: Directories): string[] | null {
+  if (cache.list === undefined) {
+    cache.list = listDirectories(ctx.root, MAX_DIRECTORIES);
+  }
+  return cache.list;
+}
+
+function decide(
+  rel: string,
+  target: Target,
+  ctx: BashContext,
+): Decision | undefined {
+  for (const view of ctx.views) {
+    const decision = target.directory
+      ? checkRemovalPath(view, rel, ctx.caller)
+      : checkWritePath(view, rel, ctx.caller);
+    if (decision.kind === "deny") {
+      return decision;
+    }
+  }
+  return undefined;
+}
+
+// EN: After a `cd` with a target that is not static the working directory is unknown: a relative target is checked as if
+// EN: the command ran in every directory of the work tree, and refused when it is guarded in any of them.
+// RU: После `cd` с нестатической целью рабочий каталог неизвестен: относительная цель проверяется так, будто команда
+// RU: выполняется в каждом каталоге рабочего дерева, и отклоняется, если охраняется хотя бы в одном.
+function checkUnknownDirectory(
+  target: Target,
+  ctx: BashContext,
+  cache: Directories,
+): Decision {
+  const directories = directoriesOf(ctx, cache);
+  if (directories === null) {
+    return deny(
+      `the working directory is unknown after a cd with a non-static target and the work tree is too large to check ${target.path}; use a literal path`,
+    );
+  }
+  for (const directory of directories) {
+    const paths = hasGlob(target.path)
+      ? candidates(`${ctx.root}/${directory}`, target.path).map((absolute) =>
+          relativeToRoot(ctx.root, ctx.root, absolute),
+        )
+      : [posix.normalize(posix.join(directory, target.path))];
+    for (const rel of paths) {
+      if (rel === null || rel === ".." || rel.startsWith("../")) {
+        continue;
+      }
+      const decision = decide(rel === "." ? "" : rel, target, ctx);
+      if (decision !== undefined && decision.kind === "deny") {
+        return deny(
+          `the working directory is unknown after a cd with a non-static target; ${target.path} could be ${rel}: ${decision.reason}`,
+        );
+      }
+    }
+  }
+  return ALLOW;
+}
+
 function checkWrites(
   command: SimpleCommand,
-  cwd: string,
+  cwd: string | null,
   ctx: BashContext,
+  cache: Directories,
 ): Decision {
   const writes = writesOf(command);
   if (writes.treeWide !== null && ctx.views.length > 0) {
@@ -462,18 +551,22 @@ function checkWrites(
     );
   }
   for (const target of writes.targets) {
-    for (const absolute of candidates(cwd, target.path)) {
-      const rel = relativeToRoot(ctx.root, cwd, absolute);
+    if (cwd === null && !isAbsolute(target.path)) {
+      const unknown = checkUnknownDirectory(target, ctx, cache);
+      if (unknown.kind === "deny") {
+        return unknown;
+      }
+      continue;
+    }
+    const base = cwd ?? "/";
+    for (const absolute of candidates(base, target.path)) {
+      const rel = relativeToRoot(ctx.root, base, absolute);
       if (rel === null) {
         continue;
       }
-      for (const view of ctx.views) {
-        const decision = target.directory
-          ? checkRemovalPath(view, rel, ctx.caller)
-          : checkWritePath(view, rel, ctx.caller);
-        if (decision.kind === "deny") {
-          return decision;
-        }
+      const decision = decide(rel, target, ctx);
+      if (decision !== undefined) {
+        return decision;
       }
     }
   }
@@ -494,26 +587,117 @@ const GIT_READ_ONLY = new Set([
   "rev-parse",
 ]);
 
+const PLACEHOLDER = /\{(out|dir|regex|packages)\}/g;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+}
+
+// EN: A file the gate fills into `{out}` or `{dir}` must lie outside the work tree or be a path the caller may write.
+// EN: A role may write only its own report, so a path inside the work tree is refused.
+// RU: Файл, подставляемый в `{out}` или `{dir}`, должен лежать вне рабочего дерева или быть путем, разрешенным вызывающему.
+// RU: Роль пишет только свой отчет, поэтому путь внутри рабочего дерева отклоняется.
+function safePlaceholderPath(
+  value: string,
+  directory: boolean,
+  cwd: string | null,
+  ctx: BashContext,
+): boolean {
+  if (cwd === null && !isAbsolute(value)) {
+    return false;
+  }
+  const rel = relativeToRoot(ctx.root, cwd ?? "/", value);
+  if (rel === null) {
+    return true;
+  }
+  return ctx.views.every(
+    (view) =>
+      (directory
+        ? checkRemovalPath(view, rel, ctx.caller)
+        : checkWritePath(view, rel, ctx.caller)
+      ).kind === "allow",
+  );
+}
+
+// EN: One template token against one word; `{out}`, `{dir}` and `{regex}` stand for a value, never for an option.
+// RU: Один токен шаблона против одного слова; `{out}`, `{dir}` и `{regex}` заменяют значение, но не опцию.
+function matchToken(
+  token: string,
+  word: string,
+  cwd: string | null,
+  ctx: BashContext,
+): boolean {
+  const names = [...token.matchAll(PLACEHOLDER)].map((match) => match[1] ?? "");
+  if (names.length === 0) {
+    return word === token;
+  }
+  const source = token
+    .split(PLACEHOLDER)
+    .map((part, position) =>
+      position % 2 === 1 ? "(.*?)" : escapeRegExp(part),
+    )
+    .join("");
+  const match = new RegExp(`^${source}$`, "s").exec(word);
+  if (match === null) {
+    return false;
+  }
+  const whole = /^\{[a-z]+\}$/.test(token);
+  return names.every((name, position) => {
+    const value = match[position + 1] ?? "";
+    if (whole && (value === "" || value.startsWith("-"))) {
+      return false;
+    }
+    if (name === "out" || name === "dir") {
+      return safePlaceholderPath(value, name === "dir", cwd, ctx);
+    }
+    return true;
+  });
+}
+
+// EN: The whole word list against the command template; `{packages}` stands for any number of non-option words.
+// RU: Весь список слов против шаблона команды; `{packages}` заменяет любое число слов без опций.
+function matchTemplate(
+  template: readonly string[],
+  words: readonly string[],
+  cwd: string | null,
+  ctx: BashContext,
+): boolean {
+  const [token, ...rest] = template;
+  if (token === undefined) {
+    return words.length === 0;
+  }
+  if (token === "{packages}") {
+    for (let count = 0; count <= words.length; count += 1) {
+      const taken = words.slice(0, count);
+      if (taken.some((word) => word === "" || word.startsWith("-"))) {
+        return false;
+      }
+      if (matchTemplate(rest, words.slice(count), cwd, ctx)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  const [word, ...others] = words;
+  return (
+    word !== undefined &&
+    matchToken(token, word, cwd, ctx) &&
+    matchTemplate(rest, others, cwd, ctx)
+  );
+}
+
 function matchesProfile(
   words: readonly string[],
-  views: readonly GuardView[],
+  cwd: string | null,
+  ctx: BashContext,
 ): boolean {
-  for (const view of views) {
+  for (const view of ctx.views) {
     const commands = view.state?.config.profile_config.commands;
     if (commands === undefined) {
       continue;
     }
     for (const command of [commands.test, commands.test_selected]) {
-      if (command === null) {
-        continue;
-      }
-      const placeholder = command.findIndex((token) => token.includes("{"));
-      const prefix =
-        placeholder === -1 ? command : command.slice(0, placeholder);
-      if (
-        prefix.length > 0 &&
-        prefix.every((token, position) => words[position] === token)
-      ) {
+      if (command !== null && matchTemplate(command, words, cwd, ctx)) {
         return true;
       }
     }
@@ -523,13 +707,14 @@ function matchesProfile(
 
 function readOnlyProblem(
   command: SimpleCommand,
-  views: readonly GuardView[],
+  cwd: string | null,
+  ctx: BashContext,
 ): string | null {
   if (command.assignments.length > 0) {
     return "environment assignments before a command are not allowed";
   }
   for (const redirect of command.redirects) {
-    if (WRITE_OPS.test(redirect.op) && !SINK_FILES.has(redirect.target)) {
+    if (writesFile(redirect)) {
       return `a redirect to ${redirect.target} writes a file`;
     }
   }
@@ -568,10 +753,50 @@ function readOnlyProblem(
   ) {
     return null;
   }
-  if (matchesProfile(command.words, views)) {
+  if (matchesProfile(command.words, cwd, ctx)) {
     return null;
   }
   return `"${name}" is not on the read-only allowlist`;
+}
+
+// EN: A `cd` target whose value is known before the shell runs: no expansion, no `~`, no `-`, no glob.
+// RU: Цель `cd`, значение которой известно до запуска оболочки: без подстановок, без `~`, без `-`, без шаблонов.
+const isStaticTarget = (target: string): boolean =>
+  !/^(?:-$|~|\+[0-9])/.test(target) && !/[$`*?[\]{}\\]/.test(target);
+
+// EN: Working directory after `cd`, `pushd` or `popd`: option flags are skipped; a target that is not static, no target
+// EN: and `popd` make it unknown (`null`). An absolute static target makes it known again.
+// RU: Рабочий каталог после `cd`, `pushd` или `popd`: флаги опций пропускаются; нестатическая цель, отсутствие цели и
+// RU: `popd` делают его неизвестным (`null`). Абсолютная статическая цель снова делает его известным.
+function nextDirectory(
+  cwd: string | null,
+  words: readonly string[],
+): string | null {
+  if (words[0] === "popd") {
+    return null;
+  }
+  const args = words.slice(1);
+  let position = 0;
+  while (position < args.length) {
+    const arg = args[position] ?? "";
+    if (arg === "--") {
+      position += 1;
+      break;
+    }
+    if (arg.startsWith("-") && arg !== "-") {
+      position += 1;
+    } else {
+      break;
+    }
+  }
+  const target = args[position];
+  if (target === undefined || !isStaticTarget(target)) {
+    return null;
+  }
+  if (isAbsolute(target)) {
+    return target;
+  }
+  return cwd === null ? null : `${cwd}/${target}`;
 }
 
 /**
@@ -616,22 +841,20 @@ export async function checkBash(
   }
   // EN: Pass 2: write-like commands and the read-only allowlist, with the working directory tracked through `cd`.
   // RU: Проход 2: команды записи и список разрешенных команд, рабочий каталог отслеживается через `cd`.
-  let cwd = ctx.cwd;
+  let cwd: string | null = ctx.cwd;
+  const cache: Directories = { list: undefined };
   for (const simple of parsed.commands) {
     const words = simple.words;
-    if (words[0] === "cd" || words[0] === "pushd") {
-      const target = words[1];
-      if (target !== undefined && !/^(?:-|~|\$)/.test(target)) {
-        cwd = isAbsolute(target) ? target : `${cwd}/${target}`;
-      }
+    if (words[0] === "cd" || words[0] === "pushd" || words[0] === "popd") {
+      cwd = nextDirectory(cwd, words);
       continue;
     }
-    const written = checkWrites(simple, cwd, ctx);
+    const written = checkWrites(simple, cwd, ctx, cache);
     if (written.kind === "deny") {
       return written;
     }
     if (role !== null) {
-      const problem = readOnlyProblem(simple, ctx.views);
+      const problem = readOnlyProblem(simple, cwd, ctx);
       if (problem !== null) {
         return deny(
           `the ${role} role may run only allowlisted read-only commands (git diff|log|show|blame|grep|rev-parse, rg, grep, ls, cat, head, tail, wc, test commands of the profile, aidlc-gate status): ${problem}`,

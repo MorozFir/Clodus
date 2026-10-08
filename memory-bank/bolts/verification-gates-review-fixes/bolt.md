@@ -22,8 +22,11 @@ stories:
 created: 2026-10-08T12:25:00.000Z
 started: 2026-10-08T12:30:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-08T12:42:00Z
+    artifact: implementation-plan.md
 requires_bolts:
   - verified-bolt-type-wiring
   - verification-docs-loop
@@ -114,8 +117,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: In progress → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
 - [ ] **3. test**: Pending → tests + test-walkthrough.md
 
 ## Expected Outputs

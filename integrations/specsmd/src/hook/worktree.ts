@@ -2,7 +2,13 @@
 // EN: the session directory when work happens in a linked work tree (design 6.1).
 // RU: Поиск рабочего дерева и канонические пути с учетом симлинков. Хук получает `cwd` рабочего дерева, который отличается
 // RU: от каталога сессии, когда работа идет в связанном рабочем дереве (дизайн 6.1).
-import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+} from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 const MAX_LINKS = 40;
@@ -18,20 +24,75 @@ function nearest(start: string, marker: string): string | null {
   }
 }
 
+// EN: The directory holds the state file of a verified bolt: `memory-bank/bolts/*/verification/state.json`.
+// RU: В каталоге есть state-файл проверяемого болта: `memory-bank/bolts/*/verification/state.json`.
+function holdsBoltState(dir: string): boolean {
+  const bolts = join(dir, "memory-bank", "bolts");
+  let names: string[];
+  try {
+    names = readdirSync(bolts);
+  } catch {
+    return false;
+  }
+  return names.some((name) =>
+    existsSync(join(bolts, name, "verification", "state.json")),
+  );
+}
+
+const isInside = (path: string, parent: string): boolean =>
+  path === parent ||
+  path.startsWith(parent.endsWith(sep) ? parent : parent + sep);
+
 /**
- * EN: Real path of the nearest ancestor of `cwd` that holds `.git` (a directory or the file of a linked work tree), else of
- * EN: the nearest one that holds `memory-bank`; `null` when `cwd` does not exist or lies in neither.
- * RU: Реальный путь ближайшего предка `cwd` с `.git` (каталог или файл связанного рабочего дерева), иначе ближайшего
- * RU: с `memory-bank`; `null`, если `cwd` не существует или не лежит ни в одном из них.
+ * EN: Real path of the work tree root of `cwd`. Start: the nearest ancestor that holds `.git` (a directory or the file of
+ * EN: a linked work tree), else the nearest one that holds `memory-bank`. Then the root moves up to the outermost
+ * EN: ancestor that holds `memory-bank/bolts/<bolt>/verification/state.json`, so a repository created inside the work tree
+ * EN: cannot hide the guarded files. When `projectDir` (`CLAUDE_PROJECT_DIR`, the session root) contains `cwd`, the climb
+ * EN: stops there; a linked work tree outside it is not bounded. `null` when `cwd` does not exist or lies in neither.
+ * RU: Реальный путь корня рабочего дерева для `cwd`. Начало: ближайший предок с `.git` (каталог или файл связанного
+ * RU: рабочего дерева), иначе ближайший с `memory-bank`. Затем корень поднимается до самого внешнего предка с
+ * RU: `memory-bank/bolts/<bolt>/verification/state.json`, поэтому репозиторий, созданный внутри рабочего дерева, не скрывает
+ * RU: охраняемые файлы. Если `projectDir` (`CLAUDE_PROJECT_DIR`, корень сессии) содержит `cwd`, подъем останавливается
+ * RU: на нем; связанное рабочее дерево вне него не ограничивается. `null`, если `cwd` не существует или не лежит ни в одном.
  */
-export function findWorktreeRoot(cwd: string): string | null {
+export function findWorktreeRoot(
+  cwd: string,
+  projectDir: string | undefined = process.env["CLAUDE_PROJECT_DIR"],
+): string | null {
   let start: string;
   try {
     start = realpathSync(resolve(cwd));
   } catch {
     return null;
   }
-  return nearest(start, ".git") ?? nearest(start, "memory-bank");
+  const nearestRoot = nearest(start, ".git") ?? nearest(start, "memory-bank");
+  if (nearestRoot === null) {
+    return null;
+  }
+  let bound: string | null = null;
+  if (projectDir !== undefined && projectDir !== "") {
+    try {
+      const real = realpathSync(resolve(projectDir));
+      bound = isInside(start, real) ? real : null;
+    } catch {
+      bound = null;
+    }
+  }
+  let outermost: string | null = holdsBoltState(nearestRoot)
+    ? nearestRoot
+    : null;
+  for (let current = dirname(nearestRoot); ; current = dirname(current)) {
+    if (bound !== null && !isInside(current, bound)) {
+      break;
+    }
+    if (holdsBoltState(current)) {
+      outermost = current;
+    }
+    if (dirname(current) === current) {
+      break;
+    }
+  }
+  return outermost ?? nearestRoot;
 }
 
 /**
@@ -102,4 +163,36 @@ export function relativeToRoot(
     return null;
   }
   return rel.split(sep).join("/");
+}
+
+const SKIPPED_DIRECTORIES = new Set([".git", "node_modules"]);
+
+/**
+ * EN: Directories of the work tree `root` as POSIX paths relative to it (`""` is the root), without `.git` and
+ * EN: `node_modules` and without following symlinks. `null` when there are more than `limit` of them.
+ * RU: Каталоги рабочего дерева `root` как пути POSIX относительно него (`""` - корень), без `.git` и `node_modules`
+ * RU: и без перехода по симлинкам. `null`, если их больше `limit`.
+ */
+export function listDirectories(root: string, limit: number): string[] | null {
+  const result: string[] = [""];
+  for (let index = 0; index < result.length; index += 1) {
+    const rel = result[index] ?? "";
+    let entries;
+    try {
+      entries = readdirSync(rel === "" ? root : join(root, rel), {
+        withFileTypes: true,
+      });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory() && !SKIPPED_DIRECTORIES.has(entry.name)) {
+        result.push(rel === "" ? entry.name : `${rel}/${entry.name}`);
+        if (result.length - 1 > limit) {
+          return null;
+        }
+      }
+    }
+  }
+  return result;
 }
