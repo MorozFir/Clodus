@@ -2,11 +2,11 @@
 id: refuter-coverage-severity
 unit: verifier-agents
 intent: verification-agents
-status: draft
+status: complete
 priority: must
-created: 2026-10-08T15:33:48Z
+created: 2026-10-08T15:33:48.000Z
 assigned_bolt: verifier-agents-tuning
-implemented: false
+implemented: true
 ---
 
 # Story: refuter-coverage-severity

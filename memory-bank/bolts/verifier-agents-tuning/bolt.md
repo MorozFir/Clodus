@@ -3,21 +3,27 @@ id: verifier-agents-tuning
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - functional-severity-root-cause
   - refuter-coverage-severity
   - calibration-corpus-label-review
   - verifier-calibration-rerun
   - calibration-results-docs
-created: 2026-10-08T15:33:48Z
-started: 2026-10-08T15:36:00Z
-completed: null
-current_stage: implement
+created: 2026-10-08T15:33:48.000Z
+started: 2026-10-08T15:36:00.000Z
+completed: "2026-10-08T17:47:30Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-08T15:38:11Z
+    completed: 2026-10-08T15:38:11.000Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-08T17:47:28.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-08T17:47:30.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - verifier-agents-calibration
   - verification-gates-review-fixes
@@ -94,8 +100,8 @@ The verified bolt type is produced by this intent and is not available to its ow
 ## Stages
 
 - [x] **1. plan**: Complete → implementation-plan.md
-- [ ] **2. implement**: In progress → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -121,10 +127,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed (plus coordinator-approved paths in the frontmatter)
 - [ ] Code reviewed
 
 ## Notes

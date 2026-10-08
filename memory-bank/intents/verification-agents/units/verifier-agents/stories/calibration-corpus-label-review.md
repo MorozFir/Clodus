@@ -2,11 +2,11 @@
 id: calibration-corpus-label-review
 unit: verifier-agents
 intent: verification-agents
-status: draft
+status: complete
 priority: should
-created: 2026-10-08T15:33:48Z
+created: 2026-10-08T15:33:48.000Z
 assigned_bolt: verifier-agents-tuning
-implemented: false
+implemented: true
 ---
 
 # Story: calibration-corpus-label-review

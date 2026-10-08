@@ -11,6 +11,7 @@ last_updated: 2026-10-08T13:26:21Z
 last_updated: 2026-10-08T13:26:11Z
 last_updated: 2026-10-08T15:33:48Z
 last_updated: 2026-10-08T15:38:11Z
+last_updated: 2026-10-08T17:47:30Z
 ---
 
 # Construction Log: verifier-agents
@@ -43,7 +44,7 @@ last_updated: 2026-10-08T15:38:11Z
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | ✅ complete | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
 | verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | ✅ complete | - |
-| verifier-agents-tuning | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | ⏳ in-progress | appended 2026-10-08 |
+| verifier-agents-tuning | functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs | ✅ complete | appended 2026-10-08 |
 
 ## Execution History
 
@@ -79,6 +80,9 @@ last_updated: 2026-10-08T15:38:11Z
 | 2026-10-08T15:38:11Z | verifier-agents-tuning | stage-complete | plan → implement (acceptance checks `checks/tuning.test.mjs` written and run red: 19/23 fail on missing rubric and reporting rules, corpus tests, labels, run 2 report and docs; 3 new unit tests of the `debatable` label fail; coordinator approved the change of `verification-docs-loop/checks/docs.test.mjs`) |
 | 2026-10-08T16:31:07Z | verifier-agents-tuning | paused | implement: role files changed (`.claude/agents/aidlc-functional-verifier.md`, `.claude/agents/aidlc-finding-refuter.md`, `.claude/skills/aidlc-findings-format/SKILL.md`), corpus label review applied, docs check changed (coordinator-approved); calibration run 2026-10-08 stopped by a session limit after the verifier stage (48 verifier runs ok, no refuter runs); resume with `calibrate.mjs run --date 2026-10-08 --resume` after the reset |
 | 2026-10-08T16:52:10Z | verifier-agents-tuning | non-owned edit | coordinator-approved: `docs/en/verification/configuration.md`, `docs/ru/verification/configuration.md` link section 3.6 through the explicit anchor `trust-model-of-commands` in both languages (the `verification-docs-loop` check "configuration: same inline code and links per section" failed on the topic branch); paths added to owned_paths; calibration run 2026-10-08 resumed after the limit reset with `--resume --parallel 2` |
+| 2026-10-08T17:47:28Z | verifier-agents-tuning | stage-complete | implement → test (role files `.claude/agents/aidlc-functional-verifier.md`, `.claude/agents/aidlc-finding-refuter.md`, `.claude/skills/aidlc-findings-format/SKILL.md` tuned; corpus label review applied; calibration run 2026-10-08 after resume: 48 verifier + 102 refuter runs, 1 failed (functional schema-invalid); functional clean precision 0.25 → 1.00, refuter agreement 0.71 → 0.94, edge-case clean precision 0.50, security recall 0.83 (location mismatch); pass^3 not run (budget); report 2026-10-08; roles reference section 7 in both languages) |
+| 2026-10-08T17:47:30Z | verifier-agents-tuning | stage-complete | test (tuning checks 23/23, tools unit tests 54/54, functional-edge 37/37, shared-contract 24/24, security 23/23, workers 30/31 and calibration 19/20 with only the branch-local ownership checks failing, verification-docs-loop 88/88, check-corpus 0 issues, validate-outputs 12 ok, npm run check exit 0; test-walkthrough.md) |
+| 2026-10-08T17:47:30Z | verifier-agents-tuning | completed | bolt-complete.cjs: bolt complete; stories functional-severity-root-cause, refuter-coverage-severity, calibration-corpus-label-review, verifier-calibration-rerun, calibration-results-docs draft → complete; its change of the intent status in `requirements.md` (units-defined → complete) reverted, because other bolts of the intent run in parallel and the file is not owned |
 
 ## Execution Summary
 
@@ -86,8 +90,8 @@ last_updated: 2026-10-08T15:38:11Z
 |--------|-------|
 | Original bolts planned | 5 |
 | Current bolt count | 6 |
-| Bolts completed | 5 |
-| Bolts in progress | 1 |
+| Bolts completed | 6 |
+| Bolts in progress | 0 |
 | Bolts remaining | 0 |
 | Replanning events | 1 |
 
@@ -108,3 +112,8 @@ last_updated: 2026-10-08T15:38:11Z
   coordinator approval (non-owned paths listed above). Reported to the coordinator, not fixed here: the green gate computes
   `reviewed_tree` from in-scope files only, so `git diff <base_commit> <reviewed_tree>` lists out-of-scope files as
   deleted; the calibration harness restricts the diff to the changed code files.
+- verifier-agents-tuning: human stage checkpoints delegated to the coordinator. Human decisions (through the
+  coordinator): thresholds and default bolt type kept, tuning now, proposed labels of report 2026-10-06 accepted. Role
+  checks extended first and observed red. Calibration run 2026-10-08 stopped once on a session limit and was redone
+  with `--resume`; pass^3 not run. Coordinator-approved non-owned paths: `memory-bank/bolts/verification-docs-loop/checks/docs.test.mjs`,
+  `docs/{en,ru}/verification/configuration.md`.
