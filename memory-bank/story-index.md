@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 73
-- **Generated**: 73
-- **Last updated**: 2026-10-08T15:33:48Z
+- **Total stories**: 76
+- **Generated**: 76
+- **Last updated**: 2026-10-08T17:54:15Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -103,17 +103,20 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **vendoring-upgrade-guide.md** ✅ GENERATED (verification-docs, bolt `verification-docs-methodology`): a bilingual guide for the vendored base, patch set and `aidlc-sync` - Must
 - [x] **verification-loop-guide.md** ✅ GENERATED (verification-docs, bolt `verification-docs-loop`): a bilingual guide to the test-first verified construction loop - Must
 - [x] **verifier-roles-reference.md** ✅ GENERATED (verification-docs, bolt `verification-docs-loop`): a bilingual reference of verifier/worker roles, `aidlc-gate` commands, exit codes, hooks and `memory-bank/v... - Must
+- [ ] **design-construction-sync.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): `design.md` describing the implemented system, with follow-ups in section 10 - Must
+- [ ] **intent-status-closure.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): consistent status hierarchy and the review record in every bolt - Must
+- [ ] **inception-construction-closure.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): construction closure section in the inception log - Must
 
 ---
 
 ## Stories by Status
 
-- **Planned**: 0
-- **Generated**: 73
+- **Planned**: 3
+- **Generated**: 76
 - **In Progress**: 0
 - **Completed**: 0
 
 ## Stories by Priority
 
-- **Must**: 60
+- **Must**: 63
 - **Should**: 13

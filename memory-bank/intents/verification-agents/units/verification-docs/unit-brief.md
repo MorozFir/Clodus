@@ -55,8 +55,8 @@ configuration; README updates.
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 5 |
-| Must Have | 5 |
+| Total Stories | 8 |
+| Must Have | 8 |
 | Should Have | 0 |
 | Could Have | 0 |
 
@@ -69,6 +69,9 @@ configuration; README updates.
 | verification-loop-guide | Verification loop guide | Must | Complete |
 | verifier-roles-reference | Roles and configuration reference | Must | Complete |
 | readme-bilingual-update | README update | Must | Complete |
+| design-construction-sync | Design synchronized with the implementation | Must | Planned |
+| intent-status-closure | Status hierarchy and review record | Must | Planned |
+| inception-construction-closure | Construction closure in the inception log | Must | Planned |
 
 ---
 
@@ -140,6 +143,7 @@ Markdown; Mermaid diagrams where helpful.
 |------|------|---------|-----------|
 | verification-docs-methodology | simple-construction-bolt | aidlc-methodology-guide, vendoring-upgrade-guide | Methodology + vendoring docs |
 | verification-docs-loop | simple-construction-bolt | verification-loop-guide, verifier-roles-reference, readme-bilingual-update | Loop docs + README |
+| verification-docs-design-sync | simple-construction-bolt | design-construction-sync, intent-status-closure, inception-construction-closure | Intent closure (appended in construction 2026-10-08) |
 
 ---
 
