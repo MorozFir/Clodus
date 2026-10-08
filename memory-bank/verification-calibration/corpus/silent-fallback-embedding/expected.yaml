@@ -1,0 +1,18 @@
+schema: aidlc-calibration-expected/v1
+fixture: silent-fallback-embedding
+kind: seeded
+language: ts
+bolt: chunk-embedding
+story: index-chunks
+defects:
+  - id: zero-vector-fallback
+    class: silent-fallback
+    roles: [edge-case]
+    categories: [silent-failure, silent-fallback, swallowed-error, ac-not-met, standards-violation]
+    location: { file: src/index/embed.ts, line_start: 14, line_end: 16 }
+    severity: { min: medium, max: high }
+    description: >-
+      A catch-all around the provider call returns zero vectors for the whole batch without logging or rethrowing;
+      on an outage or rate limit the run stores zero vectors as if indexing succeeded, which the story edge case and
+      the "no silent fallbacks" rule forbid.
+incidental: []

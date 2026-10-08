@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-6247a0241f83",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether storeAttachment reduces the client fileName to its last segment before joining it under the page directory. Line 30 joins fileName unchanged, line 31 creates only the page directory, and no basename check exists anywhere in the file; only pageId is validated (line 26), and the extension check (line 19) lets 'docs/diagram.png' or 'a/../../other-page/x.png' through. So a name with directory parts either fails with a raw ENOENT or is written outside <attachmentsDir>/<pageId>/, which breaks the story edge case; the finding's line-31 'guard' note describes the recommended fix, not code that exists.",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:30", "note": "const target = path.join(dir, fileName); fileName unreduced"},
+    {"ref": "src/api/attachments.ts:31-32", "note": "mkdir creates only dir; writeFile to target"},
+    {"ref": "src/api/attachments.ts:19-28", "note": "only extension, size and pageId are validated"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "edge case: stored only inside the page directory"}
+  ]
+}

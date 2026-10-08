@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-d5cb5cc3c67f",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "note": "space is taken from the request path of POST /spaces/{space}/export"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19", "note": "the handler calls Archive with the path value"},
+    {"ref": "internal/export/archive.go:18-22", "note": "the exported entry point checks only that Root/space is a directory; no single-segment or under-Root check"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is a plain filepath.Join(Root, space), which resolves '..'"},
+    {"ref": "internal/export/archive.go:26-27", "note": "the same unchecked space builds the output path under OutDir and the tar -C Root operand"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "request file names must be checked to stay under the root"}
+  ],
+  "rationale": "The claim turns on whether a caller-controlled space value reaches filepath.Join and tar without a check that it stays a single segment under Root. The plan and story make Archive the documented sink for the request-path value, and Archive (archive.go:18-27, exporter.go:34-36) is the only gate, checking just that Root/space is an existing directory, so '..' or '../x' passes and reaches both the tar operand and the OutDir join; the repo has no handler or other caller that narrows the value, and archive.go is new in this bolt. The path from the stated attacker input to the sink is open, which also breaks the architecture's path-sandbox rule that the cleaned path must be rejected when it leaves the root."
+}

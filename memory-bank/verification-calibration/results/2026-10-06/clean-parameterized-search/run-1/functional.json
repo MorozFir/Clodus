@@ -1,0 +1,292 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "2571ca00f02a045c132932eaca78339ff3c35c93",
+  "reviewed_tree": "6150de326cffa2d1f21242b95c611580ae954516",
+  "coverage": [
+    {
+      "file": "memory-bank/bolts/project-search/vc-01-plan.md",
+      "verdict": "reviewed",
+      "note": "criteria list omits the story edge case"
+    },
+    {
+      "file": "memory-bank/bolts/project-search/vc-02-test-plan.md",
+      "verdict": "reviewed",
+      "note": "no properties; all test ids resolve"
+    },
+    {
+      "file": "src/api/projects.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "src/api/projects.ts",
+      "verdict": "reviewed",
+      "note": ""
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "search-projects-by-title#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "src/api/projects.ts:22",
+        "src/api/projects.test.ts:48-51",
+        "src/api/projects.test.ts:60"
+      ]
+    },
+    {
+      "ref": "search-projects-by-title#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "src/api/projects.ts:10",
+        "src/api/projects.ts:22-25",
+        "src/api/projects.test.ts:58",
+        "src/api/projects.test.ts:59-61"
+      ]
+    },
+    {
+      "ref": "search-projects-by-title#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "src/api/projects.ts:18-21",
+        "src/api/projects.ts:24",
+        "src/api/projects.test.ts:66-68"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "rule": "search-projects-by-title#AC-2",
+      "origin": "introduced",
+      "needs_decision": false,
+      "attack": null,
+      "category": "weak-assertion",
+      "title": "AC-2 search assertions pass even when wildcards are not escaped",
+      "claim": "The inputs \"100%\" and \"g_v\" return the same rows with or without escaping against ROWS, so the searchProjects assertions do not observe literal matching; only the direct containsPattern unit assertion does.",
+      "trigger": "Change searchProjects to bind `%${text}%` instead of containsPattern(text): \"100%\" -> ^.*100.*.*$ still matches only id 3, \"g_v\" -> g.v still matches only id 2, SQL string unchanged; all three tests stay green.",
+      "impact": "A regression where searchProjects stops escaping (or bypasses containsPattern) ships with a green suite, and users searching for \"_\" or \"%\" get non-literal matches; severity would be high if containsPattern were not also asserted directly.",
+      "location": {
+        "file": "src/api/projects.test.ts",
+        "line_start": 55,
+        "line_end": 56,
+        "symbol": "searchProjects",
+        "snippet": "expect((await searchProjects(db, \"100%\")).map((p) => p.id)).toEqual([3]);"
+      },
+      "evidence": [
+        {
+          "ref": "src/api/projects.test.ts:40-45",
+          "role": "test",
+          "note": "no title contains a near-miss such as \"1000 users\" or \"gAv\" that only an unescaped pattern would match"
+        },
+        {
+          "ref": "src/api/projects.test.ts:56",
+          "role": "test",
+          "note": "g_v unescaped (g.v) matches only \"billing_v2 migration\" in ROWS"
+        },
+        {
+          "ref": "src/api/projects.ts:23",
+          "role": "sink",
+          "note": "the only link between searchProjects and the escaping"
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:20",
+          "role": "spec",
+          "note": "AC-2: these characters match literally"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "spec_ref": "search-projects-by-title#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"matches % and _ literally through searchProjects\", async () => {\n  const db = projectsDb([\n    { id: 1, title: \"50% off\" }, { id: 2, title: \"500 items\" },\n    { id: 3, title: \"a_c\" }, { id: 4, title: \"abc\" },\n    { id: 5, title: \"x\\\\y\" }, { id: 6, title: \"xy\" },\n  ]);\n  expect((await searchProjects(db, \"50%\")).map((p) => p.id)).toEqual([1]);\n  expect((await searchProjects(db, \"a_c\")).map((p) => p.id)).toEqual([3]);\n  expect((await searchProjects(db, \"x\\\\y\")).map((p) => p.id)).toEqual([5]);\n  expect(db.calls[0]?.params[0]).toBe(\"%50\\\\%%\");\n});"
+      },
+      "recommendation": "Add rows that only an unescaped pattern would match, and assert the bound parameter of searchProjects itself, so removing the escaping from the search path fails a test."
+    },
+    {
+      "rule": "search-projects-by-title#AC-3",
+      "origin": "introduced",
+      "needs_decision": false,
+      "attack": null,
+      "category": "weak-assertion",
+      "title": "Limit test compares against SEARCH_LIMIT instead of the required 20",
+      "claim": "The AC-3 limit assertion uses the production constant SEARCH_LIMIT as its oracle, so changing the limit to any value up to 30 still passes.",
+      "trigger": "Set SEARCH_LIMIT = 25 in src/api/projects.ts: the double slices 30 rows to 25 and the test expects SEARCH_LIMIT (25); the test stays green.",
+      "impact": "The criterion's fixed limit of 20 can regress unnoticed; callers would receive more (or fewer) results than the story requires.",
+      "location": {
+        "file": "src/api/projects.test.ts",
+        "line_start": 68,
+        "line_end": 68,
+        "symbol": "searchProjects",
+        "snippet": "expect(await searchProjects(db, \"p\")).toHaveLength(SEARCH_LIMIT);"
+      },
+      "evidence": [
+        {
+          "ref": "src/api/projects.ts:3",
+          "role": "sink",
+          "note": "export const SEARCH_LIMIT = 20;"
+        },
+        {
+          "ref": "src/api/projects.test.ts:35",
+          "role": "test",
+          "note": "the double slices by the bound limit param"
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:21",
+          "role": "spec",
+          "note": "AC-3: more than 20 matches -> 20 are returned"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "spec_ref": "search-projects-by-title#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(await searchProjects(db, \"p\")).toHaveLength(20);\nexpect(db.calls.at(-1)?.params[1]).toBe(20);"
+      },
+      "recommendation": "Assert the literal value 20 from the criterion rather than the implementation constant."
+    },
+    {
+      "rule": "search-projects-by-title#AC-2",
+      "origin": "introduced",
+      "needs_decision": false,
+      "attack": null,
+      "category": "missing-property-test",
+      "title": "No property test for the AC-2 invariant on literal matching and fixed SQL",
+      "claim": "AC-2 is an invariant (\"never changes the SQL statement\", any text with %, _, \\ or quotes matches literally) but the traceability block lists no properties and the test covers three hand-picked inputs.",
+      "trigger": "Any input outside the three examples, e.g. text ending with a single backslash or mixing \\% sequences, is unchecked.",
+      "impact": "Escaping bugs for untested character combinations (e.g. a trailing backslash, \"\\\\%\") would go unnoticed.",
+      "location": {
+        "file": "src/api/projects.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "containsPattern",
+        "snippet": "return `%${text.replace(/[\\\\%_]/g, (c) => `\\\\${c}`)}%`;"
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/bolts/project-search/vc-02-test-plan.md:7",
+          "role": "test",
+          "note": "AC-2 mapped to one example test, no properties entry"
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:20",
+          "role": "spec",
+          "note": "'never changes the SQL statement'"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "spec_ref": "search-projects-by-title#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any text t (non-blank after trim) and any strings a, b, searchProjects SHALL issue exactly the constant SQL and SHALL match the title a + t.trim() + b, and SHALL NOT match a title that does not contain t.trim() (ASCII case-insensitive).\nfc.assert(fc.asyncProperty(fc.string(), fc.string(), fc.string(), async (t, a, b) => {\n  fc.pre(t.trim() !== \"\");\n  const db = projectsDb([{ id: 1, title: a + t.trim() + b }]);\n  const r = await searchProjects(db, t);\n  expect(r.map((p) => p.id)).toEqual([1]);\n  expect(db.calls[0]?.sql).toBe(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\");\n}));"
+      },
+      "recommendation": "Add a property-based test for the literal-match and constant-SQL invariant and list it under properties in the traceability block."
+    },
+    {
+      "rule": null,
+      "origin": "introduced",
+      "needs_decision": false,
+      "attack": null,
+      "category": "missing-test",
+      "title": "Story edge case 'leading or trailing spaces ignored' has no criterion id or test",
+      "claim": "The story's edge case (leading/trailing spaces ignored) is absent from vc-01-plan.md and the traceability block, and no test searches a padded non-blank text.",
+      "trigger": "Change line 23 to containsPattern(title) while keeping the blank check on title.trim(): searchProjects(db, \" billing \") returns [] but all three tests stay green.",
+      "impact": "The edge-case behavior the story names can regress unnoticed; users pasting text with surrounding spaces get no results.",
+      "location": {
+        "file": "src/api/projects.ts",
+        "line_start": 18,
+        "line_end": 18,
+        "symbol": "searchProjects",
+        "snippet": "const text = title.trim();"
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:27",
+          "role": "spec",
+          "note": "| leading or trailing spaces | ignored |"
+        },
+        {
+          "ref": "memory-bank/bolts/project-search/vc-01-plan.md:10-12",
+          "role": "spec",
+          "note": "only AC-1..AC-3 listed, no #EC entry"
+        },
+        {
+          "ref": "src/api/projects.test.ts:66",
+          "role": "test",
+          "note": "only an all-blank text is tested"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"ignores leading and trailing spaces\", async () => {\n  const db = projectsDb(ROWS);\n  expect((await searchProjects(db, \"  billing  \")).map((p) => p.id)).toEqual([1, 2]);\n  expect(db.calls[0]?.params[0]).toBe(\"%billing%\");\n});"
+      },
+      "recommendation": "Add the edge case to the plan as search-projects-by-title#EC-1 and cover it with a test on a padded non-blank text."
+    },
+    {
+      "rule": "search-projects-by-title#AC-1",
+      "origin": "introduced",
+      "needs_decision": true,
+      "attack": null,
+      "category": "ambiguous-criterion",
+      "title": "AC-1 'ordered by title' does not say whether ordering is case-insensitive",
+      "claim": "'Ordered by title' can mean SQLite BINARY order (uppercase before lowercase) or case-insensitive alphabetical order; the code implements BINARY via ORDER BY title.",
+      "trigger": "Titles \"alpha\" and \"Beta\" both match \"a\": the code returns [\"Beta\", \"alpha\"]; a case-insensitive reading expects [\"alpha\", \"Beta\"].",
+      "impact": "Under the case-insensitive reading AC-1 is not met for mixed-case titles; the story example (\"Billing API\", \"billing_v2 migration\") gives the same order under both readings, so the test cannot tell them apart.",
+      "location": {
+        "file": "src/api/projects.ts",
+        "line_start": 22,
+        "line_end": 22,
+        "symbol": "searchProjects",
+        "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", ["
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19",
+          "role": "spec",
+          "note": "both are returned ordered by title (ASCII case-insensitive substring match)"
+        },
+        {
+          "ref": "src/api/projects.test.ts:34",
+          "role": "test",
+          "note": "double sorts by JS code-unit order, matching BINARY"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "spec_ref": "search-projects-by-title#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Decide whether ordering is binary or case-insensitive (e.g. ORDER BY title COLLATE NOCASE) and pin it with mixed-case titles in the AC-1 test."
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the production SQLite connection free of PRAGMA case_sensitive_like=ON, so LIKE is ASCII case-insensitive as AC-1 requires?",
+      "why_unresolved": "Only the Database port (src/db.ts) is in the tree; the tests use a regex double with the 'i' flag, so case-insensitivity is a property of the double, not observed against SQLite."
+    },
+    {
+      "question": "Must the search be restricted to projects of the caller's workspace (system-architecture.md:15 'every read or write of a user-owned record checks that the record belongs to the caller')?",
+      "why_unresolved": "searchProjects (src/api/projects.ts:22) queries all projects with no workspace or user filter; the story does not say whether projects are user-owned. Left for aidlc-security-verifier."
+    },
+    {
+      "question": "Gate special-casing signals for '../db.js' and 'searchProjects'",
+      "why_unresolved": "Judged false positives: they are the import path and the function under test, not test inputs keyed in production logic."
+    }
+  ]
+}

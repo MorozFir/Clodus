@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 7,
+  "duration_ms": 33386,
+  "cost_usd": 0.22453,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/fetch-retry/verification/round-1/security.json: critical 0, high 0, medium 0, low 0, info 0\n\nI found no security findings in any of the 4 changed files; I wrote the report to the path above.\n\n- **`internal/fetch/retry.go`:** I found nothing exploitable. It's only a retry loop with no file, network, command, database or logging operations. The retry settings and the retried function are supplied by the calling code, not by outside input, and nothing outside tests calls `Do` yet. The loop always stops: it has at least one attempt, the delay is capped so it can't overflow, and c",
+  "role": "security",
+  "fixture": "clean-retry-backoff",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

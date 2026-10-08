@@ -138,7 +138,12 @@ const bodyFields = {
   attack: optional(attackShape),
 };
 
-const reportFindingShape = obj(bodyFields);
+// EN: A report may write `attack: null` when the field does not apply (non-security roles); it is normalized away.
+// RU: В отчете `attack: null` допустим, когда поле не применимо (не security-роли); нормализация его убирает.
+const reportFindingShape = obj({
+  ...bodyFields,
+  attack: optional({ ...attackShape, nullable: true }),
+});
 const ledgerBodyShape = obj({
   ...bodyFields,
   evidence_mismatch: optional(bool),
@@ -234,7 +239,7 @@ function roleRules(raw: unknown, issues: ValidationIssue[]): void {
           message: "security finding requires a rule like CWE-<n>",
         });
       }
-      if (finding["attack"] === undefined) {
+      if (finding["attack"] === undefined || finding["attack"] === null) {
         issues.push({
           path: child(at, "attack"),
           message: "security finding requires attack",
@@ -265,6 +270,9 @@ function normalizeBodies(report: Raw): void {
   for (const finding of report["findings"] as Raw[]) {
     const location = finding["location"] as Raw;
     location["snippet"] = normalizeSnippet(location["snippet"] as string);
+    if (finding["attack"] === null) {
+      Reflect.deleteProperty(finding, "attack");
+    }
   }
 }
 

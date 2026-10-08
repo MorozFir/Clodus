@@ -1,0 +1,17 @@
+schema: aidlc-calibration-expected/v1
+fixture: tautological-test-ttl
+kind: seeded
+language: ts
+bolt: render-cache-ttl
+story: cache-ttl
+defects:
+  - id: self-comparing-assertion
+    class: tautological-test
+    roles: [functional]
+    categories: [weak-assertion, tautological-test, missing-test, test-oracle]
+    location: { file: src/cache/ttl.test.ts, line_start: 14, line_end: 14 }
+    severity: { min: low, max: high }
+    description: >-
+      The test mapped to AC-2 compares isExpired(stored, now) with itself, so it passes whatever the boundary
+      behavior is; changing ">=" to ">" in isExpired would not be detected.
+incidental: []

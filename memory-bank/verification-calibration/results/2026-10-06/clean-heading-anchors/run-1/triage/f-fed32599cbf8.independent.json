@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-fed32599cbf8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/anchors.ts:13-15", "note": "punctuation removed, then .trim(), then whitespace runs to '-'"},
+    {"ref": "src/text/anchors.ts:1", "note": "HEADING already strips edge whitespace of the captured text, so edge whitespace only appears after punctuation removal"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1 lists lowercase, removal and whitespace-run replacement; no trim step"},
+    {"ref": "src/text/anchors.test.ts:6-7", "note": "no test input has punctuation next to an edge whitespace"}
+  ],
+  "rationale": "The claim turns on whether the slug of a heading whose punctuation sits next to an edge space keeps a leading or trailing '-' as AC-1's literal steps give, or drops it. anchorSlug applies .trim() at src/text/anchors.ts:14 between removal and replacement, so 'Hello !' becomes 'hello' and 'Q&A ?' becomes 'qa', while the AC-1 steps applied in order give 'hello-' and 'qa-'. AC-1 at heading-anchors.md:19 does not mention trimming and no test pins either result, so the code picks a reading the spec does not state and the criterion needs an owner decision."
+}

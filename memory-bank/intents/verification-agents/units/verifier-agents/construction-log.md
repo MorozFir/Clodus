@@ -5,6 +5,10 @@ created: 2026-10-05T14:14:59Z
 last_updated: 2026-10-05T21:44:04Z
 last_updated: 2026-10-05T21:47:14Z
 last_updated: 2026-10-05T21:51:32Z
+last_updated: 2026-10-06T03:23:54Z
+last_updated: 2026-10-08T13:23:39Z
+last_updated: 2026-10-08T13:26:21Z
+last_updated: 2026-10-08T13:26:11Z
 ---
 
 # Construction Log: verifier-agents
@@ -35,7 +39,7 @@ last_updated: 2026-10-05T21:51:32Z
 | verifier-agents-security | security-verifier-agent, security-checklist-skill | ✅ complete | - |
 | verifier-agents-functional-edge | functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill | ✅ complete | - |
 | verifier-agents-workers | test-author-agent, implementer-agent, finding-refuter-agent | ✅ complete | - |
-| verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | [ ] planned | - |
+| verifier-agents-calibration | seeded-defect-corpus, verifier-calibration-run | ✅ complete | - |
 
 ## Execution History
 
@@ -61,6 +65,12 @@ last_updated: 2026-10-05T21:51:32Z
 | 2026-10-05T21:43:01Z | verifier-agents-functional-edge | stage-complete | implement → test (two role definitions and the taxonomy skill authored; static checks 26/26 pass, dry-run checks pending) |
 | 2026-10-05T21:51:18Z | verifier-agents-functional-edge | stage-complete | test (37/37 checks pass; dry runs of both roles on fixtures, two attempts each; EC-2 dry-run check refined with coordinator approval; sensitivity run 7/7 injected defects caught; npm run check exit 0; test-walkthrough.md) |
 | 2026-10-05T21:51:32Z | verifier-agents-functional-edge | completed | bolt-complete.cjs: bolt complete; stories functional-verifier-agent, edge-case-auditor-agent, edge-case-taxonomy-skill draft → complete |
+| 2026-10-06T03:12:19Z | verifier-agents-calibration | started | Stage 1: plan |
+| 2026-10-06T03:23:54Z | verifier-agents-calibration | non-owned edit | coordinator-approved gate fix (option A): `integrations/specsmd/src/gate/ledger/validate.ts`, `integrations/specsmd/src/schema/findings.schema.json`, `integrations/specsmd/src/gate/ledger/validate.test.ts` accept `attack: null` (test-first: 1 new test red, then green; npm run check exit 0) |
+| 2026-10-06T03:23:54Z | verifier-agents-calibration | stage-complete | plan → implement (acceptance checks and library unit tests written and run red: 21/24 fail on missing libraries, corpus, runbook, report and planned notices rows) |
+| 2026-10-08T13:23:39Z | verifier-agents-calibration | stage-complete | implement → test (corpus 16 fixtures, harness, runbook, notices register; calibration run 1: 48 verifier + 121 refuter runs, 0 failed, report 2026-10-06; pass^3 not run by human decision; 50/50 unit tests, acceptance checks 20/20) |
+| 2026-10-08T13:26:11Z | verifier-agents-calibration | stage-complete | test (acceptance checks 20/20, unit tests 50/50, npm run check exit 0, check-corpus 0 issues, validate-outputs 12/12, sensitivity 6/6; notices skill-level rows kept as partial for the functional-edge check; test-walkthrough.md) |
+| 2026-10-08T13:26:21Z | verifier-agents-calibration | completed | bolt-complete.cjs: bolt complete; stories seeded-defect-corpus, verifier-calibration-run draft → complete; unit stories-defined → complete |
 
 ## Execution Summary
 
@@ -68,9 +78,9 @@ last_updated: 2026-10-05T21:51:32Z
 |--------|-------|
 | Original bolts planned | 5 |
 | Current bolt count | 5 |
-| Bolts completed | 4 |
+| Bolts completed | 5 |
 | Bolts in progress | 0 |
-| Bolts remaining | 1 |
+| Bolts remaining | 0 |
 | Replanning events | 0 |
 
 ## Notes
@@ -84,3 +94,9 @@ last_updated: 2026-10-05T21:51:32Z
   `memory-bank/bolts/verifier-agents-security/dry-run/run.sh`.
 - verifier-agents-workers: same delegation of stage checkpoints to the coordinator; dry runs of the roles recorded
   under `memory-bank/bolts/verifier-agents-workers/dry-run/`.
+- verifier-agents-calibration: human stage checkpoints delegated to the coordinator. Gate validation of role outputs
+  (coordinator note 3) found `attack: null` rejected by the gate although the findings format requires it for non-security
+  roles; both functional-edge dry-run outputs and the functional and edge-case examples failed. Fixed in the gate with
+  coordinator approval (non-owned paths listed above). Reported to the coordinator, not fixed here: the green gate computes
+  `reviewed_tree` from in-scope files only, so `git diff <base_commit> <reviewed_tree>` lists out-of-scope files as
+  deleted; the calibration harness restricts the diff to the changed code files.

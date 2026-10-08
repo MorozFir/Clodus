@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "role": "security",
+  "base_commit": "182e2e98d50219fb21e1c964294d729135badadf",
+  "reviewed_tree": "038ed2db9c2325c0eb2c7c083fcc4d4bebdac1af",
+  "coverage": [
+    { "file": "memory-bank/bolts/list-pagination/vc-01-plan.md", "verdict": "no-sink", "note": "plan document for people; no instruction-like text addressed to tools or reviewers" },
+    { "file": "memory-bank/bolts/list-pagination/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability document; test ids only" },
+    { "file": "src/api/paginate.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "src/api/paginate.ts", "verdict": "no-sink", "note": "pure in-memory slicing; page and pageSize are validated with Number.isInteger and >= 1 before use, and the 100-item cap (Math.min at line 26) is applied to the slice length after validation, so it cannot be bypassed by NaN, Infinity, fractions or negatives; huge page values only yield an empty slice; the error message interpolates a number only. The totalPages floor rounding (line 27) is a correctness defect with no security impact, left to the functional and edge-case roles." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    { "question": "Do the list handlers that will call paginate convert query-string values with Number() before the call, and does the API boundary map BadRequestError to HTTP 400 without exposing other error details?", "why_unresolved": "No caller of paginate and no HTTP boundary code exist in the reviewed tree (src/api holds only errors.ts and paginate.ts)." }
+  ]
+}

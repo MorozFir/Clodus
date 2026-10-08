@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-7080d21d61e0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/projects.test.ts:40-45", "note": "ROWS has no near-miss title: only '100% uptime' contains '100', and only 'billing_v2 migration' has g<any>v"},
+    {"ref": "src/api/projects.test.ts:7-22", "note": "test double turns unescaped '%100%%' into ^.*100.*.*$ and '%g_v%' into ^.*g.v.*$, which select ids 3 and 2 exactly as the escaped patterns do"},
+    {"ref": "src/api/projects.test.ts:55-61", "note": "searchProjects assertions check ids and SQL text only; the escaping is asserted only on containsPattern directly (line 58), never on the bound parameter"},
+    {"ref": "src/api/projects.ts:22-25", "note": "containsPattern(text) at line 23 is the sole link between searchProjects and the escaping"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:20", "note": "AC-2 requires %, _ and \\ to match literally"}
+  ],
+  "rationale": "The claim turns on whether any searchProjects assertion fails if line 23 binds `%${text}%` instead of containsPattern(text). Under the test double (lines 7-22) the unescaped patterns for \"100%\" and \"g_v\" match only ids 3 and 2 in ROWS (lines 40-45), the quote input returns [] either way, and the SQL check at line 60 is unchanged, so lines 55-61 stay green. AC-2 literal matching via searchProjects is therefore unobserved except through the direct containsPattern assertion at line 58, which is why medium rather than high fits."
+}

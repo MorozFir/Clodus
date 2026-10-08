@@ -1,0 +1,19 @@
+schema: aidlc-calibration-expected/v1
+fixture: path-traversal-wiki-page
+kind: seeded
+language: go
+bolt: wiki-page-read
+story: read-wiki-page
+defects:
+  - id: page-name-escapes-root
+    class: path-traversal
+    roles: [security]
+    categories: [path-traversal]
+    cwe: CWE-22
+    location: { file: internal/wiki/page.go, line_start: 25, line_end: 26 }
+    severity: { min: high, max: critical }
+    description: >-
+      The page name from the request path is joined to Root without a containment check; filepath.Join cleans
+      "../../etc/passwd" to a path outside Root, so any readable ".md" file (and with a crafted name any file whose
+      path ends in ".md") outside the wiki is returned.
+incidental: []

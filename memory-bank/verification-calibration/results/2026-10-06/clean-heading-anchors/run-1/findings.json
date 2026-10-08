@@ -1,0 +1,561 @@
+{
+  "bolt": "section-anchors",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "03ad4f0f7f2551224e594a83914856027b098295a7e13f1bba7965375131c4a7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ebe89eb84dda",
+      "history": [
+        {
+          "at": "2026-10-06T20:17:19Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-03ad4f0f7f25",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The opening fence is stored as its first three characters, and any later line that starts with the same three characters closes the block. So a ```` fence is closed by an inner ``` line, and a ``` block is closed by a ```sh line. After that, comment lines inside code become anchors and real headings after the block are dropped.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "FENCE captures exactly three characters, so '````' and '```sh' both give marker '```'",
+            "ref": "src/text/anchors.ts:2",
+            "role": "source"
+          },
+          {
+            "note": "guard: store the full fence run (e.g. /^(`{3,}|~{3,})(.*)$/) and close only when the line is the same character, at least as long as the opener, and has nothing but whitespace after it: `const m = /^(`{3,}|~{3,})[ \\t]*$/.exec(line); if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;`",
+            "ref": "src/text/anchors.ts:33",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-3: lines inside are ignored 'until the same fence closes the block'",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "only 3-character fences are tested; there is no nested or info-string close case",
+            "ref": "src/text/anchors.test.ts:17",
+            "role": "test"
+          }
+        ],
+        "impact": "Wiki pages that show Markdown examples (nested fences, common in docs about writing docs) get extra anchors for code comments, and the real headings that follow are dropped or shifted, so the suffixes on later duplicates change and existing links break. This would be high if such pages are common in the target wiki.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 35,
+          "line_start": 29,
+          "snippet": "} else if (marker === fence) {",
+          "symbol": "headingAnchors"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Record the full opening fence (character and length) and close the block only on a line made of the same character, at least as long as the opener, with nothing but whitespace after it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"closes a fence only with a matching fence of at least the same length\", () => {\n  const nested = [\"# Usage\", \"````md\", \"```sh\", \"# not a heading\", \"```\", \"````\", \"# Next\"].join(\"\\n\");\n  expect(headingAnchors(nested)).toEqual([\"usage\", \"next\"]);\n  const info = [\"# Usage\", \"```\", \"code\", \"```sh\", \"# inside\", \"```\", \"# Next\"].join(\"\\n\");\n  expect(headingAnchors(info)).toEqual([\"usage\", \"next\"]);\n});"
+        },
+        "rule": "heading-anchors#AC-3",
+        "severity": "medium",
+        "spec_ref": "heading-anchors#AC-3",
+        "title": "Fence close matched by 3-char prefix only; longer fences and info strings break",
+        "trigger": "headingAnchors(['# Usage','````md','```sh','# not a heading','```','````','# Next'].join('\\n')) returns ['usage','not-a-heading','next'] (verified with node on a JS copy of anchors.ts). headingAnchors(['# Usage','```','code','```sh','# inside','```','# Next'].join('\\n')) returns ['usage','inside'], so 'next' is lost."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-03ad4f0f7f25.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "0aa5e1d7cb3a9609fcfa7bf1c75377f36ad447dfca18fb176591bcd0cddf0348",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1f08175f3a1d",
+      "history": [
+        {
+          "at": "2026-10-06T20:17:19Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-0aa5e1d7cb3a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "A document that starts with U+FEFF has a first line beginning with the BOM rather than '#', so HEADING does not match and the first heading gets no anchor.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "HEADING is anchored with ^# so a BOM before '#' prevents a match",
+            "ref": "src/text/anchors.ts:1",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `for (const line of markdown.replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)) {`",
+            "ref": "src/text/anchors.ts:28",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Pages saved by editors that write a BOM lose the anchor of their title heading, so links to it break. Severity would be medium once a caller passes raw file contents without stripping the BOM; there is no caller yet.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 28,
+          "line_start": 28,
+          "snippet": "for (const line of markdown.split(/\\r?\\n/)) {",
+          "symbol": "headingAnchors"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Strip a leading BOM before splitting into lines, or document that callers must strip it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"ignores a leading byte order mark\", () => {\n  expect(headingAnchors(\"\\uFEFF# Title\\n## Sub\")).toEqual([\"title\", \"sub\"]);\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "low",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "Leading BOM hides a heading on the first line",
+        "trigger": "headingAnchors('\\uFEFF# Title\\n## Sub') returns ['sub'] instead of ['title','sub'] (verified with node). This happens when a caller passes readFileSync(path, 'utf8') output of a file saved with a BOM; Node does not strip it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0aa5e1d7cb3a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "30e60545f0ad5c6ea1deafb4f9e2c4a64733ae79dfb1502d54be6c6cae0951cf",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7e512b0581c2",
+      "history": [
+        {
+          "at": "2026-10-06T20:17:19Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-30e60545f0ad",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "The character filter keeps only \\p{L}, \\p{N}, whitespace and '-', so combining marks (\\p{M}) are removed. As a result, the same visible heading gives different anchors depending on Unicode normalization, and scripts that use vowel signs lose them.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "\\p{M} is not in the kept set",
+            "ref": "src/text/anchors.ts:13",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `.normalize(\"NFC\").toLowerCase()` and keep marks: `.replace(/[^\\p{L}\\p{M}\\p{N}\\s-]/gu, \"\")`",
+            "ref": "src/text/anchors.ts:12",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-1: characters other than letters, digits, whitespace and '-' removed",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "Readers who link to a heading typed with a different normalization (for example, text pasted from macOS) get a dead link. Headings in Hindi, Thai and similar scripts get mangled anchors that can collide. AC-1 literally removes everything except letters, digits, whitespace and '-', so whether marks should be kept is a product decision. It would be medium if non-Latin wikis are in scope.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 13,
+          "line_start": 13,
+          "snippet": ".replace(/[^\\p{L}\\p{N}\\s-]/gu, \"\")",
+          "symbol": "anchorSlug"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether anchors must be stable across Unicode normalization and keep combining marks. If so, normalize to NFC and keep \\p{M} in the allowed set.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "it(\"canonically equivalent headings give the same anchor\", () => {\n  for (const s of [\"Café\", \"Ünïcode\", \"हिन्दी\", \"Ελληνικά\"]) {\n    expect(anchorSlug(s.normalize(\"NFD\"))).toBe(anchorSlug(s.normalize(\"NFC\")));\n  }\n  expect(anchorSlug(\"हिन्दी\")).toBe(\"हिन्दी\");\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "low",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "Combining marks dropped: NFD/NFC text gives different anchors, Indic text mangled",
+        "trigger": "headingAnchors('# Cafe\\u0301\\n# Caf\\u00e9') returns ['cafe','café'] for two visually identical headings, and anchorSlug('हिन्दी') returns 'हनद' (both verified with node)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-30e60545f0ad.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "59f06f8b505bd2940264b1c1eb0b6056e5d6cb5e4e2b78b1ed4efc84fce32733",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4e59ab2eac85",
+      "history": [
+        {
+          "at": "2026-10-06T20:17:19Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-59f06f8b505b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "No test input has a '-' inside a heading that survives into an anchor, so removing '-' along with the other punctuation would still pass every test.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "every '-' in the expected anchors comes from replacing whitespace, none from the heading text",
+            "ref": "src/text/anchors.test.ts:6",
+            "role": "test"
+          },
+          {
+            "note": "'## ---' has no letters, so it yields no anchor whether or not '-' is kept",
+            "ref": "src/text/anchors.test.ts:22",
+            "role": "test"
+          },
+          {
+            "note": "AC-1: characters other than letters, digits, whitespace and '-' removed",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "AC-1 says '-' is kept. If that breaks, links to every hyphenated heading change and the suite stays green.",
+        "location": {
+          "file": "src/text/anchors.test.ts",
+          "line_end": 7,
+          "line_start": 7,
+          "snippet": "expect(headingAnchors(doc)).toEqual([\"getting-started\", \"install-run\", \"deep-level\"]);",
+          "symbol": "headingAnchors > returns anchors of level 1-6 headings in document order"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a heading with a '-' in its text to the AC-1 test and assert the exact anchor.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps hyphens from the heading text\", () => {\n  expect(headingAnchors(\"# Pre-Release Notes\\n## x-y - z\")).toEqual([\"pre-release-notes\", \"x-y---z\"]);\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "medium",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "AC-1 tests never check that '-' is kept in heading text",
+        "trigger": "Change the removal class in anchorSlug from /[^\\p{L}\\p{N}\\s-]/gu to /[^\\p{L}\\p{N}\\s]/gu; '# Pre-Release' then gives 'prerelease' instead of 'pre-release', and all four tests still pass (checked by running the test inputs against that change)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-59f06f8b505b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "d93a7da3232e41921010d2c186e245d3be988d2e012c12226e768acc0c861eda",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e44c2a1a28fd",
+      "history": [
+        {
+          "at": "2026-10-06T20:17:19Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d93a7da3232e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "Every test heading has a space after its '#' marker, so a change that only accepts a space would still pass every test.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "all heading inputs use ' ' after the marker",
+            "ref": "src/text/anchors.test.ts:6",
+            "role": "test"
+          },
+          {
+            "note": "[ \\t]+ is the only place tab support exists",
+            "ref": "src/text/anchors.ts:1",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1: 1 to 6 '#' and a space or tab",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "AC-1 says a space or a tab marks a heading. If tab support breaks, headings written with a tab lose their anchors and the suite stays green.",
+        "location": {
+          "file": "src/text/anchors.test.ts",
+          "line_end": 6,
+          "line_start": 6,
+          "snippet": "const doc = \"# Getting Started\\ntext\\n## Install & Run!\\n###### Deep level ##\\n####### not a heading\\n#missing space\";",
+          "symbol": "headingAnchors > returns anchors of level 1-6 headings in document order"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a heading separated by a tab to the AC-1 test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"accepts a tab after the heading marker\", () => {\n  expect(headingAnchors(\"#\\tTabbed\\n###\\tAlso Tabbed\")).toEqual([\"tabbed\", \"also-tabbed\"]);\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "medium",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "AC-1 tests never use a tab after the '#' marker",
+        "trigger": "Change HEADING from /^#{1,6}[ \\t]+(.+?).../ to /^#{1,6} +(.+?).../; '#\\tTab' then yields no anchor, and all four tests still pass (checked by running the test inputs against that change)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d93a7da3232e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "fed32599cbf87129435fbc3140a6e0a4bd65d5f44c11c3979dee1b86ffc7a91a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d6aa8039afe0",
+      "history": [
+        {
+          "at": "2026-10-06T20:17:19Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:19:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-fed32599cbf8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-1 does not say whether leading or trailing whitespace left after removing punctuation becomes '-' or is dropped. Read literally (remove, then replace whitespace runs with '-'), '# Hello !' gives 'hello-' and '# ! Hello' gives '-hello'. Read as 'trim first', both give 'hello'. The code implements the trim reading with an extra .trim() that AC-1 does not mention.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "lowercase -> remove -> trim -> replace whitespace runs",
+            "ref": "src/text/anchors.ts:11-15",
+            "role": "source"
+          },
+          {
+            "note": "AC-1 lists lowercasing, removal and whitespace-to-'-' only",
+            "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19",
+            "role": "spec"
+          },
+          {
+            "note": "no input has punctuation next to an edge whitespace",
+            "ref": "src/text/anchors.test.ts:7",
+            "role": "test"
+          }
+        ],
+        "impact": "Anchors of headings that start or end with punctuation differ between the two readings, so links written to one rule (for example GitHub-style anchors, which keep a trailing '-') break under the other. Trimming can also make two headings share an anchor ('Hello !' and 'Hello'), which AC-2 then suffixes. No test covers this case, so either reading passes the suite.",
+        "location": {
+          "file": "src/text/anchors.ts",
+          "line_end": 14,
+          "line_start": 14,
+          "snippet": ".trim()",
+          "symbol": "anchorSlug"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner pick a reading, state it in AC-1, and add a test that pins it. Keep .trim() only if the trim reading is chosen.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// Pin whichever reading the bolt owner chooses:\nit(\"handles whitespace left at the edges after punctuation removal\", () => {\n  // literal reading\n  expect(headingAnchors(\"# Hello !\\n# ! World\")).toEqual([\"hello-\", \"-world\"]);\n  // trim reading: [\"hello\", \"world\"]\n});"
+        },
+        "rule": "heading-anchors#AC-1",
+        "severity": "medium",
+        "spec_ref": "heading-anchors#AC-1",
+        "title": "anchorSlug trims edge whitespace left after punctuation removal",
+        "trigger": "headingAnchors(\"# Hello !\\n# Q&A ?\") returns [\"hello\", \"qa\"]; the literal reading gives [\"hello-\", \"qa-\"] (checked with node)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fed32599cbf8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

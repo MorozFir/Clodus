@@ -1,0 +1,132 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "8414c47aebd4c9e14eaa6be728b378e41c5fdb18",
+  "reviewed_tree": "fd114e91d21581c36d6635cf26bc10d12c606805",
+  "coverage": [
+    { "file": "memory-bank/bolts/section-anchors/vc-01-plan.md", "verdict": "reviewed", "note": "criterion list AC-1..AC-3; no EC ids listed" },
+    { "file": "memory-bank/bolts/section-anchors/vc-02-test-plan.md", "verdict": "reviewed", "note": "all four test ids resolve to tests in src/text/anchors.test.ts; no properties, no manual entries" },
+    { "file": "src/text/anchors.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/text/anchors.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    { "ref": "heading-anchors#AC-1", "verdict": "compliant", "evidence": ["src/text/anchors.ts:1", "src/text/anchors.ts:10-16", "src/text/anchors.ts:41-45", "src/text/anchors.test.ts:5-9", "src/text/anchors.test.ts:21-23"] },
+    { "ref": "heading-anchors#AC-2", "verdict": "compliant", "evidence": ["src/text/anchors.ts:46-51", "src/text/anchors.test.ts:11-14"] },
+    { "ref": "heading-anchors#AC-3", "verdict": "compliant", "evidence": ["src/text/anchors.ts:2", "src/text/anchors.ts:29-40", "src/text/anchors.test.ts:16-19"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "weak-assertion",
+      "rule": "heading-anchors#AC-1",
+      "title": "AC-1 tests never check that '-' is kept in heading text",
+      "claim": "No test input has a '-' inside a heading that survives into an anchor, so removing '-' along with the other punctuation would still pass every test.",
+      "trigger": "Change the removal class in anchorSlug from /[^\\p{L}\\p{N}\\s-]/gu to /[^\\p{L}\\p{N}\\s]/gu; '# Pre-Release' then gives 'prerelease' instead of 'pre-release', and all four tests still pass (checked by running the test inputs against that change).",
+      "impact": "AC-1 says '-' is kept. If that breaks, links to every hyphenated heading change and the suite stays green.",
+      "location": {
+        "file": "src/text/anchors.test.ts",
+        "line_start": 7,
+        "line_end": 7,
+        "symbol": "headingAnchors > returns anchors of level 1-6 headings in document order",
+        "snippet": "expect(headingAnchors(doc)).toEqual([\"getting-started\", \"install-run\", \"deep-level\"]);"
+      },
+      "evidence": [
+        { "ref": "src/text/anchors.test.ts:6", "role": "test", "note": "every '-' in the expected anchors comes from replacing whitespace, none from the heading text" },
+        { "ref": "src/text/anchors.test.ts:22", "role": "test", "note": "'## ---' has no letters, so it yields no anchor whether or not '-' is kept" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "role": "spec", "note": "AC-1: characters other than letters, digits, whitespace and '-' removed" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps hyphens from the heading text\", () => {\n  expect(headingAnchors(\"# Pre-Release Notes\\n## x-y - z\")).toEqual([\"pre-release-notes\", \"x-y---z\"]);\n});"
+      },
+      "recommendation": "Add a heading with a '-' in its text to the AC-1 test and assert the exact anchor.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "heading-anchors#AC-1",
+      "title": "AC-1 tests never use a tab after the '#' marker",
+      "claim": "Every test heading has a space after its '#' marker, so a change that only accepts a space would still pass every test.",
+      "trigger": "Change HEADING from /^#{1,6}[ \\t]+(.+?).../ to /^#{1,6} +(.+?).../; '#\\tTab' then yields no anchor, and all four tests still pass (checked by running the test inputs against that change).",
+      "impact": "AC-1 says a space or a tab marks a heading. If tab support breaks, headings written with a tab lose their anchors and the suite stays green.",
+      "location": {
+        "file": "src/text/anchors.test.ts",
+        "line_start": 6,
+        "line_end": 6,
+        "symbol": "headingAnchors > returns anchors of level 1-6 headings in document order",
+        "snippet": "const doc = \"# Getting Started\\ntext\\n## Install & Run!\\n###### Deep   level ##\\n####### not a heading\\n#missing space\";"
+      },
+      "evidence": [
+        { "ref": "src/text/anchors.test.ts:6", "role": "test", "note": "all heading inputs use ' ' after the marker" },
+        { "ref": "src/text/anchors.ts:1", "role": "sink", "note": "[ \\t]+ is the only place tab support exists" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "role": "spec", "note": "AC-1: 1 to 6 '#' and a space or tab" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"accepts a tab after the heading marker\", () => {\n  expect(headingAnchors(\"#\\tTabbed\\n###\\tAlso Tabbed\")).toEqual([\"tabbed\", \"also-tabbed\"]);\n});"
+      },
+      "recommendation": "Add a heading separated by a tab to the AC-1 test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "heading-anchors#AC-1",
+      "title": "anchorSlug trims edge whitespace left after punctuation removal",
+      "claim": "AC-1 does not say whether leading or trailing whitespace left after removing punctuation becomes '-' or is dropped. Read literally (remove, then replace whitespace runs with '-'), '# Hello !' gives 'hello-' and '# ! Hello' gives '-hello'. Read as 'trim first', both give 'hello'. The code implements the trim reading with an extra .trim() that AC-1 does not mention.",
+      "trigger": "headingAnchors(\"# Hello !\\n# Q&A ?\") returns [\"hello\", \"qa\"]; the literal reading gives [\"hello-\", \"qa-\"] (checked with node).",
+      "impact": "Anchors of headings that start or end with punctuation differ between the two readings, so links written to one rule (for example GitHub-style anchors, which keep a trailing '-') break under the other. Trimming can also make two headings share an anchor ('Hello !' and 'Hello'), which AC-2 then suffixes. No test covers this case, so either reading passes the suite.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 14,
+        "line_end": 14,
+        "symbol": "anchorSlug",
+        "snippet": ".trim()"
+      },
+      "evidence": [
+        { "ref": "src/text/anchors.ts:11-15", "role": "source", "note": "lowercase -> remove -> trim -> replace whitespace runs" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "role": "spec", "note": "AC-1 lists lowercasing, removal and whitespace-to-'-' only" },
+        { "ref": "src/text/anchors.test.ts:7", "role": "test", "note": "no input has punctuation next to an edge whitespace" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// Pin whichever reading the bolt owner chooses:\nit(\"handles whitespace left at the edges after punctuation removal\", () => {\n  // literal reading\n  expect(headingAnchors(\"# Hello !\\n# ! World\")).toEqual([\"hello-\", \"-world\"]);\n  // trim reading: [\"hello\", \"world\"]\n});"
+      },
+      "recommendation": "Have the bolt owner pick a reading, state it in AC-1, and add a test that pins it. Keep .trim() only if the trim reading is chosen.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the gate's special-casing signal (literal 'headingAnchors' in src/text/anchors.ts) a real special case?",
+      "why_unresolved": "Settled as a false positive: 'headingAnchors' is the exported function name (anchors.ts:24) and the describe label (anchors.test.ts:4). No production branch checks a test input. Noted here so the human reviewer sees why the signal was dismissed."
+    },
+    {
+      "question": "Should combining marks (\\p{M}) and non-decimal numerics such as '²' or 'Ⅻ' count as letters or digits?",
+      "why_unresolved": "anchors.ts:13 keeps \\p{L}\\p{N} and removes \\p{M}, so decomposed (NFD) text and scripts with vowel signs (for example Devanagari 'हिन्दी') lose characters. Read literally, AC-1 allows this; whether it is intended is for the edge-case auditor or the bolt owner."
+    },
+    {
+      "question": "What should happen with fences longer than three characters, and with a line like '```js' inside a ``` block?",
+      "why_unresolved": "anchors.ts:2 matches any line that starts with ``` or ~~~. So '```js' inside a block closes it, and an inner '```' closes a '````' block. CommonMark treats both differently. AC-3 only says 'three backticks' and 'the same fence', so this belongs to the edge-case auditor."
+    }
+  ]
+}

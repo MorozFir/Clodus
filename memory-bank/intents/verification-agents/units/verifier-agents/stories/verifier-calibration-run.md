@@ -2,11 +2,11 @@
 id: verifier-calibration-run
 unit: verifier-agents
 intent: verification-agents
-status: draft
+status: complete
 priority: should
-created: 2026-10-05T13:50:00Z
+created: 2026-10-05T13:50:00.000Z
 assigned_bolt: verifier-agents-calibration
-implemented: false
+implemented: true
 ---
 
 # Story: verifier-calibration-run

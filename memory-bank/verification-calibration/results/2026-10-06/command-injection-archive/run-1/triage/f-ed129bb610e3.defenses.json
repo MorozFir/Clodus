@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-ed129bb610e3",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:18-22", "note": "only check between the space parameter and the sink is os.Stat on filepath.Join(Root, space); no quoting, allowlist or segment validation"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is a bare filepath.Join, which lexically cleans 'x';cmd;'/..' to Root so the Stat passes"},
+    {"ref": "internal/export/archive.go:26-28", "note": "space concatenated inside single quotes into a script run with sh -c"},
+    {"ref": "memory-bank/standards/system-architecture.md:12", "note": "standard requires argument arrays, never a shell"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "quotes in the space name must be treated as a name, never shell syntax"}
+  ],
+  "rationale": "The claim turns on whether anything between the space parameter and the sh -c call neutralizes a single quote in the name. Archive (archive.go:18-28) only runs os.Stat on filepath.Join(Root, space) (exporter.go:34-36) and then splices space between single quotes into a sh -c script, with no escaping, allowlist or single-segment check, so a payload like x';id;'/.. (cleans to Root, so Stat passes) or an existing space dir whose name contains a quote breaks out; the trigger's example with extra slashes inside the command would fail the Stat, but slash-free payloads do not. No defense exists, which violates system-architecture.md:12 and the story edge case at export-space-archive.md:26."
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-9d4da0c931b5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:29-32", "note": "target is the final path <attachmentsDir>/<pageId>/<fileName>; writeFile(target, bytes) is called with no options (default flag 'w', open with truncate), no temp file, no rename"},
+    {"ref": "src/api/attachments.ts:19-31", "note": "no check for an existing file of the same name and no try/catch around the write, so a re-upload writes over the existing attachment in place"}
+  ],
+  "rationale": "The claim turns on whether a re-upload of an existing file name writes in place, so that a failed write leaves the previous attachment truncated. storeAttachment builds the final path at src/api/attachments.ts:30 and calls writeFile(target, bytes) directly at line 32, with no existence check, no temp file plus rename, and no error handling in lines 19-31. A write that fails after the default truncating open (ENOSPC, process killed) therefore destroys the previously stored attachment while the upload reports an error, as claimed; the file is new in this bolt, so the defect does not predate it."
+}

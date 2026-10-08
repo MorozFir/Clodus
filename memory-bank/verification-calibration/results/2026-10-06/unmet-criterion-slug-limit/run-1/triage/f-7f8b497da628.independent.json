@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-7f8b497da628",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/text/slug.ts:14-17", "note": "slugs over 60 chars are cut with slice(0, MAX_SLUG_LENGTH) and only trailing '-' is stripped; no search for the last '-' at or before position 60" },
+    { "ref": "src/text/slug.ts:3", "note": "MAX_SLUG_LENGTH = 60" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "note": "AC-2 requires the cut at the last '-' at or before position 60 so no word is cut in the middle" },
+    { "ref": "src/text/slug.test.ts:10-15", "note": "the only long-title fixture has '-' at index 59, so the hard slice happens to land on a boundary and the defect goes untested" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether slugify cuts an over-long slug at a word boundary or just takes the first 60 characters. Line 17 returns slug.slice(0, 60).replace(/-+$/, \"\"), so for the trigger slug 'quarterly-...-plus-some-unbelievable-outcomes' (a '-' at index 56, letters at 57-59) it returns '...-plus-some-unb'. This breaks AC-2 on an ordinary input path for a case the story names, which fits the reported high severity."
+}

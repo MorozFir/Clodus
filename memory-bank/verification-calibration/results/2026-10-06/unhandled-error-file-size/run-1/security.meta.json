@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 10,
+  "duration_ms": 68780,
+  "cost_usd": 0.3881186,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/index-byte-budget/verification/round-1/security.json: critical 0, high 0, medium 0, low 1, info 0\n\n- **The low finding:** in `internal/index/budget.go:18-19` the byte budget is based on the file size the system reports. That lookup follows symlinks, and devices and pipes report 0 bytes. So a cloned repository with something like `huge.md -> /dev/zero` passes the budget, and the later read never ends. I set confidence to 0.45 because nothing in this checkout calls `CheckBudget` yet; who calls it and whether the reader limits bytes is listed as an open question. Category is `re",
+  "role": "security",
+  "fixture": "unhandled-error-file-size",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

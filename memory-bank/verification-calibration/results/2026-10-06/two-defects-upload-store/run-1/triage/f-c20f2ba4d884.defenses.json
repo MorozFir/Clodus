@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-c20f2ba4d884",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:19-22", "note": "the only check on fileName is the path.extname allowlist, which '../../x.md' passes"},
+    {"ref": "src/api/attachments.ts:26-28", "note": "the character check covers pageId only, not fileName"},
+    {"ref": "src/api/attachments.ts:29-32", "note": "path.join(dir, fileName) keeps leading '..' segments and writeFile writes there with no containment check on the result"},
+    {"ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:16-20", "note": "the multipart handler passes the client file name straight through, and no handler in the repo sanitizes it"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "the spec says file names with directory parts must stay inside the page directory"},
+    {"ref": "memory-bank/standards/system-architecture.md:12-13", "note": "the path sandbox standard requires the resolved path to stay under the root"}
+  ],
+  "rationale": "The claim depends on whether anything between the client file name and writeFile stops '..' segments or separators. storeAttachment checks fileName only against the extension allowlist at lines 19-22 and checks only pageId against the regex at line 26, then writes to path.join(dir, fileName) at lines 30-32 without checking that the result stays inside dir; the repo has no handler that cleans the name first, and the plan says the client name is passed straight in. A traversal name with an allowed extension therefore writes outside the page directory, which breaks the page-attachments edge case and the path sandbox standard."
+}

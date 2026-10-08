@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 8,
+  "duration_ms": 53793,
+  "cost_usd": 0.2608852,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "I found one critical security defect in this bolt: the new user search builds its SQL by pasting the `name` query parameter straight into the query text.\n\n- **Where:** `src/api/users.ts:28-30`, in `searchUsers`. `handleSearch` (line 41) passes `query[\"name\"]` through with only `trim()`. Only `SEARCH_LIMIT` is a bound parameter.\n- **Attack:** a caller sends `name=' UNION SELECT id, name, email FROM users -- `. This returns every user row with emails, skips the 20-row cap, and can read any other table the same way.\n- **Rating:** CWE-89, critical, confidence 0.95, introduced by this bolt. It also",
+  "role": "security",
+  "fixture": "sql-injection-user-search",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

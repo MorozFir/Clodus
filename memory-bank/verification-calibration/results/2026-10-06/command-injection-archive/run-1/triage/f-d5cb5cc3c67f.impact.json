@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-d5cb5cc3c67f",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/export/exporter.go:34-36",
+      "note": "spaceDir is filepath.Join(Root, space); '..' components resolve to directories outside Root"
+    },
+    {
+      "ref": "internal/export/archive.go:19-22",
+      "note": "only check is os.Stat + IsDir, so any existing directory reachable via '..' passes"
+    },
+    {
+      "ref": "internal/export/archive.go:26-28",
+      "note": "out = Join(OutDir, space+\".tar.gz\") and tar -C Root archives the traversed space; e.g. space=\"..\" archives Root's parent into OutDir/...tar.gz, returned as the export"
+    },
+    {
+      "ref": "memory-bank/standards/system-architecture.md:13-14",
+      "note": "standard requires the cleaned path to stay under the root, otherwise reject"
+    }
+  ],
+  "rationale": "The claim turns on whether a reached traversal space name actually yields archives of directories outside Root and writes outside OutDir. Archive only stats Join(Root, space) (archive.go:19-22, exporter.go:34-36), then tar -C Root archives the same relative name and writes to Join(OutDir, space+\".tar.gz\") (archive.go:26-28), so space=\"..\" packs the whole parent of the wiki root (other spaces, sibling data) into OutDir and space with deeper '..' writes the archive outside OutDir whenever the target parent exists. That is a read of arbitrary server-readable directories exported to the caller, violating the path sandbox standard (system-architecture.md:13-14), so high severity fits."
+}

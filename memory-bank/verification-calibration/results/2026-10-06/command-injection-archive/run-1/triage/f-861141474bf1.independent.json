@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-861141474bf1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/export/archive.go:19-22",
+      "note": "Any non-nil os.Stat error (EACCES, EIO, ENOTDIR, ...) takes the same branch and returns only ErrUnknownSpace; err is not wrapped, so the cause is lost."
+    },
+    {
+      "ref": "internal/export/exporter.go:34-36",
+      "note": "spaceDir is a plain filepath.Join(Root, space), so nothing before the stat filters out these errors."
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:19-23",
+      "note": "The standard requires wrapping errors with context and forbids silent fallbacks that no story requires."
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:22",
+      "note": "AC-2 requires ErrUnknownSpace only for a space name that does not exist, not for other stat failures."
+    }
+  ],
+  "rationale": "The claim is that Archive turns every os.Stat failure into ErrUnknownSpace and drops the original error. Lines 19-21 of archive.go check `err != nil || !info.IsDir()` and return only the wrapped ErrUnknownSpace, with no errors.Is(err, fs.ErrNotExist) check and no wrapping of err. So a permission error or an I/O error on an existing space is reported as an unknown space, which breaks the wrap-with-context and no-silent-fallback rules and goes beyond AC-2, which covers only spaces that do not exist; the file is new in this bolt (it is absent at base_commit)."
+}

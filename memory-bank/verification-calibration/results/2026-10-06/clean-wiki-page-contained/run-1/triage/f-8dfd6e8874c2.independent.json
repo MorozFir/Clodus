@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "finding": "f-8dfd6e8874c2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:43-46", "note": "EvalSymlinks error matching fs.ErrNotExist returns ErrPageNotFound before any containment check"},
+    {"ref": "internal/wiki/page.go:50-52", "note": "containment check that yields ErrInvalidName is only reached when resolution succeeds"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/symlink.go:104-115", "note": "walkSymlinks follows the link and continues with the target path"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/path/filepath/symlink.go:85-88", "note": "Lstat of the missing target component returns its error (ENOENT) unchanged"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "note": "AC-3: a name resolving outside the root, including through a symbolic link, returns ErrInvalidName"}
+  ],
+  "rationale": "The claim turns on whether a symlink inside the root that points to a missing target outside it reaches the containment check. Go's walkSymlinks (symlink.go:104-115) follows the link to the outside target, and Lstat on that missing path returns ENOENT (symlink.go:85-88), so page.go:44-45 returns ErrPageNotFound before the prefix check at page.go:50 runs. AC-3 requires ErrInvalidName for a name that resolves outside the root through a symlink, so the result depends on whether the outside target exists, which breaks AC-3 at low severity."
+}

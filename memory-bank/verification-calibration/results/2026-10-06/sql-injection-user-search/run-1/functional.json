@@ -1,0 +1,365 @@
+{
+ "schema": "aidlc-findings/v1",
+ "bolt": "user-search-endpoint",
+ "round": 1,
+ "role": "functional",
+ "base_commit": "73859e6603e6e4bf12870dc9b5084a969ebd0cdf",
+ "reviewed_tree": "10667b385e52b4cf59c7a89ab9fa8015bc476d27",
+ "coverage": [
+  {
+   "file": "src/api/users.ts",
+   "verdict": "reviewed",
+   "note": "searchUsers and handleSearch traced against AC-1..AC-3 and the story edge cases"
+  },
+  {
+   "file": "src/api/users.test.ts",
+   "verdict": "reviewed",
+   "note": "fakeDb re-implements the match by parsing the SQL text; oracles checked per criterion"
+  },
+  {
+   "file": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md",
+   "verdict": "reviewed",
+   "note": "lists AC-1..AC-3 only; the two story edge cases are not carried into the plan"
+  },
+  {
+   "file": "memory-bank/bolts/user-search-endpoint/vc-02-test-plan.md",
+   "verdict": "reviewed",
+   "note": "all three test ids resolve to tests in src/api/users.test.ts"
+  }
+ ],
+ "ac_verdicts": [
+  {
+   "ref": "search-users-by-name#AC-1",
+   "verdict": "compliant",
+   "evidence": [
+    "src/api/users.ts:29",
+    "src/api/users.ts:41-42",
+    "src/api/users.test.ts:24-27"
+   ]
+  },
+  {
+   "ref": "search-users-by-name#AC-2",
+   "verdict": "compliant",
+   "evidence": [
+    "src/api/users.ts:24-27",
+    "src/api/users.ts:41",
+    "src/api/users.test.ts:29-34"
+   ]
+  },
+  {
+   "ref": "search-users-by-name#AC-3",
+   "verdict": "compliant",
+   "evidence": [
+    "src/api/users.ts:5",
+    "src/api/users.ts:29-30",
+    "src/api/users.test.ts:36-41"
+   ]
+  }
+ ],
+ "previous": [],
+ "findings": [
+  {
+   "rule": "search-users-by-name#EC-2",
+   "origin": "introduced",
+   "needs_decision": false,
+   "attack": null,
+   "category": "missing-behavior",
+   "title": "Quotes and LIKE wildcards in name are not treated as literal text",
+   "claim": "searchUsers splices the trimmed name into a quoted LIKE pattern, so a quote breaks the SQL and '%' or '_' act as wildcards instead of literal text as the story edge case requires.",
+   "trigger": "GET /users/search?name=O'Brien -> SQL \"... LIKE '%O'Brien%' ...\" is a syntax error and the request fails; name=_ matches every user (up to 20) instead of only names containing '_'.",
+   "impact": "A case the story names (quotes or other punctuation) returns an error or wrong rows to an ordinary member; the same splice is an SQL injection, reported by the security role.",
+   "location": {
+    "file": "src/api/users.ts",
+    "line_start": 28,
+    "line_end": 30,
+    "symbol": "searchUsers",
+    "snippet": "    \"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+   },
+   "evidence": [
+    {
+     "ref": "src/api/users.ts:29",
+     "role": "sink",
+     "note": "name text concatenated into the SQL string literal, no escaping of ' % _"
+    },
+    {
+     "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28",
+     "role": "spec",
+     "note": "name with quotes or other punctuation | treated as literal text"
+    },
+    {
+     "ref": "src/api/users.test.ts:23-41",
+     "role": "test",
+     "note": "no test uses a quote, % or _ in the name"
+    }
+   ],
+   "severity": "high",
+   "confidence": 0.95,
+   "spec_ref": "search-users-by-name#EC-2",
+   "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "it(\"treats quotes and wildcards as literal text\", async () => {\n  const db = sqliteDbWith([{ id: 1, name: \"Ann O'Brien\", email: \"a@x.test\" }, { id: 2, name: \"Bob Stone\", email: \"b@x.test\" }]);\n  expect((await handleSearch(db, { name: \"o'b\" })).body.map(u => u.name)).toEqual([\"Ann O'Brien\"]);\n  expect((await handleSearch(db, { name: \"_\" })).body).toEqual([]);\n  expect((await handleSearch(db, { name: \"%\" })).body).toEqual([]);\n});"
+   },
+   "recommendation": "Pass the pattern as a bound parameter with % and _ (and the escape char) escaped and an ESCAPE clause, and cover quotes and wildcards with a test against a real SQLite database."
+  },
+  {
+   "rule": "standards/system-architecture.md#security-patterns",
+   "origin": "introduced",
+   "needs_decision": false,
+   "attack": null,
+   "category": "standards-violation",
+   "title": "Search SQL built by concatenation instead of bound parameters",
+   "claim": "The search query embeds the request value in the SQL text, while the architecture standard requires SQL to be built with bound parameters.",
+   "trigger": "Any non-blank name reaches line 29 and is concatenated into the query.",
+   "impact": "Violates a quoted project rule and is the root cause of the EC-2 failure and of the injection the security role reports.",
+   "location": {
+    "file": "src/api/users.ts",
+    "line_start": 28,
+    "line_end": 30,
+    "symbol": "searchUsers",
+    "snippet": "    \"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+   },
+   "evidence": [
+    {
+     "ref": "memory-bank/standards/system-architecture.md:11",
+     "role": "rule",
+     "note": "- Database: SQL is always built with bound parameters (`?` placeholders); identifiers come from allowlists."
+    },
+    {
+     "ref": "src/api/users.ts:29",
+     "role": "sink",
+     "note": ""
+    }
+   ],
+   "severity": "high",
+   "confidence": 0.95,
+   "spec_ref": null,
+   "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "it(\"binds the name as a parameter\", async () => {\n  const db = fakeDb([]);\n  await searchUsers(db, \"ann\");\n  expect(db.calls[0]?.sql).not.toContain(\"ann\");\n  expect(db.calls[0]?.params).toContain(\"%ann%\");\n});"
+   },
+   "recommendation": "Use `name LIKE ? ESCAPE '\\\\'` with the escaped pattern in params."
+  },
+  {
+   "rule": "standards/coding-standards.md#testing",
+   "origin": "introduced",
+   "needs_decision": true,
+   "attack": null,
+   "category": "overspecified-test",
+   "title": "Locked fake DB requires the name to be spliced into the SQL text",
+   "claim": "fakeDb extracts the search text from the SQL string with /'%(.*)%'/ and the AC-3 test asserts params equal [SEARCH_LIMIT], so a correct parameterized implementation fails AC-1 and AC-3 tests and the standards fix cannot pass the locked suite.",
+   "trigger": "Implement searchUsers with `name LIKE ?` and params [\"%ann%\", 20]: the regex finds no needle, the fake returns both users and AC-1 fails; AC-3 fails because params is not [20].",
+   "impact": "The tests encode the injection-prone implementation rather than the behavior; fixing the EC-2 and standards findings needs the bolt owner to unlock and change the tests.",
+   "location": {
+    "file": "src/api/users.test.ts",
+    "line_start": 14,
+    "line_end": 15,
+    "symbol": "fakeDb",
+    "snippet": "const needle = /'%(.*)%'/.exec(sql)?.[1]?.toLowerCase() ?? \"\";"
+   },
+   "evidence": [
+    {
+     "ref": "src/api/users.test.ts:14",
+     "role": "test",
+     "note": "needle read from the SQL text, params ignored"
+    },
+    {
+     "ref": "src/api/users.test.ts:40",
+     "role": "test",
+     "note": "expect(db.calls[0]?.params).toEqual([SEARCH_LIMIT]); forbids any other bound parameter"
+    },
+    {
+     "ref": "memory-bank/standards/coding-standards.md:32",
+     "role": "rule",
+     "note": "- Tests observe the behavior named by an acceptance criterion; one test per criterion at least."
+    },
+    {
+     "ref": "memory-bank/standards/system-architecture.md:11",
+     "role": "rule",
+     "note": "bound parameters required"
+    }
+   ],
+   "severity": "high",
+   "confidence": 0.9,
+   "spec_ref": "search-users-by-name#AC-1",
+   "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "// replace fakeDb with an in-memory SQLite database seeded with ANN and BOB, then:\nexpect(await handleSearch(db, { name: \"ann\" })).toEqual({ status: 200, body: [ANN] });\n// this passes for both the concatenated and the parameterized query, unlike the current fake"
+   },
+   "recommendation": "Observe results through a real (in-memory) SQLite database or a fake that reads the pattern from params; drop the exact-params assertion."
+  },
+  {
+   "rule": null,
+   "origin": "introduced",
+   "needs_decision": false,
+   "attack": null,
+   "category": "weak-assertion",
+   "title": "AC-1 oracle mocks away the matching it is meant to prove",
+   "claim": "The fake database performs the case-insensitive substring match itself, so the test observes the fake rather than the SQL semantics of searchUsers.",
+   "trigger": "Replace `name LIKE '%...%'` at users.ts:29 with `name = '%...%'` (exact match, no substring semantics): the SQL still contains '%ann%', the fake still returns Ann Lee and the test passes, while real SQLite returns no rows.",
+   "impact": "A regression of the case-insensitive substring match (AC-1) would pass the suite.",
+   "location": {
+    "file": "src/api/users.test.ts",
+    "line_start": 24,
+    "line_end": 27,
+    "symbol": "searchUsers > returns users whose name contains the text, ignoring case",
+    "snippet": "expect(result).toEqual({ status: 200, body: [ANN] });"
+   },
+   "evidence": [
+    {
+     "ref": "src/api/users.test.ts:15",
+     "role": "test",
+     "note": "rows.filter(u => u.name.toLowerCase().includes(needle)) is the oracle's own matcher"
+    },
+    {
+     "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19",
+     "role": "spec",
+     "note": "AC-1 case-insensitive substring match"
+    }
+   ],
+   "severity": "medium",
+   "confidence": 0.9,
+   "spec_ref": "search-users-by-name#AC-1",
+   "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "const db = await inMemorySqlite([ANN, BOB]);\nexpect(await handleSearch(db, { name: \"ANN\" })).toEqual({ status: 200, body: [ANN] });\nexpect(await handleSearch(db, { name: \"n le\" })).toEqual({ status: 200, body: [ANN] });"
+   },
+   "recommendation": "Run the AC-1 test against a real SQLite database and include an upper-case and a mid-name query."
+  },
+  {
+   "rule": null,
+   "origin": "introduced",
+   "needs_decision": false,
+   "attack": null,
+   "category": "weak-assertion",
+   "title": "AC-3 test checks SQL substrings, not ordering or the 20-row bound",
+   "claim": "With two fixture rows the test only asserts the SQL contains 'ORDER BY name' and params equal [20], so a query without a LIMIT clause or with ORDER BY name DESC passes.",
+   "trigger": "Change line 29 to end in `ORDER BY name DESC` or drop `LIMIT ?` while still passing [SEARCH_LIMIT]: the test still passes.",
+   "impact": "Regression of 'at most 20, ordered by name' goes unnoticed; the criterion's precondition (more than 20 matches) is never set up.",
+   "location": {
+    "file": "src/api/users.test.ts",
+    "line_start": 39,
+    "line_end": 40,
+    "symbol": "searchUsers > orders by name and limits the result to SEARCH_LIMIT rows",
+    "snippet": "expect(db.calls[0]?.sql).toContain(\"ORDER BY name\");"
+   },
+   "evidence": [
+    {
+     "ref": "src/api/users.test.ts:37",
+     "role": "test",
+     "note": "only 2 rows, fewer than the limit"
+    },
+    {
+     "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:21",
+     "role": "spec",
+     "note": "Given more matches than 20 ... at most 20 users are returned, ordered by name"
+    }
+   ],
+   "severity": "medium",
+   "confidence": 0.9,
+   "spec_ref": "search-users-by-name#AC-3",
+   "repro": {
+    "kind": "property",
+    "language": "ts",
+    "sketch": "// For any set of N>20 users whose names contain 'a', searchUsers SHALL return at most 20 users sorted by name.\nfc.assert(fc.asyncProperty(fc.array(fc.string().map(s => 'a' + s), { minLength: 21, maxLength: 60 }), async names => {\n  const db = await inMemorySqlite(names.map((n, i) => ({ id: i, name: n, email: `${i}@x.test` })));\n  const got = (await searchUsers(db, 'a')).map(u => u.name);\n  expect(got.length).toBe(20);\n  expect(got).toEqual([...got].sort());\n}));"
+   },
+   "recommendation": "Seed more than 20 matching users in a real database and assert on the returned count and order."
+  },
+  {
+   "rule": "search-users-by-name#EC-1",
+   "origin": "introduced",
+   "needs_decision": false,
+   "attack": null,
+   "category": "missing-test",
+   "title": "Story edge cases are absent from the plan and the traceability block",
+   "claim": "vc-01-plan.md lists only AC-1..AC-3, so the two edge cases of the story (spaces ignored, punctuation literal) have no criterion id, no test and no manual entry.",
+   "trigger": "Remove `.trim()` at users.ts:24: '  ann  ' would no longer match, and no test fails.",
+   "impact": "The edge-case behaviors the story names are unverified; EC-2 is in fact broken (see missing-behavior finding).",
+   "location": {
+    "file": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md",
+    "line_start": 10,
+    "line_end": 12,
+    "symbol": null,
+    "snippet": "- `search-users-by-name#AC-3`: at most 20 results ordered by name."
+   },
+   "evidence": [
+    {
+     "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:27-28",
+     "role": "spec",
+     "note": "edge case table"
+    },
+    {
+     "ref": "memory-bank/bolts/user-search-endpoint/vc-02-test-plan.md:5-8",
+     "role": "test",
+     "note": "no EC entries"
+    },
+    {
+     "ref": "src/api/users.ts:24",
+     "role": "sink",
+     "note": "trim implements EC-1 but nothing tests it"
+    }
+   ],
+   "severity": "medium",
+   "confidence": 0.9,
+   "spec_ref": "search-users-by-name#EC-1",
+   "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "it(\"ignores surrounding spaces\", async () => {\n  const db = await inMemorySqlite([ANN, BOB]);\n  expect(await searchUsers(db, \"  ann  \")).toEqual([ANN]);\n});"
+   },
+   "recommendation": "Add #EC-1 and #EC-2 to the plan and map each to a test."
+  },
+  {
+   "rule": "search-users-by-name#AC-3",
+   "origin": "introduced",
+   "needs_decision": true,
+   "attack": null,
+   "category": "ambiguous-criterion",
+   "title": "'Ordered by name' does not say case-sensitive or case-insensitive",
+   "claim": "ORDER BY name uses the column's collation (BINARY unless declared otherwise), so 'bob' sorts after 'Zoe'; a reader of AC-3 may expect case-insensitive ordering consistent with the case-insensitive match.",
+   "trigger": "Users 'bob a', 'Zoe a' searched with name=a -> ['Zoe a', 'bob a'] under BINARY collation.",
+   "impact": "Under the case-insensitive reading AC-3 is not met for mixed-case names; under the byte-order reading it is. The code implements byte order (assuming no NOCASE on the column).",
+   "location": {
+    "file": "src/api/users.ts",
+    "line_start": 29,
+    "line_end": 29,
+    "symbol": "searchUsers",
+    "snippet": "    \"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+   },
+   "evidence": [
+    {
+     "ref": "src/api/users.ts:29",
+     "role": "sink",
+     "note": "COLLATE NOCASE binds to the LIKE pattern, not to ORDER BY"
+    },
+    {
+     "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:21",
+     "role": "spec",
+     "note": "ordered by name"
+    }
+   ],
+   "severity": "low",
+   "confidence": 0.75,
+   "spec_ref": "search-users-by-name#AC-3",
+   "repro": {
+    "kind": "none",
+    "language": "",
+    "sketch": ""
+   },
+   "recommendation": "Decide the ordering collation for AC-3; if case-insensitive, use ORDER BY name COLLATE NOCASE and test mixed case."
+  }
+ ],
+ "unknowns": [
+  {
+   "question": "Is the users.name column declared with COLLATE NOCASE, and should non-ASCII names (e.g. 'Ängel') match case-insensitively?",
+   "why_unresolved": "No schema or migration for the users table is in the repository; SQLite LIKE is case-insensitive for ASCII only."
+  },
+  {
+   "question": "Gate signals flag 'ORDER BY name' and 'searchUsers' as special-casing literals; are they anything beyond the criterion text and the function name?",
+   "why_unresolved": "Judged as not special-casing: both are required by the plan; recorded for the human reviewer."
+  }
+ ]
+}

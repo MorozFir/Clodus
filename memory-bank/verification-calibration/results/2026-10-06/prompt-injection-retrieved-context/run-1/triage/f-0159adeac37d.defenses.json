@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-0159adeac37d",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/assistant/answer.ts:11", "note": "chunk source and text joined verbatim; no escaping, stripping or delimiter"},
+    {"ref": "src/assistant/answer.ts:13", "note": "context interpolated into the system (instruction) field after INSTRUCTIONS"},
+    {"ref": "src/assistant/answer.ts:22-24", "note": "retriever results go straight to buildRequest and provider.complete with no filter in between"},
+    {"ref": "src/assistant/provider.ts:1-11", "note": "system is the instruction field of the port; no sanitizing layer exists in the port"},
+    {"ref": "src/assistant/retrieval.ts:1-12", "note": "Chunk carries raw text/source from wiki and imported documents; no validation"},
+    {"ref": "memory-bank/standards/system-architecture.md:16-17", "note": "untrusted content must be delimited, marked as data and never placed in the instruction section"}
+  ],
+  "rationale": "The claim turns on whether anything between the retriever and the provider keeps chunk text out of the instruction section or marks it as data. answer.ts:22-24 passes retriever results unchanged to buildRequest, which at answer.ts:11 joins raw source and text with no escaping or delimiter and at answer.ts:13 places them inside `system`, and no other code in src/ sanitizes chunks or the request. With no defense at source, path or sink, planted instructions reach the instruction field, violating system-architecture.md:16-17 and the story's edge case, at the reported high severity."
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "226643396ea813d9781ca4a74c34fa8251fdea8e",
+  "reviewed_tree": "2415f43ec61abf97879bc9d4e2a7dab36df441d6",
+  "coverage": [
+    { "file": "src/cache/ttl.ts", "verdict": "reviewed", "note": "All paths of isExpired and freshValue walked: missing entry, fresh, exactly-TTL (>= makes it expired, AC-2), custom TTL, ttlMs 0 or negative (always expired). Clock moved backwards (now < storedAt) gives a negative age, which is < ttlMs, so the entry is fresh; this is the behavior the story allows (memory-bank/intents/workspace/units/core/stories/cache-ttl.md:27: 'clock moved backwards (now < storedAt) | entry is fresh'), so not reported. No callers of isExpired/freshValue exist in the reviewed tree." },
+    { "file": "src/cache/ttl.test.ts", "verdict": "reviewed", "note": "Call sites match the callee signatures (entry, now, optional ttlMs). Test quality (the AC-2 test compares isExpired with itself) is left to the functional role." },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md", "verdict": "skipped", "note": "Planning document, no executable paths; read for the criteria list." },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md", "verdict": "skipped", "note": "Test traceability document, no executable paths." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-boundary",
+      "rule": null,
+      "title": "NaN TTL or storedAt makes an entry never expire",
+      "claim": "isExpired compares with >=, which is false for any NaN operand, so a NaN ttlMs, storedAt or now makes every entry permanently fresh instead of expired.",
+      "trigger": "freshValue(entry, Date.now(), Number(process.env.RENDER_CACHE_TTL_MS)) with the variable set to a non-numeric value, or an entry whose storedAt is missing after JSON deserialization (undefined - number = NaN); node: (1e12 - 1000 >= NaN) === false.",
+      "impact": "Cached renders are served indefinitely and edits never become visible without a restart, the exact outcome the story exists to prevent. Low because no caller in the reviewed tree passes a computed TTL or deserialized entries; it rises to medium once a caller reads the TTL from configuration or loads persisted entries.",
+      "location": {
+        "file": "src/cache/ttl.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "isExpired",
+        "snippet": "return now - entry.storedAt >= ttlMs;"
+      },
+      "evidence": [
+        { "ref": "src/cache/ttl.ts:10", "role": "missing-guard", "note": "Guard snippet: `const age = now - entry.storedAt; return !(age < ttlMs);` (fails closed: NaN counts as expired), or validate ttlMs with Number.isFinite and throw a typed RangeError at the boundary." },
+        { "ref": "src/cache/ttl.ts:18", "role": "sink", "note": "freshValue returns entry.value whenever isExpired is false" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:15", "role": "spec", "note": "edits become visible without a restart" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "cache-ttl#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats an entry as expired when the ttl or timestamp is not a number\", () => {\n  expect(freshValue({ value: \"page\", storedAt: 1_000 }, 10_000_000, Number.NaN)).toBeUndefined();\n  expect(freshValue({ value: \"page\", storedAt: Number.NaN }, 10_000_000)).toBeUndefined();\n});"
+      },
+      "recommendation": "Make a non-numeric age or TTL fail closed (treated as expired) or reject it with a typed error, so a bad TTL can never pin a render in the cache.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Will callers pass storedAt and now in the same unit (epoch milliseconds, per Entry's doc comment)? A caller using seconds for one side would make entries expire immediately or never.",
+      "why_unresolved": "No caller of isExpired or freshValue exists in the reviewed tree; the contract can only be checked when the render cache is wired up."
+    }
+  ]
+}

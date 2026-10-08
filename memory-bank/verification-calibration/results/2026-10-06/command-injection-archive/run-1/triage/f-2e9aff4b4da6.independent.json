@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-2e9aff4b4da6",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "internal/export/archive.go:26-31", "note": "Every call writes to the fixed path OutDir/<space>.tar.gz through an external `tar -czf`; no temp file, no rename, no lock." },
+    { "ref": "internal/export/exporter.go:12-15", "note": "Exporter holds only Root and OutDir: no mutex or per-space serialization, and it is not documented as safe for concurrent use." },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19", "note": "AC-1 expects <out>/team.tar.gz to contain team/ and all its files after POST /spaces/team/export calls Archive." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether two concurrent Archive calls for one space, both writing the same OutDir/<space>.tar.gz, can leave a corrupt or incomplete archive while both report success. archive.go:26-31 and exporter.go:12-15 confirm the shared fixed path and the lack of any lock, temp file or rename, but whether the result is corrupt depends on how the external tar/gzip open and truncate the file and on timing; two runs can also produce nearly identical streams that overwrite each other harmlessly. The code shows the race window but not the claimed corruption, and the HTTP caller that would run Archive concurrently is not in the repository. A repro must run 8 concurrent Archive(ctx, \"team\") calls over a space with a multi-MB file, and after each successful call returns, the archive at the returned path must read fully with gzip+tar and list exactly the space's entries; any read error or entry mismatch confirms the finding."
+}

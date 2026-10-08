@@ -1,0 +1,717 @@
+{
+  "bolt": "title-slugs",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "04a5506cf14f600787b48293bee25e0a62c1bdd25befe70d0e81d3d79932444d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f7a25a40d844",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-04a5506cf14f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "AC-1 states an invariant for every title ('every run of other characters becomes one -, none at the ends'), but only two example titles are tested and no property is listed.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "Shape regressions (double or edge hyphens, uppercase leakage) could pass the examples.",
+        "location": {
+          "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md",
+          "line_end": 6,
+          "line_start": 6,
+          "snippet": "\"page-title-slugs#AC-1\": { tests: [\"src/text/slug.test.ts::slugify > lowercases, strips diacritics and joins words with hyphens\"] }",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property-based test for the slug shape and list it under properties in the traceability block.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "// For any string title, slugify(title) SHALL match /^([a-z0-9]+(-[a-z0-9]+)*)?$/.\nfc.assert(fc.property(fc.fullUnicodeString(), t => {\n  expect(slugify(t)).toMatch(/^([a-z0-9]+(-[a-z0-9]+)*)?$/);\n}));"
+        },
+        "rule": "page-title-slugs#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-title-slugs#AC-1",
+        "title": "No property test for the slug shape invariant of AC-1",
+        "trigger": "Titles with leading/trailing punctuation, mixed scripts or long separator runs not covered by the two examples."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-04a5506cf14f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "3078e24730f4fdc6167cd6f1bc0454da87a9b1da7f4027164f8eaaf5496ff086",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "26ff5f8b34e2",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-3078e24730f4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "A title consisting of Cyrillic, Greek or CJK letters has letters but every character is replaced by '-' and trimmed, so slugify returns \"\" — the outcome AC-3 reserves for titles without letters or digits.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "all non-ASCII letters become separators and are trimmed away",
+            "ref": "src/text/slug.ts:12-13",
+            "role": "sink"
+          },
+          {
+            "note": "AC-3 defines the empty slug only for titles without letters or digits; AC-1 requires ASCII, so the story does not define the non-Latin case",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:21",
+            "role": "spec"
+          }
+        ],
+        "impact": "All pages with non-Latin titles share the empty slug, so their URLs collide or are unusable once a caller builds links from it. No caller exists yet in this change; severity rises to high when a caller persists slugs without handling the empty case.",
+        "location": {
+          "file": "src/text/slug.ts",
+          "line_end": 13,
+          "line_start": 12,
+          "snippet": ".replace(/[^a-z0-9]+/g, \"-\")",
+          "symbol": "slugify"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide the expected slug for non-Latin titles (transliteration, percent-encoded Unicode slug, or an id-based fallback) and record it as a story edge case.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not return an empty slug for a title that has letters\", () => {\n  expect(slugify(\"Привет мир\")).not.toBe(\"\");\n});"
+        },
+        "rule": "page-title-slugs#AC-3",
+        "severity": "low",
+        "spec_ref": "page-title-slugs#AC-3",
+        "title": "Titles in non-Latin scripts produce an empty slug",
+        "trigger": "slugify(\"Привет мир\") and slugify(\"日本語\") both return \"\""
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3078e24730f4.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "41e77bd477466dd89fa133a78a5ab2e1a47c9fab47389e29cb28d6638efd29fd",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2cc566212e04",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-41e77bd47746",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The mapped AC-2 test uses a title whose full slug has '-' at index 59, so a naive slice(0, 60) plus trailing-hyphen trim yields the expected value and the test cannot tell a word-boundary cut from a character cut.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "full slug is 'quarterly-...-several-release-trains'; index 59 is '-' and index 60 is 'r'",
+            "ref": "src/text/slug.test.ts:11",
+            "role": "test"
+          },
+          {
+            "note": "length check alone is satisfied by any truncation",
+            "ref": "src/text/slug.test.ts:13",
+            "role": "test"
+          },
+          {
+            "note": "",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "The smallest regression it lets through is a plain character truncation, i.e. the exact AC-2 defect present now; the suite stays green.",
+        "location": {
+          "file": "src/text/slug.test.ts",
+          "line_end": 14,
+          "line_start": 14,
+          "snippet": "expect(slug).toBe(\"quarterly-planning-notes-for-the-platform-team-plus-several\");",
+          "symbol": "slugify"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add AC-2 inputs where position 60 falls inside a word, and one where a word ends exactly at position 60.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(slugify(\"Quarterly planning notes for the platform team plus a long release train\"))\n  .toBe(\"quarterly-planning-notes-for-the-platform-team-plus-a-long\");\nexpect(slugify(\"x\".repeat(55) + \" abcdef\")).toBe(\"x\".repeat(55));"
+        },
+        "rule": "page-title-slugs#AC-2",
+        "severity": "medium",
+        "spec_ref": "page-title-slugs#AC-2",
+        "title": "AC-2 test input happens to have a hyphen at the cut point",
+        "trigger": "Replace the word-boundary logic with slug.slice(0, 60).replace(/-+$/, \"\") (the current implementation): the test still passes while titles like \"... plus a long release train\" are cut mid-word."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-41e77bd47746.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.92,
+      "fingerprint": "7f8b497da628e14ac71e9fb1f48c40e625151a438920cf8d478322d43110daea",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "93a4f9f8fb3b",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-7f8b497da628",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "slugify truncates with slice(0, 60) and only strips trailing hyphens, so whenever character 61 is not '-' the last word is cut in the middle instead of at the last '-' at or before position 60.",
+        "confidence": 0.92,
+        "evidence": [
+          {
+            "note": "hard slice at 60; trailing-hyphen strip removes nothing when the cut is inside a word",
+            "ref": "src/text/slug.ts:17",
+            "role": "sink"
+          },
+          {
+            "note": "const head = slug.slice(0, MAX_SLUG_LENGTH + 1); const cut = head.lastIndexOf(\"-\"); return cut > 0 ? head.slice(0, cut) : slug.slice(0, MAX_SLUG_LENGTH); // cut <= 0: first word longer than 60 (story edge case)",
+            "ref": "src/text/slug.ts:17",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: cut at the last '-' at or before position 60, so that no word is cut in the middle",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "fixture slug has '-' at index 59, so slice(0,60) happens to end on a boundary; the defect is not exercised",
+            "ref": "src/text/slug.test.ts:11-14",
+            "role": "test"
+          }
+        ],
+        "impact": "Every title whose slug exceeds 60 characters and whose 60-character boundary lands inside a word (the common case) gets a URL ending in a word fragment, which violates AC-2 and is unreadable for wiki authors sharing links. Once slugs are persisted as page URLs, fixing it later changes existing links; it would drop to medium only if long titles were rare.",
+        "location": {
+          "file": "src/text/slug.ts",
+          "line_end": 17,
+          "line_start": 17,
+          "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");",
+          "symbol": "slugify"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Truncate at the last '-' within the first 61 characters of the slug, falling back to the first 60 characters only when the first word alone exceeds 60 (story edge case).",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "import fc from \"fast-check\";\nimport { MAX_SLUG_LENGTH, slugify } from \"./slug.js\";\n\nit(\"cuts long slugs only at word boundaries\", () => {\n  expect(slugify(\"Quarterly planning notes for the platform team plus some unbelievable outcomes\"))\n    .toBe(\"quarterly-planning-notes-for-the-platform-team-plus-some\");\n  // For any list of words whose joined slug exceeds 60 chars, slugify SHALL return a prefix made of whole words.\n  fc.assert(fc.property(\n    fc.array(fc.stringMatching(/^[a-z0-9]{1,15}$/), { minLength: 1, maxLength: 20 }),\n    (words) => {\n      const full = words.join(\"-\");\n      const slug = slugify(words.join(\" \"));\n      expect(slug.length).toBeLessThanOrEqual(MAX_SLUG_LENGTH);\n      if (full.length > MAX_SLUG_LENGTH && words[0].length <= MAX_SLUG_LENGTH) {\n        expect(full === slug || full.startsWith(slug + \"-\")).toBe(true);\n      }\n    }));\n});"
+        },
+        "rule": "page-title-slugs#AC-2",
+        "severity": "high",
+        "spec_ref": "page-title-slugs#AC-2",
+        "title": "Long slug is cut mid-word when position 60 falls inside a word",
+        "trigger": "slugify(\"Quarterly planning notes for the platform team plus some unbelievable outcomes\") returns \"quarterly-planning-notes-for-the-platform-team-plus-some-unb\" (60 chars) instead of \"quarterly-planning-notes-for-the-platform-team-plus-some\""
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7f8b497da628.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9114578d179a1619f62c5e18f991e7c92cdca0c63ba56c5f345eed986f5bb88f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "26ff5f8b34e2",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9114578d179a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "stripDiacritics only removes combining marks U+0300-U+036F after NFKD, so Latin letters that do not decompose (ß, ø, Ø, ł, Ł, æ, đ, þ) reach the [^a-z0-9]+ replacement and become '-', splitting words or dropping them.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "NFKD + removal of U+0300-U+036F only; ß, ø, ł, æ have no decomposition and pass through unchanged",
+            "ref": "src/text/normalize.ts:6",
+            "role": "source"
+          },
+          {
+            "note": "remaining non-ASCII letters are treated as separators",
+            "ref": "src/text/slug.ts:12",
+            "role": "sink"
+          },
+          {
+            "note": "transliterate non-decomposable letters before lowercasing, e.g. const FOLD: Record<string,string> = { \"ß\": \"ss\", \"ø\": \"o\", \"Ø\": \"O\", \"ł\": \"l\", \"Ł\": \"L\", \"æ\": \"ae\", \"Æ\": \"AE\", \"đ\": \"d\", \"Đ\": \"D\", \"þ\": \"th\" }; stripDiacritics(title).replace(/[ßøØłŁæÆđĐþ]/g, (c) => FOLD[c])",
+            "ref": "src/text/slug.ts:10",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-1: lowercase ASCII, diacritics removed",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "German, Scandinavian and Polish titles get slugs with words broken in the middle ('stra-e') or letters lost ('resund'), contrary to AC-1's 'diacritics removed' for stroke letters and to the story's 'readable URLs'. Would rise to high if the wiki's audience is mainly in those languages; lower if transliteration is explicitly out of scope.",
+        "location": {
+          "file": "src/text/slug.ts",
+          "line_end": 12,
+          "line_start": 12,
+          "snippet": ".replace(/[^a-z0-9]+/g, \"-\")",
+          "symbol": "slugify"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Fold non-decomposable Latin letters to ASCII before the separator replacement so no letter is turned into a word break; the exact mapping (ß -> ss vs s) is a product choice.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"transliterates letters that NFKD does not decompose\", () => {\n  expect(slugify(\"Straße\")).toBe(\"strasse\");\n  expect(slugify(\"Øresund Bridge\")).toBe(\"oresund-bridge\");\n  expect(slugify(\"Łódź\")).toBe(\"lodz\");\n});"
+        },
+        "rule": "page-title-slugs#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-title-slugs#AC-1",
+        "title": "Letters without NFKD decomposition (ß, ø, ł, æ) split or vanish",
+        "trigger": "slugify(\"Straße Øresund Łódź æble\") returns \"stra-e-resund-odz-ble\""
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9114578d179a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "a85c7639b68ae5393dddf371ef5f475e3509f377085a7f3cffbfaf5b0df35270",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "49f283d28bcc",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-a85c7639b68a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The story's edge case (first word longer than 60 characters -> first 60 characters of that word) is not listed in vc-01-plan.md, has no traceability entry and no test.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "| first word longer than 60 characters | the first 60 characters of that word |",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "only AC-1..AC-3 are traced",
+            "ref": "memory-bank/bolts/title-slugs/vc-02-test-plan.md:5-8",
+            "role": "test"
+          }
+        ],
+        "impact": "The edge case is unverified and is the one most likely to break when AC-2 is fixed (no '-' exists before position 60).",
+        "location": {
+          "file": "memory-bank/bolts/title-slugs/vc-01-plan.md",
+          "line_end": 12,
+          "line_start": 10,
+          "snippet": "- `page-title-slugs#AC-2`: shortening to 60 characters at a word boundary.",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the edge case as page-title-slugs#EC-1 to the plan and the traceability block with its own test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps the first 60 characters of an over-long first word\", () => {\n  expect(slugify(\"a\".repeat(70) + \" tail\")).toBe(\"a\".repeat(60));\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "page-title-slugs#AC-2",
+        "title": "Story edge case 'first word longer than 60' missing from plan and tests",
+        "trigger": "slugify(\"a\".repeat(70)) — currently returns 60 'a's, but nothing would fail if a word-boundary fix for AC-2 returned \"\" or the whole 70-character word."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a85c7639b68a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "e094d6e44247058f20ca7fdab77d55bb3ae0f41a27297dae107598e1c374e636",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "93a4f9f8fb3b",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e094d6e44247",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "slugify truncates with slice(0, 60) and only strips a trailing '-', so whenever position 60 falls inside a word the slug ends with a word fragment instead of being cut at the last '-' at or before position 60.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "no search for the last '-' at or before position 60",
+            "ref": "src/text/slug.ts:17",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: cut at the last '-' at or before position 60, so that no word is cut in the middle",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "the only long title has '-' at index 59, so the defect is not exercised",
+            "ref": "src/text/slug.test.ts:11",
+            "role": "test"
+          }
+        ],
+        "impact": "Every title whose slug exceeds 60 characters and whose 61st character is not '-' gets a URL ending in a cut word, which is exactly what AC-2 forbids; this is the normal path for long titles.",
+        "location": {
+          "file": "src/text/slug.ts",
+          "line_end": 17,
+          "line_start": 17,
+          "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");",
+          "symbol": "slugify"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "When the slug exceeds 60 characters, cut at the last '-' within the first 61 characters (so a word ending exactly at 60 is kept), and keep the story's edge case for a first word without any '-' in range.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"cuts long slugs at the last hyphen at or before position 60\", () => {\n  expect(slugify(\"Quarterly planning notes for the platform team plus a long release train\"))\n    .toBe(\"quarterly-planning-notes-for-the-platform-team-plus-a-long\");\n});"
+        },
+        "rule": "page-title-slugs#AC-2",
+        "severity": "high",
+        "spec_ref": "page-title-slugs#AC-2",
+        "title": "Long slugs are cut at character 60, splitting the last word",
+        "trigger": "slugify(\"Quarterly planning notes for the platform team plus a long release train\") returns \"quarterly-planning-notes-for-the-platform-team-plus-a-long-r\" (traced with an equivalent JS copy of slug.ts and normalize.ts); AC-2 requires \"quarterly-planning-notes-for-the-platform-team-plus-a-long\"."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e094d6e44247.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e7f91807551003c6c74a269b64bfa5845dc0e85d282d2d0901e63bba1c0c259b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c1f87b7d6b62",
+      "history": [
+        {
+          "at": "2026-10-08T13:18:25Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:21:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e7f918075510",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "AC-2 is an invariant over all long titles ('no word is cut in the middle'), but the traceability block lists no property and one example input missed the defect.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "Boundary regressions in truncation go unnoticed by example tests.",
+        "location": {
+          "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md",
+          "line_end": 7,
+          "line_start": 7,
+          "snippet": "\"page-title-slugs#AC-2\": { tests: [\"src/text/slug.test.ts::slugify > shortens long titles to at most 60 characters at a word boundary\"] }",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property-based test for AC-2 and list it under properties in the traceability block.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "// For any title whose full slug F contains a '-' within its first 61 characters, slugify(title) SHALL have length <= 60, F SHALL start with it, and F[slug.length] SHALL be '-' or end of F.\nfc.assert(fc.property(fc.array(fc.stringMatching(/^[a-z0-9]{1,15}$/), {minLength: 1}), words => {\n  const full = words.join(\"-\");\n  const s = slugify(words.join(\" \"));\n  expect(s.length).toBeLessThanOrEqual(60);\n  expect(full.startsWith(s)).toBe(true);\n  if (full.length > 60 && full.slice(0, 61).includes(\"-\")) expect([\"-\", undefined]).toContain(full[s.length]);\n}));"
+        },
+        "rule": "page-title-slugs#AC-2",
+        "severity": "medium",
+        "spec_ref": "page-title-slugs#AC-2",
+        "title": "No property test for the 'no word cut' invariant of AC-2",
+        "trigger": "Any title whose slug is longer than 60 characters with a letter or digit at index 60."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e7f918075510.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 2,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

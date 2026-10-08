@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-c4ea4cb40832",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the spec states an invariant over any N and provider outcome while the tests cover only one fixed N with an always-succeeding provider. The edge case at index-chunks.md:26 states that stored vectors always come from the provider, AC-1 at index-chunks.md:21 applies to any N, the traceability block at vc-02-test-plan.md:3-8 has no properties entry, and embed.test.ts:5-18 checks only N=40 with a provider that never fails. So the invariant is untested at other sizes and when the provider fails, which is exactly where embed.ts:14-15 substitutes zero vectors that do not come from the provider."
+  ,
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:21", "note": "AC-1 over any N chunks" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "note": "invariant: stored vectors always come from the provider" },
+    { "ref": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md:3-8", "note": "traceability lists only example tests, no properties" },
+    { "ref": "src/index/embed.test.ts:5-18", "note": "single fixed N=40, embedder never rejects" },
+    { "ref": "src/index/embed.ts:14-15", "note": "untested failure path fabricates zero vectors" }
+  ]
+}

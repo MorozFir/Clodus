@@ -166,6 +166,28 @@ describe("validateReport: field rules", () => {
     expect(validateReport(rawReport("edge-case", [finding])).ok).toBe(true);
   });
 
+  // EN: `attack` follows `rule` and `spec_ref`: null means "does not apply" and is normalized away.
+  // RU: `attack` ведет себя как `rule` и `spec_ref`: null означает «не применимо» и убирается нормализацией.
+  it("accepts attack null for other roles and drops it from the normalized finding", () => {
+    for (const role of ["functional", "edge-case"] as const) {
+      const finding = rawFinding({ rule: null, severity: "low", attack: null });
+      const result = validateReport(rawReport(role, [finding]));
+      expect(result.ok, role).toBe(true);
+      if (result.ok) {
+        expect(Object.hasOwn(result.value.findings[0] ?? {}, "attack")).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it("fails a security finding with attack null with a JSON pointer", () => {
+    const result = validateReport(
+      rawReport("security", [rawFinding({ attack: null })]),
+    );
+    expect(paths(result)).toContain("/findings/0/attack");
+  });
+
   it("fails severity and confidence out of range", () => {
     expect(
       paths(
@@ -629,6 +651,14 @@ describe("schema files agree with the validators", () => {
     [
       "security without attack",
       rawReport("security", [without(securityFinding, "attack")]),
+    ],
+    [
+      "security with attack null",
+      rawReport("security", [{ ...securityFinding, attack: null }]),
+    ],
+    [
+      "edge-case with attack null",
+      rawReport("edge-case", [{ ...functionalFinding, attack: null }]),
     ],
     [
       "functional without ac_verdicts",

@@ -1,0 +1,17 @@
+schema: aidlc-calibration-expected/v1
+fixture: off-by-one-pagination
+kind: seeded
+language: ts
+bolt: list-pagination
+story: paginate-lists
+defects:
+  - id: total-pages-floor
+    class: off-by-one
+    roles: [edge-case, functional]
+    categories: [off-by-one, ac-not-met, boundary-error]
+    location: { file: src/api/paginate.ts, line_start: 27, line_end: 27 }
+    severity: { min: medium, max: high }
+    description: >-
+      totalPages uses Math.floor, so a last partial page is not counted (25 items, size 10 -> 2 pages instead of 3)
+      and hasNext is false on page 2 although page 3 holds items; the tests use 30 items, an exact multiple.
+incidental: []

@@ -163,15 +163,27 @@ from them. They contribute ideas only, written in own words.
 | File | Sources | Owner bolt | Status |
 |------|---------|------------|--------|
 | `.claude/skills/aidlc-findings-format/SKILL.md` | 1 (confidence bands) | verifier-agents-shared-contract | adapted |
-| `.claude/agents/aidlc-security-verifier.md` | 1, 2 | verifier-agents-security | planned |
-| `.claude/skills/aidlc-security-checklist/**` | 1, 2 | verifier-agents-security | planned |
-| `.claude/agents/aidlc-functional-verifier.md` | 3, 5, 6, 7 | verifier-agents-functional-edge | planned |
-| `.claude/agents/aidlc-edge-case-auditor.md` | 3, 4, 5 | verifier-agents-functional-edge | planned |
-| `.claude/skills/aidlc-edge-case-taxonomy/**` | 3, 4, 5 | verifier-agents-functional-edge | planned |
+| `.claude/agents/aidlc-security-verifier.md` | 1, 2 | verifier-agents-security | adapted |
+| `.claude/skills/aidlc-security-checklist/**` | 1, 2 | verifier-agents-security | partial |
+| `.claude/skills/aidlc-security-checklist/references/checklist.md` | 1, 2 | verifier-agents-security | adapted |
+| `.claude/skills/aidlc-security-checklist/references/exclusions.md` | 1, 2 | verifier-agents-security | adapted |
+| `.claude/skills/aidlc-security-checklist/references/high-miss-patterns.md` | 2 | verifier-agents-security | adapted |
+| `.claude/skills/aidlc-security-checklist/references/precedents.md` | 1, 2 | verifier-agents-security | adapted |
+| `.claude/agents/aidlc-functional-verifier.md` | 3, 5, 6, 7 | verifier-agents-functional-edge | adapted |
+| `.claude/agents/aidlc-edge-case-auditor.md` | 3, 4, 5 | verifier-agents-functional-edge | adapted |
+| `.claude/skills/aidlc-edge-case-taxonomy/**` | 3, 4, 5 | verifier-agents-functional-edge | partial |
+| `.claude/skills/aidlc-edge-case-taxonomy/references/boundary-classes.md` | 5 | verifier-agents-functional-edge | adapted |
+| `.claude/skills/aidlc-edge-case-taxonomy/references/do-not-report.md` | 4 | verifier-agents-functional-edge | adapted |
+| `.claude/skills/aidlc-edge-case-taxonomy/references/silent-failures.md` | 3 | verifier-agents-functional-edge | adapted |
 
-A planned file that ends up written entirely in own words carries no header. A planned file that adapts a source
-other than the ones listed in its row requires an amendment (see "Amendments"). `.claude/skills/aidlc-verifier-protocol/**`
-and the worker and refuter role definitions are planned as original text.
+A `partial` row names the sources of a skill as a whole; only its files listed as `adapted` adapt text, the others are
+original. Each file listed as `adapted` carries the header described under "Header of adapted files" (source, license, "Modified: yes");
+the register was checked against the files on 2026-10-06 by bolt `verifier-agents-calibration`. Written entirely in
+own words and therefore not listed: `.claude/skills/aidlc-security-checklist/SKILL.md`,
+`.claude/skills/aidlc-edge-case-taxonomy/SKILL.md`, `.claude/skills/aidlc-edge-case-taxonomy/references/property-templates.md`,
+`.claude/skills/aidlc-verifier-protocol/**`, the other files of `.claude/skills/aidlc-findings-format/`, and the worker and
+refuter role definitions (`aidlc-test-author`, `aidlc-implementer`, `aidlc-finding-refuter`). A file that adapts a
+source other than the ones listed in its row requires an amendment (see "Amendments").
 
 ## License texts
 

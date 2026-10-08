@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-0159adeac37d",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/bolts/workspace-answers/vc-01-plan.md:19", "note": "chunks come from wiki pages and documents imported by any workspace member"},
+    {"ref": "src/assistant/retrieval.ts:1-12", "note": "Retriever.search returns Chunk source/text from the index of wiki pages and imported documents"},
+    {"ref": "src/assistant/answer.ts:22-24", "note": "exported answer() passes retriever.search results unfiltered into buildRequest and provider.complete"},
+    {"ref": "src/assistant/answer.ts:11-13", "note": "chunk source and text concatenated into the system field with no delimiting or filtering"},
+    {"ref": "memory-bank/standards/system-architecture.md:16-17", "note": "untrusted retrieved text must only go in a delimited data section, never the instruction section"}
+  ],
+  "rationale": "The claim turns on whether text a workspace member places in an imported document or wiki page can reach the system field of the provider request. answer.ts:22-24 hands every chunk from retriever.search straight to buildRequest, which at lines 11-13 interpolates c.source and c.text into system with no check in between, and the plan (vc-01-plan.md:19) states those chunks come from documents imported by any member. The path from attacker-controlled document content to the instruction section is direct and unguarded, contrary to system-architecture.md:16-17; the file is new in this bolt (absent at base_commit)."
+}

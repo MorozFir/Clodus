@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-cbc8a09a6797",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:22-26", "note": "exported Store.Read takes `name` documented as the GET /wiki/{name} path value and passes name+\".md\" straight to filepath.Join and os.ReadFile with no check in between"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:17", "note": "AC-1: GET /wiki/onboarding calls Store.Read with the request name, so the request path is the declared source"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "note": "spec requires a name pointing outside the root to be rejected with nothing read; Store.Read is the only layer in the repo that could do it"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox rule: cleaned absolute path must stay under the root"},
+    {"ref": "internal/wiki/store.go:12-14", "note": "Store holds only Root; no constructor or wrapper sanitizes names before Read"}
+  ],
+  "rationale": "The claim turns on whether a caller-controlled name can reach filepath.Join/os.ReadFile at internal/wiki/page.go:25-26 without a containment check. Store.Read is exported, its contract (page.go:22, story AC-1) makes the GET /wiki/{name} path value its input, and nothing between entry and line 26 rejects '..' segments; the only in-repo callers are tests and no handler or router layer exists in the tree that could filter the name. The story edge case (read-wiki-page.md:27) places the rejection on this read path, so a name such as \"../secret\" reaches the sink and the finding holds under the reachability lens."
+}

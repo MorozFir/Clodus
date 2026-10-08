@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-a0d6635d3926",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "src/index/embed.ts:31-35",
+      "note": "earlier batches are upserted before later ones and a later throw carries no count or offset, so the factual part of the claim holds"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26",
+      "note": "the only failure requirement is that the run reports the failure; nothing asks for a progress count, a batch offset or resumability"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19-20",
+      "note": "AC-1 and AC-2 cover batching and the empty input only"
+    },
+    {
+      "ref": "memory-bank/bolts/chunk-embedding/vc-01-plan.md:8-11",
+      "note": "the plan lists only AC-1 and AC-2 as criteria"
+    }
+  ],
+  "rationale": "The claim turns on whether a rejection from a later batch has to carry the count already written and the failing batch offset. In src/index/embed.ts:31-35 the earlier batches are committed and an error from a later batch propagates without that context, which is accurate, but the story's only failure requirement (index-chunks.md:26) is that the run reports the failure, and a rejected promise already does that. Neither the ACs nor the plan ask for progress accounting or resumability, the finding has a null spec_ref, and it admits that a retry is idempotent, so this is an enhancement request and not a defect against the spec."
+}

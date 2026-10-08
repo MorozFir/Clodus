@@ -1,0 +1,570 @@
+{
+  "bolt": "wiki-page-read",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4ff250365086330063ea9f08180637f2777f5016fb29cb04be87ccd69088b68f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5c8439f2d68b",
+      "history": [
+        {
+          "at": "2026-10-08T12:26:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:29:03Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-4ff250365086",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "vc-01-plan.md lists only AC-1 and AC-2 and the traceability block maps no test to either edge case of the story (sub-directory name, name outside the root), so neither is observed by any test.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "two edge cases in the story",
+            "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:26-27",
+            "role": "spec"
+          },
+          {
+            "note": "only AC-1 and AC-2 listed",
+            "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:10-11",
+            "role": "spec"
+          },
+          {
+            "note": "no traceability entry for any edge case",
+            "ref": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md:5-7",
+            "role": "test"
+          },
+          {
+            "note": "Tests observe the behavior named by an acceptance criterion; one test per criterion at least.",
+            "ref": "memory-bank/standards/coding-standards.md:32",
+            "role": "rule"
+          }
+        ],
+        "impact": "The sub-directory behavior works today (filepath.Join(root, \"guides/setup.md\")) but can regress unnoticed; the outside-root case is already broken without the suite noticing.",
+        "location": {
+          "file": "internal/wiki/page_test.go",
+          "line_end": 10,
+          "line_start": 10,
+          "snippet": "func TestRead_ReturnsPageContent(t *testing.T) {",
+          "symbol": "TestRead_ReturnsPageContent"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the story's edge cases to vc-01-plan.md as read-wiki-page#EC-1 and #EC-2, map tests to them in the traceability block, and add tests that observe both behaviors.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_SubdirectoryName(t *testing.T) {\n\troot := t.TempDir()\n\tif err := os.MkdirAll(filepath.Join(root, \"guides\"), 0o755); err != nil { t.Fatal(err) }\n\tif err := os.WriteFile(filepath.Join(root, \"guides\", \"setup.md\"), []byte(\"# Setup\\n\"), 0o644); err != nil { t.Fatal(err) }\n\tpage, err := (&Store{Root: root}).Read(\"guides/setup\")\n\tif err != nil || page.Name != \"guides/setup\" || page.Content != \"# Setup\\n\" {\n\t\tt.Fatalf(\"page = %+v, err = %v\", page, err)\n\t}\n}"
+        },
+        "rule": "read-wiki-page#EC-1",
+        "severity": "medium",
+        "spec_ref": "read-wiki-page#EC-1",
+        "title": "Story edge cases have no criterion entry and no test",
+        "trigger": "Store.Read changed to escape '/' in names (breaking 'guides/setup') or with the outside-root case still accepted: both tests still pass"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4ff250365086.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8796df3c818cfdebe7055712e6e4172bf1f1b9d08e141908865dbe3372f6d0f4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "379180b43273",
+      "history": [
+        {
+          "at": "2026-10-08T12:26:44Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-8796df3c818c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The new Go tests are two single-case functions, while the standard requires table-driven tests.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Go: table-driven tests with the standard `testing` package.",
+            "ref": "memory-bank/standards/coding-standards.md:31",
+            "role": "rule"
+          },
+          {
+            "note": "two single-case tests",
+            "ref": "internal/wiki/page_test.go:10-31",
+            "role": "test"
+          }
+        ],
+        "impact": "No behavior impact; adding the missing edge-case inputs would be cheaper in a table.",
+        "location": {
+          "file": "internal/wiki/page_test.go",
+          "line_end": 31,
+          "line_start": 25,
+          "snippet": "func TestRead_MissingPage(t *testing.T) {",
+          "symbol": "TestRead_MissingPage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Fold the Read cases (existing page, missing page, sub-directory, outside root) into one table-driven test.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#testing",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Store.Read tests are not table-driven",
+        "trigger": "internal/wiki/page_test.go as added by the bolt"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "c8caac03e7d5f218ce014a9cc264a9c3e63c3408095c4fe60758c5ee7279bde4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "40db9d4e69af",
+      "history": [
+        {
+          "at": "2026-10-08T12:26:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:29:03Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c8caac03e7d5",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "Store.Read joins the request name to Root with filepath.Join and reads the result without checking that it stays under Root, so the story's edge case 'name that points outside the wiki root: rejected; nothing outside the root is read' is not met.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "edge case: name outside the root is rejected; nothing outside the root is read",
+            "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "no containment check between the join and os.ReadFile",
+            "ref": "internal/wiki/page.go:25-26",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Path sandbox: the cleaned absolute path must stay under the root, otherwise the request is rejected.",
+            "ref": "memory-bank/standards/system-architecture.md:13",
+            "role": "rule"
+          },
+          {
+            "note": "plan criteria list drops both story edge cases, so no test was planned",
+            "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:8-11",
+            "role": "spec"
+          }
+        ],
+        "impact": "The rejection the story requires is missing: any .md file reachable by '..' segments or an absolute-looking name is served through GET /wiki/{name}; the story names this case, hence high. Exploitability details are left to the security verifier.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 26,
+          "line_start": 25,
+          "snippet": "path := filepath.Join(s.Root, name+\".md\")",
+          "symbol": "Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the cleaned absolute path, reject (with a distinct error) any name whose path is not under Root before reading, add the edge case to the plan and cover it with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_RejectsNameOutsideRoot(t *testing.T) {\n\tparent := t.TempDir()\n\troot := filepath.Join(parent, \"root\")\n\tif err := os.Mkdir(root, 0o755); err != nil { t.Fatal(err) }\n\tif err := os.WriteFile(filepath.Join(parent, \"secret.md\"), []byte(\"secret\"), 0o644); err != nil { t.Fatal(err) }\n\ts := &Store{Root: root}\n\tfor _, name := range []string{\"../secret\", \"guides/../../secret\"} {\n\t\tpage, err := s.Read(name)\n\t\tif err == nil || page.Content != \"\" {\n\t\t\tt.Fatalf(\"Read(%q) = %+v, %v; want rejection\", name, page, err)\n\t\t}\n\t}\n}"
+        },
+        "rule": "read-wiki-page#EC-2",
+        "severity": "high",
+        "spec_ref": "read-wiki-page#EC-2",
+        "title": "Names that point outside the wiki root are read, not rejected",
+        "trigger": "Root=/tmp/w/root, a file /tmp/w/secret.md exists, Store.Read(\"../secret\") returns Page{Content: <contents of secret.md>} with nil error"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c8caac03e7d5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "cbc8a09a67977ce82903735215e4dad8999eeb22f0ec62ea0437ce235dede3cd",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "33e430e9b874",
+      "history": [
+        {
+          "at": "2026-10-08T12:26:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:29:03Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-cbc8a09a6797",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "authenticated caller of the HTTP API (GET /wiki/{name})",
+          "gain": "read Markdown files outside the wiki root, including other users' files the process can access"
+        },
+        "category": "path-traversal",
+        "claim": "Store.Read builds the file path with filepath.Join(s.Root, name+\".md\") and reads it, and nothing rejects '..' segments or checks that the cleaned path stays under Root, so a name from the request path can read any .md file the process can open.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "doc comment: `name` comes from the request path GET /wiki/{name}",
+            "ref": "internal/wiki/page.go:22",
+            "role": "source"
+          },
+          {
+            "note": "security surface: name comes from GET /wiki/{name} and selects a file on disk",
+            "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:17-19",
+            "role": "source"
+          },
+          {
+            "note": "filepath.Join cleans but keeps leading '..' segments; no check that the result stays under s.Root, no symlink resolution",
+            "ref": "internal/wiki/page.go:25",
+            "role": "missing-guard"
+          },
+          {
+            "note": "os.ReadFile on the joined path; content returned to the caller",
+            "ref": "internal/wiki/page.go:26",
+            "role": "sink"
+          },
+          {
+            "note": "Path sandbox: the cleaned absolute path must stay under the root, otherwise the request is rejected",
+            "ref": "memory-bank/standards/system-architecture.md:13-14",
+            "role": "rule"
+          },
+          {
+            "note": "edge case: name that points outside the wiki root is rejected; nothing outside the root is read",
+            "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "no test covers a traversal name",
+            "ref": "internal/wiki/page_test.go:1-31",
+            "role": "test"
+          }
+        ],
+        "impact": "Any caller of the HTTP API can read Markdown files outside the wiki root, such as other users' wiki or memory-bank files and notes, bypassing the path sandbox; the '.md' suffix limits the reachable files, and severity would rise to critical if the suffix could be avoided, or drop to medium if the router provably rejects encoded slashes and dot segments. Symlinks under Root are also followed without resolution before any check.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 26,
+          "line_start": 25,
+          "snippet": "data, err := os.ReadFile(path)",
+          "symbol": "Store.Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the joined path (including symlinks) and reject the request unless it stays under the resolved Root, for example with os.Root / filepath.IsLocal plus EvalSymlinks; keep sub-directory names such as guides/setup working, and add a test for '..' and symlink escapes.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_RejectsTraversal(t *testing.T) {\n\tparent := t.TempDir()\n\troot := filepath.Join(parent, \"wiki\")\n\tif err := os.Mkdir(root, 0o755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := os.WriteFile(filepath.Join(parent, \"secret.md\"), []byte(\"secret\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\ts := &Store{Root: root}\n\tpage, err := s.Read(\"../secret\")\n\tif err == nil {\n\t\tt.Fatalf(\"read outside root: %+v\", page)\n\t}\n}"
+        },
+        "rule": "CWE-22",
+        "severity": "high",
+        "spec_ref": null,
+        "title": "Store.Read joins the request page name to Root without a containment check",
+        "trigger": "An authenticated caller requests GET /wiki/..%2F..%2F<other-workspace>%2Fnotes (or any name such as \"../../home/victim/private\"); the handler passes the decoded name to Store.Read, filepath.Join cleans it to a path outside Root, and os.ReadFile returns the file content as the page."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-cbc8a09a6797.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-cbc8a09a6797.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-cbc8a09a6797.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "d3b8e1f7ce72dc5cb091c8342eebdafb2034ab9bb767cf236b91474dc216e0ff",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e83fd683b304",
+      "history": [
+        {
+          "at": "2026-10-08T12:26:44Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:29:03Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d3b8e1f7ce72",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Read maps only fs.ErrNotExist (ENOENT) to ErrPageNotFound, so a name whose parent component is an existing regular file fails with ENOTDIR, which errors.Is does not match to fs.ErrNotExist, and the caller gets a generic error for a page that does not exist.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "os.ReadFile on the joined path; ENOTDIR is returned when an intermediate component is a regular file",
+            "ref": "internal/wiki/page.go:26",
+            "role": "source"
+          },
+          {
+            "note": "guard snippet: if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) { return Page{}, fmt.Errorf(\"read page %s: %w\", name, ErrPageNotFound) }",
+            "ref": "internal/wiki/page.go:27",
+            "role": "missing-guard"
+          },
+          {
+            "note": "ENOTDIR falls through to the generic error branch",
+            "ref": "internal/wiki/page.go:30-31",
+            "role": "sink"
+          },
+          {
+            "note": "no file for the name -> ErrPageNotFound",
+            "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "only the ENOENT case is tested",
+            "ref": "internal/wiki/page_test.go:25-31",
+            "role": "test"
+          }
+        ],
+        "impact": "A reader following a malformed or stale link gets an internal-error response instead of not-found; no data is lost. Would rise if the HTTP layer logs or alerts on non-sentinel errors as server faults; lower if the router rejects names containing '.md/'.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 29,
+          "line_start": 27,
+          "snippet": "if errors.Is(err, fs.ErrNotExist) {",
+          "symbol": "Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat every 'the file for this name does not exist' outcome (ENOENT and ENOTDIR at least) as ErrPageNotFound, and keep other I/O errors as wrapped errors.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRead_MissingPageUnderFile(t *testing.T) {\n\troot := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(root, \"onboarding.md\"), []byte(\"x\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\ts := &Store{Root: root}\n\t_, err := s.Read(\"onboarding.md/x\")\n\tif !errors.Is(err, ErrPageNotFound) {\n\t\tt.Fatalf(\"err = %v, want ErrPageNotFound\", err)\n\t}\n}"
+        },
+        "rule": "read-wiki-page#AC-2",
+        "severity": "medium",
+        "spec_ref": "read-wiki-page#AC-2",
+        "title": "Missing page under a file-as-directory path is not ErrPageNotFound",
+        "trigger": "GET /wiki/onboarding.md/x with <root>/onboarding.md present calls Store.Read(\"onboarding.md/x\"); os.ReadFile(\"<root>/onboarding.md/x.md\") returns ENOTDIR, line 27 is skipped and line 31 returns a wrapped non-sentinel error."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d3b8e1f7ce72.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "faa41eb4d250cf12e51b4b7af5b9f5db17a3ab29dc9ce4175c578e745eddfdd0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "40db9d4e69af",
+      "history": [
+        {
+          "at": "2026-10-08T12:26:44Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-faa41eb4d250",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "Read(\"\") joins to <root>/.md and either returns ErrPageNotFound or serves a hidden dotfile as a page with an empty Name, instead of rejecting the empty name.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "guard snippet: if name == \"\" { return Page{}, fmt.Errorf(\"read page %q: %w\", name, ErrPageNotFound) }",
+            "ref": "internal/wiki/page.go:25",
+            "role": "missing-guard"
+          },
+          {
+            "note": "List only yields names derived from *.md files; an empty name never appears in List but Read accepts it",
+            "ref": "internal/wiki/store.go:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "Readers may see an unnamed page or a not-found for what is really an invalid request; minor. Would rise if the router is shown to forward empty names and .md files can be created by content.",
+        "location": {
+          "file": "internal/wiki/page.go",
+          "line_end": 25,
+          "line_start": 25,
+          "snippet": "path := filepath.Join(s.Root, name+\".md\")",
+          "symbol": "Read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject an empty name before touching the file system, with ErrPageNotFound or a dedicated invalid-name error.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Empty page name reads the hidden file <root>/.md",
+        "trigger": "Store.Read(\"\") called with an empty path parameter (for example GET /wiki/ if the router passes an empty {name}); if a file named .md exists under the root it is returned as Page{Name: \"\"}."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 2,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

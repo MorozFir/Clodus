@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-77193224c57c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/index/budget.go:15-21", "note": "TotalSize returns int64 only; line 18 `info, _ := os.Stat(p)` discards the error and line 19 calls info.Size() on the result"},
+    {"ref": "internal/index/budget.go:26-27", "note": "CheckBudget has no error path from TotalSize, so a stat failure cannot be returned"},
+    {"ref": "memory-bank/standards/coding-standards.md:19-20", "note": "Go: return errors; never discard an error with `_`"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "note": "EC: a file deleted between listing and the budget check must stop the run"}
+  ],
+  "rationale": "The claim turns on whether TotalSize discards the os.Stat error instead of returning it. budget.go:18 assigns the error to `_`, TotalSize's signature (line 15) has no error return, and CheckBudget (line 27) therefore cannot report a stat failure, while line 19 dereferences the FileInfo that is nil on failure. This directly violates the standard at coding-standards.md:19-20 and leaves the story's deleted-file edge case without a returned error, so the finding holds as stated."
+}

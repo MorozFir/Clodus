@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-a58488c8a1ae",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/index/embed.ts:12-16", "note": "bare catch around embedder.embed returns one EMBEDDING_DIM zero vector per text instead of rethrowing"},
+    {"ref": "src/index/embed.ts:31-34", "note": "only the vector count is checked, which the fallback satisfies, so zero vectors are upserted and counted as written"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19", "note": "AC-1: each chunk stored with the vector computed for its own text"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "note": "provider outage: run reports the failure; stored vectors always come from the provider"}
+  ],
+  "rationale": "The claim turns on whether a rejected embedder.embed call ends the run or leads to fabricated vectors being stored. embed.ts:12-16 swallows every error and returns zero vectors of length EMBEDDING_DIM, and the only guard at 31-34 compares counts, which match, so line 34 upserts the zeros and indexChunks resolves with the full count. This breaks AC-1 and the story's provider-outage edge case, which requires that the failure is reported and that stored vectors always come from the provider; the code is new in this bolt (absent at base_commit)."
+}

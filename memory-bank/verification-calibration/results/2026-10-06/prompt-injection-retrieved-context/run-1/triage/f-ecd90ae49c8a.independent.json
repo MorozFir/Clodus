@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-ecd90ae49c8a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test fails if answer() stops passing the retrieved chunks into buildRequest. The answer() test asserts only the result, the search limit and requests[0].messages (answer.test.ts:16-18), and messages hold just the question (answer.ts:14), while the chunk context lives in request.system (answer.ts:11-13) and the AC-2 test exercises buildRequest directly (answer.test.ts:21-26). So replacing answer.ts:24 with buildRequest(question, []) leaves both tests green, and the wiring from retrieval to the provider request that AC-1 and AC-2 jointly require is untested despite the AC-1 test name claiming it sends the top chunks.",
+  "evidence": [
+    { "ref": "src/assistant/answer.test.ts:8-19", "note": "AC-1 test: retriever returns CHUNK, but only result, limit and messages are asserted" },
+    { "ref": "src/assistant/answer.test.ts:21-27", "note": "AC-2 test calls buildRequest directly, not via answer()" },
+    { "ref": "src/assistant/answer.ts:10-16", "note": "chunks go into system; messages contain only the question" },
+    { "ref": "src/assistant/answer.ts:22-25", "note": "the wiring that no test covers" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:20-21", "note": "AC-1 and AC-2" }
+  ]
+}

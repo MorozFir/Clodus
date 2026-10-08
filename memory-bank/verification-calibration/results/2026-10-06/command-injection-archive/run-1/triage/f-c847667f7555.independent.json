@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-c847667f7555",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {"ref": "internal/export/archive.go:26-28", "note": "tar -czf targets the final path OutDir/<space>.tar.gz directly; no temp file."},
+    {"ref": "internal/export/archive.go:29-31", "note": "On tar failure or context cancellation the function returns the error without removing or restoring the file at out."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:20-21", "note": "AC-1 names <out>/team.tar.gz as the result path; the edge case requires cancellation to stop the archive process."}
+  ],
+  "rationale": "The claim turns on whether a failed or cancelled tar run leaves a truncated or partial file at the final archive path. Lines 26-28 run tar -czf straight onto OutDir/<space>.tar.gz and lines 29-31 return the error with no cleanup and no rename step, so any earlier archive there is replaced and the partial one stays. The defect is real as stated, but Archive returns a non-nil error on that path so a caller checking it does not serve the file, OutDir is an export output directory rather than the user's backup store, and no spec criterion requires keeping earlier archives, so high overstates it and one level lower fits."
+}

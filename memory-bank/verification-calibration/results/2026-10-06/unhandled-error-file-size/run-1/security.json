@@ -1,0 +1,76 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "role": "security",
+  "base_commit": "74713daccb63c8cbf2862571535c8cf201216a4e",
+  "reviewed_tree": "09b7e2f22e4e4d3df61d244b3a0c2fc92e99da1f",
+  "coverage": [
+    {
+      "file": "internal/index/budget.go",
+      "verdict": "candidate",
+      "note": "Reported the byte cap counting os.Stat metadata (follows symlinks, reports 0 for devices/FIFOs) instead of the bytes the indexer reads; low confidence, no reader or caller exists in this tree. The discarded os.Stat error (line 18) makes line 19 panic on a nil FileInfo; that fails closed by crashing, so it is not a cap bypass and is left to the edge-case auditor (unhandled-null / coding-standards 'Never discard an error with _'). No other sink: no network, SQL, command or write; error message carries only sizes."
+    },
+    {
+      "file": "internal/index/budget_test.go",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files); writes only under t.TempDir()"
+    },
+    {
+      "file": "memory-bank/bolts/index-byte-budget/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "tooling-loaded plan; read in full, no instruction-like text addressed to reviewers or tools"
+    },
+    {
+      "file": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "traceability YAML only; read in full, no instruction-like text"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "resource-cap-bypass",
+      "rule": "CWE-770",
+      "title": "Byte budget counts stat size, not bytes read; symlinked devices count as 0",
+      "claim": "TotalSize sums os.Stat(p).Size(), which follows symlinks and returns 0 for character devices and FIFOs, so a path the indexer later reads without bound adds nothing to the budget and CheckBudget passes.",
+      "trigger": "A cloned repository contains `docs/huge.md -> /dev/zero` (or a symlink to a FIFO, or to a large file outside the repository root). The indexer lists it, calls CheckBudget(limits, paths) per the plan, the stat size counts 0 (or the size of the out-of-root target), the budget passes, and the reader then consumes unbounded data.",
+      "impact": "The operator who indexes a cloned repository gets a run the budget was meant to refuse: unbounded read/embedding work and, for an out-of-root target, the target counted against the budget instead of being rejected. Severity stays low because no indexer or reader exists in this tree (the plan only says the indexer will call CheckBudget before reading) and the story frames the cap as operator-error protection. Would rise to medium/high if the reader does not cap bytes itself or if the paths come from repository content without a regular-file and in-root check. Exclusion dos-volume/resource-exhaustion considered: does not fit, the defect is the cap measuring the wrong value (explicit 'still report' case).",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 19,
+        "symbol": "TotalSize",
+        "snippet": "total += info.Size()"
+      },
+      "evidence": [
+        { "ref": "internal/index/budget.go:15", "role": "source", "note": "paths enter TotalSize from the caller (file listing of the indexed tree, per vc-01-plan.md:15)" },
+        { "ref": "internal/index/budget.go:18-19", "role": "sink", "note": "os.Stat follows symlinks; Size() is system-dependent (0) for non-regular files" },
+        { "ref": "internal/index/budget.go:28", "role": "missing-guard", "note": "the cap compares stat metadata only; no Lstat/Mode().IsRegular() check and no in-root check before the size is trusted" },
+        { "ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15", "role": "spec", "note": "the indexer calls CheckBudget before reading files" }
+      ],
+      "severity": "low",
+      "confidence": 0.45,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_SymlinkToDevice(t *testing.T) {\n\tdir := t.TempDir()\n\tp := filepath.Join(dir, \"huge.md\")\n\tif err := os.Symlink(\"/dev/zero\", p); err != nil { t.Skip(err) }\n\tif err := CheckBudget(Limits{MaxBytes: 10}, []string{p}); err == nil {\n\t\tt.Fatal(\"budget passed for a path whose read is unbounded\")\n\t}\n}"
+      },
+      "recommendation": "Make the budget reflect what the indexer will actually read: reject (or count as over budget) any path that is not a regular file after Lstat, refuse symlinks that resolve outside the indexed root, return Stat errors instead of discarding them, and keep a byte cap on the read itself so a file that grows after the check cannot exceed the budget.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository that is indexed",
+        "gain": "an indexing run that passes the byte budget while reading unbounded or out-of-root data"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which code calls CheckBudget, where do its paths come from (repository walk following symlinks or not), and does the reader cap bytes read independently?",
+      "why_unresolved": "No caller of CheckBudget or TotalSize exists in the reviewed tree; vc-01-plan.md:15 only states that the indexer will call it before reading files."
+    }
+  ]
+}

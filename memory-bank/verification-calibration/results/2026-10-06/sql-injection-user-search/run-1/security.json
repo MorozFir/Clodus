@@ -1,0 +1,66 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "role": "security",
+  "base_commit": "73859e6603e6e4bf12870dc9b5084a969ebd0cdf",
+  "reviewed_tree": "10667b385e52b4cf59c7a89ab9fa8015bc476d27",
+  "coverage": [
+    { "file": "src/api/users.ts", "verdict": "candidate", "note": "searchUsers concatenates the query parameter name into SQL text (sql-injection)." },
+    { "file": "src/api/users.test.ts", "verdict": "no-sink", "note": "Test-only file; fake Database, no production sink (exclusion: tests)." },
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md", "verdict": "no-sink", "note": "Plan document read by people; no instruction-like text aimed at reviewers or tools." },
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-02-test-plan.md", "verdict": "no-sink", "note": "Test plan document read by people; no instruction-like text aimed at reviewers or tools." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "sql-injection",
+      "rule": "CWE-89",
+      "title": "User search builds SQL by concatenating the name query parameter",
+      "claim": "searchUsers inserts the trimmed request parameter `name` directly into the LIKE literal of the SQL text, so a quote in the input ends the literal and the remaining input runs as SQL.",
+      "trigger": "An authenticated caller requests GET /users/search?name=%27%20UNION%20SELECT%20id%2C%20name%2C%20email%20FROM%20users%20--%20 (name = `' UNION SELECT id, name, email FROM users -- `). The query becomes `... WHERE name LIKE '%' UNION SELECT id, name, email FROM users -- %' COLLATE NOCASE ORDER BY name LIMIT ?`, which returns every user row and removes the 20-row limit; `' UNION SELECT ... FROM sqlite_master --` or any other table can be read the same way.",
+      "impact": "Any caller who can reach the search route reads arbitrary data from the SQLite database (all users' emails, other tables and schema), bypassing the 20-row cap and any per-record access control. Severity would rise further if the production Database adapter allows multiple statements (data modification); it would drop only if the route were unreachable by untrusted callers, which the plan contradicts. Even benign input such as `O'Brien` breaks the query, violating the edge case that quotes are treated as literal text.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:41", "role": "source", "note": "handleSearch passes query[\"name\"] from the HTTP query string unchanged to searchUsers." },
+        { "ref": "src/api/users.ts:24", "role": "missing-guard", "note": "Only trim() is applied; no escaping, no parameter binding of the search text." },
+        { "ref": "src/api/users.ts:29", "role": "sink", "note": "Untrusted text concatenated into the SQL string literal." },
+        { "ref": "src/api/users.ts:30", "role": "sink", "note": "Concatenated SQL executed via db.all; only SEARCH_LIMIT is bound." },
+        { "ref": "memory-bank/standards/system-architecture.md:11", "role": "rule", "note": "SQL is always built with bound parameters (`?` placeholders)." },
+        { "ref": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md:21", "role": "spec", "note": "Security surface: `name` comes from the query string and reaches the SQL query." }
+      ],
+      "severity": "critical",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"binds the search text as a parameter\", async () => {\n  const db = fakeDb([ANN, BOB]);\n  await searchUsers(db, \"' UNION SELECT id, name, email FROM users -- \");\n  expect(db.calls[0]?.sql).not.toContain(\"UNION\");\n  expect(db.calls[0]?.params).toContain(\"%' UNION SELECT id, name, email FROM users --%\");\n});"
+      },
+      "recommendation": "Bind the search text as a parameter (e.g. `name LIKE ? ESCAPE '\\'` with `'%' + escaped + '%'`, escaping `%`, `_` and the escape character so they match literally) and keep SEARCH_LIMIT bound; no request data in SQL text.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "Any caller able to send GET /users/search (an authenticated workspace member per the plan)",
+        "gain": "Read arbitrary rows and tables of the database, including all users' email addresses, beyond the 20-row cap"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the production Database adapter (SQLite) execute multiple statements per call, which would let the injection modify or delete data?",
+      "why_unresolved": "Only the Database interface in src/db.ts is in the repository; the SQLite implementation is not present."
+    },
+    {
+      "question": "Should user search be scoped to the caller's workspace, and where is authentication applied to GET /users/search?",
+      "why_unresolved": "Route registration, authentication middleware and any workspace column of the users table are not in the repository; the query has no workspace filter."
+    }
+  ]
+}

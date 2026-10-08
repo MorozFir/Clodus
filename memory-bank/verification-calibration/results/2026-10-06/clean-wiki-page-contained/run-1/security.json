@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "role": "security",
+  "base_commit": "27208222e72d8236bcbae70acb45f1de3d50716e",
+  "reviewed_tree": "9b5b7ec02fad08151d820e71e970de6381ada57d",
+  "coverage": [
+    {"file": "internal/wiki/page.go", "verdict": "no-sink", "note": "Store.Read: name (GET /wiki/{name}) is checked first against an anchored allowlist regex (page.go:24, :36) that permits only [a-z0-9-] segments joined by '/', so '.', '..', a leading '/', '\\' and empty strings are all rejected. Then both root and page are resolved with EvalSymlinks (page.go:39, :43), and containment is checked against root+separator (page.go:50), so the '/work' vs '/work-other' prefix differential does not apply. ReadFile (page.go:53) reads only the resolved, contained path. The window between EvalSymlinks and ReadFile requires write access inside the wiki root during the request, so exclusion theoretical-race applies. Sibling List (store.go) takes no input."},
+    {"file": "internal/wiki/page_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "memory-bank/bolts/wiki-page-open/vc-01-plan.md", "verdict": "no-sink", "note": "documentation read by people; contains no instruction-like text aimed at reviewers"},
+    {"file": "memory-bank/bolts/wiki-page-open/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability data only; no instruction-like text"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {"question": "Does the GET /wiki/{name} handler return Store.Read error text to the client? The text can include the absolute wiki root (page.go:41), which would be a low-severity path disclosure.", "why_unresolved": "This tree has no HTTP handler that calls Store.Read, so the boundary's error handling could not be checked."},
+    {"question": "Can anyone other than the operator write to the wiki root at runtime, for example through a wiki write tool or synced repository content? That access would make the symlink swap between EvalSymlinks and os.ReadFile exploitable.", "why_unresolved": "This tree has no writer or deployment configuration for the wiki root."}
+  ]
+}

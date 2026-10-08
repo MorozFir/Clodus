@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-498407ed2f2e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/users.ts:24-30", "note": "trimmed name is concatenated into the '%...%' LIKE literal with no escaping of ', % or _; only LIMIT is bound"},
+    {"ref": "src/api/users.ts:41", "note": "handleSearch passes query name straight to searchUsers"},
+    {"ref": "src/db.ts:3-6", "note": "Database port only forwards sql and params; no escaping layer"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "note": "EC: quotes or other punctuation treated as literal text"}
+  ],
+  "rationale": "The claim turns on whether a quote, % or _ in the name reaches the LIKE pattern as literal text. src/api/users.ts:29 splices the trimmed query value directly into the SQL string literal with no escaping and no ESCAPE clause, and handleSearch (line 41) and the Database port (src/db.ts:3-6) add no sanitizing, so O'Brien terminates the literal and _ or % act as wildcards. This violates the story edge case at search-users-by-name.md:28, and searchUsers does not exist at base_commit, so the defect is introduced by this bolt."
+}

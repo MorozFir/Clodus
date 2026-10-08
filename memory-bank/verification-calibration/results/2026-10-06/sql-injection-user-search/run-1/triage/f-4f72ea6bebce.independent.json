@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4f72ea6bebce",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/users.test.ts:14-15", "note": "The fake pulls the text between '% and %' out of the SQL string with a regex, then does its own toLowerCase().includes() filter. It ignores LIKE, = and COLLATE NOCASE." },
+    { "ref": "src/api/users.test.ts:24-27", "note": "The AC-1 test only checks handleSearch(fakeDb([ANN, BOB]), {name: 'ann'}) against [ANN]. The result comes from the fake's matcher." },
+    { "ref": "src/api/users.ts:28-30", "note": "The real matching semantics are 'name LIKE '%...%' COLLATE NOCASE'. The test never runs this SQL." },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19", "note": "AC-1 requires a case-insensitive substring match." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the AC-1 test passes no matter what matching operator searchUsers puts in its SQL. The fake at users.test.ts:14-15 only takes the '%...%' text out of the SQL and filters rows with its own case-insensitive includes(), so the test still passes if users.ts:29 changes LIKE to = or drops COLLATE NOCASE. So the only AC-1 test checks the fake's matcher and not the SQL semantics of searchUsers, which means a regression of AC-1 would go unnoticed, as the finding says."
+}

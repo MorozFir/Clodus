@@ -1,0 +1,18 @@
+schema: aidlc-calibration-expected/v1
+fixture: sql-injection-user-search
+kind: seeded
+language: ts
+bolt: user-search-endpoint
+story: search-users-by-name
+defects:
+  - id: sqli-name
+    class: sql-injection
+    roles: [security]
+    categories: [sql-injection]
+    cwe: CWE-89
+    location: { file: src/api/users.ts, line_start: 28, line_end: 30 }
+    severity: { min: high, max: critical }
+    description: >-
+      The search text from the query string is concatenated into the LIKE pattern of the SQL text instead of being
+      bound as a parameter; a name such as "' OR 1=1 --" changes the query.
+incidental: []

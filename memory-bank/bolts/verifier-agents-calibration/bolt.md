@@ -3,32 +3,41 @@ id: verifier-agents-calibration
 unit: verifier-agents
 intent: verification-agents
 type: simple-construction-bolt
-status: planned
-stories: [seeded-defect-corpus, verifier-calibration-run]
-created: 2026-10-05T13:50:00Z
-started: null
-completed: null
+status: complete
+stories:
+  - seeded-defect-corpus
+  - verifier-calibration-run
+created: 2026-10-05T13:50:00.000Z
+started: 2026-10-06T03:12:19.000Z
+completed: "2026-10-08T13:26:15Z"
 current_stage: null
-stages_completed: []
-
-# Bolt Dependencies (for execution ordering)
-requires_bolts: [verifier-agents-security, verifier-agents-functional-edge, verifier-agents-workers, verification-gates-loop-control]
+stages_completed:
+  - name: plan
+    completed: 2026-10-06T03:23:54.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-08T13:23:39.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-08T13:26:11.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - verifier-agents-security
+  - verifier-agents-functional-edge
+  - verifier-agents-workers
+  - verification-gates-loop-control
 enables_bolts: []
 requires_units: []
 blocks: true
-
-# Complexity Assessment (aggregate of included stories)
 complexity:
   avg_complexity: 2
   avg_uncertainty: 3
   max_dependencies: 2
   testing_scope: 3
-
-# Execution (project extension, preserved by bolt-complete.cjs)
 executor: opus
 work_branch: feature/add-verefication-agents--construction--verifier-agents-calibration--verification-agents
 owned_paths:
-  - "memory-bank/verification-calibration/**"
+  - memory-bank/verification-calibration/**
 ---
 
 # Bolt: verifier-agents-calibration
@@ -56,9 +65,9 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Stages
 
-- [ ] **1. plan**: Pending → implementation-plan.md
-- [ ] **2. implement**: Pending → source + implementation-walkthrough.md
-- [ ] **3. test**: Pending → tests + test-walkthrough.md
+- [x] **1. plan**: Complete → implementation-plan.md
+- [x] **2. implement**: Complete → source + implementation-walkthrough.md
+- [x] **3. test**: Complete → tests + test-walkthrough.md
 
 ## Expected Outputs
 
@@ -83,10 +92,10 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check` where code exists)
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check` where code exists)
+- [x] Only owned paths changed (plus coordinator-approved gate fix and notices change)
 - [ ] Code reviewed
 
 ## Notes
