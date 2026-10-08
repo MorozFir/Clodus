@@ -15,7 +15,13 @@ import {
   type FetchedUpstream,
   type UpgradeSource,
 } from "./fetch.js";
-import { WORK_DIR, applyChanges, withSyncLock, type Change } from "./fs-ops.js";
+import {
+  WORK_DIR,
+  applyChanges,
+  resolveInsideReal,
+  withSyncLock,
+  type Change,
+} from "./fs-ops.js";
 import {
   sameInstalledManifest,
   renderInstalledManifest,
@@ -595,7 +601,10 @@ async function finalize(
     }
     if ((await readWork(root, path)) !== undefined) {
       if (drift.removedUpstream.includes(path)) {
-        const backup = join(root, WORK_DIR, "backup", path);
+        const backup = await resolveInsideReal(
+          root,
+          `${WORK_DIR}/backup/${path}`,
+        );
         const saved = await readWork(root, path);
         await mkdir(join(backup, ".."), { recursive: true });
         await writeFile(backup, saved?.content ?? Buffer.alloc(0));

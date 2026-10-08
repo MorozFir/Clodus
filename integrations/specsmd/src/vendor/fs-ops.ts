@@ -8,7 +8,7 @@ import {
   rmdir,
   writeFile,
 } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { UsageError } from "../shared/errors.js";
 import { withLock, type LockOptions } from "../shared/fs-atomic.js";
 
@@ -66,6 +66,41 @@ function resolveInside(root: string, path: string): string {
   return full;
 }
 
+/**
+ * EN: Like `resolveInside`, and additionally refuses a path whose existing part (the target itself or any parent below the
+ * EN: root) is a symbolic link, dangling links included, so a write cannot leave the repository through a link. A missing
+ * EN: tail is fine. The root itself may be reached through a link.
+ * RU: Как `resolveInside`, и дополнительно отклоняет путь, существующая часть которого (сама цель или любой родитель ниже
+ * RU: корня) является символической ссылкой, включая висячие, чтобы запись не вышла из репозитория по ссылке. Отсутствующий
+ * RU: хвост допустим. Сам корень может быть достигнут через ссылку.
+ */
+export async function resolveInsideReal(
+  root: string,
+  path: string,
+): Promise<string> {
+  const full = resolveInside(root, path);
+  let current = resolve(root);
+  for (const part of relative(resolve(root), full).split(sep)) {
+    current = join(current, part);
+    let info;
+    try {
+      info = await lstat(current);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ENOTDIR") {
+        break;
+      }
+      throw error;
+    }
+    if (info.isSymbolicLink()) {
+      throw new UsageError(
+        `path "${path}" goes through the symbolic link "${relative(resolve(root), current)}"; refusing to write through a link`,
+      );
+    }
+  }
+  return full;
+}
+
 async function exists(path: string): Promise<boolean> {
   return lstat(path).then(
     () => true,
@@ -115,10 +150,13 @@ export async function applyChanges(
   if (changes.length === 0) {
     return;
   }
-  const targets = changes.map((change) => resolveInside(root, change.path));
-  const work = join(root, WORK_DIR);
-  const stage = join(work, "stage");
-  const rollback = join(work, "rollback");
+  const targets: string[] = [];
+  for (const change of changes) {
+    targets.push(await resolveInsideReal(root, change.path));
+  }
+  const work = await resolveInsideReal(root, WORK_DIR);
+  const stage = await resolveInsideReal(root, `${WORK_DIR}/stage`);
+  const rollback = await resolveInsideReal(root, `${WORK_DIR}/rollback`);
   await rm(stage, { recursive: true, force: true });
   await rm(rollback, { recursive: true, force: true });
   const placed: { index: number; hadOriginal: boolean }[] = [];

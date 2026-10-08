@@ -320,3 +320,54 @@ describe("green", () => {
     expect(project.state().phase).toBe("verifying");
   });
 });
+
+// EN: Story red-gate-plan-criteria-coverage: the red gate expects the criteria of vc-01-plan.md.
+// RU: История red-gate-plan-criteria-coverage: красные ворота ожидают критерии из vc-01-plan.md.
+describe("red with the criteria of vc-01-plan.md (red-gate-plan-criteria-coverage)", () => {
+  const PLAN_PATH = `memory-bank/bolts/${BOLT}/vc-01-plan.md`;
+  const plan = (refs: string[]): string =>
+    `# Plan\n\n## Criteria\n\n### s\n\n${refs.map((ref) => `- \`${ref}\`: text`).join("\n")}\n\n## Scope\n`;
+
+  it("exits 3 and names a criterion that the test plan omits", async () => {
+    const project = new Project();
+    await inTestAuthoring(project);
+    project.write({ [PLAN_PATH]: plan(["s#AC-1", "s#AC-2", "s#AC-3"]) });
+    project.commitAll("plan");
+    project.setTests(RED_OK, 1);
+    const result = await project.run("red", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(result.stdout + result.stderr).toContain("s#AC-3");
+    expect(project.state().phase).toBe("test-authoring");
+  });
+
+  it("passes when every criterion of the plan is mapped or manual", async () => {
+    const project = new Project();
+    await inTestAuthoring(project);
+    project.writePlan(
+      `criteria:\n  "s#AC-1": { tests: ["${T_ONE}"] }\n  "s#AC-2": { tests: ["${T_TWO}"] }\n  "s#EC-1": { manual: "needs a 2 GB file" }`,
+    );
+    project.write({ [PLAN_PATH]: plan(["s#AC-1", "s#AC-2", "s#EC-1"]) });
+    project.commitAll("plan");
+    project.setTests(RED_OK, 1);
+    expect((await project.run("red", "--bolt", BOLT)).code).toBe(0);
+  });
+
+  it("fails when the plan document lists no criteria", async () => {
+    const project = new Project();
+    await inTestAuthoring(project);
+    project.write({ [PLAN_PATH]: "# Plan\n\n## Scope\n\nnothing\n" });
+    project.commitAll("plan");
+    project.setTests(RED_OK, 1);
+    const result = await project.run("red", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(result.stdout + result.stderr).toContain("vc-01-plan.md");
+  });
+
+  it("does not require the plan criteria in findings mode", async () => {
+    const project = new Project();
+    await project.toVerifying();
+    project.write({ [PLAN_PATH]: plan(["s#AC-1", "s#AC-2", "s#AC-9"]) });
+    const result = await project.run("red", "--bolt", BOLT, "--findings");
+    expect(result.stdout + result.stderr).not.toContain("s#AC-9");
+  });
+});

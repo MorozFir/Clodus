@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { hashObject, revParse, showFileAt } from "../../shared/git.js";
-import { changedProductionLines, readLines } from "./changed-lines.js";
+import { analyzeChangedLines, readLines } from "./changed-lines.js";
 import { classifyTests } from "./classify.js";
 import { computeChangedCoverage, type CoverageData } from "./coverage.js";
 import { preflightTools } from "./config.js";
@@ -155,12 +155,23 @@ export async function runGreenGate(
     }
     steps.push({ name: "tamper", status: "pass" });
 
-    const changed = await changedProductionLines(
+    const analysis = await analyzeChangedLines(
       cwd,
       options.baseCommit,
       profile.production_globs,
       profile.test_globs,
     );
+    if (analysis.problems.length > 0) {
+      problems.push(...analysis.problems);
+      steps.push({
+        name: "coverage",
+        status: "fail",
+        detail: { reason: "the diff cannot be matched with the changed files" },
+      });
+      fail();
+      return;
+    }
+    const changed = analysis.changed;
     const testFiles = new Map<string, string>();
     for (const path of Object.keys(options.lock.files)) {
       if (SCANNED.test(path) && !/(^|\/)testdata\//.test(path)) {

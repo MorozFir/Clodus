@@ -634,3 +634,324 @@ describe("completion gate for bolt-complete.cjs (AC-1)", () => {
     expect((await run(project, "echo bolt-complete.cjs")).kind).toBe("allow");
   });
 });
+
+// EN: Review fixes of the final review (bolt verification-gates-review-fixes).
+// RU: Исправления по итогам финального ревью (болт verification-gates-review-fixes).
+describe("redirect operators that create files (bash-redirect-write-operators)", () => {
+  const OPERATORS = [
+    ">",
+    ">>",
+    ">|",
+    "&>",
+    "&>>",
+    "2>",
+    "2>>",
+    ">&",
+    "2>&",
+    "1>&",
+    "<>",
+    "3<>",
+  ];
+
+  it.each(OPERATORS)(
+    "denies a worker `cat a %s <locked test>` like `>`",
+    async (operator) => {
+      const s = setup();
+      expect(await verdict(s, `cat a ${operator} src/x.test.ts`)).toMatch(
+        /^deny/,
+      );
+      expect(await verdict(s, `cat a ${operator}src/x.test.ts`)).toMatch(
+        /^deny/,
+      );
+    },
+  );
+
+  it.each(OPERATORS)(
+    "denies a verifier `cat a %s <state file>`",
+    async (operator) => {
+      const options: StateOptions = { phase: "verifying", round: 1 };
+      const s = setup(options);
+      expect(
+        await verdict(
+          s,
+          `cat README.md ${operator} ${V}/state.json`,
+          sub("security"),
+          options,
+        ),
+      ).toMatch(/^deny/);
+    },
+  );
+
+  it("denies the exact form of the finding for the main session", async () => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    expect(
+      await verdict(
+        s,
+        `cat README.md >& memory-bank/bolts/${BOLT}/verification/state.json`,
+        MAIN,
+        options,
+      ),
+    ).toMatch(/managed by aidlc-gate/);
+  });
+
+  it.each([
+    "git diff 2>&1",
+    "git diff >&2",
+    "git diff >&-",
+    "git diff 2>&-",
+    "git diff 3>&2-",
+    "git diff >& /dev/null",
+    "git diff 2>& /dev/null",
+    "cat src/x.ts <> /dev/null",
+    "cat src/x.ts <&0",
+  ])("does not take %s for a file write", async (command) => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    expect(await verdict(s, command, sub("security"), options)).toBe("allow");
+    expect(await verdict(s, command, MAIN, options)).toBe("allow");
+  });
+
+  it("still treats &> and &>> as writes", async () => {
+    const s = setup();
+    expect(await verdict(s, "echo x &> src/x.test.ts")).toMatch(/^deny/);
+    expect(await verdict(s, "echo x &>> src/x.test.ts")).toMatch(/^deny/);
+  });
+
+  it("denies a read-only role any file redirect and names the target", async () => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    for (const command of ["cat a >& copy.txt", "cat a <> copy.txt"]) {
+      const result = await verdict(s, command, sub("edge-case"), options);
+      expect(result, command).toMatch(/^deny/);
+      expect(result, command).toContain("copy.txt");
+    }
+  });
+});
+
+describe("test commands of the profile need the exact argument list (test-command-profile-argv-match)", () => {
+  const VITEST: StateOptions = {
+    phase: "verifying",
+    round: 1,
+    profile: {
+      commands: {
+        build: null,
+        typecheck: null,
+        lint: null,
+        test: ["npx", "vitest", "run", "--reporter=json", "--outputFile={out}"],
+        test_selected: [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}",
+        ],
+        coverage: null,
+        mutation: null,
+      },
+    },
+  };
+  const GO: StateOptions = {
+    phase: "verifying",
+    round: 1,
+    profile: {
+      commands: {
+        build: null,
+        typecheck: null,
+        lint: null,
+        test: ["go", "test", "-json", "-race", "./..."],
+        test_selected: [
+          "go",
+          "test",
+          "-json",
+          "-race",
+          "-run",
+          "{regex}",
+          "{packages}",
+        ],
+        coverage: null,
+        mutation: null,
+      },
+    },
+  };
+
+  const run = async (command: string, options: StateOptions) =>
+    verdict(setup(options), command, sub("security"), options);
+
+  it.each([
+    `npx vitest run --reporter=json --outputFile=${V}/state.json`,
+    `npx vitest run --reporter=json --outputFile=memory-bank/bolts/${BOLT}/verification/findings.json`,
+    "npx vitest run --reporter=json --outputFile=src/x.ts",
+    "npx vitest run --reporter=json --outputFile=src/../src/x.ts",
+  ])("denies %s: the output file lies in the work tree", async (command) => {
+    expect(await run(command, VITEST)).toMatch(/^deny/);
+  });
+
+  it.each([
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json --coverage.reportsDirectory=memory-bank/x",
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json --config evil.config.ts",
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json -t splits extra",
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json -t splits --update",
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json --outputFile=src/x.ts",
+    "npx vitest run --reporter=json",
+    "npx vitest run --outputFile=/tmp/o.json --reporter=json",
+  ])("denies %s: arguments differ from the template", async (command) => {
+    expect(await run(command, VITEST)).toMatch(/^deny/);
+  });
+
+  it.each([
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json",
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json -t splits",
+    "npx vitest run --reporter=json --outputFile=../outside.json",
+    "npx vitest run --reporter=json --outputFile=/tmp/o.json -t '^a|b$'",
+  ])("allows %s", async (command) => {
+    expect(await run(command, VITEST)).toBe("allow");
+  });
+
+  it("denies a standalone placeholder that starts with a dash", async () => {
+    expect(
+      await run(
+        "npx vitest run --reporter=json --outputFile=/tmp/o.json -t -u",
+        VITEST,
+      ),
+    ).toMatch(/^deny/);
+  });
+
+  it.each([
+    "go test -json -race -exec /tmp/prog ./...",
+    "go test -json -race -o /tmp/bin ./...",
+    "go test -json -race ./... -exec /tmp/prog",
+    "go test -json -race -run TestA -exec /tmp/prog ./pkg",
+    "go test -json -race -run TestA ./pkg -o out",
+    "go test -json -race -run -exec ./pkg",
+  ])("denies %s", async (command) => {
+    expect(await run(command, GO)).toMatch(/^deny/);
+  });
+
+  it.each([
+    "go test -json -race ./...",
+    "go test -json -race -run TestA ./pkg",
+    "go test -json -race -run TestA ./pkg ./other",
+    "go test -json -race -run TestA",
+  ])("allows %s", async (command) => {
+    expect(await run(command, GO)).toBe("allow");
+  });
+});
+
+describe("cd with options and with a target that is not static (cd-tracking-unknown-cwd)", () => {
+  it.each([
+    ["cd -P src && echo x > x.test.ts", "implementing"],
+    ["cd -L src && echo x > x.test.ts", "implementing"],
+    ["cd -- src && echo x > x.test.ts", "implementing"],
+    ["cd -P -- src && rm x.test.ts", "implementing"],
+    ["pushd -n src && echo x > x.test.ts", "implementing"],
+  ])("follows the flags of `%s`", async (command) => {
+    expect(await verdict(setup(), command)).toMatch(/^deny/);
+  });
+
+  it("denies the managed state file after a cd with a flag", async () => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    expect(
+      await verdict(
+        s,
+        `cd -P memory-bank/bolts/${BOLT}/verification && echo x > state.json`,
+        MAIN,
+        options,
+      ),
+    ).toMatch(/^deny/);
+  });
+
+  it("denies the managed state file after a cd to a computed directory", async () => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    for (const target of [
+      `"$PWD/memory-bank/bolts/${BOLT}/verification"`,
+      `$(pwd)/memory-bank/bolts/${BOLT}/verification`,
+      `"\`pwd\`/memory-bank/bolts/${BOLT}/verification"`,
+      `~/x`,
+      "-",
+      "$HOME",
+    ]) {
+      expect(
+        await verdict(s, `cd ${target} && echo x > state.json`, MAIN, options),
+        target,
+      ).toMatch(/^deny/);
+    }
+  });
+
+  it("fails closed for a bare cd, popd and a glob target", async () => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    for (const prefix of ["cd", "popd", "cd *", "cd ?rification"]) {
+      expect(
+        await verdict(s, `${prefix} && echo x > state.json`, MAIN, options),
+        prefix,
+      ).toMatch(/^deny/);
+    }
+  });
+
+  it("fails closed for a guarded glob in some directory", async () => {
+    const s = setup();
+    expect(await verdict(s, `cd "$DIR" && echo 1 > a.json`)).toMatch(/^deny/);
+    expect(await verdict(s, `cd "$DIR" && rm x.test.ts`)).toMatch(/^deny/);
+    expect(await verdict(s, `cd "$DIR" && sed -i s/a/b/ a.json`)).toMatch(
+      /^deny/,
+    );
+  });
+
+  it("allows a relative write to a name that is not guarded anywhere", async () => {
+    const options: StateOptions = {
+      phase: "implementing",
+      profile: { test_globs: ["**/*.test.ts"] },
+    };
+    const s = setup(options);
+    expect(
+      await verdict(s, `cd "$DIR" && echo 1 > notes.txt`, MAIN, options),
+    ).toBe("allow");
+    expect(await verdict(s, `cd "$DIR" && ls > /dev/null`, MAIN, options)).toBe(
+      "allow",
+    );
+    // EN: with `testdata/**` guarded, the same name is refused: it could be written in testdata.
+    // RU: при охраняемом `testdata/**` то же имя отклоняется: оно могло бы быть записано в testdata.
+    expect(await verdict(setup(), `cd "$DIR" && echo 1 > notes.txt`)).toMatch(
+      /^deny/,
+    );
+  });
+
+  it("checks absolute targets as usual after an unknown cd", async () => {
+    const s = setup();
+    expect(await verdict(s, `cd "$DIR" && echo 1 > /tmp/zz`)).toBe("allow");
+    expect(
+      await verdict(s, `cd "$DIR" && echo 1 > ${s.root}/src/x.test.ts`),
+    ).toMatch(/^deny/);
+  });
+
+  it("keeps following a static target and allows unguarded writes there", async () => {
+    const s = setup();
+    expect(await verdict(s, "cd -P docs && echo x > notes.txt")).toBe("allow");
+    expect(await verdict(s, "cd docs && cd .. && echo x > src/y.ts")).toBe(
+      "allow",
+    );
+  });
+
+  it("does not guard a directory outside the work tree", async () => {
+    const s = setup();
+    expect(await verdict(s, "cd /tmp && echo x > a.json")).toBe("allow");
+  });
+
+  it("denies relative role writes after an unknown cd as for any other write", async () => {
+    const options: StateOptions = { phase: "verifying", round: 1 };
+    const s = setup(options);
+    expect(
+      await verdict(
+        s,
+        `cd "$DIR" && cat a > copy.txt`,
+        sub("security"),
+        options,
+      ),
+    ).toMatch(/^deny/);
+  });
+});

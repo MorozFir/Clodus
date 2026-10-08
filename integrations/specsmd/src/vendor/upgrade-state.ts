@@ -7,9 +7,10 @@ import {
   rmdir,
   stat,
 } from "node:fs/promises";
-import { dirname, join, posix } from "node:path";
+import { dirname, isAbsolute, join, posix } from "node:path";
 import { writeAtomic } from "../shared/fs-atomic.js";
-import { WORK_DIR } from "./fs-ops.js";
+import { UsageError } from "../shared/errors.js";
+import { WORK_DIR, resolveInsideReal } from "./fs-ops.js";
 import { ProvenanceError } from "./sync-errors.js";
 
 // EN: Persistent state of an interrupted upgrade (`.aidlc-sync/state.json`) and its backup directory.
@@ -49,12 +50,124 @@ export const upgradeDir = (root: string): string =>
 export const backupDir = (root: string): string =>
   join(upgradeDir(root), "backup");
 
+const SOURCES = ["git", "npm", "dir"];
+const CONFLICT_KINDS = ["content", "deleted-upstream", "drift"];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function text(value: unknown, field: string): string {
+  if (typeof value !== "string") {
+    throw new Error(`${field} must be a string`);
+  }
+  return value;
+}
+
+// EN: A repository-relative path: not empty, not absolute, no `..` segment, no NUL.
+// RU: Путь относительно репозитория: не пустой, не абсолютный, без сегмента `..`, без NUL.
+function relativePath(value: unknown, field: string): string {
+  const path = text(value, field);
+  if (
+    path === "" ||
+    path.includes("\0") ||
+    isAbsolute(path) ||
+    path.split(/[\\/]/).includes("..")
+  ) {
+    throw new Error(
+      `${field} must be a path inside the repository, got ${JSON.stringify(path)}`,
+    );
+  }
+  return path;
+}
+
+function list<T>(
+  value: unknown,
+  field: string,
+  item: (entry: unknown, label: string) => T,
+): T[] {
+  if (!Array.isArray(value)) {
+    throw new Error(`${field} must be an array`);
+  }
+  return (value as unknown[]).map((entry, index) =>
+    item(entry, `${field}[${String(index)}]`),
+  );
+}
+
+function conflict(entry: unknown, label: string): StateConflict {
+  if (!isRecord(entry)) {
+    throw new Error(`${label} must be an object`);
+  }
+  const kind = text(entry["kind"], `${label}.kind`);
+  if (!CONFLICT_KINDS.includes(kind)) {
+    throw new Error(
+      `${label}.kind must be one of ${CONFLICT_KINDS.join(", ")}`,
+    );
+  }
+  const hunks = entry["hunks"];
+  if (typeof hunks !== "number" || !Number.isInteger(hunks) || hunks < 0) {
+    throw new Error(`${label}.hunks must be a non-negative integer`);
+  }
+  return {
+    path: relativePath(entry["path"], `${label}.path`),
+    kind: kind as StateConflict["kind"],
+    hunks,
+  };
+}
+
+// EN: Validates the parsed state; every path in it is inside the repository, because later steps read, copy and remove
+// EN: them. Unknown fields are ignored.
+// RU: Проверяет разобранное состояние; каждый путь в нем внутри репозитория, потому что дальше их читают, копируют и
+// RU: удаляют. Неизвестные поля игнорируются.
+function validateState(parsed: unknown): UpgradeState {
+  if (!isRecord(parsed)) {
+    throw new Error("the state must be an object");
+  }
+  if (parsed["schema"] !== STATE_SCHEMA) {
+    throw new Error(`unknown schema ${JSON.stringify(parsed["schema"])}`);
+  }
+  const source = text(parsed["source"], "source");
+  if (!SOURCES.includes(source)) {
+    throw new Error(`source must be one of ${SOURCES.join(", ")}`);
+  }
+  const npm = parsed["npm"];
+  if (!isRecord(npm)) {
+    throw new Error("npm must be an object");
+  }
+  if (typeof parsed["allow_drift"] !== "boolean") {
+    throw new Error("allow_drift must be a boolean");
+  }
+  const pending = parsed["pending"];
+  if (pending !== null && typeof pending !== "string") {
+    throw new Error("pending must be a string or null");
+  }
+  return {
+    schema: STATE_SCHEMA,
+    ref: text(parsed["ref"], "ref"),
+    source: source as UpgradeState["source"],
+    version: text(parsed["version"], "version"),
+    commit: text(parsed["commit"], "commit"),
+    tree: text(parsed["tree"], "tree"),
+    npm: {
+      tarball_shasum: text(npm["tarball_shasum"], "npm.tarball_shasum"),
+      git_head: text(npm["git_head"], "npm.git_head"),
+    },
+    fetched_at: text(parsed["fetched_at"], "fetched_at"),
+    manifest_sha256: text(parsed["manifest_sha256"], "manifest_sha256"),
+    allow_drift: parsed["allow_drift"],
+    drifted: list(parsed["drifted"], "drifted", relativePath),
+    pending,
+    completed: list(parsed["completed"], "completed", text),
+    conflicted: list(parsed["conflicted"], "conflicted", conflict),
+    absent: list(parsed["absent"], "absent", relativePath),
+  };
+}
+
 export async function readState(
   root: string,
 ): Promise<UpgradeState | undefined> {
-  let text: string;
+  let source: string;
   try {
-    text = await readFile(statePath(root), "utf8");
+    source = await readFile(statePath(root), "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return undefined;
@@ -62,14 +175,10 @@ export async function readState(
     throw error;
   }
   try {
-    const parsed = JSON.parse(text) as { schema?: unknown } & UpgradeState;
-    if ((parsed.schema as unknown) !== STATE_SCHEMA) {
-      throw new Error(`unknown schema ${JSON.stringify(parsed.schema)}`);
-    }
-    return parsed;
+    return validateState(JSON.parse(source));
   } catch (error) {
     throw new ProvenanceError(
-      `${WORK_DIR}/state.json is not a valid upgrade state`,
+      `${WORK_DIR}/state.json is not a valid upgrade state: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }
@@ -79,6 +188,7 @@ export async function writeState(
   root: string,
   state: UpgradeState,
 ): Promise<void> {
+  await resolveInsideReal(root, WORK_DIR);
   await mkdir(join(root, WORK_DIR), { recursive: true });
   await writeAtomic(statePath(root), `${JSON.stringify(state, null, 2)}\n`);
 }
@@ -125,6 +235,7 @@ export async function writeResolutions(
       [...files].map(([path, content]) => [path, content.toString("base64")]),
     );
   }
+  await resolveInsideReal(root, `${WORK_DIR}/upgrade`);
   await mkdir(upgradeDir(root), { recursive: true });
   await writeAtomic(resolutionsPath(root), `${JSON.stringify(data)}\n`);
 }
@@ -134,7 +245,11 @@ export async function writeResolutions(
  * RU: Один раз копирует рабочий файл в резервную копию обновления; false, если файла нет.
  */
 export async function backupOnce(root: string, path: string): Promise<boolean> {
-  const destination = join(backupDir(root), path);
+  const source = await resolveInsideReal(root, path);
+  const destination = await resolveInsideReal(
+    root,
+    posix.join(WORK_DIR, "upgrade", "backup", path),
+  );
   const exists = await stat(destination).then(
     () => true,
     () => false,
@@ -142,7 +257,6 @@ export async function backupOnce(root: string, path: string): Promise<boolean> {
   if (exists) {
     return true;
   }
-  const source = join(root, path);
   const present = await stat(source).then(
     (info) => info.isFile(),
     () => false,
@@ -183,6 +297,11 @@ async function listBackups(dir: string, relative = ""): Promise<string[]> {
   const out: string[] = [];
   for (const entry of entries) {
     const path = posix.join(relative, entry.name);
+    if (entry.isSymbolicLink()) {
+      throw new UsageError(
+        `backup entry "${path}" is a symbolic link; refusing to restore it`,
+      );
+    }
     if (entry.isDirectory()) {
       out.push(...(await listBackups(dir, path)));
     } else {
@@ -200,15 +319,25 @@ export async function restoreBackups(
   root: string,
   state: UpgradeState,
 ): Promise<void> {
+  // EN: Every path is checked before the first write, so a refusal leaves the work tree as it was.
+  // RU: Каждый путь проверяется до первой записи, поэтому отказ оставляет рабочее дерево как было.
+  const restores: { from: string; to: string }[] = [];
   for (const path of await listBackups(backupDir(root))) {
-    const destination = join(root, path);
-    await mkdir(dirname(destination), { recursive: true });
-    await cp(join(backupDir(root), path), destination, {
-      preserveTimestamps: true,
+    restores.push({
+      from: join(backupDir(root), path),
+      to: await resolveInsideReal(root, path),
     });
   }
+  const removals: string[] = [];
   for (const path of state.absent) {
-    await rm(join(root, path), { force: true });
+    removals.push(await resolveInsideReal(root, path));
+  }
+  for (const { from, to } of restores) {
+    await mkdir(dirname(to), { recursive: true });
+    await cp(from, to, { preserveTimestamps: true });
+  }
+  for (const target of removals) {
+    await rm(target, { force: true });
   }
 }
 
@@ -217,6 +346,7 @@ export async function restoreBackups(
  * RU: Удаляет подготовку обновления (`new/`, `upgrade/`, `state.json`); `.aidlc-sync` удаляется, если пуст.
  */
 export async function cleanupUpgrade(root: string): Promise<void> {
+  await resolveInsideReal(root, WORK_DIR);
   await rm(newDir(root), { recursive: true, force: true });
   await rm(upgradeDir(root), { recursive: true, force: true });
   await rm(statePath(root), { force: true });

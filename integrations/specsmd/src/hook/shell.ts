@@ -6,8 +6,8 @@
 // RU: команд и однократно раскрывает `bash -c` / `eval`. Это не оболочка: переменные, шаблоны и функции не раскрываются.
 
 export interface Redirect {
-  // EN: Operator including a descriptor prefix: `>`, `>>`, `>|`, `&>`, `2>`, `2>&`, `>&`, `<`, `<<`, `<<-`, `<<<`.
-  // RU: Оператор вместе с префиксом дескриптора: `>`, `>>`, `>|`, `&>`, `2>`, `2>&`, `>&`, `<`, `<<`, `<<-`, `<<<`.
+  // EN: Operator including a descriptor prefix: `>`, `>>`, `>|`, `&>`, `2>`, `2>&`, `>&`, `<`, `<>`, `<<`, `<<-`, `<<<`.
+  // RU: Оператор вместе с префиксом дескриптора: `>`, `>>`, `>|`, `&>`, `2>`, `2>&`, `>&`, `<`, `<>`, `<<`, `<<-`, `<<<`.
   readonly op: string;
   readonly target: string;
 }
@@ -373,6 +373,8 @@ function scan(text: string): Scan {
               : "<<";
       } else if (next === "&") {
         op = "<&";
+      } else if (next === ">") {
+        op = "<>";
       }
       pending = {
         op: `${prefix}${op}`,
@@ -389,26 +391,82 @@ function scan(text: string): Scan {
   return { commands, substitutions, unparsable };
 }
 
-// EN: The inner string of `bash -c <string>` / `eval <args>`, or `null` when the command is not such a wrapper.
-// RU: Внутренняя строка `bash -c <строка>` / `eval <аргументы>` или `null`, если команда не является такой оберткой.
-function wrapperString(words: readonly string[]): string | null {
+// EN: Result of reading a shell invocation: the inner string, an invocation whose options cannot be read, or no wrapper.
+// RU: Результат разбора вызова оболочки: внутренняя строка, вызов с нечитаемыми опциями или не обертка.
+type Wrapper = { readonly inner: string } | "opaque" | null;
+
+// EN: Long options of bash that take a value in the next word.
+// RU: Длинные опции bash, которым нужно значение в следующем слове.
+const LONG_WITH_VALUE = new Set(["--rcfile", "--init-file"]);
+const LONG_FLAGS = new Set([
+  "--debugger",
+  "--dump-po-strings",
+  "--dump-strings",
+  "--help",
+  "--login",
+  "--noediting",
+  "--noprofile",
+  "--norc",
+  "--posix",
+  "--pretty-print",
+  "--restricted",
+  "--verbose",
+  "--version",
+]);
+
+// EN: `bash [options] -c <string>` / `eval <args>`. Options before `-c` are skipped, including those that take a value
+// EN: (`-o name`, `-O name`, `--rcfile file`); an unknown long option makes the wrapper opaque. A script invocation is no wrapper.
+// RU: `bash [опции] -c <строка>` / `eval <аргументы>`. Опции перед `-c` пропускаются, включая опции со значением
+// RU: (`-o имя`, `-O имя`, `--rcfile файл`); неизвестная длинная опция делает обертку непрозрачной. Запуск скрипта не обертка.
+function wrapperOf(words: readonly string[]): Wrapper {
   const name = baseName(words[0] ?? "");
   if (name === "eval") {
-    return words.length > 1 ? words.slice(1).join(" ") : null;
+    return words.length > 1 ? { inner: words.slice(1).join(" ") } : null;
   }
   if (!SHELLS.has(name)) {
     return null;
   }
-  for (let position = 1; position < words.length; position += 1) {
+  let hasC = false;
+  let position = 1;
+  while (position < words.length) {
     const word = words[position] ?? "";
-    if (!/^-[A-Za-z]+$/.test(word)) {
-      return null;
+    if (word === "--") {
+      position += 1;
+      break;
     }
-    if (word.includes("c")) {
-      return words[position + 1] ?? null;
+    if (word.startsWith("--")) {
+      if (LONG_WITH_VALUE.has(word)) {
+        position += 2;
+      } else if (LONG_FLAGS.has(word)) {
+        position += 1;
+      } else {
+        return "opaque";
+      }
+      continue;
+    }
+    if (!/^[-+][A-Za-z]+$/.test(word)) {
+      break;
+    }
+    position += 1;
+    for (let at = 1; at < word.length; at += 1) {
+      const letter = word.charAt(at);
+      if (letter === "o" || letter === "O") {
+        // EN: The rest of the cluster, else the next word, is the option value. RU: Остаток кластера, иначе следующее слово - значение.
+        if (at === word.length - 1) {
+          position += 1;
+        }
+        break;
+      }
+      if (letter === "c" && word.startsWith("-")) {
+        hasC = true;
+      }
     }
   }
-  return null;
+  if (!hasC) {
+    return null;
+  }
+  const inner = words[position];
+  return inner === undefined ? null : { inner };
 }
 
 function parseAt(text: string, depth: number): ParsedCommandLine {
@@ -416,16 +474,16 @@ function parseAt(text: string, depth: number): ParsedCommandLine {
   let unparsable = scanned.unparsable;
   const commands: SimpleCommand[] = [];
   for (const command of scanned.commands) {
-    const inner = wrapperString(command.words);
-    if (inner === null) {
+    const wrapper = wrapperOf(command.words);
+    if (wrapper === null) {
       commands.push(command);
       continue;
     }
-    if (depth >= 1) {
+    if (wrapper === "opaque" || depth >= 1) {
       commands.push({ ...command, opaque: true });
       continue;
     }
-    const unwrapped = parseAt(inner, depth + 1);
+    const unwrapped = parseAt(wrapper.inner, depth + 1);
     unparsable = unparsable || unwrapped.unparsable;
     commands.push(...unwrapped.commands);
     if (command.redirects.length > 0 || command.assignments.length > 0) {

@@ -40,7 +40,10 @@ beforeAll(() => {
   }
 }, 120_000);
 
-function project(bolts: Record<string, StateOptions>): {
+function project(
+  bolts: Record<string, StateOptions>,
+  build = true,
+): {
   root: string;
   launcher: string;
 } {
@@ -52,13 +55,22 @@ function project(bolts: Record<string, StateOptions>): {
     join(bin, "aidlc-hook"),
   );
   makeExecutable(join(bin, "aidlc-hook"));
-  symlinkSync(DIST, join(root, "integrations", "specsmd", "dist"));
+  if (build) {
+    symlinkSync(DIST, join(root, "integrations", "specsmd", "dist"));
+  }
   return { root, launcher: join(bin, "aidlc-hook") };
 }
 
-function launch(launcher: string, args: string[], input: unknown, cwd: string) {
+function launch(
+  launcher: string,
+  args: string[],
+  input: unknown,
+  cwd: string,
+  env: NodeJS.ProcessEnv = process.env,
+) {
   const result = spawnSync(launcher, args, {
     cwd,
+    env,
     encoding: "utf8",
     input: typeof input === "string" ? input : JSON.stringify(input),
   });
@@ -68,6 +80,98 @@ function launch(launcher: string, args: string[], input: unknown, cwd: string) {
     stderr: result.stderr,
   };
 }
+
+// EN: The launcher takes the outermost work tree of the process directory, so a repository created inside the work tree
+// EN: does not hide the build or the bolt state (hook-root-anchoring).
+// RU: Launcher берет самое внешнее рабочее дерево каталога процесса, поэтому репозиторий внутри рабочего дерева
+// RU: не скрывает ни сборку, ни состояние болта (hook-root-anchoring).
+describe("launcher inside a nested repository (hook-root-anchoring)", () => {
+  const WRITE = {
+    hook_event_name: "PreToolUse",
+    tool_name: "Write",
+    tool_input: { file_path: "../src/a.test.ts" },
+  };
+
+  function nestedRepository(root: string): string {
+    const scratch = join(root, "scratch");
+    mkdirSync(scratch);
+    const init = spawnSync("git", ["init", "-q", scratch], {
+      encoding: "utf8",
+    });
+    expect(init.status).toBe(0);
+    return scratch;
+  }
+
+  const env = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => {
+    const copy = { ...process.env };
+    delete copy["CLAUDE_PROJECT_DIR"];
+    return { ...copy, ...extra };
+  };
+
+  it("runs the build of the outer work tree and denies the locked test", () => {
+    const { root, launcher } = project({ [BOLT]: { phase: "implementing" } });
+    const scratch = nestedRepository(root);
+    const result = launch(
+      launcher,
+      ["pre-tool-use"],
+      { ...WRITE, cwd: scratch },
+      scratch,
+      env(),
+    );
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      hookSpecificOutput: { permissionDecision: "deny" },
+    });
+  });
+
+  it("applies the fail-closed rule of the outer work tree when the build is missing", () => {
+    const { root, launcher } = project(
+      { [BOLT]: { phase: "implementing" } },
+      false,
+    );
+    const scratch = nestedRepository(root);
+    const result = launch(
+      launcher,
+      ["pre-tool-use"],
+      { ...WRITE, cwd: scratch },
+      scratch,
+      env(),
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('"permissionDecision":"deny"');
+    expect(result.stderr).toContain("npm ci");
+  });
+
+  it("uses CLAUDE_PROJECT_DIR when the process directory is inside it", () => {
+    const { root, launcher } = project(
+      { [BOLT]: { phase: "implementing" } },
+      false,
+    );
+    const scratch = nestedRepository(root);
+    const result = launch(
+      launcher,
+      ["pre-tool-use"],
+      { ...WRITE, cwd: scratch },
+      scratch,
+      env({ CLAUDE_PROJECT_DIR: root }),
+    );
+    expect(result.stdout).toContain('"permissionDecision":"deny"');
+  });
+
+  it("stays inert without an active bolt", () => {
+    const { root, launcher } = project({}, false);
+    const scratch = nestedRepository(root);
+    const result = launch(
+      launcher,
+      ["pre-tool-use"],
+      { ...WRITE, cwd: scratch },
+      scratch,
+      env(),
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe("");
+  });
+});
 
 describe("built hook through the launcher", () => {
   it("denies a test edit; cwd of the process is not the work tree, cwd of the input is", () => {

@@ -5,9 +5,34 @@
 NAME="aidlc-hook"
 HINT='run "npm ci" at the repository root'
 
-# EN: Root of the work tree that contains $PWD; outside git, the location of this script is used.
-# RU: Корень рабочего дерева, содержащего $PWD; вне git используется расположение этого скрипта.
-root=$(git rev-parse --show-toplevel 2>/dev/null)
+# EN: Root of the work tree: CLAUDE_PROJECT_DIR (the session root) when $PWD lies inside it; otherwise the outermost git work
+# EN: tree that contains $PWD and holds a bolt state (else the nearest one), so a repository created inside the work tree
+# EN: does not move the root; outside git, the location of this script is used.
+# RU: Корень рабочего дерева: CLAUDE_PROJECT_DIR (корень сессии), если $PWD лежит внутри него; иначе самое внешнее
+# RU: рабочее дерево git, содержащее $PWD и состояние болта (иначе ближайшее), чтобы репозиторий внутри рабочего
+# RU: дерева не сдвигал корень; вне git используется расположение этого скрипта.
+root=""
+if [ -n "${CLAUDE_PROJECT_DIR:-}" ] && [ -d "$CLAUDE_PROJECT_DIR" ]; then
+  project=$(cd "$CLAUDE_PROJECT_DIR" 2>/dev/null && pwd -P)
+  here=$(pwd -P)
+  case "$here/" in
+    "$project"/*) root="$project" ;;
+  esac
+fi
+if [ -z "$root" ]; then
+  root=$(git rev-parse --show-toplevel 2>/dev/null)
+  current="$root"
+  while [ -n "$current" ]; do
+    outer=$(git -C "$current/.." rev-parse --show-toplevel 2>/dev/null) || break
+    if [ -z "$outer" ] || [ "$outer" = "$current" ]; then
+      break
+    fi
+    current="$outer"
+    if ls "$current"/memory-bank/bolts/*/verification/state.json >/dev/null 2>&1; then
+      root="$current"
+    fi
+  done
+fi
 if [ -z "$root" ]; then
   root=$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd)
 fi

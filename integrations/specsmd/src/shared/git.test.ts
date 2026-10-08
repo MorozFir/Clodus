@@ -333,3 +333,19 @@ describe("isClean", () => {
     expect(readFileSync(index).equals(before)).toBe(true);
   });
 });
+
+describe("diffUnified0 under diff configuration (diff-prefix-and-empty-parse-gate)", () => {
+  it.each([
+    [["diff.mnemonicPrefix", "true"]],
+    [["diff.noprefix", "true"]],
+    [["diff.srcPrefix", "old/"]],
+    [["diff.dstPrefix", "new/"]],
+  ])("keeps the a/ and b/ prefixes with %s", async (setting) => {
+    const repo = makeRepo({ "a.txt": "1\n2\n3\n" });
+    gitSync(repo, "config", ...setting);
+    writeFiles(repo, { "a.txt": "1\nX\n3\n" });
+    const diff = await diffUnified0(repo, { base: "HEAD" });
+    expect(diff).toContain("--- a/a.txt");
+    expect(diff).toContain("+++ b/a.txt");
+  });
+});

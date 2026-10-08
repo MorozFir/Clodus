@@ -5,6 +5,7 @@ import { ExecError, UsageError } from "../shared/errors.js";
 import { exec, execOk } from "../shared/exec.js";
 import { writeTreeOfPaths } from "../shared/git.js";
 import type { ManifestDocument } from "./manifest.js";
+import { resolveInsideReal } from "./fs-ops.js";
 import { readFileMap, type FileMap } from "./pristine.js";
 import { ProvenanceError } from "./sync-errors.js";
 
@@ -327,6 +328,10 @@ export async function fetchUpstream(
   let npm = { tarball_shasum: "", git_head: "" };
   let gitTree: string | undefined;
   const warnings: string[] = [];
+  const workRelative = relative(request.root, request.workDir);
+  if (workRelative !== "" && !workRelative.startsWith("..")) {
+    await resolveInsideReal(request.root, workRelative);
+  }
   await mkdir(request.workDir, { recursive: true });
   if (request.source === "git") {
     const result = await fromGit(request);
@@ -339,6 +344,15 @@ export async function fetchUpstream(
     ({ source } = await fromDir(request));
   }
   const files = await readFileMap(source);
+  if (request.source === "dir") {
+    // EN: Repository metadata of the source directory is not part of the upstream tree.
+    // RU: Служебные данные репозитория в каталоге-источнике не входят в дерево upstream.
+    for (const path of [...files.keys()]) {
+      if (path === ".git" || path.startsWith(".git/")) {
+        files.delete(path);
+      }
+    }
+  }
   if (files.size === 0) {
     throw new ProvenanceError(
       `upstream tree ${request.doc.manifest.upstream.subdir} is empty or missing`,

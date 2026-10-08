@@ -67,3 +67,31 @@ export function parseAddedLines(diff: string): Map<string, number[]> {
   }
   return result;
 }
+
+/**
+ * EN: Checks the parsed diff against the names of the changed files: every parsed path must be a changed file and
+ * EN: changed files must not come with a diff that has no file header. An empty result means the diff can be trusted.
+ * RU: Сверяет разобранный diff с именами измененных файлов: каждый разобранный путь должен быть измененным файлом, а
+ * RU: измененные файлы не должны сопровождаться diff без заголовков файлов. Пустой результат означает, что diff надежен.
+ */
+export function diffMismatch(
+  diff: string,
+  parsed: ReadonlyMap<string, readonly number[]>,
+  names: readonly string[],
+): string[] {
+  const known = new Set(names);
+  const problems: string[] = [];
+  for (const path of parsed.keys()) {
+    if (!known.has(path)) {
+      problems.push(
+        `diff path ${path} is not a changed file; the diff cannot be matched with git diff --name-only`,
+      );
+    }
+  }
+  if (names.length > 0 && !/^diff --git /m.test(diff)) {
+    problems.push(
+      `files changed (${names.slice(0, 3).join(", ")}${names.length > 3 ? ", ..." : ""}) but the diff has no file header`,
+    );
+  }
+  return problems;
+}

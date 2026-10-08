@@ -1,9 +1,11 @@
 import {
   existsSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
   mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,7 +14,8 @@ import {
   makeTempDir,
   writeFiles,
 } from "../shared/test-helpers.js";
-import { applyChanges, type Change } from "./fs-ops.js";
+import { UsageError } from "../shared/errors.js";
+import { applyChanges, resolveInsideReal, type Change } from "./fs-ops.js";
 import { readTree } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
@@ -144,5 +147,112 @@ describe("applyChanges", () => {
     const root = makeTempDir();
     await applyChanges(root, []);
     expect(existsSync(join(root, ".aidlc-sync"))).toBe(false);
+  });
+});
+
+// EN: Story sync-symlink-refusal: no write goes through a symbolic link.
+// RU: История sync-symlink-refusal: ни одна запись не идет через символическую ссылку.
+describe("applyChanges and symbolic links (sync-symlink-refusal)", () => {
+  it("refuses a target below a symlink that points outside and writes nothing there", async () => {
+    const root = makeTempDir();
+    const outside = makeTempDir();
+    symlinkSync(outside, join(root, ".specsmd"));
+    await expect(
+      applyChanges(root, [file(".specsmd/aidlc/a.md", "x\n")]),
+    ).rejects.toThrow(/symbolic link/);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+
+  it("refuses a target below a symlink that points inside the repository", async () => {
+    const root = makeTempDir();
+    mkdirSync(join(root, "real"));
+    symlinkSync(join(root, "real"), join(root, "alias"));
+    await expect(
+      applyChanges(root, [file("alias/f.txt", "x\n")]),
+    ).rejects.toThrow(UsageError);
+    expect(readdirSync(join(root, "real"))).toEqual([]);
+  });
+
+  it("refuses to write or delete a target that is itself a symlink", async () => {
+    const root = makeTempDir();
+    writeFiles(root, { "f.txt": "keep\n" });
+    symlinkSync(join(root, "f.txt"), join(root, "link"));
+    await expect(applyChanges(root, [file("link", "x\n")])).rejects.toThrow(
+      /symbolic link/,
+    );
+    await expect(
+      applyChanges(root, [{ kind: "delete", path: "link" }]),
+    ).rejects.toThrow(/symbolic link/);
+    expect(readFileSync(join(root, "f.txt"), "utf8")).toBe("keep\n");
+  });
+
+  it("refuses a dangling symlink as a target", async () => {
+    const root = makeTempDir();
+    symlinkSync(join(root, "missing"), join(root, "dangling"));
+    await expect(applyChanges(root, [file("dangling", "x\n")])).rejects.toThrow(
+      /symbolic link/,
+    );
+    expect(existsSync(join(root, "missing"))).toBe(false);
+  });
+
+  it("refuses when the working directory is a symlink and creates no stage directory", async () => {
+    const root = makeTempDir();
+    const outside = makeTempDir();
+    symlinkSync(outside, join(root, ".aidlc-sync"));
+    await expect(applyChanges(root, [file("a.txt", "x\n")])).rejects.toThrow(
+      /symbolic link/,
+    );
+    expect(readdirSync(outside)).toEqual([]);
+    expect(existsSync(join(root, "a.txt"))).toBe(false);
+  });
+
+  it("applies nothing when only a later change goes through a symlink", async () => {
+    const root = makeTempDir();
+    const outside = makeTempDir();
+    symlinkSync(outside, join(root, "bad"));
+    await expect(
+      applyChanges(root, [file("ok.txt", "x\n"), file("bad/f.txt", "y\n")]),
+    ).rejects.toThrow(/symbolic link/);
+    expect(existsSync(join(root, "ok.txt"))).toBe(false);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+
+  it("accepts a root that is reached through a symlink", async () => {
+    const real = makeTempDir();
+    const holder = makeTempDir();
+    symlinkSync(real, join(holder, "alias"));
+    await applyChanges(join(holder, "alias"), [file("a.txt", "x\n")]);
+    expect(readFileSync(join(real, "a.txt"), "utf8")).toBe("x\n");
+  });
+});
+
+describe("resolveInsideReal", () => {
+  it("returns the absolute path of a plain path, existing or not", async () => {
+    const root = makeTempDir();
+    writeFiles(root, { "a/b.txt": "x\n" });
+    expect(await resolveInsideReal(root, "a/b.txt")).toBe(
+      join(root, "a/b.txt"),
+    );
+    expect(await resolveInsideReal(root, "new/deep/file.txt")).toBe(
+      join(root, "new/deep/file.txt"),
+    );
+  });
+
+  it.each(["/etc/passwd", "../x", "a/../../x", "", ".", "a/../.."])(
+    "rejects %j lexically",
+    async (path) => {
+      await expect(resolveInsideReal(makeTempDir(), path)).rejects.toThrow(
+        UsageError,
+      );
+    },
+  );
+
+  it("rejects a path through a symlink", async () => {
+    const root = makeTempDir();
+    mkdirSync(join(root, "real"));
+    symlinkSync(join(root, "real"), join(root, "alias"));
+    await expect(resolveInsideReal(root, "alias/x")).rejects.toThrow(
+      /symbolic link/,
+    );
   });
 });

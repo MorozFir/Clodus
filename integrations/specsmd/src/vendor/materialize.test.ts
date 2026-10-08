@@ -1,10 +1,21 @@
-import { existsSync, readFileSync, rmSync, unlinkSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { LockTimeoutError } from "../shared/errors.js";
 import { withLock } from "../shared/fs-atomic.js";
-import { cleanupTempDirs, gitSync } from "../shared/test-helpers.js";
+import {
+  cleanupTempDirs,
+  gitSync,
+  makeTempDir,
+} from "../shared/test-helpers.js";
 import { materialize } from "./materialize.js";
 import {
   CollisionError,
@@ -271,5 +282,29 @@ describe("materialize: failures", () => {
     expect(readTree(ws.root, [".git"])[".specsmd/aidlc/README.md"]).toBe(
       ws.pristine["README.md"],
     );
+  });
+});
+
+describe("materialize: symbolic links (sync-symlink-refusal)", () => {
+  it("fails with --force and writes nothing outside when a mapped directory is a symlink", async () => {
+    const ws = createWorkspace({ patches: ALL_PATCHES, materialized: false });
+    const outside = makeTempDir();
+    symlinkSync(outside, join(ws.root, ".specsmd"));
+    await expect(
+      materialize({ ...base(ws.root), force: true }),
+    ).rejects.toThrow(/symbolic link/);
+    expect(readdirSync(outside)).toEqual([]);
+    expect(existsSync(join(ws.root, ".claude"))).toBe(false);
+  });
+
+  it("does not copy a backup through a symlinked working directory", async () => {
+    const ws = createWorkspace({ patches: ALL_PATCHES });
+    ws.write(".specsmd/aidlc/skills/intro.md", "locally edited\n");
+    const outside = makeTempDir();
+    symlinkSync(outside, join(ws.root, ".aidlc-sync"));
+    await expect(
+      materialize({ ...base(ws.root), force: true }),
+    ).rejects.toThrow(/symbolic link/);
+    expect(readdirSync(outside)).toEqual([]);
   });
 });

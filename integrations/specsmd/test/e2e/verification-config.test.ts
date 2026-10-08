@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { globMatchAny } from "../../src/shared/glob.js";
 import {
   parseVerificationConfig,
   resolveEffectiveConfig,
@@ -71,7 +72,57 @@ describe("project verification config", () => {
     expect(ts.test_globs).toEqual([
       "integrations/specsmd/**/*.test.ts",
       "integrations/specsmd/testdata/**",
+      "integrations/specsmd/**/test-helpers.*",
+      "integrations/specsmd/test/**",
+      "integrations/specsmd/vitest.config.*",
     ]);
+  });
+
+  // EN: Story test-support-locked-globs: helpers, harnesses and runner config are locked like tests.
+  // RU: История test-support-locked-globs: хелперы, обвязки и конфигурация запуска блокируются как тесты.
+  it.each([
+    "integrations/specsmd/src/hook/test-helpers.ts",
+    "integrations/specsmd/src/gate/tests/test-helpers.ts",
+    "integrations/specsmd/test/e2e/harness.ts",
+    "integrations/specsmd/test/e2e/clean-pass.test.ts",
+    "integrations/specsmd/vitest.config.ts",
+    "integrations/specsmd/testdata/verification-gates-hooks/a.json",
+  ])("ts profile locks %s", (path) => {
+    const config = parseVerificationConfig(text);
+    expect(globMatchAny(config.profiles["ts"]?.test_globs ?? [], path)).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    "integrations/specsmd/src/gate/tests/green.ts",
+    "integrations/specsmd/src/hook/bash-rules.ts",
+    "integrations/specsmd/src/shared/latest.ts",
+    "integrations/specsmd/package.json",
+  ])("ts profile does not lock the production file %s", (path) => {
+    const config = parseVerificationConfig(text);
+    expect(globMatchAny(config.profiles["ts"]?.test_globs ?? [], path)).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    "internal/x/x_test.go",
+    "internal/x/testdata/a.json",
+    "pkg/y/testutil/helper.go",
+    "pkg/y/testhelpers/helper.go",
+  ])("go profile locks %s", (path) => {
+    const config = parseVerificationConfig(text);
+    expect(globMatchAny(config.profiles["go"]?.test_globs ?? [], path)).toBe(
+      true,
+    );
+  });
+
+  it("go profile does not lock a production file", () => {
+    const config = parseVerificationConfig(text);
+    expect(
+      globMatchAny(config.profiles["go"]?.test_globs ?? [], "internal/x/x.go"),
+    ).toBe(false);
   });
 
   it("loop limits equal the design defaults, answers recorded in a comment (AC-4)", () => {

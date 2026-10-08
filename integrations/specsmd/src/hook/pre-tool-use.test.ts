@@ -209,6 +209,43 @@ describe("worktree resolution (AC-6)", () => {
   });
 });
 
+describe("a repository nested in the work tree does not move the root (hook-root-anchoring)", () => {
+  function nested(): { root: string; scratch: string } {
+    const root = realpathSync(
+      makeHookRepo({ [BOLT]: { phase: "implementing" } }),
+    );
+    const scratch = join(root, "scratch");
+    mkdirSync(join(scratch, ".git"), { recursive: true });
+    return { root, scratch };
+  }
+
+  it("denies a locked test written from the nested repository", async () => {
+    const { scratch } = nested();
+    expect(await decide(writeTool(scratch, "../src/a.test.ts"))).toMatch(
+      /^deny/,
+    );
+  });
+
+  it("denies a managed state file written from the nested repository", async () => {
+    const { scratch } = nested();
+    expect(await decide(writeTool(scratch, `../${V}/state.json`))).toMatch(
+      /managed by aidlc-gate/,
+    );
+  });
+
+  it("denies a Bash redirect to a locked test from the nested repository", async () => {
+    const { scratch } = nested();
+    expect(
+      await decide(bashTool(scratch, "echo 1 > ../src/a.test.ts")),
+    ).toMatch(/^deny/);
+  });
+
+  it("still allows an unguarded file written from the nested repository", async () => {
+    const { scratch } = nested();
+    expect(await decide(writeTool(scratch, "notes.md"))).toBe("allow");
+  });
+});
+
 describe("path canonicalization", () => {
   it("denies a '..' path that resolves into a test file", async () => {
     const root = makeHookRepo({ [BOLT]: { phase: "implementing" } });

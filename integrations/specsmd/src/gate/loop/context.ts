@@ -78,11 +78,7 @@ export async function openContext(
  * RU: Поле `type` файла `bolt.md`; отсутствие болта - ошибка использования.
  */
 export async function readBoltType(ctx: GateContext): Promise<string | null> {
-  if (!existsSync(ctx.paths.boltFile)) {
-    throw new UsageError(
-      `bolt ${ctx.bolt} does not exist: ${toRepoPath(ctx.root, ctx.paths.boltFile)} not found`,
-    );
-  }
+  requireBoltFile(ctx);
   const type = (await readFrontmatter(ctx.paths.boltFile)).get("type");
   return typeof type === "string" ? type : null;
 }
@@ -115,14 +111,25 @@ export async function saveState(
 
 const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
 
+function requireBoltFile(ctx: GateContext): void {
+  if (!existsSync(ctx.paths.boltFile)) {
+    throw new UsageError(
+      `bolt ${ctx.bolt} does not exist: ${toRepoPath(ctx.root, ctx.paths.boltFile)} not found`,
+    );
+  }
+}
+
 /**
- * EN: Runs `fn` while holding `verification/.lock`; the wait is `AIDLC_GATE_LOCK_TIMEOUT_MS` (default 10 s).
- * RU: Выполняет `fn` под `verification/.lock`; ожидание задается `AIDLC_GATE_LOCK_TIMEOUT_MS` (по умолчанию 10 с).
+ * EN: Runs `fn` while holding `verification/.lock`; the wait is `AIDLC_GATE_LOCK_TIMEOUT_MS` (default 10 s). The bolt
+ * EN: must exist: the lock directory is not created for an unknown id.
+ * RU: Выполняет `fn` под `verification/.lock`; ожидание задается `AIDLC_GATE_LOCK_TIMEOUT_MS` (по умолчанию 10 с). Болт
+ * RU: должен существовать: каталог блокировки для неизвестного идентификатора не создается.
  */
 export async function locked<T>(
   ctx: GateContext,
   fn: () => Promise<T>,
 ): Promise<T> {
+  requireBoltFile(ctx);
   const configured = Number(ctx.cmd.env["AIDLC_GATE_LOCK_TIMEOUT_MS"]);
   const timeoutMs =
     Number.isFinite(configured) && configured > 0
