@@ -2,11 +2,11 @@
 id: intent-status-closure
 unit: verification-docs
 intent: verification-agents
-status: draft
+status: complete
 priority: must
 created: 2026-10-08T17:54:15.000Z
 assigned_bolt: verification-docs-design-sync
-implemented: false
+implemented: true
 ---
 
 # Story: intent-status-closure

@@ -3,15 +3,15 @@ id: verification-docs-design-sync
 unit: verification-docs
 intent: verification-agents
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - design-construction-sync
   - intent-status-closure
   - inception-construction-closure
 created: 2026-10-08T17:54:15.000Z
 started: 2026-10-08T17:55:45.000Z
-completed: null
-current_stage: test
+completed: "2026-10-08T18:09:41Z"
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-10-08T17:58:10.000Z
@@ -19,6 +19,9 @@ stages_completed:
   - name: implement
     completed: 2026-10-08T18:04:48.000Z
     artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-08T18:09:40.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - verifier-agents-tuning
   - verification-gates-review-fixes
@@ -91,14 +94,13 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 - [x] **1. plan**: Complete → implementation-plan.md
 - [x] **2. implement**: Complete → design and memory-bank updates + implementation-walkthrough.md
-- [ ] **3. test**: In progress → acceptance checks + test-walkthrough.md
+- [x] **3. test**: Complete → acceptance checks + test-walkthrough.md
 
 ## Expected Outputs
 
 - Updated `memory-bank/intents/verification-agents/design.md` (sections 0, 1, 2.2, 4.3, 4.7, 4.8, 4.12-4.15, 5.2-5.6,
   5.9, 6.1-6.5, 7.1, 7.2, 8.1, 8.3, 10)
-- Consistent statuses in `requirements.md`, `unit-brief.md` files, `story-index.md`, `units.md`; `bolt.md` success
-  criteria "Code reviewed" ticked with the review record
+- Consistent statuses in `requirements.md`, `unit-brief.md` files, `story-index.md`, `units.md`; `bolt.md` review criterion ticked with the review record
 - `memory-bank/maintenance-log.md`
 - `inception-log.md` section "Construction closure"
 - Acceptance checks `memory-bank/bolts/verification-docs-design-sync/checks/`
@@ -118,11 +120,11 @@ The verified bolt type is produced by this intent and is not available to its ow
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing (`npm run check`, artifact-validator 0 issues, status-integrity 0 inconsistencies)
-- [ ] Only owned paths changed
-- [ ] Code reviewed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing (`npm run check`, artifact-validator 0 issues, status-integrity 0 inconsistencies)
+- [x] Only owned paths changed
+- [x] Code reviewed: final review of the intent, round 1 (verifier and refuter roles run with a `sonnet` override; 25 candidates, 20 triaged, 12 confirmed findings, all fixed in `verifier-agents-calibration` and `verification-gates-review-fixes`) is the review record of the intent; this bolt changes memory-bank documents only and is checked by `checks/design-sync.test.mjs`
 
 ## Notes
 

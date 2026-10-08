@@ -69,9 +69,9 @@ configuration; README updates.
 | verification-loop-guide | Verification loop guide | Must | Complete |
 | verifier-roles-reference | Roles and configuration reference | Must | Complete |
 | readme-bilingual-update | README update | Must | Complete |
-| design-construction-sync | Design synchronized with the implementation | Must | In Progress |
-| intent-status-closure | Status hierarchy and review record | Must | In Progress |
-| inception-construction-closure | Construction closure in the inception log | Must | In Progress |
+| design-construction-sync | Design synchronized with the implementation | Must | Complete |
+| intent-status-closure | Status hierarchy and review record | Must | Complete |
+| inception-construction-closure | Construction closure in the inception log | Must | Complete |
 
 ---
 
