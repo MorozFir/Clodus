@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-49ad8bde17ac",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:19-28", "note": "only the extension, size and pageId are checked; fileName is never checked for directory parts"},
+    {"ref": "src/api/attachments.ts:29-32", "note": "path.join(dir, fileName) normalises '../../x.png' to a path outside attachmentsDir, and writeFile writes there with no containment check"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox rule requires the cleaned absolute path to stay under the root or the request is rejected"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "EC-1: a file name with directory parts must be stored only inside the page directory"}
+  ],
+  "rationale": "The claim is that a request fileName with '..' segments makes storeAttachment write outside attachmentsDir. Lines 19-28 check only the extension (png passes), the size and the pageId, and lines 30-32 join the raw fileName onto the page directory and write to it, so '../../x.png' resolves to the parent of attachmentsDir. This breaks the path sandbox rule and EC-1, and the file is new in this bolt (absent at base_commit)."
+}

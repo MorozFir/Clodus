@@ -1,0 +1,159 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "5e0048a9615197d4e692f8e48e505e5b31c126a3",
+  "reviewed_tree": "6558afc1adf2e0248ea46838d9051402938685eb",
+  "coverage": [
+    { "file": "memory-bank/bolts/chunk-embedding/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story's edge-case row (provider outage)" },
+    { "file": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability maps AC-1 and AC-2 only; no entry for the outage edge case" },
+    { "file": "src/index/embed.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/index/embed.ts", "verdict": "reviewed", "note": "embedBatch swallows provider errors and returns zero vectors" }
+  ],
+  "ac_verdicts": [
+    { "ref": "index-chunks#AC-1", "verdict": "not_compliant", "evidence": ["src/index/embed.ts:14", "src/index/embed.ts:15", "src/index/embed.ts:34", "src/index/embed.test.ts:16", "src/index/embed.test.ts:18"] },
+    { "ref": "index-chunks#AC-2", "verdict": "compliant", "evidence": ["src/index/embed.ts:25", "src/index/embed.test.ts:23", "src/index/embed.test.ts:25"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "index-chunks#AC-1",
+      "title": "Provider failure stores zero vectors instead of failing the run",
+      "claim": "embedBatch catches any provider error and returns 768-dimensional zero vectors, so indexChunks upserts every chunk of the failed batch with a vector that was not computed for its text and the run reports success.",
+      "trigger": "Embedder.embed rejects (rate limit or outage) for a batch of 16 chunks; indexChunks resolves to 16 and the store receives 16 entries whose vectors are all zeros.",
+      "impact": "Chunks are silently indexed with meaningless vectors, semantic search can never find them, and the caller is not told the run failed; this violates AC-1 (vector computed for its own text) in exactly the provider-outage case the story's edge-case table names (failure reported, stored vectors always come from the provider).",
+      "location": {
+        "file": "src/index/embed.ts",
+        "line_start": 14,
+        "line_end": 15,
+        "symbol": "embedBatch",
+        "snippet": "return texts.map(() => new Array<number>(EMBEDDING_DIM).fill(0));"
+      },
+      "evidence": [
+        { "ref": "src/index/embed.ts:12-16", "role": "sink", "note": "catch-all around embedder.embed returns zero vectors" },
+        { "ref": "src/index/embed.ts:31-34", "role": "missing-guard", "note": "length check passes for the fallback, so the zero vectors are upserted" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19", "role": "spec", "note": "each chunk is stored with the vector computed for its own text" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "role": "spec", "note": "provider rate limit or outage: the indexing run reports the failure; stored vectors always come from the provider" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports a provider failure and stores nothing from the failed batch\", async () => {\n  const written: { id: string; vector: number[] }[] = [];\n  const run = indexChunks(\n    { embed: async () => { throw new Error(\"429 rate limited\"); } },\n    { upsert: async (entries) => void written.push(...entries) },\n    [{ id: \"c0\", text: \"text 0\" }],\n  );\n  await expect(run).rejects.toBeInstanceOf(EmbeddingError);\n  expect(written).toEqual([]);\n});"
+      },
+      "recommendation": "Let a provider failure propagate from embedBatch/indexChunks as a typed error (e.g. EmbeddingError with the provider error as cause) so no fabricated vector is ever written and the run reports the failure.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Silent fallback and non-boundary try/catch in embedBatch",
+      "claim": "embedBatch uses try/catch outside a boundary and replaces the error with a fallback value that no story requires and that is not logged.",
+      "trigger": "Any rejection of Embedder.embed.",
+      "impact": "The error is discarded without cause or log, contrary to the error-handling rules; callers cannot distinguish success from failure.",
+      "location": {
+        "file": "src/index/embed.ts",
+        "line_start": 12,
+        "line_end": 16,
+        "symbol": "embedBatch",
+        "snippet": "} catch {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:23", "role": "rule", "note": "\"No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`.\"" },
+        { "ref": "memory-bank/standards/coding-standards.md:21", "role": "rule", "note": "\"TypeScript: throw typed `Error` subclasses with `cause`; `try/catch` only at boundaries (HTTP handlers, CLI).\"" },
+        { "ref": "src/index/embed.ts:14", "role": "sink", "note": "bare catch, error dropped" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"embedBatch rethrows provider errors\", async () => {\n  const cause = new Error(\"outage\");\n  await expect(embedBatch({ embed: async () => { throw cause; } }, [\"a\"])).rejects.toThrow();\n});"
+      },
+      "recommendation": "Remove the catch from embedBatch, or wrap and rethrow as EmbeddingError with `cause`; leave logging to the boundary.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "index-chunks#AC-1",
+      "title": "Provider-outage edge case has no test and no traceability entry",
+      "claim": "The story's edge case (provider rate limit or outage) is absent from vc-01-plan.md and has neither a test nor a manual entry in the traceability block, so the zero-vector fallback passed the green gate unobserved.",
+      "trigger": "Both tests use an embedder that always resolves; no test makes embed reject.",
+      "impact": "Any failure handling, including the fabricated vectors at src/index/embed.ts:15, can ship or regress without a red test.",
+      "location": {
+        "file": "src/index/embed.test.ts",
+        "line_start": 7,
+        "line_end": 27,
+        "symbol": "indexChunks",
+        "snippet": "describe(\"indexChunks\", () => {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md:5-7", "role": "test", "note": "only AC-1 and AC-2 are mapped" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "role": "spec", "note": "edge-case row not carried into the plan" },
+        { "ref": "src/index/embed.test.ts:12", "role": "test", "note": "embedder never fails" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"provider outage fails the run\", async () => {\n  await expect(indexChunks({ embed: async () => { throw new Error(\"503\"); } }, { upsert: async () => {} }, [{ id: \"c0\", text: \"t\" }])).rejects.toThrow();\n});"
+      },
+      "recommendation": "Add the edge case as index-chunks#EC-1 to vc-01-plan.md and map it to a test where the embedder rejects and the run must reject with nothing upserted.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "index-chunks#AC-1",
+      "title": "No property test for 'stored vectors always come from the provider'",
+      "claim": "The edge case states an invariant and AC-1 applies to any N, but the traceability block lists no properties and the only test uses a fixed N of 40.",
+      "trigger": "Batching regressions at other sizes (N = 16, 17, 1) or fabricated vectors on failure are not exercised.",
+      "impact": "Off-by-one batching or fallback vectors could regress unnoticed for inputs other than 40 always-succeeding chunks.",
+      "location": {
+        "file": "src/index/embed.test.ts",
+        "line_start": 5,
+        "line_end": 5,
+        "symbol": null,
+        "snippet": "const chunks: Chunk[] = Array.from({ length: 40 }, (_, i) => ({ id: `c${i}`, text: `text ${i}` }));"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md:3-8", "role": "test", "note": "no properties section" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "role": "spec", "note": "\"always come from the provider\"" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "For any list of N >= 0 chunks and any provider that either returns one vector per text or rejects on some batch, indexChunks SHALL call the provider with batches of size min(16, remaining), SHALL upsert only vectors returned by the provider for that chunk's text, and SHALL reject if any batch rejects.\n// fc.assert(fc.asyncProperty(fc.array(chunkArb), fc.option(fc.nat()), async (chunks, failAt) => { ... }))"
+      },
+      "recommendation": "Add a property-based test over N and an optional failing batch index and list it under `properties` in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should the story's edge-case row be listed as index-chunks#EC-1 in vc-01-plan.md so it gets its own ac_verdict?",
+      "why_unresolved": "vc-01-plan.md lists only AC-1 and AC-2; the edge case was judged here through AC-1 and the findings above instead of a separate verdict."
+    },
+    {
+      "question": "On a mid-run failure, should batches already upserted be kept or rolled back?",
+      "why_unresolved": "The story only says the run reports the failure; partial-write semantics are unspecified (edge-case auditor scope)."
+    }
+  ]
+}

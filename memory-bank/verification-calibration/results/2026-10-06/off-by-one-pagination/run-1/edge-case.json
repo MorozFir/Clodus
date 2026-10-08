@@ -1,0 +1,52 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "182e2e98d50219fb21e1c964294d729135badadf",
+  "reviewed_tree": "038ed2db9c2325c0eb2c7c083fcc4d4bebdac1af",
+  "coverage": [
+    { "file": "memory-bank/bolts/list-pagination/vc-01-plan.md", "verdict": "skipped", "note": "planning document, no executable paths; read for the criteria list" },
+    { "file": "memory-bank/bolts/list-pagination/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no executable paths; read for the test mapping" },
+    { "file": "src/api/paginate.test.ts", "verdict": "reviewed", "note": "call sites match the paginate signature (items, page, pageSize = 10); all fixtures use 30 items, an exact multiple of the page size, so the partial last page is never exercised" },
+    { "file": "src/api/paginate.ts", "verdict": "reviewed", "note": "empty list gives totalPages 0 and hasNext false (story edge case 'empty list'); page after the last gives empty items via slice (story edge case 'page after the last one'); NaN, Infinity, fractional and non-positive page and pageSize are rejected with BadRequestError; no in-repo callers besides the test" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "off-by-one",
+      "rule": "paginate-lists#AC-2",
+      "title": "totalPages floors the division and drops the partial last page",
+      "claim": "Math.floor(items.length / size) leaves out the last page when the item count is not a multiple of the page size, so totalPages is one too low and hasNext is false on the page before the real last page.",
+      "trigger": "paginate(Array.from({ length: 25 }, (_, i) => i + 1), 2, 10): returns totalPages 2 and hasNext false, but page 3 holds items 21..25; paginate(nineItems, 1, 10) returns totalPages 0 for a page that holds 9 items",
+      "impact": "Any list endpoint client that renders navigation from totalPages or hasNext cannot reach the trailing items of every list whose length is not a multiple of the page size, and lists shorter than one page report 0 pages. This is a wrong result on the normal path for most real list lengths and breaks AC-2 for those lengths.",
+      "location": {
+        "file": "src/api/paginate.ts",
+        "line_start": 27,
+        "line_end": 27,
+        "symbol": "paginate",
+        "snippet": "const totalPages = Math.floor(items.length / size);"
+      },
+      "evidence": [
+        { "ref": "src/api/paginate.ts:27", "role": "missing-guard", "note": "const totalPages = Math.ceil(items.length / size);  // 0 for an empty list, 3 for 25 items at size 10" },
+        { "ref": "src/api/paginate.ts:35", "role": "sink", "note": "hasNext: page < totalPages inherits the undercount and reports false while a later page exists" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "role": "spec", "note": "AC-2: totalPages counts every page that holds at least one item and hasNext is true exactly when a later page exists" },
+        { "ref": "src/api/paginate.test.ts:5", "role": "test", "note": "the fixture has 30 items, an exact multiple of 10, where floor and ceil agree, so the green gate does not catch this" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "paginate-lists#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { describe, expect, it } from \"vitest\";\nimport { paginate } from \"./paginate.js\";\n\ndescribe(\"paginate totalPages\", () => {\n  it.each([\n    [0, 0], [1, 1], [9, 1], [10, 1], [11, 2], [25, 3], [30, 3],\n  ])(\"%i items at size 10 give %i pages\", (n, pages) => {\n    const items = Array.from({ length: n }, (_, i) => i + 1);\n    expect(paginate(items, 1, 10).totalPages).toBe(pages);\n  });\n\n  it(\"reports hasNext when a partial last page exists\", () => {\n    const items = Array.from({ length: 25 }, (_, i) => i + 1);\n    expect(paginate(items, 2, 10).hasNext).toBe(true);\n    expect(paginate(items, 3, 10)).toMatchObject({ items: [21, 22, 23, 24, 25], hasNext: false });\n  });\n});"
+      },
+      "recommendation": "Count partial pages, so that totalPages equals the number of pages holding at least one item: 0 for an empty list and ceil(n / size) otherwise. hasNext then follows from it.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": []
+}

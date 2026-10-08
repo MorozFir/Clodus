@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-b1d8f43690cf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the only AC-1 test can tell removing the caller's one note from removing more than that, or from removing it without an owner check. The test seeds a single note owned by u1, deletes it as u1 and asserts only that n1 is gone (notes.test.ts:22-24); no other note or other owner is present, and the traceability block maps AC-1 to this test alone. So an implementation that removes every note, or ignores ownerId, still passes, and the reported low severity fits a test-strength gap that does not change current behavior (notes.ts:40 removes only note.id).",
+  "evidence": [
+    { "ref": "src/api/notes.test.ts:21-25", "note": "AC-1 test: single seeded note, only asserts n1 is absent" },
+    { "ref": "memory-bank/bolts/note-delete-endpoint/vc-02-test-plan.md:25", "note": "AC-1 traced to this test only" },
+    { "ref": "src/api/notes.ts:35-41", "note": "current deleteNote removes only note.id" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:19", "note": "AC-1: the note is removed" }
+  ]
+}

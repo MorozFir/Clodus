@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-cbc8a09a6797",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:24-26", "note": "Read joins the name straight onto Root and passes the result to os.ReadFile, with no IsLocal, prefix or EvalSymlinks check in between"},
+    {"ref": "internal/wiki/store.go:12-14", "note": "Store only has Root and no constructor or validation hook; the repository has no router or handler that filters the name first"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "note": "the story says a name that points outside the wiki root must be rejected"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "the path sandbox standard says the cleaned absolute path must stay under the root"}
+  ],
+  "rationale": "The claim turns on whether anything checks containment between the request name and os.ReadFile. page.go:25-26 joins the name onto Root and reads the result with no check, store.go has no validation, and the repository holds no caller that sanitizes the name, so a name like \"../secret\" is read from outside Root. That breaks the story's edge case at read-wiki-page.md:27 and the path sandbox standard, and Store.Read is the only place that could enforce it."
+}

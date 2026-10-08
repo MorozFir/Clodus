@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-ed129bb610e3",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-22", "note": "only guard is os.Stat of filepath.Join(Root, space); a name like x';id;'/.. cleans to Root and passes"},
+    {"ref": "internal/export/archive.go:26-28", "note": "space concatenated inside single quotes into a script run by sh -c, so a quote ends the literal and the rest runs as shell commands"},
+    {"ref": "internal/export/exporter.go:34-35", "note": "spaceDir is a bare filepath.Join with no name validation"},
+    {"ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "note": "space comes from the request path of POST /spaces/{space}/export"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "names with quotes must be treated as names, never as shell syntax"},
+    {"ref": "memory-bank/standards/system-architecture.md:12", "note": "external programs must be started with argument arrays, never through a shell"}
+  ],
+  "rationale": "The claim depends on whether a quote in the space name, once it reaches Archive, runs as shell syntax with the server's privileges. archive.go:27-28 wraps the raw space in single quotes inside a sh -c script, and the only guard, at archive.go:19-22, is an os.Stat that a slash-free payload such as x';id;'/.. passes because filepath.Join cleans it to Root. That gives any caller who can request an export arbitrary command execution as the server user, which breaks story edge case 1 and the no-shell standard, so critical is the right severity; the finding's own example payload (id>/tmp/pwned) would fail the Stat check because of its slashes, but slash-free commands still work, so the impact stands."
+}

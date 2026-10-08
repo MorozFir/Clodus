@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-59f06f8b505b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/anchors.ts:13", "note": "'-' is kept only through the '-' in the removal class; dropping it changes 'Pre-Release' to 'prerelease'"},
+    {"ref": "src/text/anchors.test.ts:6-8", "note": "heading texts 'Getting Started', 'Install & Run!', 'Deep   level', 'Ünïcode Title 2' contain no '-'; every '-' in expected anchors comes from whitespace"},
+    {"ref": "src/text/anchors.test.ts:12-13", "note": "'-1'/'-2' come from the suffix logic, not from heading text"},
+    {"ref": "src/text/anchors.test.ts:22", "note": "'## ---' is skipped by the letter/digit check at anchors.ts:43 whether '-' is kept or removed"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "note": "AC-1 requires '-' to be kept"}
+  ],
+  "rationale": "The claim is that no test would fail if anchorSlug stopped keeping '-' from the heading text. anchors.test.ts is the only test of anchorSlug/headingAnchors, and none of its heading texts has a '-' that reaches an anchor: lines 6-8 and 12 have no hyphen, and '## ---' on line 22 is dropped by the letter/digit check at anchors.ts:43 either way. So the mutation of anchors.ts:13 to /[^\\p{L}\\p{N}\\s]/gu would pass all four tests, and AC-1's 'keep -' clause is not checked by any test."
+}

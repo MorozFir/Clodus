@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-1240412a6213",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:31-32", "note": "mkdir/writeFile errors propagate unwrapped; storeAttachment is library code, not an HTTP handler or CLI boundary"},
+    {"ref": "memory-bank/standards/coding-standards.md:21", "note": "TS rule: errors this code throws are typed subclasses (lines 21/24/27 comply); try/catch only at boundaries"},
+    {"ref": "memory-bank/standards/coding-standards.md:19", "note": "wrap-with-context is required only for Go, not TypeScript"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19-21", "note": "story requires UploadError only for extension and size violations"}
+  ],
+  "rationale": "The claim depends on whether the TypeScript standard requires storeAttachment to catch and wrap fs errors from mkdir/writeFile at lines 31-32. coding-standards.md:21 requires typed Error subclasses for errors the code throws, which lines 21, 24 and 27 satisfy, and it permits try/catch only at boundaries (HTTP handlers, CLI); the wrap-with-context rule at line 19 is Go-only, and the story (AC-2, AC-3) requires UploadError only for type and size. storeAttachment is not a boundary, so letting raw fs errors reach the handler follows the cited rule, and the recommended wrapping would conflict with it."
+}

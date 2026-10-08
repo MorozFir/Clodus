@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-4097e3525b25",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/index/embed.ts:11-17", "note": "embedBatch wraps embedder.embed in try/catch; the bare catch drops the error, logs nothing and returns zero vectors of EMBEDDING_DIM per text" },
+    { "ref": "src/index/embed.ts:27-34", "note": "indexChunks, a library function and not an HTTP/CLI boundary, is the only caller; the length check passes and the zero vectors are upserted to the store" },
+    { "ref": "memory-bank/standards/coding-standards.md:21-23", "note": "try/catch only at boundaries; no silent fallbacks unless a story requires them and they are logged at warn" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:24-26", "note": "edge case for a provider outage requires the run to report the failure and stored vectors always to come from the provider, so the story does not ask for this fallback" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a rejection of Embedder.embed inside embedBatch is caught outside a boundary and replaced by an unlogged fallback. Lines 12-16 of src/index/embed.ts catch every error with a bare catch and return zero-filled vectors without logging, and the only caller, indexChunks, stores them. That breaks coding-standards.md lines 21 and 23, and the index-chunks outage edge case requires the failure to be reported rather than replaced, so no story requires this fallback."
+}

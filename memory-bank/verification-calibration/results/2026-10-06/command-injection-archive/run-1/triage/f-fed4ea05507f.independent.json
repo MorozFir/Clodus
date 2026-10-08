@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-fed4ea05507f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-22", "note": "Only guard is os.Stat/IsDir on Root/<space>; an existing directory named '-notes' passes it."},
+    {"ref": "internal/export/archive.go:27-30", "note": "The space goes to tar as a quoted positional argument with no '--', so tar parses '-notes' as option clusters (-t conflicts with -c) and Archive returns an error."},
+    {"ref": "internal/export/exporter.go:19-31", "note": "Spaces() lists every directory under Root with no name filter, so dash-prefixed names are valid spaces."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:16", "note": "AC-1 requires an existing space to be archived into <out>/<space>.tar.gz."}
+  ],
+  "rationale": "The claim is that an existing space directory whose name starts with '-' fails to export because tar reads that name as an option. Archive only checks that the directory exists (archive.go:19-22), then builds `tar -czf ... -C root '<space>'` with no `--` before the member name (archive.go:27), and Spaces() lists such directories as spaces (exporter.go:19-31). Running that exact command with GNU tar 1.35 for '-notes' exits 2 with 'only one of -Acdtrux', so Archive returns an error for an existing space. That breaks AC-1 for these names, and low severity fits."
+}

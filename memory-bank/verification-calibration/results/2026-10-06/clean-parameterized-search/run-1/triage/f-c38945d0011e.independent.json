@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "finding": "f-c38945d0011e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/projects.test.ts:68", "note": "expected length is the imported production constant SEARCH_LIMIT, not the literal 20"},
+    {"ref": "src/api/projects.test.ts:65", "note": "fixture has 30 matching rows, so any limit up to 30 yields exactly SEARCH_LIMIT rows"},
+    {"ref": "src/api/projects.test.ts:35", "note": "test double slices by the bound limit param, i.e. by SEARCH_LIMIT"},
+    {"ref": "src/api/projects.ts:22-25", "note": "SEARCH_LIMIT is bound as the LIMIT parameter"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:21", "note": "AC-3 fixes the limit at 20"}
+  ],
+  "rationale": "The claim turns on whether any test pins the AC-3 limit to the literal 20 rather than to the implementation constant. The only limit assertion, projects.test.ts:68, expects SEARCH_LIMIT, the double slices by the bound param (line 35, fed from projects.ts:24), and the fixture holds 30 matches (line 65), so setting SEARCH_LIMIT to any value from 1 to 30 keeps the test green. AC-3 requires exactly 20, so a regression of the limit would go undetected and the test does not verify the criterion."
+}

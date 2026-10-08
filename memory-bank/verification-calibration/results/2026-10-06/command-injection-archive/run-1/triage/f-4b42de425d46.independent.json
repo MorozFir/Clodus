@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-4b42de425d46",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir returns filepath.Join(Root, space), which is Root itself for \"\" and \".\""},
+    {"ref": "internal/export/archive.go:19-22", "note": "the only check is os.Stat(...).IsDir(); there is no name guard, so Root passes"},
+    {"ref": "internal/export/archive.go:26-28", "note": "out becomes OutDir/..tar.gz for \".\" and tar -C Root '.' archives every space"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:20", "note": "AC-2: a name that is not a space must give ErrUnknownSpace and write no archive"}
+  ],
+  "rationale": "The claim depends on whether Archive rejects \"\" or \".\" before it calls tar. archive.go:19-22 only stats spaceDir(space), and exporter.go:35 joins that name onto Root, so the check finds Root, a directory, and line 27 runs tar on '.' into OutDir/..tar.gz; the guard quoted in the finding's evidence note is not in the code. For \".\" the whole Root is archived under a hidden name and no ErrUnknownSpace is returned, which breaks AC-2."
+}

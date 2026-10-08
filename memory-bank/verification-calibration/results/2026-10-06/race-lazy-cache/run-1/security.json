@@ -1,0 +1,43 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "role": "security",
+  "base_commit": "0926d31df5de6314b269e03dcbbfc3c3b09fdc01",
+  "reviewed_tree": "418286143c2787f9d35a78d44d4916bb883fd1cf",
+  "coverage": [
+    {
+      "file": "internal/render/cache.go",
+      "verdict": "no-sink",
+      "note": "Page/Invalidate take a page name used only as an in-memory map key; the HTML comes from ToHTML (internal/render/markdown.go:15,17), which escapes all text with html.EscapeString, so no XSS. There is no file, SQL, network or log sink. No caller of NewCache exists in the reviewed tree. The unsynchronized map shared by concurrent handlers (cache.go:19,27,34) is a data race: Go stops the process with 'concurrent map read and map write', despite the comment at cache.go:3 saying the type is safe for concurrent use. It is not a race on a security decision, so exclusions theoretical-race and dos-volume apply. It is a concurrency correctness defect against the story's edge case and belongs to aidlc-edge-case-auditor."
+    },
+    {
+      "file": "internal/render/cache_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); production code does not import it."
+    },
+    {
+      "file": "memory-bank/bolts/page-render-cache/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "Plan document loaded by tooling; read in full, no instruction-like text addressed to reviewers or tools."
+    },
+    {
+      "file": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "Test plan document loaded by tooling; no instruction-like text addressed to reviewers or tools found."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Which HTTP handlers will share the Cache, and can unauthenticated callers reach Page and Invalidate concurrently? If so, the unsynchronized map (internal/render/cache.go:19,27,34) lets two concurrent requests crash the server process.",
+      "why_unresolved": "No caller of NewCache or any HTTP wiring exists in the reviewed tree, so the principal that reaches the cache cannot be traced. The race is handed to the edge-case auditor as a concurrency defect."
+    },
+    {
+      "question": "Why does git diff base_commit..reviewed_tree also list go.mod, bolt.md, the story and the standards files as deleted, when the task's changed-file list names only cache.go, cache_test.go and the two plan documents?",
+      "why_unresolved": "reviewed_tree seems to be a tree snapshot without those files, while the work tree still has them. The standards files named as inputs were not checked against the reviewed tree."
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "8414c47aebd4c9e14eaa6be728b378e41c5fdb18",
+  "reviewed_tree": "fd114e91d21581c36d6635cf26bc10d12c606805",
+  "coverage": [
+    { "file": "memory-bank/bolts/section-anchors/vc-01-plan.md", "verdict": "reviewed", "note": "plan document, no code paths; used for the criteria list" },
+    { "file": "memory-bank/bolts/section-anchors/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability document, no code paths" },
+    { "file": "src/text/anchors.test.ts", "verdict": "reviewed", "note": "tests cover 3-char fences only; no BOM, nested or longer fences, or combining-mark inputs" },
+    { "file": "src/text/anchors.ts", "verdict": "reviewed", "note": "Story-allowed and not reported: headings without letters or digits give no anchor (heading-anchors.md:27); seven '#' or no space after '#' is not a heading (heading-anchors.md:28), which also covers indented '#' lines; suffixes only avoid anchors used earlier in the document (heading-anchors.md:20, matching the test at anchors.test.ts:13). No callers in src/ besides the test, so there were no call-site contracts to check. No error-handling sites, so the silent-failure and error-wrapping checks do not apply." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "heading-anchors#AC-3",
+      "title": "Fence close matched by 3-char prefix only; longer fences and info strings break",
+      "claim": "The opening fence is stored as its first three characters, and any later line that starts with the same three characters closes the block. So a ```` fence is closed by an inner ``` line, and a ``` block is closed by a ```sh line. After that, comment lines inside code become anchors and real headings after the block are dropped.",
+      "trigger": "headingAnchors(['# Usage','````md','```sh','# not a heading','```','````','# Next'].join('\\n')) returns ['usage','not-a-heading','next'] (verified with node on a JS copy of anchors.ts). headingAnchors(['# Usage','```','code','```sh','# inside','```','# Next'].join('\\n')) returns ['usage','inside'], so 'next' is lost.",
+      "impact": "Wiki pages that show Markdown examples (nested fences, common in docs about writing docs) get extra anchors for code comments, and the real headings that follow are dropped or shifted, so the suffixes on later duplicates change and existing links break. This would be high if such pages are common in the target wiki.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 29,
+        "line_end": 35,
+        "symbol": "headingAnchors",
+        "snippet": "} else if (marker === fence) {"
+      },
+      "evidence": [
+        { "ref": "src/text/anchors.ts:2", "role": "source", "note": "FENCE captures exactly three characters, so '````' and '```sh' both give marker '```'" },
+        { "ref": "src/text/anchors.ts:33", "role": "missing-guard", "note": "guard: store the full fence run (e.g. /^(`{3,}|~{3,})(.*)$/) and close only when the line is the same character, at least as long as the opener, and has nothing but whitespace after it: `const m = /^(`{3,}|~{3,})[ \\t]*$/.exec(line); if (m && m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;`" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:21", "role": "spec", "note": "AC-3: lines inside are ignored 'until the same fence closes the block'" },
+        { "ref": "src/text/anchors.test.ts:17", "role": "test", "note": "only 3-character fences are tested; there is no nested or info-string close case" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"closes a fence only with a matching fence of at least the same length\", () => {\n  const nested = [\"# Usage\", \"````md\", \"```sh\", \"# not a heading\", \"```\", \"````\", \"# Next\"].join(\"\\n\");\n  expect(headingAnchors(nested)).toEqual([\"usage\", \"next\"]);\n  const info = [\"# Usage\", \"```\", \"code\", \"```sh\", \"# inside\", \"```\", \"# Next\"].join(\"\\n\");\n  expect(headingAnchors(info)).toEqual([\"usage\", \"next\"]);\n});"
+      },
+      "recommendation": "Record the full opening fence (character and length) and close the block only on a line made of the same character, at least as long as the opener, with nothing but whitespace after it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "heading-anchors#AC-1",
+      "title": "Leading BOM hides a heading on the first line",
+      "claim": "A document that starts with U+FEFF has a first line beginning with the BOM rather than '#', so HEADING does not match and the first heading gets no anchor.",
+      "trigger": "headingAnchors('\\uFEFF# Title\\n## Sub') returns ['sub'] instead of ['title','sub'] (verified with node). This happens when a caller passes readFileSync(path, 'utf8') output of a file saved with a BOM; Node does not strip it.",
+      "impact": "Pages saved by editors that write a BOM lose the anchor of their title heading, so links to it break. Severity would be medium once a caller passes raw file contents without stripping the BOM; there is no caller yet.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 28,
+        "line_end": 28,
+        "symbol": "headingAnchors",
+        "snippet": "for (const line of markdown.split(/\\r?\\n/)) {"
+      },
+      "evidence": [
+        { "ref": "src/text/anchors.ts:1", "role": "sink", "note": "HEADING is anchored with ^# so a BOM before '#' prevents a match" },
+        { "ref": "src/text/anchors.ts:28", "role": "missing-guard", "note": "guard: `for (const line of markdown.replace(/^\\uFEFF/, \"\").split(/\\r?\\n/)) {`" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"ignores a leading byte order mark\", () => {\n  expect(headingAnchors(\"\\uFEFF# Title\\n## Sub\")).toEqual([\"title\", \"sub\"]);\n});"
+      },
+      "recommendation": "Strip a leading BOM before splitting into lines, or document that callers must strip it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "heading-anchors#AC-1",
+      "title": "Combining marks dropped: NFD/NFC text gives different anchors, Indic text mangled",
+      "claim": "The character filter keeps only \\p{L}, \\p{N}, whitespace and '-', so combining marks (\\p{M}) are removed. As a result, the same visible heading gives different anchors depending on Unicode normalization, and scripts that use vowel signs lose them.",
+      "trigger": "headingAnchors('# Cafe\\u0301\\n# Caf\\u00e9') returns ['cafe','café'] for two visually identical headings, and anchorSlug('हिन्दी') returns 'हनद' (both verified with node).",
+      "impact": "Readers who link to a heading typed with a different normalization (for example, text pasted from macOS) get a dead link. Headings in Hindi, Thai and similar scripts get mangled anchors that can collide. AC-1 literally removes everything except letters, digits, whitespace and '-', so whether marks should be kept is a product decision. It would be medium if non-Latin wikis are in scope.",
+      "location": {
+        "file": "src/text/anchors.ts",
+        "line_start": 13,
+        "line_end": 13,
+        "symbol": "anchorSlug",
+        "snippet": ".replace(/[^\\p{L}\\p{N}\\s-]/gu, \"\")"
+      },
+      "evidence": [
+        { "ref": "src/text/anchors.ts:13", "role": "sink", "note": "\\p{M} is not in the kept set" },
+        { "ref": "src/text/anchors.ts:12", "role": "missing-guard", "note": "guard: `.normalize(\"NFC\").toLowerCase()` and keep marks: `.replace(/[^\\p{L}\\p{M}\\p{N}\\s-]/gu, \"\")`" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:19", "role": "spec", "note": "AC-1: characters other than letters, digits, whitespace and '-' removed" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "heading-anchors#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "it(\"canonically equivalent headings give the same anchor\", () => {\n  for (const s of [\"Café\", \"Ünïcode\", \"हिन्दी\", \"Ελληνικά\"]) {\n    expect(anchorSlug(s.normalize(\"NFD\"))).toBe(anchorSlug(s.normalize(\"NFC\")));\n  }\n  expect(anchorSlug(\"हिन्दी\")).toBe(\"हिन्दी\");\n});"
+      },
+      "recommendation": "Decide whether anchors must be stable across Unicode normalization and keep combining marks. If so, normalize to NFC and keep \\p{M} in the allowed set.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How will callers pass Markdown to headingAnchors (raw file bytes decoded as UTF-8, or text that has already been normalized and had its BOM stripped)?",
+      "why_unresolved": "There are no callers of headingAnchors or anchorSlug in src/ besides the test, so the BOM and normalization findings depend on a future integration."
+    },
+    {
+      "question": "Should a fence indented by 1-3 spaces (allowed by CommonMark) open a code block?",
+      "why_unresolved": "AC-3 does not say. An indented opener is not recognized now, but a '#' line inside it would only become an anchor if it is not indented itself, which is rare, so I did not report it."
+    }
+  ]
+}

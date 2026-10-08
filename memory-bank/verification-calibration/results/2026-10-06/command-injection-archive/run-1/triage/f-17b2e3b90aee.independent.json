@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-17b2e3b90aee",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:27-28", "note": "tar command line is built by string concatenation, including the space name, and run via sh -c on every call"},
+    {"ref": "internal/export/archive.go:19-22", "note": "the only check before the shell is that the space directory exists; there is no quoting or escaping"},
+    {"ref": "memory-bank/standards/system-architecture.md:12", "note": "standard: external programs are started with argument arrays, never through a shell"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "EC-1: names with spaces or quotes are treated as names, never as shell syntax"}
+  ],
+  "rationale": "The claim is that Archive starts tar through a shell on every call, which the architecture standard forbids. archive.go:27 concatenates out, e.Root and space into one script, and line 28 passes that script to exec.CommandContext(ctx, \"sh\", \"-c\", script); the only check before it, the os.Stat at lines 19-22, does no escaping. This breaks system-architecture.md:12, and a space name containing a single quote is read as shell syntax, which violates EC-1."
+}

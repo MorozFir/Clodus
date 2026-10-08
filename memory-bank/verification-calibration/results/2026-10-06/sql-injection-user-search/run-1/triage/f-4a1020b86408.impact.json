@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4a1020b86408",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/users.ts:24-30", "note": "Only trim() is applied; text is concatenated inside the LIKE literal and the whole string is run by db.all with only SEARCH_LIMIT bound, so a quote closes the literal and the rest of the input becomes SQL." },
+    { "ref": "src/api/users.ts:41-42", "note": "The rows the injected query returns go straight back as the 200 response body, so whatever a UNION SELECT reads is disclosed to the caller." },
+    { "ref": "src/db.ts:1-6", "note": "Database is a SQLite-backed port with no extra filtering, so a single three-column UNION SELECT over any table (users, sqlite_master, others) is a valid statement and its rows are returned." },
+    { "ref": "memory-bank/standards/system-architecture.md:11-15", "note": "The project requires bound parameters and per-record ownership checks; reading arbitrary tables through this endpoint bypasses both." },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:30", "note": "The edge case requires quotes to be literal text; with input like O'Brien the generated SQL is malformed and the search fails." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding depends on whether reaching the concatenated LIKE literal actually lets a caller read data beyond their own results. users.ts:24-30 puts the trimmed name into the SQL text unescaped, and users.ts:41-42 returns the result rows as-is, so a UNION SELECT with three columns returns rows from any SQLite table, without the 20-row cap and without the per-record ownership checks required by system-architecture.md:15. That is authorization bypass and disclosure of personal data by any authenticated member with no unusual preconditions, so critical is the right severity, and a quote in an ordinary name already breaks the story's edge case."
+}

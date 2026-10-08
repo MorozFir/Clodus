@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-8989f94b2e2c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/index/budget.go:18", "note": "info, _ := os.Stat(p) discards the error"},
+    {"ref": "internal/index/budget.go:19", "note": "info.Size() is called on the nil FileInfo interface"},
+    {"ref": "internal/index/budget.go:15", "note": "TotalSize returns int64 only, so no error can reach CheckBudget"},
+    {"ref": "internal/index/budget.go:26-31", "note": "CheckBudget returns an error only for size > MaxBytes"},
+    {"ref": "/home/morozfir/sdk/go1.25.14/src/os/stat_unix.go:34-36", "note": "os.Stat returns a nil FileInfo with a PathError when the file is missing"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "note": "EC: a deleted file means the run is not started"}
+  ],
+  "rationale": "The claim turns on what TotalSize does when os.Stat fails for a path that was deleted after listing. budget.go:18 throws away the error, and the Go SDK's statNolog (stat_unix.go:34-36) returns a nil FileInfo in that case, so info.Size() at budget.go:19 panics, and the int64-only signature at budget.go:15 leaves CheckBudget no error to return. The story's edge case therefore ends in a nil-pointer panic rather than a refusal the indexer can handle, so the finding holds as stated at its reported severity."
+}

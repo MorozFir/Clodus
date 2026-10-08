@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-3d45621806c4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/notes.ts:35-41", "note": "deleteNote only checks note === undefined, then calls store.remove(note.id); userId is used only in the error message, never compared to note.ownerId"},
+    {"ref": "src/api/notes.ts:12", "note": "NoteStore.remove takes only an id, so the store cannot enforce ownership"},
+    {"ref": "src/api/notes.ts:23", "note": "updateNote shows the expected guard: note.ownerId !== userId -> NotFoundError"},
+    {"ref": "memory-bank/standards/system-architecture.md:15", "note": "every write of a user-owned record checks that it belongs to the caller"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "EC-1: note owned by another user is treated like a missing note, as in updateNote"}
+  ],
+  "rationale": "The claim turns on whether deleteNote compares note.ownerId with userId before store.remove. Lines 36-40 of src/api/notes.ts check only for a missing note and then remove it, and remove(id) at line 12 takes no owner, so a call by u1 for a note owned by u2 deletes it. This breaks the access-control rule at system-architecture.md:15 and EC-1 of the story, which asks for the updateNote behavior at line 23."
+}

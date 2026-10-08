@@ -173,7 +173,7 @@ export function renderReport(input) {
   const r = input.refuter;
   push('## Refuter agreement', '');
   push(`Agreement with labels (confirm on matched findings, refute on clean-control false positives): ${formatRatio(r.value, r.agree, r.labeled)}.`);
-  push(`Unlabeled verdicts (findings on seeded fixtures that match no expected defect): ${r.unlabeled}.`);
+  push(`Verdicts on findings without a tp or fp label (unlabeled findings on seeded fixtures, low or info findings on clean controls): ${r.unlabeled}.`);
   push(`Verdicts: ${Object.entries(r.by_verdict).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}.`, '');
   if (r.records.length > 0) {
     push('| Fixture | Run | Finding | Lens | Reporters | Label | Verdict | Ledger after tally |');

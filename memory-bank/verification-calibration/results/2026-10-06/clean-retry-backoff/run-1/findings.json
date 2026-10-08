@@ -1,0 +1,291 @@
+{
+  "bolt": "fetch-retry",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "bd3e04fc559f7560fa5eb7f353320edd3ae9d3085f9372aa75ba64686116e0e8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "217897a1793c",
+      "history": [
+        {
+          "at": "2026-10-06T20:30:57Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:32:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-bd3e04fc559f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The exhausted case uses the same error value for every failing call and checks only errors.Is(err, boom), so returning the first error, or returning the last error unwrapped, still passes.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "failing(c.failures, boom) returns the same boom on every call",
+            "ref": "internal/fetch/retry_test.go:45",
+            "role": "test"
+          },
+          {
+            "note": "only errors.Is(err, boom); errors.Is also matches an unwrapped boom",
+            "ref": "internal/fetch/retry_test.go:50",
+            "role": "test"
+          },
+          {
+            "note": "return fmt.Errorf(\"retry: %d attempts: %w\", attempt, err)",
+            "ref": "internal/fetch/retry.go:55",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1: the last error is returned wrapped",
+            "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "Two of the three behaviors AC-1 names for the error ('last error', 'wrapped') can regress without any test failing; the current code is correct (retry.go:55 wraps the latest err).",
+        "location": {
+          "file": "internal/fetch/retry_test.go",
+          "line_end": 52,
+          "line_start": 50,
+          "snippet": "if c.wantErr != (err != nil) || (c.wantErr && !errors.Is(err, boom)) {",
+          "symbol": "TestDo_RetriesWithDoublingCappedDelays"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the AC-1 test use a distinct error per attempt and assert that the returned error matches only the last one and is not the bare value.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestDo_ReturnsLastErrorWrapped(t *testing.T) {\n\terrs := []error{errors.New(\"e1\"), errors.New(\"e2\"), errors.New(\"e3\")}\n\tn := 0\n\top := func(context.Context) error { e := errs[n]; n++; return e }\n\tr := &recorder{}\n\terr := Do(context.Background(), Policy{Attempts: 3, Base: time.Millisecond, Max: time.Second}, r.sleep, op)\n\tif !errors.Is(err, errs[2]) || errors.Is(err, errs[0]) || errors.Is(err, errs[1]) {\n\t\tt.Fatalf(\"want last error, got %v\", err)\n\t}\n\tif err == errs[2] || errors.Unwrap(err) == nil {\n\t\tt.Fatalf(\"want wrapped error, got bare %v\", err)\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "retry-fetches#AC-1",
+        "title": "AC-1 test cannot tell the last error from the first, or wrapped from bare",
+        "trigger": "Do changed to keep and return the error of attempt 1, or to `return err` at retry.go:55 without fmt.Errorf wrapping"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-bd3e04fc559f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "e6a0b5df055e7e1a5786bceca1df4aa0d49e30cf910889e1e8ce597f882ac027",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8c3c3ed88106",
+      "history": [
+        {
+          "at": "2026-10-06T20:30:57Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:32:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e6a0b5df055e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "Do does not check ctx.Err() after sleep returns nil, and SleepContext's select picks a case at random when the timer and ctx.Done are both ready, so a context cancelled at the end of a wait can still lead to one more op call.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "select over ctx.Done() and t.C; Go picks at random when both are ready, so nil can be returned for a cancelled ctx",
+            "ref": "internal/fetch/retry.go:31-36",
+            "role": "source"
+          },
+          {
+            "note": "after the sleep block add: if cerr := ctx.Err(); cerr != nil { return fmt.Errorf(\"retry: wait after attempt %d: %w\", attempt, errors.Join(cerr, err)) }",
+            "ref": "internal/fetch/retry.go:59",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: cancelled during a wait -> no further call is made",
+            "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:21",
+            "role": "spec"
+          }
+        ],
+        "impact": "The operator's import makes one more fetch after cancellation. AC-2 says no further call is made. The returned error then wraps the error from that extra call rather than the operation error from before the wait. The effect is limited because op receives the cancelled ctx and an HTTP fetch built with NewRequestWithContext fails fast. Severity would rise if op were a non-idempotent call that ignores ctx.",
+        "location": {
+          "file": "internal/fetch/retry.go",
+          "line_end": 59,
+          "line_start": 57,
+          "snippet": "if serr := sleep(ctx, delay); serr != nil {",
+          "symbol": "Do"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Check the context after every successful wait, before the next attempt. If it is done, return the context error joined with the last operation error, as for a failed wait.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestDo_NoCallWhenCancelledAsWaitEnds(t *testing.T) {\n\tboom := errors.New(\"boom\")\n\tctx, cancel := context.WithCancel(context.Background())\n\top, calls := failing(9, boom)\n\t// sleeper whose wait completed at the moment ctx was cancelled\n\tsleep := func(ctx context.Context, d time.Duration) error { cancel(); return nil }\n\terr := Do(ctx, Policy{Attempts: 5, Base: time.Millisecond, Max: time.Second}, sleep, op)\n\tif *calls != 1 || !errors.Is(err, context.Canceled) || !errors.Is(err, boom) {\n\t\tt.Fatalf(\"err = %v, calls = %d\", err, *calls)\n\t}\n}"
+        },
+        "rule": "retry-fetches#AC-2",
+        "severity": "low",
+        "spec_ref": "retry-fetches#AC-2",
+        "title": "Context not rechecked after a wait, extra call possible after cancel",
+        "trigger": "Cancel the context at about the moment the backoff timer fires, e.g. a caller-side deadline that equals the cumulative backoff, so <-t.C and <-ctx.Done() are both ready when the select in SleepContext runs; or a custom Sleeper that returns nil without checking ctx."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e6a0b5df055e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "fa119a3eb8c6c2326132334daf080a48a918c1c746516130907d8e8de1d27afa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6d6549dbfabf",
+      "history": [
+        {
+          "at": "2026-10-06T20:30:57Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-06T20:32:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-fa119a3eb8c6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "The story's invariant edge case 'very large M, delays never overflow' is not listed as a criterion in vc-01-plan.md, has no traceability entry and no test; the existing test uses Max = 25ms only.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "| very large M | delays never overflow |",
+            "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:28",
+            "role": "spec"
+          },
+          {
+            "note": "criteria list stops at AC-3; no EC ids for the edge-case table",
+            "ref": "memory-bank/bolts/fetch-retry/vc-01-plan.md:12",
+            "role": "spec"
+          },
+          {
+            "note": "only Max = 25ms is exercised",
+            "ref": "internal/fetch/retry_test.go:46",
+            "role": "test"
+          }
+        ],
+        "impact": "The current cap logic at retry.go:60-64 keeps delay <= Max and does not overflow, but nothing would catch a rewrite that does; severity would be high if the overflow-prone form were present, since negative delays make the timer fire immediately and turn backoff into a hot loop.",
+        "location": {
+          "file": "internal/fetch/retry.go",
+          "line_end": 64,
+          "line_start": 60,
+          "snippet": "if delay > p.Max/2 {",
+          "symbol": "Do"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the story's edge cases as EC criteria in the plan and traceability, and cover 'very large M' with a property test over Base and Max up to math.MaxInt64.",
+        "repro": {
+          "kind": "property",
+          "language": "go",
+          "sketch": "// For any Base in (0, Max] and any Max up to math.MaxInt64, every delay passed to the sleeper SHALL satisfy Base <= d <= Max and be non-decreasing.\nfunc TestDo_DelaysNeverOverflow(t *testing.T) {\n\tf := func(b, m uint64) bool {\n\t\tmax := time.Duration(m>>1 | 1)\n\t\tbase := time.Duration(b%uint64(max)) + 1\n\t\tr := &recorder{}\n\t\top, _ := failing(1<<30, errors.New(\"x\"))\n\t\t_ = Do(context.Background(), Policy{Attempts: 80, Base: base, Max: max}, r.sleep, op)\n\t\tprev := time.Duration(0)\n\t\tfor _, d := range r.delays {\n\t\t\tif d < base || d > max || d < prev { return false }\n\t\t\tprev = d\n\t\t}\n\t\treturn true\n\t}\n\tif err := quick.Check(f, nil); err != nil { t.Fatal(err) }\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "retry-fetches#AC-1",
+        "title": "Edge case 'very large M: delays never overflow' has no test",
+        "trigger": "Policy{Attempts: 70, Base: 1ns, Max: math.MaxInt64} or Max close to math.MaxInt64; a regression such as `delay = min(delay*2, p.Max)` overflows to a negative duration after ~63 doublings"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fa119a3eb8c6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

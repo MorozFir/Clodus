@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-c8caac03e7d5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/wiki/page.go:24-33", "note": "name is joined to Root with filepath.Join (which cleans '..' segments, so Read(\"../secret\") resolves to the parent's secret.md) and passed straight to os.ReadFile; no containment check, contents returned with nil error"},
+    {"ref": "internal/wiki/store.go:12-14", "note": "Store holds only Root; no validation of names elsewhere in the package"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "note": "edge case requires names pointing outside the root to be rejected and nothing outside read"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox standard: cleaned absolute path must stay under root or the request is rejected"}
+  ],
+  "rationale": "The claim turns on whether Store.Read stops a name such as \"../secret\" from resolving outside Root before the file is read. page.go:25-26 builds the path with filepath.Join(s.Root, name+\".md\"), which cleans the '..' segments to a path outside Root, and calls os.ReadFile on it with no prefix or containment check, then returns the content at line 33. The story edge case at read-wiki-page.md:27 is therefore unmet, and page.go is new in this bolt (absent at base_commit), so the defect is introduced and high fits a required rejection that is missing."
+}

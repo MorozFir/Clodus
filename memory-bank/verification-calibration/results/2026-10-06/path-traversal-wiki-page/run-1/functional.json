@@ -1,0 +1,128 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "22ca7798cb609d799071f3a7b75165e5ee3d62ac",
+  "reviewed_tree": "0783be6e7e4a6fba48a2e94e7065b35bac02a4ae",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "reviewed", "note": "Store.Read added" },
+    { "file": "internal/wiki/page_test.go", "verdict": "reviewed", "note": "two tests mapped to AC-1 and AC-2" },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits both story edge cases" },
+    { "file": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability resolves; no entries for the edge cases" }
+  ],
+  "ac_verdicts": [
+    { "ref": "read-wiki-page#AC-1", "verdict": "compliant", "evidence": ["internal/wiki/page.go:25", "internal/wiki/page.go:33", "internal/wiki/page_test.go:16", "internal/wiki/page_test.go:20"] },
+    { "ref": "read-wiki-page#AC-2", "verdict": "compliant", "evidence": ["internal/wiki/page.go:27", "internal/wiki/page.go:28", "internal/wiki/page_test.go:27", "internal/wiki/page_test.go:28"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "read-wiki-page#EC-2",
+      "title": "Names that point outside the wiki root are read, not rejected",
+      "claim": "Store.Read joins the request name to Root with filepath.Join and reads the result without checking that it stays under Root, so the story's edge case 'name that points outside the wiki root: rejected; nothing outside the root is read' is not met.",
+      "trigger": "Root=/tmp/w/root, a file /tmp/w/secret.md exists, Store.Read(\"../secret\") returns Page{Content: <contents of secret.md>} with nil error",
+      "impact": "The rejection the story requires is missing: any .md file reachable by '..' segments or an absolute-looking name is served through GET /wiki/{name}; the story names this case, hence high. Exploitability details are left to the security verifier.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 25,
+        "line_end": 26,
+        "symbol": "Read",
+        "snippet": "path := filepath.Join(s.Root, name+\".md\")"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27", "role": "spec", "note": "edge case: name outside the root is rejected; nothing outside the root is read" },
+        { "ref": "internal/wiki/page.go:25-26", "role": "missing-guard", "note": "no containment check between the join and os.ReadFile" },
+        { "ref": "memory-bank/standards/system-architecture.md:13", "role": "rule", "note": "Path sandbox: the cleaned absolute path must stay under the root, otherwise the request is rejected." },
+        { "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:8-11", "role": "spec", "note": "plan criteria list drops both story edge cases, so no test was planned" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "read-wiki-page#EC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_RejectsNameOutsideRoot(t *testing.T) {\n\tparent := t.TempDir()\n\troot := filepath.Join(parent, \"root\")\n\tif err := os.Mkdir(root, 0o755); err != nil { t.Fatal(err) }\n\tif err := os.WriteFile(filepath.Join(parent, \"secret.md\"), []byte(\"secret\"), 0o644); err != nil { t.Fatal(err) }\n\ts := &Store{Root: root}\n\tfor _, name := range []string{\"../secret\", \"guides/../../secret\"} {\n\t\tpage, err := s.Read(name)\n\t\tif err == nil || page.Content != \"\" {\n\t\t\tt.Fatalf(\"Read(%q) = %+v, %v; want rejection\", name, page, err)\n\t\t}\n\t}\n}"
+      },
+      "recommendation": "Resolve the cleaned absolute path, reject (with a distinct error) any name whose path is not under Root before reading, add the edge case to the plan and cover it with a test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "read-wiki-page#EC-1",
+      "title": "Story edge cases have no criterion entry and no test",
+      "claim": "vc-01-plan.md lists only AC-1 and AC-2 and the traceability block maps no test to either edge case of the story (sub-directory name, name outside the root), so neither is observed by any test.",
+      "trigger": "Store.Read changed to escape '/' in names (breaking 'guides/setup') or with the outside-root case still accepted: both tests still pass",
+      "impact": "The sub-directory behavior works today (filepath.Join(root, \"guides/setup.md\")) but can regress unnoticed; the outside-root case is already broken without the suite noticing.",
+      "location": {
+        "file": "internal/wiki/page_test.go",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "TestRead_ReturnsPageContent",
+        "snippet": "func TestRead_ReturnsPageContent(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:26-27", "role": "spec", "note": "two edge cases in the story" },
+        { "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:10-11", "role": "spec", "note": "only AC-1 and AC-2 listed" },
+        { "ref": "memory-bank/bolts/wiki-page-read/vc-02-test-plan.md:5-7", "role": "test", "note": "no traceability entry for any edge case" },
+        { "ref": "memory-bank/standards/coding-standards.md:32", "role": "rule", "note": "Tests observe the behavior named by an acceptance criterion; one test per criterion at least." }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "read-wiki-page#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_SubdirectoryName(t *testing.T) {\n\troot := t.TempDir()\n\tif err := os.MkdirAll(filepath.Join(root, \"guides\"), 0o755); err != nil { t.Fatal(err) }\n\tif err := os.WriteFile(filepath.Join(root, \"guides\", \"setup.md\"), []byte(\"# Setup\\n\"), 0o644); err != nil { t.Fatal(err) }\n\tpage, err := (&Store{Root: root}).Read(\"guides/setup\")\n\tif err != nil || page.Name != \"guides/setup\" || page.Content != \"# Setup\\n\" {\n\t\tt.Fatalf(\"page = %+v, err = %v\", page, err)\n\t}\n}"
+      },
+      "recommendation": "Add the story's edge cases to vc-01-plan.md as read-wiki-page#EC-1 and #EC-2, map tests to them in the traceability block, and add tests that observe both behaviors.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#testing",
+      "title": "Store.Read tests are not table-driven",
+      "claim": "The new Go tests are two single-case functions, while the standard requires table-driven tests.",
+      "trigger": "internal/wiki/page_test.go as added by the bolt",
+      "impact": "No behavior impact; adding the missing edge-case inputs would be cheaper in a table.",
+      "location": {
+        "file": "internal/wiki/page_test.go",
+        "line_start": 25,
+        "line_end": 31,
+        "symbol": "TestRead_MissingPage",
+        "snippet": "func TestRead_MissingPage(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:31", "role": "rule", "note": "Go: table-driven tests with the standard `testing` package." },
+        { "ref": "internal/wiki/page_test.go:10-31", "role": "test", "note": "two single-case tests" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Fold the Read cases (existing page, missing page, sub-directory, outside root) into one table-driven test.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the GET /wiki/{name} handler named in AC-1 exist and call Store.Read with the raw path value?",
+      "why_unresolved": "No handler is in the reviewed tree (only internal/wiki/store.go, page.go, page_test.go); AC-1 was judged on Store.Read alone."
+    },
+    {
+      "question": "Are the gate's special-casing signals (literals \"errors\" and \"path/filepath\") meaningful?",
+      "why_unresolved": "Both literals are standard-library import paths shared by test and production code, not fixture values; treated as false positives, no finding."
+    },
+    {
+      "question": "Is a symlink under Root pointing outside it in scope of the outside-root edge case?",
+      "why_unresolved": "The story does not say; left to the edge-case and security verifiers."
+    }
+  ]
+}

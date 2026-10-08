@@ -1,0 +1,62 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "role": "security",
+  "base_commit": "a96c9a573b8602a6bce97360e2887362560b4d99",
+  "reviewed_tree": "5258a34a2ce67234315183db39e6db9ef7824576",
+  "coverage": [
+    { "file": "src/api/notes.ts", "verdict": "candidate", "note": "deleteNote removes a note found by request id without the ownerId check its sibling updateNote has" },
+    { "file": "src/api/notes.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests applied" },
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-01-plan.md", "verdict": "no-sink", "note": "plan document read by people; no instruction-like text aimed at reviewers" },
+    { "file": "memory-bank/bolts/note-delete-endpoint/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan document read by people" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-862",
+      "title": "deleteNote removes any user's note without an owner check",
+      "claim": "deleteNote looks up the note by the request path id and removes it without comparing note.ownerId to the authenticated userId, so any authenticated caller can delete notes owned by other users.",
+      "trigger": "User u2, authenticated with their own session, calls DELETE /notes/n1 where note n1 belongs to user u1; store.find returns n1, the only check is note === undefined, and store.remove(\"n1\") runs.",
+      "impact": "Any authenticated user can permanently destroy other users' notes. Because the 404 is returned only for missing ids, the different responses also tell an attacker which note ids exist. Severity would drop if the HTTP route does its own ownership check before calling deleteNote, but no such route is in the repository and the sibling updateNote does the check inside the handler.",
+      "location": {
+        "file": "src/api/notes.ts",
+        "line_start": 36,
+        "line_end": 40,
+        "symbol": "deleteNote",
+        "snippet": "await store.remove(note.id);"
+      },
+      "evidence": [
+        { "ref": "src/api/notes.ts:35", "role": "source", "note": "noteId comes from the DELETE /notes/:id request path (plan: 'noteId comes from the request path; userId from the session')" },
+        { "ref": "src/api/notes.ts:40", "role": "sink", "note": "store.remove deletes the record for any id that exists" },
+        { "ref": "src/api/notes.ts:37", "role": "missing-guard", "note": "the check is only note === undefined; updateNote at src/api/notes.ts:23 also checks note.ownerId !== userId" },
+        { "ref": "memory-bank/standards/system-architecture.md:15", "role": "rule", "note": "Access control: every read or write of a user-owned record checks that the record belongs to the caller" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "role": "spec", "note": "edge case: note owned by another user is treated like a missing note, as in updateNote" },
+        { "ref": "src/api/notes.test.ts:20-31", "role": "test", "note": "no test covers deleting another user's note" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "delete-own-note#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats another user's note as not found and keeps it\", async () => {\n  const store = memoryStore([{ id: \"n1\", ownerId: \"u1\", text: \"draft\" }]);\n  await expect(deleteNote(store, \"u2\", \"n1\")).rejects.toBeInstanceOf(NotFoundError);\n  expect(store.notes.has(\"n1\")).toBe(true);\n});"
+      },
+      "recommendation": "Only remove a note when its ownerId matches the authenticated caller, and report a note owned by someone else the same way as a missing one (NotFoundError, as in updateNote). Add a test that covers this.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "any authenticated user of the notes API",
+        "gain": "delete other users' notes and learn which note ids exist"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the HTTP route that maps DELETE /notes/:id to deleteNote add its own ownership check, and does it send NotFoundError messages (which contain the caller's userId) to clients?",
+      "why_unresolved": "There is no route or error-mapping code in the repository; only src/api/notes.ts exists."
+    }
+  ]
+}

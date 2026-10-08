@@ -1,0 +1,90 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "project-search",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "2571ca00f02a045c132932eaca78339ff3c35c93",
+  "reviewed_tree": "6150de326cffa2d1f21242b95c611580ae954516",
+  "coverage": [
+    { "file": "memory-bank/bolts/project-search/vc-01-plan.md", "verdict": "skipped", "note": "planning document, no executable paths; read for intent only" },
+    { "file": "memory-bank/bolts/project-search/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no executable paths" },
+    { "file": "src/api/projects.test.ts", "verdict": "reviewed", "note": "test double likeToRegExp and call sites of searchProjects/containsPattern checked against src/api/projects.ts and src/db.ts; test quality left to the functional role" },
+    { "file": "src/api/projects.ts", "verdict": "reviewed", "note": "Paths: blank text (src/api/projects.ts:19-21, AC-3), leading/trailing spaces trimmed (line 18, story edge case 'leading or trailing spaces | ignored'), wildcard escaping (line 10; confirmed with an in-memory SQLite run via python3 sqlite3: '%100\\\\%%' matched only '100% uptime', '%a\\\\\\\\b%' matched only 'a\\b'), bound parameters for text and limit (line 22-25), DB error propagates unchanged to the caller (no silent fallback). Non-ASCII case folding not matched: allowed by AC-1 'ASCII case-insensitive substring match'." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "collation-mismatch",
+      "rule": "search-projects-by-title#AC-1",
+      "title": "Case-insensitive match but case-sensitive ORDER BY puts uppercase titles first",
+      "claim": "Titles are matched ASCII case-insensitively but sorted with SQLite's default BINARY collation, so every title starting with an uppercase letter sorts before every lowercase one and the LIMIT 20 cut is decided by letter case.",
+      "trigger": "Projects 'Zeta billing', 'alpha billing' and 'Billing API' and search text 'billing': an in-memory SQLite run of the exact statement returned [Billing API, Zeta billing, alpha billing].",
+      "impact": "Workspace members see results in an order that does not look alphabetical, and with more than 20 matches the lowercase-titled projects are the ones cut off. Low because AC-1 only says 'ordered by title' and its named example orders the same either way; raise to medium if the product intends a case-insensitive alphabetical order.",
+      "location": {
+        "file": "src/api/projects.ts",
+        "line_start": 22,
+        "line_end": 22,
+        "symbol": "searchProjects",
+        "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", ["
+      },
+      "evidence": [
+        { "ref": "src/api/projects.ts:22", "role": "missing-guard", "note": "Guard: ORDER BY title COLLATE NOCASE, id (if case-insensitive order is intended)" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-projects-by-title.md:19", "role": "spec", "note": "AC-1: 'ordered by title (ASCII case-insensitive substring match)' - ordering collation not stated" },
+        { "ref": "src/api/projects.test.ts:34", "role": "test", "note": "test double also sorts by code unit (a.title < b.title), so the tests encode binary order" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "search-projects-by-title#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"orders mixed-case titles alphabetically ignoring case\", async () => {\n  // against a real SQLite-backed Database\n  await seed(db, [\"Zeta billing\", \"alpha billing\", \"Billing API\"]);\n  const titles = (await searchProjects(db, \"billing\")).map((p) => p.title);\n  expect(titles).toEqual([\"alpha billing\", \"Billing API\", \"Zeta billing\"]);\n});"
+      },
+      "recommendation": "Decide whether 'ordered by title' means case-insensitive order; if so, sort with a case-insensitive collation and make the test double follow the same order.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "nondeterministic-order",
+      "rule": null,
+      "title": "ORDER BY title without tiebreaker makes the LIMIT 20 cut nondeterministic",
+      "claim": "Projects with equal titles have no defined relative order, so when duplicates straddle the 20th position the set of returned projects can differ between identical searches.",
+      "trigger": "21 or more matching projects where the 20th and 21st have the same title (for example two projects named 'Billing'), and the query plan or table layout changes between calls.",
+      "impact": "A member may see a different project for the same search; no data is lost. Info unless titles are allowed to repeat in a workspace, which the code and story do not say.",
+      "location": {
+        "file": "src/api/projects.ts",
+        "line_start": 22,
+        "line_end": 22,
+        "symbol": "searchProjects",
+        "snippet": "return db.all<Project>(\"SELECT id, title FROM projects WHERE title LIKE ? ESCAPE '\\\\' ORDER BY title LIMIT ?\", ["
+      },
+      "evidence": [
+        { "ref": "src/api/projects.ts:22", "role": "missing-guard", "note": "Guard: ORDER BY title, id" }
+      ],
+      "severity": "info",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "search-projects-by-title#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Add a unique tiebreaker such as id to the ordering so results are stable.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "What does the HTTP handler pass as `title` when the query parameter is missing or repeated (undefined or string[])? `title.trim()` at src/api/projects.ts:18 throws a TypeError for both.",
+      "why_unresolved": "No caller of searchProjects exists in the reviewed tree besides the tests; the handler that reads the query string is not part of this bolt."
+    },
+    {
+      "question": "Is PRAGMA case_sensitive_like enabled on the production SQLite connection? If so, AC-1 case-insensitive matching fails.",
+      "why_unresolved": "The production Database implementation over SQLite is not in the repository (src/db.ts only declares the interface)."
+    },
+    {
+      "question": "Is the search text length bounded upstream? SQLite rejects LIKE patterns longer than SQLITE_MAX_LIKE_PATTERN_LENGTH (50000 bytes by default) with an error, and escaping can double the text length.",
+      "why_unresolved": "Request size limits of the HTTP layer are not in the reviewed tree; with typical header limits (16 KiB in Node) the text cannot reach that size."
+    }
+  ]
+}

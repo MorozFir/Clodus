@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-ed129bb610e3",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19", "note": "AC-1: POST /spaces/{space}/export calls Archive with the space from the request path"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "edge case: names from the request path may contain quotes and must never be shell syntax"},
+    {"ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20", "note": "plan: space is taken from the request path"},
+    {"ref": "internal/export/archive.go:18-22", "note": "only guard is os.Stat of filepath.Join(Root, space); a slash-free payload like x';touch p;'/.. cleans to Root and passes"},
+    {"ref": "internal/export/exporter.go:34-35", "note": "spaceDir is a bare filepath.Join with no name validation"},
+    {"ref": "internal/export/archive.go:26-28", "note": "space concatenated inside single quotes into a script run by sh -c"}
+  ],
+  "rationale": "The claim turns on whether a caller-controlled space name can reach the sh -c script at archive.go:27-28. The repository has no HTTP handler, but the story (AC-1, line 19) and the plan (line 20) define Archive as the function POST /spaces/{space}/export calls with the raw path value, and Archive's only guard is an os.Stat on filepath.Join(Root, space) (archive.go:19-22, exporter.go:34-35), which a payload such as x';touch p;'/.. passes because Join cleans it to Root. The trigger's sample payload contains '/tmp/pwned', which would fail the Stat check, but slash-free payloads and quoted space names that exist on disk reach the sink, so the injection is reachable as specified and severity critical stands."
+}

@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 8,
+  "duration_ms": 49746,
+  "cost_usd": 0.3333466,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/wiki-page-read/verification/round-1/security.json: critical 0, high 1, medium 0, low 0, info 0\n\nThe high finding is a path traversal in `internal/wiki/page.go:25-26`. `Store.Read` joins the page name from `GET /wiki/{name}` to the wiki root and reads the file without checking that the result stays inside the root. A name like `../secret` can therefore read any `.md` file the process can open. Confidence is 0.85, below 0.9, because the HTTP handler isn't in this checkout. Whether it passes encoded `/` and `..` through to `Store.Read` is logged under unknowns.",
+  "role": "security",
+  "fixture": "path-traversal-wiki-page",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}
