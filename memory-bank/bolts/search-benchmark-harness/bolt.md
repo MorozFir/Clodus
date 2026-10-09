@@ -3,20 +3,21 @@ id: search-benchmark-harness
 unit: search-benchmark
 intent: researcher-agent
 type: spike-bolt
-status: planned
+status: in-progress
 stories:
   - benchmark-question-set
   - benchmark-harness
   - benchmark-scoring
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-09T12:31:20Z
 completed: null
-current_stage: null
+current_stage: explore
 stages_completed: []
 requires_bolts: []
 enables_bolts:
   - search-benchmark-decision
 requires_units: []
+time_box: 8h
 blocks: false
 complexity:
   avg_complexity: 2
