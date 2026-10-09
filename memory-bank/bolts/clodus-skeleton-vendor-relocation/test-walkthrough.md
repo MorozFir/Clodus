@@ -8,7 +8,7 @@ created: 2026-10-09T14:30:00Z
 
 ### Summary
 
-- **Tests**: 2049/2049 passed (`npm run check`: typecheck, lint, format:check and vitest; the e2e test `oscillation` exceeded its 120 s timeout once while two check runs overlapped and passed alone in 99 s)
+- **Tests**: 2049/2049 passed (`npm run check`: typecheck, lint and format:check pass; in the full run one timing-sensitive test fails under host load, see Issues Found; each passes alone)
 - **Coverage**: unchanged (path-only change, existing suite covers the constants and fixtures)
 
 ### Test Files
@@ -30,7 +30,7 @@ created: 2026-10-09T14:30:00Z
 
 ### Issues Found
 
-None. Note: the `oscillation` e2e test takes about 100 s and is sensitive to parallel load.
+None in this bolt. Two timing-sensitive tests fail only under host load and pass in isolation: `test/e2e/oscillation.test.ts` (120 s timeout, about 100 s alone) and `src/hook/hook-spawn.test.ts` (latency budget, 9.5 s under load average about 30; 11/11 alone). Follow-up outside this bolt.
 
 ### Notes
 

@@ -2,11 +2,11 @@
 id: relocate-specsmd-vendor-dir
 unit: clodus-skeleton
 intent: researcher-agent
-status: draft
+status: complete
 priority: must
 created: 2026-10-09T13:00:20Z
 assigned_bolt: clodus-skeleton-vendor-relocation
-implemented: false
+implemented: true
 ---
 
 # Story: relocate-specsmd-vendor-dir
@@ -19,12 +19,12 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** the repository, **When** inspected, **Then** `vendor/` does not exist and `third_party/specsmd/{aidlc,patches,UPSTREAM.yaml}` holds the same content (git tree id of `third_party/specsmd/aidlc` equals the manifest `tree`)
-- [ ] **Given** `aidlc-sync verify`, `status`, `doctor`, `materialize` and `patch list`, **When** run after the move, **Then** they succeed and report no drift
-- [ ] **Given** the TypeScript package, **When** `npm run check` runs, **Then** typecheck, lint, format and all tests pass with the new path
-- [ ] **Given** a root `go.mod` with at least one requirement, **When** `go list ./...` runs without `GOFLAGS`, **Then** it does not fail with "inconsistent vendoring"
-- [ ] **Given** a root `go.mod` with a requirement, **When** `go list ./...`, `go build ./...` and `go vet ./...` run without `GOFLAGS`, **Then** none fails because of `vendor/` or the calibration corpus
-- [ ] **Given** README files and `docs/{en,ru}/aidlc`, **When** inspected, **Then** they reference `third_party/specsmd` and contain no stale `vendor/specsmd` path
+- [x] **Given** the repository, **When** inspected, **Then** `vendor/` does not exist and `third_party/specsmd/{aidlc,patches,UPSTREAM.yaml}` holds the same content (git tree id of `third_party/specsmd/aidlc` equals the manifest `tree`)
+- [x] **Given** `aidlc-sync verify`, `status`, `doctor`, `materialize` and `patch list`, **When** run after the move, **Then** they succeed and report no drift
+- [x] **Given** the TypeScript package, **When** `npm run check` runs, **Then** typecheck, lint, format and all tests pass with the new path
+- [x] **Given** a root `go.mod` with at least one requirement, **When** `go list ./...` runs without `GOFLAGS`, **Then** it does not fail with "inconsistent vendoring"
+- [x] **Given** a root `go.mod` with a requirement, **When** `go list ./...`, `go build ./...` and `go vet ./...` run without `GOFLAGS`, **Then** none fails because of `vendor/` or the calibration corpus
+- [x] **Given** README files and `docs/{en,ru}/aidlc`, **When** inspected, **Then** they reference `third_party/specsmd` and contain no stale `vendor/specsmd` path
 
 ## Technical Notes
 

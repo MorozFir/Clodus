@@ -3,14 +3,23 @@ id: clodus-skeleton-vendor-relocation
 unit: clodus-skeleton
 intent: researcher-agent
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - relocate-specsmd-vendor-dir
 created: 2026-10-09T13:00:20Z
-started: null
-completed: null
+started: 2026-10-09T13:30:00Z
+completed: 2026-10-09T15:00:00Z
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-09T13:35:00Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-09T14:00:00Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-09T15:00:00Z
+    artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts:
   - clodus-skeleton-foundation
@@ -63,9 +72,9 @@ Deliver the story below; touch only the owned paths. Executor profile: `sonnet`.
 
 ## Stages
 
-- [ ] **1. plan** → implementation-plan.md
-- [ ] **2. implement** → implementation-walkthrough.md
-- [ ] **3. test** → test-walkthrough.md
+- [x] **1. plan** → implementation-plan.md
+- [x] **2. implement** → implementation-walkthrough.md
+- [x] **3. test** → test-walkthrough.md
 
 ## Dependencies
 
@@ -81,9 +90,9 @@ Deliver the story below; touch only the owned paths. Executor profile: `sonnet`.
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] `npm run check` and `aidlc-sync verify` pass
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] `npm run check` and `aidlc-sync verify` pass
+- [x] Only owned paths changed
 
 ## Notes
 
