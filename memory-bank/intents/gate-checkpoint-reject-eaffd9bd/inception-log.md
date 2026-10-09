@@ -21,7 +21,18 @@ reopens test authoring.
 
 | Artifact | Status | File |
 |----------|--------|------|
-| Requirements | 📝 Checkpoint 2 pending | requirements.md |
+| Requirements | ✅ approved at Checkpoint 2 | requirements.md |
+| System Context | ✅ | system-context.md |
+| Units | ✅ | units.md, units/checkpoint-reject/unit-brief.md |
+| Stories | ✅ | units/checkpoint-reject/stories/*.md (5) |
+| Bolt Plan | ✅ Checkpoint 3 pending | memory-bank/bolts/checkpoint-reject-{gate,docs}-eaffd9bd/bolt.md |
+
+## Bolt Plan
+
+| Bolt | Type | Executor | Stories | Requires |
+|------|------|----------|---------|----------|
+| checkpoint-reject-gate-eaffd9bd | tdd-verified | opus | reject-tests-checkpoint, reject-plan-and-report-checkpoints, record-checkpoint-rejection, guard-checkpoint-reject | — |
+| checkpoint-reject-docs-eaffd9bd | simple | sonnet | document-checkpoint-reject | checkpoint-reject-gate-eaffd9bd |
 
 ## Git Events
 
