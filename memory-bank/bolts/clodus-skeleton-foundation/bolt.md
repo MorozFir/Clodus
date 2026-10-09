@@ -3,16 +3,16 @@ id: clodus-skeleton-foundation
 unit: clodus-skeleton
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - go-module-scaffold
   - mcp-stdio-server
   - config-and-credentials
   - audit-log-and-state
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-09T12:31:20Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
