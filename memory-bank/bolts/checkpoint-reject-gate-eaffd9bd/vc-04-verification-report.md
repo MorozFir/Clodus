@@ -15,7 +15,7 @@ Written from `aidlc-gate report --bolt checkpoint-reject-gate-eaffd9bd --json`. 
 - **Reviewed tree**: 045b705d37a0304d3e1960b1fdfa19fc744d1bf3 (green round 1, attempt 1)
 - **Rounds**: 2 (extra rounds granted: 1)
 - **Last decision**: done (clean)
-- **Findings**: 5 OPEN, 4 FIXED, 0 REFUTED, 0 ACCEPTED
+- **Findings**: 0 OPEN, 4 FIXED, 0 REFUTED, 5 ACCEPTED (2 accepted, 3 deferred) after CP-C
 
 ## Rounds
 
@@ -47,6 +47,8 @@ Written from `aidlc-gate report --bolt checkpoint-reject-gate-eaffd9bd --json`. 
 
 ### OPEN
 
+At the start of CP-C (all dispositioned, see ACCEPTED):
+
 - f-07452ae6216c (info): Boolean `reject` lacks the is/has/can prefix. The variable was renamed to `isReject` in
   3166d04; the ledger keeps it OPEN because no repro test exists.
 - f-944c2c6e3b54 (low): Lock archived before state is saved. 3166d04 restores the lock when the state save fails; no
@@ -70,7 +72,14 @@ None.
 
 ### ACCEPTED
 
-None (pending CP-C).
+Recorded at CP-C, approved by Egor Morozov:
+
+- f-07452ae6216c (info), accepted: resolved, the boolean was renamed to `isReject` in 3166d04.
+- f-944c2c6e3b54 (low), accepted: rollback of the archived lock on a failed state save implemented in 3166d04; not
+  reproducible through the public command.
+- f-141ab642e1ed (low), f-a9b11f6ad75e (info), f-aba0d8709fa8 (low), deferred: follow-up "gate follow-up: escalation
+  wording after a consumed red, condition error for a missing lock file, chained errors on a failed rollback, green
+  report overwrite after resume".
 
 ### Pre-existing
 

@@ -3,29 +3,32 @@ id: checkpoint-reject-gate-eaffd9bd
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - reject-tests-checkpoint
   - reject-plan-and-report-checkpoints
   - record-checkpoint-rejection
   - guard-checkpoint-reject
-created: 2026-10-09T12:42:17Z
-started: 2026-10-09T12:50:03Z
-completed: null
-current_stage: report
+created: 2026-10-09T12:42:17.000Z
+started: 2026-10-09T12:50:03.000Z
+completed: "2026-10-09T21:42:27Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-09T12:51:28Z
+    completed: 2026-10-09T12:51:28.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-09T13:01:21Z
+    completed: 2026-10-09T13:01:21.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-09T20:29:44Z
+    completed: 2026-10-09T20:29:44.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-09T21:05:38Z
+    completed: 2026-10-09T21:05:38.000Z
     artifact: review-findings.md
+  - name: report
+    completed: 2026-10-09T21:42:27Z
+    artifact: vc-04-verification-report.md
 requires_bolts: []
 enables_bolts:
   - checkpoint-reject-docs-eaffd9bd

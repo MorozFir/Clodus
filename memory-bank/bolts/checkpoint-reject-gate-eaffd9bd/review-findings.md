@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 5 |
+| OPEN | 0 |
 | FIXED | 4 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 5 |
 
 | Severity | Count |
 |---|---|
@@ -41,65 +41,7 @@ none
 
 ## Open advisory
 
-### f-141ab642e1ed
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:310 (rejectCheckpoint)`
-- **Title:** Escalation summary counts the consumed passing red as a failure
-- **Spec:** `reject-tests-checkpoint#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-944c2c6e3b54
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295 (rejectCheckpoint)`
-- **Title:** Lock archived before state is saved; failed save leaves locking epoch 1 without a lock
-- **Spec:** `reject-tests-checkpoint#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-aba0d8709fa8
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:328 (rejectCheckpoint)`
-- **Title:** Failed lock restore after a failed state save hides the save error
-- **Spec:** `reject-tests-checkpoint#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-07452ae6216c
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:213 (runCheckpoint)`
-- **Title:** Boolean \`reject\` lacks the is/has/can prefix
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-a9b11f6ad75e
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:316 (rejectCheckpoint)`
-- **Title:** CP-B reject with a missing lock file fails with a raw ENOENT (exit 1)
-- **Spec:** `reject-tests-checkpoint#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -157,7 +99,65 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-141ab642e1ed
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:310 (rejectCheckpoint)`
+- **Title:** Escalation summary counts the consumed passing red as a failure
+- **Spec:** `reject-tests-checkpoint#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low or info advisory of round 2; outside the decided scope; tracked as a gate follow-up (follow-up: gate follow-up: escalation wording after a consumed red, condition error for a missing lock file, chained errors on a failed rollback, green report overwrite after resume)
+
+### f-944c2c6e3b54
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295 (rejectCheckpoint)`
+- **Title:** Lock archived before state is saved; failed save leaves locking epoch 1 without a lock
+- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Rollback of the archived lock on a failed state save implemented in 3166d04; not reproducible through the public command (vc-02-test-plan.md)
+
+### f-aba0d8709fa8
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:328 (rejectCheckpoint)`
+- **Title:** Failed lock restore after a failed state save hides the save error
+- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low or info advisory of round 2; outside the decided scope; tracked as a gate follow-up (follow-up: gate follow-up: escalation wording after a consumed red, condition error for a missing lock file, chained errors on a failed rollback, green report overwrite after resume)
+
+### f-07452ae6216c
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:213 (runCheckpoint)`
+- **Title:** Boolean \`reject\` lacks the is/has/can prefix
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Resolved: the boolean was renamed to isReject in 3166d04
+
+### f-a9b11f6ad75e
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:316 (rejectCheckpoint)`
+- **Title:** CP-B reject with a missing lock file fails with a raw ENOENT (exit 1)
+- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low or info advisory of round 2; outside the decided scope; tracked as a gate follow-up (follow-up: gate follow-up: escalation wording after a consumed red, condition error for a missing lock file, chained errors on a failed rollback, green report overwrite after resume)
 
 ## Pre-existing
 
