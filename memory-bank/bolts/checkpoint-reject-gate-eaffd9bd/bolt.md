@@ -12,7 +12,7 @@ stories:
 created: 2026-10-09T12:42:17Z
 started: 2026-10-09T12:50:03Z
 completed: null
-current_stage: verify
+current_stage: report
 stages_completed:
   - name: plan
     completed: 2026-10-09T12:51:28Z
@@ -23,6 +23,9 @@ stages_completed:
   - name: implement
     completed: 2026-10-09T20:29:44Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-09T21:05:38Z
+    artifact: review-findings.md
 requires_bolts: []
 enables_bolts:
   - checkpoint-reject-docs-eaffd9bd

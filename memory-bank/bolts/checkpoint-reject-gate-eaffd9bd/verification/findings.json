@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "07452ae6216c60f1718566b540266a6ddb9df9b0d1ef6425108ae797246f1779",
       "first_round": 1,
@@ -68,8 +68,94 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "141ab642e1edc471073d09fd116957bd7d92cda9dc85d27c3a33f87ff74b72db",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c6d8b7e05919",
+      "history": [
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-141ab642e1ed",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "After a CP-B reject the red counter attempts[red-<round>] also holds the passing red behind the rejected lock, but failAttempt still reports the counter as the number of failures, so the escalation summary says `red gate failed N times` when only N-1 red runs failed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the counter now includes the passing red behind the rejected lock",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:312",
+            "role": "source"
+          },
+          {
+            "note": "summary: `${gate} gate failed ${String(attempts)} times (limit ${String(limit)})`",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:87",
+            "role": "sink"
+          },
+          {
+            "note": "attempts = counter + 1, counter treated as failures",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:75",
+            "role": "source"
+          },
+          {
+            "note": "guard: word the summary as attempts, e.g. `${gate} gate failed on attempt ${String(attempts)} (limit ${String(limit)} attempts)`, or keep a separate failure count",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:86",
+            "role": "missing-guard"
+          },
+          {
+            "note": "asserts escalated=true but not the summary text",
+            "ref": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts:136",
+            "role": "test"
+          }
+        ],
+        "impact": "The human handling the escalation gets a wrong failure count and may look for a failed red report that does not exist. Escalation itself happens as the developer decision requires; only the message is wrong. Stays low unless tooling parses the summary.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+          "line_end": 313,
+          "line_start": 310,
+          "snippet": "[redKey]: Math.max(state.attempts[redKey] ?? 0, usedRed),",
+          "symbol": "rejectCheckpoint"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the escalation summary match what the counter now holds (red attempts of the round, passing runs consumed by a reject included), or count failures separately for the message.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('names attempts, not failures, in the escalation after a CP-B reject', async () => {\n  const project = new Project({ loop: { max_red_attempts: 2 } });\n  // red passes (attempt 1), lock, checkpoint --name tests --reject --reason r --approved-by h\n  // make one test fail, run red (attempt 2) -> exit 6\n  const state = await project.readState();\n  expect(state.escalation.summary).not.toMatch(/failed 2 times/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "reject-tests-checkpoint#AC-3",
+        "title": "Escalation summary counts the consumed passing red as a failure",
+        "trigger": "max_red_attempts: 2; red passes as attempt 1, lock, `checkpoint --name tests --reject`, then red fails as attempt 2. failAttempt sets the counter to 2, escalates and writes the summary `red gate failed 2 times (limit 2)`, though there was only one failure (the scenario of commands-checkpoint-reject-findings.test.ts:136)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.95,
       "fingerprint": "4838a64ecacb52a6f912e6e2b4d1adfdd8d0fa7f12832298ca8682aec5aa998c",
       "first_round": 1,
@@ -92,11 +178,16 @@
           "detail": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-4838a64ecacb",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -163,10 +254,16 @@
       "repro_tests": [
         "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -180,7 +277,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "7838512ca49c9e34f9b3447d216c7349af53cc07755f0daf83b04b04a47b3118",
       "first_round": 1,
@@ -203,11 +300,16 @@
           "detail": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass, integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-7838512ca49c",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -270,10 +372,16 @@
         "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts",
         "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -287,7 +395,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "8becec9cade3a8044bdbfde1ffe9a22fc916b87cc03c4dff659284989a569456",
       "first_round": 1,
@@ -310,11 +418,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-8becec9cade3",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -366,10 +479,16 @@
       "repro_tests": [
         "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-8becec9cade3 archive name of a rejected lock > never overwrites an existing test-lock-rejected archive when the numbering has a gap"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -377,7 +496,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "944c2c6e3b5485f7b13ae12842660c8c0c5ce3264902f15729fc076d5fae5154",
       "first_round": 1,
@@ -457,8 +576,165 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "a9b11f6ad75ee9e7d977b00e438e3fa53530a9d496cbc2e9f4d5c36ae93fca23",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b60a4a3f6fb8",
+      "history": [
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-a9b11f6ad75e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "In phase locking with lock_pending false the reject renames test-lock.json without checking that it exists, so a missing lock file surfaces as an internal ENOENT error instead of a condition error that names the file.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "rename of a file whose presence is only implied by state",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:320",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `if (!existsSync(ctx.paths.lockPath)) { throw new ConditionError(`test lock ${repoPath(ctx, ctx.paths.lockPath)} is missing; restore it before rejecting CP-B`); }`",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:316",
+            "role": "missing-guard"
+          },
+          {
+            "note": "CLI: human-readable message to stderr; exit code `1` = error, `2` = usage error.",
+            "ref": "memory-bank/standards/coding-standards.md:132",
+            "role": "rule"
+          }
+        ],
+        "impact": "The operator gets an internal error without context and no way out through the reject; the approve path has the same blind spot (state-only guard at line 236). Needs a lock file removed outside the gate, hence info.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+          "line_end": 322,
+          "line_start": 316,
+          "snippet": "await rename(ctx.paths.lockPath, to);",
+          "symbol": "rejectCheckpoint"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Check for the lock file before archiving and fail with a message that names the missing file.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "info",
+        "spec_ref": "reject-tests-checkpoint#AC-1",
+        "title": "CP-B reject with a missing lock file fails with a raw ENOENT (exit 1)",
+        "trigger": "Phase locking, lock_epoch 1, lock_pending false, and verification/test-lock.json deleted or not checked out (for example a clean checkout where the lock was not committed); `checkpoint --name tests --reject --reason r --approved-by h` reaches rename at line 320."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "aba0d8709fa8f66e19f57ef893907d173a6c60accd9249da9b1a301e3692b9ce",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "1c2d68b5e361",
+      "history": [
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-aba0d8709fa8",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "When saveState throws and the rollback rename of the archived lock also throws, the rename error replaces the save error, and the bolt is left in phase locking with lock_epoch >= 1 and no test-lock.json, the state f-944c2c6e3b54 was about.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "an exception here leaves the catch block before `throw error`",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:332",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `try { await rename(archived.to, archived.from); } catch (restoreError) { throw new StateInvalidError(`checkpoint reject: state not saved and lock not restored from ${repoPath(ctx, archived.to)}`, { cause: new AggregateError([error, restoreError]) }); }`",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:331",
+            "role": "missing-guard"
+          },
+          {
+            "note": "writeLoopState throws on validation or I/O",
+            "ref": "integrations/specsmd/src/gate/loop/state.ts:361-368",
+            "role": "source"
+          },
+          {
+            "note": "**Pattern**: return errors (Go); typed `Error` classes with `cause` (TS).",
+            "ref": "memory-bank/standards/coding-standards.md:123",
+            "role": "rule"
+          }
+        ],
+        "impact": "The operator sees only the ENOENT/EACCES of the restore, not the cause, and the stored state says the lock exists; a later `checkpoint --name tests` approve passes its state-only guard and green then fails reading the lock. Needs two consecutive I/O failures, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+          "line_end": 334,
+          "line_start": 328,
+          "snippet": "await rename(archived.to, archived.from);",
+          "symbol": "rejectCheckpoint"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "When the restore fails, raise an error that carries both the save error and the restore error and names the archive path, so the operator can move the lock back by hand.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "reject-tests-checkpoint#AC-1",
+        "title": "Failed lock restore after a failed state save hides the save error",
+        "trigger": "CP-B reject with an existing lock; writeLoopState fails (ENOSPC, EACCES on verification/, or StateInvalidError) and the following rename of gates/test-lock-rejected-<round>-<n>.json back to test-lock.json fails too (same full disk or permission problem)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "d5fc745a05d8764158d64bec0c3da94ce5162f62d504468981da8e165732c85b",
       "first_round": 1,
@@ -481,11 +757,16 @@
           "detail": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T21:04:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-d5fc745a05d8",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -557,10 +838,16 @@
       "repro_tests": [
         "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -586,6 +873,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

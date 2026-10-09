@@ -41,3 +41,4 @@ last_updated: 2026-10-09T20:29:44Z
 | 2026-10-09T20:39:56Z | checkpoint-reject-gate-eaffd9bd | round-1 | verifiers: security 0, functional 1 medium + 1 info, edge-case 2 medium + 2 low; 3 refuter verdicts confirm; decide escalate (decision-needed: f-d5fc745a05d8, f-7838512ca49c); extra round granted by Egor Morozov |
 | 2026-10-09T20:51:24Z | checkpoint-reject-gate-eaffd9bd | conflict | c-9a0638479b9f on reject-tests-checkpoint AC-3 (and AC-4 report comparison) after decision 1 of round 1 fix; resolved test-wrong by Egor Morozov |
 | 2026-10-09T21:01:16Z | checkpoint-reject-gate-eaffd9bd | fix-round-1 | repro tests epoch 3, amendment epoch 4 (c-9a0638479b9f), green-1-1 exit 0; round 2 starts |
+| 2026-10-09T21:05:38Z | checkpoint-reject-gate-eaffd9bd | round-2 | security 0 (6 resolved), functional 0, edge-case 2 low + 1 info advisory; decide done (clean); stage verify → report |

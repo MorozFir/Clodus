@@ -5,14 +5,14 @@
 ## Summary
 
 - **Bolt:** `checkpoint-reject-gate-eaffd9bd`
-- **Rounds:** 1
-- **Last decision:** escalate (decision-needed)
+- **Rounds:** 2
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 6 |
-| FIXED | 0 |
+| OPEN | 5 |
+| FIXED | 4 |
 | REFUTED | 0 |
 | ACCEPTED | 0 |
 
@@ -21,14 +21,15 @@
 | critical | 0 |
 | high | 0 |
 | medium | 2 |
-| low | 3 |
-| info | 1 |
+| low | 5 |
+| info | 2 |
 
 ### Rounds
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -36,53 +37,19 @@ none
 
 ## Needs decision
 
-### f-7838512ca49c
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:297 (rejectCheckpoint)`
-- **Title:** AC-3 'one red attempt' vs. failed-only counter; red report reused after reject
-- **Spec:** `reject-tests-checkpoint#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-d5fc745a05d8
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:297 (rejectCheckpoint)`
-- **Title:** Red after CP-B reject reuses the attempt number and overwrites a red report
-- **Spec:** `reject-tests-checkpoint#AC-3`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-4838a64ecacb
-
-- **Status:** OPEN
-- **Severity:** medium -> low
-- **Confidence:** 0.95
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295 (rejectCheckpoint)`
-- **Title:** CP-B reject before lock crashes with internal ENOENT error (exit 1)
-- **Spec:** `reject-tests-checkpoint#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-8becec9cade3
+### f-141ab642e1ed
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.75
+- **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:288 (rejectCheckpoint)`
-- **Title:** Archive number derived from file count can overwrite an existing archive
-- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:310 (rejectCheckpoint)`
+- **Title:** Escalation summary counts the consumed passing red as a failure
+- **Spec:** `reject-tests-checkpoint#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -94,6 +61,18 @@ none
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295 (rejectCheckpoint)`
 - **Title:** Lock archived before state is saved; failed save leaves locking epoch 1 without a lock
+- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-aba0d8709fa8
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:328 (rejectCheckpoint)`
+- **Title:** Failed lock restore after a failed state save hides the save error
 - **Spec:** `reject-tests-checkpoint#AC-1`
 - **Tests:** none
 - **Resolution:** none
@@ -110,9 +89,67 @@ none
 - **Tests:** none
 - **Resolution:** none
 
+### f-a9b11f6ad75e
+
+- **Status:** OPEN
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:316 (rejectCheckpoint)`
+- **Title:** CP-B reject with a missing lock file fails with a raw ENOENT (exit 1)
+- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
 ## Fixed
 
-none
+### f-7838512ca49c
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:297 (rejectCheckpoint)`
+- **Title:** AC-3 'one red attempt' vs. failed-only counter; red report reused after reject
+- **Spec:** `reject-tests-checkpoint#AC-3`
+- **Tests:** `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts`, `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass`
+- **Resolution:** fixed by gate in round 2
+
+### f-d5fc745a05d8
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:297 (rejectCheckpoint)`
+- **Title:** Red after CP-B reject reuses the attempt number and overwrites a red report
+- **Spec:** `reject-tests-checkpoint#AC-3`
+- **Tests:** `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file`
+- **Resolution:** fixed by gate in round 2
+
+### f-4838a64ecacb
+
+- **Status:** FIXED
+- **Severity:** medium -> low
+- **Confidence:** 0.95
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295 (rejectCheckpoint)`
+- **Title:** CP-B reject before lock crashes with internal ENOENT error (exit 1)
+- **Spec:** `reject-tests-checkpoint#AC-4`
+- **Tests:** `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run`
+- **Resolution:** fixed by gate in round 2
+
+### f-8becec9cade3
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-lifecycle.ts:288 (rejectCheckpoint)`
+- **Title:** Archive number derived from file count can overwrite an existing archive
+- **Spec:** `reject-tests-checkpoint#AC-1`
+- **Tests:** `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-8becec9cade3 archive name of a rejected lock > never overwrites an existing test-lock-rejected archive when the numbering has a gap`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
