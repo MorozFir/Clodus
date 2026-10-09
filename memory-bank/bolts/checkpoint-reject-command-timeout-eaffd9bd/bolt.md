@@ -9,7 +9,7 @@ stories:
 created: 2026-10-09T13:37:47Z
 started: 2026-10-09T13:37:47Z
 completed: null
-current_stage: test
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-10-09T14:47:09Z
@@ -17,6 +17,9 @@ stages_completed:
   - name: implement
     completed: 2026-10-09T14:49:56Z
     artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-09T14:58:05Z
+    artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts:
   - checkpoint-reject-gate-eaffd9bd
