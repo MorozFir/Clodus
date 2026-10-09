@@ -29,8 +29,7 @@ type walkSection struct {
 	Secrets     map[string]config.Credential `yaml:"secrets"`
 	Nested      *walkNested                  `yaml:"nested"`
 	Implicit    int
-	Skipped     string `yaml:"-"`
-	hidden      string
+	Skipped     string            `yaml:"-"`
 	Fixed       [2]walkHost       `yaml:"fixed"`
 	TokenOrNull config.Credential `yaml:"token"`
 }

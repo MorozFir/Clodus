@@ -38,7 +38,8 @@ func TestAsTool_CollectsConstructorsIntoToolsGroup(t *testing.T) {
 		fx.Invoke(func(in struct {
 			fx.In
 			Tools []mcp.Tool `group:"clodus.mcp.tools"`
-		}) {
+		},
+		) {
 			got.Tools = in.Tools
 		}),
 	)
