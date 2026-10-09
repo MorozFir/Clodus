@@ -23,6 +23,7 @@ implemented: false
 - [ ] **Given** `aidlc-sync verify`, `status`, `doctor`, `materialize` and `patch list`, **When** run after the move, **Then** they succeed and report no drift
 - [ ] **Given** the TypeScript package, **When** `npm run check` runs, **Then** typecheck, lint, format and all tests pass with the new path
 - [ ] **Given** a root `go.mod` with at least one requirement, **When** `go list ./...` runs without `GOFLAGS`, **Then** it does not fail with "inconsistent vendoring"
+- [ ] **Given** a root `go.mod` with a requirement, **When** `go list ./...`, `go build ./...` and `go vet ./...` run without `GOFLAGS`, **Then** none fails because of `vendor/` or the calibration corpus
 - [ ] **Given** README files and `docs/{en,ru}/aidlc`, **When** inspected, **Then** they reference `third_party/specsmd` and contain no stale `vendor/specsmd` path
 
 ## Technical Notes
@@ -30,6 +31,7 @@ implemented: false
 - Use `git mv` to keep history; one path constant in `integrations/specsmd/src/vendor/` plus fixtures and tests; `.gitattributes`.
 - Historical memory-bank records of completed bolts keep the old path (they describe past state).
 - `memory-bank/intents/researcher-agent` planning artifacts that name `vendor/specsmd` are updated.
+- `memory-bank/verification-calibration/corpus/go.mod` makes the fixture corpus a separate Go module, so the root module does not compile `*/change/**` sources (decision of 2026-10-09).
 - Bolt type overridden to `simple-construction-bolt`: mechanical path change fully covered by the existing test suite.
 
 ## Dependencies

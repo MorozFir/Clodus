@@ -37,6 +37,7 @@ owned_paths:
   - docs/ru/aidlc/**
   - memory-bank/intents/researcher-agent/**
   - memory-bank/bolts/researcher-agent-integration/bolt.md
+  - memory-bank/verification-calibration/corpus/go.mod
 ---
 
 # Bolt: clodus-skeleton-vendor-relocation

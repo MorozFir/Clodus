@@ -17,6 +17,8 @@ Move the pristine specs.md copy from `vendor/specsmd/` to `third_party/specsmd/`
 - Planning artifacts: `memory-bank/intents/researcher-agent/**`, `owned_paths` in `memory-bank/bolts/researcher-agent-integration/bolt.md`.
 - `integrations/specsmd/src/shared/git.test.ts` uses `vendor/aidlc` as a synthetic fixture path; changed only if it is a real path reference.
 
+- `memory-bank/verification-calibration/corpus/go.mod` (module `calibrationcorpus`): second Go toolchain conflict, root `go build/vet` and linters compile fixture sources under `corpus/*/change/**`; a nested module excludes the corpus, fixtures untouched (decision of 2026-10-09).
+
 ### Dependencies
 - Concurrent branch `feature/git-workflow` edits `src/git/**`, `src/shared/exit-codes.ts`, `package.json`: not touched.
 
@@ -31,4 +33,5 @@ Move the pristine specs.md copy from `vendor/specsmd/` to `third_party/specsmd/`
 - [ ] `aidlc-sync` commands succeed with no drift
 - [ ] `npm run check` passes
 - [ ] `go list ./...` without GOFLAGS shows no "inconsistent vendoring"
+- [ ] root `go list/build/vet ./...` without GOFLAGS fail neither on `vendor/` nor on the calibration corpus
 - [ ] README and docs reference `third_party/specsmd` only

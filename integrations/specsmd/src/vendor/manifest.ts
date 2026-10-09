@@ -10,10 +10,10 @@ import {
 } from "./mapping.js";
 import { CollisionError, ProvenanceError } from "./sync-errors.js";
 
-// EN: `vendor/specsmd/UPSTREAM.yaml` model, validation and comment-preserving rewrite (design 3.2).
-// RU: Модель `vendor/specsmd/UPSTREAM.yaml`, проверка и перезапись с сохранением комментариев (дизайн 3.2).
+// EN: `third_party/specsmd/UPSTREAM.yaml` model, validation and comment-preserving rewrite (design 3.2).
+// RU: Модель `third_party/specsmd/UPSTREAM.yaml`, проверка и перезапись с сохранением комментариев (дизайн 3.2).
 
-export const MANIFEST_RELATIVE_PATH = "vendor/specsmd/UPSTREAM.yaml";
+export const MANIFEST_RELATIVE_PATH = "third_party/specsmd/UPSTREAM.yaml";
 export const MANIFEST_SCHEMA = "specsmd-vendor/v1";
 
 export interface FileEntry {
@@ -488,8 +488,8 @@ export class ManifestDocument {
 }
 
 /**
- * EN: Reads `vendor/specsmd/UPSTREAM.yaml` below the repository root.
- * RU: Читает `vendor/specsmd/UPSTREAM.yaml` в корне репозитория.
+ * EN: Reads `third_party/specsmd/UPSTREAM.yaml` below the repository root.
+ * RU: Читает `third_party/specsmd/UPSTREAM.yaml` в корне репозитория.
  */
 export async function loadManifest(root: string): Promise<ManifestDocument> {
   let text: string;

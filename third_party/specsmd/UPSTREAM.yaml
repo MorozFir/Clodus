@@ -16,7 +16,7 @@ upstream:
     git_head: 3a96c7402e3e53803f6e9548fd6cc6f6c41bfdc6
   fetched_at: 2026-10-05T14:15:14Z
 pristine:
-  path: vendor/specsmd/aidlc
+  path: third_party/specsmd/aidlc
   files:
     "README.md": { sha256: "a417cd87132188017eca837e63a73aea8805faed7f0a5958fa0dcd8bea7b150b", mode: "100644" }
     "agents/construction-agent.md": { sha256: "9e6ba596e3fd7b2f2e06464ca9889dd5ae4ad2f1593c2229893f3b8027cd4def", mode: "100644" }
@@ -94,7 +94,7 @@ mapping:
       - ".specsmd/aidlc/{path}"
 patches:
   - id: symbolic-ids
-    file: vendor/specsmd/patches/symbolic-ids.patch
+    file: third_party/specsmd/patches/symbolic-ids.patch
     summary: "Replace ordinal {NNN}/{UUU}/{SSS}/{BBB} naming with symbolic slugs: memory-bank.yaml naming block (captured from the existing local edit) and structure comments; bolt-plan.md section 7.2 symbolic bolt id with collision check against memory-bank/, git branch -a and git ls-tree of dev; bolt-replan.md and intent-create.md id rules; artifact-validator.cjs regex ^[a-z0-9]+(?:-[a-z0-9]+)*$ (legacy 001-x names still match) and messages; bolt-complete.cjs comments only; inception-agent.md bolt path and bolt-template.md id; numeric example names rewritten to symbolic examples. Beyond the design 3.4 list: analyze-context.md (bolt lookup glob bolt-{unit}-* replaced by frontmatter unit match), navigator.md, bolt-list.md, ddd-construction-bolt.md (numeric examples). ADR numbering (adr-001-*) is kept."
     rationale: CLAUDE.md section 4
     targets:
@@ -192,7 +192,7 @@ patches:
       .specsmd/aidlc/templates/inception/units-template.md: 827bb5bb2a98e196957a7bcc05a3ec4b52ec2e5d23ac98f1a1f66809224b86cc
     upstreamable: false
   - id: stale-paths
-    file: vendor/specsmd/patches/stale-paths.patch
+    file: third_party/specsmd/patches/stale-paths.patch
     summary: "Point command and agent copies at the installed layout: src/flows/aidlc/agents/ -> .specsmd/aidlc/agents/, .specsmd/skills/ -> .specsmd/aidlc/skills/, .specsmd/bolt-types/ -> .specsmd/aidlc/templates/construction/bolt-types/; construction Plan Bolts entry -> inception bolt-plan skill; operations-agent.md menu -> navigator.md, rollback row removed (no rollback skill exists). Both copies (.claude/commands, .claude/agents) patched identically. Illustrative path {unit}/deployment/ in the operations command is left unchanged."
     rationale: Referenced files do not exist in the installed layout; the commands fail to load personas, skills and bolt types
     targets:
@@ -227,7 +227,7 @@ patches:
       .specsmd/aidlc/agents/operations-agent.md: d9525ff88382f97fa75cc99875626205a2fe88246670e81ea12f5b3f20a3c84f
     upstreamable: false
   - id: agent-frontmatter
-    file: vendor/specsmd/patches/agent-frontmatter.patch
+    file: third_party/specsmd/patches/agent-frontmatter.patch
     summary: "Add name: specsmd-<x>-agent above the existing description in .claude/agents/specsmd-*.md; command copies are unchanged"
     rationale: The subagent loader requires the name frontmatter field; upstream agent copies are byte copies of the command files without it
     targets:
