@@ -26,7 +26,8 @@ implemented: false
 
 ## Technical Notes
 
-- None
+- Search and fetch services are shared by the MCP tools and the CLI commands, so both forms return the same result structure.
+- A tool failure that must reach the client with detail (all providers failed) is returned as `mcp.ToolError`; every other handler error stays masked as a generic internal error.
 
 ## Dependencies
 
@@ -39,4 +40,7 @@ implemented: false
 
 ## Edge Cases
 
-- Covered by the acceptance criteria
+| Scenario | Expected Behavior |
+|----------|-------------------|
+| client closes stdin while a research call is in flight (the MCP SDK cancels the handler context) | the provider attempt or network fetch is cancelled; the audit entry (status `cancelled`) is still written; a fetch whose body was fully read before the cancellation still stores its fetch log row; no result is delivered |
+| all providers failed | the result is an error listing each provider and its reason, without internal paths or stack traces |

@@ -3,16 +3,16 @@ id: research-gateway-routing
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - provider-port-and-registry
   - class-routing-and-fallback
   - research-tools-mcp-and-cli
   - page-fetch-and-fetch-log
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-09T21:10:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - clodus-skeleton-foundation
@@ -40,8 +40,38 @@ owned_paths:
   - internal/research/fetch/**
   - internal/research/config/**
   - internal/research/testutil/**
+  # EN: Extension approved at the planning checkpoint (ask 2026-10-09): mcp.ToolError so a tool can return isError with a
+  # EN: provider list (class-routing-and-fallback#AC-3); carried-over findings f-c71c12af1fe6, f-d57d919614d0 live in server.go.
+  # RU: Расширение одобрено на контрольной точке планирования: mcp.ToolError, чтобы инструмент возвращал isError со списком
+  # RU: провайдеров (class-routing-and-fallback#AC-3); перенесенные замечания f-c71c12af1fe6, f-d57d919614d0 находятся в server.go.
+  - internal/mcp/**
+  # EN: One line registering research.Module in app.Module (research tools must be listed by `serve --mcp`).
+  # RU: Одна строка регистрации research.Module в app.Module (инструменты research должны выдаваться `serve --mcp`).
+  - internal/app/app.go
+  # EN: Dependencies go-shiori/go-readability (MIT) and golang.org/x/net (BSD-3) for main-content extraction.
+  # RU: Зависимости go-shiori/go-readability (MIT) и golang.org/x/net (BSD-3) для извлечения основного содержимого.
+  - go.mod
+  - go.sum
 verification:
   profile: go
+  stub_files:
+    - go.mod
+    - go.sum
+    - internal/research/module.go
+    - internal/research/config/config.go
+    - internal/research/provider/provider.go
+    - internal/research/provider/errors.go
+    - internal/research/provider/registry.go
+    - internal/research/router/router.go
+    - internal/research/router/decorator.go
+    - internal/research/fetch/fetch.go
+    - internal/research/fetch/policy.go
+    - internal/research/fetch/extract.go
+    - internal/research/fetch/log.go
+    - internal/research/tools/service.go
+    - internal/research/tools/tools.go
+    - internal/research/tools/commands.go
+    - internal/mcp/tool_error.go
 ---
 
 # Bolt: research-gateway-routing
