@@ -11,6 +11,7 @@ created: 2026-10-09T12:02:54Z
 Deliver the foundation of `aidlc-git`: the binary with subcommand dispatch, JSON output and its exit-code table; the
 validated configuration `memory-bank/git.yaml` (`aidlc-git/v1`); hashed id generation (`id new`) and the uniqueness
 check (`id check`); one branch-name builder and classifier; one commit message validator shared with the guards.
+Scope change approved during test authoring (FR-21): commit rules come from the `commit:` section, no length limits.
 Stories: cli-entrypoint-and-exit-codes, git-config-schema, generate-hashed-ids, check-id-uniqueness,
 build-and-validate-branch-names, validate-commit-messages.
 
@@ -28,10 +29,11 @@ Copied verbatim from the story files.
 
 ### git-config-schema
 
-- `git-config-schema#AC-1`: **Given** no `memory-bank/git.yaml`, **When** a command loads the configuration, **Then** defaults apply: `base_branch: dev`, `protected_branches: [main, dev]`, `remote: origin`, `worktree_provider: orca`, `bolt_integration: local-merge`, `merge_strategy: no-ff`, `pr_tool: gh`, `name_max_length: 120`, `commit_types` of A7, `agent_mention_patterns` of A8
+- `git-config-schema#AC-1`: **Given** no `memory-bank/git.yaml`, **When** a command loads the configuration, **Then** defaults apply: `base_branch: dev`, `protected_branches: [main, dev]`, `remote: origin`, `worktree_provider: orca`, `bolt_integration: local-merge`, `merge_strategy: no-ff`, `pr_tool: gh`, `name_max_length: 120`, and `commit:` with `convention: conventional-commits`, `types` of A7, `scope: required`, `body_required: false`, `forbidden_patterns` of A8, `language: en`, `style` = the text of `CLAUDE.md` section 2
 - `git-config-schema#AC-2`: **Given** a key with a wrong type or an unknown key, **When** it loads, **Then** exit 7 listing the JSON path of every error
 - `git-config-schema#AC-3`: **Given** `merge_strategy` other than `no-ff`, **When** it loads, **Then** exit 7 (only `no-ff` is supported)
-- `git-config-schema#AC-4`: **Given** the repository, **When** this bolt completes, **Then** `memory-bank/git.yaml` exists with every key and a bilingual header comment
+- `git-config-schema#AC-4`: **Given** `commit.convention` other than `conventional-commits`, `commit.scope` other than `required`/`optional` or an invalid regular expression in `commit.forbidden_patterns`, **When** it loads, **Then** exit 7 naming the key
+- `git-config-schema#AC-5`: **Given** the repository, **When** this bolt completes, **Then** `memory-bank/git.yaml` exists with every key and a bilingual header comment
 - Edge cases: `none`
 
 ### generate-hashed-ids
@@ -64,9 +66,12 @@ Copied verbatim from the story files.
 ### validate-commit-messages
 
 - `validate-commit-messages#AC-1`: **Given** `docs(git-cli): record stage plan of bolt git-cli-naming-87d7fac1`, **When** it is validated, **Then** pass
-- `validate-commit-messages#AC-2`: **Given** a subject without a type, with an unknown type or longer than 100 characters, **When** it is validated, **Then** fail naming the rule
-- `validate-commit-messages#AC-3`: **Given** a body with `Co-Authored-By:` or `Generated with` or any `agent_mention_patterns` match, **When** it is validated, **Then** fail naming the pattern
+- `validate-commit-messages#AC-2`: **Given** a subject without a type or with a type not in `commit.types`, **When** it is validated, **Then** fail naming the rule
+- `validate-commit-messages#AC-3`: **Given** a subject or body matching any `commit.forbidden_patterns` entry (defaults include `Co-[Aa]uthored-[Bb]y:` and `Generated with`), **When** it is validated, **Then** fail naming the pattern
 - `validate-commit-messages#AC-4`: **Given** `Merge branch ...` produced by git for a merge without template, **When** it is validated, **Then** fail; merges use `merge(<scope>): ...`
+- `validate-commit-messages#AC-5`: **Given** `commit.scope: required` and a subject without scope, **When** it is validated, **Then** fail naming the rule; with `commit.scope: optional` the same subject passes
+- `validate-commit-messages#AC-6`: **Given** `commit.body_required: true` and a message without a body, **When** it is validated, **Then** fail naming the rule
+- `validate-commit-messages#AC-7`: **Given** a valid subject and body of any length (for example a 500-character subject), **When** it is validated, **Then** no length rule applies and it passes
 - Edge cases: `none`
 
 ## Scope
@@ -116,7 +121,8 @@ Profile: `ts`
 | `git-config-schema#AC-1` | `integrations/specsmd/src/git/config/config.test.ts` :: `git-config-schema AC-1` | |
 | `git-config-schema#AC-2` | `integrations/specsmd/src/git/config/config.test.ts` :: `git-config-schema AC-2` | |
 | `git-config-schema#AC-3` | `integrations/specsmd/src/git/config/config.test.ts` :: `git-config-schema AC-3` | |
-| `git-config-schema#AC-4` | `integrations/specsmd/src/git/config/project-config.test.ts` :: `git-config-schema AC-4` | |
+| `git-config-schema#AC-4` | `integrations/specsmd/src/git/config/config.test.ts` :: `git-config-schema AC-4` | |
+| `git-config-schema#AC-5` | `integrations/specsmd/src/git/config/project-config.test.ts` :: `git-config-schema AC-5` | |
 | `generate-hashed-ids#AC-1` | `integrations/specsmd/src/git/ids/ids.test.ts` :: `generate-hashed-ids AC-1` | |
 | `generate-hashed-ids#AC-2` | `integrations/specsmd/src/git/ids/ids.test.ts` :: `generate-hashed-ids AC-2` | |
 | `generate-hashed-ids#AC-3` | `integrations/specsmd/src/git/ids/ids.test.ts` :: `generate-hashed-ids AC-3` | |
@@ -137,6 +143,9 @@ Profile: `ts`
 | `validate-commit-messages#AC-2` | `integrations/specsmd/src/git/rules/commit-message.test.ts` :: `validate-commit-messages AC-2` | |
 | `validate-commit-messages#AC-3` | `integrations/specsmd/src/git/rules/commit-message.test.ts` :: `validate-commit-messages AC-3` | |
 | `validate-commit-messages#AC-4` | `integrations/specsmd/src/git/rules/commit-message.test.ts` :: `validate-commit-messages AC-4` | |
+| `validate-commit-messages#AC-5` | `integrations/specsmd/src/git/rules/commit-message.test.ts` :: `validate-commit-messages AC-5` | |
+| `validate-commit-messages#AC-6` | `integrations/specsmd/src/git/rules/commit-message.test.ts` :: `validate-commit-messages AC-6` | |
+| `validate-commit-messages#AC-7` | `integrations/specsmd/src/git/rules/commit-message.test.ts` :: `validate-commit-messages AC-7` | |
 
 Test names start with the criterion reference (`<story> AC-<n>` / `EC-<n>`); a criterion may get several tests. The
 CLI tests run the spec in process (`runCli`) against temporary repositories from `src/shared/test-helpers.ts`; the
@@ -168,7 +177,7 @@ Property tests use `fast-check` (already a dev dependency).
   (path traversal, argument injection into git).
 - Sinks: `git` subprocesses (argv only, `--` before ref/path arguments where git accepts it), file reads under
   `memory-bank/`, network through `git fetch --prune` of the configured remote, regular expressions from
-  `agent_mention_patterns` (compiled once; invalid pattern → configuration error).
+  `commit.forbidden_patterns` (compiled once; invalid pattern → configuration error).
 - Not applicable: no file writes in this bolt except the committed `memory-bank/git.yaml`.
 
 ## Loop Overrides
@@ -185,11 +194,12 @@ none
    ambiguous with a legacy id.
 3. Legacy intent: an intent id without the `-<8 hex>` suffix. The intent hash is read from the directory name and must
    equal the `intent` key of `requirements.md`; a mismatch is a refusal (exit 3).
-4. Commit subject: `<type>(<scope>)[!]: <summary>`; the scope is required (`CLAUDE.md` section 2), the summary is
-   non-empty, the subject is at most 100 characters.
-5. `agent_mention_patterns` are JavaScript regular expressions matched case-sensitively; defaults
-   `Co-[Aa]uthored-[Bb]y:`, `Generated with`, `\bClaude\b`, `\bAnthropic\b`, `\bLLM\b`, `\bChatGPT\b`, `\bCopilot\b`.
-   Case sensitivity keeps file names such as `CLAUDE.md` and `.claude/` in commit bodies valid.
+4. Commit rules come from the `commit:` section of `git.yaml` (FR-21): subject `<type>(<scope>)[!]: <summary>` with
+   `<type>` in `commit.types`; scope required or optional per `commit.scope`; body required per `commit.body_required`;
+   no length rule of any kind; `language` and `style` are not validated.
+5. `commit.forbidden_patterns` are JavaScript regular expressions matched case-sensitively against subject and body;
+   defaults `Co-[Aa]uthored-[Bb]y:`, `Generated with`, `\bClaude\b`, `\bAnthropic\b`, `\bLLM\b`, `\bChatGPT\b`,
+   `\bCopilot\b`. Case sensitivity keeps file names such as `CLAUDE.md` and `.claude/` in commit bodies valid.
 6. Release topic names are `release/<major>.<minor>.<patch>`; hotfix names are `hotfix/<kebab-case>`.
 7. JSON output follows `src/shared/cli.ts` (`schema`, `command`, `ok`, `exit_code`); command data is placed under
    `result`, refusals under `problems`.

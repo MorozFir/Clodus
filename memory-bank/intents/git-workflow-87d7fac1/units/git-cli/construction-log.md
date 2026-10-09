@@ -2,7 +2,7 @@
 unit: git-cli
 intent: git-workflow-87d7fac1
 created: 2026-10-09T12:00:46Z
-last_updated: 2026-10-09T12:04:43Z
+last_updated: 2026-10-09T12:12:56Z
 ---
 
 # Construction Log: git-cli
@@ -23,6 +23,7 @@ last_updated: 2026-10-09T12:04:43Z
 
 | Date | Action | Change | Reason | Approved |
 |------|--------|--------|--------|----------|
+| 2026-10-09T12:12:56Z | append | `init-git-config` added to git-cli-delivery-87d7fac1; `validate-commit-messages`, `git-config-schema`, `render-message-templates` changed (FR-21: configurable `commit:` rules, no length limits, messages from the diff) | Developer request during test authoring of git-cli-foundation-87d7fac1 | Egor Morozov |
 
 ## Current Bolt Structure
 
@@ -31,7 +32,7 @@ last_updated: 2026-10-09T12:04:43Z
 | git-cli-foundation-87d7fac1 | 6 | ⏳ in-progress | - |
 | git-cli-worktrees-87d7fac1 | 6 | [ ] planned | - |
 | git-cli-commits-87d7fac1 | 3 | [ ] planned | - |
-| git-cli-delivery-87d7fac1 | 3 | [ ] planned | - |
+| git-cli-delivery-87d7fac1 | 4 | [ ] planned | +init-git-config |
 
 ## Git Events
 

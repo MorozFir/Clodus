@@ -3,7 +3,7 @@ intent: git-workflow-87d7fac1
 phase: inception
 status: inception-complete
 created: 2026-10-09T11:13:47Z
-updated: 2026-10-09T11:57:24Z
+updated: 2026-10-09T12:12:04Z
 git:
   topic_branch: feature/git-workflow
   base_branch: dev
@@ -34,8 +34,8 @@ answers of Checkpoint 1.
 | A4 | Branch name length limit | Default 120 characters, configurable; longer names are rejected with the ids to shorten |
 | A5 | Confirmation of push and MR/PR | `aidlc-git pr prepare` writes title and body to a file; `aidlc-git publish --confirm` pushes and runs `pr_tool`; `publish`, raw `git push` and `gh pr create` are human-only in the Bash guard |
 | A6 | Versions for release, hotfix and tags | SemVer tags `v<major>.<minor>.<patch>`; the version is passed explicitly (`--version 1.2.0`); `package.json` versions are not changed |
-| A7 | Conventional Commits types | `feat fix docs style refactor perf test build ci chore revert merge`, list in `git.yaml` |
-| A8 | Agent-mention patterns | Configured in `git.yaml`; default `Co-Authored-By`, `Generated with`, `Claude`, `Anthropic`, `LLM`, `ChatGPT`, `Copilot` (no generic "agent"); allowed paths from `CLAUDE.md` section 1 |
+| A7 | Conventional Commits types | `feat fix docs style refactor perf test build ci chore revert merge`, default of `commit.types` in `git.yaml` (FR-21) |
+| A8 | Agent-mention patterns | `commit.forbidden_patterns` in `git.yaml` (FR-21); default `Co-Authored-By`, `Generated with`, `Claude`, `Anthropic`, `LLM`, `ChatGPT`, `Copilot` (no generic "agent"); allowed paths from `CLAUDE.md` section 1 |
 | A9 | Where `integrate` runs, worktree removal | `topic start` also creates the topic worktree; `integrate` runs in it; a worktree is removed by the provider that created it (`git.provider` in the artifact) after an `--is-ancestor` check |
 | A10 | Installation of repository git hooks | `aidlc-git hooks install` sets `core.hooksPath` to the tracked `integrations/specsmd/githooks/`; `hooks uninstall` removes it; the hooks call `aidlc-hook`, so rules live in one place |
 | A11 | Existing intent `verification-agents` | No backfill of `git:` blocks; `status` and `analyze-context` report such artifacts as legacy without git state |
@@ -206,9 +206,12 @@ answers of Checkpoint 1.
 - **Description**: Templates for stage commits (`docs(<scope>): record stage <stage> of bolt <bolt-id>`), completion
   commits (`docs(<scope>): complete bolt <bolt-id>`), inception commits, integration merges
   (`merge(<intent-id>): integrate bolt <bolt-id>` / `integrate stage <stage>`) with a per-path change list, and MR/PR
-  bodies (summary, changes per module, breaking changes, verification steps) per `CLAUDE.md` section 2.
-- **Acceptance Criteria**: every generated message passes the `commit-msg` rules (FR-17); no attribution trailer or
-  agent-mention pattern (A8) appears in generated text.
+  bodies (summary, changes per module, breaking changes, verification steps) following the `commit:` rules of
+  `git.yaml` (FR-21). Messages are built from the diff: the body lists every changed path from the staged diff
+  (`git diff --cached --name-status`, for merges the diff of the merged branch) with its change kind, grouped by module;
+  the summary is supplied by the caller after reading that diff. No length limit applies to commit or MR/PR text.
+- **Acceptance Criteria**: every generated message passes the `commit-msg` rules (FR-17); no `commit.forbidden_patterns`
+  match appears in generated text; the body lists exactly the paths of the diff.
 - **Priority**: Must
 
 ### FR-16: Bash guard rules
@@ -242,10 +245,26 @@ answers of Checkpoint 1.
 ### FR-19: Configuration
 - **Description**: `memory-bank/git.yaml` (schema `aidlc-git/v1`): `base_branch`, `protected_branches`, `remote`,
   `worktree_provider: orca|git`, `worktree_root`, `bolt_integration: local-merge|pr`, `merge_strategy: no-ff`,
-  `pr_tool`, `name_max_length` (120), `commit_types` (A7), `agent_mention_patterns` (A8), validated like
+  `pr_tool`, `name_max_length` (120, branch names only), `commit:` (FR-21), validated like
   `memory-bank/verification.yaml`.
 - **Acceptance Criteria**: an invalid file is rejected with the path of each error; missing optional keys take the
   documented defaults.
+- **Priority**: Must
+
+### FR-21: Commit rules configured at project initialization
+- **Description**: The `commit:` section of `memory-bank/git.yaml` holds the commit and MR/PR text rules:
+  `convention` (`conventional-commits`), `types` (A7), `scope` (`required` | `optional`), `body_required`,
+  `forbidden_patterns` (A8, regular expressions, case-sensitive), `language` (`en` | `ru` | `any`) and `style` (free
+  text describing the writing style; default: `CLAUDE.md` section 2). There is no length rule. `aidlc-git config init`
+  writes a validated `git.yaml` from options (defaults for omitted ones) and refuses to overwrite an existing file. The
+  `master/project-init` skill asks for these rules with the defaults shown and calls `config init`. The validator
+  (FR-15, FR-16, FR-17) reads every rule from this section; `language` and `style` guide message authors and are not
+  validated.
+- **Acceptance Criteria**:
+  - Changing `commit.types`, `commit.scope`, `commit.body_required` or `commit.forbidden_patterns` changes the result of
+    the validator, the Bash guard and the `commit-msg` hook without code changes.
+  - `config init` without options writes the defaults; with an existing `git.yaml` it exits 3 and changes nothing.
+  - `project-init` names the `config init` call and shows each default.
 - **Priority**: Must
 
 ### FR-20: Documentation
@@ -308,6 +327,12 @@ answers of Checkpoint 1.
 | Question | Owner | Due Date | Resolution |
 |----------|-------|----------|------------|
 | none | - | - | - |
+
+## Scope Changes During Construction
+
+| Date | Change | Reason | Impact |
+|------|--------|--------|--------|
+| 2026-10-09T12:12:04Z | FR-21 commit rules configurable at project initialization (`commit:` section: convention, types, scope, body_required, forbidden_patterns, language, style); no length limits on commit text; messages built from the diff; FR-15, FR-19, A7, A8 updated | Developer request during bolt `git-cli-foundation-87d7fac1` | Stories `validate-commit-messages`, `git-config-schema`, `render-message-templates` changed; new stories `init-git-config` (bolt `git-cli-delivery-87d7fac1`) and `wire-project-init-commit-rules` (bolt `git-skill-wiring-skills-87d7fac1`) |
 
 ## Source Request
 

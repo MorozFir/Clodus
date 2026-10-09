@@ -8,6 +8,7 @@ stories:
   - wire-inception-skills
   - wire-construction-skills
   - wire-operations-and-master-skills
+  - wire-project-init-commit-rules
 created: 2026-10-09T11:50:00Z
 started: null
 completed: null
@@ -51,6 +52,8 @@ that command exists; until then the work branch follows `CLAUDE.md` section 3 an
 - **wire-inception-skills**: fixed `aidlc-git` calls in inception skills (Must, FR-18)
 - **wire-construction-skills**: fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` (Must, FR-18)
 - **wire-operations-and-master-skills**: fixed `aidlc-git` calls in operations and master skills (Must, FR-18)
+
+- **wire-project-init-commit-rules**: `master/project-init` to ask for the commit rules and call `aidlc-git config init` (Must, FR-21, FR-18)
 
 ## Expected Outputs
 

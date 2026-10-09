@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 110
-- **Generated**: 110
-- **Last updated**: 2026-10-09T11:50:00Z
+- **Total stories**: 112
+- **Generated**: 112
+- **Last updated**: 2026-10-09T12:12:56Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -131,6 +131,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **finish-intent-gate.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` - Must
 - [x] **prepare-and-publish-pr.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must
 - [x] **release-and-hotfix-flow.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `release start|finish` and `hotfix start|finish` - Should
+- [x] **init-git-config.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git config init` to write a validated `memory-bank/git.yaml` including the `commit:` rules - Must
 
 ### git-workflow-87d7fac1 / git-guards
 
@@ -149,6 +150,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **wire-inception-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in inception skills - Must
 - [x] **wire-construction-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` - Must
 - [x] **wire-operations-and-master-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in operations and master skills - Must
+- [x] **wire-project-init-commit-rules.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): `master/project-init` to ask for the commit rules and call `aidlc-git config init` - Must
 
 ### git-workflow-87d7fac1 / git-workflow-docs
 
@@ -160,11 +162,11 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 110
+- **Generated**: 112
 - **In Progress**: 0
 - **Completed**: 76
 
 ## Stories by Priority
 
-- **Must**: 96
+- **Must**: 98
 - **Should**: 14
