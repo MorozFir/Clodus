@@ -1,11 +1,11 @@
 ---
-intent: git-workflow
+intent: git-workflow-87d7fac1
 created: 2026-10-09T11:13:47Z
 completed: null
 status: in-progress
 ---
 
-# Inception Log: git-workflow
+# Inception Log: git-workflow-87d7fac1
 
 ## Overview
 
@@ -14,7 +14,7 @@ worktrees, stage commits, integration, MR/PR preparation, Gitflow release and ho
 skills and enforced by hooks.
 **Type**: brown-field
 **Created**: 2026-10-09T11:13:47Z
-**Work branch**: `feature/git-workflow--inception--git-workflow` (topic branch `feature/git-workflow`, base `dev`)
+**Work branch**: `feature/git-workflow--inception--git-workflow-87d7fac1` (topic branch `feature/git-workflow`, base `dev`)
 **Worktree**: `workspaces/Clodus/feature-git-workflow-inception-git-workflow` (Orca provider)
 
 ## Artifacts Created
@@ -47,6 +47,7 @@ skills and enforced by hooks.
 | Timestamp | Event | Branch | Worktree | Commit |
 |-----------|-------|--------|----------|--------|
 | 2026-10-09T11:13:47Z | inception branch created (Orca, branch renamed after creation) | feature/git-workflow--inception--git-workflow | feature-git-workflow-inception-git-workflow | a2b44db |
+| 2026-10-09T11:30:20Z | inception branch renamed after the intent id change (R10) | feature/git-workflow--inception--git-workflow-87d7fac1 | feature-git-workflow-inception-git-workflow | 3d94bb2 |
 
 ## Decision Log
 
@@ -54,11 +55,14 @@ skills and enforced by hooks.
 |------|----------|-----------|----------|
 | 2026-10-09T11:13:47Z | Intent id `git-workflow` | Free in `memory-bank/`, `dev` and all branches after `git fetch --prune` | Yes |
 | 2026-10-09T11:13:47Z | Inception in a separate work branch and Orca worktree | Decision recorded in the source request | Yes |
+| 2026-10-09T11:30:20Z | Hash ids (R10): intent `<slug>-<8 hex random nonce>`, bolt `<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories slug only | A check-time uniqueness test cannot see ids of unpushed branches; uniqueness by construction | Yes |
+| 2026-10-09T11:30:20Z | Intent id changed from `git-workflow` to `git-workflow-87d7fac1` | R10 applies to this intent | Yes |
 
 ## Scope Changes
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+| 2026-10-09T11:30:20Z | Added R10 (hash ids for intents and bolts) | Developer request at Checkpoint 1 | id format, `id check`, naming function, CLAUDE.md section 4, memory-bank.yaml, skill patches |
 
 ## Ready for Construction
 

@@ -1,17 +1,17 @@
 ---
-intent: git-workflow
+intent: git-workflow-87d7fac1
 phase: inception
 status: draft
 created: 2026-10-09T11:13:47Z
-updated: 2026-10-09T11:13:47Z
+updated: 2026-10-09T11:30:20Z
 git:
   topic_branch: feature/git-workflow
   base_branch: dev
-  inception_branch: feature/git-workflow--inception--git-workflow
+  inception_branch: feature/git-workflow--inception--git-workflow-87d7fac1
   operations_branch: null
 ---
 
-# Requirements: git-workflow
+# Requirements: git-workflow-87d7fac1
 
 ## Intent Overview
 
@@ -160,6 +160,26 @@ Call the CLI from fixed points and replace the prose git instructions:
 `memory-bank/git.yaml`: `base_branch`, `protected_branches`, `remote`, `worktree_provider: orca|git`, worktree root,
 `bolt_integration: local-merge|pr`, `merge_strategy: no-ff`, `pr_tool`, name length limit. Validated against a
 schema like `memory-bank/verification.yaml`.
+
+### R10. Collision-free id creation across branches (added at Checkpoint 1, 2026-10-09)
+
+Rationale: the check of R1 sees only ids that already exist in `memory-bank/`, `dev`, branches and worktrees at the
+moment of the check; two branches that have not pushed yet can pick the same slug. Ids must therefore be unique by
+construction, without coordination between branches.
+
+- Intent id: `<intent-slug>-<hash>`, where `<hash>` is 8 lowercase hex characters from a cryptographically random
+  nonce (4 bytes), generated once at intent creation and stored in the artifacts. Re-creating an intent with the same
+  slug produces a different id. Example: `git-workflow-87d7fac1`.
+- Bolt id: `<unit-slug>-<bolt-slug>-<intent-hash>`; the hash is the hash of the owning intent, a bolt has no nonce of
+  its own. Bolts of different intents cannot collide; within one intent the `<unit-slug>-<bolt-slug>` part must be
+  unique (checked by `id check` against the intent's branches and worktrees).
+- Unit id: `<unit-slug>`, unique within the intent (directory `memory-bank/intents/<intent-id>/units/`).
+- Story id: `<story-slug>.md`, unique within the unit.
+- `id check` (R1) stays as a guard against random hash collisions and slug collisions inside one intent.
+- The hash is never parsed out of a branch name (R1); the CLI reads it from the intent artifacts.
+- Existing ids of `verification-agents` are not renamed (legacy format without hash).
+- `CLAUDE.md` section 4, `.specsmd/aidlc/memory-bank.yaml` (naming) and the upstream skills that describe id formats
+  are updated to this format (vendored files through the `aidlc-sync` patch set).
 
 ### Constraints
 
