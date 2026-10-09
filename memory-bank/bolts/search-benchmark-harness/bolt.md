@@ -17,6 +17,9 @@ stages_completed:
     completed: 2026-10-09T12:57:41.000Z
     artifact: spike-exploration.md
     time_spent: 4h
+  - name: document
+    completed: 2026-10-09T12:57:41.000Z
+    artifact: spike-report.md
 requires_bolts: []
 enables_bolts:
   - search-benchmark-decision
