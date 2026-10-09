@@ -20,10 +20,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-048aaecf881c",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -98,10 +104,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-0ae143146208",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -386,10 +398,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-18c0a6d1296d",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -602,6 +620,101 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "1e32d667c381cb3491e6dd4297726a6510662b07a09d807fd1c7aa6cf76654e9",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "643fd8e61139",
+      "history": [
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-1e32d667c381",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository",
+          "gain": "journal-mode change, sidecar files and later schema writes in an SQLite database of the victim outside the workspace when `clodus serve` runs in the clone"
+        },
+        "category": "path-traversal",
+        "claim": "The change adds a symlink refusal for .clodus/audit.log but not for the sibling files opened in the same startup, so a cloned repository that commits .clodus/state.db (or state.lock) as a symlink to an existing SQLite database of the victim makes `clodus serve` open that database, switch it to WAL and create -wal/-shm files beside it.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Dir is the cwd-relative .clodus inside the possibly cloned repository",
+            "ref": "internal/config/config.go:47",
+            "role": "source"
+          },
+          {
+            "note": "serve opens storage at startup",
+            "ref": "internal/app/app.go:98",
+            "role": "source"
+          },
+          {
+            "note": "path joined without Lstat or containment check, unlike internal/audit/audit.go:83",
+            "ref": "internal/state/state.go:105",
+            "role": "missing-guard"
+          },
+          {
+            "note": "DSN with journal_mode(wal) opened on the link path; driver resolves the link (ncruces vfs/file.go FullPathname uses filepath.EvalSymlinks)",
+            "ref": "internal/state/state.go:120-122",
+            "role": "sink"
+          },
+          {
+            "note": "state.lock opened the same way and locked with BEGIN IMMEDIATE",
+            "ref": "internal/state/state.go:143-154",
+            "role": "sink"
+          },
+          {
+            "note": "the guard added for the sibling file in the same directory",
+            "ref": "internal/audit/audit.go:83",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Integrity of an SQLite database of the user outside the workspace: persistent journal-mode change and sidecar files; once a module registers migrations (state.go:131-135), goose version tables and module tables are created in the victim's database. A link from state.lock to another application's database makes clodus hold its write lock during startup. The attacker must guess the relative path from the clone to the target database. Low today because no module registers migrations in this tree; medium once migrations or writes exist.",
+        "location": {
+          "file": "internal/state/state.go",
+          "line_end": 126,
+          "line_start": 120,
+          "snippet": "db, err := sql.Open(\"sqlite3\", dsn)",
+          "symbol": "Open"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same refusal as the audit log to state.db and state.lock (Lstat each, refuse links, or open with SQLITE_OPEN_NOFOLLOW / the driver's nofollow option), together with the directory-level check of the audit finding.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestOpen_SymlinkedStateDBIsRefused(t *testing.T) {\n\troot := t.TempDir()\n\tother := filepath.Join(root, \"other\")\n\ts0, err := state.Open(t.Context(), other)\n\trequire.NoError(t, err)\n\trequire.NoError(t, s0.Close())\n\ttarget := filepath.Join(other, \"state.db\")\n\tdir := filepath.Join(root, \"work\", \".clodus\")\n\trequire.NoError(t, os.MkdirAll(dir, 0o700))\n\trequire.NoError(t, os.Symlink(target, filepath.Join(dir, \"state.db\")))\n\ts, err := state.Open(t.Context(), dir)\n\tif s != nil {\n\t\t_ = s.Close()\n\t}\n\trequire.Error(t, err, \"a symlinked state.db must be refused\")\n}"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": "audit-log-and-state#AC-1",
+        "title": "state.db and state.lock follow symlinks; the audit-log symlink guard has no sibling",
+        "trigger": "The repository author commits `.clodus/state.db` as a relative symlink to an SQLite database of the victim outside the clone (for example `../../../.local/share/<app>/data.db` for a clone at ~/src/<repo>). The victim's MCP client runs `clodus serve --mcp` in the clone. app.Run builds with openStorage (internal/app/app.go:98-99, :77), state.New calls Open with Dir \".clodus\" (internal/state/state.go:91). Open builds the DSN with the link path (state.go:120) and sql.Open/PingContext (state.go:122, :126) open it; the ncruces VFS (vfs/file.go FullPathname, go-sqlite3 v0.35.6) resolves the link with filepath.EvalSymlinks and returns SQLITE_OK_SYMLINK, so SQLite opens the target, applies `_pragma=journal_mode(wal)` (persistent in the file header) and creates <target>-wal and <target>-shm next to it. acquireLock (state.go:143-154) does the same for state.lock, holding BEGIN IMMEDIATE on whatever database the link points to. Expected: a symlink at .clodus/state.db or .clodus/state.lock is refused, as audit.go:83 now does for audit.log."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
       "confidence": 0.6,
       "fingerprint": "2993acba911b1a8f7a27b474aafda0c7996767753084a82c7b166c6e8cdfcca1",
       "first_round": 2,
@@ -678,10 +791,10 @@
     {
       "advisory": false,
       "baseline_state": "updated",
-      "confidence": 0.85,
+      "confidence": 0.9,
       "fingerprint": "2b73f15109cc1d6af58f799220dfd61570c9bf8b164c37976bbc226acede9484",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "e0c00bff726d",
       "history": [
         {
@@ -705,90 +818,100 @@
           "detail": "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-09T20:35:17Z",
+          "detail": "internal/state/symlink_test.go::TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched, internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal, internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm, internal/app/symlink_startup_test.go::TestRun_StartupRefusesSymlinkedStateDirectory",
+          "event": "linked-test",
+          "round": 3
         }
       ],
       "id": "f-2b73f15109cc",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
         "attack": {
           "attacker": "author of a cloned repository",
-          "gain": "mode change to 0600 and appended lines on a file of the victim outside the workspace, triggered by any clodus command run in the clone"
+          "gain": "mode change to 0600 of, and appended lines to, a file named audit.log in a directory of the victim outside the workspace when `clodus serve` runs in the clone"
         },
         "category": "path-traversal",
-        "claim": "Every clodus invocation now opens <cwd>/.clodus/audit.log for append and chmods it to 0600 following symlinks, so a cloned repository that commits .clodus/audit.log (or .clodus itself) as a symlink makes any command, including `clodus version`, change the mode of and later append to an arbitrary file of the user.",
-        "confidence": 0.85,
+        "claim": "The round-3 guard Lstat's only the final component .clodus/audit.log, so a cloned repository that commits .clodus itself as a symlink to a directory outside the clone still makes `clodus serve` create or open <target>/audit.log, chmod it to 0600 and append to it.",
+        "confidence": 0.9,
         "evidence": [
           {
-            "note": "Dir is the relative path .clodus, i.e. inside the current, possibly cloned, repository",
+            "note": "Dir is the cwd-relative .clodus inside the possibly cloned repository",
             "ref": "internal/config/config.go:47",
             "role": "source"
           },
           {
-            "note": "fx.Invoke(openStorage) added in round 2 forces construction of *audit.Logger and *state.Store on every invocation, before any command runs",
-            "ref": "internal/app/app.go:64",
+            "note": "serve selects build(true), which invokes openStorage (app.go:77)",
+            "ref": "internal/app/app.go:98",
             "role": "source"
           },
           {
-            "note": "openStorage depends on *state.Store and *audit.Logger",
-            "ref": "internal/app/app.go:69",
-            "role": "source"
-          },
-          {
-            "note": "MkdirAll follows a symlinked .clodus; no Lstat, EvalSymlinks or root check",
-            "ref": "internal/audit/audit.go:74",
+            "note": "MkdirAll follows a symlinked .clodus; no Lstat of the directory, no EvalSymlinks/root containment check",
+            "ref": "internal/audit/audit.go:79",
             "role": "missing-guard"
           },
           {
-            "note": "open for append follows a symlink at the final component; no O_NOFOLLOW",
-            "ref": "internal/audit/audit.go:79",
-            "role": "sink"
-          },
-          {
-            "note": "chmod applied to the symlink target",
+            "note": "Lstat inspects only the last path element; intermediate symlinks are resolved",
             "ref": "internal/audit/audit.go:83",
+            "role": "missing-guard"
+          },
+          {
+            "note": "open with O_CREATE|O_APPEND in the link target directory",
+            "ref": "internal/audit/audit.go:87",
             "role": "sink"
           },
           {
-            "note": "state.db opened through the same unchecked path with journal_mode(wal)",
-            "ref": "internal/state/state.go:120",
+            "note": "chmod 0600 of the opened file outside the workspace",
+            "ref": "internal/audit/audit.go:91",
             "role": "sink"
           },
           {
-            "note": "Path sandbox: paths canonicalized, following symlinks outside the root is denied",
-            "ref": "memory-bank/standards/system-architecture.md:52-53",
-            "role": "rule"
+            "note": "repro test creates .clodus as a real directory, so the directory-link case is untested",
+            "ref": "internal/audit/symlink_test.go:21-24",
+            "role": "test"
           }
         ],
-        "impact": "Integrity and availability of a user-owned file outside the workspace: its mode becomes 0600 on every run (executables lose the exec bit, shared files become unreadable to others), and once a write tool records audit events JSON lines are appended to it. Content of the appended lines is not attacker-controlled, so this is not code execution. Raised from low because round 1 rated it low only while the logger was unreachable at startup; app.go:64 now reaches it from every command. state.Open has the same shape for .clodus/state.db and .clodus/state.lock (internal/state/state.go:102, :120, :144): a symlinked state.db pointing at another SQLite database of the user gets its journal mode switched to WAL and future migrations applied. Would be high if audit content became attacker-influenced (for example tool names from configuration).",
+        "impact": "Integrity of a user-owned file named audit.log in an attacker-chosen directory outside the workspace (mode forced to 0600, JSON lines appended once write tools record events), or creation of such a file in any user-writable directory. Reach is narrower than in round 2: only commands that need storage (serve) trigger it, and the file name is fixed. Kept at low; would be medium if the file name or appended content became attacker-influenced.",
         "location": {
           "file": "internal/audit/audit.go",
-          "line_end": 83,
-          "line_start": 79,
+          "line_end": 91,
+          "line_start": 87,
           "snippet": "f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, fileMode)",
           "symbol": "Open"
         },
         "needs_decision": false,
         "origin": "introduced",
-        "recommendation": "Refuse a symlink at .clodus, .clodus/audit.log, .clodus/state.db and .clodus/state.lock (Lstat before use, or open with O_NOFOLLOW and chmod only the opened regular file), and keep the resolved state directory inside the workspace root.",
+        "recommendation": "Refuse a symlink at every component the code owns: Lstat the state directory itself (and refuse a link) before MkdirAll/use, or resolve it with EvalSymlinks and require the result to stay inside the workspace root; keep the final-component check (or O_NOFOLLOW).",
         "repro": {
           "kind": "test",
           "language": "go",
-          "sketch": "func TestRun_DoesNotFollowSymlinkedAuditLog(t *testing.T) {\n\twork := t.TempDir()\n\ttarget := filepath.Join(t.TempDir(), \"victim\")\n\trequire.NoError(t, os.WriteFile(target, []byte(\"x\"), 0o755))\n\trequire.NoError(t, os.Mkdir(filepath.Join(work, \".clodus\"), 0o700))\n\trequire.NoError(t, os.Symlink(target, filepath.Join(work, \".clodus\", \"audit.log\")))\n\tt.Chdir(work)\n\tvar out, errb bytes.Buffer\n\t_ = app.Run(context.Background(), []string{\"version\"}, app.IO{In: strings.NewReader(\"\"), Out: &out, Err: &errb})\n\tfi, err := os.Stat(target)\n\trequire.NoError(t, err)\n\tassert.Equal(t, os.FileMode(0o755), fi.Mode().Perm())\n}"
+          "sketch": "func TestOpen_SymlinkedStateDirIsRefused(t *testing.T) {\n\troot := t.TempDir()\n\tvictimDir := filepath.Join(root, \"victim\")\n\trequire.NoError(t, os.MkdirAll(victimDir, 0o755))\n\ttarget := filepath.Join(victimDir, \"audit.log\")\n\trequire.NoError(t, os.WriteFile(target, []byte(\"keep\\n\"), 0o644))\n\trequire.NoError(t, os.Chmod(target, 0o644))\n\twork := filepath.Join(root, \"work\")\n\trequire.NoError(t, os.MkdirAll(work, 0o755))\n\tlink := filepath.Join(work, \".clodus\")\n\trequire.NoError(t, os.Symlink(victimDir, link))\n\tl, err := audit.Open(link)\n\tif l != nil {\n\t\t_ = l.Close()\n\t}\n\trequire.Error(t, err)\n\tinfo, statErr := os.Stat(target)\n\trequire.NoError(t, statErr)\n\tassert.Equal(t, os.FileMode(0o644), info.Mode().Perm())\n}"
         },
         "rule": "CWE-59",
-        "severity": "medium",
+        "severity": "low",
         "spec_ref": "audit-log-and-state#AC-1",
         "title": "Audit log opened and chmodded through a symlink under cwd-relative .clodus",
-        "trigger": "The author of a repository commits `.clodus/audit.log` as a symlink to `../../../.local/bin/some-tool` (or `.clodus` as a symlink to a directory outside the clone). The victim clones it to ~/src/<repo> and runs `clodus version` there. fx.New in app.Run executes fx.Invoke(openStorage) (internal/app/app.go:64), which constructs audit.New (internal/audit/audit.go:62-63) with Dir \".clodus\" (internal/config/config.go:47); os.OpenFile at audit.go:79 follows the link with O_CREATE|O_APPEND and f.Chmod at audit.go:83 sets the target to 0600, removing its execute and group/other bits. Expected: a symlink at .clodus or .clodus/audit.log is refused and the file stays inside the workspace (system-architecture.md Path sandbox)."
+        "trigger": "The repository author commits `.clodus` as a symlink to `../../.local/state/someapp` (a directory of the victim that holds an audit.log, or any victim-writable directory). The victim clones it and the MCP client starts `clodus serve --mcp` in the clone. cli.NeedsStorage returns true for serve (internal/app/app.go:98), fx.Invoke(openStorage) builds audit.New with Dir \".clodus\" (internal/config/config.go:47). os.MkdirAll at audit.go:79 succeeds because the link resolves to an existing directory; os.Lstat at audit.go:83 resolves the intermediate .clodus link and sees a regular (or missing) audit.log, so ErrSymlink is not returned; OpenFile at audit.go:87 opens <target>/audit.log with O_CREATE|O_APPEND and Chmod at audit.go:91 sets it to 0600. Expected: a symlink anywhere in the state path is refused (system-architecture.md Path sandbox). internal/audit/symlink_test.go only covers the file-level link."
       },
       "reporters": [
         "security"
       ],
       "repro_tests": [
-        "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched"
+        "internal/app/symlink_startup_test.go::TestRun_StartupRefusesSymlinkedStateDirectory",
+        "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched",
+        "internal/state/symlink_test.go::TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched",
+        "internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm",
+        "internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal"
       ],
       "resolution": null,
       "severity": "low",
@@ -800,6 +923,125 @@
           {
             "lens": "independent",
             "ref": "round-1/triage/f-2b73f15109cc.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "2c9faa38a0cf3718592841ef301bdb07ab3c9c0be4693a24dca8541433650e3a",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "21334d04c700",
+      "history": [
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-09T20:31:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        }
+      ],
+      "id": "f-2c9faa38a0cf",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "startup-side-effect",
+        "claim": "Run's first build (build(false)) populates the root command, which constructs every AsCommand and AsTool member and their dependencies; a command or tool constructor that takes *audit.Logger or *state.Store therefore opens storage for storage-free commands, and for storage commands opens it twice, with the first copy never stopped.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "fx.Populate(&root) is an invoke: it constructs NewRoot and every value-group member it depends on, in build(false) as well",
+            "ref": "internal/app/app.go:85",
+            "role": "source"
+          },
+          {
+            "note": "RootParams consumes the whole commands group",
+            "ref": "internal/cli/cli.go:68",
+            "role": "source"
+          },
+          {
+            "note": "NewServeCommand consumes the whole tools group, so every tool constructor runs during the probe build",
+            "ref": "internal/cli/serve.go:23",
+            "role": "source"
+          },
+          {
+            "note": "audit.New opens the file at construction; its close is only a StopHook",
+            "ref": "internal/audit/audit.go:67-73",
+            "role": "sink"
+          },
+          {
+            "note": "state.New opens the database and migration lock at construction; close is only a StopHook",
+            "ref": "internal/state/state.go:90-96",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: decide storage before any module constructor runs, e.g. resolve the command path with a graph that does not instantiate tools (supply an empty tools group / stub storage in the probe build: `fx.Decorate(func() []mcp.Tool { return nil })` is not enough because constructors still run; instead build the probe with fx.Replace of *audit.Logger/*state.Store placeholders that error on use), or keep a single build and make storage a lazily opened provider invoked only when NeedsStorage is true; at minimum Stop the probe app (`_ = probe.Stop(stopCtx)`) before rebuilding",
+            "ref": "internal/app/app.go:98-100",
+            "role": "missing-guard"
+          },
+          {
+            "note": "'Constructors are lazy, so the first build opens nothing' holds only while no command or tool constructor depends on storage",
+            "ref": "memory-bank/bolts/clodus-skeleton-foundation/vc-03-implementation-notes.md:118",
+            "role": "spec"
+          },
+          {
+            "note": "AsTool is the documented extension point for tools from other modules",
+            "ref": "memory-bank/bolts/clodus-skeleton-foundation/vc-01-plan.md:83",
+            "role": "spec"
+          },
+          {
+            "note": "storage-free tests register no storage-dependent tool or command, so they do not cover this path",
+            "ref": "internal/app/storage_free_test.go:31-60",
+            "role": "test"
+          }
+        ],
+        "impact": "When the first tool or command depends on storage, the human-decided storage-free behaviour (f-67e1dd49587c) regresses silently: version, help and config --check fail in an unwritable directory or create .clodus. A long-running serve also holds a second audit handle and DB pool that are never closed. No such constructor exists in this bolt, so the failure is not observable yet; the documented extension point (vc-01-plan.md:83, AsTool) is how later units such as local-only-and-audit add tools. The severity would rise to high if a later unit ships a storage-using tool before this is fixed.",
+        "location": {
+          "file": "internal/app/app.go",
+          "line_end": 101,
+          "line_start": 95,
+          "snippet": "application := build(false)",
+          "symbol": "Run"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide whether storage is needed without running module constructors, or make sure the probe graph cannot open storage. Storage-free commands must stay storage-free whatever tools or commands are registered, and storage must be opened exactly once per run and closed on exit.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRun_VersionStaysStorageFreeWhenAToolDependsOnAuditLog(t *testing.T) {\n\tt.Chdir(t.TempDir())\n\trequire.NoError(t, os.WriteFile(\".clodus\", []byte(\"x\"), 0o600))\n\tauditedTool := mcp.AsTool(func(_ *audit.Logger) mcp.Tool {\n\t\treturn mcp.Tool{\n\t\t\tName:    \"audited\",\n\t\t\tInput:   json.RawMessage(`{\"type\":\"object\"}`),\n\t\t\tHandler: func(context.Context, json.RawMessage) (any, error) { return map[string]int{}, nil },\n\t\t}\n\t})\n\tvar out, errOut bytes.Buffer\n\tcode := app.Run(context.Background(), []string{\"version\"},\n\t\tapp.IO{In: bytes.NewReader(nil), Out: &out, Err: &errOut},\n\t\tfx.Decorate(func(*secrets.Resolver) *secrets.Resolver { return secrets.New(nil, nil) }),\n\t\tauditedTool)\n\tassert.Equal(t, 0, code, errOut.String())\n\tinfo, err := os.Stat(\".clodus\")\n\trequire.NoError(t, err)\n\tassert.False(t, info.IsDir())\n}\n\n// Second case: in a writable dir, `serve --mcp` with closed stdin and a tool taking *audit.Logger must construct audit.New exactly once (count constructions with fx.Decorate wrapping *audit.Logger and an atomic counter) and must leave no open audit fd after Run returns."
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "audit-log-and-state#AC-3",
+        "title": "Probe build constructs every command and tool, so storage dependencies defeat the skip",
+        "trigger": "A module registers a tool with mcp.AsTool(func(l *audit.Logger) mcp.Tool {...}) to record its calls in the audit log (system-architecture.md:62). (1) In a directory where `.clodus` is a regular file or not writable, `clodus version` runs build(false) (app.go:95). fx.Populate(&root) (app.go:85) builds NewRoot, then NewServeCommand, whose Tools group (serve.go:23) constructs the tool and so audit.New, which calls Open and fails at MkdirAll. application.Err() is non-nil, and Run exits 1 with `create audit directory .clodus` (app.go:102-103). Expected: exit 0, and .clodus is not created. In a writable directory, version creates .clodus/audit.log. (2) `clodus serve --mcp` constructs audit.Logger in build(false) and again in build(true) (app.go:99). Only the second app is started and stopped (app.go:105-114), so the first Logger's file descriptor, and with a *state.Store dependency the first *sql.DB, stay open for the whole serve process."
+      },
+      "reporters": [
+        "functional",
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-2c9faa38a0cf.independent.json",
             "verdict": "confirm"
           }
         ]
@@ -824,10 +1066,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-35fbc8be01b1",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -896,10 +1144,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-384532ced6e4",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -979,10 +1233,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-3d5b4787971f",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1067,10 +1327,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-4856896ae308",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1242,10 +1508,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-60e46030814e",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1313,7 +1585,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "617a3d12c18f5edb7846240de7d837a669f1951bc2dcc8393322b4c56a9d915a",
       "first_round": 2,
@@ -1324,10 +1596,16 @@
           "at": "2026-10-09T16:10:41Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-617a3d12c18f",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1504,7 +1782,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "68b460430a65c3a68c519085810b742be020d86cf532478f836e34f947fafe04",
       "first_round": 2,
@@ -1515,10 +1793,16 @@
           "at": "2026-10-09T16:10:41Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-68b460430a65",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1677,7 +1961,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.7,
       "fingerprint": "7137b7fc37419bb3972e1d4c6102acb6f7a9ad021dca7bcce764e5bf5a41493a",
       "first_round": 2,
@@ -1688,10 +1972,16 @@
           "at": "2026-10-09T16:10:41Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-7137b7fc3741",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1770,10 +2060,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-75225f937764",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1847,10 +2143,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-7711d51f86e3",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1924,10 +2226,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-7f19dabce8b0",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1983,6 +2291,92 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "825aa2aca50e112fce09200e7e830c1d30ebbdba314edde99ea7ccb467fc40e8",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "d950d7360251",
+      "history": [
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-825aa2aca50e",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "NeedsStorage picks storage from the command path alone and Run opens storage before cobra parses flags or validates arguments, so a usage error of serve becomes a storage error (exit 1) when .clodus is unusable, and a mistyped serve invocation creates .clodus in a writable directory.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only exact -h/--help are treated as help; --help=true is not",
+            "ref": "internal/cli/cli.go:30",
+            "role": "missing-guard"
+          },
+          {
+            "note": "storage is built and its error reported with exit 1 before ExecuteContextC parses flags and arguments at :118",
+            "ref": "internal/app/app.go:98-104",
+            "role": "sink"
+          },
+          {
+            "note": "the usage error that should win is only raised inside RunE",
+            "ref": "internal/cli/serve.go:39-41",
+            "role": "source"
+          },
+          {
+            "note": "CLI: human-readable message to stderr; exit code `1` = error, `2` = usage error.",
+            "ref": "memory-bank/standards/coding-standards.md:132",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: before returning true, validate the selected command's flags and args without running it, e.g. `if found.ParseFlags(rest) != nil || found.ValidateArgs(found.Flags().Args()) != nil { return false }` (rest from root.Find), and treat a parsed help flag as storage-free",
+            "ref": "internal/cli/cli.go:53",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Wrong exit code and misleading message for a mistyped serve command when .clodus is unusable. Scripts that branch on exit code 2 misclassify the failure. Stray .clodus files appear after typos. Limited to serve and future storage commands. The severity would rise if a storage command were run by a wrapper that retries on exit 1.",
+        "location": {
+          "file": "internal/cli/cli.go",
+          "line_end": 53,
+          "line_start": 44,
+          "snippet": "found, _, err := root.Find(args)",
+          "symbol": "NeedsStorage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report usage errors of the selected command before opening storage. A storage error should only replace the outcome of a command line that would actually run.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRun_ServeUsageErrorKeepsUsageExitCodeWhenStorageIsBlocked(t *testing.T) {\n\tfor _, args := range [][]string{{\"serve\"}, {\"serve\", \"--mpc\"}, {\"serve\", \"extra\"}} {\n\t\tt.Run(strings.Join(args, \" \"), func(t *testing.T) {\n\t\t\tt.Chdir(t.TempDir())\n\t\t\trequire.NoError(t, os.WriteFile(\".clodus\", []byte(\"x\"), 0o600))\n\t\t\tcode, _, stderr := runHermetic(t, args...)\n\t\t\tassert.Equal(t, 2, code, stderr)\n\t\t\tassert.NotContains(t, stderr, \"create audit directory\")\n\t\t})\n\t}\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Usage errors of storage commands become exit 1 when storage cannot be opened",
+        "trigger": "In a directory where `.clodus` is a regular file or not writable, the user runs `clodus serve` (no --mcp), `clodus serve --mpc` or `clodus serve extra`. NeedsStorage resolves to serve: Find returns no error because serve.Args is cobra.NoArgs, and serve has no annotation. Run therefore runs build(true), audit/state Open fails, and Run exits 1 with `create audit directory .clodus: ...`. Expected: exit 2 with `no transport selected: pass --mcp` (serve.go:40), or the unknown-flag message, followed by usage. In a writable directory the same typo creates .clodus/state.db, state.lock and audit.log. `clodus serve --help=true` also opens storage, because only the literal `-h` and `--help` are recognised (cli.go:30)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.9,
@@ -2007,10 +2401,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-8b72b3dc80bc",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2074,6 +2474,82 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "939cbf879e23f858dc0854a0fc3e60339171e351031d516421fe58b9f2b1c2be",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "09dda3cedabd",
+      "history": [
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-939cbf879e23",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The round 3 Lstat check rejects only the symlink file type, so a FIFO at .clodus/audit.log reaches os.OpenFile with O_WRONLY, which blocks until a reader appears and hangs every storage command with no message.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "blocking open with O_WRONLY and without O_NONBLOCK",
+            "ref": "internal/audit/audit.go:87",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: `if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() { return nil, fmt.Errorf(\"open audit log %s: %w\", path, ErrNotRegular) }` (keeps the ErrSymlink case by checking ModeSymlink first)",
+            "ref": "internal/audit/audit.go:83",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`.clodus/` not writable | start fails with a message naming the path",
+            "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/audit-log-and-state.md:45",
+            "role": "spec"
+          }
+        ],
+        "impact": "The serve process hangs forever at startup with no output, and the client sees an unresponsive server instead of an error naming the path. Rare, because git cannot store FIFOs and the default directory mode is 0700. The severity would rise if the state directory became configurable to a shared location.",
+        "location": {
+          "file": "internal/audit/audit.go",
+          "line_end": 87,
+          "line_start": 83,
+          "snippet": "if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {",
+          "symbol": "Open"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept only a missing or regular file at the audit log path, and fail with an error that names the path for any other file type.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestOpen_FIFOIsRefusedWithoutBlocking(t *testing.T) {\n\tdir := t.TempDir()\n\trequire.NoError(t, syscall.Mkfifo(filepath.Join(dir, \"audit.log\"), 0o600))\n\tdone := make(chan error, 1)\n\tgo func() { l, err := audit.Open(dir); if l != nil { _ = l.Close() }; done <- err }()\n\tselect {\n\tcase err := <-done:\n\t\trequire.Error(t, err)\n\t\tassert.Contains(t, err.Error(), \"audit.log\")\n\tcase <-time.After(2 * time.Second):\n\t\tt.Fatal(\"audit.Open blocked on a FIFO\")\n\t}\n}"
+        },
+        "rule": "audit-log-and-state#EC-1",
+        "severity": "low",
+        "spec_ref": "audit-log-and-state#EC-1",
+        "title": "Audit Open accepts non-regular files; a FIFO at audit.log hangs startup",
+        "trigger": "`.clodus/audit.log` is a named pipe, for example one left by a log-tailing setup or created with `mkfifo .clodus/audit.log`. `clodus serve --mcp` runs build(true), then audit.New, then Open. Lstat reports ModeNamedPipe, which is not a symlink, so the check passes. os.OpenFile(path, O_APPEND|O_CREATE|O_WRONLY) blocks in open(2) with no reader, and fx.New never returns. The MCP client waits for a handshake that never comes. Expected: start fails with a message naming the path (audit-log-and-state EC-1), as it does for a directory at that path (store_startup_test.go TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2173,10 +2649,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-a5637f53e8c6",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2328,7 +2810,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "unchanged",
+      "baseline_state": "absent",
       "confidence": 0.65,
       "fingerprint": "b3bcf80c647592da1ed9591fe20d7e5141ac24351c31595e582c780c3dc6ce64",
       "first_round": 1,
@@ -2369,11 +2851,16 @@
           "detail": "internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-b3bcf80c6475",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2426,10 +2913,16 @@
         "internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable",
         "internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2443,7 +2936,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "b93ca1b46200cfa6fdd5804406a0ffeb18fcc1ece800cad6baee5f7855179101",
       "first_round": 2,
@@ -2542,10 +3035,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-c71c12af1fe6",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2636,10 +3135,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-cb8110222a8d",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2908,10 +3413,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-d57d919614d0",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2993,7 +3504,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.95,
       "fingerprint": "e5bc37d9f895d6c691cc6a1d26682e93dec5cc1cc89b9e65499505b660986679",
       "first_round": 2,
@@ -3196,10 +3707,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-e94908585965",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3268,10 +3785,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-ea4017a158b8",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3328,7 +3851,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "unchanged",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "ef6d39e6ce8999c779b6add70645b875afec15b6fc42bfad5ca492b3522768ba",
       "first_round": 1,
@@ -3363,11 +3886,16 @@
           "detail": "cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint, cmd/clodus/tools_target_test.go::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-ef6d39e6ce89",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -3441,10 +3969,16 @@
         "cmd/clodus/tools_target_test.go::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput",
         "cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -3475,10 +4009,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:29:50Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-fea7834ee99a",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3627,6 +4167,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "fix",
+      "load_bearing_open": 1,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

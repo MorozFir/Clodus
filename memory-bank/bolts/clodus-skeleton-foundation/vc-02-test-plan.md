@@ -317,9 +317,13 @@ extensions:
       - "internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires"
       - "internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable"
   "f-2b73f15109cc":
-    epoch: 7
+    epoch: 9
     tests:
       - "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched"
+      - "internal/state/symlink_test.go::TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched"
+      - "internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal"
+      - "internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm"
+      - "internal/app/symlink_startup_test.go::TestRun_StartupRefusesSymlinkedStateDirectory"
 ```
 
 ## Properties
@@ -400,3 +404,7 @@ Known contradictions with locked tests (to be amended through the conflict chann
 Amendments (fix round 3):
 
 - `internal/app/store_startup_test.go`, five tests (`TestRun_StartupRecreatesDeletedStateDatabase`, `TestRun_StartupCreatesAuditLogFile`, `TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened`, `TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened`, `TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile`), conflict `c-d65b0125a8e0`, resolved `test-wrong`, approved by the human: reason is the human-approved fix of `f-67e1dd49587c` (`version` no longer opens storage). The `version` probe is replaced by a test-registered command `probe` (no storage-free annotation, prints `clodus probe`) added through `cli.AsCommand` in `runIn`. Test names, ids and every assertion are unchanged, so the traceability ids stay the same. That `version` still succeeds with an unwritable `.clodus` is already covered by `internal/app/storage_free_test.go::TestRun_StorageFreeCommandsSucceedWhenStateDirectoryIsBlocked/version`.
+
+Fix round 4 (human-approved, last), lock epoch 9. New test files only.
+
+- `f-2b73f15109cc` (epoch 9; residual: path-sandbox rule of system-architecture.md for the rest of `.clodus`): `internal/state/symlink_test.go::TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched`, `...::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal`, `...::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm`, `internal/app/symlink_startup_test.go::TestRun_StartupRefusesSymlinkedStateDirectory`. Guards that already pass and are not linked (symlinked `state.db` and `state.lock` are refused by the database driver): the `state.db` and `state.lock` subtests of `TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched` and `TestRun_StartupRefusesSymlinkedStateFile`; also guard `internal/app/symlink_startup_test.go::TestRun_StorageFreeVersionSucceedsWithSymlinkedStateDirectory` (version stays successful with a symlinked `.clodus`). Locked tests possibly affected: none; `internal/audit/symlink_test.go` stays valid.
