@@ -108,9 +108,18 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
       ),
       command(
         "checkpoint",
-        "Record a human approval (plan, tests, report)",
+        "Record a human approval or rejection (plan, tests, report)",
         runCheckpoint,
         {
+          reject: {
+            type: "boolean",
+            description: "Reject the checkpoint instead of approving it",
+          },
+          reason: {
+            type: "string",
+            description: "Why the checkpoint is rejected (with --reject)",
+            valueName: "text",
+          },
           name: {
             type: "string",
             description: "Checkpoint",

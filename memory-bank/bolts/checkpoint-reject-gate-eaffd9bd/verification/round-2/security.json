@@ -1,0 +1,195 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "checkpoint-reject-gate-eaffd9bd",
+  "round": 2,
+  "role": "security",
+  "base_commit": "7971e9b87da675d204e55c0014487054ac5345be",
+  "reviewed_tree": "045b705d37a0304d3e1960b1fdfa19fc744d1bf3",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only (exclusion: tests); no reviewer-directed instruction text found."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only (exclusion: tests); no reviewer-directed instruction text found."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+      "verdict": "no-sink",
+      "note": "rejectCheckpoint (HEAD 3166d04, production code identical to reviewed tree 045b705): rename/mkdir/readdir paths come from ctx.paths (validated bolt id) plus the numeric state.round only; the RegExp in highestNumbered is built from the constant prefixes red-<round>- and test-lock-rejected-<round>- (digits and '-' only, no regex metacharacters from input). --reason/--approved-by reach state.json only through JSON serialization. Runs under locked(); checkpoints[name] must be undefined, so an approved lock is never archived. Red attempt counter is raised to max(attempts, highest red report), so a reject cannot reset the max_red_attempts budget. Archive names do not match the readGates regex in report.ts:249. Rollback rename on saveState failure restores the lock; no new trust boundary."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "no-sink",
+      "note": "Adds --reject and --reason option declarations only."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/phases.ts",
+      "verdict": "no-sink",
+      "note": "New transition locking -> test-authoring owned by checkpoint; checkpoint (approve or --reject) stays human-only in role runs via humanOnlyCommand in hook/bash-rules.ts:140-145 (guard parity with approval holds)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/checkpoint-reject-guard.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only (exclusion: tests); no reviewer-directed instruction text found."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/bolt.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/review-findings.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/conflicts.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/findings.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-1.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-2.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-3.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-1-1.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/red-1-1.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/round-1/edge-case.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/round-1/functional.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/round-1/security.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/round-1/triage/f-4838a64ecacb.independent.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/round-1/triage/f-7838512ca49c.independent.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/round-1/triage/f-d5fc745a05d8.independent.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/state.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/units/checkpoint-reject/construction-log.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "vitest.config.ts",
+      "verdict": "no-sink",
+      "note": "Out of scope per task: from bolt checkpoint-reject-vitest-root-eaffd9bd."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-07452ae6216c",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:213"
+    },
+    {
+      "id": "f-4838a64ecacb",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:316"
+    },
+    {
+      "id": "f-7838512ca49c",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:305"
+    },
+    {
+      "id": "f-8becec9cade3",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:318"
+    },
+    {
+      "id": "f-944c2c6e3b54",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:323"
+    },
+    {
+      "id": "f-d5fc745a05d8",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:312"
+    }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Is the free-text history detail written by checkpoint --reject (`<name> rejected by <approver>: <reason>`) ever rendered into a role prompt without being marked as data?",
+      "why_unresolved": "No consumer of history[].detail feeding role prompts was found in integrations/specsmd/src; orchestration prompts outside this package were not traced. The text comes from the human (the Bash guard denies checkpoint in role runs), so it is a trusted source either way."
+    }
+  ]
+}
