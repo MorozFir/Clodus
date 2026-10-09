@@ -14,7 +14,8 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: []
+requires_bolts:
+  - clodus-skeleton-vendor-relocation
 enables_bolts:
   - research-gateway-routing
 requires_units: []
