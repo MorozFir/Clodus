@@ -126,3 +126,23 @@ None from the plan.
 
 - Five locked tests in `internal/app/store_startup_test.go` use `version` as the probe for storage opening, which contradicts the human-approved fix for finding f-67e1dd49587c. Raised against criterion `audit-log-and-state#AC-3` (conflict id recorded by the gate).
 
+
+## Round 4
+
+Finding f-2b73f15109cc (residual): symlinked state directory and state files.
+
+### Files changed
+- `internal/config/symlink.go` (new): sentinel `ErrSymlink` and the shared helper `RefuseSymlink(path)`; it uses `os.Lstat`, accepts a missing path, and returns an error naming the path wrapped around `ErrSymlink` when the path is a link. Portable, no build tags.
+- `internal/state/state.go`: `Open` checks the state directory before `MkdirAll`, then checks `state.db`, `state.lock` and their `-wal`, `-shm`, `-journal` companions before the lock database or the main database is opened.
+- `internal/audit/audit.go`: `Open` checks the directory with the same helper before `MkdirAll`, so the audit log is not created in a link target when the audit logger is constructed before the store.
+
+### Decisions
+- One helper in `config` (already imported by both `state` and `audit`) instead of duplicated checks.
+- Check-before-open with `Lstat`; the existing audit.log refusal and `audit.ErrSymlink` are unchanged.
+- Storage-free commands do not construct the store or logger, so they are unaffected.
+
+### Deviations
+- None. No new dependencies.
+
+### Conflicts
+- None.

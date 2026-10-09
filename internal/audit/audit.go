@@ -76,6 +76,9 @@ func New(lc fx.Lifecycle, dir config.Dir) (*Logger, error) {
 // EN: Open prepares the log in dir, creating the directory when missing.
 // RU: Open подготавливает журнал в каталоге dir, создавая каталог при отсутствии.
 func Open(dir string) (*Logger, error) {
+	if err := config.RefuseSymlink(dir); err != nil {
+		return nil, fmt.Errorf("audit directory: %w", err)
+	}
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("create audit directory %s: %w", dir, err)
 	}

@@ -99,10 +99,20 @@ func New(p Params) (*Store, error) {
 // EN: Open opens `<dir>/state.db`, creating it and applying pending migrations.
 // RU: Open открывает `<dir>/state.db`, создавая его и применяя ожидающие миграции.
 func Open(ctx context.Context, dir string, migrations ...Migration) (store *Store, err error) {
+	if err := config.RefuseSymlink(dir); err != nil {
+		return nil, fmt.Errorf("state directory: %w", err)
+	}
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("create state directory %s: %w", dir, err)
 	}
 	path := filepath.Join(dir, fileName)
+	// EN: Every file SQLite may create or open must not be a link, so nothing is written through it.
+	// RU: Ни один файл, который SQLite может создать или открыть, не должен быть ссылкой, чтобы запись не шла через неё.
+	for _, name := range []string{fileName, lockFileName, fileName + "-wal", fileName + "-shm", lockFileName + "-wal", lockFileName + "-shm", lockFileName + "-journal", fileName + "-journal"} {
+		if err := config.RefuseSymlink(filepath.Join(dir, name)); err != nil {
+			return nil, fmt.Errorf("state file: %w", err)
+		}
+	}
 	// EN: The lock covers the first open (journal mode switch) and the migrations, so concurrent openers run one after another.
 	// RU: Блокировка охватывает первое открытие (смену режима журнала) и миграции, поэтому одновременные открывающие работают по очереди.
 	release, err := acquireLock(ctx, dir)
