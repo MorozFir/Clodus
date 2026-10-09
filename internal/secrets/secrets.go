@@ -93,20 +93,42 @@ func (r *Resolver) Resolve(ctx context.Context, name string) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", fmt.Errorf("resolve credential %s: %w", name, err)
 	}
-	if value, ok := r.lookupEnv(EnvName(name)); ok {
+	if value, ok := r.lookupEnv(EnvName(name)); ok && value != "" {
 		return value, nil
 	}
 	if r.keyring == nil {
 		return "", fmt.Errorf("resolve credential %s: %w", name, ErrNotFound)
 	}
-	value, err := r.keyring.Get(keychainService, name)
+	value, err := r.getBounded(ctx, name)
 	switch {
+	case ctx.Err() != nil && errors.Is(err, ctx.Err()):
+		return "", fmt.Errorf("read keychain entry %s: %w", name, err)
 	case err == nil:
 		return value, nil
 	case errors.Is(err, ErrNotFound), errors.Is(err, ErrKeychainUnavailable):
 		return "", fmt.Errorf("resolve credential %s: %w", name, ErrNotFound)
 	default:
 		return "", fmt.Errorf("read keychain entry %s: %w", name, err)
+	}
+}
+
+// EN: getBounded runs the keychain lookup so that it returns once ctx ends, even if the keychain keeps blocking.
+// RU: getBounded выполняет поиск в хранилище ключей так, чтобы вернуться по завершении ctx, даже если хранилище продолжает блокироваться.
+func (r *Resolver) getBounded(ctx context.Context, name string) (string, error) {
+	type result struct {
+		value string
+		err   error
+	}
+	done := make(chan result, 1)
+	go func() {
+		value, err := r.keyring.Get(keychainService, name)
+		done <- result{value, err}
+	}()
+	select {
+	case res := <-done:
+		return res.value, res.err
+	case <-ctx.Done():
+		return "", ctx.Err() //nolint:wrapcheck // the caller wraps the context error with the entry name.
 	}
 }
 

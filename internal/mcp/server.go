@@ -11,8 +11,11 @@ import (
 	"runtime/debug"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -151,10 +154,79 @@ func success(out any) (*sdk.CallToolResult, error) {
 	}, nil
 }
 
-// EN: Serve runs the server on the transport and returns nil when the client closes it.
-// RU: Serve запускает сервер на транспорте и возвращает nil, когда клиент его закрывает.
+// EN: DrainTimeout bounds how long Serve waits for in-flight calls after the transport closes or the context ends.
+// RU: DrainTimeout ограничивает, как долго Serve ждет незавершенные вызовы после закрытия транспорта или отмены контекста.
+const DrainTimeout = 2 * time.Second
+
+// EN: watchedTransport reports the first read failure of the connection, which means the peer is gone.
+// RU: watchedTransport сообщает о первой ошибке чтения соединения, что означает уход собеседника.
+type watchedTransport struct {
+	sdk.Transport
+
+	closed chan struct{}
+	once   sync.Once
+}
+
+// EN: Connect connects the wrapped transport and watches its reads.
+// RU: Connect подключает обернутый транспорт и следит за его чтением.
+func (w *watchedTransport) Connect(ctx context.Context) (sdk.Connection, error) {
+	conn, err := w.Transport.Connect(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("connect transport: %w", err)
+	}
+	return &watchedConn{Connection: conn, owner: w}, nil
+}
+
+// EN: watchedConn signals the owner when Read fails.
+// RU: watchedConn сигнализирует владельцу, когда Read завершается ошибкой.
+type watchedConn struct {
+	sdk.Connection
+
+	owner *watchedTransport
+}
+
+// EN: Read reads the next message and signals the owner on failure.
+// RU: Read читает следующее сообщение и при ошибке сигнализирует владельцу.
+func (c *watchedConn) Read(ctx context.Context) (jsonrpc.Message, error) {
+	msg, err := c.Connection.Read(ctx)
+	if err != nil {
+		c.owner.once.Do(func() { close(c.owner.closed) })
+		return nil, err //nolint:wrapcheck // the error is passed through unchanged to the protocol layer.
+	}
+	return msg, nil
+}
+
+// EN: Serve runs the server on the transport and returns nil when the client closes it; in-flight calls get DrainTimeout to finish.
+// RU: Serve запускает сервер на транспорте и возвращает nil, когда клиент его закрывает; незавершенным вызовам дается DrainTimeout.
 func Serve(ctx context.Context, srv *sdk.Server, transport sdk.Transport) error {
-	err := srv.Run(ctx, transport)
+	watched := &watchedTransport{Transport: transport, closed: make(chan struct{})}
+	session, err := srv.Connect(ctx, watched, nil)
+	if err != nil {
+		return classify(ctx, err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- session.Wait() }()
+
+	select {
+	case err = <-done:
+		return classify(ctx, err)
+	case <-ctx.Done():
+		go func() { _ = session.Close() }()
+	case <-watched.closed:
+	}
+	timer := time.NewTimer(DrainTimeout)
+	defer timer.Stop()
+	select {
+	case err = <-done:
+		return classify(ctx, err)
+	case <-timer.C:
+		return nil
+	}
+}
+
+// EN: classify maps the end of a session to the result of Serve.
+// RU: classify переводит завершение сессии в результат Serve.
+func classify(ctx context.Context, err error) error {
 	switch {
 	case err == nil, errors.Is(err, io.EOF), errors.Is(err, fs.ErrClosed), errors.Is(err, sdk.ErrConnectionClosed):
 		return nil

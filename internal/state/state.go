@@ -33,6 +33,9 @@ const (
 	// EN: fileName is the database file inside the state directory.
 	// RU: fileName - файл базы данных внутри каталога состояния.
 	fileName = "state.db"
+	// EN: lockFileName is the file whose write lock serialises migrations between openers of one database.
+	// RU: lockFileName - файл, чья блокировка записи упорядочивает миграции между открывающими одну базу.
+	lockFileName = "state.lock"
 	// EN: MigrationsGroup is the fx value-group name that collects Migration values.
 	// RU: MigrationsGroup - имя группы значений fx, которая собирает значения Migration.
 	MigrationsGroup = "clodus.state.migrations"
@@ -95,11 +98,25 @@ func New(p Params) (*Store, error) {
 
 // EN: Open opens `<dir>/state.db`, creating it and applying pending migrations.
 // RU: Open открывает `<dir>/state.db`, создавая его и применяя ожидающие миграции.
-func Open(ctx context.Context, dir string, migrations ...Migration) (*Store, error) {
+func Open(ctx context.Context, dir string, migrations ...Migration) (store *Store, err error) {
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("create state directory %s: %w", dir, err)
 	}
 	path := filepath.Join(dir, fileName)
+	// EN: The lock covers the first open (journal mode switch) and the migrations, so concurrent openers run one after another.
+	// RU: Блокировка охватывает первое открытие (смену режима журнала) и миграции, поэтому одновременные открывающие работают по очереди.
+	release, err := acquireLock(ctx, dir)
+	if err != nil {
+		return nil, fmt.Errorf("state database %s: %w", path, err)
+	}
+	defer func() {
+		if rerr := release(); rerr != nil && err == nil {
+			if store != nil {
+				_ = store.Close()
+			}
+			store, err = nil, fmt.Errorf("state database %s: %w", path, rerr)
+		}
+	}()
 	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(%d)&_pragma=journal_mode(wal)&_pragma=synchronous(normal)&_txlock=immediate",
 		filepath.ToSlash(path), busyTimeoutMillis)
 	db, err := sql.Open("sqlite3", dsn)
@@ -118,6 +135,35 @@ func Open(ctx context.Context, dir string, migrations ...Migration) (*Store, err
 		}
 	}
 	return s, nil
+}
+
+// EN: acquireLock takes the write lock of the separate lock database and returns the function that releases it.
+// RU: acquireLock берет блокировку записи отдельной базы-замка и возвращает функцию ее освобождения.
+func acquireLock(ctx context.Context, dir string) (func() error, error) {
+	path := filepath.Join(dir, lockFileName)
+	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(%d)", filepath.ToSlash(path), busyTimeoutMillis)
+	db, err := sql.Open("sqlite3", dsn)
+	if err != nil {
+		return nil, fmt.Errorf("open migration lock %s: %w", path, err)
+	}
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("open migration lock %s: %w", path, err)
+	}
+	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+		_ = conn.Close()
+		_ = db.Close()
+		return nil, fmt.Errorf("acquire migration lock %s: %w", path, err)
+	}
+	return func() error {
+		_, rollbackErr := conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK")
+		closeErr := errors.Join(conn.Close(), db.Close())
+		if err := errors.Join(rollbackErr, closeErr); err != nil {
+			return fmt.Errorf("release migration lock %s: %w", path, err)
+		}
+		return nil
+	}, nil
 }
 
 // EN: migrate applies the pending migrations of one module, keeping its versions in its own table.

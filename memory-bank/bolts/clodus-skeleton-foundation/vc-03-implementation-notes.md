@@ -73,3 +73,30 @@ None from the plan and interface notes. `internal/cli/errors.go` no longer holds
 ## Follow-ups
 
 - `aidlc-gate` has no supported route from `implementing` back to `extending-tests` on a coverage shortfall; the conflict channel (`c-adf982592a9a`, resolved `test-wrong` by the human) was used as a workaround to add 64 additive unit tests in 9 new files (lock epoch 3). `aidlc-gate red --findings` refuses an extension keyed by a conflict id ("not an OPEN finding of the ledger"), so the red step was skipped for these tests; they pass against the existing implementation by design.
+
+## Round 2 (verification round 1 findings)
+
+### Files changed
+
+- `internal/app/app.go`: `Module` gains `fx.Invoke(openStorage)`, which requires `*state.Store` and `*audit.Logger`; startup creates `.clodus/`, `state.db` (migrations registered through `state.AsMigration`) and `audit.log`, and an open failure exits 1 with the path in the error (f-1a3609573936, f-cc905d8f1860).
+- `internal/state/state.go`: `Open` takes a write lock on a separate lock database `<dir>/state.lock` (`BEGIN IMMEDIATE` on a dedicated connection, `busy_timeout` 10 s) before the first open of `state.db` and releases it after the migrations (f-177a1e396562).
+- `internal/mcp/server.go`: `Serve` connects the server itself over a transport wrapper that signals the first read failure; after the transport closes or the context ends it waits for in-flight calls at most `DrainTimeout` (exported constant, 2 s) and then returns nil (f-6cc884678146, f-aa3bd14b7ce3).
+- `internal/secrets/secrets.go`: an empty `CLODUS_<NAME>` is treated as unset (f-d2f13bd9adfc); the keychain lookup runs in a goroutine and `Resolve` returns the wrapped context error once the context ends (f-b3bcf80c6475).
+- `internal/audit/audit.go`: `Write` no longer rejects a canceled context; the record is always appended (f-990b99e72e59).
+- `Makefile`: new `lint-version` target compares the `golangci-lint version` output with `GOLANGCI_LINT_VERSION`; `lint` and `check` depend on it, and the printed plan contains the pinned version and still the `golangci-lint run` line (f-ef6d39e6ce89, f-56ac788ae3aa).
+- `.gitignore`: `.clodus/state.lock*` added.
+
+### Decisions
+
+- Migration lock lives in a separate SQLite file because a lock held on `state.db` itself would block the migrations running on other connections of the same process. The lock also covers the first open, because the journal mode switch to WAL fails with "database is locked" under concurrent first opens.
+- `DrainTimeout` is a constant, not an `Options` field, because `Serve` has no options parameter and the signature is unchanged. A handler that ignores cancellation keeps running in a background goroutine after `Serve` returns; the process exit ends it.
+- A keychain call abandoned by `Resolve` on context end continues in its goroutine until the keychain answers; its result is discarded.
+- `make check` keeps the literal `golangci-lint run` line after the version check, so `TestTooling_MakefileCheckTarget` is unchanged.
+
+### Deviations from the plan
+
+- `state.lock` is an added file in the state directory; no new dependency.
+
+### Conflicts raised
+
+- `internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing` asserts that a canceled context writes nothing and returns `context.Canceled`; it contradicts the human-approved fix of f-990b99e72e59 (`audit-log-and-state#AC-1`) and the new locked test `TestWrite_CancelledContextStillAppendsRecord`.

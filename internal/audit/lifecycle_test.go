@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -52,7 +53,7 @@ func TestOpen_LogPathIsDirectoryNamesPath(t *testing.T) {
 	assert.Contains(t, err.Error(), logPath)
 }
 
-func TestWrite_CancelledContextWritesNothing(t *testing.T) {
+func TestWrite_CancelledContextStillWrites(t *testing.T) {
 	dir := t.TempDir()
 	l, err := audit.Open(dir)
 	require.NoError(t, err)
@@ -62,10 +63,11 @@ func TestWrite_CancelledContextWritesNothing(t *testing.T) {
 
 	err = l.Write(ctx, audit.Event{Tool: "t", Status: "ok"})
 
-	require.ErrorIs(t, err, context.Canceled)
+	require.NoError(t, err)
 	data, readErr := os.ReadFile(filepath.Join(dir, "audit.log"))
 	require.NoError(t, readErr)
-	assert.Empty(t, data)
+	assert.Contains(t, string(data), `"tool":"t"`)
+	assert.Equal(t, 1, strings.Count(string(data), "\n"))
 }
 
 func TestWrite_AfterCloseFails(t *testing.T) {

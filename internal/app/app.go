@@ -21,7 +21,8 @@ import (
 	"github.com/MorozFir/clodus/internal/state"
 )
 
-// stopTimeout bounds the shutdown of the fx application.
+// EN: stopTimeout bounds the shutdown of the fx application.
+// RU: stopTimeout ограничивает остановку приложения fx.
 const stopTimeout = 10 * time.Second
 
 // EN: IO carries the standard streams of one run so that tests can capture them.
@@ -60,7 +61,12 @@ var Module = fx.Module("app",
 	state.Module,
 	mcp.Module,
 	cli.Module,
+	fx.Invoke(openStorage),
 )
+
+// EN: openStorage forces construction of the state store and the audit log so that startup creates both files and reports an unusable path.
+// RU: openStorage вынуждает создать хранилище состояния и журнал аудита, чтобы запуск создавал оба файла и сообщал о непригодном пути.
+func openStorage(*state.Store, *audit.Logger) {}
 
 // EN: Run builds the graph, executes the root command and maps the outcome to an exit code (0, 1, 2).
 // RU: Run строит граф, выполняет корневую команду и переводит результат в код выхода (0, 1, 2).

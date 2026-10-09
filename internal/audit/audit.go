@@ -87,12 +87,9 @@ func Open(dir string) (*Logger, error) {
 	return &Logger{file: f, now: time.Now}, nil
 }
 
-// EN: Write appends one JSON line for the event.
-// RU: Write дописывает одну JSON-строку для события.
-func (l *Logger) Write(ctx context.Context, ev Event) error {
-	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("write audit event: %w", err)
-	}
+// EN: Write appends one JSON line for the event; cancellation of the context does not drop the record of a canceled call.
+// RU: Write дописывает одну JSON-строку для события; отмена контекста не отбрасывает запись об отмененном вызове.
+func (l *Logger) Write(_ context.Context, ev Event) error {
 	line, err := json.Marshal(record{
 		TS:       l.now().UTC().Format(time.RFC3339Nano),
 		Tool:     ev.Tool,

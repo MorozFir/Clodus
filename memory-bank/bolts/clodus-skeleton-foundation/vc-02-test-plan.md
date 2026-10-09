@@ -227,7 +227,7 @@ extensions:
       - "internal/audit/lifecycle_test.go::TestModule_ProvidesLoggerInStateDirAndClosesOnStop"
       - "internal/audit/lifecycle_test.go::TestModule_UnusableDirFailsTheGraphNamingPath"
       - "internal/audit/lifecycle_test.go::TestOpen_LogPathIsDirectoryNamesPath"
-      - "internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing"
+      - "internal/audit/lifecycle_test.go::TestWrite_CancelledContextStillWrites"
       - "internal/audit/lifecycle_test.go::TestWrite_AfterCloseFails"
       - "internal/audit/lifecycle_test.go::TestClose_SecondCloseReportsError"
       - "internal/cli/errors_test.go::TestUsageError_ErrorReturnsMessage"
@@ -342,7 +342,7 @@ Conflict `c-adf982592a9a` (resolved `test-wrong`, approved by the human): the gr
 
 - `c-adf982592a9a` (epoch 3): green-gate coverage shortfall
 - `internal/app/startup_test.go` (3 tests; supports go-module-scaffold#AC-4): `TestRun_GraphConstructionFailureExitsWithErrorCode`, `TestRun_StartHookFailureExitsWithErrorCode`, `TestRun_StopHookFailureIsReportedButKeepsCommandCode`
-- `internal/audit/lifecycle_test.go` (6 tests; supports audit-log-and-state#AC-1, #EC-1): `TestModule_ProvidesLoggerInStateDirAndClosesOnStop`, `TestModule_UnusableDirFailsTheGraphNamingPath`, `TestOpen_LogPathIsDirectoryNamesPath`, `TestWrite_CancelledContextWritesNothing`, `TestWrite_AfterCloseFails`, `TestClose_SecondCloseReportsError`
+- `internal/audit/lifecycle_test.go` (6 tests; supports audit-log-and-state#AC-1, #EC-1): `TestModule_ProvidesLoggerInStateDirAndClosesOnStop`, `TestModule_UnusableDirFailsTheGraphNamingPath`, `TestOpen_LogPathIsDirectoryNamesPath`, `TestWrite_CancelledContextStillWrites`, `TestWrite_AfterCloseFails`, `TestClose_SecondCloseReportsError`
 - `internal/cli/errors_test.go` (4 tests; supports go-module-scaffold#AC-4): `TestUsageError_ErrorReturnsMessage`, `TestExitCode_MapsErrorsToProcessCodes`, `TestIsUsage_ReportsInvocationErrorsOnly`, `TestExitCodes_AreZeroOneTwo`
 - `internal/cli/root_test.go` (10 tests; supports go-module-scaffold#AC-3, #AC-4; config-and-credentials#EC-1; mcp-stdio-server#AC-4): `TestNewRoot_WithoutArgumentsPrintsHelpAndSucceeds`, `TestNewRoot_UnknownArgumentIsUsageError`, `TestNewRoot_UnknownFlagIsUsageError`, `TestNewRoot_GroupsAreListedByTitleAndUngroupedStayPlain`, `TestNewRoot_SubcommandErrorsStaySilentForTheCaller`, `TestConfigCommand_WithoutCheckIsUsageError`, `TestConfigCommand_ReportsStatusAsTextAndJSON`, `TestConfigCommand_OutputFailureIsExitError`, `TestConfigCommand_ExtraArgumentIsUsageError`, `TestVersionCommand_OutputFailureIsExitError`
 - `internal/cli/serve_test.go` (6 tests; supports mcp-stdio-server#AC-1, #AC-4, #EC-1; go-module-scaffold#AC-4): `TestServeCommand_WithoutTransportFlagIsUsageError`, `TestServeCommand_ReadOnlyAloneIsUsageError`, `TestServeCommand_PositionalArgumentIsUsageError`, `TestServeCommand_ListsRegisteredTools`, `TestServeCommand_ReadOnlyOmitsWriteTools`, `TestServeCommand_EmptyInputEndsWithoutError`
@@ -365,7 +365,7 @@ Fix round 2 (verification round 1, human-approved fix scope), lock epoch 5. New 
 - `f-177a1e396562` (epoch 5): concurrent first open races on migrations (audit-log-and-state#AC-4) - `internal/state/concurrent_open_test.go::TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce`
 - `f-6cc884678146` (epoch 5; `f-aa3bd14b7ce3` is an accepted duplicate, not ledger-linked): unbounded shutdown drain (mcp-stdio-server#EC-1) - `internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation`
 - `f-d2f13bd9adfc` (deferred; additive tests for a human-approved fix, not ledger-linked): empty `CLODUS_<NAME>` must fall through to the keychain (config-and-credentials#AC-2, #AC-3) - `internal/secrets/ctx_env_test.go::TestResolve_EmptyEnvironmentValueFallsThroughToKeychain`, `...::TestResolve_EmptyEnvironmentValueWithoutKeychainIsNotFound`
-- `f-990b99e72e59` (deferred; additive test for a human-approved fix, not ledger-linked): audit `Write` drops the record on a canceled context (audit-log-and-state#AC-1) - `internal/audit/cancelled_write_test.go::TestWrite_CancelledContextStillAppendsRecord`. Contradicts the locked `internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing`, which must be amended together with the fix.
+- `f-990b99e72e59` (deferred; additive test for a human-approved fix, not ledger-linked): audit `Write` drops the record on a canceled context (audit-log-and-state#AC-1) - `internal/audit/cancelled_write_test.go::TestWrite_CancelledContextStillAppendsRecord`. The contradicting locked test was amended (see Amendments).
 - `f-ef6d39e6ce89` (epoch 5): `make lint` does not use the pinned version (go-module-scaffold#AC-1) - `cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion`
 - `f-56ac788ae3aa` (epoch 5): `make check` does not use the pinned version (go-module-scaffold#AC-1) - `cmd/clodus/lint_pin_test.go::TestTooling_CheckTargetUsesPinnedGolangciLintVersion`
 - `f-b3bcf80c6475` (epoch 5): keychain lookup ignores the context (config-and-credentials#AC-3) - `internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires`
@@ -376,3 +376,7 @@ Interface notes for the implementer (fix round 2):
 - `mcp.Serve` must return within a bounded drain after the transport closes even when a handler ignores cancellation. The test allows 3 seconds; use a drain timeout below that (for example `Options.DrainTimeout` / a documented default constant of at most 2 seconds). No new exported name is required by the test.
 - `secrets.Keyring.Get` stays context-free; `Resolve` must run the lookup so that it returns `ctx.Err()` (wrapped, `errors.Is` works) once the context ends.
 - Makefile `lint` and `check` must contain the `GOLANGCI_LINT_VERSION` value in the printed command. The locked `TestTooling_MakefileCheckTarget` expects the substring `golangci-lint run` in `make -n check`; `go run ...golangci-lint@$(GOLANGCI_LINT_VERSION) run` does not contain it, so use a form such as a version check line before `golangci-lint run` or amend that assertion.
+
+Amendments (fix round 2):
+
+- `internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing` renamed to `TestWrite_CancelledContextStillWrites` (conflict `c-63eef5c86965`, resolved `test-wrong`, approved by the human): reason is the human-approved fix of `f-990b99e72e59`. The setup (already canceled context) is unchanged; the assertions now require no error and exactly one appended record instead of an empty log. The traceability entries of `c-adf982592a9a` use the new id.
