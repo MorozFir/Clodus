@@ -39,6 +39,7 @@ command exits with code `5`.
 | `blocking` | mapping | see 3.4 | Which confirmed findings are load-bearing by severity and confidence |
 | `checkpoints` | mapping | `implement: auto` | Whether a human approves after the first green gate |
 | `exclusions` | list | `[]` | Hard exclusions applied by `aidlc-gate ingest` |
+| `timeouts` | mapping | `command_ms: 120000` | Timeout of the gate command steps; read at every gate run, see 3.7 |
 
 Profile selection at `init`: the `profile` of the bolt override when given; otherwise the single profile whose `detect`
 files all exist; otherwise `default_profile`; otherwise exit code `5` with the message
@@ -154,6 +155,24 @@ Review guidance:
   absolute paths to programs outside the repository.
 - Treat a change of `test_globs` or `production_globs` in the same way: it changes which files the loop protects.
 
+### 3.7 Command timeout
+
+`timeouts.command_ms` is the timeout in milliseconds of every command step that `aidlc-gate red` and
+`aidlc-gate green` run (build, typecheck, lint, test, stability, coverage, mutation). It is an execution environment
+setting, not a verification rule: the gate reads it at every run and does not store it in the configuration snapshot
+taken at `init`, so a change applies to running loops.
+
+| Source | Precedence |
+|--------|------------|
+| Environment variable `AIDLC_GATE_COMMAND_TIMEOUT_MS` | 1 (highest) |
+| `verification.timeouts.command_ms` in `bolt.md` | 2 |
+| `timeouts.command_ms` in `memory-bank/verification.yaml` | 3 |
+| Built-in default `120000` | 4 |
+
+A value that is not a positive integer is a configuration error (exit code `5`) naming the key or the variable. This
+repository sets `600000`, because the full test suite takes longer than 120 s on a loaded machine; a step that exceeds
+the timeout fails with `test command timed out` (or the name of the step).
+
 ## 4. Bolt overrides
 
 Optional `verification:` frontmatter in `bolt.md` overrides the project configuration for one bolt. It is merged at
@@ -167,6 +186,7 @@ well, see [3.6](#trust-model-of-commands).
 | `production_globs`, `test_globs` | Replace the globs of the selected profile |
 | `stub_files` | Production files the test author may write in test phases |
 | `loop`, `thresholds`, `mutation`, `blocking`, `checkpoints`, `profiles`, `exclusions` | Deep-merged over the project sections |
+| `timeouts.command_ms` | Timeout of the gate command steps for this bolt; read at every gate run (3.7) |
 | `max_rounds`, `max_extra_rounds`, `max_red_attempts`, `max_green_attempts`, `max_fix_attempts`, `max_parallel_refuters`, `refuter_votes` | Shorthand for the same key under `loop` |
 | `changed_line_coverage`, `changed_branch_coverage`, `stability_runs` | Shorthand for the same key under `thresholds` |
 

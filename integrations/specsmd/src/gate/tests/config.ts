@@ -75,6 +75,9 @@ const TOP_LEVEL_KEYS = [
   "blocking",
   "checkpoints",
   "exclusions",
+  // EN: Execution environment setting, read by `command-timeout.ts` at every run and left out of the snapshot.
+  // RU: Параметр среды выполнения; читается `command-timeout.ts` при каждом запуске и не входит в снимок.
+  "timeouts",
 ];
 const PROFILE_KEYS = [
   "detect",
@@ -640,6 +643,9 @@ function normalizeOverride(override: unknown): {
       globs[key] = value;
     } else if (key === "stub_files") {
       stubFiles = value;
+    } else if (key === "timeouts") {
+      // EN: Read and validated by `command-timeout.ts`, not merged into the effective config.
+      // RU: Читается и проверяется в `command-timeout.ts`, в эффективную конфигурацию не входит.
     } else if (OVERRIDE_SECTIONS.includes(key)) {
       sections[key] = mergeDeep(sections[key] ?? {}, value);
     } else if (key in DEFAULT_LOOP) {
