@@ -100,3 +100,12 @@ none
 ## Extensions
 
 none
+
+## Amendments
+
+- Conflict `c-99710929cc2c` (resolved as `test-wrong`): the test
+  `integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts::record-checkpoint-rejection AC-4 report and complete-check behave the same with rejections in the history`
+  compared full `report` documents of two separate fixture repositories whose commits had different timestamps, so
+  `base_commit` differed regardless of rejections. Both runs now execute with fixed `GIT_AUTHOR_DATE` and
+  `GIT_COMMITTER_DATE` (identity is already fixed by the git test environment), so commit hashes match and the full
+  report comparison is deterministic. Other assertions are unchanged; test id and criterion mapping are unchanged.

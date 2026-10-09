@@ -572,9 +572,38 @@ async function completeRun(withRejections: boolean): Promise<{
   return { project, report, check };
 }
 
+// EN: Runs `action` with fixed git author and committer dates, so commits with the same content, identity and parent
+// EN: get the same hash in both fixture repositories; the previous values are restored afterwards.
+// RU: Выполняет `action` с фиксированными датами автора и коммитера git, чтобы коммиты с одинаковым содержимым,
+// RU: личностью и родителем получали одинаковый хеш в обоих тестовых репозиториях; прежние значения затем восстанавливаются.
+async function withFixedGitDates<T>(action: () => Promise<T>): Promise<T> {
+  const author = process.env["GIT_AUTHOR_DATE"];
+  const committer = process.env["GIT_COMMITTER_DATE"];
+  process.env["GIT_AUTHOR_DATE"] = "2026-10-05T14:00:00Z";
+  process.env["GIT_COMMITTER_DATE"] = "2026-10-05T14:00:00Z";
+  try {
+    return await action();
+  } finally {
+    if (author === undefined) {
+      delete process.env["GIT_AUTHOR_DATE"];
+    } else {
+      process.env["GIT_AUTHOR_DATE"] = author;
+    }
+    if (committer === undefined) {
+      delete process.env["GIT_COMMITTER_DATE"];
+    } else {
+      process.env["GIT_COMMITTER_DATE"] = committer;
+    }
+  }
+}
+
 it("record-checkpoint-rejection AC-4 report and complete-check behave the same with rejections in the history", async () => {
-  const plain = await completeRun(false);
-  const rejected = await completeRun(true);
+  // EN: Both fixture repositories are built with the same fixed git dates, so repository hashes match between the runs.
+  // RU: Оба тестовых репозитория создаются с одинаковыми фиксированными датами git, поэтому хеши репозиториев совпадают.
+  const { plain, rejected } = await withFixedGitDates(async () => ({
+    plain: await completeRun(false),
+    rejected: await completeRun(true),
+  }));
 
   const events = rejected.project.state().history.map((entry) => entry.event);
   expect(

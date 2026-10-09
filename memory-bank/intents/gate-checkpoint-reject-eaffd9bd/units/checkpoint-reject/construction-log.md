@@ -2,7 +2,7 @@
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 created: 2026-10-09T12:50:03Z
-last_updated: 2026-10-09T13:01:21Z
+last_updated: 2026-10-09T13:36:53Z
 ---
 
 # Construction Log: checkpoint-reject
@@ -34,3 +34,5 @@ last_updated: 2026-10-09T13:01:21Z
 | 2026-10-09T12:50:03Z | checkpoint-reject-gate-eaffd9bd | started | Stage 1: plan |
 | 2026-10-09T12:51:28Z | checkpoint-reject-gate-eaffd9bd | stage-complete | plan → test (CP-A approved by Egor Morozov) |
 | 2026-10-09T13:01:21Z | checkpoint-reject-gate-eaffd9bd | stage-complete | test → implement (red exit 0, lock epoch 1, CP-B approved by Egor Morozov) |
+| 2026-10-09T13:24:02Z | checkpoint-reject-gate-eaffd9bd | conflict | c-99710929cc2c on record-checkpoint-rejection AC-4 (base_commit of two fixture repositories differs); resolved test-wrong by Egor Morozov |
+| 2026-10-09T13:36:53Z | checkpoint-reject-gate-eaffd9bd | escalated | green attempts 1-2: test command timed out (120 s fixed); full suite passes manually (2065/2065, 127 s, load 25 on 14 cores); waiting for bolt checkpoint-reject-command-timeout-eaffd9bd |
