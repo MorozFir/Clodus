@@ -3,16 +3,16 @@ id: checkpoint-reject-gate-eaffd9bd
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - reject-tests-checkpoint
   - reject-plan-and-report-checkpoints
   - record-checkpoint-rejection
   - guard-checkpoint-reject
 created: 2026-10-09T12:42:17Z
-started: null
+started: 2026-10-09T12:50:03Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
@@ -25,6 +25,7 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 executor: opus
+work_branch: fix/gate-checkpoint-reject--construction--checkpoint-reject-gate--gate-checkpoint-reject-eaffd9bd
 owned_paths:
   - integrations/specsmd/src/gate/loop/commands-lifecycle.ts
   - integrations/specsmd/src/gate/loop/phases.ts

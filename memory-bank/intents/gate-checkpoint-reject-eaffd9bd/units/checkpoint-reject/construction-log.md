@@ -1,0 +1,34 @@
+---
+unit: checkpoint-reject
+intent: gate-checkpoint-reject-eaffd9bd
+created: 2026-10-09T12:50:03Z
+last_updated: 2026-10-09T12:50:03Z
+---
+
+# Construction Log: checkpoint-reject
+
+## Original Plan
+
+**From Inception**: 2 bolts planned
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| checkpoint-reject-gate-eaffd9bd | reject-tests-checkpoint, reject-plan-and-report-checkpoints, record-checkpoint-rejection, guard-checkpoint-reject | tdd-verified-construction-bolt |
+| checkpoint-reject-docs-eaffd9bd | document-checkpoint-reject | simple-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Git Events
+
+| Timestamp | Event | Branch | Worktree | Commit |
+|-----------|-------|--------|----------|--------|
+| 2026-10-09T12:50:03Z | bolt branch created (Orca, renamed) | fix/gate-checkpoint-reject--construction--checkpoint-reject-gate--gate-checkpoint-reject-eaffd9bd | fix-gate-checkpoint-reject-construction-checkpoint-reject-gate-gate-checkpoint-reject-eaffd9bd | ce99862 |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-09T12:50:03Z | checkpoint-reject-gate-eaffd9bd | started | Stage 1: plan |
