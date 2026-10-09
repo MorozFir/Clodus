@@ -21,7 +21,7 @@ skills and enforced by hooks.
 
 | Artifact | Status | File |
 |----------|--------|------|
-| Requirements | 📝 draft (source request recorded) | requirements.md |
+| Requirements | 📝 Checkpoint 2 pending (FR-1..FR-20, NFR 5 groups) | requirements.md |
 | System Context | ⏳ | system-context.md |
 | Units | ⏳ | units.md, units/{unit}/unit-brief.md |
 | Stories | ⏳ | units/{unit}/stories/*.md |
@@ -31,8 +31,8 @@ skills and enforced by hooks.
 
 | Metric | Count |
 |--------|-------|
-| Functional Requirements | - |
-| Non-Functional Requirements | - |
+| Functional Requirements | 20 |
+| Non-Functional Requirements | 5 groups |
 | Units | - |
 | Stories | - |
 | Bolts Planned | - |
@@ -56,6 +56,7 @@ skills and enforced by hooks.
 | 2026-10-09T11:13:47Z | Intent id `git-workflow` | Free in `memory-bank/`, `dev` and all branches after `git fetch --prune` | Yes |
 | 2026-10-09T11:13:47Z | Inception in a separate work branch and Orca worktree | Decision recorded in the source request | Yes |
 | 2026-10-09T11:30:20Z | Hash ids (R10): intent `<slug>-<8 hex random nonce>`, bolt `<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories slug only | A check-time uniqueness test cannot see ids of unpushed branches; uniqueness by construction | Yes |
+| 2026-10-09T11:45:00Z | Checkpoint 1 answers A1-A12 recorded in requirements.md (recommendations accepted; length limit 120; units without intent prefix; hash once at the end of branch names) | Developer answers | Yes |
 | 2026-10-09T11:30:20Z | Intent id changed from `git-workflow` to `git-workflow-87d7fac1` | R10 applies to this intent | Yes |
 
 ## Scope Changes

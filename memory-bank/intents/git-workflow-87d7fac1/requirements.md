@@ -1,7 +1,7 @@
 ---
 intent: git-workflow-87d7fac1
 phase: inception
-status: draft
+status: in-progress
 created: 2026-10-09T11:13:47Z
 updated: 2026-10-09T11:30:20Z
 git:
@@ -21,8 +21,293 @@ prose.
 
 **Type**: Enhancement (brown-field; extends the vendored AI-DLC flow and `integrations/specsmd/`).
 
-Functional and non-functional requirements are generated after Checkpoint 1. The source request below is the
-authoritative input.
+The source request (section "Source Request") is the authoritative input; the requirements below refine it with the
+answers of Checkpoint 1.
+
+## Checkpoint 1 Answers (2026-10-09)
+
+| # | Question | Answer |
+|---|----------|--------|
+| A1 | Orca ignores the requested branch name (prefixes the account, replaces `/` and `--` with `-`) | After an Orca create the CLI renames the branch to the R2 name, only when the branch has no own commits and its head equals the expected base; the actual worktree path is recorded as returned. The "`/` → `-`" directory rule applies to the git provider only |
+| A2 | Owner of `base_commit` for `tdd-verified-construction-bolt` | `bolt start` records `git.base_commit` (topic tip at branch creation) in `bolt.md`; `aidlc-gate init` uses it as the loop base and refuses when `HEAD` does not descend from it or the current branch differs from `git.branch`; without a `git:` block (legacy bolts) `init` keeps `HEAD` |
+| A3 | Up-to-date base and protection of `main` / `dev` | `topic start` fetches and branches from `<remote>/<base>` without touching the local base branch; on `main` / `dev` only fast-forward to the remote branch is allowed (`git pull --ff-only`, `git merge --ff-only <remote>/<branch>`) |
+| A4 | Branch name length limit | Default 120 characters, configurable; longer names are rejected with the ids to shorten |
+| A5 | Confirmation of push and MR/PR | `aidlc-git pr prepare` writes title and body to a file; `aidlc-git publish --confirm` pushes and runs `pr_tool`; `publish`, raw `git push` and `gh pr create` are human-only in the Bash guard |
+| A6 | Versions for release, hotfix and tags | SemVer tags `v<major>.<minor>.<patch>`; the version is passed explicitly (`--version 1.2.0`); `package.json` versions are not changed |
+| A7 | Conventional Commits types | `feat fix docs style refactor perf test build ci chore revert merge`, list in `git.yaml` |
+| A8 | Agent-mention patterns | Configured in `git.yaml`; default `Co-Authored-By`, `Generated with`, `Claude`, `Anthropic`, `LLM`, `ChatGPT`, `Copilot` (no generic "agent"); allowed paths from `CLAUDE.md` section 1 |
+| A9 | Where `integrate` runs, worktree removal | `topic start` also creates the topic worktree; `integrate` runs in it; a worktree is removed by the provider that created it (`git.provider` in the artifact) after an `--is-ancestor` check |
+| A10 | Installation of repository git hooks | `aidlc-git hooks install` sets `core.hooksPath` to the tracked `integrations/specsmd/githooks/`; `hooks uninstall` removes it; the hooks call `aidlc-hook`, so rules live in one place |
+| A11 | Existing intent `verification-agents` | No backfill of `git:` blocks; `status` and `analyze-context` report such artifacts as legacy without git state |
+| A12 | Units and ids | Units without an intent prefix; ids per R10; in a branch name the hash appears once, at the end, as part of the intent id (the bolt segment is the bolt id without the hash) |
+
+## Business Goals
+
+| Goal | Success Metric | Priority |
+|------|----------------|----------|
+| Uniform git history of the lifecycle | Every stage commit, completion commit and integration merge of a new intent is produced by `aidlc-git` and matches its template (checked by the `commit-msg` hook) | Must |
+| Protected long-lived branches | Commit, non-fast-forward merge, rebase, reset and push on `main` / `dev` are refused by the Bash guard and by the repository hooks in tests | Must |
+| Traceable work location | For every intent and bolt created after this intent, branch and worktree are readable from frontmatter and reported by `aidlc-git status` | Must |
+| Collision-free ids | Ids of intents and bolts created independently in different branches never collide by construction (R10) | Must |
+| No ordinal ids in the flow | No ordinal id example or numeric id handling remains in `.specsmd/aidlc/` (checked by a test over the materialized files) | Must |
+
+---
+
+## Functional Requirements
+
+### FR-1: Id formats and generation
+- **Description**: The CLI generates and validates ids per R10. `aidlc-git id new --kind intent --slug <slug>` returns
+  `<slug>-<hash>` with 8 lowercase hex characters from 4 cryptographically random bytes.
+  `aidlc-git id new --kind bolt --intent <intent-id> --unit <unit-slug> --slug <bolt-slug>` returns
+  `<unit-slug>-<bolt-slug>-<intent-hash>`, the hash read from the intent artifacts. Units and stories are plain
+  kebab-case slugs.
+- **Acceptance Criteria**:
+  - Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$`; an intent id matches `^<slug>-[0-9a-f]{8}$`.
+  - A slug that starts with digits followed by `-` (ordinal form such as `001-x`) is rejected.
+  - Two calls of `id new --kind intent` with the same slug return different ids.
+  - A bolt id ends with the hash of its intent; the hash is read from `memory-bank/intents/<intent-id>/`, never from a
+    branch name.
+  - Legacy ids of `verification-agents` are accepted by readers and reported as legacy; no command generates them.
+- **Priority**: Must
+
+### FR-2: Id uniqueness check
+- **Description**: `aidlc-git id check --kind intent|unit|bolt|story --id <id> [--intent <intent-id>] [--unit <unit>]`
+  checks the id in `memory-bank/` of the current tree, in `<base>` (`git ls-tree`), in every local and remote branch
+  (after `git fetch --prune`) and in the branch names of every worktree. Unit and story ids are checked within their
+  intent / unit.
+- **Acceptance Criteria**:
+  - Distinct exit codes and JSON results for free, taken (with every location found) and check incomplete.
+  - When fetch fails, the remaining sources are checked, a warning is logged and the result is "incomplete".
+  - Used by intent-create, units, story-create, bolt-plan and bolt-replan instead of prose instructions (FR-18).
+- **Priority**: Must
+
+### FR-3: Removal of ordinal leftovers
+- **Description**: Replace ordinal examples in `skills/construction/bolt-list.md`, `skills/inception/navigator.md`,
+  `skills/inception/story-create.md`, `.specsmd/aidlc/README.md` and any other materialized file; remove legacy numeric
+  id handling from `scripts/bolt-complete.cjs` and `scripts/artifact-validator.cjs`, which reject numeric ids with a
+  message naming the expected format. Update `CLAUDE.md` section 4 and `memory-bank.yaml` naming to R10. Vendored
+  changes go through the `aidlc-sync` patch set.
+- **Acceptance Criteria**:
+  - A test over the materialized `.specsmd/aidlc/` finds no ordinal id pattern (`\b\d{3}-\{`, `\b0\d\d-[a-z]`).
+  - `bolt-complete.cjs` and `artifact-validator.cjs` given a numeric id exit non-zero with the format message.
+  - `aidlc-sync verify` passes after the patches.
+- **Priority**: Must
+
+### FR-4: Branch naming
+- **Description**: One function builds branch names from ids and one pattern validates them; the Bash guard and the
+  repository hooks use the same pattern.
+  - Topic: `<type>/<name>`, `<type>` ∈ `feature | fix | hotfix | release`, `<name>` kebab-case, chosen by the developer.
+  - Inception: `<topic>--inception--<intent-id>`.
+  - Construction: `<topic>--construction--<bolt-segment>--<intent-id>`, `<bolt-segment>` = bolt id without the intent
+    hash (`<unit-slug>-<bolt-slug>`).
+  - Operations: `<topic>--operations--<intent-id>`.
+  - The hash appears exactly once, at the end of the name; legacy bolts without hash use the bolt id as segment.
+- **Acceptance Criteria**:
+  - Example: bolt `git-cli-naming-87d7fac1` of intent `git-workflow-87d7fac1` in topic `feature/git-workflow` →
+    `feature/git-workflow--construction--git-cli-naming--git-workflow-87d7fac1`.
+  - A generated name longer than the configured limit (default 120) is rejected with the ids to shorten; no truncation.
+  - `release/<version>` and `hotfix/<name>` follow FR-12.
+- **Priority**: Must
+
+### FR-5: Worktree providers
+- **Description**: Worktrees are created through Orca (`orca worktree create --name <branch> --base-branch <base>
+  --parent-worktree branch:<parent>`) when `worktree_provider: orca` and `orca status` reports a reachable runtime;
+  otherwise through `git worktree add` at `<worktree_root>/<branch with "/" replaced by "-">`. Orca calls go through an
+  interface with a fake in tests.
+- **Acceptance Criteria**:
+  - After an Orca create the CLI renames the created branch to the FR-4 name only when the branch has no own commits
+    and its head equals the expected base; otherwise it stops with an error and changes nothing further.
+  - In both providers the CLI verifies branch name, worktree path and base commit, and records `provider`, `branch`,
+    `worktree` (actual path) and `base_commit` (FR-14).
+  - Fallback to git is logged with the reason (unreachable runtime or disabled in config).
+- **Priority**: Must
+
+### FR-6: Topic start
+- **Description**: `aidlc-git topic start --type <type> --name <name> --intent <intent-id>` runs `git fetch`, creates the
+  topic branch from `<remote>/<base>` (`<remote>/main` for hotfix) without changing the local base branch, creates the
+  topic worktree, then the inception work branch and worktree from the topic branch.
+- **Acceptance Criteria**:
+  - Refuses when the topic branch, the inception branch or a worktree path already exists.
+  - Writes the `git:` block of `requirements.md` (FR-14) and a git event in `inception-log.md`.
+- **Priority**: Must
+
+### FR-7: Stage start and bolt start
+- **Description**: `aidlc-git stage start --intent <id> --stage inception|operations` and
+  `aidlc-git bolt start <bolt-id>` create the work branch and worktree from the tip of the topic branch.
+- **Acceptance Criteria**:
+  - `bolt start` refuses when a bolt of `requires_bolts` is not contained in the topic branch
+    (`git merge-base --is-ancestor <integrated_commit> <topic>`), naming the missing bolts.
+  - Records the `git:` block of `bolt.md` (or `operations_branch` in `requirements.md`) and a log entry.
+- **Priority**: Must
+
+### FR-8: Stage commit
+- **Description**: `aidlc-git commit --intent <id> --stage <stage> [--bolt <id>] --summary <text>` commits the
+  artifacts of the current stage with a message from the templates (FR-15).
+- **Acceptance Criteria**:
+  - Refuses on protected branches and on a branch that is not the recorded branch of the given intent / bolt.
+  - Refuses when there is nothing to commit; never adds files outside the stage paths.
+- **Priority**: Must
+
+### FR-9: Integrate
+- **Description**: `aidlc-git integrate --intent <id> (--stage inception|operations | --bolt <id>)` runs in the topic
+  worktree: `git merge --no-ff` of the work branch with a generated message (changed paths grouped by module), records
+  `integrated_commit`, then removes the worktree through its provider and deletes the merged branch. With
+  `bolt_integration: pr` it prepares an MR/PR to the topic branch instead (FR-11).
+- **Acceptance Criteria**:
+  - On a conflict: `git merge --abort`, the topic worktree is clean and on the pre-merge commit, the conflicting files
+    are reported; no automatic resolution.
+  - Worktree removal and branch deletion happen only after `git merge-base --is-ancestor <branch> <topic>` succeeds.
+  - A dirty work worktree blocks the integration.
+- **Priority**: Must
+
+### FR-10: Intent finish gate
+- **Description**: `aidlc-git intent finish <intent-id>` refuses unless all bolts and units of the intent are complete
+  and integrated, no work branch of the intent is unmerged, `docs/en/` and `docs/ru/` contain mirrored file names
+  changed by the intent (and README files if affected), and the diff to `<remote>/<base>` has no agent-mention pattern
+  (A8) outside the allowed paths. On success it writes the MR/PR title and body (FR-15).
+- **Acceptance Criteria**: each failed condition is reported with its evidence; exit code distinguishes refused from
+  error.
+- **Priority**: Must
+
+### FR-11: Publish with confirmation
+- **Description**: `aidlc-git pr prepare` writes the title and body to a file; `aidlc-git publish --confirm` pushes the
+  branch and opens the MR/PR through `pr_tool`. Nothing is pushed or opened by any other command.
+- **Acceptance Criteria**:
+  - Without `--confirm`, `publish` prints the exact commands and exits without side effects.
+  - Topic → base, `release/*` → `main` + `dev`, `hotfix/*` → `main` + `dev` are always MR/PRs.
+- **Priority**: Must
+
+### FR-12: Release and hotfix
+- **Description**: `release start --version <semver>` creates `release/<version>` from `<remote>/dev`;
+  `release finish` prepares MR/PRs to `main` and `dev` and the tag `v<version>`; `hotfix start --name <name>` from
+  `<remote>/main`; `hotfix finish --version <semver>` likewise. `operations/build` takes the version tag from the CLI.
+- **Acceptance Criteria**: invalid SemVer is rejected; an existing tag or branch is rejected; tags are created locally
+  and published only through `publish --confirm`.
+- **Priority**: Should
+
+### FR-13: Status
+- **Description**: `aidlc-git status [--intent <id>]` lists topic branch, work branches and worktrees with provider and
+  merge state (unmerged / integrated / missing), read from the `git:` blocks; legacy artifacts are marked as such.
+- **Acceptance Criteria**: text and JSON output; a recorded branch or worktree missing on disk is reported.
+- **Priority**: Must
+
+### FR-14: Recorded state
+- **Description**: `requirements.md` frontmatter `git:` holds `topic_branch`, `base_branch`, `topic_worktree`,
+  `inception_branch`, `operations_branch`; `bolt.md` frontmatter `git:` holds `provider`, `branch`, `worktree`,
+  `base_commit`, `integrated_commit`. Inception and construction logs get entries for branch creation and integration.
+  `aidlc-gate init` uses `git.base_commit` per A2.
+- **Acceptance Criteria**:
+  - Frontmatter writes are atomic and keep other keys unchanged.
+  - `aidlc-gate init` refuses when `HEAD` does not descend from `git.base_commit` or the branch differs from
+    `git.branch`; without `git:` it keeps the current behavior.
+- **Priority**: Must
+
+### FR-15: Message templates
+- **Description**: Templates for stage commits (`docs(<scope>): record stage <stage> of bolt <bolt-id>`), completion
+  commits (`docs(<scope>): complete bolt <bolt-id>`), inception commits, integration merges
+  (`merge(<intent-id>): integrate bolt <bolt-id>` / `integrate stage <stage>`) with a per-path change list, and MR/PR
+  bodies (summary, changes per module, breaking changes, verification steps) per `CLAUDE.md` section 2.
+- **Acceptance Criteria**: every generated message passes the `commit-msg` rules (FR-17); no attribution trailer or
+  agent-mention pattern (A8) appears in generated text.
+- **Priority**: Must
+
+### FR-16: Bash guard rules
+- **Description**: `aidlc-hook pre-tool-use` for `Bash` blocks: commit, merge (except `--ff-only` to the remote
+  branch), rebase, reset and push on `main` / `dev`; force push to topic and work branches; creating a branch whose name
+  does not match FR-4; `git commit` messages given inline (`-m`, `-F`) that are not Conventional Commits with an allowed
+  type or that contain an attribution trailer; `aidlc-git publish`, raw `git push` and `gh pr create` as human-only.
+- **Acceptance Criteria**:
+  - The calls of `aidlc-git` and `aidlc-gate` themselves are not blocked (the guard sees only the outer command).
+  - Each blocked form has a test with the message naming the rule.
+- **Priority**: Must
+
+### FR-17: Repository git hooks
+- **Description**: Tracked `commit-msg`, `pre-commit` and `pre-push` hooks in `integrations/specsmd/githooks/` call
+  `aidlc-hook` and apply the rules of FR-4, FR-15 and FR-16 to developers. Installed explicitly by
+  `aidlc-git hooks install` (`core.hooksPath`), removed by `hooks uninstall`.
+- **Acceptance Criteria**: commits to `main` / `dev`, non-conforming messages, attribution trailers and pushes to
+  protected branches are refused in a temporary repository; nothing is installed implicitly.
+- **Priority**: Must
+
+### FR-18: Skill wiring
+- **Description**: Replace the prose git instructions per R8: intent-create (`id new`, `id check`, `topic start`);
+  requirements, units, story-create, bolt-plan (`id check`, commit at each checkpoint); review (`integrate --stage
+  inception`); bolt-start step 6 (`bolt start`), step 9 (commit), step 10 and `bolt-complete.cjs` (completion commit,
+  `integrate --bolt`); bolt-replan (`id check`, explicit handling of a split or renamed bolt with an existing branch);
+  operations/build (version tag, `stage start --stage operations`); route-request and analyze-context (read `git:`
+  blocks). All through the `aidlc-sync` patch set.
+- **Acceptance Criteria**: `aidlc-sync verify` passes; each listed skill names the exact CLI call at its step.
+- **Priority**: Must
+
+### FR-19: Configuration
+- **Description**: `memory-bank/git.yaml` (schema `aidlc-git/v1`): `base_branch`, `protected_branches`, `remote`,
+  `worktree_provider: orca|git`, `worktree_root`, `bolt_integration: local-merge|pr`, `merge_strategy: no-ff`,
+  `pr_tool`, `name_max_length` (120), `commit_types` (A7), `agent_mention_patterns` (A8), validated like
+  `memory-bank/verification.yaml`.
+- **Acceptance Criteria**: an invalid file is rejected with the path of each error; missing optional keys take the
+  documented defaults.
+- **Priority**: Must
+
+### FR-20: Documentation
+- **Description**: Bilingual guides in `docs/en/` and `docs/ru/` (mirrored names) and README updates: workflow,
+  commands, configuration, hook installation, id format, Orca behavior, troubleshooting of conflicts.
+- **Acceptance Criteria**: `intent finish` of this intent passes the documentation check of FR-10.
+- **Priority**: Must
+
+---
+
+## Non-Functional Requirements
+
+### Performance
+| Requirement | Metric | Target |
+|-------------|--------|--------|
+| Local commands | Wall time without network on a repository with 100 branches | < 2 s for `id check` (without fetch), `status`, `commit` |
+
+### Scalability
+| Requirement | Metric | Target |
+|-------------|--------|--------|
+| Parallel work | Concurrent bolt worktrees of one intent | No shared mutable file outside the work branch except the topic worktree during `integrate` |
+
+### Security
+| Requirement | Standard | Notes |
+|-------------|----------|-------|
+| Subprocesses | argv only | No shell strings; branch names and ids validated before any git call |
+| Destructive operations | merge verification | Branch deletion, worktree removal and reset only after an `--is-ancestor` check |
+| Network | explicit | Only `git fetch` runs implicitly; push and MR/PR only through `publish --confirm` |
+
+### Reliability
+| Requirement | Metric | Target |
+|-------------|--------|--------|
+| Failure state | Repository after any refused or failed command | Clean, on the pre-command commit, with the reason in the output |
+| Determinism | Same inputs and repository state | Same names, messages and exit codes (except the random nonce of `id new`) |
+
+### Compliance
+| Requirement | Standard | Notes |
+|-------------|----------|-------|
+| Project rules | `CLAUDE.md` sections 1-7 | Bilingual comments, bilingual docs, no agent mentions in visible artifacts |
+| Tests | temporary repositories | No network and no real remote; Orca behind a fake |
+
+---
+
+## Constraints (intent-specific)
+
+- Same conventions as `aidlc-gate` / `aidlc-sync`: `src/shared/` primitives, exit-code table, logging, `--json`.
+- Code units: `default_bolt_type: tdd-verified-construction-bolt`; documentation-only units:
+  `simple-construction-bolt`.
+
+## Assumptions
+
+| Assumption | Risk if Invalid | Mitigation |
+|------------|-----------------|------------|
+| Renaming the branch of an Orca worktree keeps Orca tracking it by path (observed once) | Orca loses the link to the worktree | `status` reports the mismatch; provider fallback to git |
+| `orca worktree create` keeps the current CLI options | Orca provider breaks on update | Provider behind an interface; fallback to git |
+| The remote accepts the push of tags created locally | Release tags fail to publish | `publish` reports the failure without retrying destructively |
+
+## Open Questions
+
+| Question | Owner | Due Date | Resolution |
+|----------|-------|----------|------------|
+| none | - | - | - |
 
 ## Source Request
 
@@ -177,6 +462,9 @@ construction, without coordination between branches.
 - Story id: `<story-slug>.md`, unique within the unit.
 - `id check` (R1) stays as a guard against random hash collisions and slug collisions inside one intent.
 - The hash is never parsed out of a branch name (R1); the CLI reads it from the intent artifacts.
+- In a branch name the hash appears once, at the end, as part of the intent id; the bolt segment of a construction
+  branch is the bolt id without the hash (FR-4).
+- Unit slugs carry no intent prefix.
 - Existing ids of `verification-agents` are not renamed (legacy format without hash).
 - `CLAUDE.md` section 4, `.specsmd/aidlc/memory-bank.yaml` (naming) and the upstream skills that describe id formats
   are updated to this format (vendored files through the `aidlc-sync` patch set).
