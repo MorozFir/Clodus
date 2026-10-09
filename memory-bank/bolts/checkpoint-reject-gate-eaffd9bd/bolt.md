@@ -12,8 +12,11 @@ stories:
 created: 2026-10-09T12:42:17Z
 started: 2026-10-09T12:50:03Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-09T12:51:28Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts:
   - checkpoint-reject-docs-eaffd9bd
