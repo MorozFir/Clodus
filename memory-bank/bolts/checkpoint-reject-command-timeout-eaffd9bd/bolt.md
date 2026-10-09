@@ -3,22 +3,22 @@ id: checkpoint-reject-command-timeout-eaffd9bd
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - configurable-gate-command-timeout
-created: 2026-10-09T13:37:47Z
-started: 2026-10-09T13:37:47Z
-completed: null
+created: 2026-10-09T13:37:47.000Z
+started: 2026-10-09T13:37:47.000Z
+completed: "2026-10-09T15:46:25Z"
 current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-09T14:47:09Z
+    completed: 2026-10-09T14:47:09.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-09T14:49:56Z
+    completed: 2026-10-09T14:49:56.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-10-09T14:58:05Z
+    completed: 2026-10-09T14:58:05.000Z
     artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts:

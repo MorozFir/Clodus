@@ -2,11 +2,11 @@
 id: configurable-gate-command-timeout
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T13:37:47Z
+created: 2026-10-09T13:37:47.000Z
 assigned_bolt: checkpoint-reject-command-timeout-eaffd9bd
-implemented: false
+implemented: true
 ---
 
 # Story: configurable-gate-command-timeout
