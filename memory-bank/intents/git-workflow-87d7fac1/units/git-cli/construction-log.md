@@ -1,0 +1,46 @@
+---
+unit: git-cli
+intent: git-workflow-87d7fac1
+created: 2026-10-09T12:00:46Z
+last_updated: 2026-10-09T12:00:46Z
+---
+
+# Construction Log: git-cli
+
+## Original Plan
+
+**From Inception**: 4 bolts planned
+**Planned Date**: 2026-10-09T11:50:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| git-cli-foundation-87d7fac1 | cli-entrypoint-and-exit-codes, git-config-schema, generate-hashed-ids, check-id-uniqueness, build-and-validate-branch-names, validate-commit-messages | tdd-verified-construction-bolt |
+| git-cli-worktrees-87d7fac1 | worktree-provider-orca-git, start-topic-branch, start-stage-and-bolt-branches, record-git-state, gate-init-base-commit, report-git-status | tdd-verified-construction-bolt |
+| git-cli-commits-87d7fac1 | render-message-templates, commit-stage-artifacts, integrate-work-branch | tdd-verified-construction-bolt |
+| git-cli-delivery-87d7fac1 | finish-intent-gate, prepare-and-publish-pr, release-and-hotfix-flow | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| git-cli-foundation-87d7fac1 | 6 | ⏳ in-progress | - |
+| git-cli-worktrees-87d7fac1 | 6 | [ ] planned | - |
+| git-cli-commits-87d7fac1 | 3 | [ ] planned | - |
+| git-cli-delivery-87d7fac1 | 3 | [ ] planned | - |
+
+## Git Events
+
+| Timestamp | Event | Branch | Worktree | Commit |
+|-----------|-------|--------|----------|--------|
+| 2026-10-09T12:00:46Z | bolt branch created (Orca, branch renamed after creation) | feature/git-workflow--construction--git-cli-foundation--git-workflow-87d7fac1 | feature-git-workflow-construction-git-cli-foundation-git-workflow-87d7fac1 | 86db0b4 |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-09T12:00:46Z | git-cli-foundation-87d7fac1 | started | Stage 1: plan |

@@ -3,7 +3,7 @@ id: git-cli-foundation-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - cli-entrypoint-and-exit-codes
   - git-config-schema
@@ -12,9 +12,9 @@ stories:
   - build-and-validate-branch-names
   - validate-commit-messages
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-09T12:00:46Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:[]
 enables_bolts:
@@ -28,6 +28,7 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 executor: opus
+work_branch: feature/git-workflow--construction--git-cli-foundation--git-workflow-87d7fac1
 owned_paths:
   - integrations/specsmd/src/git/cli/**
   - integrations/specsmd/src/git/config/**
