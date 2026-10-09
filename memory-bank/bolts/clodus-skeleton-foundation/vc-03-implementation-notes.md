@@ -50,12 +50,12 @@ None from the plan and interface notes. `internal/cli/errors.go` no longer holds
 
 ## Conflicts Raised
 
-- `cmd/clodus/tooling_test.go::TestTooling_NpmWorkspaceDoesNotIncludeGo`, criterion `go-module-scaffold#EC-1`, conflict id `c-d04b6a404628`: the test requires a root `vendor/` directory, which the earlier relocation bolt removed (commit `ea1c85e`); the precondition cannot hold in the repository. Awaiting human decision.
+- `cmd/clodus/tooling_test.go::TestTooling_NpmWorkspaceDoesNotIncludeGo`, criterion `go-module-scaffold#EC-1`, conflict id `c-d04b6a404628`: the test requires a root `vendor/` directory, which the earlier relocation bolt removed (commit `ea1c85e`); the precondition cannot hold in the repository. Resolved by the human as `test-wrong`; the test was amended by the test author and the lock moved to epoch 2 (amendment).
 
 ## Green Gate
 
-- Last green report: none yet
-- Attempts in this round: 0
+- Attempt 1 (`verification/gates/green-0-1.json`): build, lint and tests passed; `stability` failed because 60 tests under `bench/search/**` (nested module merged from the topic branch after `base_commit`) count as changed locked tests and cannot be selected from the root module.
+- Attempt 2: after the `go.work` change below.
 
 ## Dependencies Added
 
@@ -68,3 +68,4 @@ None from the plan and interface notes. `internal/cli/errors.go` no longer holds
 
 - The `ignore` directive keeps `./...` out of `node_modules/flatted/golang`; add other `node_modules` paths there if workspaces grow.
 - `make fmt` runs gofumpt and goimports through `go run` at pinned versions.
+- `go.work` (`go 1.27.2`, `use (. ./bench/search)`) was added by an escalation decision of the human (approved by Egor Morozov): it lets the root-level stability rerun select the tests of the nested `bench/search` module. `memory-bank/verification-calibration/corpus` is deliberately not part of the workspace. `go.work` is listed in the bolt `owned_paths` by the same decision.

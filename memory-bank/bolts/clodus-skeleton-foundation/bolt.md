@@ -36,6 +36,8 @@ work_branch: feature/researcher-agent--construction--clodus-skeleton-foundation-
 owned_paths:
   - go.mod
   - go.sum
+  - go.work
+  - go.work.sum
   - cmd/clodus/**
   - internal/app/**
   - internal/cli/**
