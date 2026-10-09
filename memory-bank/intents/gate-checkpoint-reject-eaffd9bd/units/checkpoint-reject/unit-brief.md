@@ -26,7 +26,7 @@ Human rejection at the checkpoints of the verified bolt, recorded by `aidlc-gate
 
 ## Assigned Requirements
 
-- FR-1, FR-2, FR-3, FR-4, FR-5, FR-6
+- FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7
 
 ## Technical Constraints
 
@@ -39,11 +39,12 @@ Human rejection at the checkpoints of the verified bolt, recorded by `aidlc-gate
 - checkpoint-reject-docs-eaffd9bd
 
 - checkpoint-reject-command-timeout-eaffd9bd
+- checkpoint-reject-vitest-root-eaffd9bd
 
 ## Story Summary
 
-- **Total Stories**: 6
-- **Must Have**: 6
+- **Total Stories**: 7
+- **Must Have**: 7
 - **Should Have**: 0
 - **Could Have**: 0
 
@@ -55,3 +56,4 @@ Human rejection at the checkpoints of the verified bolt, recorded by `aidlc-gate
 - [ ] **guard-checkpoint-reject**: `checkpoint --reject` to be human-only - Must - Planned
 - [ ] **document-checkpoint-reject**: the bolt type definition and the loop guides to describe the reject command - Must - Planned
 - [ ] **configurable-gate-command-timeout**: the command timeout of the red and green gates configurable - Must - Planned
+- [ ] **root-vitest-config**: gate test commands run from the root collect only the package tests - Must - Planned
