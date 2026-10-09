@@ -2,6 +2,7 @@
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
 import { checkBash } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
+import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkWritePath, type Caller } from "./path-rules.js";
 import {
   ALLOW,
@@ -50,6 +51,20 @@ export async function preToolUse(
   const root = findWorktreeRoot(input.cwd);
   if (root === null) {
     return ALLOW;
+  }
+  if (isBash) {
+    // EN: The personal settings guard applies with or without an active bolt (plan D2).
+    // RU: Защита персональных настроек действует при активном болте и без него (план D2).
+    const command = input.toolInput["command"];
+    if (typeof command === "string") {
+      const decision = checkLocalSettingsAdd(command, {
+        root,
+        cwd: input.cwd,
+      });
+      if (decision.kind === "deny") {
+        return decision;
+      }
+    }
   }
   const views = discoverActive(root, env.stderr);
   if (views.length === 0) {

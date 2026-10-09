@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aidlc-models-local/v1",
+  "title": "aidlc-models-local/v1: personal model selection settings (memory-bank/model-selection.local.yaml, git-ignored)",
+  "$comment": "Project-only keys (constraints, prices, on_unavailable, default_client) are rejected, as are keys whose names match /(key|token|secret|password)/i at any depth; the loader enforces the key-name rule, a schema cannot express it for every depth. Stage keys are checked against the catalogue by the loader.",
+  "type": "object",
+  "required": ["schema"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "aidlc-models-local/v1" },
+    "client": { "type": "string", "minLength": 1 },
+    "executor": { "type": "string", "enum": ["auto", "orca", "subagent"] },
+    "available_models": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/modelList" }]
+    },
+    "unavailable_models": { "$ref": "#/$defs/modelList" },
+    "clients": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tiers": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "fast": { "$ref": "#/$defs/tierCandidates" },
+              "standard": { "$ref": "#/$defs/tierCandidates" },
+              "deep": { "$ref": "#/$defs/tierCandidates" }
+            }
+          }
+        }
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fast": { "$ref": "#/$defs/tierEffort" },
+        "standard": { "$ref": "#/$defs/tierEffort" },
+        "deep": { "$ref": "#/$defs/tierEffort" }
+      }
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/stageRule" }
+    }
+  },
+  "$defs": {
+    "tier": { "type": "string", "enum": ["fast", "standard", "deep"] },
+    "effort": { "type": "string", "enum": ["low", "medium", "high", "max"] },
+    "modelId": { "type": "string", "pattern": "^[A-Za-z0-9._:/@-]+$" },
+    "modelList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/modelId" }
+    },
+    "tierEffort": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "effort": { "$ref": "#/$defs/effort" } }
+    },
+    "tierCandidates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": { "$ref": "#/$defs/modelList" },
+        "unsupported": { "type": "boolean" }
+      },
+      "anyOf": [
+        {
+          "required": ["models"],
+          "properties": { "models": { "minItems": 1 } }
+        },
+        {
+          "required": ["unsupported"],
+          "properties": { "unsupported": { "const": true } }
+        }
+      ]
+    },
+    "stageRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tier": { "$ref": "#/$defs/tier" },
+        "by_complexity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["low", "medium", "high"],
+          "properties": {
+            "low": { "$ref": "#/$defs/tier" },
+            "medium": { "$ref": "#/$defs/tier" },
+            "high": { "$ref": "#/$defs/tier" }
+          }
+        },
+        "effort": { "$ref": "#/$defs/effort" },
+        "model": { "$ref": "#/$defs/modelId" },
+        "interactive": { "type": "boolean" }
+      },
+      "not": { "required": ["tier", "by_complexity"] }
+    }
+  }
+}

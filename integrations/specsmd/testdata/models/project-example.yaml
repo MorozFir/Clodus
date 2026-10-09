@@ -1,0 +1,23 @@
+schema: aidlc-models/v1
+default_client: claude-code
+on_unavailable: nearest-higher        # nearest-higher | nearest-lower | fail
+discovery: { max_age_days: 30 }
+clients:                              # written by `aidlc-models discover`, editable by hand
+  claude-code:
+    discovered_at: 2026-10-09T13:40:00Z
+    tiers:
+      deep:     { models: [opus] }
+      standard: { models: [sonnet] }
+      fast:     { models: [haiku] }
+    effort: { low: low, medium: medium, high: high, max: max }
+    models:                           # provenance of each discovered model
+      opus: { source: docs, probe: ok, effort: [low, medium, high, max] }
+stages:
+  verify.implementer: { by_complexity: { low: standard, medium: standard, high: deep } }
+constraints:
+  stages:
+    verify.security-verifier: { min_tier: deep }
+  forbidden_models: []
+  allowed_models: null                # null = any
+prices:                               # USD per 1M tokens, optional
+  opus: { input: 0, output: 0 }

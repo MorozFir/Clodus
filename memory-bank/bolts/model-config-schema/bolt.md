@@ -3,7 +3,7 @@ id: model-config-schema
 unit: model-config
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - tier-effort-scales
   - client-profiles
@@ -11,12 +11,18 @@ stories:
   - personal-settings-file
   - local-settings-commit-guard
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-09T12:59:47Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-09T13:04:09Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-09T13:34:04Z
+    artifact: vc-02-test-plan.md
 requires_bolts: []
-enables_bolts: [model-config-catalog, model-resolution-core]
+enables_bolts: [ model-config-catalog, model-resolution-core ]
 requires_units: []
 blocks: false
 complexity:
@@ -29,10 +35,19 @@ models:
     level: medium
     source: rubric
     score: 6
-    risk: [security]
+    risk: [ security ]
     rationale: "score 6 (2+1+1+2), risk security -> medium"
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/config/scales.ts
+    - integrations/specsmd/src/models/config/profiles.ts
+    - integrations/specsmd/src/models/config/project.ts
+    - integrations/specsmd/src/models/config/personal.ts
+    - integrations/specsmd/src/models/config/errors.ts
+    - integrations/specsmd/src/models/config/types.ts
+    - integrations/specsmd/src/hook/local-settings-rule.ts
 work_branch: feature/model-selection--construction--model-config-schema--model-selection
 ---
 

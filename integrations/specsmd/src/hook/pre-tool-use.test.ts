@@ -439,3 +439,17 @@ describe("state is not modified", () => {
     expect(JSON.parse(after)).toEqual(JSON.parse(before));
   });
 });
+
+describe("local settings guard without an active bolt", () => {
+  it("local settings add is denied without an active bolt", async () => {
+    const root = makeRepo({});
+    for (const command of [
+      "git add memory-bank/model-selection.local.yaml",
+      "git add -f memory-bank/model-selection.local.yaml",
+    ]) {
+      const decision = await decide(bashTool(root, command));
+      expect(decision).toContain("deny");
+      expect(decision).toContain("memory-bank/model-selection.local.yaml");
+    }
+  });
+});
