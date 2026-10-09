@@ -12,18 +12,19 @@ time_box: 8h
 2. Can every candidate be driven by a minimal client without vendor SDKs?
 3. How is a run reproduced offline (recorded fixtures) while the decision run uses live providers?
 4. How are citations checked automatically and what limits that check?
-5. How is judge quality controlled?
+5. How is judge quality controlled without model credentials in the harness?
 
 ### Options Investigated
 
 - **Vendor SDKs per candidate**: Pros: less request code. Cons: many dependencies, uneven retry and cost reporting. Rejected.
 - **Minimal HTTP clients plus a small MCP client over Streamable HTTP (chosen)**: Pros: one retry/limit/hash path for all candidates, no dependencies besides YAML. Cons: provider API drift must be tracked.
 - **Official MCP Go SDK for Context7 and DeepWiki**: Pros: protocol coverage. Cons: heavy for two tool calls. The 2026-07-28 revision removes the `initialize` handshake, so the client tolerates servers with and without it.
+- **Judge endpoint inside the harness**: rejected by the developer; replaced by file export of judging batches and import of verdicts produced in client sessions with one model and one prompt, validated by schema and prompt hash.
 - **Citation check by exact snippet match**: Cons: snippets are rewritten by tools. Chosen instead: evidence terms of the question must appear in the fetched page; snippet match is stored as a diagnostic.
 - **Replay by recorded provider responses (chosen)**: HTTP transport that serves `testdata/fixtures/<candidate>/` keeps the full request path under test without network.
 
 ### Prototype Notes
-- `bench/search/` is a standalone module: `question` (YAML set), `provider` (14 candidates, capture reader, MCP client, replay transport), `harness` (run, exclusions, budget, throttling), `score` (synthesis, judge, citations, sheet, agreement, summary), `cmd/bench` (CLI).
+- `bench/search/` is a standalone module: `question` (YAML set), `provider` (14 candidates, capture reader, MCP client, replay transport), `harness` (run, exclusions, budget, throttling), `score` (judging export, verdict import, citations, sheet, agreement, summary), `cmd/bench` (CLI).
 - Fixtures for arXiv and OpenAlex are real recorded responses; others follow the documented response shapes and must be re-recorded with keys during the decision bolt.
 - Live facts verified while writing the set: latest Go release, Node.js LTS, Linux kernel, GitHub releases of cobra, qdrant, go-sdk, golangci-lint, MCP specification revision list, arXiv version counts.
 - A check of the ncruces/go-sqlite3 README showed that it now uses wasm2go, not wazero: question `code-07` was written from the current README, not from memory.

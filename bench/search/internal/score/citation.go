@@ -6,9 +6,11 @@ import (
 	"html"
 	"io"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/MorozFir/clodus/bench/search/internal/harness"
 	"github.com/MorozFir/clodus/bench/search/internal/question"
 	"github.com/MorozFir/clodus/bench/search/internal/record"
 )
@@ -58,6 +60,41 @@ func Normalize(s string) string {
 // RU: Удаляет разметку HTML-документа и нормализует текст.
 func PageText(doc string) string {
 	return Normalize(tagRe.ReplaceAllString(scriptRe.ReplaceAllString(doc, " "), " "))
+}
+
+// CitationRecord is the citation check of one result.
+// RU: Проверка цитат одного результата.
+type CitationRecord struct {
+	ItemID    string     `json:"item_id"`
+	Citations []Citation `json:"citations"`
+}
+
+// CheckRun checks the citations of every successful result of a run and writes citations.jsonl.
+// RU: Проверяет цитаты каждого успешного результата запуска и пишет citations.jsonl.
+func CheckRun(ctx context.Context, f Fetcher, runDir string, qs []question.Question) (int, error) {
+	results, err := record.ReadAll[record.Result](filepath.Join(runDir, harness.ResultsFile))
+	if err != nil {
+		return 0, fmt.Errorf("read results: %w", err)
+	}
+	idx := question.Index(qs)
+	w, err := record.NewWriter(filepath.Join(runDir, CitationsFile))
+	if err != nil {
+		return 0, fmt.Errorf("open citations: %w", err)
+	}
+	defer func() { _ = w.Close() }()
+	n := 0
+	for _, r := range results {
+		q, ok := idx[r.QuestionID]
+		if !ok || r.Status != record.StatusOK || len(r.Items) == 0 {
+			continue
+		}
+		rec := CitationRecord{ItemID: ItemID(r.Candidate, r.QuestionID), Citations: CheckCitations(ctx, f, q, r)}
+		if err := w.Write(rec); err != nil {
+			return n, fmt.Errorf("write citations: %w", err)
+		}
+		n++
+	}
+	return n, nil
 }
 
 // CheckCitations fetches the first MaxCitations URLs of res and checks them against q.

@@ -63,7 +63,7 @@ func Summarize(results []record.Result, scores []Score) []Row {
 		}
 	}
 	for _, s := range scores {
-		if s.Status == StatusError {
+		if s.Status != StatusScored && s.Status != StatusNoResults {
 			continue
 		}
 		k := key{s.Candidate, s.Class}

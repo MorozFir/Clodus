@@ -1,5 +1,5 @@
-// Command bench runs the search tool benchmark: validate, run, score, sheet, agree, summary.
-// RU: Команда bench запускает бенчмарк поисковых инструментов: validate, run, score, sheet, agree, summary.
+// Command bench runs the search tool benchmark: validate, run, export, citations, import, sheet, agree, summary.
+// RU: Команда bench запускает бенчмарк поисковых инструментов: validate, run, export, citations, import, sheet, agree, summary.
 package main
 
 import (
@@ -46,7 +46,7 @@ func say(out io.Writer, format string, args ...any) {
 
 func run(ctx context.Context, args []string, out io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: bench <validate|run|score|sheet|agree|summary> [flags]")
+		return errors.New("usage: bench <validate|run|export|citations|import|sheet|agree|summary> [flags]")
 	}
 	cmd, rest := args[0], args[1:]
 	switch cmd {
@@ -54,8 +54,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return cmdValidate(rest, out)
 	case "run":
 		return cmdRun(ctx, rest, out)
-	case "score":
-		return cmdScore(ctx, rest, out)
+	case "export":
+		return cmdExport(rest, out)
+	case "citations":
+		return cmdCitations(ctx, rest, out)
+	case "import":
+		return cmdImport(rest, out)
 	case "sheet":
 		return cmdSheet(rest, out)
 	case "agree":
@@ -174,11 +178,11 @@ func contains(list []string, v string) bool {
 	return false
 }
 
-func cmdScore(ctx context.Context, args []string, out io.Writer) error {
-	fs := flag.NewFlagSet("score", flag.ContinueOnError)
+func cmdExport(args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("export", flag.ContinueOnError)
 	dir := fs.String("questions", defaultQuestions, "question set directory")
 	runDir := fs.String("run", "", "run directory")
-	workers := fs.Int("workers", 4, "parallel scoring workers")
+	size := fs.Int("batch-size", 20, "items per judging batch")
 	if err := fs.Parse(args); err != nil {
 		return fmt.Errorf("parse flags: %w", err)
 	}
@@ -186,18 +190,49 @@ func cmdScore(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	model, err := score.NewChatClient(os.Getenv)
+	man, err := score.Export(*runDir, qs, *size)
 	if err != nil {
-		return fmt.Errorf("configure judge: %w", err)
+		return fmt.Errorf("export: %w", err)
 	}
-	scores, err := score.Run(ctx, score.Options{
-		RunDir: *runDir, Questions: qs, Model: model, Workers: *workers,
-		Fetcher: score.HTTPFetcher{Client: &http.Client{Timeout: 30 * time.Second}},
+	say(out, "exported %d items in %d batches (%d results without items need no judging)\n", man.Items, len(man.Batches), man.NoResults)
+	return nil
+}
+
+func cmdCitations(ctx context.Context, args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("citations", flag.ContinueOnError)
+	dir := fs.String("questions", defaultQuestions, "question set directory")
+	runDir := fs.String("run", "", "run directory")
+	if err := fs.Parse(args); err != nil {
+		return fmt.Errorf("parse flags: %w", err)
+	}
+	qs, err := loadQuestions(*dir)
+	if err != nil {
+		return err
+	}
+	n, err := score.CheckRun(ctx, score.HTTPFetcher{Client: &http.Client{Timeout: 30 * time.Second}}, *runDir, qs)
+	if err != nil {
+		return fmt.Errorf("citations: %w", err)
+	}
+	say(out, "checked citations of %d results\n", n)
+	return nil
+}
+
+func cmdImport(args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("import", flag.ContinueOnError)
+	runDir := fs.String("run", "", "run directory")
+	verdicts := fs.String("verdicts", "", "verdict files directory (default: <run>/judging/verdicts)")
+	partial := fs.Bool("partial", false, "allow items without a verdict")
+	noCitations := fs.Bool("no-citations", false, "do not require citations.jsonl")
+	if err := fs.Parse(args); err != nil {
+		return fmt.Errorf("parse flags: %w", err)
+	}
+	scores, err := score.Import(score.ImportOptions{
+		RunDir: *runDir, VerdictsDir: *verdicts, Partial: *partial, RequireCitations: !*noCitations,
 	})
 	if err != nil {
-		return fmt.Errorf("score: %w", err)
+		return fmt.Errorf("import: %w", err)
 	}
-	say(out, "scored %d results\n", len(scores))
+	say(out, "imported %d scores\n", len(scores))
 	return nil
 }
 

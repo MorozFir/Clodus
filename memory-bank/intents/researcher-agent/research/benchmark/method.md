@@ -46,17 +46,18 @@ All metrics are computed per result, then aggregated per candidate and class.
 
 ### 4.1 Accuracy and completeness (0-3)
 
-A single model synthesizes an answer from the numbered tool results (title, URL, snippet, and the tool-provided
-summary if the tool returns one) with one fixed prompt for every tool, so only the tool varies. A judge model rates
-the synthesized answer against the reference answer, with temperature 0:
+The harness holds no model credentials. Scoring is a file exchange (Section 4.6): a model synthesizes an answer from
+the numbered tool results (title, URL, snippet, and the tool-provided summary if the tool returns one) with one fixed
+prompt for every tool, so only the tool varies; a judge model rates the synthesized answer against the reference
+answer on the rubric below. One synthesis model and one judge model are used for a whole run (the judge is Opus; ids are recorded).
 
 - 3: matches the reference answer completely and correctly.
 - 2: correct, misses a secondary detail.
 - 1: partly correct or vague.
 - 0: wrong, contradictory, missing, or states that the answer is unknown.
 
-The judge returns a rationale per item, stored in `scores.jsonl`. A result with no items and no answer is scored 0
-without a model call (`no-results`).
+A rationale per item is stored in `scores.jsonl`. A result with no items and no answer is scored 0 without judging
+(`no-results`) and is not exported.
 
 ### 4.2 Citation correctness (0-1)
 
@@ -75,16 +76,29 @@ answer; 0 = no usable time information or wrong period.
 
 ### 4.4 Cost per query (USD)
 
-Mean of the per-query cost over all queries of the candidate in the class (failed calls cost 0). Judge and synthesis
-costs are not charged to tools; they are tracked as token counts in `scores.jsonl`.
+Mean of the per-query cost over all queries of the candidate in the class (failed calls cost 0). Synthesis and
+judging costs are not charged to tools.
 
 ### 4.5 Latency
 
 p95 of the measured wall-clock latency of successful calls, nearest-rank method. Captured sessions use the recorded latency.
 
+### 4.6 Scoring exchange
+
+- `bench export` writes `<run>/judging/`: `batches/*.jsonl` (one `bench-judge-item/v1` per successful result with
+  items: question, `as_of`, reference answer and sources, tool items, tool answer), `synthesis-prompt.md`,
+  `judge-rubric.md`, `verdict-format.md`, and `manifest.json` carrying the SHA-256 of prompts and rubric.
+- Verdicts are produced outside the harness by client-session workers and stored as `judging/verdicts/*.jsonl`
+  (`bench-verdict/v1`: item id, synthesized answer, accuracy, freshness, rationale, synthesis model, judge model, prompts hash).
+- `bench citations` runs the automatic citation check (4.2) into `citations.jsonl`.
+- `bench import` validates and ingests verdicts into `scores.jsonl`. It rejects: unknown item ids (including items
+  that need no judging), values outside 0-3, empty rationale or answer, a prompts hash that differs from the export,
+  conflicting duplicate verdicts, more than one (synthesis, judge) model pair, and missing verdicts (unless `-partial`).
+  Re-importing the same files rewrites a byte-identical `scores.jsonl`.
+
 ## 5. Human spot-check
 
-`bench sheet` samples ceil(20 %) of the judged results per class (minimum 1), deterministically by SHA-256 of
+`bench sheet` samples ceil(20 %) of the judged results (status `scored`) per class (minimum 1), deterministically by SHA-256 of
 `seed|candidate/question` (seed defaults to the run id), and writes `spotcheck.csv` with the question, reference
 answer, synthesized answer, judge score and rationale, and empty columns `human_accuracy` (0-3) and `human_notes`.
 
@@ -113,4 +127,4 @@ mean accuracy, mean citation correctness, mean freshness, cost per query and p95
   extracted keywords because their query syntax is keyword-based.
 - Context7 resolves the library from the question text; DeepWiki receives the `repo` hint, so it has an input
   advantage that is reported alongside its results.
-- The synthesizing and judging model is the same for all tools; its choice and version are recorded with every run.
+- The synthesizing and judging models are the same for all tools; their ids are recorded in every score.

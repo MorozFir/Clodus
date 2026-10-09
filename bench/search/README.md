@@ -9,7 +9,9 @@ cd bench/search
 go run ./cmd/bench validate                      # check the question set
 go run ./cmd/bench run -out results              # run all candidates, credentials from the environment
 go run ./cmd/bench run -fixtures testdata/fixtures -captures testdata/captures   # offline replay
-go run ./cmd/bench score -run results/<run-id>   # synthesize, judge, check citations
+go run ./cmd/bench export -run results/<run-id>  # judging batches, prompts and rubric
+go run ./cmd/bench citations -run results/<run-id> # fetch returned URLs, check evidence
+go run ./cmd/bench import -run results/<run-id>  # validate and ingest verdict files, write scores
 go run ./cmd/bench sheet -run results/<run-id>   # human spot-check sheet (at least 20 % per class)
 go run ./cmd/bench agree -run results/<run-id>   # judge-versus-human agreement
 go run ./cmd/bench summary -run results/<run-id> # summary table
@@ -22,9 +24,13 @@ go run ./cmd/bench summary -run results/<run-id> # summary table
 Credentials are read only from the environment and are never written to results.
 
 - Candidates: `TAVILY_API_KEY`, `EXA_API_KEY`, `BRAVE_API_KEY`, `PERPLEXITY_API_KEY`, `SERPER_API_KEY`, `JINA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_TOKEN`; optional: `CONTEXT7_API_KEY`, `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `SEARXNG_URL`.
-- Scoring (OpenAI-compatible chat endpoint): `JUDGE_BASE_URL`, `JUDGE_API_KEY`, `JUDGE_MODEL`.
+- Scoring needs no model credentials: synthesis and judging happen outside the harness (see below).
 
 A candidate without its credentials is written to `exclusions.jsonl` with the reason.
+
+## Scoring exchange
+
+`export` writes `<run>/judging/`: `batches/batch-NNN.jsonl` (question, reference answer and sources, tool results), `synthesis-prompt.md`, `judge-rubric.md`, `verdict-format.md` and `manifest.json` with the prompt hash. Verdicts produced outside the harness go to `<run>/judging/verdicts/*.jsonl`, one JSON object per item (`bench-verdict/v1`: item id, synthesized answer, accuracy and freshness 0-3, rationale, synthesis and judge model ids, prompt hash). `import` rejects unknown item ids, values outside 0-3, a prompt hash that differs from the export, conflicting duplicates and more than one model pair per run; re-importing the same files rewrites an identical `scores.jsonl`. Items without a verdict fail the import unless `-partial` is given.
 
 ## Captured built-in tools
 

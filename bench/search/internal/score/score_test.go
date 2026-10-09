@@ -14,26 +14,6 @@ import (
 	"github.com/MorozFir/clodus/bench/search/internal/record"
 )
 
-type fakeModel struct {
-	synthCalls, judgeCalls int
-	judgeReply             string
-	err                    error
-	lastSynthUser          string
-}
-
-func (f *fakeModel) Complete(_ context.Context, system, user string) (Completion, error) {
-	if f.err != nil {
-		return Completion{}, f.err
-	}
-	if system == SynthesisSystem {
-		f.synthCalls++
-		f.lastSynthUser = user
-		return Completion{Text: "Go 1.21 [1]", PromptTokens: 10, CompletionTokens: 5}, nil
-	}
-	f.judgeCalls++
-	return Completion{Text: f.judgeReply, PromptTokens: 20, CompletionTokens: 7}, nil
-}
-
 type fakeFetcher map[string]string
 
 func (f fakeFetcher) Fetch(_ context.Context, url string) (string, error) {
@@ -46,29 +26,6 @@ func (f fakeFetcher) Fetch(_ context.Context, url string) (string, error) {
 var q1 = question.Question{
 	ID: "web-01", Class: "web", Question: "Which Go release added min and max?", ReferenceAnswer: "Go 1.21",
 	EvidenceTerms: []string{"1.21", "min", "max"}, AsOf: "2026-10-09",
-}
-
-func TestParseJudgement(t *testing.T) {
-	tests := []struct {
-		name, in string
-		wantErr  bool
-		acc      int
-	}{
-		{"plain", `{"accuracy":3,"freshness":2,"rationale":"ok"}`, false, 3},
-		{"fenced", "```json\n{\"accuracy\":1,\"freshness\":0,\"rationale\":\"x\"}\n```", false, 1},
-		{"out of range", `{"accuracy":4,"freshness":0,"rationale":"x"}`, true, 0},
-		{"negative", `{"accuracy":0,"freshness":-1,"rationale":"x"}`, true, 0},
-		{"no json", "I cannot grade this", true, 0},
-		{"broken json", `{"accuracy":`, true, 0},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			j, err := ParseJudgement(tc.in)
-			if (err != nil) != tc.wantErr || (err == nil && j.Accuracy != tc.acc) {
-				t.Fatalf("ParseJudgement = %+v, %v", j, err)
-			}
-		})
-	}
 }
 
 func TestCheckCitations(t *testing.T) {
@@ -139,61 +96,6 @@ func writeRun(t *testing.T, results []record.Result) string {
 	_ = e.Write(record.Exclusion{Candidate: "tavily", Class: "web", Reason: "missing credentials: TAVILY_API_KEY"})
 	_ = e.Close()
 	return dir
-}
-
-func TestRun_ScoresAndSkips(t *testing.T) {
-	results := []record.Result{
-		{
-			RunID: "r", Candidate: "a", Class: "web", QuestionID: "web-01", Status: record.StatusOK,
-			Items: []record.Item{{URL: "https://a.example/ok", Title: "t", Snippet: "s"}}, Answer: "native",
-		},
-		{RunID: "r", Candidate: "b", Class: "web", QuestionID: "web-01", Status: record.StatusOK, Items: []record.Item{}},
-		{RunID: "r", Candidate: "c", Class: "web", QuestionID: "web-01", Status: record.StatusError, Error: "boom"},
-		{RunID: "r", Candidate: "d", Class: "web", QuestionID: "unknown", Status: record.StatusOK},
-	}
-	dir := writeRun(t, results)
-	m := &fakeModel{judgeReply: `{"accuracy":2,"freshness":3,"rationale":"close"}`}
-	scores, err := Run(context.Background(), Options{
-		RunDir: dir, Questions: []question.Question{q1}, Model: m, Workers: 2,
-		Fetcher: fakeFetcher{"https://a.example/ok": "Go 1.21 min max"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(scores) != 2 {
-		t.Fatalf("scores = %d, want 2 (error and unknown question skipped)", len(scores))
-	}
-	a, b := scores[0], scores[1]
-	if a.Status != StatusScored || a.Accuracy != 2 || a.Freshness != 3 || a.CitationCorrectness != 1 || a.PromptTokens != 30 {
-		t.Errorf("scored = %+v", a)
-	}
-	if b.Status != StatusNoResults || b.Accuracy != 0 {
-		t.Errorf("no-results = %+v", b)
-	}
-	if m.synthCalls != 1 || m.judgeCalls != 1 {
-		t.Errorf("model calls synth=%d judge=%d, want 1 each (no model call without results)", m.synthCalls, m.judgeCalls)
-	}
-	if !strings.Contains(m.lastSynthUser, "Summary provided by the search tool:\nnative") {
-		t.Errorf("tool summary missing from synthesis input: %q", m.lastSynthUser)
-	}
-	if _, err := os.Stat(filepath.Join(dir, ScoresFile)); err != nil {
-		t.Error("scores file not written")
-	}
-}
-
-func TestRun_ModelFailureIsRecorded(t *testing.T) {
-	dir := writeRun(t, []record.Result{{
-		RunID: "r", Candidate: "a", Class: "web", QuestionID: "web-01",
-		Status: record.StatusOK, Items: []record.Item{{URL: "https://a.example/ok"}},
-	}})
-	m := &fakeModel{err: errors.New("model down")}
-	scores, err := Run(context.Background(), Options{RunDir: dir, Questions: []question.Question{q1}, Model: m, Fetcher: fakeFetcher{}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(scores) != 1 || scores[0].Status != StatusError || !strings.Contains(scores[0].Error, "model down") {
-		t.Errorf("scores = %+v", scores)
-	}
 }
 
 func makeScores(perClass map[string]int) []Score {
@@ -360,7 +262,6 @@ func TestSummarize(t *testing.T) {
 		{Candidate: "a", Class: "web", Status: StatusScored, Accuracy: 3, Freshness: 2, CitationCorrectness: 1},
 		{Candidate: "a", Class: "web", Status: StatusScored, Accuracy: 1, Freshness: 0, CitationCorrectness: 0.5},
 		{Candidate: "b", Class: "web", Status: StatusNoResults},
-		{Candidate: "b", Class: "web", Status: StatusError},
 	}
 	rows := Summarize(results, scores)
 	if len(rows) != 2 {
@@ -396,17 +297,6 @@ func TestWriteSummary(t *testing.T) {
 	md, _ := os.ReadFile(filepath.Join(dir, SummaryMD))
 	if !strings.Contains(string(md), "tavily") || !strings.Contains(string(md), "| a |") {
 		t.Errorf("summary.md lacks rows or exclusions:\n%s", md)
-	}
-}
-
-func TestNewChatClient_RequiresConfiguration(t *testing.T) {
-	if _, err := NewChatClient(func(string) string { return "" }); !errors.Is(err, ErrNoModel) {
-		t.Fatalf("err = %v, want ErrNoModel", err)
-	}
-	env := map[string]string{"JUDGE_BASE_URL": "http://localhost:1/v1/", "JUDGE_MODEL": "m"}
-	c, err := NewChatClient(func(k string) string { return env[k] })
-	if err != nil || c.BaseURL != "http://localhost:1/v1" {
-		t.Fatalf("NewChatClient = %+v, %v", c, err)
 	}
 }
 
