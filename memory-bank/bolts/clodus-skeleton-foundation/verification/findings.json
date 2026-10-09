@@ -26,10 +26,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-048aaecf881c",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -70,10 +82,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -110,10 +128,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-0ae143146208",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -164,10 +194,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -271,6 +307,99 @@
       },
       "severity": "low",
       "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "13ed0840d768c7746e27deb5f321b793a9636aeebc1727c76eb4757bb72458ef",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "60e15933f421",
+      "history": [
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-13ed0840d768",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "path-normalization",
+        "claim": "os.Lstat resolves the final component when the path ends in a separator, so RefuseSymlink(\".clodus/\") sees the target directory and accepts a symlinked state directory.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: `info, err := os.Lstat(filepath.Clean(path))`",
+            "ref": "internal/config/symlink.go:15-16",
+            "role": "missing-guard"
+          },
+          {
+            "note": "dir passed unchanged",
+            "ref": "internal/state/state.go:102",
+            "role": "sink"
+          },
+          {
+            "note": "dir passed unchanged",
+            "ref": "internal/audit/audit.go:79",
+            "role": "sink"
+          },
+          {
+            "note": "production Dir has no trailing slash",
+            "ref": "internal/config/config.go:47",
+            "role": "source"
+          }
+        ],
+        "impact": "Not reachable from the binary: config.Dir is the constant \".clodus\" (internal/config/config.go:47). It matters only if a later module or configuration supplies the state directory as a user-written path. Raise to low if Dir becomes configurable.",
+        "location": {
+          "file": "internal/config/symlink.go",
+          "line_end": 16,
+          "line_start": 16,
+          "snippet": "info, err := os.Lstat(path)",
+          "symbol": "RefuseSymlink"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Clean the path before Lstat so the check sees the link itself whatever form the caller passes.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "RefuseSymlink follows a symlinked directory given with a trailing slash",
+        "trigger": "state.Open(ctx, \"/repo/.clodus/\") or audit.Open(\"/repo/.clodus/\") where .clodus is a symlink to a directory: lstat(2) of a path with a trailing slash follows the link, ModeSymlink is not set, and the files are created in the link target. The sidecar checks use filepath.Join, which cleans the path, so they are not affected."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
+      "severity": "info",
+      "severity_reported": "info",
       "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
@@ -404,10 +533,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-18c0a6d1296d",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -467,10 +608,16 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -619,7 +766,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "1e32d667c381cb3491e6dd4297726a6510662b07a09d807fd1c7aa6cf76654e9",
       "first_round": 3,
@@ -630,6 +777,12 @@
           "at": "2026-10-09T20:29:50Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-1e32d667c381",
@@ -703,10 +856,16 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -725,6 +884,12 @@
           "at": "2026-10-09T16:10:41Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:41:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-2993acba911b",
@@ -779,10 +944,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -790,7 +961,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "updated",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "2b73f15109cc1d6af58f799220dfd61570c9bf8b164c37976bbc226acede9484",
       "first_round": 1,
@@ -829,11 +1000,16 @@
           "detail": "internal/state/symlink_test.go::TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched, internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal, internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm, internal/app/symlink_startup_test.go::TestRun_StartupRefusesSymlinkedStateDirectory",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-2b73f15109cc",
       "last_seen_round": 3,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -913,10 +1089,16 @@
         "internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm",
         "internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -930,7 +1112,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "2c9faa38a0cf3718592841ef301bdb07ab3c9c0be4693a24dca8541433650e3a",
       "first_round": 3,
@@ -947,10 +1129,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-2c9faa38a0cf",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1032,10 +1226,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1072,10 +1272,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-35fbc8be01b1",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1116,10 +1328,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1150,10 +1368,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-384532ced6e4",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1199,10 +1429,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1239,10 +1475,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-3d5b4787971f",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1293,10 +1541,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1333,10 +1587,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-4856896ae308",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1377,10 +1643,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1514,10 +1786,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-60e46030814e",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1568,10 +1852,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1602,10 +1892,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-617a3d12c18f",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1656,10 +1958,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1799,10 +2107,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-68b460430a65",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1843,10 +2163,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1978,10 +2304,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-7137b7fc3741",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2032,10 +2370,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2066,10 +2410,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-75225f937764",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2115,10 +2471,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2149,10 +2511,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-7711d51f86e3",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2198,10 +2572,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2232,10 +2612,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-7f19dabce8b0",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2281,10 +2673,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2292,7 +2690,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "825aa2aca50e112fce09200e7e830c1d30ebbdba314edde99ea7ccb467fc40e8",
       "first_round": 3,
@@ -2303,10 +2701,22 @@
           "at": "2026-10-09T20:29:50Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:22Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-825aa2aca50e",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2367,10 +2777,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2407,10 +2823,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:22Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-8b72b3dc80bc",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2461,10 +2889,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2478,7 +2912,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "939cbf879e23f858dc0854a0fc3e60339171e351031d516421fe58b9f2b1c2be",
       "first_round": 3,
@@ -2489,10 +2923,22 @@
           "at": "2026-10-09T20:29:50Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:22Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-939cbf879e23",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2543,10 +2989,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2655,10 +3107,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:22Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-a5637f53e8c6",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2699,10 +3163,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2936,6 +3406,104 @@
     },
     {
       "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "b65bde96367a9d9e8b33637b327a9849ee0e78a98366867c2afc5ec987345fac",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "a6fcf56b67ac",
+      "history": [
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:18Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-b65bde96367a",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "over-broad-guard",
+        "claim": "RefuseSymlink rejects every symbolic link at the state directory and state files, whereas the path-sandbox rule only denies links that resolve outside the workspace root and can be disabled, so a legitimate in-workspace link now makes every storage command (serve) fail with no opt-out.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "paths canonicalized with filepath.EvalSymlinks; escaping the root and following symlinks outside it is denied; can be disabled explicitly",
+            "ref": "memory-bank/standards/system-architecture.md:52-55",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: `real, err := filepath.EvalSymlinks(path); if err == nil && !within(workspaceRoot, real) { return fmt.Errorf(\"%s: %w\", path, ErrSymlink) }` instead of refusing every link; keep the refusal for links whose target leaves the root",
+            "ref": "internal/config/symlink.go:15-27",
+            "role": "missing-guard"
+          },
+          {
+            "note": "state directory refused when it is any link",
+            "ref": "internal/state/state.go:102-104",
+            "role": "sink"
+          },
+          {
+            "note": "same refusal in the audit logger",
+            "ref": "internal/audit/audit.go:79-81",
+            "role": "sink"
+          },
+          {
+            "note": "only a link to a directory outside the work tree is tested",
+            "ref": "internal/app/symlink_startup_test.go:14-31",
+            "role": "test"
+          }
+        ],
+        "impact": "Users with an in-workspace symlinked .clodus (shared-volume or dotfiles layouts) can no longer start the MCP server, and there is no `--no-path-sandbox` / `security.path_sandbox: false` escape. Storage-free commands are unaffected. Low because the layout is uncommon and the stricter refusal may be deliberate; it would be medium if a supported workflow (for example git worktrees sharing .clodus inside a monorepo root) relies on such links.",
+        "location": {
+          "file": "internal/config/symlink.go",
+          "line_end": 25,
+          "line_start": 23,
+          "snippet": "if info.Mode()&os.ModeSymlink != 0 {",
+          "symbol": "RefuseSymlink"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner confirm the policy: either restrict the refusal to links whose resolved target leaves the workspace root (as the sandbox rule states) or record in the story and architecture that the state directory may never be a link.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRun_ServeAcceptsSymlinkedStateDirectoryInsideWorkspace(t *testing.T) {\n\twork := t.TempDir()\n\trequire.NoError(t, os.MkdirAll(filepath.Join(work, \"var\", \"clodus\"), 0o700))\n\trequire.NoError(t, os.Symlink(filepath.Join(\"var\", \"clodus\"), filepath.Join(work, \".clodus\")))\n\tt.Chdir(work)\n\tcode, _, stderr := runIn(t, \"probe\")\n\tassert.Equal(t, 0, code, stderr)\n\t_, err := os.Stat(filepath.Join(work, \"var\", \"clodus\", \"state.db\"))\n\trequire.NoError(t, err)\n}"
+        },
+        "rule": "standards/system-architecture.md#security-patterns",
+        "severity": "low",
+        "spec_ref": "audit-log-and-state#AC-3",
+        "title": "Any symlinked .clodus is refused, including links inside the workspace",
+        "trigger": "A repository keeps its state on a separate in-tree volume or ignored folder with `.clodus -> var/clodus` (target inside the workspace root). `clodus serve --mcp`: NeedsStorage is true (internal/app/app.go:98), audit.Open or state.Open calls config.RefuseSymlink(\".clodus\") (internal/audit/audit.go:79, internal/state/state.go:102), Lstat reports ModeSymlink and start exits 1 with `state directory: .clodus: path is a symbolic link`. Before round 4 this setup worked; under the sandbox rule it should still work because the link stays inside the root."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Refusing any symlinked .clodus is the intended behaviour, consistent with the path-sandbox rule; legitimate in-workspace links are not supported.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
       "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "b93ca1b46200cfa6fdd5804406a0ffeb18fcc1ece800cad6baee5f7855179101",
@@ -2947,6 +3515,12 @@
           "at": "2026-10-09T16:10:41Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:41:22Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-b93ca1b46200",
@@ -3001,10 +3575,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3041,10 +3621,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-c71c12af1fe6",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3095,10 +3687,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: medium advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -3141,10 +3739,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-cb8110222a8d",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3190,10 +3800,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -3419,10 +4035,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-d57d919614d0",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3487,10 +4115,16 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: medium advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -3515,6 +4149,12 @@
           "at": "2026-10-09T16:10:41Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-09T20:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-e5bc37d9f895",
@@ -3569,10 +4209,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3713,10 +4359,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-e94908585965",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3757,10 +4415,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3791,10 +4455,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-ea4017a158b8",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3840,10 +4516,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3991,6 +4673,99 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "efac782727bfdabaf891e0c9d0ce0430d0bd89f554858fda2774da5aa526d490",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "1ec69442af84",
+      "history": [
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:24Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-efac782727bf",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The state directory and state files wrap config.ErrSymlink, while a symlinked .clodus/audit.log wraps audit.ErrSymlink, so a caller that classifies startup failures with errors.Is(err, config.ErrSymlink) misses the audit-log case.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "shared sentinel introduced in round 4",
+            "ref": "internal/config/symlink.go:11",
+            "role": "source"
+          },
+          {
+            "note": "package-local sentinel kept unchanged",
+            "ref": "internal/audit/audit.go:34",
+            "role": "source"
+          },
+          {
+            "note": "Guard: `if err := config.RefuseSymlink(path); err != nil { return nil, fmt.Errorf(\"open audit log: %w\", err) }`, or make audit.ErrSymlink wrap config.ErrSymlink (`fmt.Errorf(\"audit log: %w\", config.ErrSymlink)`)",
+            "ref": "internal/audit/audit.go:86-87",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Sentinel errors in the domain package; inspect only via errors.Is / errors.As",
+            "ref": "memory-bank/standards/coding-standards.md:127-128",
+            "role": "rule"
+          }
+        ],
+        "impact": "No caller inspects the sentinel in this bolt, so nothing is observable yet. It becomes a wrong branch once a startup error mapper or the path-sandbox audit record (system-architecture.md:54-55) distinguishes link refusals.",
+        "location": {
+          "file": "internal/audit/audit.go",
+          "line_end": 88,
+          "line_start": 86,
+          "snippet": "return nil, fmt.Errorf(\"open audit log %s: %w\", path, ErrSymlink)",
+          "symbol": "Open"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use one sentinel for every refused link under the state directory, or make the audit sentinel match the shared one under errors.Is.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Two sentinels for one symlink refusal: audit.ErrSymlink and config.ErrSymlink",
+        "trigger": "`.clodus/audit.log` is a symlink and `clodus serve --mcp` starts: audit.Open returns `open audit log .clodus/audit.log: audit log is a symbolic link` wrapping audit.ErrSymlink (internal/audit/audit.go:86-87); errors.Is(err, config.ErrSymlink) is false, while the same check is true for a symlinked .clodus or state.db (internal/state/state.go:102-114)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.9,
@@ -4015,10 +4790,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-09T20:41:01Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-09T20:41:24Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-fea7834ee99a",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -4064,10 +4851,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -4086,6 +4879,12 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T20:41:24Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-ff50b331e45f",
@@ -4130,10 +4929,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -4180,6 +4985,19 @@
         "security": "ok"
       },
       "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

@@ -5,409 +5,45 @@
 ## Summary
 
 - **Bolt:** `clodus-skeleton-foundation`
-- **Rounds:** 2
-- **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 2
+- **Rounds:** 4
+- **Last decision:** done (clean)
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 31 |
-| FIXED | 4 |
+| OPEN | 0 |
+| FIXED | 7 |
 | REFUTED | 0 |
-| ACCEPTED | 5 |
+| ACCEPTED | 40 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
 | medium | 8 |
-| low | 30 |
-| info | 2 |
+| low | 35 |
+| info | 4 |
 
 ### Rounds
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing, repro-required | 1 | none |
-| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 2 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 2 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
+| 4 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
-### f-b3bcf80c6475
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.65
-- **Roles:** edge-case
-- **Location:** `internal/secrets/secrets.go:102 (Resolve)`
-- **Title:** Keychain lookups ignore ctx and can block forever on an unlock prompt
-- **Spec:** `config-and-credentials#EC-1`
-- **Tests:** `internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires`
-- **Resolution:** none
-
-### f-ef6d39e6ce89
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `Makefile:44 (check)`
-- **Title:** make check runs an unpinned golangci-lint from PATH
-- **Spec:** `go-module-scaffold#AC-1`
-- **Tests:** `cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion`
-- **Resolution:** none
+none
 
 ## Needs decision
 
-### f-67e1dd49587c
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `internal/app/app.go:64 (Module)`
-- **Title:** Every command, including version and help, now needs a writable .clodus in cwd
-- **Spec:** `go-module-scaffold#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-0dbcd0d52c66
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `internal/mcp/server.go:215 (Serve)`
-- **Title:** "after in-flight calls finish": stdin close cancels every running handler
-- **Spec:** `mcp-stdio-server#EC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-c71c12af1fe6
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:143 (success)`
-- **Title:** Output encoding failure returns 'details are in the server log' but logs nothing
-- **Spec:** `mcp-stdio-server#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-d57d919614d0
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.65
-- **Roles:** security
-- **Location:** `internal/mcp/server.go:105 (bind)`
-- **Title:** Input schema validated on a decoded map while the handler re-decodes raw bytes
-- **Spec:** `mcp-stdio-server#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-0ae143146208
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `cmd/clodus/e2e_test.go:169 (TestE2E_ServeMCPExitsZeroOnStdinClose)`
-- **Title:** No test closes stdin while a tool call is in flight
-- **Spec:** `mcp-stdio-server#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-18c0a6d1296d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.5
-- **Roles:** security
-- **Location:** `internal/config/config.go:111 (Section)`
-- **Title:** Strict config pre-walk expands YAML aliases before the yaml.v3 alias cap runs
-- **Spec:** `config-and-credentials#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2993acba911b
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** functional
-- **Location:** `Makefile:30 (lint-version)`
-- **Title:** lint-version rejects a go-installed pinned golangci-lint (version printed with v)
-- **Spec:** `go-module-scaffold#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2b73f15109cc
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** security
-- **Location:** `internal/audit/audit.go:79 (Open)`
-- **Title:** Audit log opened and chmodded through a symlink under cwd-relative .clodus
-- **Spec:** `audit-log-and-state#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-35fbc8be01b1
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/config/walk.go:63 (checkStruct)`
-- **Title:** Unknown keys arriving through a YAML merge key are not rejected
-- **Spec:** `config-and-credentials#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-384532ced6e4
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/app/app.go:108 (fail)`
-- **Title:** Run panics on any error when IO.Err is nil
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-3d5b4787971f
-
-- **Status:** OPEN
-- **Severity:** medium -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:49 (NewServer)`
-- **Title:** Invalid output schema panics in SDK AddTool and crashes serve
-- **Spec:** `mcp-stdio-server#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-4856896ae308
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/cli/errors.go:47 (IsUsage)`
-- **Title:** IsUsage prefix list misses cobra required-flag errors and matches any error text
-- **Spec:** `go-module-scaffold#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-60e46030814e
-
-- **Status:** OPEN
-- **Severity:** medium -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:143 (success)`
-- **Title:** Nil handler output is sent as structuredContent null
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-617a3d12c18f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:222 (Serve)`
-- **Title:** Drain timeout returns nil even when the session ended with a real error
-- **Spec:** `mcp-stdio-server#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-68b460430a65
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/audit/audit.go:106 (Write)`
-- **Title:** Short audit write leaves a truncated JSON line that corrupts the next record
-- **Spec:** `audit-log-and-state#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7137b7fc3741
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `internal/state/state.go:91 (New)`
-- **Title:** State store and audit log open in fx constructors, not lifecycle hooks
-- **Spec:** `audit-log-and-state#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-75225f937764
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/secrets/secrets.go:106 (Resolve)`
-- **Title:** Keychain-unavailable cause is dropped and reported as not found
-- **Spec:** `config-and-credentials#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7f19dabce8b0
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:40 (NewServer)`
-- **Title:** Duplicate tool names resolve to a random winner each start
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-8b72b3dc80bc
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/cli/errors.go:46 (IsUsage)`
-- **Title:** Any error whose text starts with 'requires ' or 'invalid argument' exits 2
-- **Spec:** `go-module-scaffold#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a5637f53e8c6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/app/app.go:69 (Run)`
-- **Title:** fx events discarded with NopLogger instead of a slog adapter
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-b93ca1b46200
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `Makefile:30 (lint-version)`
-- **Title:** lint-version rejects a go-installed golangci-lint v2.14.0
-- **Spec:** `go-module-scaffold#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-cb8110222a8d
-
-- **Status:** OPEN
-- **Severity:** medium -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/cli/config_cmd.go:25 (NewConfigCommand)`
-- **Title:** \`config --check\` reports success for a broken config.yaml
-- **Spec:** `config-and-credentials#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e5bc37d9f895
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/app/app.go:64 (Module)`
-- **Title:** Notes still claim lazy storage so that version does not create .clodus/
-- **Spec:** `audit-log-and-state#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e94908585965
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `internal/state/state.go:103 (Open)`
-- **Title:** State directory path is inserted into a SQLite URI without escaping
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-ea4017a158b8
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:105 (bind)`
-- **Title:** Tool output is never validated against the declared output schema
-- **Spec:** `mcp-stdio-server#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-fea7834ee99a
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/app/app.go:45 (newLogger)`
-- **Title:** Logger ignores the mandated format and level defaults
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-ff50b331e45f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/app/app.go:24`
-- **Title:** English-only comment on stopTimeout
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-048aaecf881c
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `internal/secrets/secrets.go:84 (EnvName)`
-- **Title:** Credential names with non-identifier characters map to unsettable env names
-- **Spec:** `config-and-credentials#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7711d51f86e3
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `go.mod:3`
-- **Title:** "Go version from tech-stack" has no source: tech-stack names no Go version
-- **Spec:** `go-module-scaffold#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -434,6 +70,42 @@
 - **Spec:** `audit-log-and-state#AC-3`
 - **Tests:** `internal/app/store_startup_test.go::TestRun_StartupCreatesAuditLogFile`, `internal/app/store_startup_test.go::TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened`, `internal/app/store_startup_test.go::TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened`, `internal/app/store_startup_test.go::TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile`, `internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase`
 - **Resolution:** fixed by gate in round 2
+
+### f-b3bcf80c6475
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `internal/secrets/secrets.go:102 (Resolve)`
+- **Title:** Keychain lookups ignore ctx and can block forever on an unlock prompt
+- **Spec:** `config-and-credentials#EC-1`
+- **Tests:** `internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable`, `internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires`
+- **Resolution:** fixed by gate in round 3
+
+### f-ef6d39e6ce89
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `Makefile:44 (check)`
+- **Title:** make check runs an unpinned golangci-lint from PATH
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** `cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion`, `cmd/clodus/tools_target_test.go::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput`, `cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint`
+- **Resolution:** fixed by gate in round 3
+
+### f-2b73f15109cc
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** security
+- **Location:** `internal/audit/audit.go:87 (Open)`
+- **Title:** Audit log opened and chmodded through a symlink under cwd-relative .clodus
+- **Spec:** `audit-log-and-state#AC-1`
+- **Tests:** `internal/app/symlink_startup_test.go::TestRun_StartupRefusesSymlinkedStateDirectory`, `internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched`, `internal/state/symlink_test.go::TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched`, `internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-shm`, `internal/state/symlink_test.go::TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched/state.db-wal`
+- **Resolution:** fixed by gate in round 4
 
 ### f-56ac788ae3aa
 
@@ -465,6 +137,30 @@ none
 
 ## Accepted/Deferred
 
+### f-67e1dd49587c
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `internal/app/app.go:64 (Module)`
+- **Title:** Every command, including version and help, now needs a writable .clodus in cwd
+- **Spec:** `go-module-scaffold#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Human decision: fix in round 3 (storage-free commands skip openStorage); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 3 of this bolt; verify in the round 3 reports.)
+
+### f-c71c12af1fe6
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:143 (success)`
+- **Title:** Output encoding failure returns 'details are in the server log' but logs nothing
+- **Spec:** `mcp-stdio-server#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: medium advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
 ### f-cc905d8f1860
 
 - **Status:** ACCEPTED
@@ -476,6 +172,246 @@ none
 - **Spec:** `audit-log-and-state#EC-1`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Duplicate of f-1a3609573936; closed by the fix of that finding.
+
+### f-d57d919614d0
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.65
+- **Roles:** security
+- **Location:** `internal/mcp/server.go:105 (bind)`
+- **Title:** Input schema validated on a decoded map while the handler re-decodes raw bytes
+- **Spec:** `mcp-stdio-server#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: medium advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-0ae143146208
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `cmd/clodus/e2e_test.go:169 (TestE2E_ServeMCPExitsZeroOnStdinClose)`
+- **Title:** No test closes stdin while a tool call is in flight
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-0dbcd0d52c66
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `internal/mcp/server.go:215 (Serve)`
+- **Title:** "after in-flight calls finish": stdin close cancels every running handler
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Stdin close cancels running handlers by MCP SDK design; no tools are registered in this bolt. (follow-up: revisit in research-gateway-routing: in-flight tool calls on stdin close (SDK cancels handlers) vs mcp-stdio-server#EC-1)
+
+### f-18c0a6d1296d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.5
+- **Roles:** security
+- **Location:** `internal/config/config.go:111 (Section)`
+- **Title:** Strict config pre-walk expands YAML aliases before the yaml.v3 alias cap runs
+- **Spec:** `config-and-credentials#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-1e32d667c381
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `internal/state/state.go:120 (Open)`
+- **Title:** state.db and state.lock follow symlinks; the audit-log symlink guard has no sibling
+- **Spec:** `audit-log-and-state#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-2993acba911b
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** functional
+- **Location:** `Makefile:30 (lint-version)`
+- **Title:** lint-version rejects a go-installed pinned golangci-lint (version printed with v)
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-2c9faa38a0cf
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.8
+- **Roles:** functional, edge-case
+- **Location:** `internal/app/app.go:95 (Run)`
+- **Title:** Probe build constructs every command and tool, so storage dependencies defeat the skip
+- **Spec:** `audit-log-and-state#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-35fbc8be01b1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/config/walk.go:63 (checkStruct)`
+- **Title:** Unknown keys arriving through a YAML merge key are not rejected
+- **Spec:** `config-and-credentials#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-384532ced6e4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/app/app.go:108 (fail)`
+- **Title:** Run panics on any error when IO.Err is nil
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-3d5b4787971f
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:49 (NewServer)`
+- **Title:** Invalid output schema panics in SDK AddTool and crashes serve
+- **Spec:** `mcp-stdio-server#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-4856896ae308
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/cli/errors.go:47 (IsUsage)`
+- **Title:** IsUsage prefix list misses cobra required-flag errors and matches any error text
+- **Spec:** `go-module-scaffold#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-60e46030814e
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:143 (success)`
+- **Title:** Nil handler output is sent as structuredContent null
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-617a3d12c18f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:222 (Serve)`
+- **Title:** Drain timeout returns nil even when the session ended with a real error
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-68b460430a65
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/audit/audit.go:106 (Write)`
+- **Title:** Short audit write leaves a truncated JSON line that corrupts the next record
+- **Spec:** `audit-log-and-state#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-7137b7fc3741
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `internal/state/state.go:91 (New)`
+- **Title:** State store and audit log open in fx constructors, not lifecycle hooks
+- **Spec:** `audit-log-and-state#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-75225f937764
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/secrets/secrets.go:106 (Resolve)`
+- **Title:** Keychain-unavailable cause is dropped and reported as not found
+- **Spec:** `config-and-credentials#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-7f19dabce8b0
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:40 (NewServer)`
+- **Title:** Duplicate tool names resolve to a random winner each start
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-825aa2aca50e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/cli/cli.go:44 (NeedsStorage)`
+- **Title:** Usage errors of storage commands become exit 1 when storage cannot be opened
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-8b72b3dc80bc
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/cli/errors.go:46 (IsUsage)`
+- **Title:** Any error whose text starts with 'requires ' or 'invalid argument' exits 2
+- **Spec:** `go-module-scaffold#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-939cbf879e23
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/audit/audit.go:83 (Open)`
+- **Title:** Audit Open accepts non-regular files; a FIFO at audit.log hangs startup
+- **Spec:** `audit-log-and-state#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
 
 ### f-990b99e72e59
 
@@ -489,6 +425,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Human decision: fix in round 2 (extension test and implementation outside the load-bearing set); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 2 of this bolt; verify in the round 2 reports.)
 
+### f-a5637f53e8c6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/app/app.go:69 (Run)`
+- **Title:** fx events discarded with NopLogger instead of a slog adapter
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
 ### f-aa3bd14b7ce3
 
 - **Status:** ACCEPTED
@@ -500,6 +448,42 @@ none
 - **Spec:** `mcp-stdio-server#EC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Human decision: fix in round 2 (extension test and implementation outside the load-bearing set); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 2 of this bolt; verify in the round 2 reports.)
+
+### f-b65bde96367a
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/config/symlink.go:23 (RefuseSymlink)`
+- **Title:** Any symlinked .clodus is refused, including links inside the workspace
+- **Spec:** `audit-log-and-state#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 4: Refusing any symlinked .clodus is the intended behaviour, consistent with the path-sandbox rule; legitimate in-workspace links are not supported.
+
+### f-b93ca1b46200
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `Makefile:30 (lint-version)`
+- **Title:** lint-version rejects a go-installed golangci-lint v2.14.0
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-cb8110222a8d
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/cli/config_cmd.go:25 (NewConfigCommand)`
+- **Title:** \`config --check\` reports success for a broken config.yaml
+- **Spec:** `config-and-credentials#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
 
 ### f-d2f13bd9adfc
 
@@ -513,6 +497,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Human decision: fix in round 2 (extension test and implementation outside the load-bearing set); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 2 of this bolt; verify in the round 2 reports.)
 
+### f-e5bc37d9f895
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/app/app.go:64 (Module)`
+- **Title:** Notes still claim lazy storage so that version does not create .clodus/
+- **Spec:** `audit-log-and-state#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
 ### f-e8cac222511d
 
 - **Status:** ACCEPTED
@@ -524,6 +520,102 @@ none
 - **Spec:** `config-and-credentials#AC-4`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Rejection of a literal credential at typed-section decode satisfies the 'loading' wording for modules; config --check coverage tracked as follow-up.
+
+### f-e94908585965
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/state/state.go:103 (Open)`
+- **Title:** State directory path is inserted into a SQLite URI without escaping
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-ea4017a158b8
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:105 (bind)`
+- **Title:** Tool output is never validated against the declared output schema
+- **Spec:** `mcp-stdio-server#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-fea7834ee99a
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/app/app.go:45 (newLogger)`
+- **Title:** Logger ignores the mandated format and level defaults
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-ff50b331e45f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/app/app.go:24`
+- **Title:** English-only comment on stopTimeout
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: low advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-048aaecf881c
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/secrets/secrets.go:84 (EnvName)`
+- **Title:** Credential names with non-identifier characters map to unsettable env names
+- **Spec:** `config-and-credentials#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-13ed0840d768
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/config/symlink.go:16 (RefuseSymlink)`
+- **Title:** RefuseSymlink follows a symlinked directory given with a trailing slash
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-7711d51f86e3
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `go.mod:3`
+- **Title:** "Go version from tech-stack" has no source: tech-stack names no Go version
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
+
+### f-efac782727bf
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/audit/audit.go:86 (Open)`
+- **Title:** Two sentinels for one symlink refusal: audit.ErrSymlink and config.ErrSymlink
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Human decision at CP-C stage: info advisory finding deferred; not load-bearing, no acceptance criterion unmet. (follow-up: Tracked in review-findings.md; revisit in research-gateway-routing or a follow-up hardening bolt.)
 
 ## Pre-existing
 
