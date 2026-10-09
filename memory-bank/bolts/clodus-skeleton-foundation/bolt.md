@@ -14,7 +14,8 @@ started: 2026-10-09T12:31:20Z
 completed: null
 current_stage: plan
 stages_completed: []
-requires_bolts: []
+requires_bolts:
+  - clodus-skeleton-vendor-relocation
 enables_bolts:
   - research-gateway-routing
 requires_units: []

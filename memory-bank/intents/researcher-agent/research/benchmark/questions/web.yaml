@@ -1,0 +1,99 @@
+# Benchmark questions, source class: web.
+# `kind` ∈ version | recent | comparison | authoritative.
+# `evidence_terms`: strings expected on a page that supports the reference answer (used by the citation check).
+# `verified_by`: developer who opened every reference source and confirmed the answer; null until verified.
+class: web
+questions:
+  - id: web-01
+    kind: version
+    question: "Which Go release introduced the built-in functions min and max?"
+    reference_answer: "Go 1.21 (August 2023) added the built-in functions min and max, together with clear."
+    evidence_terms: ["1.21", "min", "max"]
+    reference_sources:
+      - url: "https://go.dev/doc/go1.21"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-02
+    kind: recent
+    question: "What is the latest stable Go release, including the patch version?"
+    reference_answer: "go1.27.2 is the latest stable Go release (the previous supported line is go1.26.x)."
+    evidence_terms: ["go1.27.2"]
+    reference_sources:
+      - url: "https://go.dev/dl/"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-03
+    kind: recent
+    question: "Which Linux kernel version is the latest stable release listed on kernel.org?"
+    reference_answer: "Stable 7.2.9 (released 2026-10-03); mainline is 7.3-rc6."
+    evidence_terms: ["7.2.9"]
+    reference_sources:
+      - url: "https://www.kernel.org/"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-04
+    kind: recent
+    question: "What is the latest Node.js release in the active LTS line, and what is the LTS codename?"
+    reference_answer: "Node.js v24.21.0 (released 2026-09-07), LTS codename Krypton."
+    evidence_terms: ["24.21.0", "Krypton"]
+    reference_sources:
+      - url: "https://nodejs.org/en/about/previous-releases"
+      - url: "https://nodejs.org/dist/index.json"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-05
+    kind: comparison
+    question: "How do HTTP/2 and HTTP/3 differ in the transport protocol they run over?"
+    reference_answer: "HTTP/2 runs over TCP (with TLS in practice); HTTP/3 runs over QUIC, which is built on UDP and removes TCP-level head-of-line blocking between streams."
+    evidence_terms: ["QUIC", "TCP"]
+    reference_sources:
+      - url: "https://www.rfc-editor.org/rfc/rfc9114.html"
+      - url: "https://www.rfc-editor.org/rfc/rfc9113.html"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-06
+    kind: comparison
+    question: "What is the main difference between Server-Sent Events and WebSockets regarding the direction of communication?"
+    reference_answer: "Server-Sent Events are a one-way channel from server to client over plain HTTP; WebSockets provide a full-duplex, bidirectional channel over a persistent connection."
+    evidence_terms: ["Server-sent events", "WebSocket"]
+    reference_sources:
+      - url: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+      - url: "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-07
+    kind: authoritative
+    question: "What is the maximum size of a SQLite database file?"
+    reference_answer: "About 281 terabytes (page size 65536 bytes times a maximum of 4294967294 pages)."
+    evidence_terms: ["281 terabytes"]
+    reference_sources:
+      - url: "https://sqlite.org/limits.html"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-08
+    kind: version
+    question: "In which SQLite version was the RETURNING clause added?"
+    reference_answer: "SQLite 3.35.0 (2021-03-12)."
+    evidence_terms: ["3.35.0"]
+    reference_sources:
+      - url: "https://sqlite.org/lang_returning.html"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-09
+    kind: authoritative
+    question: "What does RFC 9457 define, and which earlier RFC does it obsolete?"
+    reference_answer: "RFC 9457 defines Problem Details for HTTP APIs (application/problem+json) and obsoletes RFC 7807."
+    evidence_terms: ["Problem Details", "7807"]
+    reference_sources:
+      - url: "https://www.rfc-editor.org/rfc/rfc9457.html"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: web-10
+    kind: recent
+    question: "What is the latest published revision of the Model Context Protocol specification, and what happens to the initialize handshake in it?"
+    reference_answer: "The latest revision is 2026-07-28; it makes the protocol stateless and removes the initialize / notifications/initialized handshake (each request carries protocol version and client capabilities in _meta)."
+    evidence_terms: ["2026-07-28", "initialize"]
+    reference_sources:
+      - url: "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"

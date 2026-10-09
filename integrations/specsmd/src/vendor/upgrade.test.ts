@@ -164,11 +164,11 @@ describe("upgrade: clean rebase (git source)", () => {
       false,
     );
     expect(
-      existsSync(join(s.ws.root, "vendor/specsmd/aidlc/root-file.txt")),
+      existsSync(join(s.ws.root, "third_party/specsmd/aidlc/root-file.txt")),
     ).toBe(false);
     expect(s.ws.read(".specsmd/aidlc/README.md")).toContain("Version two.");
     expect(s.ws.read(ROLE)).toContain("name: specsmd-alpha-role");
-    const manifest = s.ws.read("vendor/specsmd/UPSTREAM.yaml");
+    const manifest = s.ws.read("third_party/specsmd/UPSTREAM.yaml");
     expect(manifest).toContain('ref: "v2"');
     expect(manifest).toContain(s.commits["v2"] ?? "?");
     expect(manifest).toContain("# RU: Манифест фикстуры.");
@@ -203,7 +203,7 @@ describe("upgrade: clean rebase (git source)", () => {
     });
     expect(report.exit).toBe(0);
     expect(report.warnings).toEqual([]);
-    expect(ws.read("vendor/specsmd/UPSTREAM.yaml")).toMatch(
+    expect(ws.read("third_party/specsmd/UPSTREAM.yaml")).toMatch(
       /tarball_shasum: "?[0-9a-f]{40}/,
     );
   });
@@ -356,9 +356,9 @@ describe("upgrade: conflicts", () => {
     expect(existsSync(join(s.ws.root, ".aidlc-sync/state.json"))).toBe(false);
     expect(existsSync(join(s.ws.root, ".aidlc-sync"))).toBe(false);
     expect((await check(s.ws)).exit).toBe(0);
-    expect(s.ws.read("vendor/specsmd/patches/symbolic-ids.patch")).toContain(
-      "+Create every intent below the {intent-slug} folder.",
-    );
+    expect(
+      s.ws.read("third_party/specsmd/patches/symbolic-ids.patch"),
+    ).toContain("+Create every intent below the {intent-slug} folder.");
   });
 
   it("--abort restores every touched file and deletes the state", async () => {
@@ -566,7 +566,9 @@ describe("upgrade: npm source", () => {
     const report = await upgrade(options(s, { source: "npm" }));
     expect(report.exit).toBe(0);
     expect((await check(s.ws)).exit).toBe(0);
-    expect(s.ws.read("vendor/specsmd/UPSTREAM.yaml")).toContain("a".repeat(40));
+    expect(s.ws.read("third_party/specsmd/UPSTREAM.yaml")).toContain(
+      "a".repeat(40),
+    );
   });
 
   it.each(["shasum", "integrity", "gitHead"] as const)(
@@ -641,10 +643,12 @@ describe("upgrade: dir source excludes .git (upgrade-source-dir-excludes-git)", 
       options(s, { source: "dir", from, expectTree: s.trees["v2"] ?? "" }),
     );
     expect(report.exit).toBe(0);
-    expect(existsSync(join(s.ws.root, "vendor/specsmd/aidlc/.git"))).toBe(
+    expect(existsSync(join(s.ws.root, "third_party/specsmd/aidlc/.git"))).toBe(
       false,
     );
-    expect(s.ws.read("vendor/specsmd/UPSTREAM.yaml")).not.toContain(".git/");
+    expect(s.ws.read("third_party/specsmd/UPSTREAM.yaml")).not.toContain(
+      ".git/",
+    );
     expect((await check(s.ws)).exit).toBe(0);
   });
 
@@ -658,7 +662,7 @@ describe("upgrade: dir source excludes .git (upgrade-source-dir-excludes-git)", 
       options(s, { source: "dir", from, expectTree: s.trees["v2"] ?? "" }),
     );
     expect(report.exit).toBe(0);
-    expect(existsSync(join(s.ws.root, "vendor/specsmd/aidlc/.git"))).toBe(
+    expect(existsSync(join(s.ws.root, "third_party/specsmd/aidlc/.git"))).toBe(
       false,
     );
   });

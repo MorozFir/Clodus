@@ -25,7 +25,7 @@ upstream:
     git_head: ${COMMIT}
   fetched_at: 2026-10-05T14:15:14Z
 pristine:
-  path: vendor/specsmd/aidlc
+  path: third_party/specsmd/aidlc
   files:
     "README.md": { sha256: "${HEX}", mode: "100644" }
     "commands/alpha.md": { sha256: "${HEX}", mode: "100644" }
@@ -54,7 +54,7 @@ requirements:
 
 const PATCHES = `patches:
   - id: symbolic-ids
-    file: vendor/specsmd/patches/symbolic-ids.patch
+    file: third_party/specsmd/patches/symbolic-ids.patch
     summary: Replace ordinal ids
     rationale: Project rule
     targets:
@@ -85,7 +85,7 @@ describe("ManifestDocument.parse", () => {
     const text = manifestText({
       patches: `patches:
   - id: p-one
-    file: vendor/specsmd/patches/p-one.patch
+    file: third_party/specsmd/patches/p-one.patch
     targets: [.specsmd/aidlc/skills/intro.md]
     base_sha256: { .specsmd/aidlc/skills/intro.md: ${HEX} }
     result_sha256: { .specsmd/aidlc/skills/intro.md: ${HEX} }`,
@@ -151,12 +151,12 @@ describe("problems", () => {
     const text = manifestText({
       patches: `${PATCHES}
   - id: Symbolic_IDs
-    file: vendor/specsmd/patches/x.patch
+    file: third_party/specsmd/patches/x.patch
     targets: [.specsmd/aidlc/README.md]
     base_sha256: { .specsmd/aidlc/README.md: ${HEX} }
     result_sha256: { .specsmd/aidlc/README.md: ${HEX} }
   - id: symbolic-ids
-    file: vendor/specsmd/patches/y.patch
+    file: third_party/specsmd/patches/y.patch
     targets: [.specsmd/aidlc/README.md]
     base_sha256: { .specsmd/aidlc/README.md: ${HEX} }
     result_sha256: { .specsmd/aidlc/README.md: ${HEX} }`,
@@ -241,7 +241,7 @@ describe("collisions", () => {
 describe("rewrite", () => {
   const entry: PatchEntry = {
     id: "stale-paths",
-    file: "vendor/specsmd/patches/stale-paths.patch",
+    file: "third_party/specsmd/patches/stale-paths.patch",
     summary: "Fix: stale paths",
     rationale: "Paths moved",
     targets: [".specsmd/aidlc/README.md"],
@@ -304,11 +304,14 @@ describe("loadManifest", () => {
     }
   });
 
-  it("reads vendor/specsmd/UPSTREAM.yaml below the root", async () => {
+  it("reads third_party/specsmd/UPSTREAM.yaml below the root", async () => {
     const root = mkdtempSync(join(tmpdir(), "manifest-"));
     dirs.push(root);
-    mkdirSync(join(root, "vendor/specsmd"), { recursive: true });
-    writeFileSync(join(root, "vendor/specsmd/UPSTREAM.yaml"), manifestText());
+    mkdirSync(join(root, "third_party/specsmd"), { recursive: true });
+    writeFileSync(
+      join(root, "third_party/specsmd/UPSTREAM.yaml"),
+      manifestText(),
+    );
     const doc = await loadManifest(root);
     expect(doc.manifest.upstream.ref).toBe("v1.0.0");
   });
@@ -318,7 +321,7 @@ describe("loadManifest", () => {
     dirs.push(root);
     await expect(loadManifest(root)).rejects.toThrow(ProvenanceError);
     await expect(loadManifest(root)).rejects.toThrow(
-      /vendor\/specsmd\/UPSTREAM\.yaml/,
+      /third_party\/specsmd\/UPSTREAM\.yaml/,
     );
   });
 });

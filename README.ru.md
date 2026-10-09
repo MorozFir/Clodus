@@ -24,7 +24,7 @@ specs.md. Его область охватывает обогащение кон
 | Путь | Содержимое |
 |------|------------|
 | `.specsmd/aidlc/` | Материализованный процесс AI-DLC (никогда не правится на месте) и overlay типа bolt проекта |
-| `vendor/specsmd/` | Нетронутая копия upstream, манифест `UPSTREAM.yaml` и записанные патчи |
+| `third_party/specsmd/` | Нетронутая копия upstream, манифест `UPSTREAM.yaml` и записанные патчи |
 | `integrations/specsmd/` | Пакет TypeScript с командами `aidlc-sync`, `aidlc-gate` и `aidlc-hook` |
 | `.claude/` | Файлы определений ролей, общие файлы знаний и подключение хуков цикла проверяемой разработки |
 | `memory-bank/` | Состояние проекта по методологии и `memory-bank/verification.yaml` |

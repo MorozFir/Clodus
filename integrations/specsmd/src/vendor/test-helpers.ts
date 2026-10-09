@@ -236,7 +236,7 @@ export function manifestFor(pristine: Files, options: ManifestOptions): string {
             const targets = Object.keys(patch.base);
             return [
               `  - id: ${patch.spec.id}`,
-              `    file: vendor/specsmd/patches/${patch.spec.id}.patch`,
+              `    file: third_party/specsmd/patches/${patch.spec.id}.patch`,
               `    summary: ${JSON.stringify(patch.spec.summary)}`,
               `    rationale: ${JSON.stringify(patch.spec.rationale)}`,
               `    targets:`,
@@ -270,7 +270,7 @@ upstream:
     git_head: "${commit}"
   fetched_at: 2026-10-05T14:15:14Z
 pristine:
-  path: vendor/specsmd/aidlc
+  path: third_party/specsmd/aidlc
   files:
 ${files}
 ${MAPPING_YAML}
@@ -325,24 +325,24 @@ tools:
 export function createWorkspace(options: WorkspaceOptions = {}): Workspace {
   const pristine = options.pristine ?? fixtureTree();
   const root = makeRepo({
-    ".gitattributes": "vendor/specsmd/** -text\n",
+    ".gitattributes": "third_party/specsmd/** -text\n",
     ".gitignore": ".aidlc-sync/\nnode_modules/\n",
   });
   writeFiles(
     root,
     Object.fromEntries(
       Object.entries(pristine).map(([path, content]) => [
-        `vendor/specsmd/aidlc/${path}`,
+        `third_party/specsmd/aidlc/${path}`,
         content,
       ]),
     ),
   );
   gitSync(root, "add", "-A");
   gitSync(root, "commit", "-q", "-m", "pristine");
-  const tree = gitSync(root, "rev-parse", "HEAD:vendor/specsmd/aidlc");
+  const tree = gitSync(root, "rev-parse", "HEAD:third_party/specsmd/aidlc");
   const { patches, targets } = buildPatches(pristine, options.patches ?? []);
   writeFiles(root, {
-    "vendor/specsmd/UPSTREAM.yaml": manifestFor(pristine, {
+    "third_party/specsmd/UPSTREAM.yaml": manifestFor(pristine, {
       tree,
       patches,
       ...(options.repository === undefined
@@ -355,7 +355,7 @@ export function createWorkspace(options: WorkspaceOptions = {}): Workspace {
     }),
     ...Object.fromEntries(
       patches.map((patch) => [
-        `vendor/specsmd/patches/${patch.spec.id}.patch`,
+        `third_party/specsmd/patches/${patch.spec.id}.patch`,
         patch.text,
       ]),
     ),

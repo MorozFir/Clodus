@@ -49,7 +49,7 @@ export interface DropReport {
 }
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const PATCH_DIR = "vendor/specsmd/patches";
+const PATCH_DIR = "third_party/specsmd/patches";
 
 function sortedRecord(
   record: Readonly<Record<string, string>>,
