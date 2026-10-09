@@ -12,7 +12,7 @@ stories:
 created: 2026-10-09T12:40:00Z
 started: 2026-10-09T12:31:20Z
 completed: null
-current_stage: implement
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-10-09T13:25:15Z
@@ -20,6 +20,9 @@ stages_completed:
   - name: test
     completed: 2026-10-09T13:25:15Z
     artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-09T15:04:23Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - clodus-skeleton-vendor-relocation
 enables_bolts:
