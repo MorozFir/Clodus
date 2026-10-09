@@ -2,7 +2,7 @@
 unit: git-cli
 intent: git-workflow-87d7fac1
 created: 2026-10-09T12:00:46Z
-last_updated: 2026-10-09T12:00:46Z
+last_updated: 2026-10-09T12:04:43Z
 ---
 
 # Construction Log: git-cli
@@ -44,3 +44,4 @@ last_updated: 2026-10-09T12:00:46Z
 | Date | Bolt | Event | Details |
 |------|------|-------|---------|
 | 2026-10-09T12:00:46Z | git-cli-foundation-87d7fac1 | started | Stage 1: plan |
+| 2026-10-09T12:04:43Z | git-cli-foundation-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov) |
