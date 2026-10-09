@@ -4,7 +4,7 @@ unit: git-cli
 intent: git-workflow-87d7fac1
 status: draft
 priority: should
-created: 2026-10-09T12:00:00Z
+created: 2026-10-09T11:50:00Z
 assigned_bolt: git-cli-delivery-87d7fac1
 implemented: false
 ---

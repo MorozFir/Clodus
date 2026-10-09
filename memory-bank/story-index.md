@@ -3,7 +3,7 @@
 ## Overview
 - **Total stories**: 110
 - **Generated**: 110
-- **Last updated**: 2026-10-09T12:00:00Z
+- **Last updated**: 2026-10-09T11:50:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 

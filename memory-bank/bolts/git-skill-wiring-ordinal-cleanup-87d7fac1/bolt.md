@@ -8,7 +8,7 @@ stories:
   - replace-ordinal-examples
   - reject-numeric-ids-in-scripts
   - hashed-id-rules-in-project-docs
-created: 2026-10-09T12:00:00Z
+created: 2026-10-09T11:50:00Z
 started: null
 completed: null
 current_stage: null

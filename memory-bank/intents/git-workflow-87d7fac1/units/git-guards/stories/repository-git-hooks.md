@@ -4,7 +4,7 @@ unit: git-guards
 intent: git-workflow-87d7fac1
 status: draft
 priority: must
-created: 2026-10-09T12:00:00Z
+created: 2026-10-09T11:50:00Z
 assigned_bolt: git-guards-repo-hooks-87d7fac1
 implemented: false
 ---

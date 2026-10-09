@@ -1,8 +1,8 @@
 ---
 intent: git-workflow-87d7fac1
 created: 2026-10-09T11:13:47Z
-completed: null
-status: in-progress
+completed: 2026-10-09T11:57:24Z
+status: complete
 ---
 
 # Inception Log: git-workflow-87d7fac1
@@ -26,7 +26,7 @@ skills and enforced by hooks.
 | Units | ✅ | units.md, units/{unit}/unit-brief.md (4) |
 | Stories | ✅ | units/{unit}/stories/*.md (34) |
 | Story Index | ✅ | memory-bank/story-index.md |
-| Bolt Plan | ✅ Checkpoint 3 pending | memory-bank/bolts/{bolt-id}/bolt.md (9) |
+| Bolt Plan | ✅ | memory-bank/bolts/{bolt-id}/bolt.md (9) |
 
 ## Summary
 
@@ -75,6 +75,7 @@ skills and enforced by hooks.
 | 2026-10-09T11:13:47Z | Intent id `git-workflow` | Free in `memory-bank/`, `dev` and all branches after `git fetch --prune` | Yes |
 | 2026-10-09T11:13:47Z | Inception in a separate work branch and Orca worktree | Decision recorded in the source request | Yes |
 | 2026-10-09T11:30:20Z | Hash ids (R10): intent `<slug>-<8 hex random nonce>`, bolt `<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories slug only | A check-time uniqueness test cannot see ids of unpushed branches; uniqueness by construction | Yes |
+| 2026-10-09T11:57:24Z | Checkpoint 3 approved: 4 units, 34 stories, 9 bolts; validator in foundation bolt, publish human-only in the main session, repo-hooks after delivery, executors and owned paths, provisional GIT_EXIT codes | Developer approval | Yes |
 | 2026-10-09T11:45:00Z | Checkpoint 1 answers A1-A12 recorded in requirements.md (recommendations accepted; length limit 120; units without intent prefix; hash once at the end of branch names) | Developer answers | Yes |
 | 2026-10-09T11:30:20Z | Intent id changed from `git-workflow` to `git-workflow-87d7fac1` | R10 applies to this intent | Yes |
 
@@ -87,17 +88,18 @@ skills and enforced by hooks.
 ## Ready for Construction
 
 **Checklist**:
-- [ ] All requirements documented
-- [ ] System context defined
-- [ ] Units decomposed
-- [ ] Stories created for all units
-- [ ] Bolts planned
-- [ ] Human review complete
+- [x] All requirements documented
+- [x] System context defined
+- [x] Units decomposed
+- [x] Stories created for all units
+- [x] Bolts planned
+- [x] Human review complete
 
 ## Next Steps
 
-1. Checkpoint 3: artifacts review
-2. Checkpoint 4: ready for construction, integrate the inception branch into `feature/git-workflow`
+1. Begin Construction Phase
+2. Start with bolts `git-cli-foundation-87d7fac1` and `git-skill-wiring-ordinal-cleanup-87d7fac1` (no dependencies)
+3. Execute: `/specsmd-construction-agent --unit="git-cli" --bolt-id="git-cli-foundation-87d7fac1"`
 
 ## Dependencies
 

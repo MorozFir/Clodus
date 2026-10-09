@@ -5,8 +5,8 @@ phase: inception
 status: stories-defined
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-10-09T12:00:00Z
-updated: 2026-10-09T12:00:00Z
+created: 2026-10-09T11:50:00Z
+updated: 2026-10-09T11:50:00Z
 ---
 
 # Unit Brief: git-cli
