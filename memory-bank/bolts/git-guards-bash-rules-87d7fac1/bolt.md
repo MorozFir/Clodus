@@ -1,0 +1,74 @@
+---
+id: git-guards-bash-rules-87d7fac1
+unit: git-guards
+intent: git-workflow-87d7fac1
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - protected-branch-guard
+  - branch-name-and-force-push-guard
+  - commit-message-guard
+  - human-only-publish-guard
+created: 2026-10-09T12:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - git-cli-foundation-87d7fac1
+enables_bolts:
+  - git-guards-repo-hooks-87d7fac1
+requires_units:[]
+blocks: true
+complexity:
+  avg_complexity: 3
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 2
+executor: opus
+owned_paths:
+  - integrations/specsmd/src/hook/git-rules.ts
+  - integrations/specsmd/src/hook/git-rules.test.ts
+  - integrations/specsmd/src/hook/bash-rules.ts
+  - integrations/specsmd/src/hook/bash-rules.test.ts
+---
+
+# Bolt: git-guards-bash-rules-87d7fac1
+
+## Overview
+
+Git rules of the `aidlc-hook pre-tool-use` Bash guard: protected branches, branch names, force push, commit messages, human-only publish.
+
+## Objective
+
+Deliver the stories below as specified in `memory-bank/intents/git-workflow-87d7fac1/requirements.md`; touch only the owned paths
+listed in the frontmatter. Executor profile: `opus`. The `git:` block is written by `aidlc-git bolt start` once
+that command exists; until then the work branch follows `CLAUDE.md` section 3 and FR-4.
+
+## Stories Included
+
+- **protected-branch-guard**: the Bash guard to block writes to `main` and `dev` (Must, FR-16)
+- **branch-name-and-force-push-guard**: the Bash guard to block non-conforming branch names and force pushes (Must, FR-16)
+- **commit-message-guard**: the Bash guard to check inline commit messages (Must, FR-16)
+- **human-only-publish-guard**: `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only (Must, FR-16)
+
+## Expected Outputs
+
+- `integrations/specsmd/src/hook/git-rules.ts`
+- `integrations/specsmd/src/hook/git-rules.test.ts`
+- `integrations/specsmd/src/hook/bash-rules.ts`
+- `integrations/specsmd/src/hook/bash-rules.test.ts`
+
+## Dependencies
+
+### Bolt Dependencies (within intent)
+
+- **git-cli-foundation-87d7fac1** (Required): Planned
+
+### Unit Dependencies (cross-unit)
+
+- None
+
+### Enables
+
+- git-guards-repo-hooks-87d7fac1

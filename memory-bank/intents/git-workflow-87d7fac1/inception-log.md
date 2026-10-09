@@ -21,11 +21,12 @@ skills and enforced by hooks.
 
 | Artifact | Status | File |
 |----------|--------|------|
-| Requirements | 📝 Checkpoint 2 pending (FR-1..FR-20, NFR 5 groups) | requirements.md |
-| System Context | ⏳ | system-context.md |
-| Units | ⏳ | units.md, units/{unit}/unit-brief.md |
-| Stories | ⏳ | units/{unit}/stories/*.md |
-| Bolt Plan | ⏳ | memory-bank/bolts/{bolt-id}/bolt.md |
+| Requirements | ✅ approved at Checkpoint 2 | requirements.md |
+| System Context | ✅ | system-context.md |
+| Units | ✅ | units.md, units/{unit}/unit-brief.md (4) |
+| Stories | ✅ | units/{unit}/stories/*.md (34) |
+| Story Index | ✅ | memory-bank/story-index.md |
+| Bolt Plan | ✅ Checkpoint 3 pending | memory-bank/bolts/{bolt-id}/bolt.md (9) |
 
 ## Summary
 
@@ -33,14 +34,32 @@ skills and enforced by hooks.
 |--------|-------|
 | Functional Requirements | 20 |
 | Non-Functional Requirements | 5 groups |
-| Units | - |
-| Stories | - |
-| Bolts Planned | - |
+| Units | 4 |
+| Stories | 34 (33 Must, 1 Should) |
+| Bolts Planned | 9 (4 opus, 5 sonnet) |
 
 ## Units Breakdown
 
 | Unit | Stories | Bolts | Priority |
 |------|---------|-------|----------|
+| git-cli | 18 | 4 | Must (release-and-hotfix-flow Should) |
+| git-guards | 6 | 2 | Must |
+| git-skill-wiring | 6 | 2 | Must |
+| git-workflow-docs | 4 | 1 | Must |
+
+## Bolt Plan
+
+| Bolt | Type | Executor | Requires | Wave |
+|------|------|----------|----------|------|
+| git-cli-foundation-87d7fac1 | tdd-verified | opus | — | 1 |
+| git-skill-wiring-ordinal-cleanup-87d7fac1 | tdd-verified | sonnet | — | 1 |
+| git-cli-worktrees-87d7fac1 | tdd-verified | opus | git-cli-foundation | 2 |
+| git-guards-bash-rules-87d7fac1 | tdd-verified | opus | git-cli-foundation | 2 |
+| git-cli-commits-87d7fac1 | tdd-verified | opus | git-cli-worktrees | 3 |
+| git-cli-delivery-87d7fac1 | tdd-verified | sonnet | git-cli-commits | 4 |
+| git-guards-repo-hooks-87d7fac1 | tdd-verified | sonnet | git-guards-bash-rules, git-cli-delivery | 5 |
+| git-skill-wiring-skills-87d7fac1 | tdd-verified | sonnet | git-cli-delivery, git-skill-wiring-ordinal-cleanup | 5 |
+| git-workflow-docs-guides-87d7fac1 | simple | sonnet | git-guards-repo-hooks, git-skill-wiring-skills | 6 |
 
 ## Git Events
 
@@ -77,9 +96,9 @@ skills and enforced by hooks.
 
 ## Next Steps
 
-1. Checkpoint 1: clarifying questions
-2. Checkpoint 2: requirements review
+1. Checkpoint 3: artifacts review
+2. Checkpoint 4: ready for construction, integrate the inception branch into `feature/git-workflow`
 
 ## Dependencies
 
--
+`git-cli` → `git-guards`, `git-skill-wiring` → `git-workflow-docs` (bolt order in the Bolt Plan table).

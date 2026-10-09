@@ -1,0 +1,82 @@
+---
+id: git-cli-delivery-87d7fac1
+unit: git-cli
+intent: git-workflow-87d7fac1
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - finish-intent-gate
+  - prepare-and-publish-pr
+  - release-and-hotfix-flow
+created: 2026-10-09T12:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - git-cli-commits-87d7fac1
+enables_bolts:
+  - git-guards-repo-hooks-87d7fac1
+  - git-skill-wiring-skills-87d7fac1
+requires_units:[]
+blocks: true
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 2
+executor: sonnet
+owned_paths:
+  - integrations/specsmd/src/git/finish/**
+  - integrations/specsmd/src/git/commands/finish*.ts
+  - integrations/specsmd/src/git/commands/pr*.ts
+  - integrations/specsmd/src/git/commands/publish*.ts
+  - integrations/specsmd/src/git/commands/release*.ts
+  - integrations/specsmd/src/git/commands/hotfix*.ts
+  - integrations/specsmd/src/bin/aidlc-git.ts
+  - integrations/specsmd/testdata/git-cli-delivery-87d7fac1/**
+---
+
+# Bolt: git-cli-delivery-87d7fac1
+
+## Overview
+
+Intent finish gate, MR/PR preparation, confirmed publish, release and hotfix flows.
+
+## Objective
+
+Deliver the stories below as specified in `memory-bank/intents/git-workflow-87d7fac1/requirements.md`; touch only the owned paths
+listed in the frontmatter. Executor profile: `sonnet`. The `git:` block is written by `aidlc-git bolt start` once
+that command exists; until then the work branch follows `CLAUDE.md` section 3 and FR-4.
+
+## Stories Included
+
+- **finish-intent-gate**: `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` (Must, FR-10)
+- **prepare-and-publish-pr**: `aidlc-git pr prepare` and `aidlc-git publish --confirm` (Must, FR-11)
+- **release-and-hotfix-flow**: `release start|finish` and `hotfix start|finish` (Should, FR-12)
+
+## Expected Outputs
+
+- `integrations/specsmd/src/git/finish/**`
+- `integrations/specsmd/src/git/commands/finish*.ts`
+- `integrations/specsmd/src/git/commands/pr*.ts`
+- `integrations/specsmd/src/git/commands/publish*.ts`
+- `integrations/specsmd/src/git/commands/release*.ts`
+- `integrations/specsmd/src/git/commands/hotfix*.ts`
+- `integrations/specsmd/src/bin/aidlc-git.ts`
+- `integrations/specsmd/testdata/git-cli-delivery-87d7fac1/**`
+
+## Dependencies
+
+### Bolt Dependencies (within intent)
+
+- **git-cli-commits-87d7fac1** (Required): Planned
+
+### Unit Dependencies (cross-unit)
+
+- None
+
+### Enables
+
+- git-guards-repo-hooks-87d7fac1
+- git-skill-wiring-skills-87d7fac1

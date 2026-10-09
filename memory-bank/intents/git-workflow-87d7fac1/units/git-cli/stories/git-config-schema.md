@@ -1,0 +1,43 @@
+---
+id: git-config-schema
+unit: git-cli
+intent: git-workflow-87d7fac1
+status: draft
+priority: must
+created: 2026-10-09T12:00:00Z
+assigned_bolt: git-cli-foundation-87d7fac1
+implemented: false
+---
+
+# Story: git-config-schema
+
+## User Story
+
+**As a** developer
+**I want** `memory-bank/git.yaml` (`aidlc-git/v1`) loaded, validated and merged with defaults
+**So that** git behavior is configured in one validated place
+
+## Acceptance Criteria
+
+- [ ] **Given** no `memory-bank/git.yaml`, **When** a command loads the configuration, **Then** defaults apply: `base_branch: dev`, `protected_branches: [main, dev]`, `remote: origin`, `worktree_provider: orca`, `bolt_integration: local-merge`, `merge_strategy: no-ff`, `pr_tool: gh`, `name_max_length: 120`, `commit_types` of A7, `agent_mention_patterns` of A8
+- [ ] **Given** a key with a wrong type or an unknown key, **When** it loads, **Then** exit 7 listing the JSON path of every error
+- [ ] **Given** `merge_strategy` other than `no-ff`, **When** it loads, **Then** exit 7 (only `no-ff` is supported)
+- [ ] **Given** the repository, **When** this bolt completes, **Then** `memory-bank/git.yaml` exists with every key and a bilingual header comment
+
+## Requirements
+
+- FR-19
+
+## Technical Notes
+
+- Schema file `src/schema/git-config.schema.json`, validation like `memory-bank/verification.yaml`.
+- `worktree_root` default: the parent directory of the current worktree.
+
+## Dependencies
+
+### Requires
+- cli-entrypoint-and-exit-codes
+
+### Enables
+- build-and-validate-branch-names
+- validate-commit-messages

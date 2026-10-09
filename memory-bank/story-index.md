@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 76
-- **Generated**: 76
-- **Last updated**: 2026-10-08T17:54:15Z
+- **Total stories**: 110
+- **Generated**: 110
+- **Last updated**: 2026-10-09T12:00:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -109,14 +109,62 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ---
 
+## git-workflow-87d7fac1
+
+### git-workflow-87d7fac1 / git-cli
+
+- [x] **cli-entrypoint-and-exit-codes.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): an `aidlc-git` binary with subcommand dispatch, `--json`, logging and a dedicated exit-code table - Must
+- [x] **git-config-schema.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): `memory-bank/git.yaml` (`aidlc-git/v1`) loaded, validated and merged with defaults - Must
+- [x] **generate-hashed-ids.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): `aidlc-git id new` to generate intent and bolt ids per R10 - Must
+- [x] **check-id-uniqueness.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): `aidlc-git id check` to report whether an id is free, taken or not fully checked - Must
+- [x] **build-and-validate-branch-names.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): one function that builds branch names from ids and one pattern that validates any name - Must
+- [x] **validate-commit-messages.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): one validator of commit messages - Must
+- [x] **worktree-provider-orca-git.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): worktrees created through Orca with a git fallback and verified after creation - Must
+- [x] **start-topic-branch.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-git topic start` to create the topic branch, its worktree and the inception branch and worktree - Must
+- [x] **start-stage-and-bolt-branches.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-git bolt start <bolt-id>` and `stage start --stage inception|operations` - Must
+- [x] **record-git-state.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `git:` blocks in `requirements.md` and `bolt.md` and git events in the logs - Must
+- [x] **gate-init-base-commit.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-gate init` to use `git.base_commit` of `bolt.md` - Must
+- [x] **report-git-status.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-git status [--intent <id>]` - Must
+- [x] **render-message-templates.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): templates for stage, completion, inception and integration commits and MR/PR bodies - Must
+- [x] **commit-stage-artifacts.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git commit --intent <id> --stage <stage> [--bolt <id>] --summary <text>` - Must
+- [x] **integrate-work-branch.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git integrate --intent <id> (--stage <stage> | --bolt <id>)` - Must
+- [x] **finish-intent-gate.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` - Must
+- [x] **prepare-and-publish-pr.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must
+- [x] **release-and-hotfix-flow.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `release start|finish` and `hotfix start|finish` - Should
+
+### git-workflow-87d7fac1 / git-guards
+
+- [x] **protected-branch-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to block writes to `main` and `dev` - Must
+- [x] **branch-name-and-force-push-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to block non-conforming branch names and force pushes - Must
+- [x] **commit-message-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to check inline commit messages - Must
+- [x] **human-only-publish-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only - Must
+- [x] **repository-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): tracked `commit-msg`, `pre-commit` and `pre-push` hooks - Must
+- [x] **install-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): `aidlc-git hooks install|uninstall|status` - Must
+
+### git-workflow-87d7fac1 / git-skill-wiring
+
+- [x] **replace-ordinal-examples.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-ordinal-cleanup-87d7fac1`): no ordinal id example in the materialized flow - Must
+- [x] **reject-numeric-ids-in-scripts.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-ordinal-cleanup-87d7fac1`): `bolt-complete.cjs` and `artifact-validator.cjs` to reject numeric ids - Must
+- [x] **hashed-id-rules-in-project-docs.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-ordinal-cleanup-87d7fac1`): `CLAUDE.md` section 4, `memory-bank.yaml` naming and the id instructions of skills to describe R10 - Must
+- [x] **wire-inception-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in inception skills - Must
+- [x] **wire-construction-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` - Must
+- [x] **wire-operations-and-master-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in operations and master skills - Must
+
+### git-workflow-87d7fac1 / git-workflow-docs
+
+- [x] **git-workflow-guide.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a guide of the git lifecycle of an intent - Must
+- [x] **git-cli-reference.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a reference of every `aidlc-git` command and `git.yaml` key - Must
+- [x] **git-hooks-installation-guide.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a guide for the guard rules and repository hooks - Must
+- [x] **readme-git-workflow.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): README sections for the git workflow and id format - Must
+
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 76
+- **Generated**: 110
 - **In Progress**: 0
 - **Completed**: 76
 
 ## Stories by Priority
 
-- **Must**: 63
-- **Should**: 13
+- **Must**: 96
+- **Should**: 14

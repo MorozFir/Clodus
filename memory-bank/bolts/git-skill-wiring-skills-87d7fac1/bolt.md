@@ -1,0 +1,75 @@
+---
+id: git-skill-wiring-skills-87d7fac1
+unit: git-skill-wiring
+intent: git-workflow-87d7fac1
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - wire-inception-skills
+  - wire-construction-skills
+  - wire-operations-and-master-skills
+created: 2026-10-09T12:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - git-cli-delivery-87d7fac1
+  - git-skill-wiring-ordinal-cleanup-87d7fac1
+enables_bolts:
+  - git-workflow-docs-guides-87d7fac1
+requires_units:
+  - git-cli
+blocks: true
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 2
+executor: sonnet
+owned_paths:
+  - vendor/specsmd/patches/**
+  - vendor/specsmd/UPSTREAM.yaml
+  - .specsmd/aidlc/**
+  - integrations/specsmd/test/vendored-git-wiring*.test.ts
+---
+
+# Bolt: git-skill-wiring-skills-87d7fac1
+
+## Overview
+
+Fixed `aidlc-git` calls in inception, construction, operations and master skills and in `bolt-complete.cjs`.
+
+## Objective
+
+Deliver the stories below as specified in `memory-bank/intents/git-workflow-87d7fac1/requirements.md`; touch only the owned paths
+listed in the frontmatter. Executor profile: `sonnet`. The `git:` block is written by `aidlc-git bolt start` once
+that command exists; until then the work branch follows `CLAUDE.md` section 3 and FR-4.
+
+## Stories Included
+
+- **wire-inception-skills**: fixed `aidlc-git` calls in inception skills (Must, FR-18)
+- **wire-construction-skills**: fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` (Must, FR-18)
+- **wire-operations-and-master-skills**: fixed `aidlc-git` calls in operations and master skills (Must, FR-18)
+
+## Expected Outputs
+
+- `vendor/specsmd/patches/**`
+- `vendor/specsmd/UPSTREAM.yaml`
+- `.specsmd/aidlc/**`
+- `integrations/specsmd/test/vendored-git-wiring*.test.ts`
+
+## Dependencies
+
+### Bolt Dependencies (within intent)
+
+- **git-cli-delivery-87d7fac1** (Required): Planned
+- **git-skill-wiring-ordinal-cleanup-87d7fac1** (Required): Planned
+
+### Unit Dependencies (cross-unit)
+
+- **git-cli**: required
+
+### Enables
+
+- git-workflow-docs-guides-87d7fac1
