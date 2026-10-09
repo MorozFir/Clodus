@@ -32,8 +32,8 @@ complexity:
 executor: sonnet
 work_branch: feature/researcher-agent--construction--researcher-agent-integration--researcher-agent
 owned_paths:
-  - vendor/specsmd/patches/researcher-delegation.patch
-  - vendor/specsmd/UPSTREAM.yaml
+  - third_party/specsmd/patches/researcher-delegation.patch
+  - third_party/specsmd/UPSTREAM.yaml
   - ".specsmd/aidlc/agents/inception-agent.md"
   - ".specsmd/aidlc/agents/construction-agent.md"
   - ".specsmd/manifest.yaml"

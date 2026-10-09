@@ -16,10 +16,10 @@ the upgrade procedure, failure modes and known upstream issues. How the methodol
 
 | Term | Meaning |
 |------|---------|
-| Pristine `P(ref)` | Upstream `src/flows/aidlc` tree at `ref`, stored byte-identical under `vendor/specsmd/aidlc/` |
+| Pristine `P(ref)` | Upstream `src/flows/aidlc` tree at `ref`, stored byte-identical under `third_party/specsmd/aidlc/` |
 | Mapping `map()` | Rule list from pristine paths to one or more target paths |
 | Materialized base `M(ref)` | `map(P(ref))`: the target tree without patches |
-| Patch `p_i` | Unified diff against `M(ref)` plus the patches before it, stored in `vendor/specsmd/patches/<patch-id>.patch` |
+| Patch `p_i` | Unified diff against `M(ref)` plus the patches before it, stored in `third_party/specsmd/patches/<patch-id>.patch` |
 | Target `T(ref)` | `M(ref)` plus all patches in order: the expected content of the installed files |
 | Working file `W` | The actual file in the work tree |
 | Drift | `W` differs from `T(ref)` for a mapped target path (`missing` or `modified`) |
@@ -36,7 +36,7 @@ flowchart LR
 ## 3. Layout
 
 ```text
-vendor/specsmd/
+third_party/specsmd/
 ├── aidlc/
 ├── UPSTREAM.yaml
 ├── patches/
@@ -58,20 +58,20 @@ integrations/specsmd/
 
 | Path | Content | Written by |
 |------|---------|------------|
-| `vendor/specsmd/aidlc` | Pristine upstream flow, 66 files at `v0.1.74` | `aidlc-sync upgrade` only |
-| `vendor/specsmd/UPSTREAM.yaml` | Provenance, file inventory, mapping, patch list, overlay, requirements | `aidlc-sync patch`, `aidlc-sync upgrade` |
-| `vendor/specsmd/patches` | One unified diff per patch | `aidlc-sync patch`, `aidlc-sync upgrade` |
-| `vendor/specsmd/.lock` | Exclusive lock of a running command (process id and age) | every command, removed on exit |
+| `third_party/specsmd/aidlc` | Pristine upstream flow, 66 files at `v0.1.74` | `aidlc-sync upgrade` only |
+| `third_party/specsmd/UPSTREAM.yaml` | Provenance, file inventory, mapping, patch list, overlay, requirements | `aidlc-sync patch`, `aidlc-sync upgrade` |
+| `third_party/specsmd/patches` | One unified diff per patch | `aidlc-sync patch`, `aidlc-sync upgrade` |
+| `third_party/specsmd/.lock` | Exclusive lock of a running command (process id and age) | every command, removed on exit |
 | `.specsmd/aidlc/` | Installed flow (mapped and patched) plus overlay files | `aidlc-sync materialize`, `aidlc-sync upgrade` |
 | `.claude/commands/specsmd-*.md`, `.claude/agents/specsmd-*.md` | Installed command files and their copies | `aidlc-sync materialize`, `aidlc-sync upgrade` |
 | `.specsmd/manifest.yaml` | Installed manifest in the upstream format (`flow`, `version`, `installed_at`, `tools`) | `aidlc-sync materialize`, `aidlc-sync upgrade` |
 | `.aidlc-sync` | Staging, rollback, backups and the state of an interrupted upgrade; ignored by git | every writing command |
 | `integrations/specsmd/bin/aidlc-sync` | Launcher of the built tool | build (`npm ci`) |
 
-`vendor/` lies outside `.specsmd/`, so removing `.specsmd/` cannot destroy the pinned copy or the patches.
-`.gitattributes` sets `vendor/specsmd/** -text`, so git never converts line endings of the pinned copy.
+`third_party/` lies outside `.specsmd/`, so removing `.specsmd/` cannot destroy the pinned copy or the patches. The directory is not named `vendor/` because the Go toolchain treats a root `vendor/` as the module vendor directory.
+`.gitattributes` sets `third_party/specsmd/** -text`, so git never converts line endings of the pinned copy.
 
-## 4. Manifest `vendor/specsmd/UPSTREAM.yaml`
+## 4. Manifest `third_party/specsmd/UPSTREAM.yaml`
 
 Excerpt of the current manifest (`pristine.files`, `patches` and `installed_manifest.tools` shortened):
 
@@ -90,7 +90,7 @@ upstream:
     git_head: 3a96c7402e3e53803f6e9548fd6cc6f6c41bfdc6
   fetched_at: 2026-10-05T14:15:14Z
 pristine:
-  path: vendor/specsmd/aidlc
+  path: third_party/specsmd/aidlc
   files:
     "README.md": { sha256: "a417cd87132188017eca837e63a73aea8805faed7f0a5958fa0dcd8bea7b150b", mode: "100644" }
 mapping:
@@ -103,7 +103,7 @@ mapping:
       - ".specsmd/aidlc/{path}"
 patches:
   - id: symbolic-ids
-    file: vendor/specsmd/patches/symbolic-ids.patch
+    file: third_party/specsmd/patches/symbolic-ids.patch
     summary: "Replace ordinal {NNN}/{UUU}/{SSS}/{BBB} naming with symbolic slugs: ..."
     rationale: CLAUDE.md section 4
     targets:
@@ -137,7 +137,7 @@ requirements:
 | `upstream.npm.tarball_shasum` | sha1 of the npm tarball |
 | `upstream.npm.git_head` | `gitHead` of the npm package; equals `upstream.commit` |
 | `upstream.fetched_at` | Time the pristine copy was fetched |
-| `pristine.path` | Location of the pristine copy, `vendor/specsmd/aidlc` |
+| `pristine.path` | Location of the pristine copy, `third_party/specsmd/aidlc` |
 | `pristine.files` | Inventory: sha256 and git mode of every pristine file, sorted by path |
 | `mapping` | Ordered rules `from` -> `to`; the first matching rule wins per pristine file |
 | `patches` | Ordered patch list; patches are applied in list order |
@@ -187,9 +187,9 @@ that are neither mapped targets nor overlay are reported as orphans (warning onl
 
 | Order | Patch | File | Targets |
 |-------|-------|------|---------|
-| 1 | `symbolic-ids` | `vendor/specsmd/patches/symbolic-ids.patch` | 30 files under `.specsmd/aidlc/` |
-| 2 | `stale-paths` | `vendor/specsmd/patches/stale-paths.patch` | 9 files: `.claude/commands/specsmd-*.md`, `.claude/agents/specsmd-*.md`, `.specsmd/aidlc/agents/operations-agent.md` |
-| 3 | `agent-frontmatter` | `vendor/specsmd/patches/agent-frontmatter.patch` | 4 files: `.claude/agents/specsmd-*.md` |
+| 1 | `symbolic-ids` | `third_party/specsmd/patches/symbolic-ids.patch` | 30 files under `.specsmd/aidlc/` |
+| 2 | `stale-paths` | `third_party/specsmd/patches/stale-paths.patch` | 9 files: `.claude/commands/specsmd-*.md`, `.claude/agents/specsmd-*.md`, `.specsmd/aidlc/agents/operations-agent.md` |
+| 3 | `agent-frontmatter` | `third_party/specsmd/patches/agent-frontmatter.patch` | 4 files: `.claude/agents/specsmd-*.md` |
 
 ### 6.2 `symbolic-ids`
 
@@ -286,7 +286,7 @@ Global options of every command and sub-command: `--json` prints one JSON object
 `error`, also `AIDLC_LOG_LEVEL`) controls the log on stderr; `-h`, `--help` prints the usage of the command. Results
 go to stdout, logs and errors to stderr.
 
-Every command takes the lock `vendor/specsmd/.lock`. Writing commands stage files under `.aidlc-sync/` and move them
+Every command takes the lock `third_party/specsmd/.lock`. Writing commands stage files under `.aidlc-sync/` and move them
 into place only when the whole command succeeds; on any error the original files are restored. A stale lock (dead
 process) is removed automatically.
 
@@ -595,8 +595,8 @@ patch agent-frontmatter: clean
 verify: exit 0
 ```
 
-The upgrade changed `vendor/specsmd/aidlc/`, `vendor/specsmd/UPSTREAM.yaml`,
-`vendor/specsmd/patches/symbolic-ids.patch`, `.specsmd/manifest.yaml` and the installed files; they are committed together in one commit.
+The upgrade changed `third_party/specsmd/aidlc/`, `third_party/specsmd/UPSTREAM.yaml`,
+`third_party/specsmd/patches/symbolic-ids.patch`, `.specsmd/manifest.yaml` and the installed files; they are committed together in one commit.
 
 ## 10. Failure modes
 
@@ -610,8 +610,8 @@ The upgrade changed `vendor/specsmd/aidlc/`, `vendor/specsmd/UPSTREAM.yaml`,
 | Upstream added a file at an overlay path | exit 6 | rename the overlay file and update `overlay` in the manifest |
 | Network unavailable | fetch error | `--source dir --from <dir> --expect-tree <id>` |
 | Tag moved or npm tarball differs from git | tree or `gitHead` mismatch, exit 5 | nothing is written; check the upstream release |
-| Interrupted run | `vendor/specsmd/.lock` and the staging directory | a stale lock is removed after the process check; staging is discarded; the work tree is untouched |
-| Line ending or mode change in the pinned copy | sha256 or mode mismatch, exit 5 | `.gitattributes` sets `vendor/specsmd/** -text`; restore the file from git |
+| Interrupted run | `third_party/specsmd/.lock` and the staging directory | a stale lock is removed after the process check; staging is discarded; the work tree is untouched |
+| Line ending or mode change in the pinned copy | sha256 or mode mismatch, exit 5 | `.gitattributes` sets `third_party/specsmd/** -text`; restore the file from git |
 | Build missing | launcher message `run "npm ci" at the repository root`, exit 5 | `npm ci` |
 | Script dependencies missing | `verify` warning, `doctor` exit 5 | `npm ci` at the repository root |
 
@@ -620,7 +620,7 @@ The upgrade changed `vendor/specsmd/aidlc/`, `vendor/specsmd/UPSTREAM.yaml`,
 - Never run `npx specsmd install` or `npx specsmd uninstall` in this repository. The installer overwrites patched
   files without merge and the uninstaller deletes `.specsmd/` with all overlay files; use `aidlc-sync materialize`
   instead.
-- Never edit files under `vendor/specsmd/aidlc/`; never edit installed files without recording the change as a patch.
+- Never edit files under `third_party/specsmd/aidlc/`; never edit installed files without recording the change as a patch.
 - `npm run check` runs the package checks and `aidlc-sync verify`; a drift fails the check.
 - Requirements: Node.js 20.19 or newer, git 2.40 or newer; `aidlc-sync doctor` checks both.
 - The network is used only by `aidlc-sync upgrade` with `--source git` or `--source npm`.

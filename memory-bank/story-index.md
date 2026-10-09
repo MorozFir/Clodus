@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 111
-- **Generated**: 111
+- **Total stories**: 112
+- **Generated**: 112
 - **Last updated**: 2026-10-09T12:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -125,6 +125,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### researcher-agent / clodus-skeleton
 
+- [ ] **relocate-specsmd-vendor-dir.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-vendor-relocation`): the pristine specs.md copy moved from `vendor/specsmd/` to `third_party/specsmd/` - Must
 - [ ] **audit-log-and-state.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): an append-only JSON-lines audit log and a migrated `.clodus/state.db` - Must
 - [ ] **config-and-credentials.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): typed configuration from `.clodus/config.yaml` and credentials resolved from env or OS keychain - Must
 - [ ] **go-module-scaffold.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): a Go module with the `clodus` binary, cobra root command, fx composition and enforced lint/test tooling - Must

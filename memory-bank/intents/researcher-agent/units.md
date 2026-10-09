@@ -90,7 +90,7 @@ the cross-client end-to-end check.
 cross-client-e2e
 
 **Deliverables**: `agents/researcher/**`, `internal/agentdef/**`, `.claude/agents/researcher.md`,
-`.codex/**` researcher form, `vendor/specsmd/patches/researcher-delegation.patch` and materialized files
+`.codex/**` researcher form, `third_party/specsmd/patches/researcher-delegation.patch` and materialized files
 
 **Dependencies**: Depends on: clodus-skeleton, research-report, research-gateway, research-installer (e2e bolt).
 Depended by: researcher-docs.

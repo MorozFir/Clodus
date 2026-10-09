@@ -22,7 +22,7 @@ The repository currently provides:
 | Path | Content |
 |------|---------|
 | `.specsmd/aidlc/` | Materialized AI-DLC flow (never edited in place) and the project bolt type overlay |
-| `vendor/specsmd/` | Pristine upstream copy, manifest `UPSTREAM.yaml` and the recorded patches |
+| `third_party/specsmd/` | Pristine upstream copy, manifest `UPSTREAM.yaml` and the recorded patches |
 | `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate` and `aidlc-hook` commands |
 | `.claude/` | Role definition files, shared knowledge files and hook wiring of the verified construction loop |
 | `memory-bank/` | Project state of the methodology and `memory-bank/verification.yaml` |

@@ -60,7 +60,7 @@ describe("patch record: existing patch", () => {
     expect(entry?.base_sha256[INTRO]).toBe(
       sha(ws.pristine["skills/intro.md"] ?? ""),
     );
-    expect(ws.read("vendor/specsmd/patches/symbolic-ids.patch")).toContain(
+    expect(ws.read("third_party/specsmd/patches/symbolic-ids.patch")).toContain(
       "+Step 12: changed by hand.",
     );
     expect((await check(ws)).exit).toBe(0);
@@ -70,7 +70,7 @@ describe("patch record: existing patch", () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
     editIntro(ws);
     await recordPatch({ root: ws.root, id: "symbolic-ids", files: [INTRO] });
-    expect(ws.read("vendor/specsmd/UPSTREAM.yaml")).toContain(
+    expect(ws.read("third_party/specsmd/UPSTREAM.yaml")).toContain(
       "# RU: Манифест фикстуры.",
     );
   });
@@ -79,11 +79,11 @@ describe("patch record: existing patch", () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
     editIntro(ws);
     const before = parsePatch(
-      ws.read("vendor/specsmd/patches/symbolic-ids.patch"),
+      ws.read("third_party/specsmd/patches/symbolic-ids.patch"),
     ).find((file) => file.path === ".specsmd/aidlc/memory-bank.yaml");
     await recordPatch({ root: ws.root, id: "symbolic-ids", files: [INTRO] });
     const after = parsePatch(
-      ws.read("vendor/specsmd/patches/symbolic-ids.patch"),
+      ws.read("third_party/specsmd/patches/symbolic-ids.patch"),
     ).find((file) => file.path === ".specsmd/aidlc/memory-bank.yaml");
     expect(after).toEqual(before);
   });
@@ -184,7 +184,7 @@ describe("patch record: new patch", () => {
       "3:agent-frontmatter",
       "4:outro-wording",
     ]);
-    const text = ws.read("vendor/specsmd/patches/outro-wording.patch");
+    const text = ws.read("third_party/specsmd/patches/outro-wording.patch");
     expect(
       text.startsWith(
         `diff --git a/${OUTRO} b/${OUTRO}\n--- a/${OUTRO}\n+++ b/${OUTRO}\n@@ `,
@@ -219,7 +219,7 @@ describe("patch record: new patch", () => {
       "# Outro\n\nSummarize the work.\nHand over the result.\nClose the loop.",
     );
     await recordPatch({ root: ws.root, id: "no-eol", files: [OUTRO] });
-    expect(ws.read("vendor/specsmd/patches/no-eol.patch")).toContain(
+    expect(ws.read("third_party/specsmd/patches/no-eol.patch")).toContain(
       "\\ No newline at end of file",
     );
     unlinkSync(join(ws.root, OUTRO));
@@ -263,7 +263,7 @@ describe("patch list", () => {
     expect(list[0]).toEqual({
       id: "symbolic-ids",
       order: 1,
-      file: "vendor/specsmd/patches/symbolic-ids.patch",
+      file: "third_party/specsmd/patches/symbolic-ids.patch",
       summary: "Replace ordinal ids with symbolic slugs",
       rationale: "Project rule on identifiers",
       targets: Object.keys(ws.patches[0]?.base ?? {}).sort(),
@@ -284,7 +284,9 @@ describe("patch drop", () => {
     const report = await dropPatch({ root: ws.root, id: "symbolic-ids" });
     expect(report.materialize_required).toBe(true);
     expect(
-      existsSync(join(ws.root, "vendor/specsmd/patches/symbolic-ids.patch")),
+      existsSync(
+        join(ws.root, "third_party/specsmd/patches/symbolic-ids.patch"),
+      ),
     ).toBe(false);
     expect((await listPatches(ws.root)).map((entry) => entry.id)).toEqual([
       "stale-paths",
@@ -302,7 +304,9 @@ describe("patch drop", () => {
     await expect(attempt).rejects.toThrow(UsageError);
     await expect(attempt).rejects.toThrow(/agent-frontmatter/);
     expect(
-      existsSync(join(ws.root, "vendor/specsmd/patches/stale-paths.patch")),
+      existsSync(
+        join(ws.root, "third_party/specsmd/patches/stale-paths.patch"),
+      ),
     ).toBe(true);
   });
 

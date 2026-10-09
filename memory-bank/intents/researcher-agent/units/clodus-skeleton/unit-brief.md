@@ -42,8 +42,8 @@ Provide the Go module and the `clodus` binary skeleton (CLI, MCP stdio server, c
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 4 |
-| Must Have | 4 |
+| Total Stories | 5 |
+| Must Have | 5 |
 | Should Have | 0 |
 | Could Have | 0 |
 
@@ -55,6 +55,7 @@ Provide the Go module and the `clodus` binary skeleton (CLI, MCP stdio server, c
 | mcp-stdio-server | MCP stdio server with tool registry | Must | Planned |
 | config-and-credentials | Config loading and credential resolution | Must | Planned |
 | audit-log-and-state | Audit log and SQLite state | Must | Planned |
+| relocate-specsmd-vendor-dir | Relocate specs.md copy out of vendor/ | Must | Planned |
 
 ---
 
@@ -94,4 +95,5 @@ Go per tech-stack: cobra, uber-go/fx, modelcontextprotocol/go-sdk, ncruces/go-sq
 
 | Bolt | Type | Stories |
 |------|------|---------|
+| clodus-skeleton-vendor-relocation | simple-construction-bolt | relocate-specsmd-vendor-dir |
 | clodus-skeleton-foundation | tdd-verified-construction-bolt | go-module-scaffold, mcp-stdio-server, config-and-credentials, audit-log-and-state |
