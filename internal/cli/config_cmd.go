@@ -18,9 +18,10 @@ type CredentialChecker interface {
 // RU: NewConfigCommand строит `clodus config --check [--json]`.
 func NewConfigCommand(checker CredentialChecker) Command {
 	cmd := &cobra.Command{
-		Use:   "config",
-		Short: "Inspect configuration",
-		Args:  cobra.NoArgs,
+		Use:         "config",
+		Short:       "Inspect configuration",
+		Args:        cobra.NoArgs,
+		Annotations: map[string]string{AnnotationNoStorage: "true"},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			check, err := cmd.Flags().GetBool("check")
 			if err != nil {

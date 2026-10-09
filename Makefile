@@ -11,7 +11,7 @@ COMMIT ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -X $(MODULE)/internal/cli.Version=$(VERSION) -X $(MODULE)/internal/cli.Commit=$(COMMIT)
 BIN := bin/clodus
 
-.PHONY: build fmt lint lint-version test vet check
+.PHONY: build fmt tools lint lint-version test vet check
 
 # EN: build compiles the binary with version information injected through ldflags.
 # RU: build собирает бинарный файл, передавая сведения о версии через ldflags.
@@ -24,10 +24,18 @@ fmt:
 	go run mvdan.cc/gofumpt@$(GOFUMPT_VERSION) -l -w cmd internal
 	go run golang.org/x/tools/cmd/goimports@$(GOIMPORTS_VERSION) -local $(MODULE) -l -w cmd internal
 
+# EN: tools installs the pinned golangci-lint into the Go binary directory.
+# RU: tools устанавливает закрепленную версию golangci-lint в каталог бинарных файлов Go.
+tools:
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+
 # EN: lint-version fails when the golangci-lint on PATH is not the pinned version.
 # RU: lint-version завершается ошибкой, если golangci-lint из PATH не совпадает с закрепленной версией.
 lint-version:
-	@golangci-lint version 2>&1 | grep -q -F "version $(GOLANGCI_LINT_VERSION:v%=%) " || { echo "golangci-lint $(GOLANGCI_LINT_VERSION) is required"; exit 1; }
+	@out=$$(golangci-lint version 2>&1); \
+	printf '%s\n' "$$out" | grep -q -F "version $(GOLANGCI_LINT_VERSION:v%=%) " || \
+	printf '%s\n' "$$out" | grep -q -F "version $(GOLANGCI_LINT_VERSION) " || \
+	{ echo "golangci-lint $(GOLANGCI_LINT_VERSION) is required"; exit 1; }
 
 # EN: lint runs golangci-lint after checking that it is the pinned version.
 # RU: lint запускает golangci-lint, предварительно проверив, что это закрепленная версия.

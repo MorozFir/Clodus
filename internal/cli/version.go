@@ -62,9 +62,10 @@ func buildInfo() versionInfo {
 // RU: NewVersionCommand строит `clodus version [--json]`.
 func NewVersionCommand() Command {
 	cmd := &cobra.Command{
-		Use:   "version",
-		Short: "Print version information",
-		Args:  cobra.NoArgs,
+		Use:         "version",
+		Short:       "Print version information",
+		Args:        cobra.NoArgs,
+		Annotations: map[string]string{AnnotationNoStorage: "true"},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			info := buildInfo()
 			asJSON, err := cmd.Flags().GetBool("json")

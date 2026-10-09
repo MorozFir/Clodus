@@ -61,7 +61,6 @@ var Module = fx.Module("app",
 	state.Module,
 	mcp.Module,
 	cli.Module,
-	fx.Invoke(openStorage),
 )
 
 // EN: openStorage forces construction of the state store and the audit log so that startup creates both files and reports an unusable path.
@@ -72,13 +71,34 @@ func openStorage(*state.Store, *audit.Logger) {}
 // RU: Run строит граф, выполняет корневую команду и переводит результат в код выхода (0, 1, 2).
 func Run(ctx context.Context, args []string, streams IO, opts ...fx.Option) int {
 	var root *cobra.Command
-	application := fx.New(
-		fx.NopLogger,
-		fx.Supply(streams),
-		Module,
-		fx.Options(opts...),
-		fx.Populate(&root),
-	)
+	build := func(withStorage bool) *fx.App {
+		extra := []fx.Option{}
+		if withStorage {
+			extra = append(extra, fx.Invoke(openStorage))
+		}
+		return fx.New(
+			fx.NopLogger,
+			fx.Supply(streams),
+			Module,
+			fx.Options(opts...),
+			fx.Options(extra...),
+			fx.Populate(&root),
+		)
+	}
+	// EN: the streams are set before the default commands are created because they capture the output writer.
+	// RU: потоки задаются до создания стандартных команд, так как те запоминают выходной поток.
+	attach := func() {
+		root.SetIn(streams.In)
+		root.SetOut(streams.Out)
+		root.SetErr(streams.Err)
+	}
+	application := build(false)
+	if application.Err() == nil {
+		attach()
+		if cli.NeedsStorage(root, args) {
+			application = build(true)
+		}
+	}
 	if err := application.Err(); err != nil {
 		return fail(streams, err)
 	}
@@ -93,9 +113,7 @@ func Run(ctx context.Context, args []string, streams IO, opts ...fx.Option) int 
 		}
 	}()
 
-	root.SetIn(streams.In)
-	root.SetOut(streams.Out)
-	root.SetErr(streams.Err)
+	attach()
 	root.SetArgs(args)
 	executed, err := root.ExecuteContextC(ctx)
 	if err == nil {

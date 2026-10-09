@@ -16,6 +16,43 @@ import (
 // RU: CommandsGroup - имя группы значений fx, которая собирает значения Command.
 const CommandsGroup = "clodus.commands"
 
+// EN: AnnotationNoStorage marks a command (and its subcommands) that works without the state store and the audit log.
+// RU: AnnotationNoStorage помечает команду (и ее подкоманды), которая работает без хранилища состояния и журнала аудита.
+const AnnotationNoStorage = "clodus.no-storage"
+
+// EN: NeedsStorage reports whether the command selected by args requires the state store and the audit log.
+// RU: NeedsStorage сообщает, нужны ли выбранной по args команде хранилище состояния и журнал аудита.
+func NeedsStorage(root *cobra.Command, args []string) bool {
+	for _, a := range args {
+		if a == "--" {
+			break
+		}
+		if a == "-h" || a == "--help" {
+			return false
+		}
+	}
+	root.InitDefaultHelpCmd()
+	root.InitDefaultCompletionCmd()
+	for _, name := range []string{"help", "completion"} {
+		if c, _, err := root.Find([]string{name}); err == nil && c != root {
+			if c.Annotations == nil {
+				c.Annotations = map[string]string{}
+			}
+			c.Annotations[AnnotationNoStorage] = "true"
+		}
+	}
+	found, _, err := root.Find(args)
+	if err != nil {
+		return false
+	}
+	for c := found; c != nil && c.HasParent(); c = c.Parent() {
+		if c.Annotations[AnnotationNoStorage] == "true" {
+			return false
+		}
+	}
+	return found != root
+}
+
 // EN: Command is a cobra command with the help group it is listed under; an empty Group lists it ungrouped.
 // RU: Command - команда cobra с группой справки, в которой она показывается; пустая Group оставляет ее без группы.
 type Command struct {

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,6 +28,10 @@ const (
 	dirMode  os.FileMode = 0o700
 	fileMode os.FileMode = 0o600
 )
+
+// EN: ErrSymlink reports an audit log path that is a symbolic link.
+// RU: ErrSymlink сообщает, что путь журнала аудита является символической ссылкой.
+var ErrSymlink = errors.New("audit log is a symbolic link")
 
 // EN: Module is the fx module of the audit package.
 // RU: Module - fx-модуль пакета audit.
@@ -75,6 +80,9 @@ func Open(dir string) (*Logger, error) {
 		return nil, fmt.Errorf("create audit directory %s: %w", dir, err)
 	}
 	path := filepath.Join(dir, fileName)
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return nil, fmt.Errorf("open audit log %s: %w", path, ErrSymlink)
+	}
 	//nolint:gosec // G304: the path is the audit file inside the configured state directory.
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, fileMode)
 	if err != nil {

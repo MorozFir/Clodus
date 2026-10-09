@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/zalando/go-keyring"
 	"go.uber.org/fx"
@@ -38,6 +39,9 @@ const (
 	// EN: probeAccount is the account looked up by Check to learn whether the keychain answers.
 	// RU: probeAccount - запись, которую запрашивает Check, чтобы узнать, отвечает ли хранилище ключей.
 	probeAccount = "keychain-probe"
+	// EN: checkTimeout bounds the keychain probe of Check.
+	// RU: checkTimeout ограничивает обращение Check к хранилищу ключей.
+	checkTimeout = 2 * time.Second
 )
 
 // EN: Module is the fx module of the secrets package.
@@ -132,13 +136,15 @@ func (r *Resolver) getBounded(ctx context.Context, name string) (string, error) 
 	}
 }
 
-// EN: Check reports whether the keychain can be used; it probes the keychain once.
-// RU: Check сообщает, можно ли использовать хранилище ключей; он обращается к хранилищу один раз.
+// EN: Check reports whether the keychain can be used; it probes the keychain once and waits for it at most checkTimeout.
+// RU: Check сообщает, можно ли использовать хранилище ключей; он обращается к хранилищу один раз и ждет не дольше checkTimeout.
 func (r *Resolver) Check() Report {
 	if r.keyring == nil {
 		return Report{Keychain: StatusKeychainUnavailable}
 	}
-	if _, err := r.keyring.Get(keychainService, probeAccount); errors.Is(err, ErrKeychainUnavailable) {
+	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
+	defer cancel()
+	if _, err := r.getBounded(ctx, probeAccount); err != nil && (errors.Is(err, ErrKeychainUnavailable) || ctx.Err() != nil) {
 		return Report{Keychain: StatusKeychainUnavailable}
 	}
 	return Report{Keychain: StatusKeychainAvailable}

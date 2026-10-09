@@ -40,7 +40,7 @@ per-module goose migrations. All locked tests pass except one that conflicts wit
 - **Validation message lists accepted properties**: the schema library message alone does not name the property for additional-property violations, so the message appends the top-level property names of the input schema.
 - **Handler errors masked**: clients see one fixed text; the cause (and for panics the stack) is logged to stderr only.
 - **Keychain adapter**: any failure other than a missing entry maps to `ErrKeychainUnavailable`, which makes headless hosts fall back to env only.
-- **Lazy resources**: audit logger and state store are fx constructors; they are created only by modules that depend on them, so `version` does not create `.clodus/`.
+- **Lazy resources**: audit logger and state store are fx constructors; they are constructed only when a command needs storage (see Round 3); `version`, help, completion and `config --check` do not create `.clodus/`, while `serve` and other commands open the state store and the audit log at startup.
 - **Doc comment lint**: revive's "should be of the form" message is excluded in `.golangci.yml` because the bilingual comment starts with the language marker; missing doc comments are still reported.
 - **Root command runnable**: the root has a run function that prints help, so cobra validates arguments and reports unknown subcommands.
 
@@ -100,3 +100,29 @@ None from the plan and interface notes. `internal/cli/errors.go` no longer holds
 ### Conflicts raised
 
 - `internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing` asserts that a canceled context writes nothing and returns `context.Canceled`; it contradicts the human-approved fix of f-990b99e72e59 (`audit-log-and-state#AC-1`) and the new locked test `TestWrite_CancelledContextStillAppendsRecord`.
+
+## Round 3 (verification round 2 findings)
+
+### Files changed
+
+- `internal/secrets/secrets.go` - `Check` probes through the context-bounded lookup with a 2 second limit; a timeout is reported as keychain-unavailable.
+- `Makefile` - new `tools` target (`go install` of the pinned golangci-lint); `lint-version` captures the version output once and accepts both `v`-prefixed and unprefixed pinned version, rejecting any other.
+- `internal/cli/cli.go` - `AnnotationNoStorage` constant and `NeedsStorage(root, args)`.
+- `internal/cli/version.go`, `internal/cli/config_cmd.go` - commands carry the annotation.
+- `internal/app/app.go` - `openStorage` is no longer part of `Module`; `Run` adds it only when `NeedsStorage` is true.
+- `internal/audit/audit.go` - `ErrSymlink` sentinel and an `Lstat` check in `Open`.
+
+### Decisions
+
+- **Storage-free marking**: a command is storage-free when it or any non-root ancestor has the annotation. The help and completion commands that cobra adds itself are created and annotated inside `NeedsStorage`, so their subcommands inherit it. A help flag before `--`, the bare root, and an unresolvable command line (including cobra's hidden completion request command) are storage-free too.
+- **Two-step build**: `Run` builds the graph without storage, selects the command, and rebuilds the graph with `openStorage` only when storage is needed. Constructors are lazy, so the first build opens nothing. Streams are attached to the root before the default commands are created, because completion captures the output writer at creation.
+- **Symlink refusal**: `Lstat` before opening; the error wraps `ErrSymlink` and names the path. `O_NOFOLLOW` is not used to keep the package portable; a link created between the check and the open is not covered.
+
+### Deviations
+
+None from the plan.
+
+### Conflicts Raised
+
+- Five locked tests in `internal/app/store_startup_test.go` use `version` as the probe for storage opening, which contradicts the human-approved fix for finding f-67e1dd49587c. Raised against criterion `audit-log-and-state#AC-3` (conflict id recorded by the gate).
+
