@@ -1,0 +1,244 @@
+---
+stage: test
+bolt: clodus-skeleton-foundation
+created: 2026-10-09T13:30:00Z
+---
+
+# Test Plan - clodus-skeleton
+
+## Summary
+
+10 Go test files, 50 test functions (3 of them property tests), all in `*_test.go` next to the code under test, plus the
+end-to-end and tooling tests in `cmd/clodus` (`TestMain` there only builds and removes the temporary binary directory). Tests are hermetic: `t.TempDir()`, `t.Chdir`, a fake keyring, in-memory
+MCP transports, no network. The end-to-end tests build the binary once into a temporary directory and bound every
+process with a context deadline. Property tests use a fixed `math/rand` seed (no extra dependency).
+
+Stub files (compile targets, bodies return zero values or the package `ErrNotImplemented`): `cmd/clodus/main.go`,
+`internal/app/app.go`, `internal/cli/{cli,errors,version,config_cmd,serve}.go`, `internal/mcp/{registry,server}.go`,
+`internal/config/config.go`, `internal/secrets/secrets.go`, `internal/audit/audit.go`, `internal/state/state.go`, and
+`go.mod` / `go.sum`. `Makefile` and `.golangci.yml` are not stubs; `cmd/clodus/tooling_test.go` fails on their absence.
+
+## Tests
+
+- `cmd/clodus/e2e_test.go` - built binary: `version --json` with injected ldflags, unknown subcommand, `serve --mcp`
+  handshake and exit code 0 after stdin close (go-module-scaffold#AC-2, #AC-4; mcp-stdio-server#EC-1).
+- `cmd/clodus/tooling_test.go` - content of `Makefile` (`make -n check`), `.golangci.yml`, npm workspace list and
+  `go list ./...` with the root `vendor/` directory present (go-module-scaffold#AC-1, #EC-1).
+- `internal/app/app_test.go` - exit codes, usage on stderr, command contributed by an outside fx module under its
+  group, the graph provides the root command (go-module-scaffold#AC-3, #AC-4).
+- `internal/cli/version_test.go` - `version` and `version --json` in-process (go-module-scaffold#AC-2).
+- `internal/cli/config_cmd_test.go` - `config --check` reports `keychain-unavailable` as text and JSON
+  (config-and-credentials#EC-1).
+- `internal/mcp/server_test.go` - `tools/list` schemas, input validation, generic and logged handler errors,
+  read-only registration, panic recovery, `Serve` returning nil on client close (mcp-stdio-server#AC-1..AC-4, #EC-1, #EC-2).
+- `internal/config/config_test.go` - typed sections with defaults, unknown keys by path, credential references and
+  literal rejection, missing and malformed files (config-and-credentials#AC-1, #AC-4).
+- `internal/secrets/secrets_test.go` - env first, keychain fallback, error classes, env variable name property, `Check`
+  (config-and-credentials#AC-2, #AC-3, #EC-1).
+- `internal/audit/audit_test.go` - one JSON line per event, hash only, mode 0600, concurrent writes, unwritable path,
+  property (audit-log-and-state#AC-1, #EC-1).
+- `internal/state/state_test.go` - ordered once-only migrations per module, deleted database recreated, concurrent
+  writers (WAL, busy timeout), unwritable path, property (audit-log-and-state#AC-2..AC-4, #EC-1).
+
+## Stubs
+
+- `go.mod`, `go.sum` - module `github.com/MorozFir/clodus`, Go 1.27, pinned dependencies.
+- `cmd/clodus/main.go` - calls `app.Run` and exits with its code (final form, no logic).
+- `internal/app/app.go` - `IO`, `Module`, `Run` (returns 0).
+- `internal/cli/*.go` - `CommandsGroup`, `Command`, `RootParams`, `Module`, `AsCommand` (empty option), `NewRoot`,
+  `ExitOK/ExitError/ExitUsage`, `UsageError`, `Version`, `Commit`, `NewVersionCommand`, `NewConfigCommand`,
+  `CredentialChecker`, `NewServeCommand`, `ServeParams`; command bodies return `ErrNotImplemented`.
+- `internal/mcp/*.go` - `Tool`, `Options`, `ToolsGroup`, `AsTool`, `Module`, `NewServer` (empty SDK server), `Serve`
+  (returns `ErrNotImplemented`).
+- `internal/config/config.go` - `Config`, `Credential`, `Load`, `Section`, `Module` (return `ErrNotImplemented`).
+- `internal/secrets/secrets.go` - `Keyring`, `Resolver`, `New`, `Resolve`, `Check`, `Report`, sentinels, status constants.
+- `internal/audit/audit.go` - `Event`, `Logger`, `Open`, `Write`, `Close`, `HashArgs`.
+- `internal/state/state.go` - `Migration`, `Store`, `Open`, `DB`, `Applied`, `Close`.
+
+## Interface notes
+
+Deviations from and additions to the contract in `vc-01-plan.md`, to be followed by the implementer:
+
+1. `app.IO` is `struct{ In io.Reader; Out, Err io.Writer }`. `app.Run(ctx, args, io, opts...)`: `args` excludes the
+   program name; `opts` are added to `app.Module` (tests add commands through `cli.AsCommand`). Tests run with the
+   working directory set to an empty temporary directory, so `.clodus/` resolves there.
+2. `cli.NewRoot(cli.RootParams) *cobra.Command`: `RootParams` carries the `group:"clodus.commands"` slice. `app.Module`
+   must provide the root as `*cobra.Command` (checked with `fx.ValidateApp`). One cobra group per distinct
+   `Command.Group`, the group title is the `Group` string as given (`"Extras"` is listed as `Extras`); an empty
+   `Group` means a command without a group (core commands such as `version`).
+3. `cli.AsCommand(ctor)`: `ctor` returns `cli.Command`; the result is annotated into `cli.CommandsGroup`.
+   `mcp.AsTool(ctor)` is the same for `mcp.Tool` and `mcp.ToolsGroup`.
+4. Exit codes: `cli.ExitOK=0`, `cli.ExitError=1`, `cli.ExitUsage=2`. `*cli.UsageError{Msg}` (also wrapped with `%w`),
+   cobra unknown command and unknown flag map to 2; every other error to 1. Messages go to stderr; an unknown
+   subcommand prints `Usage:` to stderr and nothing to stdout.
+5. `cli.Version` and `cli.Commit` are plain `string` variables set by `-X github.com/MorozFir/clodus/internal/cli.Version=...`
+   (and `.Commit`). `version --json` prints one JSON object with exactly `version`, `commit`, `go_version`, all
+   non-empty (fallback via `runtime/debug`, `unknown` for a missing commit); `go_version` equals `runtime.Version()`.
+   The Makefile must pass both flags (the test looks for `internal/cli.Version` and `internal/cli.Commit`).
+6. `cli.NewConfigCommand(checker cli.CredentialChecker) cli.Command`; `CredentialChecker` is the interface
+   `Check() secrets.Report` (declared in `cli`, implemented by `*secrets.Resolver`). `config --check` prints the report
+   as text containing the status string, and with `--json` as one JSON object `{"keychain": "<status>"}`.
+7. `cli.NewServeCommand(cli.ServeParams)` takes the tools group and the `*slog.Logger`; `serve --mcp` over stdio
+   completes the MCP handshake (protocol `2025-06-18`, newline-delimited JSON-RPC) with no tools registered and exits 0
+   when stdin closes. Logs go to stderr only.
+8. `mcp.NewServer(tools, mcp.Options{ReadOnly, Logger})` returns `*sdk.Server` (go-sdk `mcp` package) that is usable
+   with `srv.Connect` on any transport. Behavior fixed by the tests: `Tool.Input`/`Tool.Output` are listed as
+   `inputSchema`/`outputSchema`; the arguments are validated against `Input` before the handler runs and a violation is a
+   tool result with `isError: true`, a text naming the offending property and no path or stack text; a handler error
+   gives `isError: true` with a generic text (the cause only in the `Logger` output); a handler panic is recovered into
+   `isError: true` and the server keeps serving; with `ReadOnly` tools with `Write: true` are not registered.
+   `mcp.Serve(ctx, srv, transport)` returns nil after the client closes the transport.
+9. `config.Load(path)`: a missing file gives an empty `*Config` and no error; malformed YAML gives an error that
+   contains the path. `config.Section(cfg, name, defaults)` decodes the section over `defaults` (fields that are absent
+   keep the default, explicit `false`/`0` override it), returns `defaults` when the section is absent, and rejects unknown
+   keys with the dotted path (`search.limits.bogus`). Section types use `yaml` struct tags.
+10. `config.Credential` holds the reference name without the `cred:` prefix (`cred:anthropic-key` decodes to
+    `Credential("anthropic-key")`). A literal value is rejected with an error that contains the dotted field path
+    (`provider.api_key`) and not the value. Because only the section type tells which fields are credentials, the
+    check may run in `Section` rather than in `Load`; `TestLoad_LiteralCredentialFails` accepts either.
+11. `secrets.New(lookupEnv, kr)` accepts a nil `kr` (keychain unavailable). The env variable is `CLODUS_` plus the
+    upper-cased name with `-` replaced by `_`; a set variable wins and the keyring is not called; otherwise the keyring
+    is asked for service `clodus`, account equal to the name as given. Errors: nothing found (or keychain unavailable and
+    no env) satisfies `errors.Is(err, secrets.ErrNotFound)` and names the reference; another keyring error is wrapped with
+    `%w` and is not `ErrNotFound`; an empty name is an error whose text contains `empty`. `Check()` probes the keyring
+    once: `secrets.ErrKeychainUnavailable` or a nil keyring gives `Report{Keychain: secrets.StatusKeychainUnavailable}`
+    (`"keychain-unavailable"`), any other outcome including `ErrNotFound` gives `StatusKeychainAvailable`.
+12. `audit.Open(dir)` creates `dir` when missing and `dir/audit.log` with mode 0600; failure names `dir`. A line has
+    exactly the fields `ts` (RFC 3339), `tool`, `args_hash`, `status`. `Write` is safe for concurrent use and each call
+    appends exactly one newline-terminated line. `Close()` is added to the contract.
+13. `state.Open(ctx, dir, migrations...)` creates `dir` when missing and `dir/state.db`; failure names `dir` and, for a
+    failing migration, the module name. Each `Migration.FS` holds goose files in its root (`00001_name.sql` with
+    `-- +goose Up` / `-- +goose Down`). `Applied` returns the applied versions ascending and without the goose
+    bootstrap version 0. The connection uses WAL (`PRAGMA journal_mode` = `wal`) and a positive `busy_timeout`.
+14. Root `vendor/` (upstream sources for the specs.md integration, no `modules.txt`) makes every `go` command fail with
+    "inconsistent vendoring" as soon as `go.mod` has requirements. `TestTooling_NpmWorkspaceDoesNotIncludeGo` runs
+    `go list ./...` at the repository root with that directory present and requires success, so the implementer has to
+    resolve it in a way that also holds for `go test ./...` run without extra flags.
+15. `golangci-lint` v2 layout is assumed for `.golangci.yml` (`linters.enable`, `formatters.enable`); the test accepts
+    `gofumpt` and `goimports` in either list and requires the module path as the local prefix.
+
+## Traceability
+
+```yaml aidlc-traceability
+schema: aidlc-traceability/v1
+criteria:
+  "go-module-scaffold#AC-1":
+    tests:
+      - "cmd/clodus/tooling_test.go::TestTooling_MakefileCheckTarget"
+      - "cmd/clodus/tooling_test.go::TestTooling_GolangciConfigEnablesStandardLinters"
+    manual: "the end-to-end `make check` run (go vet, golangci-lint run, go test) cannot be started by a test inside the test run it checks; the orchestrator runs it at stage 4 and records it in the CP-C report. The Makefile and .golangci.yml content tests stay automated."
+  "go-module-scaffold#AC-2":
+    tests:
+      - "internal/cli/version_test.go::TestVersion_JSON"
+      - "internal/cli/version_test.go::TestVersion_PlainTextMentionsGoVersion"
+      - "cmd/clodus/e2e_test.go::TestE2E_VersionJSON"
+  "go-module-scaffold#AC-3":
+    tests:
+      - "internal/app/app_test.go::TestRun_ContributedCommandAvailableUnderGroup"
+      - "internal/app/app_test.go::TestRun_CommandsOfDifferentGroupsAreListedSeparately"
+      - "internal/app/app_test.go::TestModule_ProvidesRootCommand"
+  "go-module-scaffold#AC-4":
+    tests:
+      - "internal/app/app_test.go::TestRun_UnknownSubcommandExitsWithUsageCode"
+      - "internal/app/app_test.go::TestRun_ExitCodes"
+      - "cmd/clodus/e2e_test.go::TestE2E_UnknownSubcommand"
+  "go-module-scaffold#EC-1":
+    tests:
+      - "cmd/clodus/tooling_test.go::TestTooling_NpmWorkspaceDoesNotIncludeGo"
+  "mcp-stdio-server#AC-1":
+    tests:
+      - "internal/mcp/server_test.go::TestServer_ToolsListIncludesSchemas"
+  "mcp-stdio-server#AC-2":
+    tests:
+      - "internal/mcp/server_test.go::TestServer_InvalidArgumentsReturnsValidationError"
+  "mcp-stdio-server#AC-3":
+    tests:
+      - "internal/mcp/server_test.go::TestServer_HandlerErrorIsGenericAndLogged"
+  "mcp-stdio-server#AC-4":
+    tests:
+      - "internal/mcp/server_test.go::TestServer_ReadOnlyOmitsWriteTools"
+  "mcp-stdio-server#EC-1":
+    tests:
+      - "cmd/clodus/e2e_test.go::TestE2E_ServeMCPExitsZeroOnStdinClose"
+      - "internal/mcp/server_test.go::TestServe_ReturnsNilWhenClientCloses"
+  "mcp-stdio-server#EC-2":
+    tests:
+      - "internal/mcp/server_test.go::TestServer_HandlerPanicIsRecovered"
+  "config-and-credentials#AC-1":
+    tests:
+      - "internal/config/config_test.go::TestSection_DecodesWithDefaults"
+      - "internal/config/config_test.go::TestSection_RejectsUnknownKeyWithPath"
+      - "internal/config/config_test.go::TestLoad_MissingFileYieldsEmptyConfig"
+      - "internal/config/config_test.go::TestLoad_MalformedYAMLNamesFile"
+  "config-and-credentials#AC-2":
+    tests:
+      - "internal/secrets/secrets_test.go::TestResolve_EnvWinsOverKeychain"
+      - "internal/secrets/secrets_test.go::TestResolve_PropertyEnvVariableName"
+  "config-and-credentials#AC-3":
+    tests:
+      - "internal/secrets/secrets_test.go::TestResolve_FallsBackToKeychain"
+      - "internal/secrets/secrets_test.go::TestResolve_NotFoundNamesReferenceOnly"
+      - "internal/secrets/secrets_test.go::TestResolve_KeychainFailureIsWrapped"
+      - "internal/secrets/secrets_test.go::TestResolve_EmptyNameFails"
+  "config-and-credentials#AC-4":
+    tests:
+      - "internal/config/config_test.go::TestLoad_LiteralCredentialFails"
+      - "internal/config/config_test.go::TestSection_DecodesCredentialReference"
+  "config-and-credentials#EC-1":
+    tests:
+      - "internal/secrets/secrets_test.go::TestResolve_KeychainUnavailableFallsBackToEnv"
+      - "internal/secrets/secrets_test.go::TestCheck_ReportsKeychainUnavailable"
+      - "internal/cli/config_cmd_test.go::TestConfigCheck_ReportsKeychainUnavailable"
+  "audit-log-and-state#AC-1":
+    tests:
+      - "internal/audit/audit_test.go::TestWrite_AppendsOneJSONLine"
+      - "internal/audit/audit_test.go::TestWrite_NoArgumentContent"
+      - "internal/audit/audit_test.go::TestWrite_FileMode0600"
+      - "internal/audit/audit_test.go::TestWrite_ConcurrentWritesStayLineAtomic"
+      - "internal/audit/audit_test.go::TestHashArgs_IsHexSHA256"
+  "audit-log-and-state#AC-2":
+    tests:
+      - "internal/state/state_test.go::TestOpen_AppliesMigrationsOnceInOrder"
+      - "internal/state/state_test.go::TestOpen_AppliesOnlyNewMigrationsOnReopen"
+      - "internal/state/state_test.go::TestOpen_KeepsVersionsPerModule"
+      - "internal/state/state_test.go::TestOpen_BrokenMigrationFailsNamingModule"
+  "audit-log-and-state#AC-3":
+    tests:
+      - "internal/state/state_test.go::TestOpen_RecreatesDeletedDatabase"
+      - "internal/state/state_test.go::TestOpen_CreatesMissingDirectory"
+  "audit-log-and-state#AC-4":
+    tests:
+      - "internal/state/state_test.go::TestOpen_ConcurrentWritersBothSucceed"
+  "audit-log-and-state#EC-1":
+    tests:
+      - "internal/state/state_test.go::TestOpen_UnwritableDirNamesPath"
+      - "internal/audit/audit_test.go::TestOpen_UnwritableDirNamesPath"
+properties:
+  - { ref: "audit-log-and-state#AC-1", test: "internal/audit/audit_test.go::TestWrite_PropertyOneLineNoArgumentContent" }
+  - { ref: "audit-log-and-state#AC-2", test: "internal/state/state_test.go::TestOpen_PropertyVersionsStableAcrossReopen" }
+  - { ref: "config-and-credentials#AC-2", test: "internal/secrets/secrets_test.go::TestResolve_PropertyEnvVariableName" }
+extensions: {}
+```
+
+## Properties
+
+- `audit-log-and-state#AC-1`: every `Write` appends exactly one JSON line and never contains 65 consecutive bytes of the
+  arguments - `internal/audit/audit_test.go::TestWrite_PropertyOneLineNoArgumentContent`; generator: 100 iterations,
+  seed 20261009, tool and status from an alphabet with quotes, backslash, newline, tab and multi-byte runes, arguments
+  of 80-199 random letters.
+- `audit-log-and-state#AC-2`: for any migration set, the versions recorded after the first and the second open are the
+  same and equal the sorted input versions - `internal/state/state_test.go::TestOpen_PropertyVersionsStableAcrossReopen`;
+  generator: 20 iterations, seed 20261009, 1-6 migrations with distinct random versions in 1..60.
+- `config-and-credentials#AC-2`: the env variable consulted for a credential name is `CLODUS_` + upper-cased name with
+  `-` replaced by `_` - `internal/secrets/secrets_test.go::TestResolve_PropertyEnvVariableName`; generator: 200 names of
+  1-20 characters from `[a-zA-Z0-9_-]`, seed 20261009.
+
+## Manual Criteria
+
+- `go-module-scaffold#AC-1` (end-to-end part): a clean-clone `make check` run (go vet, golangci-lint run with zero
+  issues, go test) cannot be launched by a test inside the test run it is part of; checked by the orchestrator at
+  stage 4 and recorded in the CP-C report. The content of `Makefile` and `.golangci.yml` is covered by automated tests.
+
+## Extensions
+
+Tests added in the verify loop, one entry per load-bearing finding. None yet.
