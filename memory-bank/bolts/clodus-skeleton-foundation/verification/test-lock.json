@@ -8,11 +8,20 @@
         "cmd/clodus/tooling_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "conflict": "c-adf982592a9a",
+      "epoch": 3,
+      "files": [
+        "internal/audit/audit_test.go"
+      ],
+      "kind": "amendment"
     }
   ],
   "bolt": "clodus-skeleton-foundation",
-  "created": "2026-10-09T13:36:48.439Z",
-  "epoch": 2,
+  "created": "2026-10-09T15:00:14.712Z",
+  "epoch": 3,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -649,6 +658,16 @@
         "TestModule_ProvidesRootCommand"
       ]
     },
+    "internal/app/startup_test.go": {
+      "assertions": 10,
+      "sha256": "5ee46472f2a7d52085970b00c47f863c17935084f0cb95a98b3768c50d491755",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_GraphConstructionFailureExitsWithErrorCode",
+        "TestRun_StartHookFailureExitsWithErrorCode",
+        "TestRun_StopHookFailureIsReportedButKeepsCommandCode"
+      ]
+    },
     "internal/audit/audit_test.go": {
       "assertions": 48,
       "sha256": "4b93161ea8ec6ad1667de9419d9edad17702e0980bc29def0bda411df6fd5785",
@@ -663,6 +682,19 @@
         "TestWrite_PropertyOneLineNoArgumentContent"
       ]
     },
+    "internal/audit/lifecycle_test.go": {
+      "assertions": 25,
+      "sha256": "79f159f1e0eb99edc546f4c13ab7e577c2afaa60ea8dee485215d4e6bd2f0361",
+      "skip_markers": 0,
+      "tests": [
+        "TestModule_ProvidesLoggerInStateDirAndClosesOnStop",
+        "TestModule_UnusableDirFailsTheGraphNamingPath",
+        "TestOpen_LogPathIsDirectoryNamesPath",
+        "TestWrite_CancelledContextWritesNothing",
+        "TestWrite_AfterCloseFails",
+        "TestClose_SecondCloseReportsError"
+      ]
+    },
     "internal/cli/config_cmd_test.go": {
       "assertions": 5,
       "sha256": "dfd1bdf6145e090f28bdc23bd7d8beb78a4fe8ebeb4351d48cf3d45ef8593428",
@@ -671,6 +703,47 @@
         "TestConfigCheck_ReportsKeychainUnavailable",
         "TestConfigCheck_ReportsKeychainUnavailable/text",
         "TestConfigCheck_ReportsKeychainUnavailable/json"
+      ]
+    },
+    "internal/cli/errors_test.go": {
+      "assertions": 10,
+      "sha256": "6b1a67fef2aa2c3a8e62f70dead599d13503aa4ff076a1e66e3ca84650197582",
+      "skip_markers": 0,
+      "tests": [
+        "TestUsageError_ErrorReturnsMessage",
+        "TestExitCode_MapsErrorsToProcessCodes",
+        "TestIsUsage_ReportsInvocationErrorsOnly",
+        "TestExitCodes_AreZeroOneTwo"
+      ]
+    },
+    "internal/cli/root_test.go": {
+      "assertions": 33,
+      "sha256": "896e1da346d932ad07d26aedffcc325fd619cb5a5f13521632650ee5b28764a9",
+      "skip_markers": 0,
+      "tests": [
+        "TestNewRoot_WithoutArgumentsPrintsHelpAndSucceeds",
+        "TestNewRoot_UnknownArgumentIsUsageError",
+        "TestNewRoot_UnknownFlagIsUsageError",
+        "TestNewRoot_GroupsAreListedByTitleAndUngroupedStayPlain",
+        "TestNewRoot_SubcommandErrorsStaySilentForTheCaller",
+        "TestConfigCommand_WithoutCheckIsUsageError",
+        "TestConfigCommand_ReportsStatusAsTextAndJSON",
+        "TestConfigCommand_OutputFailureIsExitError",
+        "TestConfigCommand_ExtraArgumentIsUsageError",
+        "TestVersionCommand_OutputFailureIsExitError"
+      ]
+    },
+    "internal/cli/serve_test.go": {
+      "assertions": 16,
+      "sha256": "af91f0ec247af4fad810e8104f4e92c29872c21e66911b1ced4f1caeb1914440",
+      "skip_markers": 0,
+      "tests": [
+        "TestServeCommand_WithoutTransportFlagIsUsageError",
+        "TestServeCommand_ReadOnlyAloneIsUsageError",
+        "TestServeCommand_PositionalArgumentIsUsageError",
+        "TestServeCommand_ListsRegisteredTools",
+        "TestServeCommand_ReadOnlyOmitsWriteTools",
+        "TestServeCommand_EmptyInputEndsWithoutError"
       ]
     },
     "internal/cli/version_test.go": {
@@ -695,6 +768,38 @@
         "TestLoad_MalformedYAMLNamesFile"
       ]
     },
+    "internal/config/walk_test.go": {
+      "assertions": 41,
+      "sha256": "c5783f99a0c5caf70e09b0420bc2146459a3b2dc3dc88f464772c42245fc59e4",
+      "skip_markers": 0,
+      "tests": [
+        "TestSection_UnknownKeyPathsReachNestedStructures",
+        "TestSection_LiteralCredentialPathsReachNestedStructures",
+        "TestSection_AcceptsValidNestedStructures",
+        "TestSection_FieldWithoutTagUsesLowerCasedName",
+        "TestSection_FollowsAliasesAndMergeKeys",
+        "TestSection_AbsentNilAndNullSectionsGiveDefaults",
+        "TestSection_TypeMismatchIsInvalidSection",
+        "TestLoad_UnreadablePathNamesFile",
+        "TestLoad_EmptyFileYieldsEmptyConfig",
+        "TestCredential_DecodeRejectsLiteralWithLine"
+      ]
+    },
+    "internal/mcp/registry_test.go": {
+      "assertions": 23,
+      "sha256": "2615b23d46daa2f91a5ed26f152d30b4bdf8371f169d16e0c9e1d56be8409318",
+      "skip_markers": 0,
+      "tests": [
+        "TestAsTool_CollectsConstructorsIntoToolsGroup",
+        "TestServer_ToolWithoutOutputSchemaIsListedWithoutOne",
+        "TestServer_SuccessCarriesStructuredAndTextForms",
+        "TestServer_UnencodableResultIsGenericError",
+        "TestServer_InvalidDefinitionsAreSkippedAndLogged",
+        "TestServer_NilLoggerIsAccepted",
+        "TestServe_TransportFailureIsReturned",
+        "TestServe_CancelledContextEndsWithoutError"
+      ]
+    },
     "internal/mcp/server_test.go": {
       "assertions": 44,
       "sha256": "4a69ad04a58e49a26fa165a52fe96709f6f9135d88707ed1cf9266be964c6da1",
@@ -708,6 +813,21 @@
         "TestServer_ReadOnlyOmitsWriteTools/read-write",
         "TestServer_HandlerPanicIsRecovered",
         "TestServe_ReturnsNilWhenClientCloses"
+      ]
+    },
+    "internal/secrets/default_test.go": {
+      "assertions": 16,
+      "sha256": "616c2fcf28de5c1f250661d808eadc20ed43f3f87da26ae1cbb0f77af305d584",
+      "skip_markers": 0,
+      "tests": [
+        "TestNew_NilEnvLookupMeansNothingInEnvironment",
+        "TestNew_NilEnvAndNilKeyringFindsNothing",
+        "TestResolve_CancelledContextFailsBeforeLookup",
+        "TestResolve_OtherKeychainErrorIsNotReportedAsNotFound",
+        "TestNewDefault_ReadsProcessEnvironment",
+        "TestNewDefault_MissingCredentialIsNotFound",
+        "TestNewDefault_CheckReportsKnownStatus",
+        "TestCheck_NotFoundProbeMeansKeychainAvailable"
       ]
     },
     "internal/secrets/secrets_test.go": {
@@ -726,6 +846,22 @@
         "TestResolve_EmptyNameFails",
         "TestResolve_PropertyEnvVariableName",
         "TestCheck_ReportsKeychainUnavailable"
+      ]
+    },
+    "internal/state/lifecycle_test.go": {
+      "assertions": 29,
+      "sha256": "aaf6078a08025115bf1866f46c3f05dc59568a5b5155a50df16a8c231a10b278",
+      "skip_markers": 0,
+      "tests": [
+        "TestAsMigration_CollectsMigrationsAndStoreAppliesThem",
+        "TestStore_NewWithoutMigrationsStillOpens",
+        "TestStore_NewFailureIsReportedByTheGraph",
+        "TestOpen_InvalidModuleNameIsRejected",
+        "TestApplied_ModuleWithoutMigrationFilesIsEmpty",
+        "TestApplied_UnknownModuleFails",
+        "TestApplied_FailsAfterCloseNamingModule",
+        "TestOpen_CancelledContextFails",
+        "TestOpen_DirectoryPathBlockedByFileNamesPath"
       ]
     },
     "internal/state/state_test.go": {

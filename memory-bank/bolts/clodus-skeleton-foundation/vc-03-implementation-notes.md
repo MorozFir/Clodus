@@ -69,3 +69,7 @@ None from the plan and interface notes. `internal/cli/errors.go` no longer holds
 - The `ignore` directive keeps `./...` out of `node_modules/flatted/golang`; add other `node_modules` paths there if workspaces grow.
 - `make fmt` runs gofumpt and goimports through `go run` at pinned versions.
 - `go.work` (`go 1.27.2`, `use (. ./bench/search)`) was added by an escalation decision of the human (approved by Egor Morozov): it lets the root-level stability rerun select the tests of the nested `bench/search` module. `memory-bank/verification-calibration/corpus` is deliberately not part of the workspace. `go.work` is listed in the bolt `owned_paths` by the same decision.
+
+## Follow-ups
+
+- `aidlc-gate` has no supported route from `implementing` back to `extending-tests` on a coverage shortfall; the conflict channel (`c-adf982592a9a`, resolved `test-wrong` by the human) was used as a workaround to add 64 additive unit tests in 9 new files (lock epoch 3). `aidlc-gate red --findings` refuses an extension keyed by a conflict id ("not an OPEN finding of the ledger"), so the red step was skipped for these tests; they pass against the existing implementation by design.

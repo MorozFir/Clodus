@@ -217,7 +217,74 @@ properties:
   - { ref: "audit-log-and-state#AC-1", test: "internal/audit/audit_test.go::TestWrite_PropertyOneLineNoArgumentContent" }
   - { ref: "audit-log-and-state#AC-2", test: "internal/state/state_test.go::TestOpen_PropertyVersionsStableAcrossReopen" }
   - { ref: "config-and-credentials#AC-2", test: "internal/secrets/secrets_test.go::TestResolve_PropertyEnvVariableName" }
-extensions: {}
+extensions:
+  "c-adf982592a9a":
+    epoch: 3
+    tests:
+      - "internal/app/startup_test.go::TestRun_GraphConstructionFailureExitsWithErrorCode"
+      - "internal/app/startup_test.go::TestRun_StartHookFailureExitsWithErrorCode"
+      - "internal/app/startup_test.go::TestRun_StopHookFailureIsReportedButKeepsCommandCode"
+      - "internal/audit/lifecycle_test.go::TestModule_ProvidesLoggerInStateDirAndClosesOnStop"
+      - "internal/audit/lifecycle_test.go::TestModule_UnusableDirFailsTheGraphNamingPath"
+      - "internal/audit/lifecycle_test.go::TestOpen_LogPathIsDirectoryNamesPath"
+      - "internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing"
+      - "internal/audit/lifecycle_test.go::TestWrite_AfterCloseFails"
+      - "internal/audit/lifecycle_test.go::TestClose_SecondCloseReportsError"
+      - "internal/cli/errors_test.go::TestUsageError_ErrorReturnsMessage"
+      - "internal/cli/errors_test.go::TestExitCode_MapsErrorsToProcessCodes"
+      - "internal/cli/errors_test.go::TestIsUsage_ReportsInvocationErrorsOnly"
+      - "internal/cli/errors_test.go::TestExitCodes_AreZeroOneTwo"
+      - "internal/cli/root_test.go::TestNewRoot_WithoutArgumentsPrintsHelpAndSucceeds"
+      - "internal/cli/root_test.go::TestNewRoot_UnknownArgumentIsUsageError"
+      - "internal/cli/root_test.go::TestNewRoot_UnknownFlagIsUsageError"
+      - "internal/cli/root_test.go::TestNewRoot_GroupsAreListedByTitleAndUngroupedStayPlain"
+      - "internal/cli/root_test.go::TestNewRoot_SubcommandErrorsStaySilentForTheCaller"
+      - "internal/cli/root_test.go::TestConfigCommand_WithoutCheckIsUsageError"
+      - "internal/cli/root_test.go::TestConfigCommand_ReportsStatusAsTextAndJSON"
+      - "internal/cli/root_test.go::TestConfigCommand_OutputFailureIsExitError"
+      - "internal/cli/root_test.go::TestConfigCommand_ExtraArgumentIsUsageError"
+      - "internal/cli/root_test.go::TestVersionCommand_OutputFailureIsExitError"
+      - "internal/cli/serve_test.go::TestServeCommand_WithoutTransportFlagIsUsageError"
+      - "internal/cli/serve_test.go::TestServeCommand_ReadOnlyAloneIsUsageError"
+      - "internal/cli/serve_test.go::TestServeCommand_PositionalArgumentIsUsageError"
+      - "internal/cli/serve_test.go::TestServeCommand_ListsRegisteredTools"
+      - "internal/cli/serve_test.go::TestServeCommand_ReadOnlyOmitsWriteTools"
+      - "internal/cli/serve_test.go::TestServeCommand_EmptyInputEndsWithoutError"
+      - "internal/config/walk_test.go::TestSection_UnknownKeyPathsReachNestedStructures"
+      - "internal/config/walk_test.go::TestSection_LiteralCredentialPathsReachNestedStructures"
+      - "internal/config/walk_test.go::TestSection_AcceptsValidNestedStructures"
+      - "internal/config/walk_test.go::TestSection_FieldWithoutTagUsesLowerCasedName"
+      - "internal/config/walk_test.go::TestSection_FollowsAliasesAndMergeKeys"
+      - "internal/config/walk_test.go::TestSection_AbsentNilAndNullSectionsGiveDefaults"
+      - "internal/config/walk_test.go::TestSection_TypeMismatchIsInvalidSection"
+      - "internal/config/walk_test.go::TestLoad_UnreadablePathNamesFile"
+      - "internal/config/walk_test.go::TestLoad_EmptyFileYieldsEmptyConfig"
+      - "internal/config/walk_test.go::TestCredential_DecodeRejectsLiteralWithLine"
+      - "internal/mcp/registry_test.go::TestAsTool_CollectsConstructorsIntoToolsGroup"
+      - "internal/mcp/registry_test.go::TestServer_ToolWithoutOutputSchemaIsListedWithoutOne"
+      - "internal/mcp/registry_test.go::TestServer_SuccessCarriesStructuredAndTextForms"
+      - "internal/mcp/registry_test.go::TestServer_UnencodableResultIsGenericError"
+      - "internal/mcp/registry_test.go::TestServer_InvalidDefinitionsAreSkippedAndLogged"
+      - "internal/mcp/registry_test.go::TestServer_NilLoggerIsAccepted"
+      - "internal/mcp/registry_test.go::TestServe_TransportFailureIsReturned"
+      - "internal/mcp/registry_test.go::TestServe_CancelledContextEndsWithoutError"
+      - "internal/secrets/default_test.go::TestNew_NilEnvLookupMeansNothingInEnvironment"
+      - "internal/secrets/default_test.go::TestNew_NilEnvAndNilKeyringFindsNothing"
+      - "internal/secrets/default_test.go::TestResolve_CancelledContextFailsBeforeLookup"
+      - "internal/secrets/default_test.go::TestResolve_OtherKeychainErrorIsNotReportedAsNotFound"
+      - "internal/secrets/default_test.go::TestNewDefault_ReadsProcessEnvironment"
+      - "internal/secrets/default_test.go::TestNewDefault_MissingCredentialIsNotFound"
+      - "internal/secrets/default_test.go::TestNewDefault_CheckReportsKnownStatus"
+      - "internal/secrets/default_test.go::TestCheck_NotFoundProbeMeansKeychainAvailable"
+      - "internal/state/lifecycle_test.go::TestAsMigration_CollectsMigrationsAndStoreAppliesThem"
+      - "internal/state/lifecycle_test.go::TestStore_NewWithoutMigrationsStillOpens"
+      - "internal/state/lifecycle_test.go::TestStore_NewFailureIsReportedByTheGraph"
+      - "internal/state/lifecycle_test.go::TestOpen_InvalidModuleNameIsRejected"
+      - "internal/state/lifecycle_test.go::TestApplied_ModuleWithoutMigrationFilesIsEmpty"
+      - "internal/state/lifecycle_test.go::TestApplied_UnknownModuleFails"
+      - "internal/state/lifecycle_test.go::TestApplied_FailsAfterCloseNamingModule"
+      - "internal/state/lifecycle_test.go::TestOpen_CancelledContextFails"
+      - "internal/state/lifecycle_test.go::TestOpen_DirectoryPathBlockedByFileNamesPath"
 ```
 
 ## Properties
@@ -241,7 +308,20 @@ extensions: {}
 
 ## Extensions
 
-Tests added in the verify loop, one entry per load-bearing finding. None yet.
+Tests added in the verify loop, one entry per load-bearing finding.
+
+Conflict `c-adf982592a9a` (resolved `test-wrong`, approved by the human): the green gate measured changed-line coverage of 0.6042 (342/566) against the threshold 0.80. 64 additive unit tests in 9 new files raise the in-process statement coverage of `cmd/...` and `internal/...` to about 0.93; no existing test file or test body is changed. The tests assert the documented behavior (exit codes 0/1/2, usage errors, sentinel errors, error texts naming paths and fields, no leaked credential values, panic and handler error masking, lifecycle close) of the criteria listed per file. Recorded under the conflict id in the `extensions` map with lock epoch 3.
+
+- `c-adf982592a9a` (epoch 3): green-gate coverage shortfall
+- `internal/app/startup_test.go` (3 tests; supports go-module-scaffold#AC-4): `TestRun_GraphConstructionFailureExitsWithErrorCode`, `TestRun_StartHookFailureExitsWithErrorCode`, `TestRun_StopHookFailureIsReportedButKeepsCommandCode`
+- `internal/audit/lifecycle_test.go` (6 tests; supports audit-log-and-state#AC-1, #EC-1): `TestModule_ProvidesLoggerInStateDirAndClosesOnStop`, `TestModule_UnusableDirFailsTheGraphNamingPath`, `TestOpen_LogPathIsDirectoryNamesPath`, `TestWrite_CancelledContextWritesNothing`, `TestWrite_AfterCloseFails`, `TestClose_SecondCloseReportsError`
+- `internal/cli/errors_test.go` (4 tests; supports go-module-scaffold#AC-4): `TestUsageError_ErrorReturnsMessage`, `TestExitCode_MapsErrorsToProcessCodes`, `TestIsUsage_ReportsInvocationErrorsOnly`, `TestExitCodes_AreZeroOneTwo`
+- `internal/cli/root_test.go` (10 tests; supports go-module-scaffold#AC-3, #AC-4; config-and-credentials#EC-1; mcp-stdio-server#AC-4): `TestNewRoot_WithoutArgumentsPrintsHelpAndSucceeds`, `TestNewRoot_UnknownArgumentIsUsageError`, `TestNewRoot_UnknownFlagIsUsageError`, `TestNewRoot_GroupsAreListedByTitleAndUngroupedStayPlain`, `TestNewRoot_SubcommandErrorsStaySilentForTheCaller`, `TestConfigCommand_WithoutCheckIsUsageError`, `TestConfigCommand_ReportsStatusAsTextAndJSON`, `TestConfigCommand_OutputFailureIsExitError`, `TestConfigCommand_ExtraArgumentIsUsageError`, `TestVersionCommand_OutputFailureIsExitError`
+- `internal/cli/serve_test.go` (6 tests; supports mcp-stdio-server#AC-1, #AC-4, #EC-1; go-module-scaffold#AC-4): `TestServeCommand_WithoutTransportFlagIsUsageError`, `TestServeCommand_ReadOnlyAloneIsUsageError`, `TestServeCommand_PositionalArgumentIsUsageError`, `TestServeCommand_ListsRegisteredTools`, `TestServeCommand_ReadOnlyOmitsWriteTools`, `TestServeCommand_EmptyInputEndsWithoutError`
+- `internal/config/walk_test.go` (10 tests; supports config-and-credentials#AC-1, #AC-4): `TestSection_UnknownKeyPathsReachNestedStructures`, `TestSection_LiteralCredentialPathsReachNestedStructures`, `TestSection_AcceptsValidNestedStructures`, `TestSection_FieldWithoutTagUsesLowerCasedName`, `TestSection_FollowsAliasesAndMergeKeys`, `TestSection_AbsentNilAndNullSectionsGiveDefaults`, `TestSection_TypeMismatchIsInvalidSection`, `TestLoad_UnreadablePathNamesFile`, `TestLoad_EmptyFileYieldsEmptyConfig`, `TestCredential_DecodeRejectsLiteralWithLine`
+- `internal/mcp/registry_test.go` (8 tests; supports mcp-stdio-server#AC-1..AC-3, #EC-1): `TestAsTool_CollectsConstructorsIntoToolsGroup`, `TestServer_ToolWithoutOutputSchemaIsListedWithoutOne`, `TestServer_SuccessCarriesStructuredAndTextForms`, `TestServer_UnencodableResultIsGenericError`, `TestServer_InvalidDefinitionsAreSkippedAndLogged`, `TestServer_NilLoggerIsAccepted`, `TestServe_TransportFailureIsReturned`, `TestServe_CancelledContextEndsWithoutError`
+- `internal/secrets/default_test.go` (8 tests; supports config-and-credentials#AC-2, #AC-3, #EC-1): `TestNew_NilEnvLookupMeansNothingInEnvironment`, `TestNew_NilEnvAndNilKeyringFindsNothing`, `TestResolve_CancelledContextFailsBeforeLookup`, `TestResolve_OtherKeychainErrorIsNotReportedAsNotFound`, `TestNewDefault_ReadsProcessEnvironment`, `TestNewDefault_MissingCredentialIsNotFound`, `TestNewDefault_CheckReportsKnownStatus`, `TestCheck_NotFoundProbeMeansKeychainAvailable`
+- `internal/state/lifecycle_test.go` (9 tests; supports audit-log-and-state#AC-2, #AC-3, #EC-1): `TestAsMigration_CollectsMigrationsAndStoreAppliesThem`, `TestStore_NewWithoutMigrationsStillOpens`, `TestStore_NewFailureIsReportedByTheGraph`, `TestOpen_InvalidModuleNameIsRejected`, `TestApplied_ModuleWithoutMigrationFilesIsEmpty`, `TestApplied_UnknownModuleFails`, `TestApplied_FailsAfterCloseNamingModule`, `TestOpen_CancelledContextFails`, `TestOpen_DirectoryPathBlockedByFileNamesPath`
 
 Amendments to locked tests:
 
