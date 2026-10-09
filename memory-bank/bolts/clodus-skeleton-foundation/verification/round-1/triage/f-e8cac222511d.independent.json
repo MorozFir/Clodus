@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-e8cac222511d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "internal/config/config.go:85-98", "note": "Load only unmarshals into map[string]yaml.Node and returns no error for a literal credential value" },
+    { "ref": "internal/config/config.go:111-113", "note": "the credential check runs only in Section, against the caller's section type" },
+    { "ref": "internal/cli/config_cmd.go:36-43", "note": "config --check prints only the secrets report and never loads or inspects the config file, despite the flag help at line 46" },
+    { "ref": "internal/config/config_test.go:126-129", "note": "the test accepts a failure in Load or in Section" },
+    { "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/config-and-credentials.md:25", "note": "AC-4 says 'When loaded, Then loading fails'" },
+    { "ref": "memory-bank/bolts/clodus-skeleton-foundation/vc-02-test-plan.md:95-98", "note": "test plan note 10 allows the check in Section instead of Load" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a literal credential is rejected only when a module decodes its typed section, not when the file is loaded or checked with config --check, which leaves AC-4's 'when loaded' open to two readings. Load (config.go:85-98) runs no credential check, the check sits only in Section (config.go:111-113), and config --check (config_cmd.go:36-43) never reads the config file. So the claim is accurate: AC-4 is met under the section-decode reading picked in test plan note 10, and a bolt-owner decision on the ambiguity is a fair ask at the reported low severity."
+}

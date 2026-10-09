@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-8b72b3dc80bc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/cli/errors.go:41-53",
+      "note": "After the UsageError check, IsUsage returns true for any error whose Error() text starts with 'invalid argument', 'accepts ' or 'requires ', with no check that cobra produced it."
+    },
+    {
+      "ref": "internal/cli/errors.go:28-37",
+      "note": "ExitCode returns ExitUsage (2) whenever IsUsage is true."
+    },
+    {
+      "ref": "internal/app/app.go:94-103",
+      "note": "Every error from ExecuteContextC, command RunE errors included, goes through cli.ExitCode; code 2 also prints UsageString to stderr."
+    },
+    {
+      "ref": "memory-bank/bolts/clodus-skeleton-foundation/vc-02-test-plan.md:71-73",
+      "note": "Contract: UsageError, cobra unknown command and unknown flag map to 2; every other error maps to 1."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a non-usage command error is classified as usage only because of how its message starts. IsUsage (internal/cli/errors.go:46-51) checks plain message prefixes on any error, and app.Run (internal/app/app.go:98-102) sends every RunE error through it, so errors.New(\"requires a reachable endpoint\") from a module command exits 2 and prints usage. That breaks interface note 4 ('every other error to 1'), the file was added by this bolt, and since no current command returns such a message, severity low is right."
+}

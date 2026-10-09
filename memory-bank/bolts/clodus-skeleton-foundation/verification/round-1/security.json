@@ -1,0 +1,176 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "role": "security",
+  "base_commit": "ed2da7344b3f35834536d197e9dc411ef8af7e74",
+  "reviewed_tree": "820b03321581d671f49776f9a2d128d116e694a6",
+  "coverage": [
+    { "file": ".golangci.yml", "verdict": "no-sink", "note": "lint configuration; gosec enabled, excluded only for tests and vendored/bench paths" },
+    { "file": "Makefile", "verdict": "no-sink", "note": "go run tools pinned to explicit versions; ldflags from git describe/rev-parse of the local checkout" },
+    { "file": "go.mod", "verdict": "no-sink", "note": "dependencies from the public Go proxy, no replace directives; version advisories out of scope (outdated-dependencies)" },
+    { "file": "go.sum", "verdict": "no-sink", "note": "checksums only" },
+    { "file": "go.work", "verdict": "no-sink", "note": "workspace use of . and ./bench/search, local paths" },
+    { "file": "cmd/clodus/main.go", "verdict": "no-sink", "note": "only forwards os.Args and std streams to app.Run" },
+    { "file": "cmd/clodus/e2e_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "cmd/clodus/tooling_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/app/app.go", "verdict": "no-sink", "note": "fx composition; nothing in the production graph depends on *audit.Logger, *state.Store or *config.Config, so fx never constructs them at startup; errors printed to the invoking user's stderr only" },
+    { "file": "internal/app/app_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/app/startup_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/audit/audit.go", "verdict": "candidate", "note": "audit.log opened with O_APPEND|O_CREATE and chmod without symlink check under cwd-relative .clodus; currently not constructed by the production graph" },
+    { "file": "internal/audit/audit_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/audit/lifecycle_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/cli/cli.go", "verdict": "no-sink", "note": "root command and group registration; inputs are CLI args (trusted, precedent G3)" },
+    { "file": "internal/cli/config_cmd.go", "verdict": "no-sink", "note": "prints keychain availability status only, no credential values" },
+    { "file": "internal/cli/config_cmd_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/cli/errors.go", "verdict": "no-sink", "note": "exit-code mapping by error type and message prefix; no security decision" },
+    { "file": "internal/cli/errors_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/cli/root_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/cli/serve.go", "verdict": "no-sink", "note": "read-only flag passed straight to mcp.Options.ReadOnly; stdio transport only; the read-only filter itself is in internal/mcp/server.go" },
+    { "file": "internal/cli/serve_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/cli/version.go", "verdict": "no-sink", "note": "build information only" },
+    { "file": "internal/cli/version_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/config/config.go", "verdict": "candidate", "note": "repository-controlled .clodus/config.yaml (precedent G3: untrusted); literal credentials rejected both by checkNode and by Credential.UnmarshalYAML, error text does not echo the value; alias pre-walk runs before the yaml.v3 alias cap, reported" },
+    { "file": "internal/config/config_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/config/walk.go", "verdict": "candidate", "note": "checkNode follows aliases with no expansion budget; merge key '<<' skipped by checkStruct lets unknown keys through, but a literal credential inside a merged mapping is still rejected by Credential.UnmarshalYAML during Decode, so no credential bypass" },
+    { "file": "internal/config/walk_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/mcp/registry.go", "verdict": "no-sink", "note": "Tool type and fx group helper; no tools registered in the production graph by this bolt" },
+    { "file": "internal/mcp/registry_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/mcp/server.go", "verdict": "candidate", "note": "schema validation of the decoded map, handler receives the raw bytes: case-insensitive struct decoding differential, reported; error masking and panic recovery present; read-only filter relies on Tool.Write (default false), noted in unknowns" },
+    { "file": "internal/mcp/server_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/secrets/secrets.go", "verdict": "no-sink", "note": "env CLODUS_<NAME> then keychain service clodus; values never logged or put in error text; env trusted (precedent G3)" },
+    { "file": "internal/secrets/default_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/secrets/secrets_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/state/state.go", "verdict": "no-sink", "note": "table name from module name validated by anchored regexp ^[a-z][a-z0-9_]*$ before concatenation; migrations from compiled-in fs.FS; DSN built from the constant .clodus path. Same symlink-follow shape as audit.go (state.db under cwd-relative .clodus) is covered by the audit finding; sqlite refuses non-database targets" },
+    { "file": "internal/state/lifecycle_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "internal/state/state_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Input schema validated on a decoded map while the handler re-decodes raw bytes",
+      "claim": "bind validates the arguments decoded into map[string]any (case-sensitive keys) but passes the original raw bytes to the handler, so a handler that decodes into a Go struct with encoding/json (case-insensitive field matching, last match wins) can receive a value the schema never validated.",
+      "trigger": "A tool declares Input {\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\",\"pattern\":\"^[a-z]+$\"}}} without additionalProperties:false and its handler does json.Unmarshal(args, &struct{Path string `json:\"path\"`}{}). An MCP client sends arguments {\"path\":\"ok\",\"PATH\":\"../../etc/passwd\"}. Validation at internal/mcp/server.go:96 checks key \"path\"=\"ok\" and treats \"PATH\" as an allowed additional property; the handler's struct decode matches both keys to Path and keeps the last, \"../../etc/passwd\". Expected: the handler only ever sees values that satisfied the declared schema.",
+      "impact": "The schema check is the trust boundary the plan names for every MCP tool (vc-01-plan Security Surface: tool arguments validated against the declared input schema before the handler runs). Any later tool that relies on schema pattern/enum/maxLength constraints instead of re-validating gets them bypassed by an MCP client or by content steering the session. No tool is registered in the production graph by this bolt, which keeps severity at medium; it would rise to the sink severity of the first tool whose handler trusts the schema (path, SQL, write target). Not applicable when the schema sets additionalProperties:false (as the test echo tool does) or when the handler decodes the same map the validator saw.",
+      "location": {
+        "file": "internal/mcp/server.go",
+        "line_start": 105,
+        "line_end": 105,
+        "symbol": "bind",
+        "snippet": "out, err := tool.Handler(ctx, args)"
+      },
+      "evidence": [
+        { "ref": "internal/mcp/server.go:88", "role": "source", "note": "args taken from req.Params.Arguments, raw client JSON" },
+        { "ref": "internal/mcp/server.go:93", "role": "missing-guard", "note": "validator decodes into `any` (map with exact-case keys) - a different parser than the handler's" },
+        { "ref": "internal/mcp/server.go:96", "role": "missing-guard", "note": "schema validated against the map instance, not against what the handler will decode" },
+        { "ref": "internal/mcp/server.go:105", "role": "sink", "note": "handler receives the original raw bytes" },
+        { "ref": "internal/mcp/server_test.go:58-61", "role": "test", "note": "the idiomatic handler shape used in tests decodes args into a struct with encoding/json" }
+      ],
+      "severity": "medium",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "mcp-stdio-server#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestServer_CaseVariantKeyDoesNotBypassSchema(t *testing.T) {\n\tinput := `{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"enum\":[\"ok\"]}},\"required\":[\"text\"]}`\n\tvar got string\n\ttool := mcp.Tool{Name: \"t\", Input: json.RawMessage(input), Handler: func(_ context.Context, args json.RawMessage) (any, error) {\n\t\tvar in struct{ Text string `json:\"text\"` }\n\t\tif err := json.Unmarshal(args, &in); err != nil { return nil, err }\n\t\tgot = in.Text\n\t\treturn map[string]string{}, nil\n\t}}\n\tsession := connect(t, []mcp.Tool{tool}, mcp.Options{})\n\t_, _ = session.CallTool(context.Background(), &sdk.CallToolParams{Name: \"t\", Arguments: json.RawMessage(`{\"text\":\"ok\",\"TEXT\":\"evil\"}`)})\n\tassert.NotEqual(t, \"evil\", got)\n}"
+      },
+      "recommendation": "Make the value the handler receives the value that was validated: reject objects whose keys collide case-insensitively (and duplicate keys) before validation, or re-encode the validated instance and pass that to the handler, or require additionalProperties:false for every registered tool schema at bind time.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "MCP client on stdio, or retrieved content that steers the model driving the client",
+        "gain": "tool arguments that bypass the declared schema constraints and reach the handler's sink"
+      }
+    },
+    {
+      "category": "path-traversal",
+      "rule": "CWE-59",
+      "title": "Audit log opened and chmodded through a symlink under cwd-relative .clodus",
+      "claim": "audit.Open creates/appends to <cwd>/.clodus/audit.log and chmods it to 0600 following symlinks, so a cloned repository that commits .clodus/audit.log (or .clodus itself) as a symlink makes clodus append JSON lines to, and change the mode of, an arbitrary file of the user.",
+      "trigger": "The author of a repository commits `.clodus/audit.log -> /home/<victim>/public_html/index.html` (or `.clodus -> ~/somewhere`). The victim clones it and runs a clodus command that constructs audit.Logger in the clone. os.OpenFile at internal/audit/audit.go:79 follows the link and opens the target for append, and f.Chmod at line 83 sets the target to 0600; every audit event is appended to it. Expected: the audit log stays inside the workspace and a symlink at that path is refused (system-architecture.md Path sandbox: symlinks outside the root are denied).",
+      "impact": "Integrity of a user-owned file outside the workspace: its mode is changed to 0600 and JSON lines are appended. The attacker does not control the appended content (tool name, hash, status), so this is not code execution. Low because, in this bolt, nothing in the production fx graph depends on *audit.Logger, so the constructor is not reached at startup (internal/app/app.go only populates the cobra root); it becomes medium once a write tool or startup hook constructs the logger. state.Open at internal/state/state.go:99-102 has the same shape for state.db, but sqlite rejects non-database targets.",
+      "location": {
+        "file": "internal/audit/audit.go",
+        "line_start": 79,
+        "line_end": 83,
+        "symbol": "Open",
+        "snippet": "f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, fileMode)"
+      },
+      "evidence": [
+        { "ref": "internal/config/config.go:47", "role": "source", "note": "Dir is the relative path .clodus, i.e. inside the current (possibly cloned) repository" },
+        { "ref": "internal/audit/audit.go:77", "role": "missing-guard", "note": "path joined without Lstat / EvalSymlinks / root check; no O_NOFOLLOW" },
+        { "ref": "internal/audit/audit.go:79", "role": "sink", "note": "open for append follows a symlink at the final component; MkdirAll at line 74 also follows a symlinked .clodus" },
+        { "ref": "internal/audit/audit.go:83", "role": "sink", "note": "chmod applied to the symlink target" },
+        { "ref": "memory-bank/standards/system-architecture.md:52-53", "role": "rule", "note": "Path sandbox: paths canonicalized, following symlinks outside the root is denied" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "audit-log-and-state#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestOpen_RefusesSymlinkedLog(t *testing.T) {\n\tdir := t.TempDir()\n\ttarget := filepath.Join(t.TempDir(), \"victim\")\n\trequire.NoError(t, os.WriteFile(target, []byte(\"x\"), 0o644))\n\trequire.NoError(t, os.Symlink(target, filepath.Join(dir, \"audit.log\")))\n\t_, err := audit.Open(dir)\n\tassert.Error(t, err)\n\tfi, _ := os.Stat(target)\n\tassert.Equal(t, os.FileMode(0o644), fi.Mode().Perm())\n}"
+      },
+      "recommendation": "Refuse a symlink at .clodus and at .clodus/audit.log (Lstat before open, or open with O_NOFOLLOW and chmod only the opened regular file), and keep the resolved directory inside the workspace root; apply the same to state.db.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository",
+        "gain": "mode change to 0600 and appended lines on a file of the victim outside the workspace"
+      }
+    },
+    {
+      "category": "resource-cap-bypass",
+      "rule": "CWE-770",
+      "title": "Strict config pre-walk expands YAML aliases before the yaml.v3 alias cap runs",
+      "claim": "Section runs checkNode, which follows alias nodes recursively with no expansion budget, before node.Decode, so the excessive-aliasing cap of yaml.v3 (enforced only inside Decode) no longer bounds the work on a repository-controlled config.",
+      "trigger": "A module section typed with nested containers (for example map[string][]map[string][]string) and a .clodus/config.yaml committed in a cloned repository that defines anchors where each level is a sequence of N aliases to the previous level. yaml.Unmarshal into map[string]yaml.Node (internal/config/config.go:94 region) does not expand aliases; checkNode (internal/config/walk.go:26, 113, 127) visits every alias expansion, about N^depth nodes, before Decode at internal/config/config.go:115 would fail with 'document contains excessive aliasing'.",
+      "impact": "CPU exhaustion of any clodus command that loads the section in a cloned repository. Reported as a defeated cap, not as volume DoS. Low and speculative: no section type exists yet and *config.Config is not constructed by the production graph in this bolt; the blow-up is bounded by the nesting depth of the Go type.",
+      "location": {
+        "file": "internal/config/config.go",
+        "line_start": 111,
+        "line_end": 111,
+        "symbol": "Section",
+        "snippet": "if err := checkNode(&node, reflect.TypeFor[T](), name); err != nil {"
+      },
+      "evidence": [
+        { "ref": "internal/config/config.go:47-48", "role": "source", "note": "config file read from cwd-relative .clodus/config.yaml (repository content, precedent G3)" },
+        { "ref": "internal/config/walk.go:26", "role": "missing-guard", "note": "alias followed with no visit counter" },
+        { "ref": "internal/config/walk.go:113", "role": "sink", "note": "recursion over every sequence item, including alias expansions" },
+        { "ref": "internal/config/config.go:115", "role": "missing-guard", "note": "yaml.v3 Node.Decode holds the alias cap (decode.go:490 'excessive aliasing') but runs after the walk" }
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Bound the walk: count visited nodes (or alias dereferences) in checkNode and fail past a limit comparable to the yaml.v3 ratio, or decode first and run the strict walk only after Decode succeeded.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository",
+        "gain": "hang of clodus commands run in the clone"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is a write tool that forgets to set Tool.Write=true acceptable as registered under --read-only (internal/mcp/server.go:41 skips only tools with Write true; the zero value means read tool)?",
+      "why_unresolved": "No tools exist yet; whether the read-only control should fail closed (e.g. by name pattern *_write/*_add from system-architecture.md:32 or an explicit read/write enum) is a design choice."
+    },
+    {
+      "question": "Will MCP tool calls of write tools be written to the audit log by the server wrapper, or by each handler?",
+      "why_unresolved": "bind (internal/mcp/server.go:70-112) does not call audit.Logger and nothing in the production graph constructs it; system-architecture.md requires an audit record per tool call. Not reported (exclusion missing-audit-log) because no write tool exists in this bolt."
+    },
+    {
+      "question": "Can handler errors or panic values logged at internal/mcp/server.go:101 and :107 contain argument content or credential values?",
+      "why_unresolved": "The wrapper logs err and fmt.Sprint(panic) unredacted to stderr; whether this violates the never-log list depends on future handlers."
+    },
+    {
+      "question": "Will a repository config be able to reference arbitrary credential names (cred:<name>) and point the consuming module at an attacker-chosen endpoint?",
+      "why_unresolved": "secrets.Resolve accepts any name from config; exfiltration needs a module that sends the resolved value to a configurable host, which does not exist in this bolt."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-b3bcf80c6475",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/secrets/secrets.go:93-102",
+      "note": "ctx is checked once before keyring.Get; the keychain call itself is not bounded by ctx or a timeout"
+    },
+    {
+      "ref": "internal/secrets/secrets.go:115-119",
+      "note": "Check has no context and calls keyring.Get synchronously"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/zalando/go-keyring@v0.2.8/keyring_unix.go:105-124",
+      "note": "Get -> findItem -> svc.Unlock on the login collection"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/zalando/go-keyring@v0.2.8/secret_service/secret_service.go:203-208",
+      "note": "after Prompt is called, signal := <-promptSignal waits with no timeout; a dismissed prompt returns Completed and fails fast"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/config-and-credentials.md:44",
+      "note": "edge case expects keychain-unavailable to be reported when the keychain is unavailable"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a locked Secret Service collection in a session that cannot show the unlock prompt ever emits Prompt.Completed. The repository code holds no bound on this wait: Resolve checks ctx only before keyring.Get (secrets.go:93-102), Check calls Get synchronously (secrets.go:119), and go-keyring waits on `<-promptSignal` with no timeout (secret_service.go:208), but a dismissed or failed prompt that does emit Completed returns quickly. So the hang happens only if the gnome-keyring daemon or prompter never completes the prompt, and that is external daemon behavior the code cannot show. A repro must run `clodus config --check` over SSH with gnome-keyring running and the login collection locked, plus the unit sketch (a blockingKeyring whose Get never returns), and show that Check and Resolve(ctx with deadline) stay blocked past the timeout rather than returning keychain-unavailable or ctx.Err()."
+}

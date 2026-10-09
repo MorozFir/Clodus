@@ -3,17 +3,32 @@ id: clodus-skeleton-foundation
 unit: clodus-skeleton
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - go-module-scaffold
   - mcp-stdio-server
   - config-and-credentials
   - audit-log-and-state
-created: 2026-10-09T12:40:00Z
-started: null
-completed: null
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-09T12:31:20.000Z
+completed: "2026-10-09T20:52:24Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-09T13:25:15.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-09T13:25:15.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-09T15:04:23.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-09T20:42:13.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-09T20:52:24.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - clodus-skeleton-vendor-relocation
 enables_bolts:
@@ -30,6 +45,8 @@ work_branch: feature/researcher-agent--construction--clodus-skeleton-foundation-
 owned_paths:
   - go.mod
   - go.sum
+  - go.work
+  - go.work.sum
   - cmd/clodus/**
   - internal/app/**
   - internal/cli/**
@@ -38,11 +55,25 @@ owned_paths:
   - internal/secrets/**
   - internal/audit/**
   - internal/state/**
-  - ".golangci.yml"
+  - .golangci.yml
   - Makefile
-  - ".gitignore"
+  - .gitignore
 verification:
   profile: go
+  stub_files:
+    - cmd/clodus/main.go
+    - internal/app/app.go
+    - internal/cli/cli.go
+    - internal/cli/errors.go
+    - internal/cli/version.go
+    - internal/cli/config_cmd.go
+    - internal/cli/serve.go
+    - internal/mcp/registry.go
+    - internal/mcp/server.go
+    - internal/config/config.go
+    - internal/secrets/secrets.go
+    - internal/audit/audit.go
+    - internal/state/state.go
 ---
 
 # Bolt: clodus-skeleton-foundation

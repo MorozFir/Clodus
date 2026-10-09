@@ -1,0 +1,498 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "ed2da7344b3f35834536d197e9dc411ef8af7e74",
+  "reviewed_tree": "820b03321581d671f49776f9a2d128d116e694a6",
+  "coverage": [
+    { "file": ".golangci.yml", "verdict": "reviewed", "note": "" },
+    { "file": "Makefile", "verdict": "reviewed", "note": "lint target ignores the pinned GOLANGCI_LINT_VERSION (finding)" },
+    { "file": "go.mod", "verdict": "reviewed", "note": "dependency versions used to read go-sdk v1.8.0, goose v3.28.0, dig v1.19.0, go-keyring v0.2.8 sources" },
+    { "file": "go.sum", "verdict": "skipped", "note": "checksums only, no paths" },
+    { "file": "go.work", "verdict": "reviewed", "note": "" },
+    { "file": "cmd/clodus/main.go", "verdict": "reviewed", "note": "" },
+    { "file": "cmd/clodus/e2e_test.go", "verdict": "skipped", "note": "test code; only the test list was read to see which boundary paths are exercised (stdin close without in-flight calls)" },
+    { "file": "cmd/clodus/tooling_test.go", "verdict": "skipped", "note": "content tests of Makefile and .golangci.yml; test quality is the functional role's scope" },
+    { "file": "internal/app/app.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/app/app_test.go", "verdict": "skipped", "note": "test code; grepped for fx.Invoke and t.Chdir only" },
+    { "file": "internal/app/startup_test.go", "verdict": "reviewed", "note": "start/stop hook failure paths are tested" },
+    { "file": "internal/audit/audit.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/audit/audit_test.go", "verdict": "skipped", "note": "test code; test quality is the functional role's scope" },
+    { "file": "internal/audit/lifecycle_test.go", "verdict": "skipped", "note": "test code; grepped for fx wiring only" },
+    { "file": "internal/cli/cli.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/config_cmd.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/config_cmd_test.go", "verdict": "skipped", "note": "test code; grepped for config file use only" },
+    { "file": "internal/cli/errors.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/errors_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/cli/root_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/cli/serve.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/serve_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/cli/version.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/version_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/config/config.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/config/config_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/config/walk.go", "verdict": "reviewed", "note": "explicit null in a credential field is accepted on purpose; yaml.v3 does not call UnmarshalYAML on null, so walk and decode agree" },
+    { "file": "internal/config/walk_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/mcp/registry.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/mcp/registry_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/mcp/server.go", "verdict": "reviewed", "note": "panic recovery (mcp-stdio-server#EC-2) and handler error masking (AC-3) are present; SDK AddTool, Server.Run and internal jsonrpc2 read-error handling read for the call contracts" },
+    { "file": "internal/mcp/server_test.go", "verdict": "skipped", "note": "test code; grepped for nil and NaN outputs (none)" },
+    { "file": "internal/secrets/default_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/secrets/secrets.go", "verdict": "reviewed", "note": "mapping keychain-unavailable to env-only resolution is allowed by config-and-credentials#EC-1 ('resolution falls back to env only'); only the dropped cause is reported" },
+    { "file": "internal/secrets/secrets_test.go", "verdict": "skipped", "note": "test code" },
+    { "file": "internal/state/lifecycle_test.go", "verdict": "skipped", "note": "test code; grepped for fx wiring only" },
+    { "file": "internal/state/state.go", "verdict": "reviewed", "note": "goose version-table creation retries on concurrent creation (goose provider_run.go tryEnsureVersionTable); the race reported is in applying migrations" },
+    { "file": "internal/state/state_test.go", "verdict": "skipped", "note": "test code; test list read only" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Invalid output schema panics in SDK AddTool and crashes serve",
+      "claim": "bind validates the input schema but not tool.Output, so a malformed output schema reaches sdk.Server.AddTool, which panics on a schema it cannot marshal, and `clodus serve --mcp` dies with a stack trace instead of skipping the tool like other invalid definitions.",
+      "trigger": "A module registers mcp.Tool{Name: \"t\", Input: json.RawMessage(`{\"type\":\"object\"}`), Output: json.RawMessage(`{\"type\":\"object\"`), Handler: h} (truncated JSON); NewServer calls srv.AddTool, remarshal(json.RawMessage) fails in json.Marshal and AddTool panics (go-sdk v1.8.0 server.go:348-351). A property with an invalid `x-mcp-header` annotation in the input schema panics the same way (server.go:354-355).",
+      "impact": "The MCP server process crashes at start for every client because of one bad tool definition from any module, and the panic output goes to stderr unformatted; the standards allow panic only for impossible startup invariants. Would be lower if module tools were validated by a test harness before release.",
+      "location": { "file": "internal/mcp/server.go", "line_start": 49, "line_end": 54, "symbol": "NewServer", "snippet": "OutputSchema: outputSchema(tool)," },
+      "evidence": [
+        { "ref": "internal/mcp/server.go:70-85", "role": "missing-guard", "note": "bind checks Handler and Input only. Guard: `if len(tool.Output) > 0 { var out jsonschema.Schema; if err := json.Unmarshal(tool.Output, &out); err != nil { return nil, fmt.Errorf(\"tool %q output schema: %w: %w\", tool.Name, ErrInvalidTool, err) } }`, and recover around AddTool or pre-validate header annotations" },
+        { "ref": "internal/mcp/server.go:44-48", "role": "source", "note": "invalid tools are expected to be logged and skipped" },
+        { "ref": "memory-bank/standards/coding-standards.md:129", "role": "rule", "note": "No `panic`, except impossible invariants at startup. fx startup errors are fatal." }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "mcp-stdio-server#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestNewServer_InvalidOutputSchemaIsSkipped(t *testing.T) {\n\tvar logs bytes.Buffer\n\tbad := mcp.Tool{Name: \"bad\", Input: json.RawMessage(`{\"type\":\"object\"}`), Output: json.RawMessage(`{\"type\":\"object\"`),\n\t\tHandler: func(context.Context, json.RawMessage) (any, error) { return map[string]any{}, nil }}\n\tassert.NotPanics(t, func() {\n\t\tmcp.NewServer([]mcp.Tool{bad}, mcp.Options{Logger: slog.New(slog.NewTextHandler(&logs, nil))})\n\t})\n\tassert.Contains(t, logs.String(), \"bad\")\n}"
+      },
+      "recommendation": "Validate the output schema (and anything else AddTool panics on) in bind, so an invalid definition is logged and skipped like a bad input schema.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "story:mcp-stdio-server#AC-3",
+      "title": "Output encoding failure returns 'details are in the server log' but logs nothing",
+      "claim": "success() turns a json.Marshal error into the generic internal-error result without logging it, so the client is told to look in the server log while the log has no entry; hidden error types: json.UnsupportedValueError (NaN, +Inf), json.UnsupportedTypeError (chan, func), MarshalerError from a custom MarshalJSON.",
+      "trigger": "A handler returns map[string]any{\"score\": math.NaN()} (for example a relevance score computed as 0/0); json.Marshal fails at server.go:144 and server.go:146 returns failure(internalErrorText) with no logger call.",
+      "impact": "Operators cannot diagnose failing tool calls on a secondary path; the client-facing text is false. Would be higher if a frequently used tool returned floats from division.",
+      "location": { "file": "internal/mcp/server.go", "line_start": 143, "line_end": 147, "symbol": "success", "snippet": "return failure(internalErrorText), nil //nolint:nilerr // the encoding failure is reported to the client as a generic tool error." },
+      "evidence": [
+        { "ref": "internal/mcp/server.go:105-110", "role": "source", "note": "handler errors are logged with tool name; the encoding path is not" },
+        { "ref": "internal/mcp/server.go:25", "role": "spec", "note": "internalErrorText says 'details are in the server log'" },
+        { "ref": "internal/mcp/server.go:146", "role": "missing-guard", "note": "Guard: pass logger and tool name into success and call `logger.Error(\"encode tool result\", \"tool\", tool.Name, \"error\", err)` before returning the failure" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "mcp-stdio-server#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestServer_UnencodableOutputIsLogged(t *testing.T) {\n\tvar logs bytes.Buffer\n\ttool := mcp.Tool{Name: \"nan\", Input: json.RawMessage(`{\"type\":\"object\"}`),\n\t\tHandler: func(context.Context, json.RawMessage) (any, error) { return map[string]any{\"score\": math.NaN()}, nil }}\n\tsession := connect(t, mcp.NewServer([]mcp.Tool{tool}, mcp.Options{Logger: slog.New(slog.NewTextHandler(&logs, nil))}))\n\tres, err := session.CallTool(context.Background(), &sdk.CallToolParams{Name: \"nan\", Arguments: map[string]any{}})\n\trequire.NoError(t, err)\n\tassert.True(t, res.IsError)\n\tassert.Contains(t, logs.String(), \"nan\")\n\tassert.Contains(t, logs.String(), \"NaN\")\n}"
+      },
+      "recommendation": "Log the encoding error with the tool name at the boundary, as the handler-error path does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-null",
+      "rule": null,
+      "title": "Nil handler output is sent as structuredContent null",
+      "claim": "When a handler returns (nil, nil), success() marshals it to `null` and sets StructuredContent to json.RawMessage(\"null\"), a non-nil interface that omitempty does not drop, so the wire result carries `\"structuredContent\": null`, which MCP result schemas (object or absent) reject; the SDK's own typed path skips structured content for nil output instead.",
+      "trigger": "A tool with no meaningful result (for example a write tool) returns `return nil, nil`; the client receives {\"content\":[{\"type\":\"text\",\"text\":\"null\"}],\"structuredContent\":null}.",
+      "impact": "Clients that validate the result (TypeScript SDK clients such as Claude Code validate structuredContent as an optional object, and against outputSchema when one is declared) fail the whole call although the tool succeeded. Would be lower if every client tolerated null.",
+      "location": { "file": "internal/mcp/server.go", "line_start": 143, "line_end": 152, "symbol": "success", "snippet": "StructuredContent: json.RawMessage(encoded)," },
+      "evidence": [
+        { "ref": "internal/mcp/server.go:144", "role": "source", "note": "json.Marshal(nil) yields `null`" },
+        { "ref": "internal/mcp/server.go:150", "role": "missing-guard", "note": "Guard: `if out == nil { return &sdk.CallToolResult{Content: []sdk.Content{}}, nil }` (or omit StructuredContent when encoded is `null`)" },
+        { "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:454", "role": "spec", "note": "SDK typed handler only sets StructuredContent when outval != nil" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestServer_NilOutputHasNoNullStructuredContent(t *testing.T) {\n\ttool := mcp.Tool{Name: \"noop\", Input: json.RawMessage(`{\"type\":\"object\"}`),\n\t\tHandler: func(context.Context, json.RawMessage) (any, error) { return nil, nil }}\n\th := handlerOf(t, mcp.NewServer([]mcp.Tool{tool}, mcp.Options{}), \"noop\") // or use an in-memory client and inspect raw JSON\n\tres, err := h(context.Background(), &sdk.CallToolRequest{Params: &sdk.CallToolParamsRaw{Name: \"noop\"}})\n\trequire.NoError(t, err)\n\traw, _ := json.Marshal(res)\n\tassert.NotContains(t, string(raw), `\"structuredContent\":null`)\n}"
+      },
+      "recommendation": "Omit structured content when the handler returns nil, matching the SDK typed-handler behavior.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Tool output is never validated against the declared output schema",
+      "claim": "The raw sdk.Server.AddTool contract makes output validation the caller's responsibility, and bind publishes tool.Output as outputSchema but never validates the handler result against it.",
+      "trigger": "A tool declares Output `{\"type\":\"object\",\"required\":[\"items\"]}` and its handler returns map[string]any{\"count\":0}; the result is sent unchanged with an outputSchema that it violates.",
+      "impact": "A client that validates structuredContent against outputSchema rejects the call, and the failure is not visible on the server. Medium if a module ships a mismatching tool to Claude Code.",
+      "location": { "file": "internal/mcp/server.go", "line_start": 105, "line_end": 110, "symbol": "bind", "snippet": "out, err := tool.Handler(ctx, args)" },
+      "evidence": [
+        { "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:308", "role": "spec", "note": "Validating the result against the output schema, if any, is the caller's responsibility." },
+        { "ref": "internal/mcp/server.go:110", "role": "missing-guard", "note": "Guard: resolve tool.Output in bind like the input schema and run `outResolved.Validate(decoded)` before success; on violation log and return the generic error" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "mcp-stdio-server#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Validate structured output against the declared output schema and treat a violation as an internal error that is logged.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-timeout",
+      "rule": "story:mcp-stdio-server#EC-1",
+      "title": "No bound on in-flight calls when stdin closes or SIGTERM arrives",
+      "claim": "On stdin EOF the SDK cancels in-flight request contexts and ServerSession.Wait blocks until every handler returns, and on SIGTERM ss.Close waits the same way; nothing in bind or Serve times out a handler, so a handler that does not honor ctx keeps the process alive forever, contrary to 'exits 0 after in-flight calls finish or time out'.",
+      "trigger": "A client sends tools/call to a handler that blocks without watching ctx (for example a network read without deadline), then closes stdin; jsonrpc2 readIncoming cancels the request context (internal/jsonrpc2/conn.go:558-560) and Connection.wait blocks on c.done; the process never exits. A second Ctrl-C is also swallowed because signal.NotifyContext keeps the signals registered until RunE returns.",
+      "impact": "Orphaned clodus processes accumulate after MCP clients exit; SIGTERM from the client does not stop them. Would be lower if all tool handlers were guaranteed to honor ctx.",
+      "location": { "file": "internal/mcp/server.go", "line_start": 156, "line_end": 166, "symbol": "Serve", "snippet": "err := srv.Run(ctx, transport)" },
+      "evidence": [
+        { "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:1362-1380", "role": "source", "note": "Run waits on ss.Wait / ss.Close without a deadline" },
+        { "ref": "internal/cli/serve.go:46", "role": "source", "note": "signals stay captured until RunE returns" },
+        { "ref": "internal/mcp/server.go:105", "role": "missing-guard", "note": "Guard: run the handler in a goroutine and `select { case r := <-done: ...; case <-ctx.Done(): <-time.After(grace) ... return failure(internalErrorText) }`, or bound Serve with a shutdown grace period after ctx/EOF and return" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "mcp-stdio-server#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestServe_StdinCloseWithStuckHandlerExitsWithinGrace(t *testing.T) {\n\tstarted := make(chan struct{})\n\tstuck := mcp.Tool{Name: \"stuck\", Input: json.RawMessage(`{\"type\":\"object\"}`),\n\t\tHandler: func(context.Context, json.RawMessage) (any, error) { close(started); select {} }}\n\tclientT, serverT := sdk.NewInMemoryTransports()\n\tdone := make(chan error, 1)\n\tgo func() { done <- mcp.Serve(context.Background(), mcp.NewServer([]mcp.Tool{stuck}, mcp.Options{}), serverT) }()\n\tsession, _ := sdk.NewClient(&sdk.Implementation{Name: \"c\"}, nil).Connect(context.Background(), clientT, nil)\n\tgo session.CallTool(context.Background(), &sdk.CallToolParams{Name: \"stuck\", Arguments: map[string]any{}})\n\t<-started\n\t_ = session.Close()\n\tselect {\n\tcase err := <-done:\n\t\tassert.NoError(t, err)\n\tcase <-time.After(15 * time.Second):\n\t\tt.Fatal(\"server did not exit after client closed with a stuck call\")\n\t}\n}"
+      },
+      "recommendation": "Bound shutdown: give in-flight calls a fixed grace period after EOF or signal, then return so the process exits 0.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "duplicate-registration",
+      "rule": null,
+      "title": "Duplicate tool names resolve to a random winner each start",
+      "claim": "AddTool replaces an existing tool of the same name silently, and dig shuffles value-group order per container, so two modules registering the same tool name get a different handler (and write flag) on each start.",
+      "trigger": "Two fx modules call mcp.AsTool with tools both named \"search\"; dig returns the ToolsGroup slice in shuffled order (dig scope.go:208 shuffledCopy), NewServer adds both, and whichever comes last wins.",
+      "impact": "Non-deterministic tool behavior across restarts; with --read-only, a read tool can be shadowed or exposed depending on order. Low because it needs a naming collision between modules.",
+      "location": { "file": "internal/mcp/server.go", "line_start": 40, "line_end": 55, "symbol": "NewServer", "snippet": "srv.AddTool(&sdk.Tool{" },
+      "evidence": [
+        { "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:292", "role": "spec", "note": "AddTool adds a Tool to the server, or replaces one with the same name." },
+        { "ref": "internal/mcp/server.go:40", "role": "missing-guard", "note": "Guard: keep `seen := map[string]bool{}` and log/skip (or fail start) on a repeated tool.Name" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Detect duplicate tool names at registration and make the outcome deterministic (reject with a logged error or fail the start). The same applies to duplicate cobra command names in NewRoot.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": "story:audit-log-and-state#AC-4",
+      "title": "Two processes opening a fresh state.db race on applying migrations",
+      "claim": "goose Provider.Up lists applied versions and then applies each pending migration in its own transaction without a lock (no SQLite locker exists in goose), so two processes that open the store at the same time both decide to apply version 1 and the second fails.",
+      "trigger": "Claude Code starts `clodus serve --mcp` while the user runs a clodus command in the same directory on a fresh or newly upgraded `.clodus/`; both call state.Open, both read the version table before either commits v1, process A applies it, process B waits for the immediate lock and then runs the same CREATE TABLE, failing with 'table ... already exists' and `apply migrations of module ...`, so B's start fails.",
+      "impact": "Intermittent start failure of one of two concurrent processes after every release that adds a migration. Would be higher once state is opened at every start (see the lifecycle finding).",
+      "location": { "file": "internal/state/state.go", "line_start": 130, "line_end": 141, "symbol": "migrate", "snippet": "if _, err := provider.Up(ctx); err != nil {" },
+      "evidence": [
+        { "ref": "/home/morozfir/go/pkg/mod/github.com/pressly/goose/v3@v3.28.0/provider.go:385-406", "role": "source", "note": "list-then-apply without a lock when no locker is configured" },
+        { "ref": "internal/state/state.go:130", "role": "missing-guard", "note": "Guard: serialize migrations across processes, e.g. hold an exclusive lock for the whole migrate loop (dedicated conn with `BEGIN EXCLUSIVE` on a lock table, or an flock on `<dir>/state.lock`), or treat a failed Up as retryable after re-listing" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "audit-log-and-state#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestOpen_ConcurrentFirstOpenBothSucceed(t *testing.T) {\n\tfor i := 0; i < 20; i++ {\n\t\tdir := t.TempDir()\n\t\tm := state.Migration{Module: \"race\", FS: fstest.MapFS{\"00001_a.sql\": {Data: []byte(\"-- +goose Up\\nCREATE TABLE a (id INTEGER);\\n\")}}}\n\t\tvar wg sync.WaitGroup\n\t\terrs := make([]error, 2)\n\t\tfor j := range errs {\n\t\t\twg.Add(1)\n\t\t\tgo func() { defer wg.Done(); s, err := state.Open(context.Background(), dir, m); errs[j] = err; if s != nil { _ = s.Close() } }()\n\t\t}\n\t\twg.Wait()\n\t\trequire.NoError(t, errs[0]); require.NoError(t, errs[1])\n\t}\n}"
+      },
+      "recommendation": "Serialize migration application across processes so concurrent first opens both succeed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "State directory path is inserted into a SQLite URI without escaping",
+      "claim": "Open builds `file:<path>?...` with the raw path, so `?`, `#` or `%` in the directory are parsed as URI syntax and the database is opened at a different path or the open fails.",
+      "trigger": "state.Open(ctx, \"/home/u/work/50%done/.clodus\") or a directory containing `#`; SQLite URI decoding treats `%do` as an escape and `#` as the fragment start.",
+      "impact": "State file created in the wrong place or a confusing open error for users whose project path contains these characters. Low because the production Dir is the relative `.clodus` and the path is only affected for direct Open callers or future configurable dirs.",
+      "location": { "file": "internal/state/state.go", "line_start": 103, "line_end": 104, "symbol": "Open", "snippet": "dsn := fmt.Sprintf(\"file:%s?_pragma=busy_timeout(%d)&_pragma=journal_mode(wal)&_pragma=synchronous(normal)&_txlock=immediate\"," },
+      "evidence": [
+        { "ref": "internal/state/state.go:103", "role": "missing-guard", "note": "Guard: build the URI with `(&url.URL{Scheme: \"file\", OmitHost: true, Path: filepath.ToSlash(path), RawQuery: q.Encode()}).String()`" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Escape the path component of the SQLite URI.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unwired-lifecycle",
+      "rule": "story:audit-log-and-state#EC-1",
+      "title": "Binary never constructs config, audit log or state store at start",
+      "claim": "fx constructors run only when something depends on them, and Run populates only the cobra root, whose dependency chain (commands, CredentialChecker, ServeParams) reaches neither *config.Config, *audit.Logger nor *state.Store, so `clodus` starts without loading config.yaml, opening audit.log or creating state.db.",
+      "trigger": "Make `.clodus` a regular file (or unwritable) and run `clodus serve --mcp` or `clodus config --check`; the command starts and exits 0 instead of failing with a message naming the path. Likewise deleting state.db and running clodus does not recreate it.",
+      "impact": "The start-time guarantees of audit-log-and-state#AC-3 and #EC-1 hold only for direct Open callers, and a broken config.yaml is not detected until the first module asks for its section mid-run. Would be high if the functional role finds the criteria are meant at binary level.",
+      "location": { "file": "internal/app/app.go", "line_start": 69, "line_end": 75, "symbol": "Run", "snippet": "fx.Populate(&root)," },
+      "evidence": [
+        { "ref": "internal/app/app.go:55-63", "role": "source", "note": "config, audit and state modules only Provide" },
+        { "ref": "internal/cli/cli.go:36-44", "role": "source", "note": "cli depends on secrets.Resolver only" },
+        { "ref": "internal/app/app.go:74", "role": "missing-guard", "note": "Guard: add `fx.Invoke(func(*config.Config, *audit.Logger, *state.Store) {})` to app.Module so the graph opens them at start" },
+        { "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/audit-log-and-state.md", "role": "spec", "note": "`.clodus/` not writable | start fails with a message naming the path" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "audit-log-and-state#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRun_UnwritableStateDirFailsStart(t *testing.T) {\n\tdir := t.TempDir()\n\tt.Chdir(dir)\n\trequire.NoError(t, os.WriteFile(filepath.Join(dir, \".clodus\"), []byte(\"x\"), 0o600))\n\tvar out, errb bytes.Buffer\n\tcode := app.Run(context.Background(), []string{\"version\"}, app.IO{In: strings.NewReader(\"\"), Out: &out, Err: &errb})\n\tassert.Equal(t, 1, code)\n\tassert.Contains(t, errb.String(), \".clodus\")\n}\n\nfunc TestRun_RecreatesStateDB(t *testing.T) {\n\tt.Chdir(t.TempDir())\n\tcode := app.Run(context.Background(), []string{\"version\"}, app.IO{In: strings.NewReader(\"\"), Out: io.Discard, Err: io.Discard})\n\trequire.Equal(t, 0, code)\n\tassert.FileExists(t, filepath.Join(\".clodus\", \"state.db\"))\n}"
+      },
+      "recommendation": "Make the start construct the config, audit log and state store (fx.Invoke), so start-time failures surface as exit 1 naming the path; decide whether `version` should be exempt.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": null,
+      "title": "`config --check` reports success for a broken config.yaml",
+      "claim": "The --check flag is described as 'validate configuration and credential sources', but RunE only calls checker.Check() for the keychain, so a config.yaml that does not parse, or that cannot be read, yields exit 0 and `keychain: ...`; hidden error types: YAML syntax error, read permission error, config path being a directory.",
+      "trigger": "Write `.clodus/config.yaml` with `mod: [unclosed` and run `clodus config --check`; output is `keychain: keychain-available` and exit 0, while the first module that calls config.Section later fails.",
+      "impact": "Users and CI rely on --check to validate configuration and get a false pass. Lower if --check is intentionally limited to credentials (then the flag help text is wrong).",
+      "location": { "file": "internal/cli/config_cmd.go", "line_start": 25, "line_end": 44, "symbol": "NewConfigCommand", "snippet": "report := checker.Check()" },
+      "evidence": [
+        { "ref": "internal/cli/config_cmd.go:46", "role": "spec", "note": "flag help: validate configuration and credential sources" },
+        { "ref": "internal/cli/config_cmd.go:36", "role": "missing-guard", "note": "Guard: inject *config.Config (or call config.Load) and return its error wrapped, exit 1, before printing the keychain report" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRun_ConfigCheckFailsOnBrokenConfig(t *testing.T) {\n\tdir := t.TempDir()\n\tt.Chdir(dir)\n\trequire.NoError(t, os.MkdirAll(\".clodus\", 0o700))\n\trequire.NoError(t, os.WriteFile(filepath.Join(\".clodus\", \"config.yaml\"), []byte(\"mod: [unclosed\\n\"), 0o600))\n\tvar errb bytes.Buffer\n\tcode := app.Run(context.Background(), []string{\"config\", \"--check\"}, app.IO{In: strings.NewReader(\"\"), Out: io.Discard, Err: &errb})\n\tassert.Equal(t, 1, code)\n\tassert.Contains(t, errb.String(), \"config.yaml\")\n}"
+      },
+      "recommendation": "Make --check load and parse the configuration and fail with the file path when it is invalid.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "story:config-and-credentials#AC-1",
+      "title": "Unknown keys arriving through a YAML merge key are not rejected",
+      "claim": "checkStruct skips `<<` entries entirely, and yaml.v3 Decode without KnownFields ignores unknown keys, so keys merged from an anchor are never checked against the section type.",
+      "trigger": "config.yaml: `base: &b {timeot: 5}` and `mod: {<<: *b}`; config.Section[struct{Timeout int `yaml:\"timeout\"`}](c, \"mod\", ...) returns the defaults with no error instead of rejecting `mod.timeot`. A literal credential merged this way is rejected only by Credential.UnmarshalYAML with `line N`, not with the field path.",
+      "impact": "A typo in a shared anchor silently falls back to defaults. Low because merge keys are uncommon in this config.",
+      "location": { "file": "internal/config/walk.go", "line_start": 63, "line_end": 65, "symbol": "checkStruct", "snippet": "if key.Value == \"<<\" {" },
+      "evidence": [
+        { "ref": "internal/config/walk.go:63", "role": "missing-guard", "note": "Guard: for `<<`, resolve the alias (or each alias in a sequence) and call checkStruct on the merged mapping node with the same path" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Walk merged mappings as part of the section so unknown keys and credential literals are reported with their path.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-timeout",
+      "rule": null,
+      "title": "Keychain lookups ignore ctx and can block forever on an unlock prompt",
+      "claim": "Resolve checks ctx only before the lookup and Check has no context, while go-keyring's Secret Service backend unlocks the collection and waits on the prompt signal without any timeout, so a locked keyring in a session that cannot show the prompt blocks `config --check` and credential resolution indefinitely.",
+      "trigger": "Linux over SSH with gnome-keyring running and the login collection locked; `clodus config --check` calls Check -> keyring.Get -> svc.Unlock -> handlePrompt, which blocks on `<-promptSignal` (go-keyring secret_service.go:208).",
+      "impact": "The CLI hangs instead of reporting keychain-unavailable as config-and-credentials#EC-1 expects; a provider call resolving a credential hangs the tool call. Lower if the unlock prompt always completes or is dismissed.",
+      "location": { "file": "internal/secrets/secrets.go", "line_start": 102, "line_end": 110, "symbol": "Resolve", "snippet": "value, err := r.keyring.Get(keychainService, name)" },
+      "evidence": [
+        { "ref": "internal/secrets/secrets.go:119", "role": "source", "note": "Check probes the keychain the same way" },
+        { "ref": "/home/morozfir/go/pkg/mod/github.com/zalando/go-keyring@v0.2.8/secret_service/secret_service.go:208", "role": "sink", "note": "signal := <-promptSignal with no timeout" },
+        { "ref": "internal/secrets/secrets.go:102", "role": "missing-guard", "note": "Guard: run Get in a goroutine and `select { case r := <-res: ...; case <-ctx.Done(): return ctx.Err(); case <-time.After(probeTimeout): return ErrKeychainUnavailable }`" }
+      ],
+      "severity": "medium",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "type blockingKeyring struct{}\nfunc (blockingKeyring) Get(string, string) (string, error) { select {} }\n\nfunc TestCheck_HangingKeychainReportsUnavailable(t *testing.T) {\n\tr := secrets.New(nil, blockingKeyring{})\n\tdone := make(chan secrets.Report, 1)\n\tgo func() { done <- r.Check() }()\n\tselect {\n\tcase rep := <-done:\n\t\tassert.Equal(t, secrets.StatusKeychainUnavailable, rep.Keychain)\n\tcase <-time.After(10 * time.Second):\n\t\tt.Fatal(\"Check blocked on the keychain\")\n\t}\n}\n\nfunc TestResolve_HonorsContextWhileKeychainBlocks(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)\n\tdefer cancel()\n\t_, err := secrets.New(nil, blockingKeyring{}).Resolve(ctx, \"x\")\n\tassert.ErrorIs(t, err, context.DeadlineExceeded)\n}"
+      },
+      "recommendation": "Bound keychain access by ctx and a short probe timeout, mapping a timeout to keychain-unavailable.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Keychain-unavailable cause is dropped and reported as not found",
+      "claim": "Resolve maps ErrKeychainUnavailable to a fresh ErrNotFound without wrapping the original error, so the D-Bus/permission cause is lost and the user is told the credential does not exist; hidden error types: D-Bus not running, collection locked, access denied, keychain daemon crash.",
+      "trigger": "A credential stored in the keychain while the D-Bus session is unavailable: Resolve returns `resolve credential openai: credential not found`, with no hint that the keychain could not be read.",
+      "impact": "Misleading diagnosis; users re-create a credential that exists. The env-only fallback itself is allowed by config-and-credentials#EC-1.",
+      "location": { "file": "internal/secrets/secrets.go", "line_start": 106, "line_end": 107, "symbol": "Resolve", "snippet": "case errors.Is(err, ErrNotFound), errors.Is(err, ErrKeychainUnavailable):" },
+      "evidence": [
+        { "ref": "internal/secrets/secrets.go:107", "role": "missing-guard", "note": "Guard: `return \"\", fmt.Errorf(\"resolve credential %s: %w: %w\", name, ErrNotFound, err)` so both the sentinel and the cause survive" },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#EC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Keep ErrNotFound for callers but wrap the keychain cause so the message says the keychain was unavailable.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty CLODUS_<NAME> shadows the keychain entry",
+      "claim": "lookupEnv's ok is true for a variable set to the empty string, so Resolve returns \"\" with no error and never consults the keychain.",
+      "trigger": "`export CLODUS_OPENAI=` (left over from a script) with the real key in the keychain; Resolve(ctx, \"openai\") returns \"\" and the provider fails authentication.",
+      "impact": "Confusing authentication failures downstream. Low; literal reading of AC-2 ('when set') permits it, so the intended behavior needs a decision.",
+      "location": { "file": "internal/secrets/secrets.go", "line_start": 96, "line_end": 98, "symbol": "Resolve", "snippet": "if value, ok := r.lookupEnv(EnvName(name)); ok {" },
+      "evidence": [
+        { "ref": "internal/secrets/secrets.go:96", "role": "missing-guard", "note": "Guard: `if value, ok := r.lookupEnv(EnvName(name)); ok && value != \"\" {`" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide whether an empty env value means unset; if so, fall through to the keychain.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "Credential names with non-identifier characters map to unsettable env names",
+      "claim": "EnvName only replaces `-`, so names containing `.`, `/` or spaces map to variables such as CLODUS_OPENAI.KEY that POSIX shells cannot export, and `a-b` and `a_b` collide on CLODUS_A_B.",
+      "trigger": "config `token: cred:openai.key`; the user cannot set CLODUS_OPENAI.KEY in a shell, so only the keychain path works.",
+      "impact": "No demonstrated failure in current code; hardening for later provider modules.",
+      "location": { "file": "internal/secrets/secrets.go", "line_start": 84, "line_end": 84, "symbol": "EnvName", "snippet": "return envPrefix + strings.ToUpper(strings.ReplaceAll(name, \"-\", \"_\"))" },
+      "evidence": [
+        { "ref": "internal/config/config.go:75-81", "role": "source", "note": "referenceName accepts any non-empty name after `cred:`" }
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "config-and-credentials#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Restrict credential reference names to `[a-z0-9-]+` at config load, or map every non-alphanumeric character to `_`.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Audit Write refuses a canceled context, dropping records of canceled calls",
+      "claim": "Write returns early when ctx is done, so a caller that audits a finished external call with the request context loses the record exactly when the call was canceled.",
+      "trigger": "An MCP client closes stdin during a tool call; the SDK cancels the request context (jsonrpc2 conn.go:558-560), the handler's external request already went out, and audit.Write(ctx, Event{Status: \"canceled\"}) returns `write audit event: context canceled` without appending.",
+      "impact": "External calls made without an audit line, contrary to the purpose of the log. Low today because no caller writes audit events yet.",
+      "location": { "file": "internal/audit/audit.go", "line_start": 93, "line_end": 95, "symbol": "Write", "snippet": "if err := ctx.Err(); err != nil {" },
+      "evidence": [
+        { "ref": "internal/audit/audit.go:93", "role": "missing-guard", "note": "Guard: drop the ctx.Err() early return for this local append (or document that callers must pass context.WithoutCancel(ctx))" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "audit-log-and-state#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make audit appends independent of request cancellation so every external call is recorded.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "story:go-module-scaffold#AC-4",
+      "title": "IsUsage prefix list misses cobra required-flag errors and matches any error text",
+      "claim": "IsUsage classifies cobra errors by message prefix; cobra's `required flag(s) \"x\" not set` and flag-group errors (`if any flags in the group ...`) are not in the list and exit 1 without usage, while any command error whose text starts with `requires ` or `invalid argument` exits 2 with usage.",
+      "trigger": "A module command calls cmd.MarkFlagRequired(\"query\") and the user omits --query: exit code 1, no usage. Or a module RunE returns errors.New(\"requires network access\"): exit code 2 and usage printed for a runtime failure.",
+      "impact": "Wrong exit code for contributed commands; scripts misclassify failures. Low because no current command uses required flags.",
+      "location": { "file": "internal/cli/errors.go", "line_start": 47, "line_end": 51, "symbol": "IsUsage", "snippet": "for _, prefix := range []string{\"unknown command\", \"unknown flag\", \"unknown shorthand flag\", \"flag needs an argument\", \"invalid argument\", \"accepts \", \"requires \"} {" },
+      "evidence": [
+        { "ref": "internal/cli/errors.go:47", "role": "missing-guard", "note": "Guard: add `required flag(s)` and the flag-group prefixes, or wrap cobra's arg/flag validation via Args/PreRunE so usage errors are typed instead of matched by text" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "go-module-scaffold#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Classify usage errors by type where cobra allows it and cover the required-flag messages.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-null",
+      "rule": null,
+      "title": "Run panics on any error when IO.Err is nil",
+      "claim": "newLogger treats IO.Err as optional and cobra falls back to stderr for a nil writer, but fail and the error branch of Run call fmt.Fprintf(streams.Err, ...) directly, which panics on a nil io.Writer.",
+      "trigger": "app.Run(ctx, []string{\"nope\"}, app.IO{Out: &buf}) from a test or an embedding caller: the usage error reaches app.go:99 and panics with a nil pointer dereference.",
+      "impact": "Crash instead of exit code for embedding callers and tests; main always passes os.Stderr, so the binary is not affected.",
+      "location": { "file": "internal/app/app.go", "line_start": 108, "line_end": 110, "symbol": "fail", "snippet": "_, _ = fmt.Fprintf(streams.Err, \"error: %v\\n\", err)" },
+      "evidence": [
+        { "ref": "internal/app/app.go:45-49", "role": "source", "note": "logger falls back to os.Stderr when Err is nil" },
+        { "ref": "internal/app/app.go:67", "role": "missing-guard", "note": "Guard: at the top of Run, `if streams.Err == nil { streams.Err = os.Stderr }` (same for In/Out)" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Default nil streams to the process streams at the start of Run.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "story:go-module-scaffold#AC-1",
+      "title": "make lint/check ignore the pinned golangci-lint version",
+      "claim": "GOLANGCI_LINT_VERSION is declared but the lint and check targets run whatever `golangci-lint` is on PATH, so the pinned version is never used and results differ between machines.",
+      "trigger": "A developer with golangci-lint v1.x on PATH runs `make check`; v1 rejects `version: \"2\"` in .golangci.yml (or a newer v2 enables new checks), and `make check` fails or passes differently than in CI.",
+      "impact": "Non-reproducible lint gate; the 'pin tool versions in Makefile' note of the story is not effective. Low.",
+      "location": { "file": "Makefile", "line_start": 33, "line_end": 34, "symbol": "lint", "snippet": "golangci-lint run" },
+      "evidence": [
+        { "ref": "Makefile:4", "role": "source", "note": "GOLANGCI_LINT_VERSION := v2.14.0 is never referenced" },
+        { "ref": "Makefile:33", "role": "missing-guard", "note": "Guard: `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run`, or check `golangci-lint version` against the pin" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "go-module-scaffold#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Run the pinned version in lint and check, or fail when the installed version differs.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Are audit-log-and-state#AC-3 and #EC-1 ('when clodus starts', 'start fails') meant at binary level, which the lazy fx wiring does not meet, or only for state.Open/audit.Open?",
+      "why_unresolved": "The plan traces them to package-level Open tests only; the story wording says 'clodus starts'. Left to the functional role and a human decision (finding unwired-lifecycle has needs_decision true)."
+    },
+    {
+      "question": "Does validationText echo argument values from the jsonschema-go error message to the client (for example the rejected string)?",
+      "why_unresolved": "Depends on jsonschema-go error formatting, which was not read; overlaps with the security role's information-disclosure scope."
+    },
+    {
+      "question": "Does the Makefile lint line number match the location cited (Makefile:33)?",
+      "why_unresolved": "The Makefile was read with cat without line numbers; the snippet `golangci-lint run` occurs at the lint target and again under check, and the gate's snippet check will settle the exact line."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-aa3bd14b7ce3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/mcp/server.go:156-166",
+      "note": "Serve calls srv.Run(ctx, transport) with no deadline or drain bound once the transport hits EOF"
+    },
+    {
+      "ref": "internal/mcp/server.go:105",
+      "note": "the tool handler runs synchronously with the request ctx; a handler that ignores ctx is never interrupted"
+    },
+    {
+      "ref": "internal/cli/serve.go:46-56",
+      "note": "only SIGINT/SIGTERM cancel ctx; nothing else bounds the wait"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:1362-1380",
+      "note": "Run blocks on ss.Wait(); even on ctx cancel it calls ss.Close() and waits on ssClosed again"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:541-559",
+      "note": "on read EOF the SDK cancels in-flight incoming requests but does not abandon them"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:119-145",
+      "note": "done is closed only when idle(): no incoming calls and no running handler, so Wait blocks until handlers return"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/mcp-stdio-server.md:43",
+      "note": "edge case: server exits 0 after in-flight calls finish or time out; does not say who enforces the timeout"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether Serve returns after stdin closes while a handler ignores context cancellation. Serve wraps srv.Run without a deadline, and the go-sdk v1.8.0 connection cancels in-flight requests on EOF but closes done only once idle() reports no incoming calls and no running handler, so Run, Wait and even the signal path through ss.Close() all block until the handler returns. The factual part holds as stated, and whether the story's 'or time out' requires a server-side drain timeout is a real ambiguity for the bolt owner; low fits because no tools are registered in this bolt."
+}
