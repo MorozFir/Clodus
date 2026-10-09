@@ -8,11 +8,24 @@
         "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts"
+      ],
+      "findings": [
+        "f-4838a64ecacb",
+        "f-7838512ca49c",
+        "f-8becec9cade3",
+        "f-d5fc745a05d8"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "checkpoint-reject-gate-eaffd9bd",
-  "created": "2026-10-09T13:26:18.551Z",
-  "epoch": 2,
+  "created": "2026-10-09T20:46:06.270Z",
+  "epoch": 3,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -249,6 +262,18 @@
         "validateLedger > accepts the ledger fixture",
         "validateLedger > rejects wrong schema, missing arrays and invalid statuses",
         "schema files agree with the validators > the schema files carry their schema identifiers"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts": {
+      "assertions": 29,
+      "sha256": "f34e522b8b41e1143f2e3d83ec665f96ba86e4f0abfc2e11d8ca494f5fae2ed3",
+      "skip_markers": 0,
+      "tests": [
+        "f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file",
+        "f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass",
+        "f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts",
+        "f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run",
+        "f-8becec9cade3 archive name of a rejected lock > never overwrites an existing test-lock-rejected archive when the numbering has a gap"
       ]
     },
     "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts": {

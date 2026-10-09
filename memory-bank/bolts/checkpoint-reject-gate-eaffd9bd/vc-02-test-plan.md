@@ -78,7 +78,11 @@ criteria:
   "guard-checkpoint-reject#AC-1": { manual: "Already enforced: the Bash guard treats every aidlc-gate checkpoint call as human-only (src/hook/bash-rules.ts), so a planned test cannot fail at red. Covered by the unplanned regression test in integrations/specsmd/src/hook/checkpoint-reject-guard.test.ts; checked at CP-C." }
   "guard-checkpoint-reject#AC-2": { manual: "Already allowed in the main session, so a planned test cannot fail at red. Covered by the unplanned regression test in integrations/specsmd/src/hook/checkpoint-reject-guard.test.ts; checked at CP-C." }
 properties: []
-extensions: {}
+extensions:
+  "f-d5fc745a05d8": { tests: ["integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file"], epoch: 3 }
+  "f-7838512ca49c": { tests: ["integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass", "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts"], epoch: 3 }
+  "f-4838a64ecacb": { tests: ["integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run"], epoch: 3 }
+  "f-8becec9cade3": { tests: ["integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-8becec9cade3 archive name of a rejected lock > never overwrites an existing test-lock-rejected archive when the numbering has a gap"], epoch: 3 }
 ```
 
 ## Properties
@@ -99,7 +103,30 @@ none
 
 ## Extensions
 
-none
+Round 1 fix loop, lock epoch 3, file `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts`
+(new; locked test files unchanged). Expected behavior follows the bolt owner's decisions recorded for round 1.
+
+- `f-d5fc745a05d8` (epoch 3): Red after CP-B reject reuses the attempt number and overwrites a red report -
+  `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file`
+- `f-7838512ca49c` (epoch 3): AC-3 'one red attempt' vs. failed-only counter; red report reused after reject -
+  `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass`; `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts`
+- `f-4838a64ecacb` (epoch 3): CP-B reject before lock crashes with internal ENOENT error (exit 1) -
+  `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run`
+- `f-8becec9cade3` (epoch 3): Archive number derived from file count can overwrite an existing archive -
+  `integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts::f-8becec9cade3 archive name of a rejected lock > never overwrites an existing test-lock-rejected archive when the numbering has a gap`
+- `f-944c2c6e3b54`: Lock archived before state is saved; failed save leaves locking epoch 1 without a lock - no test:
+  not triggerable deterministically through the public command. `test-lock.json`, the state file and the temporary
+  file of the atomic state write all live in `verification/`, so any permission change on that directory makes the
+  lock rename fail before the state write; a read-only `state.json` does not fail the write (it is replaced by rename
+  in a writable directory); the new state is built from a state that already passed `validateLoopState` and only gains
+  string fields, so it cannot fail validation. Checked at CP-C by review of the reject path.
+- `f-07452ae6216c`: Boolean `reject` lacks the is/has/can prefix - naming only (info), no test.
+
+Note for the bolt owner: under decision 1 (a CP-B reject consumes the red attempt behind the rejected lock, next attempt
+= highest attempt of the round + 1), the locked test
+`commands-checkpoint-reject.test.ts::reject-tests-checkpoint AC-3 keeps the red attempt counter of the round across the reject`
+(failed red as attempt 1, passing red as attempt 2, lock, reject, red) expects attempt 2, while the decision yields
+attempt 3; that test needs an amendment when the fix lands.
 
 ## Amendments
 
