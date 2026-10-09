@@ -107,6 +107,18 @@ unapproved lock set aside, so the tests can be corrected, re-run through the red
   `docs/en/verification/configuration.md` and `docs/ru/verification/configuration.md` describe the key.
 - **Priority**: Must
 
+### FR-7: Gate test commands collect only package tests
+- **Description**: The `ts` profile runs `npx vitest run ...` from the repository root. Without a root vitest
+  configuration vitest collects every `*.test.*` file of the repository, including fixtures and checks under
+  `memory-bank/` (27 files that do not load), so the green gate fails at the test step. A root `vitest.config.ts`
+  limits collection to the workspace package (`test.projects: ["integrations/specsmd"]`) and holds the coverage options
+  of that package with repository-relative paths. The profile commands and loop snapshots stay unchanged, so running
+  loops are fixed without re-initialization.
+- **Acceptance Criteria**: `npx vitest run --reporter=json --outputFile=<f>` from the root reports only files under
+  `integrations/specsmd/` and exits 0; the coverage command of the profile from the root exits 0 and its lcov `SF` paths
+  start with `integrations/specsmd/src/`; `npm test -w integrations/specsmd` is unchanged.
+- **Priority**: Must
+
 ## Non-Functional Requirements
 
 - **Reliability**: the reject is atomic under the gate lock; a failure leaves state and lock file unchanged.
@@ -118,6 +130,7 @@ unapproved lock set aside, so the tests can be corrected, re-run through the red
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
 | 2026-10-09T13:37:47Z | FR-6 configurable gate command timeout | Green gate of `checkpoint-reject-gate-eaffd9bd` timed out twice: the full suite (2065 tests) takes 127 s under load, the step timeout is fixed at 120 s | New story `configurable-gate-command-timeout`, new bolt `checkpoint-reject-command-timeout-eaffd9bd` (simple-construction-bolt: its own green gate would hit the same limit) |
+| 2026-10-09T20:02:08Z | FR-7 root vitest configuration | Third green attempt of `checkpoint-reject-gate-eaffd9bd` (with the 600000 ms timeout) failed at the test step: vitest run from the root collected 27 fixture and check files under `memory-bank/`; this also slowed the earlier attempts | New story `root-vitest-config`, new bolt `checkpoint-reject-vitest-root-eaffd9bd` (simple-construction-bolt) |
 
 ## Constraints
 
