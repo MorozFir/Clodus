@@ -42,6 +42,20 @@ owned_paths:
   - ".gitignore"
 verification:
   profile: go
+  stub_files:
+    - cmd/clodus/main.go
+    - internal/app/app.go
+    - internal/cli/cli.go
+    - internal/cli/errors.go
+    - internal/cli/version.go
+    - internal/cli/config_cmd.go
+    - internal/cli/serve.go
+    - internal/mcp/registry.go
+    - internal/mcp/server.go
+    - internal/config/config.go
+    - internal/secrets/secrets.go
+    - internal/audit/audit.go
+    - internal/state/state.go
 ---
 
 # Bolt: clodus-skeleton-foundation
