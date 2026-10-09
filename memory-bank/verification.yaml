@@ -80,6 +80,14 @@ blocking:
   min_confidence: 0.7
 checkpoints:
   implement: auto
+# EN: Timeout of every command step of the red and green gates. An execution environment setting: read at every gate
+# EN: run (not snapshotted at init); `verification.timeouts.command_ms` in bolt.md and AIDLC_GATE_COMMAND_TIMEOUT_MS
+# EN: override it. The full test suite exceeds the built-in 120 s on a loaded machine.
+# RU: Таймаут каждого командного шага ворот red и green. Параметр среды выполнения: читается при каждом запуске ворот
+# RU: (не входит в снимок при init); переопределяется `verification.timeouts.command_ms` в bolt.md и
+# RU: AIDLC_GATE_COMMAND_TIMEOUT_MS. Полный набор тестов на нагруженной машине превышает встроенные 120 с.
+timeouts:
+  command_ms: 600000
 # EN: Hard exclusions applied by `aidlc-gate ingest` (regular expressions over the category).
 # RU: Жесткие исключения, применяемые `aidlc-gate ingest` (регулярные выражения по категории).
 exclusions:
