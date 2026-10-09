@@ -115,6 +115,19 @@ func CheckCitations(ctx context.Context, f Fetcher, q question.Question, res rec
 	return out
 }
 
+// termsFor returns the evidence terms for url: those of a matching reference source if it has its own,
+// otherwise the item-level terms.
+// RU: Возвращает опорные термины для url: термины совпавшего эталонного источника, если они заданы,
+// иначе термины уровня вопроса.
+func termsFor(q question.Question, url string) []string {
+	for _, s := range q.ReferenceSources {
+		if s.URL == url && len(s.EvidenceTerms) > 0 {
+			return s.EvidenceTerms
+		}
+	}
+	return q.EvidenceTerms
+}
+
 func checkOne(ctx context.Context, f Fetcher, q question.Question, it record.Item) Citation {
 	c := Citation{URL: it.URL}
 	text, err := f.Fetch(ctx, it.URL)
@@ -124,14 +137,15 @@ func checkOne(ctx context.Context, f Fetcher, q question.Question, it record.Ite
 	}
 	c.Fetched = true
 	page := PageText(text)
-	if len(q.EvidenceTerms) > 0 {
+	terms := termsFor(q, it.URL)
+	if len(terms) > 0 {
 		found := 0
-		for _, t := range q.EvidenceTerms {
+		for _, t := range terms {
 			if strings.Contains(page, Normalize(t)) {
 				found++
 			}
 		}
-		c.TermsRatio = float64(found) / float64(len(q.EvidenceTerms))
+		c.TermsRatio = float64(found) / float64(len(terms))
 	}
 	if sn := Normalize(strings.TrimSuffix(strings.TrimSpace(it.Snippet), "...")); len(sn) >= 20 {
 		c.SnippetFound = strings.Contains(page, sn[:min(len(sn), 80)])

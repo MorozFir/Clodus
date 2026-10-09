@@ -48,6 +48,9 @@ var Kinds = []string{KindVersion, KindRecent, KindComparison, KindAuthoritative}
 // RU: Эталонный источник вопроса.
 type Source struct {
 	URL string `yaml:"url" json:"url"`
+	// EvidenceTerms optionally overrides the item-level terms for this URL.
+	// RU: Необязательно переопределяет термины уровня вопроса для этого URL.
+	EvidenceTerms []string `yaml:"evidence_terms,omitempty" json:"evidence_terms,omitempty"`
 }
 
 // Question is one benchmark question with its reference answer.

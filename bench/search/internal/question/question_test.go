@@ -114,3 +114,15 @@ func TestValidate_DuplicateIDAndCoverage(t *testing.T) {
 		}
 	}
 }
+
+func TestRealSet_AllVerified(t *testing.T) {
+	qs, err := Load(realSetDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range qs {
+		if q.VerifiedBy == nil {
+			t.Errorf("%s: verified_by is not set", q.ID)
+		}
+	}
+}

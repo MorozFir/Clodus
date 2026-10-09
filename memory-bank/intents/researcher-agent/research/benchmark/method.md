@@ -22,8 +22,10 @@ metrics. Implementation: `bench/search/` (Go module `github.com/MorozFir/clodus/
   `verified_by`; optional `repo` (owner/name scope hint used only by repository-scoped candidates).
 - `as_of` is the date at which the reference answer was true. Facts that change over time (releases, latest
   versions) are re-verified and `as_of` is advanced before every run; stale questions are replaced, not edited silently.
-- `verified_by` stays `null` until the developer has opened each reference source and confirmed that it supports the
-  reference answer. A benchmark run requires every question to be verified.
+- `verified_by` is set once the developer has opened each reference source and confirmed that it supports the
+  reference answer; all 39 questions were verified on 2026-10-09 (`reference-checklist.md`; `code-07` after a correction).
+  A test fails when a question is unverified. Sources may carry their own `evidence_terms`, which override the
+  item-level terms when the returned URL equals that source.
 
 ## 3. Raw results
 

@@ -306,3 +306,20 @@ func TestPageTextAndNormalize(t *testing.T) {
 		t.Errorf("PageText = %q", got)
 	}
 }
+
+func TestCheckCitations_PerSourceTerms(t *testing.T) {
+	q := question.Question{
+		EvidenceTerms: []string{"sqlite"},
+		ReferenceSources: []question.Source{
+			{URL: "https://a.example/wasm", EvidenceTerms: []string{"wasm2go"}},
+			{URL: "https://a.example/plain"},
+		},
+	}
+	f := fakeFetcher{"https://a.example/wasm": "SQLite bindings", "https://a.example/plain": "SQLite bindings"}
+	cs := CheckCitations(context.Background(), f, q, record.Result{Items: []record.Item{
+		{URL: "https://a.example/wasm"}, {URL: "https://a.example/plain"},
+	}})
+	if cs[0].Supports || !cs[1].Supports {
+		t.Errorf("per-source terms were not applied: %+v", cs)
+	}
+}
