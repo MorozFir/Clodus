@@ -2,7 +2,7 @@
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 created: 2026-10-09T12:50:03Z
-last_updated: 2026-10-09T12:51:28Z
+last_updated: 2026-10-09T13:01:21Z
 ---
 
 # Construction Log: checkpoint-reject
@@ -33,3 +33,4 @@ last_updated: 2026-10-09T12:51:28Z
 |------|------|-------|---------|
 | 2026-10-09T12:50:03Z | checkpoint-reject-gate-eaffd9bd | started | Stage 1: plan |
 | 2026-10-09T12:51:28Z | checkpoint-reject-gate-eaffd9bd | stage-complete | plan → test (CP-A approved by Egor Morozov) |
+| 2026-10-09T13:01:21Z | checkpoint-reject-gate-eaffd9bd | stage-complete | test → implement (red exit 0, lock epoch 1, CP-B approved by Egor Morozov) |
