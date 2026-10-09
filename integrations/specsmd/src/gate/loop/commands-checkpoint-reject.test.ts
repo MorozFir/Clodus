@@ -198,17 +198,31 @@ it("reject-tests-checkpoint AC-3 keeps the red attempt counter of the round acro
   expect(first.code).not.toBe(0);
   expect(project.state().attempts["red-0"]).toBe(1);
   failingReport(project);
-  await project.must("red", "--bolt", BOLT);
+  const second = await project.must("red", "--bolt", BOLT);
+  expect(second.json["attempt"]).toBe(2);
   await project.must("lock", "--bolt", BOLT);
+  const firstReport = project.read(`${GATES}/red-0-1.json`);
+  const secondReport = project.read(`${GATES}/red-0-2.json`);
 
+  // EN: The reject consumes the red attempt behind the rejected lock (attempt 2), so the counter of round 0 is 2.
+  // RU: Отклонение расходует попытку red за отклоненной блокировкой (попытка 2), поэтому счетчик раунда 0 равен 2.
   const rejected = await reject(project, "tests");
   expect(project.state().phase, rejected.stderr).toBe("test-authoring");
-  expect(project.state().attempts["red-0"]).toBe(1);
+  expect(project.state().attempts["red-0"]).toBe(2);
 
   rewriteTests(project);
   const red = await project.run("red", "--bolt", BOLT);
-  expect(red.json["attempt"]).toBe(2);
   expect(red.code, red.stderr).toBe(0);
+  expect(red.json["attempt"]).toBe(3);
+  // EN: The reports of attempts 1 and 2 are kept byte for byte; the new red writes its own report file.
+  // RU: Отчеты попыток 1 и 2 сохраняются побайтно; новый red пишет собственный файл отчета.
+  expect(sha256(project.read(`${GATES}/red-0-1.json`))).toBe(
+    sha256(firstReport),
+  );
+  expect(sha256(project.read(`${GATES}/red-0-2.json`))).toBe(
+    sha256(secondReport),
+  );
+  expect(project.exists(`${GATES}/red-0-3.json`)).toBe(true);
 });
 
 it("reject-tests-checkpoint AC-4 exits 2 naming phase locking outside locking or after CP-B, and changes nothing", async () => {
@@ -611,7 +625,36 @@ it("record-checkpoint-rejection AC-4 report and complete-check behave the same w
   ).toHaveLength(3);
   expect(rejected.report.code).toBe(plain.report.code);
   expect(rejected.report.code).toBe(0);
-  expect(rejected.report.json["report"]).toEqual(plain.report.json["report"]);
+  // EN: The only expected difference: the CP-B reject consumed red attempt 1 of round 0, so the rejected run has one
+  // EN: more red report, attempt 2, with the same outcome as attempt 1. Everything else in the report is equal.
+  // RU: Единственное ожидаемое различие: отклонение CP-B израсходовало попытку red 1 раунда 0, поэтому в отклоненном
+  // RU: прогоне на один отчет red больше, попытка 2, с тем же исходом, что у попытки 1. Остальной отчет совпадает.
+  const plainReport = plain.report.json["report"] as Record<string, unknown>;
+  const rejectedReport = rejected.report.json["report"] as Record<
+    string,
+    unknown
+  >;
+  const plainGates = plainReport["gates"] as Record<string, unknown>[];
+  expect(plainGates.map((gate) => [gate["gate"], gate["attempt"]])).toEqual([
+    ["red", 1],
+    ["green", 1],
+  ]);
+  const [plainRed, plainGreen] = plainGates;
+  expect(rejectedReport["gates"]).toEqual([
+    plainRed,
+    { ...plainRed, attempt: 2 },
+    plainGreen,
+  ]);
+  const withoutGates = (
+    report: Record<string, unknown>,
+  ): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries(report).filter(([key]) => key !== "gates"),
+    );
+  expect(Object.keys(rejectedReport).sort()).toEqual(
+    Object.keys(plainReport).sort(),
+  );
+  expect(withoutGates(rejectedReport)).toEqual(withoutGates(plainReport));
   expect(rejected.check.code).toBe(plain.check.code);
   expect(rejected.check.code).toBe(0);
   expect(rejected.check.json["conditions"]).toEqual(

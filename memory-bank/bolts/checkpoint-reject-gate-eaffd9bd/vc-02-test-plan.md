@@ -136,3 +136,15 @@ attempt 3; that test needs an amendment when the fix lands.
   `base_commit` differed regardless of rejections. Both runs now execute with fixed `GIT_AUTHOR_DATE` and
   `GIT_COMMITTER_DATE` (identity is already fixed by the git test environment), so commit hashes match and the full
   report comparison is deterministic. Other assertions are unchanged; test id and criterion mapping are unchanged.
+- Conflict `c-9a0638479b9f` (resolved as `test-wrong`, developer decision 1: a CP-B reject consumes the red attempt
+  behind the rejected lock; the next red gets the highest red attempt of the round + 1, never rewrites an existing
+  `gates/red-<round>-<n>.json`, and counts against `max_red_attempts`). Two tests amended, ids and criterion mapping
+  unchanged:
+  - `integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts::reject-tests-checkpoint AC-3 keeps the red attempt counter of the round across the reject`:
+    failed red (attempt 1), passing red (attempt 2), lock, reject, red. The counter `red-0` is 2 after the reject
+    (was 1), the red after the reject is attempt 3 (was 2) and passes, `red-0-1.json` and `red-0-2.json` are
+    byte-identical before and after (sha256), and `red-0-3.json` exists.
+  - `integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts::record-checkpoint-rejection AC-4 report and complete-check behave the same with rejections in the history`:
+    the plain run's `gates` are exactly red 1 and green 1; the rejected run's `gates` must equal red 1, a copy of red 1
+    with `attempt: 2` (the red after the CP-B reject), and green 1. All other `report` keys must be equal, and the
+    `complete-check` conditions, exit codes 0 and phase `complete` are asserted as before.
