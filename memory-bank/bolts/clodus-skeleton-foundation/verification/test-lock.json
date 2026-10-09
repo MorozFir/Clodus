@@ -55,11 +55,26 @@
         "internal/audit/lifecycle_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 7,
+      "files": [
+        "cmd/clodus/tools_target_test.go",
+        "internal/app/storage_free_test.go",
+        "internal/audit/symlink_test.go",
+        "internal/secrets/check_bound_test.go"
+      ],
+      "findings": [
+        "f-2b73f15109cc",
+        "f-b3bcf80c6475",
+        "f-ef6d39e6ce89"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "clodus-skeleton-foundation",
-  "created": "2026-10-09T15:53:20.349Z",
-  "epoch": 6,
+  "created": "2026-10-09T20:07:10.511Z",
+  "epoch": 7,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -299,6 +314,15 @@
         "TestTooling_MakefileCheckTarget",
         "TestTooling_GolangciConfigEnablesStandardLinters",
         "TestTooling_NpmWorkspaceDoesNotIncludeGo"
+      ]
+    },
+    "cmd/clodus/tools_target_test.go": {
+      "assertions": 6,
+      "sha256": "b08c96db3f58c592135af609e2dd1bc914ec5027abdbb48072e661113e66c164",
+      "skip_markers": 0,
+      "tests": [
+        "TestTooling_ToolsTargetInstallsPinnedGolangciLint",
+        "TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput"
       ]
     },
     "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/bolts/fx-bolt/bolt.md": {
@@ -715,6 +739,16 @@
         "TestRun_StopHookFailureIsReportedButKeepsCommandCode"
       ]
     },
+    "internal/app/storage_free_test.go": {
+      "assertions": 11,
+      "sha256": "dd75b0d1354ea45794cc2194734cdd33d512719bf91bbe00e49cc29ad34da10a",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_StorageFreeCommandsSucceedWhenStateDirectoryIsBlocked",
+        "TestRun_StorageFreeCommandsSucceedWhenStateDirectoryIsBlocked/serve-still-fails-naming-path",
+        "TestRun_StorageFreeCommandsDoNotCreateStateDirectory"
+      ]
+    },
     "internal/app/store_startup_test.go": {
       "assertions": 20,
       "sha256": "85f72172b5d587b1c9c7f6e53551a5a30684ce8244a1974145669362c7b7dd55",
@@ -760,6 +794,14 @@
         "TestWrite_CancelledContextStillWrites",
         "TestWrite_AfterCloseFails",
         "TestClose_SecondCloseReportsError"
+      ]
+    },
+    "internal/audit/symlink_test.go": {
+      "assertions": 10,
+      "sha256": "ab20834a80cbd50073cbf59eddc8a0c5c09c7dceb8cf19dc29312ded7d916a2d",
+      "skip_markers": 0,
+      "tests": [
+        "TestOpen_SymlinkedLogIsRefusedAndTargetUntouched"
       ]
     },
     "internal/cli/config_cmd_test.go": {
@@ -888,6 +930,14 @@
         "TestServer_ReadOnlyOmitsWriteTools/read-write",
         "TestServer_HandlerPanicIsRecovered",
         "TestServe_ReturnsNilWhenClientCloses"
+      ]
+    },
+    "internal/secrets/check_bound_test.go": {
+      "assertions": 2,
+      "sha256": "58fc576ebe78a737633511aeb163fe5c3fb80695313dfcd23cc7d5c65b868984",
+      "skip_markers": 0,
+      "tests": [
+        "TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable"
       ]
     },
     "internal/secrets/ctx_env_test.go": {

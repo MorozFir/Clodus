@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.7,
       "fingerprint": "048aaecf881cf116f73e884acde7a7161ccc624c4f67bf6bd8062f96a3a43984",
       "first_round": 1,
@@ -14,10 +14,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-048aaecf881c",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -69,7 +75,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "0ae14314620892165e054daff61729e1433f17943b33338f1dc30d8f74508208",
       "first_round": 1,
@@ -86,10 +92,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-0ae143146208",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -156,8 +168,106 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "0dbcd0d52c6651e0564f7284524686b8480cbf551781d75b7cba39c25002fd76",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "5438c00d72a8",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-09T19:59:32Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-0dbcd0d52c66",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "mcp-stdio-server#EC-1 can be read two ways: (a) when stdin closes, running calls are allowed to finish their work, up to a timeout, before the server exits; (b) running calls are cancelled at once and the server exits after they return or the timeout expires. The code implements (b): the SDK cancels the context of every in-flight request when the read loop hits EOF, and Serve then waits up to DrainTimeout.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "client closes stdin | server exits 0 after in-flight calls finish or time out",
+            "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/mcp-stdio-server.md:45",
+            "role": "spec"
+          },
+          {
+            "note": "on read error the connection cancels every in-flight incoming request",
+            "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:552-560",
+            "role": "source"
+          },
+          {
+            "note": "handler contexts are cancelled through the transport read failure",
+            "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:803-812",
+            "role": "source"
+          },
+          {
+            "note": "Serve waits for session.Wait up to DrainTimeout; it cannot keep the SDK from cancelling handler contexts",
+            "ref": "internal/mcp/server.go:201-225",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the timeout path with a handler that ignores cancellation is tested",
+            "ref": "internal/mcp/drain_test.go:18-56",
+            "role": "test"
+          }
+        ],
+        "impact": "Under reading (a), calls in flight at disconnect are aborted rather than finished, so a write tool can stop partway through. This bolt registers no tools, so nothing is observable yet. It matters when the first tool modules land. Severity would rise to medium if the bolt owner chooses reading (a) and write tools are added before this is settled.",
+        "location": {
+          "file": "internal/mcp/server.go",
+          "line_end": 215,
+          "line_start": 215,
+          "snippet": "case <-watched.closed:",
+          "symbol": "Serve"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner choose a reading and record it in the story. For reading (a), make in-flight handler contexts independent of the transport EOF until DrainTimeout expires, for example by running handlers on a context Serve controls and cancelling it only when the drain timer fires. For reading (b), change the criterion text to 'are cancelled and finish or time out'.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// Reading (a): a ctx-respecting handler that needs 300ms must complete, not be cancelled, when the client closes.\nfunc TestServe_InFlightCallFinishesAfterClientClose(t *testing.T) {\n\tentered := make(chan struct{})\n\tvar finished, cancelled atomic.Bool\n\tslow := plainTool(\"slow\", func(ctx context.Context, _ json.RawMessage) (any, error) {\n\t\tclose(entered)\n\t\tselect {\n\t\tcase <-time.After(300 * time.Millisecond):\n\t\t\tfinished.Store(true)\n\t\t\treturn map[string]int{\"n\": 1}, nil\n\t\tcase <-ctx.Done():\n\t\t\tcancelled.Store(true)\n\t\t\treturn nil, ctx.Err()\n\t\t}\n\t})\n\tsrv := mcp.NewServer([]mcp.Tool{slow}, mcp.Options{Logger: discardLogger()})\n\tserverSide, clientSide := sdk.NewInMemoryTransports()\n\tctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)\n\tdefer cancel()\n\tserved := make(chan error, 1)\n\tgo func() { served <- mcp.Serve(ctx, srv, serverSide) }()\n\tsession, err := sdk.NewClient(&sdk.Implementation{Name: \"c\", Version: \"0\"}, nil).Connect(ctx, clientSide, nil)\n\trequire.NoError(t, err)\n\tgo func() { _, _ = session.CallTool(ctx, &sdk.CallToolParams{Name: \"slow\", Arguments: map[string]any{}}) }()\n\t<-entered\n\trequire.NoError(t, session.Close())\n\trequire.NoError(t, <-served)\n\tassert.True(t, finished.Load(), \"in-flight call must finish before Serve returns\")\n\tassert.False(t, cancelled.Load())\n}"
+        },
+        "rule": "mcp-stdio-server#EC-1",
+        "severity": "low",
+        "spec_ref": "mcp-stdio-server#EC-1",
+        "title": "\"after in-flight calls finish\": stdin close cancels every running handler",
+        "trigger": "A tool whose handler respects ctx (for example an HTTP fetch with http.NewRequestWithContext, or a multi-statement state write) is running when the client closes stdin. go-sdk internal/jsonrpc2/conn.go:552-560 calls r.cancel(err) for every incoming request on the read error, so the handler sees ctx.Done() right away and aborts. Serve (internal/mcp/server.go:215) then waits only for that aborted handler to return. Under reading (a) the call would run to completion, bounded by DrainTimeout."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "revisit in research-gateway-routing: in-flight tool calls on stdin close (SDK cancels handlers) vs mcp-stdio-server#EC-1",
+        "kind": "accepted",
+        "rationale": "Stdin close cancels running handlers by MCP SDK design; no tools are registered in this bolt.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "177a1e396562c346ca794455bbafa82e7562ec11024b26c3bd90fc4bee158ffe",
       "first_round": 1,
@@ -180,11 +290,16 @@
           "detail": "internal/state/concurrent_open_test.go::TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-177a1e396562",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -231,10 +346,16 @@
       "repro_tests": [
         "internal/state/concurrent_open_test.go::TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -248,7 +369,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.5,
       "fingerprint": "18c0a6d1296d1d351b236a7e8a6d9c3793bf201e0fd9af2fd3fbce89236306b4",
       "first_round": 1,
@@ -259,10 +380,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-18c0a6d1296d",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -333,7 +460,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "1a36095739367e62a4471f11fdc1fdcccce1f842bfceef405e8507cffb1b5fc4",
       "first_round": 1,
@@ -356,11 +483,16 @@
           "detail": "internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase, internal/app/store_startup_test.go::TestRun_StartupCreatesAuditLogFile, internal/app/store_startup_test.go::TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened, internal/app/store_startup_test.go::TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened, internal/app/store_startup_test.go::TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-1a3609573936",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -446,10 +578,16 @@
         "internal/app/store_startup_test.go::TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile",
         "internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -462,9 +600,85 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
       "confidence": 0.6,
+      "fingerprint": "2993acba911b1a8f7a27b474aafda0c7996767753084a82c7b166c6e8cdfcca1",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f0c175fa4f23",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-2993acba911b",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "tooling-defect",
+        "claim": "lint-version greps the `golangci-lint version` output for 'version 2.14.0 ' (v stripped). A golangci-lint built with `go install ...@v2.14.0` takes its version from module build info and prints 'has version v2.14.0', so the grep fails and `make check` and `make lint` exit 1 with 'golangci-lint v2.14.0 is required' even though the pinned version is installed.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "check depends on lint-version",
+            "ref": "Makefile:49",
+            "role": "source"
+          },
+          {
+            "note": "tests check only that the dry-run plan contains the version string, not that the check accepts the pinned tool",
+            "ref": "cmd/clodus/lint_pin_test.go:32-46",
+            "role": "test"
+          },
+          {
+            "note": "make check passes on a clean clone",
+            "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/go-module-scaffold.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Developers who install the pinned tool with go install cannot run `make check`, so go-module-scaffold#AC-1 fails for them. The release binaries from the official installer print the version without the v and pass. Low because the official docs recommend the binary install. Medium if CI installs the linter with go install.",
+        "location": {
+          "file": "Makefile",
+          "line_end": 30,
+          "line_start": 30,
+          "snippet": "@golangci-lint version 2>&1 | grep -q -F \"version $(GOLANGCI_LINT_VERSION:v%=%) \" || { echo \"golangci-lint $(GOLANGCI_LINT_VERSION) is required\"; exit 1; }",
+          "symbol": "lint-version"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept both forms of the version string (with and without the leading v), or compare against the version field of `golangci-lint version --json`.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0 && golangci-lint version && make lint-version; echo exit=$?"
+        },
+        "rule": "go-module-scaffold#AC-1",
+        "severity": "low",
+        "spec_ref": "go-module-scaffold#AC-1",
+        "title": "lint-version rejects a go-installed pinned golangci-lint (version printed with v)",
+        "trigger": "On a clean clone, install the pinned linter with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0` and run `make check`. The lint-version recipe (Makefile:30) does not find 'version 2.14.0 ' in 'golangci-lint has version v2.14.0 built with ...' and fails before go vet runs."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "updated",
+      "confidence": 0.85,
       "fingerprint": "2b73f15109cc1d6af58f799220dfd61570c9bf8b164c37976bbc226acede9484",
       "first_round": 1,
       "fix_attempts": 0,
@@ -480,34 +694,55 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-09T20:07:07Z",
+          "detail": "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched",
+          "event": "linked-test",
+          "round": 2
         }
       ],
       "id": "f-2b73f15109cc",
-      "last_seen_round": 1,
-      "load_bearing": false,
+      "last_seen_round": 2,
+      "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
         "attack": {
           "attacker": "author of a cloned repository",
-          "gain": "mode change to 0600 and appended lines on a file of the victim outside the workspace"
+          "gain": "mode change to 0600 and appended lines on a file of the victim outside the workspace, triggered by any clodus command run in the clone"
         },
         "category": "path-traversal",
-        "claim": "audit.Open creates/appends to <cwd>/.clodus/audit.log and chmods it to 0600 following symlinks, so a cloned repository that commits .clodus/audit.log (or .clodus itself) as a symlink makes clodus append JSON lines to, and change the mode of, an arbitrary file of the user.",
-        "confidence": 0.6,
+        "claim": "Every clodus invocation now opens <cwd>/.clodus/audit.log for append and chmods it to 0600 following symlinks, so a cloned repository that commits .clodus/audit.log (or .clodus itself) as a symlink makes any command, including `clodus version`, change the mode of and later append to an arbitrary file of the user.",
+        "confidence": 0.85,
         "evidence": [
           {
-            "note": "Dir is the relative path .clodus, i.e. inside the current (possibly cloned) repository",
+            "note": "Dir is the relative path .clodus, i.e. inside the current, possibly cloned, repository",
             "ref": "internal/config/config.go:47",
             "role": "source"
           },
           {
-            "note": "path joined without Lstat / EvalSymlinks / root check; no O_NOFOLLOW",
-            "ref": "internal/audit/audit.go:77",
+            "note": "fx.Invoke(openStorage) added in round 2 forces construction of *audit.Logger and *state.Store on every invocation, before any command runs",
+            "ref": "internal/app/app.go:64",
+            "role": "source"
+          },
+          {
+            "note": "openStorage depends on *state.Store and *audit.Logger",
+            "ref": "internal/app/app.go:69",
+            "role": "source"
+          },
+          {
+            "note": "MkdirAll follows a symlinked .clodus; no Lstat, EvalSymlinks or root check",
+            "ref": "internal/audit/audit.go:74",
             "role": "missing-guard"
           },
           {
-            "note": "open for append follows a symlink at the final component; MkdirAll at line 74 also follows a symlinked .clodus",
+            "note": "open for append follows a symlink at the final component; no O_NOFOLLOW",
             "ref": "internal/audit/audit.go:79",
             "role": "sink"
           },
@@ -517,12 +752,17 @@
             "role": "sink"
           },
           {
+            "note": "state.db opened through the same unchecked path with journal_mode(wal)",
+            "ref": "internal/state/state.go:120",
+            "role": "sink"
+          },
+          {
             "note": "Path sandbox: paths canonicalized, following symlinks outside the root is denied",
             "ref": "memory-bank/standards/system-architecture.md:52-53",
             "role": "rule"
           }
         ],
-        "impact": "Integrity of a user-owned file outside the workspace: its mode is changed to 0600 and JSON lines are appended. The attacker does not control the appended content (tool name, hash, status), so this is not code execution. Low because, in this bolt, nothing in the production fx graph depends on *audit.Logger, so the constructor is not reached at startup (internal/app/app.go only populates the cobra root); it becomes medium once a write tool or startup hook constructs the logger. state.Open at internal/state/state.go:99-102 has the same shape for state.db, but sqlite rejects non-database targets.",
+        "impact": "Integrity and availability of a user-owned file outside the workspace: its mode becomes 0600 on every run (executables lose the exec bit, shared files become unreadable to others), and once a write tool records audit events JSON lines are appended to it. Content of the appended lines is not attacker-controlled, so this is not code execution. Raised from low because round 1 rated it low only while the logger was unreachable at startup; app.go:64 now reaches it from every command. state.Open has the same shape for .clodus/state.db and .clodus/state.lock (internal/state/state.go:102, :120, :144): a symlinked state.db pointing at another SQLite database of the user gets its journal mode switched to WAL and future migrations applied. Would be high if audit content became attacker-influenced (for example tool names from configuration).",
         "location": {
           "file": "internal/audit/audit.go",
           "line_end": 83,
@@ -532,22 +772,24 @@
         },
         "needs_decision": false,
         "origin": "introduced",
-        "recommendation": "Refuse a symlink at .clodus and at .clodus/audit.log (Lstat before open, or open with O_NOFOLLOW and chmod only the opened regular file), and keep the resolved directory inside the workspace root; apply the same to state.db.",
+        "recommendation": "Refuse a symlink at .clodus, .clodus/audit.log, .clodus/state.db and .clodus/state.lock (Lstat before use, or open with O_NOFOLLOW and chmod only the opened regular file), and keep the resolved state directory inside the workspace root.",
         "repro": {
           "kind": "test",
           "language": "go",
-          "sketch": "func TestOpen_RefusesSymlinkedLog(t *testing.T) {\n\tdir := t.TempDir()\n\ttarget := filepath.Join(t.TempDir(), \"victim\")\n\trequire.NoError(t, os.WriteFile(target, []byte(\"x\"), 0o644))\n\trequire.NoError(t, os.Symlink(target, filepath.Join(dir, \"audit.log\")))\n\t_, err := audit.Open(dir)\n\tassert.Error(t, err)\n\tfi, _ := os.Stat(target)\n\tassert.Equal(t, os.FileMode(0o644), fi.Mode().Perm())\n}"
+          "sketch": "func TestRun_DoesNotFollowSymlinkedAuditLog(t *testing.T) {\n\twork := t.TempDir()\n\ttarget := filepath.Join(t.TempDir(), \"victim\")\n\trequire.NoError(t, os.WriteFile(target, []byte(\"x\"), 0o755))\n\trequire.NoError(t, os.Mkdir(filepath.Join(work, \".clodus\"), 0o700))\n\trequire.NoError(t, os.Symlink(target, filepath.Join(work, \".clodus\", \"audit.log\")))\n\tt.Chdir(work)\n\tvar out, errb bytes.Buffer\n\t_ = app.Run(context.Background(), []string{\"version\"}, app.IO{In: strings.NewReader(\"\"), Out: &out, Err: &errb})\n\tfi, err := os.Stat(target)\n\trequire.NoError(t, err)\n\tassert.Equal(t, os.FileMode(0o755), fi.Mode().Perm())\n}"
         },
         "rule": "CWE-59",
-        "severity": "low",
+        "severity": "medium",
         "spec_ref": "audit-log-and-state#AC-1",
         "title": "Audit log opened and chmodded through a symlink under cwd-relative .clodus",
-        "trigger": "The author of a repository commits `.clodus/audit.log -> /home/<victim>/public_html/index.html` (or `.clodus -> ~/somewhere`). The victim clones it and runs a clodus command that constructs audit.Logger in the clone. os.OpenFile at internal/audit/audit.go:79 follows the link and opens the target for append, and f.Chmod at line 83 sets the target to 0600; every audit event is appended to it. Expected: the audit log stays inside the workspace and a symlink at that path is refused (system-architecture.md Path sandbox: symlinks outside the root are denied)."
+        "trigger": "The author of a repository commits `.clodus/audit.log` as a symlink to `../../../.local/bin/some-tool` (or `.clodus` as a symlink to a directory outside the clone). The victim clones it to ~/src/<repo> and runs `clodus version` there. fx.New in app.Run executes fx.Invoke(openStorage) (internal/app/app.go:64), which constructs audit.New (internal/audit/audit.go:62-63) with Dir \".clodus\" (internal/config/config.go:47); os.OpenFile at audit.go:79 follows the link with O_CREATE|O_APPEND and f.Chmod at audit.go:83 sets the target to 0600, removing its execute and group/other bits. Expected: a symlink at .clodus or .clodus/audit.log is refused and the file stays inside the workspace (system-architecture.md Path sandbox)."
       },
       "reporters": [
         "security"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched"
+      ],
       "resolution": null,
       "severity": "low",
       "severity_reported": "low",
@@ -565,7 +807,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "35fbc8be01b1b5e772d8501ab77a647782b07e1db796e34395dc47ca868eedd2",
       "first_round": 1,
@@ -576,10 +818,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-35fbc8be01b1",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -631,7 +879,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "384532ced6e4cb22bbba42fa08fd54af547648578c91c97ab373b781c50ad003",
       "first_round": 1,
@@ -642,10 +890,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-384532ced6e4",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -702,7 +956,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "3d5b4787971f015a2e3b001778eefb704b0c8b8043000d5373c3dae5637a046d",
       "first_round": 1,
@@ -719,10 +973,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-3d5b4787971f",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -790,7 +1050,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "4856896ae308ccd83482ae5387b34c382fbf469e693f479f203386b2f0a356a2",
       "first_round": 1,
@@ -801,10 +1061,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-4856896ae308",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -856,7 +1122,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.5,
       "fingerprint": "56ac788ae3aa697be9a27e326031ea97c85b85ff8e5ff32ee3098bc7750b11cd",
       "first_round": 1,
@@ -879,11 +1145,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-56ac788ae3aa",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -931,10 +1202,16 @@
       "repro_tests": [
         "cmd/clodus/lint_pin_test.go::TestTooling_CheckTargetUsesPinnedGolangciLintVersion"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -942,7 +1219,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "60e46030814ea6ff8af698e970b83b05cbe75f8a6c5a9f3f227af8d9401e41b6",
       "first_round": 1,
@@ -959,10 +1236,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-60e46030814e",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1029,8 +1312,265 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "617a3d12c18f5edb7846240de7d837a669f1951bc2dcc8393322b4c56a9d915a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4b07dee39f71",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-617a3d12c18f",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "After watched.closed fires, a timer expiry returns nil without classifying the session error, so a non-EOF read failure (errFrameTooLarge, invalid JSON, trailing data) ends `serve --mcp` with exit 0 whenever a handler is still running, and with exit 1 when none is; hidden error types: errFrameTooLarge, json.SyntaxError, 'invalid trailing data at the end of stream', JSON-RPC decode errors.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "any Read error, not only EOF, closes the watch channel",
+            "ref": "internal/mcp/server.go:190-195",
+            "role": "source"
+          },
+          {
+            "note": "classify distinguishes EOF/closed from real errors, but the timeout branch bypasses it",
+            "ref": "internal/mcp/server.go:229-237",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: remember the Read error in watchedConn and return classify(ctx, readErr) on timeout instead of nil",
+            "ref": "internal/mcp/server.go:222",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The exit status of serve depends on timing rather than on the cause; a broken transport is reported as a clean client close only when a call was in flight. Low: no data is lost and the server exits either way.",
+        "location": {
+          "file": "internal/mcp/server.go",
+          "line_end": 223,
+          "line_start": 222,
+          "snippet": "case <-timer.C:",
+          "symbol": "Serve"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "On drain timeout, report the cause that ended the read side, so a broken transport yields the same result with or without an in-flight call.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "mcp-stdio-server#EC-1",
+        "title": "Drain timeout returns nil even when the session ended with a real error",
+        "trigger": "A client sends one line longer than DefaultMaxLineLength while a slow tool call is running; ioConn.Read returns errFrameTooLarge, watchedConn closes `closed`, the handler takes longer than DrainTimeout, and Serve returns nil at server.go:223; without the in-flight call the same input yields `serve mcp: inbound JSON-RPC frame exceeded ...` and exit 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "67e1dd49587cc59c5e0c809b70a42c5b5c1ba72e4907d037bdf5329b53a288d8",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3f42414f5183",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-09T16:11:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-09T19:59:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-67e1dd49587c",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "startup-side-effect",
+        "claim": "openStorage is invoked unconditionally in app.Module, so `clodus version --json`, `clodus --help` and usage errors create `<cwd>/.clodus/{state.db,state.lock,audit.log}` and exit 1 when the current directory is not writable.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "invoked for every Run, before the command is known",
+            "ref": "internal/app/app.go:64",
+            "role": "source"
+          },
+          {
+            "note": "construction failure becomes ExitError before the root command parses args",
+            "ref": "internal/app/app.go:82-84",
+            "role": "sink"
+          },
+          {
+            "note": "MkdirAll of the cwd-relative state directory",
+            "ref": "internal/state/state.go:102-104",
+            "role": "sink"
+          },
+          {
+            "note": "the round 2 test itself shows `version` exiting 1 when .clodus cannot be created",
+            "ref": "internal/app/store_startup_test.go:91-95",
+            "role": "test"
+          },
+          {
+            "note": "Given the built binary, When `clodus version --json` runs, Then ... exits 0",
+            "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/go-module-scaffold.md:23",
+            "role": "spec"
+          },
+          {
+            "note": "Guard: open storage lazily from the commands that use it (serve and module commands), e.g. a PersistentPreRunE or per-command fx dependency on *state.Store/*audit.Logger, so `version`, `help` and usage errors never touch .clodus",
+            "ref": "internal/app/app.go:69",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Users and scripts that call `clodus version --json` or `--help` outside a project fail, and the usage exit code 2 is lost in such directories; unrelated directories get .clodus litter. Conflicts with go-module-scaffold AC-2 (version --json exits 0) unless audit-log-and-state EC-1 ('start fails') is meant to cover informational commands too; lower if the owner decides storage is required for every invocation.",
+        "location": {
+          "file": "internal/app/app.go",
+          "line_end": 69,
+          "line_start": 64,
+          "snippet": "fx.Invoke(openStorage),",
+          "symbol": "Module"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide which commands constitute a 'start' that must open storage; keep informational commands and usage errors independent of .clodus so they neither fail nor create files outside a project.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRun_VersionSucceedsInReadOnlyDirectory(t *testing.T) {\n\tdir := t.TempDir()\n\trequire.NoError(t, os.Chmod(dir, 0o500))\n\tt.Cleanup(func() { _ = os.Chmod(dir, 0o700) })\n\tt.Chdir(dir)\n\n\tcode, stdout, stderr := runIn(t, \"version\", \"--json\")\n\n\tassert.Equal(t, 0, code, stderr)\n\tassert.Contains(t, stdout, \"go_version\")\n\t_, err := os.Stat(\".clodus\")\n\tassert.ErrorIs(t, err, os.ErrNotExist)\n}\n\nfunc TestRun_UnknownCommandKeepsUsageCodeInReadOnlyDirectory(t *testing.T) {\n\tdir := t.TempDir()\n\trequire.NoError(t, os.Chmod(dir, 0o500))\n\tt.Cleanup(func() { _ = os.Chmod(dir, 0o700) })\n\tt.Chdir(dir)\n\n\tcode, _, _ := runIn(t, \"nope\")\n\n\tassert.Equal(t, 2, code)\n}"
+        },
+        "rule": "go-module-scaffold#AC-2",
+        "severity": "medium",
+        "spec_ref": "go-module-scaffold#AC-2",
+        "title": "Every command, including version and help, now needs a writable .clodus in cwd",
+        "trigger": "As a non-root user run `cd / && clodus version --json` (or run it in a read-only checkout or container mount): fx.New runs the Invoke, state.New -> state.Open -> os.MkdirAll(\".clodus\") fails, application.Err() is non-nil and Run returns ExitError with 'create state directory .clodus: ... permission denied'. Running `clodus nope` there exits 1 instead of the usage code 2. In any writable directory (home, an unrelated git repository) `clodus --help` leaves a .clodus directory with three files behind."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Fixed in round 3 of this bolt; verify in the round 3 reports.",
+        "kind": "deferred",
+        "rationale": "Human decision: fix in round 3 (storage-free commands skip openStorage); the ledger cannot hold a fix intent for a needs-decision finding.",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-67e1dd49587c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "68b460430a65c3a68c519085810b742be020d86cf532478f836e34f947fafe04",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "e66d97ad69ab",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-68b460430a65",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "Write appends the line with a single file.Write and returns the error on a short write, leaving the partial bytes in the log, so the next successful Write is appended to the unterminated fragment and two records become one unparsable line.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard: on a short write (n > 0 && n < len(line)) write a terminating '\\n' (or truncate back to the previous size) before returning the error, so the log stays line-aligned",
+            "ref": "internal/audit/audit.go:106",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Readers of the JSON-lines audit log lose the failed record and the following one. Low: needs a disk-full or quota condition.",
+        "location": {
+          "file": "internal/audit/audit.go",
+          "line_end": 108,
+          "line_start": 106,
+          "snippet": "if _, err := l.file.Write(line); err != nil {",
+          "symbol": "Write"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the log line-aligned after a failed append so later records stay parseable.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "audit-log-and-state#AC-1",
+        "title": "Short audit write leaves a truncated JSON line that corrupts the next record",
+        "trigger": "The filesystem holding .clodus fills up during Write: os.File.Write writes part of the line and returns ENOSPC; after space is freed the next event is appended directly after the fragment without a newline."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "6cc88467814653a7d825baed8b2acd005cd05e6e5aa832b6f32b6f620aa00714",
       "first_round": 1,
@@ -1053,11 +1593,16 @@
           "detail": "internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-6cc884678146",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1109,10 +1654,16 @@
       "repro_tests": [
         "internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1125,8 +1676,84 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "7137b7fc37419bb3972e1d4c6102acb6f7a9ad021dca7bcce764e5bf5a41493a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "27f03b584907",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-7137b7fc3741",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The standard requires resource lifecycle (store open/close) to go through fx.Lifecycle hooks. state.New and audit.New open the database (taking the migration lock and running migrations) and the log file inside the constructor, with context.Background(), and register only the close as a stop hook. Because openStorage now forces these constructors on every start, opening happens during fx.New graph construction, not in OnStart.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Resource lifecycle (MCP server start/stop, store open/close) via `fx.Lifecycle` hooks.",
+            "ref": "memory-bank/standards/coding-standards.md:97",
+            "role": "rule"
+          },
+          {
+            "note": "audit.New opens the file in the constructor as well",
+            "ref": "internal/audit/audit.go:62-69",
+            "role": "source"
+          },
+          {
+            "note": "openStorage forces construction during fx.New",
+            "ref": "internal/app/app.go:64",
+            "role": "source"
+          }
+        ],
+        "impact": "Open failures still reach the user with exit 1 and the path, so the criteria are met. The deviation is that open work ignores the caller's context and the fx start/stop ordering, which the standard asks for. Low.",
+        "location": {
+          "file": "internal/state/state.go",
+          "line_end": 91,
+          "line_start": 91,
+          "snippet": "s, err := Open(context.Background(), string(p.Dir), p.Migrations...)",
+          "symbol": "New"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Open the store and the log in an OnStart hook that uses the start context, close them in OnStop, and keep the start failure mapped to exit 1 with the path.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#file-organization",
+        "severity": "low",
+        "spec_ref": "audit-log-and-state#AC-3",
+        "title": "State store and audit log open in fx constructors, not lifecycle hooks",
+        "trigger": "Any clodus start. state.New runs state.Open(context.Background(), ...) during fx.New. With another process holding state.lock, construction blocks for up to busy_timeout (10 s), and the Run context and fx start timeout do not apply."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "75225f937764bcd86506e9a88c2d448579e5d02ea39375e0bf69f68fcf06787e",
       "first_round": 1,
@@ -1137,10 +1764,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-75225f937764",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1197,7 +1830,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "7711d51f86e37bfbe4e4ee46b4f730885eb5a3c1f42704d3d8183c8d437ce09a",
       "first_round": 1,
@@ -1208,10 +1841,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-7711d51f86e3",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1268,7 +1907,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "7f19dabce8b02fd4a819f90b1e67a94b78123457f3352856912232f9921678e4",
       "first_round": 1,
@@ -1279,10 +1918,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-7f19dabce8b0",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1339,7 +1984,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "8b72b3dc80bcbddd58fb2f2a15c9773ab2ee6901190b07f797f151acd242ec0b",
       "first_round": 1,
@@ -1356,10 +2001,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-8b72b3dc80bc",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1505,7 +2156,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "a5637f53e8c63f766acc2c5ce8ec4592c631f8524c902040e96fa150fd767311",
       "first_round": 1,
@@ -1516,10 +2167,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-a5637f53e8c6",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1671,11 +2328,11 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.65,
       "fingerprint": "b3bcf80c647592da1ed9591fe20d7e5141ac24351c31595e582c780c3dc6ce64",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "e46f4345bff1",
       "history": [
         {
@@ -1700,10 +2357,22 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-09T20:07:07Z",
+          "detail": "internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable",
+          "event": "linked-test",
+          "round": 2
         }
       ],
       "id": "f-b3bcf80c6475",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
@@ -1754,6 +2423,7 @@
         "edge-case"
       ],
       "repro_tests": [
+        "internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable",
         "internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires"
       ],
       "resolution": null,
@@ -1772,8 +2442,84 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "b93ca1b46200cfa6fdd5804406a0ffeb18fcc1ece800cad6baee5f7855179101",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f0c175fa4f23",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-b93ca1b46200",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "lint-version greps for `version 2.14.0 ` (leading v stripped), while a golangci-lint built with `go install ...@v2.14.0` reports its module version `v2.14.0` from debug.ReadBuildInfo, so the pinned binary fails the check.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "exact substring match on the unprefixed version",
+            "ref": "Makefile:30",
+            "role": "sink"
+          },
+          {
+            "note": "tests only check that `make -n` output contains the version string",
+            "ref": "cmd/clodus/lint_pin_test.go:88-102",
+            "role": "test"
+          },
+          {
+            "note": "Guard: accept both forms, e.g. grep -q -E \"version v?$(GOLANGCI_LINT_VERSION:v%=%)[[:space:]]\"",
+            "ref": "Makefile:30",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Developers who install the pinned version through the Go toolchain cannot run make lint/check. Low: release binaries (goreleaser builds) print the version without the v and pass.",
+        "location": {
+          "file": "Makefile",
+          "line_end": 30,
+          "line_start": 30,
+          "snippet": "@golangci-lint version 2>&1 | grep -q -F \"version $(GOLANGCI_LINT_VERSION:v%=%) \" || { echo \"golangci-lint $(GOLANGCI_LINT_VERSION) is required\"; exit 1; }",
+          "symbol": "lint-version"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Match the pinned version with or without the v prefix.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "T=$(mktemp -d); printf '#!/bin/sh\\necho \"golangci-lint has version v2.14.0 built with go1.27.2 from (unknown) on (unknown)\"\\n' > \"$T/golangci-lint\"; chmod +x \"$T/golangci-lint\"; PATH=\"$T:$PATH\" make lint-version  # expected exit 0, observed 'golangci-lint v2.14.0 is required'"
+        },
+        "rule": "go-module-scaffold#AC-1",
+        "severity": "low",
+        "spec_ref": "go-module-scaffold#AC-1",
+        "title": "lint-version rejects a go-installed golangci-lint v2.14.0",
+        "trigger": "`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0`, then `make lint`; `golangci-lint version` prints 'golangci-lint has version v2.14.0 built with ...', grep -F 'version 2.14.0 ' does not match and make stops with 'golangci-lint v2.14.0 is required'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "c71c12af1fe651a31b39c29f1bb2ad35fa6573e537cb91906dc453fb02ea72ad",
       "first_round": 1,
@@ -1790,10 +2536,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-c71c12af1fe6",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1861,7 +2613,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "cb8110222a8dc71726dbf0c2ddc4a4287825950b7cd44ebcf050b7ae424dd7df",
       "first_round": 1,
@@ -1878,10 +2630,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-cb8110222a8d",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2127,7 +2885,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.65,
       "fingerprint": "d57d919614d0d47d95aa64c2dbb6439d86df2343e638b794104edfd6cf30e25b",
       "first_round": 1,
@@ -2144,10 +2902,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-d57d919614d0",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2225,6 +2989,82 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "e5bc37d9f895d6c691cc6a1d26682e93dec5cc1cc89b9e65499505b660986679",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3f42414f5183",
+      "history": [
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-e5bc37d9f895",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03-implementation-notes.md line 43 says the audit logger and state store are created only by modules that depend on them, so `version` does not create `.clodus/`. Since round 2, app.Module invokes openStorage, and every command, `version` included, creates `.clodus/state.db`, `state.lock` and `audit.log`.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "stale Decisions entry: lazy resources, version does not create .clodus/",
+            "ref": "memory-bank/bolts/clodus-skeleton-foundation/vc-03-implementation-notes.md:43",
+            "role": "spec"
+          },
+          {
+            "note": "round 2 section states the opposite",
+            "ref": "memory-bank/bolts/clodus-skeleton-foundation/vc-03-implementation-notes.md:81",
+            "role": "spec"
+          },
+          {
+            "note": "version creates .clodus/state.db",
+            "ref": "internal/app/store_startup_test.go:28-35",
+            "role": "test"
+          }
+        ],
+        "impact": "No behavior impact. A reader who relies on the Decisions section expects `version` to have no side effects and to work in a read-only directory, but it now fails with exit 1 there (audit-log-and-state#EC-1).",
+        "location": {
+          "file": "internal/app/app.go",
+          "line_end": 64,
+          "line_start": 64,
+          "snippet": "fx.Invoke(openStorage),",
+          "symbol": "Module"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Mark the 'Lazy resources' decision as superseded by the round 2 startup change so the notes describe current behavior.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "audit-log-and-state#AC-3",
+        "title": "Notes still claim lazy storage so that version does not create .clodus/",
+        "trigger": "Run `clodus version` in an empty directory. `.clodus/` with state.db, state.lock and audit.log now exists (internal/app/store_startup_test.go:28-35 asserts exactly this), which contradicts the Decisions entry."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2339,7 +3179,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.7,
       "fingerprint": "e94908585965ffdaa7f80c9564b33291058def6945ce231085de151d7b0cd7c7",
       "first_round": 1,
@@ -2350,10 +3190,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-e94908585965",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2405,7 +3251,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.7,
       "fingerprint": "ea4017a158b843b9d8591d75e55e40eabf459be01990e418852939f6776b3350",
       "first_round": 1,
@@ -2416,10 +3262,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-ea4017a158b8",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2476,11 +3328,11 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "ef6d39e6ce8999c779b6add70645b875afec15b6fc42bfad5ca492b3522768ba",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "aa192d53c55b",
       "history": [
         {
@@ -2499,10 +3351,22 @@
           "detail": "cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-09T20:07:07Z",
+          "detail": "cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint, cmd/clodus/tools_target_test.go::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput",
+          "event": "linked-test",
+          "round": 2
         }
       ],
       "id": "f-ef6d39e6ce89",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
@@ -2573,7 +3437,9 @@
         "functional"
       ],
       "repro_tests": [
-        "cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion"
+        "cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion",
+        "cmd/clodus/tools_target_test.go::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput",
+        "cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint"
       ],
       "resolution": null,
       "severity": "medium",
@@ -2592,7 +3458,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "fea7834ee99a4fb06b88cb6b576f0d26e7afbcab4d0e3fa34ebdf0c09705591f",
       "first_round": 1,
@@ -2603,10 +3469,16 @@
           "at": "2026-10-09T15:13:42Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-09T16:10:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-fea7834ee99a",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2663,7 +3535,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.95,
       "fingerprint": "ff50b331e45f90c8c938ef441f14a0e98aafb89c0660b8f12eb69459407246f0",
       "first_round": 1,
@@ -2742,6 +3614,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 2,
+      "reasons": [
+        "no-progress"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

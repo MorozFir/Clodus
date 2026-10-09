@@ -302,17 +302,24 @@ extensions:
     tests:
       - "internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation"
   "f-ef6d39e6ce89":
-    epoch: 5
+    epoch: 7
     tests:
       - "cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion"
+      - "cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint"
+      - "cmd/clodus/tools_target_test.go::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput"
   "f-56ac788ae3aa":
     epoch: 5
     tests:
       - "cmd/clodus/lint_pin_test.go::TestTooling_CheckTargetUsesPinnedGolangciLintVersion"
   "f-b3bcf80c6475":
-    epoch: 5
+    epoch: 7
     tests:
       - "internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires"
+      - "internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable"
+  "f-2b73f15109cc":
+    epoch: 7
+    tests:
+      - "internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched"
 ```
 
 ## Properties
@@ -380,3 +387,12 @@ Interface notes for the implementer (fix round 2):
 Amendments (fix round 2):
 
 - `internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing` renamed to `TestWrite_CancelledContextStillWrites` (conflict `c-63eef5c86965`, resolved `test-wrong`, approved by the human): reason is the human-approved fix of `f-990b99e72e59`. The setup (already canceled context) is unchanged; the assertions now require no error and exactly one appended record instead of an empty log. The traceability entries of `c-adf982592a9a` use the new id.
+
+Fix round 3 (human-approved fix scope), lock epoch 7. New test files only.
+
+- `f-b3bcf80c6475` (epoch 7; load-bearing): `Resolver.Check` calls the keychain unbounded (config-and-credentials#AC-3) - `internal/secrets/check_bound_test.go::TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable`. Contract: `Check()` keeps its signature and returns `Report{Keychain: keychain-unavailable}` within an internal bound of at most 2 seconds (the test allows 3).
+- `f-ef6d39e6ce89` (epoch 7; load-bearing): pinned golangci-lint (go-module-scaffold#AC-1) - `cmd/clodus/tools_target_test.go::TestTooling_ToolsTargetInstallsPinnedGolangciLint` (`make -n tools` prints `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@<GOLANGCI_LINT_VERSION>`; `make -n check` still contains `golangci-lint run`), `...::TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput` (`make lint-version` against a stub on PATH: unprefixed and `v`-prefixed pinned output succeed, other versions fail; the unprefixed and wrong-version subtests already pass and act as guards).
+- `f-2b73f15109cc` (epoch 7): audit log opened and chmodded through a symlink (audit-log-and-state#AC-1) - `internal/audit/symlink_test.go::TestOpen_SymlinkedLogIsRefusedAndTargetUntouched`
+- `f-67e1dd49587c` (deferred; additive tests for a human-approved fix, not ledger-linked, go-module-scaffold#AC-2): `internal/app/storage_free_test.go::TestRun_StorageFreeCommandsSucceedWhenStateDirectoryIsBlocked` (version, --help, help, completion bash, config --check succeed with a regular file `.clodus`; the `serve-still-fails-naming-path` subtest is a guard that already passes), `...::TestRun_StorageFreeCommandsDoNotCreateStateDirectory`. Both run with a resolver without keychain, so no test touches the OS keychain.
+
+Known contradictions with locked tests (to be amended through the conflict channel at implementation time). With fix `f-67e1dd49587c`, `version` no longer opens storage, so these tests in `internal/app/store_startup_test.go`, which use `version` to prove startup opens storage, are affected: `TestRun_StartupRecreatesDeletedStateDatabase`, `TestRun_StartupCreatesAuditLogFile`, `TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened`, `TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened`, `TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile`; they need a storage-using command (such as `serve --mcp`) instead of `version`. No existing test is affected by fixes (1), (2) and (4): the locked `TestTooling_MakefileCheckTarget` stays valid as long as `make -n check` contains `golangci-lint run`.

@@ -5,120 +5,33 @@
 ## Summary
 
 - **Bolt:** `clodus-skeleton-foundation`
-- **Rounds:** 1
+- **Rounds:** 2
 - **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 1
+- **Open load-bearing:** 2
 
 | Status | Count |
 |---|---|
-| OPEN | 32 |
-| FIXED | 0 |
+| OPEN | 31 |
+| FIXED | 4 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 5 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
-| medium | 7 |
-| low | 23 |
+| medium | 8 |
+| low | 30 |
 | info | 2 |
 
 ### Rounds
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
-| 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
+| 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing, repro-required | 1 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 2 | none |
 
 ## Open load-bearing
-
-### f-1a3609573936
-
-- **Status:** OPEN
-- **Severity:** high -> medium
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/app/app.go:60 (Module)`
-- **Title:** clodus start never opens the state store or audit log
-- **Spec:** `audit-log-and-state#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-## Needs decision
-
-### f-cc905d8f1860
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/app/app.go:69 (Run)`
-- **Title:** Binary never constructs config, audit log or state store at start
-- **Spec:** `audit-log-and-state#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-990b99e72e59
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.65
-- **Roles:** edge-case
-- **Location:** `internal/audit/audit.go:93 (Write)`
-- **Title:** Audit Write refuses a canceled context, dropping records of canceled calls
-- **Spec:** `audit-log-and-state#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-aa3bd14b7ce3
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `internal/mcp/server.go:156 (Serve)`
-- **Title:** "after in-flight calls finish or time out": no shutdown timeout
-- **Spec:** `mcp-stdio-server#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-d2f13bd9adfc
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `internal/secrets/secrets.go:96 (Resolve)`
-- **Title:** Empty CLODUS\_\<NAME\> shadows the keychain entry
-- **Spec:** `config-and-credentials#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e8cac222511d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `internal/config/config.go:85 (Load)`
-- **Title:** Literal credential rejected at Section decode, not at config load
-- **Spec:** `config-and-credentials#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-## Open advisory
-
-### f-177a1e396562
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/state/state.go:130 (migrate)`
-- **Title:** Two processes opening a fresh state.db race on applying migrations
-- **Spec:** `audit-log-and-state#AC-4`
-- **Tests:** none
-- **Resolution:** none
 
 ### f-b3bcf80c6475
 
@@ -129,8 +42,48 @@
 - **Location:** `internal/secrets/secrets.go:102 (Resolve)`
 - **Title:** Keychain lookups ignore ctx and can block forever on an unlock prompt
 - **Spec:** `config-and-credentials#EC-1`
+- **Tests:** `internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires`
+- **Resolution:** none
+
+### f-ef6d39e6ce89
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `Makefile:44 (check)`
+- **Title:** make check runs an unpinned golangci-lint from PATH
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** `cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion`
+- **Resolution:** none
+
+## Needs decision
+
+### f-67e1dd49587c
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `internal/app/app.go:64 (Module)`
+- **Title:** Every command, including version and help, now needs a writable .clodus in cwd
+- **Spec:** `go-module-scaffold#AC-2`
 - **Tests:** none
 - **Resolution:** none
+
+### f-0dbcd0d52c66
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `internal/mcp/server.go:215 (Serve)`
+- **Title:** "after in-flight calls finish": stdin close cancels every running handler
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** none
+- **Resolution:** none
+
+## Open advisory
 
 ### f-c71c12af1fe6
 
@@ -153,18 +106,6 @@
 - **Location:** `internal/mcp/server.go:105 (bind)`
 - **Title:** Input schema validated on a decoded map while the handler re-decodes raw bytes
 - **Spec:** `mcp-stdio-server#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-ef6d39e6ce89
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `Makefile:44 (check)`
-- **Title:** make check runs an unpinned golangci-lint from PATH
-- **Spec:** `go-module-scaffold#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
@@ -192,11 +133,23 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-2b73f15109cc
+### f-2993acba911b
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.6
+- **Roles:** functional
+- **Location:** `Makefile:30 (lint-version)`
+- **Title:** lint-version rejects a go-installed pinned golangci-lint (version printed with v)
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-2b73f15109cc
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
 - **Roles:** security
 - **Location:** `internal/audit/audit.go:79 (Open)`
 - **Title:** Audit log opened and chmodded through a symlink under cwd-relative .clodus
@@ -252,18 +205,6 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-56ac788ae3aa
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.5
-- **Roles:** edge-case
-- **Location:** `Makefile:33 (lint)`
-- **Title:** make lint/check ignore the pinned golangci-lint version
-- **Spec:** `go-module-scaffold#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
 ### f-60e46030814e
 
 - **Status:** OPEN
@@ -276,15 +217,39 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-6cc884678146
+### f-617a3d12c18f
 
 - **Status:** OPEN
-- **Severity:** medium -> low
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:222 (Serve)`
+- **Title:** Drain timeout returns nil even when the session ended with a real error
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-68b460430a65
+
+- **Status:** OPEN
+- **Severity:** low -> low
 - **Confidence:** 0.75
 - **Roles:** edge-case
-- **Location:** `internal/mcp/server.go:156 (Serve)`
-- **Title:** No bound on in-flight calls when stdin closes or SIGTERM arrives
-- **Spec:** `mcp-stdio-server#EC-1`
+- **Location:** `internal/audit/audit.go:106 (Write)`
+- **Title:** Short audit write leaves a truncated JSON line that corrupts the next record
+- **Spec:** `audit-log-and-state#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-7137b7fc3741
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `internal/state/state.go:91 (New)`
+- **Title:** State store and audit log open in fx constructors, not lifecycle hooks
+- **Spec:** `audit-log-and-state#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -336,6 +301,18 @@
 - **Tests:** none
 - **Resolution:** none
 
+### f-b93ca1b46200
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `Makefile:30 (lint-version)`
+- **Title:** lint-version rejects a go-installed golangci-lint v2.14.0
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
 ### f-cb8110222a8d
 
 - **Status:** OPEN
@@ -345,6 +322,18 @@
 - **Location:** `internal/cli/config_cmd.go:25 (NewConfigCommand)`
 - **Title:** \`config --check\` reports success for a broken config.yaml
 - **Spec:** `config-and-credentials#EC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-e5bc37d9f895
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/app/app.go:64 (Module)`
+- **Title:** Notes still claim lazy storage so that version does not create .clodus/
+- **Spec:** `audit-log-and-state#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -422,7 +411,53 @@
 
 ## Fixed
 
-none
+### f-177a1e396562
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/state/state.go:130 (migrate)`
+- **Title:** Two processes opening a fresh state.db race on applying migrations
+- **Spec:** `audit-log-and-state#AC-4`
+- **Tests:** `internal/state/concurrent_open_test.go::TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce`
+- **Resolution:** fixed by gate in round 2
+
+### f-1a3609573936
+
+- **Status:** FIXED
+- **Severity:** high -> medium
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/app/app.go:60 (Module)`
+- **Title:** clodus start never opens the state store or audit log
+- **Spec:** `audit-log-and-state#AC-3`
+- **Tests:** `internal/app/store_startup_test.go::TestRun_StartupCreatesAuditLogFile`, `internal/app/store_startup_test.go::TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened`, `internal/app/store_startup_test.go::TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened`, `internal/app/store_startup_test.go::TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile`, `internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase`
+- **Resolution:** fixed by gate in round 2
+
+### f-56ac788ae3aa
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.5
+- **Roles:** edge-case
+- **Location:** `Makefile:33 (lint)`
+- **Title:** make lint/check ignore the pinned golangci-lint version
+- **Spec:** `go-module-scaffold#AC-1`
+- **Tests:** `cmd/clodus/lint_pin_test.go::TestTooling_CheckTargetUsesPinnedGolangciLintVersion`
+- **Resolution:** fixed by gate in round 2
+
+### f-6cc884678146
+
+- **Status:** FIXED
+- **Severity:** medium -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/mcp/server.go:156 (Serve)`
+- **Title:** No bound on in-flight calls when stdin closes or SIGTERM arrives
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** `internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -430,7 +465,65 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-cc905d8f1860
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/app/app.go:69 (Run)`
+- **Title:** Binary never constructs config, audit log or state store at start
+- **Spec:** `audit-log-and-state#EC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Duplicate of f-1a3609573936; closed by the fix of that finding.
+
+### f-990b99e72e59
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `internal/audit/audit.go:93 (Write)`
+- **Title:** Audit Write refuses a canceled context, dropping records of canceled calls
+- **Spec:** `audit-log-and-state#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Human decision: fix in round 2 (extension test and implementation outside the load-bearing set); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 2 of this bolt; verify in the round 2 reports.)
+
+### f-aa3bd14b7ce3
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `internal/mcp/server.go:156 (Serve)`
+- **Title:** "after in-flight calls finish or time out": no shutdown timeout
+- **Spec:** `mcp-stdio-server#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Human decision: fix in round 2 (extension test and implementation outside the load-bearing set); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 2 of this bolt; verify in the round 2 reports.)
+
+### f-d2f13bd9adfc
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/secrets/secrets.go:96 (Resolve)`
+- **Title:** Empty CLODUS\_\<NAME\> shadows the keychain entry
+- **Spec:** `config-and-credentials#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Human decision: fix in round 2 (extension test and implementation outside the load-bearing set); the ledger cannot hold a fix intent for a needs-decision finding. (follow-up: Fixed in round 2 of this bolt; verify in the round 2 reports.)
+
+### f-e8cac222511d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `internal/config/config.go:85 (Load)`
+- **Title:** Literal credential rejected at Section decode, not at config load
+- **Spec:** `config-and-credentials#AC-4`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Rejection of a literal credential at typed-section decode satisfies the 'loading' wording for modules; config --check coverage tracked as follow-up.
 
 ## Pre-existing
 
