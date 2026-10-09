@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Designing Resilient Queues</title>
+  <meta name="description" content="Notes on retries, back-pressure and idempotent consumers.">
+  <style>nav a { color: #036; } .cookie { position: fixed; bottom: 0; }</style>
+  <script>window.analytics = { track: function () {} };</script>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/pricing">Pricing and plans</a>
+      <a href="/login">Sign in to your account</a>
+    </nav>
+  </header>
+  <div class="cookie">Cookie preferences: accept all tracking cookies</div>
+  <main>
+    <article>
+      <h1>Designing Resilient Queues</h1>
+      <p class="byline">By the platform team</p>
+      <p>A queue between two services is a promise that work will not be lost when one side is slow or unavailable.
+      Keeping that promise requires decisions about retries, ordering and what happens when a message cannot be processed.</p>
+      <p>The first decision is how consumers retry. A consumer that retries immediately turns a short outage into a storm
+      of requests against the dependency that is already struggling. Exponential back-off with jitter spreads the retries
+      over time and gives the dependency room to recover.</p>
+      <p>The second decision is idempotency. Delivery is at least once, so every consumer must tolerate seeing the same
+      message twice. A natural key stored with the result of the first attempt lets the second attempt return early
+      without repeating a side effect.</p>
+      <p>The third decision is the dead-letter queue. Messages that fail after the retry budget is spent are moved aside
+      with their failure reason, so that one poisonous message does not block the messages behind it and an operator can
+      inspect it later.</p>
+      <p>Finally, measure the age of the oldest message. Queue depth alone hides slow consumers; the age of the oldest
+      message shows how long a customer waits for the result of their request.</p>
+    </article>
+  </main>
+  <aside>
+    <h2>Related links</h2>
+    <ul><li><a href="/careers">We are hiring engineers</a></li></ul>
+  </aside>
+  <footer>
+    <p>Copyright 2026 Example Engineering. All rights reserved. Terms of service. Privacy policy.</p>
+  </footer>
+</body>
+</html>

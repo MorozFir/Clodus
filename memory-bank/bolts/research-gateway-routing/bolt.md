@@ -12,8 +12,11 @@ stories:
 created: 2026-10-09T12:40:00Z
 started: 2026-10-09T21:10:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T07:05:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - clodus-skeleton-foundation
 enables_bolts:
