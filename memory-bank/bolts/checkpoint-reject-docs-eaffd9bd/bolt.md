@@ -3,13 +3,13 @@ id: checkpoint-reject-docs-eaffd9bd
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - document-checkpoint-reject
 created: 2026-10-09T12:42:17Z
-started: null
+started: 2026-10-09T21:57:13Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - checkpoint-reject-gate-eaffd9bd
@@ -22,10 +22,13 @@ complexity:
   max_dependencies: 1
   testing_scope: 1
 executor: sonnet
+work_branch: fix/gate-checkpoint-reject--construction--checkpoint-reject-docs--gate-checkpoint-reject-eaffd9bd
 owned_paths:
   - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md
   - docs/en/verification/loop.md
   - docs/ru/verification/loop.md
+  - docs/en/verification/configuration.md
+  - docs/ru/verification/configuration.md
 ---
 
 # Bolt: checkpoint-reject-docs-eaffd9bd
