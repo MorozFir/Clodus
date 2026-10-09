@@ -2,7 +2,7 @@
 unit: clodus-skeleton
 intent: researcher-agent
 created: 2026-10-09T12:31:20Z
-last_updated: 2026-10-09T15:00:00Z
+last_updated: 2026-10-09T20:52:28Z
 ---
 
 # Construction Log: clodus-skeleton
@@ -28,7 +28,7 @@ last_updated: 2026-10-09T15:00:00Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | clodus-skeleton-vendor-relocation | relocate-specsmd-vendor-dir | ✅ completed | scope extended |
-| clodus-skeleton-foundation | go-module-scaffold, mcp-stdio-server, config-and-credentials, audit-log-and-state | ⏳ in-progress | - |
+| clodus-skeleton-foundation | go-module-scaffold, mcp-stdio-server, config-and-credentials, audit-log-and-state | ✅ completed | - |
 
 ## Execution History
 
@@ -39,13 +39,15 @@ last_updated: 2026-10-09T15:00:00Z
 - **2026-10-09T14:00:00Z**: clodus-skeleton-vendor-relocation stage-complete - implement → test
 - **2026-10-09T15:00:00Z**: clodus-skeleton-vendor-relocation stage-complete - test → complete
 - **2026-10-09T15:00:00Z**: clodus-skeleton-vendor-relocation completed - All 3 stages done
+- **2026-10-09T20:52:28Z**: clodus-skeleton-foundation stage-complete - verify → report
+- **2026-10-09T20:52:28Z**: clodus-skeleton-foundation completed - All 5 stages done
 
 ## Execution Summary
 
 | Metric | Value |
 |--------|-------|
-| Bolts completed | 1 |
-| Bolts in progress | 1 |
+| Bolts completed | 2 |
+| Bolts in progress | 0 |
 | Replanning events | 1 |
 
 ## Notes
