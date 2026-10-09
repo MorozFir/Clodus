@@ -1,0 +1,82 @@
+---
+id: search-benchmark-decision
+unit: search-benchmark
+intent: researcher-agent
+type: spike-bolt
+status: planned
+stories:
+  - benchmark-runs
+  - tool-decision-report
+created: 2026-10-09T12:40:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - search-benchmark-harness
+enables_bolts:
+  - research-gateway-keyless-providers
+  - research-gateway-paid-providers
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 1
+  avg_uncertainty: 3
+  max_dependencies: 3
+  testing_scope: 3
+executor: sonnet
+work_branch: feature/researcher-agent--construction--search-benchmark-decision--researcher-agent
+owned_paths:
+  - memory-bank/intents/researcher-agent/research/benchmark/results/**
+  - memory-bank/intents/researcher-agent/research/search-tool-decision.md
+---
+
+# Bolt: search-benchmark-decision
+
+## Overview
+
+Benchmark runs per class in parallel and the tool decision report.
+
+## Objective
+
+Deliver the stories below; touch only the owned paths listed in the frontmatter. Executor profile: `sonnet` (code and tests written by Sonnet workers; plan, review, triage and merge in the coordinating session).
+
+## Stories Included
+
+- **benchmark-runs**: the harness executed for all classes and candidates with results committed (Must)
+- **tool-decision-report**: a report with the decision matrix, selected primary and fallback tools and free baseline per class (Must)
+
+## Bolt Type
+
+**Type**: spike-bolt
+**Definition**: `.specsmd/aidlc/templates/construction/bolt-types/spike-bolt.md`
+
+## Stages
+
+- [ ] **1. explore → research notes and harness**
+- [ ] **2. document → findings and recommendation**
+
+## Dependencies
+
+### Requires
+- search-benchmark-harness
+
+### Enables
+- research-gateway-keyless-providers
+- research-gateway-paid-providers
+
+## Work Branch
+
+`feature/researcher-agent--construction--search-benchmark-decision--researcher-agent` (worktree created from `feature/researcher-agent`, CLAUDE.md §3).
+
+## Success Criteria
+
+- [ ] All stories implemented
+- [ ] All acceptance criteria and edge cases of the stories covered
+- [ ] Tests passing
+- [ ] Only owned paths changed
+
+## Notes
+
+- Comments bilingual (EN first, RU second); no agent/LLM wording in code, comments or commits (CLAUDE.md §1, §5).
+- Conventional Commits, English, no attribution trailers.
