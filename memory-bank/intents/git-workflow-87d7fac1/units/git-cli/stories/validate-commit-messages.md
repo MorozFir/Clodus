@@ -21,7 +21,7 @@ implemented: false
 
 - [ ] **Given** `docs(git-cli): record stage plan of bolt git-cli-naming-87d7fac1`, **When** it is validated, **Then** pass
 - [ ] **Given** a subject without a type or with a type not in `commit.types`, **When** it is validated, **Then** fail naming the rule
-- [ ] **Given** a subject or body matching any `commit.forbidden_patterns` entry (defaults include `Co-[Aa]uthored-[Bb]y:` and `Generated with`), **When** it is validated, **Then** fail naming the pattern
+- [ ] **Given** a subject or body matching any `commit.forbidden_patterns` entry (built-in defaults `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`), **When** it is validated, **Then** fail naming the pattern
 - [ ] **Given** `Merge branch ...` produced by git for a merge without template, **When** it is validated, **Then** fail; merges use `merge(<scope>): ...`
 - [ ] **Given** `commit.scope: required` and a subject without scope, **When** it is validated, **Then** fail naming the rule; with `commit.scope: optional` the same subject passes
 - [ ] **Given** `commit.body_required: true` and a message without a body, **When** it is validated, **Then** fail naming the rule

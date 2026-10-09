@@ -29,11 +29,11 @@ Copied verbatim from the story files.
 
 ### git-config-schema
 
-- `git-config-schema#AC-1`: **Given** no `memory-bank/git.yaml`, **When** a command loads the configuration, **Then** defaults apply: `base_branch: dev`, `protected_branches: [main, dev]`, `remote: origin`, `worktree_provider: orca`, `bolt_integration: local-merge`, `merge_strategy: no-ff`, `pr_tool: gh`, `name_max_length: 120`, and `commit:` with `convention: conventional-commits`, `types` of A7, `scope: required`, `body_required: false`, `forbidden_patterns` of A8, `language: en`, `style` = the text of `CLAUDE.md` section 2
+- `git-config-schema#AC-1`: **Given** no `memory-bank/git.yaml`, **When** a command loads the configuration, **Then** defaults apply: `base_branch: dev`, `protected_branches: [main, dev]`, `remote: origin`, `worktree_provider: orca`, `bolt_integration: local-merge`, `merge_strategy: no-ff`, `pr_tool: gh`, `name_max_length: 120`, and `commit:` with `convention: conventional-commits`, `types` of A7, `scope: required`, `body_required: false`, `forbidden_patterns: ["Co-[Aa]uthored-[Bb]y:", "[Gg]enerated (with|by)"]` (attribution signatures; no product names in code), `language: en`, `style` = the text of `CLAUDE.md` section 2
 - `git-config-schema#AC-2`: **Given** a key with a wrong type or an unknown key, **When** it loads, **Then** exit 7 listing the JSON path of every error
 - `git-config-schema#AC-3`: **Given** `merge_strategy` other than `no-ff`, **When** it loads, **Then** exit 7 (only `no-ff` is supported)
 - `git-config-schema#AC-4`: **Given** `commit.convention` other than `conventional-commits`, `commit.scope` other than `required`/`optional` or an invalid regular expression in `commit.forbidden_patterns`, **When** it loads, **Then** exit 7 naming the key
-- `git-config-schema#AC-5`: **Given** the repository, **When** this bolt completes, **Then** `memory-bank/git.yaml` exists with every key and a bilingual header comment
+- `git-config-schema#AC-5`: **Given** the repository, **When** this bolt completes, **Then** `memory-bank/git.yaml` exists with every key and a bilingual header comment, and its `commit.forbidden_patterns` contains the built-in signature patterns plus the product-name patterns of A8
 - Edge cases: `none`
 
 ### generate-hashed-ids
@@ -67,7 +67,7 @@ Copied verbatim from the story files.
 
 - `validate-commit-messages#AC-1`: **Given** `docs(git-cli): record stage plan of bolt git-cli-naming-87d7fac1`, **When** it is validated, **Then** pass
 - `validate-commit-messages#AC-2`: **Given** a subject without a type or with a type not in `commit.types`, **When** it is validated, **Then** fail naming the rule
-- `validate-commit-messages#AC-3`: **Given** a subject or body matching any `commit.forbidden_patterns` entry (defaults include `Co-[Aa]uthored-[Bb]y:` and `Generated with`), **When** it is validated, **Then** fail naming the pattern
+- `validate-commit-messages#AC-3`: **Given** a subject or body matching any `commit.forbidden_patterns` entry (built-in defaults `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`), **When** it is validated, **Then** fail naming the pattern
 - `validate-commit-messages#AC-4`: **Given** `Merge branch ...` produced by git for a merge without template, **When** it is validated, **Then** fail; merges use `merge(<scope>): ...`
 - `validate-commit-messages#AC-5`: **Given** `commit.scope: required` and a subject without scope, **When** it is validated, **Then** fail naming the rule; with `commit.scope: optional` the same subject passes
 - `validate-commit-messages#AC-6`: **Given** `commit.body_required: true` and a message without a body, **When** it is validated, **Then** fail naming the rule
@@ -197,9 +197,10 @@ none
 4. Commit rules come from the `commit:` section of `git.yaml` (FR-21): subject `<type>(<scope>)[!]: <summary>` with
    `<type>` in `commit.types`; scope required or optional per `commit.scope`; body required per `commit.body_required`;
    no length rule of any kind; `language` and `style` are not validated.
-5. `commit.forbidden_patterns` are JavaScript regular expressions matched case-sensitively against subject and body;
-   defaults `Co-[Aa]uthored-[Bb]y:`, `Generated with`, `\bClaude\b`, `\bAnthropic\b`, `\bLLM\b`, `\bChatGPT\b`,
-   `\bCopilot\b`. Case sensitivity keeps file names such as `CLAUDE.md` and `.claude/` in commit bodies valid.
+5. `commit.forbidden_patterns` are JavaScript regular expressions matched case-sensitively against subject and body.
+   Built-in defaults (code): `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)` only, so attribution signatures are
+   forbidden by default and no product name appears in source code or tests (`CLAUDE.md` section 1). The project file
+   `memory-bank/git.yaml` adds the product-name patterns of A8. Tests use neutral names (for example `AcmeBot`).
 6. Release topic names are `release/<major>.<minor>.<patch>`; hotfix names are `hotfix/<kebab-case>`.
 7. JSON output follows `src/shared/cli.ts` (`schema`, `command`, `ok`, `exit_code`); command data is placed under
    `result`, refusals under `problems`.

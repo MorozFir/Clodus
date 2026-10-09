@@ -35,7 +35,7 @@ answers of Checkpoint 1.
 | A5 | Confirmation of push and MR/PR | `aidlc-git pr prepare` writes title and body to a file; `aidlc-git publish --confirm` pushes and runs `pr_tool`; `publish`, raw `git push` and `gh pr create` are human-only in the Bash guard |
 | A6 | Versions for release, hotfix and tags | SemVer tags `v<major>.<minor>.<patch>`; the version is passed explicitly (`--version 1.2.0`); `package.json` versions are not changed |
 | A7 | Conventional Commits types | `feat fix docs style refactor perf test build ci chore revert merge`, default of `commit.types` in `git.yaml` (FR-21) |
-| A8 | Agent-mention patterns | `commit.forbidden_patterns` in `git.yaml` (FR-21); default `Co-Authored-By`, `Generated with`, `Claude`, `Anthropic`, `LLM`, `ChatGPT`, `Copilot` (no generic "agent"); allowed paths from `CLAUDE.md` section 1 |
+| A8 | Agent-mention patterns | `commit.forbidden_patterns` in `git.yaml` (FR-21). Built-in default (in code): attribution signatures only, `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`, so signatures are forbidden by default without product names in source code (`CLAUDE.md` section 1). Product-name patterns (`\bClaude\b`, `\bAnthropic\b`, `\bLLM\b`, `\bChatGPT\b`, `\bCopilot\b`) are set only in this project's `memory-bank/git.yaml` (by `config init` from project-init); no generic "agent"; allowed paths from `CLAUDE.md` section 1 |
 | A9 | Where `integrate` runs, worktree removal | `topic start` also creates the topic worktree; `integrate` runs in it; a worktree is removed by the provider that created it (`git.provider` in the artifact) after an `--is-ancestor` check |
 | A10 | Installation of repository git hooks | `aidlc-git hooks install` sets `core.hooksPath` to the tracked `integrations/specsmd/githooks/`; `hooks uninstall` removes it; the hooks call `aidlc-hook`, so rules live in one place |
 | A11 | Existing intent `verification-agents` | No backfill of `git:` blocks; `status` and `analyze-context` report such artifacts as legacy without git state |
@@ -528,3 +528,4 @@ construction, without coordination between branches.
 - `aidlc-gate init` records `base_commit` as `HEAD` of the bolt worktree at the moment of `init`
   (`integrations/specsmd/src/gate/loop/commands-lifecycle.ts`), after the bolt branch exists and possibly after
   stage commits.
+| 2026-10-09T12:32:07Z | A8: built-in default `forbidden_patterns` = attribution signatures only (`Co-[Aa]uthored-[Bb]y:`, `[Gg]enerated (with|by)`); product-name patterns only in the project `git.yaml` | Developer decision at CP-B of `git-cli-foundation-87d7fac1`: signatures forbidden by default; `CLAUDE.md` section 1 forbids product names in source code | `git-config-schema#AC-1`, `#AC-5`; `validate-commit-messages#AC-3`; two locked tests |
