@@ -3,16 +3,21 @@
 package cli
 
 import (
+	"fmt"
+	"sort"
+
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
+
+	"github.com/MorozFir/clodus/internal/secrets"
 )
 
 // EN: CommandsGroup is the fx value-group name that collects Command values.
 // RU: CommandsGroup - имя группы значений fx, которая собирает значения Command.
 const CommandsGroup = "clodus.commands"
 
-// EN: Command is a cobra command with the help group it is listed under.
-// RU: Command - команда cobra с группой справки, в которой она показывается.
+// EN: Command is a cobra command with the help group it is listed under; an empty Group lists it ungrouped.
+// RU: Command - команда cobra с группой справки, в которой она показывается; пустая Group оставляет ее без группы.
 type Command struct {
 	Group string
 	Cmd   *cobra.Command
@@ -26,20 +31,68 @@ type RootParams struct {
 	Commands []Command `group:"clodus.commands"`
 }
 
-// EN: Module is the fx module of the cli package.
-// RU: Module - fx-модуль пакета cli.
-var Module = fx.Module("cli")
+// EN: Module is the fx module of the cli package; it provides the root command and the core commands.
+// RU: Module - fx-модуль пакета cli; он поставляет корневую команду и базовые команды.
+var Module = fx.Module("cli",
+	fx.Provide(
+		NewRoot,
+		func(r *secrets.Resolver) CredentialChecker { return r },
+	),
+	AsCommand(NewVersionCommand),
+	AsCommand(NewConfigCommand),
+	AsCommand(NewServeCommand),
+)
 
 // EN: AsCommand registers a constructor returning a Command into CommandsGroup.
 // RU: AsCommand регистрирует конструктор, возвращающий Command, в CommandsGroup.
 func AsCommand(ctor any) fx.Option {
-	_ = ctor
-	return fx.Options()
+	return fx.Provide(fx.Annotate(ctor, fx.ResultTags(`group:"`+CommandsGroup+`"`)))
 }
 
 // EN: NewRoot builds the root command, one help group per distinct Command.Group.
 // RU: NewRoot строит корневую команду, по одной группе справки на каждое различное Command.Group.
 func NewRoot(p RootParams) *cobra.Command {
-	_ = p
-	return &cobra.Command{Use: "clodus"}
+	root := &cobra.Command{
+		Use:           "clodus",
+		Short:         "Toolkit for enterprise development",
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := cmd.Help(); err != nil {
+				return fmt.Errorf("print help: %w", err)
+			}
+			return nil
+		},
+		Args: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return nil
+			}
+			return &UsageError{Msg: fmt.Sprintf("unknown command %q for %q", args[0], cmd.CommandPath())}
+		},
+	}
+	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		return &UsageError{Msg: err.Error()}
+	})
+
+	groups := map[string]bool{}
+	for _, c := range p.Commands {
+		if c.Group != "" {
+			groups[c.Group] = true
+		}
+	}
+	titles := make([]string, 0, len(groups))
+	for title := range groups {
+		titles = append(titles, title)
+	}
+	sort.Strings(titles)
+	for _, title := range titles {
+		root.AddGroup(&cobra.Group{ID: title, Title: title})
+	}
+	for _, c := range p.Commands {
+		c.Cmd.GroupID = c.Group
+		c.Cmd.SilenceUsage = true
+		c.Cmd.SilenceErrors = true
+		root.AddCommand(c.Cmd)
+	}
+	return root
 }

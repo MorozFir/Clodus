@@ -23,7 +23,7 @@ Stub files (compile targets, bodies return zero values or the package `ErrNotImp
 - `cmd/clodus/e2e_test.go` - built binary: `version --json` with injected ldflags, unknown subcommand, `serve --mcp`
   handshake and exit code 0 after stdin close (go-module-scaffold#AC-2, #AC-4; mcp-stdio-server#EC-1).
 - `cmd/clodus/tooling_test.go` - content of `Makefile` (`make -n check`), `.golangci.yml`, npm workspace list and
-  `go list ./...` with the root `vendor/` directory present (go-module-scaffold#AC-1, #EC-1).
+  `go list ./...` with bare `GOFLAGS=` and absence of the root `vendor/` directory (go-module-scaffold#AC-1, #EC-1).
 - `internal/app/app_test.go` - exit codes, usage on stderr, command contributed by an outside fx module under its
   group, the graph provides the root command (go-module-scaffold#AC-3, #AC-4).
 - `internal/cli/version_test.go` - `version` and `version --json` in-process (go-module-scaffold#AC-2).
@@ -112,8 +112,8 @@ Deviations from and additions to the contract in `vc-01-plan.md`, to be followed
     bootstrap version 0. The connection uses WAL (`PRAGMA journal_mode` = `wal`) and a positive `busy_timeout`.
 14. Root `vendor/` (upstream sources for the specs.md integration, no `modules.txt`) makes every `go` command fail with
     "inconsistent vendoring" as soon as `go.mod` has requirements. `TestTooling_NpmWorkspaceDoesNotIncludeGo` runs
-    `go list ./...` at the repository root with that directory present and requires success, so the implementer has to
-    resolve it in a way that also holds for `go test ./...` run without extra flags.
+    `go list ./...` at the repository root with bare `GOFLAGS=` and requires success. Amended (see Extensions): the
+    directory was relocated to `third_party/specsmd`, so the test now requires that root `vendor/` does not exist.
 15. `golangci-lint` v2 layout is assumed for `.golangci.yml` (`linters.enable`, `formatters.enable`); the test accepts
     `gofumpt` and `goimports` in either list and requires the module path as the local prefix.
 
@@ -242,3 +242,10 @@ extensions: {}
 ## Extensions
 
 Tests added in the verify loop, one entry per load-bearing finding. None yet.
+
+Amendments to locked tests:
+
+- `cmd/clodus/tooling_test.go::TestTooling_NpmWorkspaceDoesNotIncludeGo` (conflict `c-d04b6a404628`, resolved
+  `test-wrong`, approved by the human): removed the stale precondition that the root `vendor/` exists (it was relocated
+  to `third_party/specsmd` by bolt `clodus-skeleton-vendor-relocation`); added an assertion that root `vendor/` does not
+  exist. The `go list ./...` with bare `GOFLAGS=`, workspaces, module-path and package assertions are unchanged.

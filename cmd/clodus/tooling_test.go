@@ -90,11 +90,10 @@ func TestTooling_NpmWorkspaceDoesNotIncludeGo(t *testing.T) {
 	goMod := readRepoFile(t, "go.mod")
 	assert.Regexp(t, regexp.MustCompile(`(?m)^module github\.com/MorozFir/clodus$`), goMod)
 
-	// EN: The repository holds a root vendor/ directory for another purpose; Go tooling must still work.
-	// RU: В репозитории есть корневой каталог vendor/ для другой цели; инструменты Go все равно должны работать.
-	info, err := os.Stat(filepath.Join(repoRoot, "vendor"))
-	require.NoError(t, err)
-	require.True(t, info.IsDir())
+	// EN: The root vendor/ directory must not exist: upstream sources live in third_party/specsmd, and a root vendor/ would switch Go tooling into vendor mode.
+	// RU: Корневого каталога vendor/ быть не должно: исходники апстрима лежат в third_party/specsmd, а корневой vendor/ переключил бы инструменты Go в режим vendor.
+	_, err := os.Stat(filepath.Join(repoRoot, "vendor"))
+	require.True(t, os.IsNotExist(err), "the repository root must not contain vendor/")
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "go", "list", "./...")
@@ -103,7 +102,7 @@ func TestTooling_NpmWorkspaceDoesNotIncludeGo(t *testing.T) {
 	// RU: Флаги сбрасываются, чтобы результат не зависел от переопределения -mod у вызывающей стороны.
 	cmd.Env = append(os.Environ(), "GOFLAGS=")
 	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, "go list ./... with the vendor directory present:\n%s", out)
+	require.NoError(t, err, "go list ./... without a root vendor directory:\n%s", out)
 	packages := strings.Fields(string(out))
 	assert.Contains(t, packages, "github.com/MorozFir/clodus/cmd/clodus")
 	assert.Contains(t, packages, "github.com/MorozFir/clodus/internal/app")

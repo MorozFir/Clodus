@@ -1,0 +1,23 @@
+{
+  "bolt": "clodus-skeleton-foundation",
+  "conflicts": [
+    {
+      "created": "2026-10-09T13:33:08Z",
+      "id": "c-d04b6a404628",
+      "reason": "The test requires a root vendor/ directory to exist (os.Stat then IsDir) and go list to succeed with it present, but story relocate-specsmd-vendor-dir (bolt clodus-skeleton-vendor-relocation, commit ea1c85e) removed vendor/ in favour of third_party/specsmd, so the precondition cannot hold; EC-1 itself only requires go.mod next to package.json with both toolchains coexisting, which go list ./... already shows.",
+      "ref": "go-module-scaffold#EC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T13:36:02Z",
+        "files": [
+          "cmd/clodus/tooling_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "cmd/clodus/tooling_test.go::TestTooling_NpmWorkspaceDoesNotIncludeGo"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

@@ -5,15 +5,10 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 
 	"go.uber.org/fx"
 )
-
-// EN: ErrNotImplemented marks behavior that is not written yet.
-// RU: ErrNotImplemented помечает поведение, которое еще не написано.
-var ErrNotImplemented = errors.New("not implemented")
 
 // EN: ToolsGroup is the fx value-group name that collects Tool values.
 // RU: ToolsGroup - имя группы значений fx, которая собирает значения Tool.
@@ -37,13 +32,12 @@ type Options struct {
 	Logger   *slog.Logger
 }
 
-// EN: Module is the fx module of the mcp package.
-// RU: Module - fx-модуль пакета mcp.
+// EN: Module is the fx module of the mcp package; tools arrive through ToolsGroup from other modules.
+// RU: Module - fx-модуль пакета mcp; инструменты приходят из других модулей через ToolsGroup.
 var Module = fx.Module("mcp")
 
 // EN: AsTool registers a constructor returning a Tool into ToolsGroup.
 // RU: AsTool регистрирует конструктор, возвращающий Tool, в ToolsGroup.
 func AsTool(ctor any) fx.Option {
-	_ = ctor
-	return fx.Options()
+	return fx.Provide(fx.Annotate(ctor, fx.ResultTags(`group:"`+ToolsGroup+`"`)))
 }

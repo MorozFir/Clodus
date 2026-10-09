@@ -5,16 +5,20 @@ package secrets
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"strings"
 
+	"github.com/zalando/go-keyring"
 	"go.uber.org/fx"
 )
 
 // EN: Sentinel errors of the package.
 // RU: Сентинельные ошибки пакета.
 var (
-	ErrNotImplemented      = errors.New("not implemented")
 	ErrNotFound            = errors.New("credential not found")
 	ErrKeychainUnavailable = errors.New("keychain unavailable")
+	ErrEmptyName           = errors.New("credential name is empty")
 )
 
 // EN: Keychain statuses reported by Check.
@@ -24,9 +28,21 @@ const (
 	StatusKeychainUnavailable = "keychain-unavailable"
 )
 
+const (
+	// EN: keychainService is the service name of every keychain entry owned by clodus.
+	// RU: keychainService - имя сервиса для всех записей хранилища ключей, принадлежащих clodus.
+	keychainService = "clodus"
+	// EN: envPrefix is the prefix of the environment variables that hold credentials.
+	// RU: envPrefix - префикс переменных окружения, в которых хранятся секреты.
+	envPrefix = "CLODUS_"
+	// EN: probeAccount is the account looked up by Check to learn whether the keychain answers.
+	// RU: probeAccount - запись, которую запрашивает Check, чтобы узнать, отвечает ли хранилище ключей.
+	probeAccount = "keychain-probe"
+)
+
 // EN: Module is the fx module of the secrets package.
 // RU: Module - fx-модуль пакета secrets.
-var Module = fx.Module("secrets")
+var Module = fx.Module("secrets", fx.Provide(NewDefault))
 
 // EN: Keyring reads one secret from the OS keychain.
 // RU: Keyring читает один секрет из системного хранилища ключей.
@@ -42,22 +58,83 @@ type Report struct {
 
 // EN: Resolver finds a credential value by its reference name.
 // RU: Resolver находит значение секрета по имени ссылки.
-type Resolver struct{}
+type Resolver struct {
+	lookupEnv func(string) (string, bool)
+	keyring   Keyring
+}
 
-// EN: New builds a Resolver over an environment lookup and a keyring.
-// RU: New строит Resolver поверх поиска в окружении и хранилища ключей.
+// EN: New builds a Resolver over an environment lookup and a keyring; a nil keyring means no keychain.
+// RU: New строит Resolver поверх поиска в окружении и хранилища ключей; nil вместо хранилища означает его отсутствие.
 func New(lookupEnv func(string) (string, bool), kr Keyring) *Resolver {
-	_, _ = lookupEnv, kr
-	return &Resolver{}
+	if lookupEnv == nil {
+		lookupEnv = func(string) (string, bool) { return "", false }
+	}
+	return &Resolver{lookupEnv: lookupEnv, keyring: kr}
+}
+
+// EN: NewDefault builds a Resolver over the process environment and the OS keychain.
+// RU: NewDefault строит Resolver поверх окружения процесса и системного хранилища ключей.
+func NewDefault() *Resolver {
+	return New(os.LookupEnv, systemKeyring{})
+}
+
+// EN: EnvName returns the environment variable that holds the credential with the given reference name.
+// RU: EnvName возвращает переменную окружения, в которой хранится секрет с заданным именем ссылки.
+func EnvName(name string) string {
+	return envPrefix + strings.ToUpper(strings.ReplaceAll(name, "-", "_"))
 }
 
 // EN: Resolve returns the value of CLODUS_<NAME> or, when unset, the keychain entry of service clodus.
 // RU: Resolve возвращает значение CLODUS_<NAME> или, если оно не задано, запись хранилища ключей сервиса clodus.
 func (r *Resolver) Resolve(ctx context.Context, name string) (string, error) {
-	_, _ = ctx, name
-	return "", ErrNotImplemented
+	if name == "" {
+		return "", fmt.Errorf("resolve credential: %w", ErrEmptyName)
+	}
+	if err := ctx.Err(); err != nil {
+		return "", fmt.Errorf("resolve credential %s: %w", name, err)
+	}
+	if value, ok := r.lookupEnv(EnvName(name)); ok {
+		return value, nil
+	}
+	if r.keyring == nil {
+		return "", fmt.Errorf("resolve credential %s: %w", name, ErrNotFound)
+	}
+	value, err := r.keyring.Get(keychainService, name)
+	switch {
+	case err == nil:
+		return value, nil
+	case errors.Is(err, ErrNotFound), errors.Is(err, ErrKeychainUnavailable):
+		return "", fmt.Errorf("resolve credential %s: %w", name, ErrNotFound)
+	default:
+		return "", fmt.Errorf("read keychain entry %s: %w", name, err)
+	}
 }
 
-// EN: Check reports whether the keychain can be used.
-// RU: Check сообщает, можно ли использовать хранилище ключей.
-func (r *Resolver) Check() Report { return Report{} }
+// EN: Check reports whether the keychain can be used; it probes the keychain once.
+// RU: Check сообщает, можно ли использовать хранилище ключей; он обращается к хранилищу один раз.
+func (r *Resolver) Check() Report {
+	if r.keyring == nil {
+		return Report{Keychain: StatusKeychainUnavailable}
+	}
+	if _, err := r.keyring.Get(keychainService, probeAccount); errors.Is(err, ErrKeychainUnavailable) {
+		return Report{Keychain: StatusKeychainUnavailable}
+	}
+	return Report{Keychain: StatusKeychainAvailable}
+}
+
+// EN: systemKeyring adapts the OS keychain library to the Keyring interface.
+// RU: systemKeyring приводит библиотеку системного хранилища ключей к интерфейсу Keyring.
+type systemKeyring struct{}
+
+// EN: Get reads the entry; a missing entry maps to ErrNotFound and every other failure to ErrKeychainUnavailable.
+// RU: Get читает запись; отсутствие записи отображается в ErrNotFound, любой другой сбой - в ErrKeychainUnavailable.
+func (systemKeyring) Get(service, account string) (string, error) {
+	value, err := keyring.Get(service, account)
+	if err == nil {
+		return value, nil
+	}
+	if errors.Is(err, keyring.ErrNotFound) {
+		return "", ErrNotFound
+	}
+	return "", fmt.Errorf("%w: %w", ErrKeychainUnavailable, err)
+}
