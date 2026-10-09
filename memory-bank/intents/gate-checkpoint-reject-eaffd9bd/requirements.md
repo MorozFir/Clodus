@@ -1,9 +1,9 @@
 ---
 intent: gate-checkpoint-reject-eaffd9bd
 phase: inception
-status: in-progress
+status: inception-complete
 created: 2026-10-09T12:38:28Z
-updated: 2026-10-09T12:38:28Z
+updated: 2026-10-09T12:49:38Z
 git:
   topic_branch: fix/gate-checkpoint-reject
   base_branch: dev

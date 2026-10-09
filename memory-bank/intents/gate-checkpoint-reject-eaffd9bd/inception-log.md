@@ -1,8 +1,8 @@
 ---
 intent: gate-checkpoint-reject-eaffd9bd
 created: 2026-10-09T12:38:28Z
-completed: null
-status: in-progress
+completed: 2026-10-09T12:49:38Z
+status: complete
 ---
 
 # Inception Log: gate-checkpoint-reject-eaffd9bd
@@ -25,7 +25,7 @@ reopens test authoring.
 | System Context | ✅ | system-context.md |
 | Units | ✅ | units.md, units/checkpoint-reject/unit-brief.md |
 | Stories | ✅ | units/checkpoint-reject/stories/*.md (5) |
-| Bolt Plan | ✅ Checkpoint 3 pending | memory-bank/bolts/checkpoint-reject-{gate,docs}-eaffd9bd/bolt.md |
+| Bolt Plan | ✅ | memory-bank/bolts/checkpoint-reject-{gate,docs}-eaffd9bd/bolt.md |
 
 ## Bolt Plan
 
@@ -47,8 +47,13 @@ reopens test authoring.
 |------|----------|-----------|----------|
 | 2026-10-09T12:38:28Z | Intent id `gate-checkpoint-reject-eaffd9bd` (R10 of git-workflow) | Free in memory-bank, origin/dev and all branches | Yes |
 | 2026-10-09T12:38:28Z | D1-D5 of requirements.md | Developer answers | Yes |
+| 2026-10-09T12:49:38Z | Checkpoint 3 approved: 1 unit, 5 stories, 2 bolts | Developer approval | Yes |
 
 ## Scope Changes
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+
+## Next Steps
+
+1. `/specsmd-construction-agent --unit="checkpoint-reject" --bolt-id="checkpoint-reject-gate-eaffd9bd"`
