@@ -1,7 +1,8 @@
 // EN: Handlers of init, status, phase and checkpoint (design 4.4, 4.5, 7.1).
 // RU: Обработчики init, status, phase и checkpoint (дизайн 4.4, 4.5, 7.1).
 import { existsSync } from "node:fs";
-import { rename } from "node:fs/promises";
+import { mkdir, readdir, rename } from "node:fs/promises";
+import { join } from "node:path";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
@@ -13,6 +14,7 @@ import { readConflicts, openConflicts } from "./conflicts.js";
 import { workSets } from "./decide.js";
 import {
   ConditionError,
+  type GateContext,
   loadState,
   locked,
   nonBlank,
@@ -208,6 +210,15 @@ export async function runCheckpoint(
     cmd.requireString("approved-by"),
     "--approved-by",
   );
+  const reject = cmd.getFlag("reject");
+  const reasonOption = cmd.getString("reason");
+  if (!reject && reasonOption !== undefined) {
+    throw new UsageError("--reason is valid only together with --reject");
+  }
+  if (reject && reasonOption === undefined) {
+    throw new UsageError("--reason is required with --reject");
+  }
+  const reason = reject ? nonBlank(reasonOption ?? "", "--reason") : "";
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     const required: Record<CheckpointName, Phase> = {
@@ -216,6 +227,9 @@ export async function runCheckpoint(
       report: "reporting",
     };
     requirePhase(state, [required[name]], `checkpoint ${name}`);
+    if (reject) {
+      return rejectCheckpoint(ctx, state, name, approvedBy, reason);
+    }
     if (state.checkpoints[name] !== undefined) {
       throw new UsageError(`checkpoint ${name} is already recorded`);
     }
@@ -246,5 +260,47 @@ export async function runCheckpoint(
       artifacts: [repoPath(ctx, ctx.paths.statePath)],
       result: { checkpoint: name, approved_by: approvedBy },
     });
+  });
+}
+
+// EN: Records a rejection. Only CP-B changes the phase: the unapproved lock is archived and the bolt returns to
+// EN: `test-authoring`; the red attempt counter of the round is kept.
+// RU: Записывает отклонение. Фазу меняет только CP-B: неутвержденная блокировка архивируется, болт возвращается
+// RU: в `test-authoring`; счетчик попыток red в раунде сохраняется.
+async function rejectCheckpoint(
+  ctx: GateContext,
+  state: LoopState,
+  name: CheckpointName,
+  approvedBy: string,
+  reason: string,
+): Promise<CommandOutcome> {
+  if (state.checkpoints[name] !== undefined) {
+    throw new UsageError(`checkpoint ${name} is already recorded`);
+  }
+  const now = nowOf(ctx);
+  const detail = `${name} rejected by ${approvedBy}: ${reason}`;
+  const artifacts = [repoPath(ctx, ctx.paths.statePath)];
+  let base = state;
+  let target: Phase = state.phase;
+  if (name === "tests") {
+    const prefix = `test-lock-rejected-${String(state.round)}-`;
+    await mkdir(ctx.paths.gatesDir, { recursive: true });
+    const taken = (await readdir(ctx.paths.gatesDir)).filter((file) =>
+      file.startsWith(prefix),
+    ).length;
+    const archive = join(
+      ctx.paths.gatesDir,
+      `${prefix}${String(taken + 1)}.json`,
+    );
+    await rename(ctx.paths.lockPath, archive);
+    artifacts.push(repoPath(ctx, archive));
+    base = { ...state, lock_epoch: 0, lock_pending: false };
+    target = "test-authoring";
+  }
+  const next = moveTo(base, target, now, "checkpoint-rejected", detail);
+  await saveState(ctx, next);
+  return reply(ctx, next, "checkpoint", {
+    artifacts,
+    result: { checkpoint: name, rejected_by: approvedBy, reason },
   });
 }
