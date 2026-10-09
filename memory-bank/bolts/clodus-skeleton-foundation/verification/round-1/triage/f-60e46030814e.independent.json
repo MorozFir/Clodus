@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-60e46030814e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/mcp/server.go:105-110",
+      "note": "Handler output goes to success() unchecked; the Handler signature in registry.go:25 allows a nil any with nil error."
+    },
+    {
+      "ref": "internal/mcp/server.go:143-151",
+      "note": "json.Marshal(nil) gives `null`, and StructuredContent is set to json.RawMessage(\"null\") with no nil check."
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/protocol.go:287",
+      "note": "StructuredContent is `any` with omitempty; a non-nil interface holding a 4-byte RawMessage is not empty, so it is emitted."
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/protocol.go:372-387",
+      "note": "MarshalJSON embeds the struct and marshals it with the same tags, so the wire result carries \"structuredContent\":null."
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:446-454",
+      "note": "The SDK typed path avoids JSON null on purpose and sets structured content only when outval != nil."
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim depends on whether a handler that returns (nil, nil) ends up sending \"structuredContent\": null over the wire. success() at server.go:144-150 marshals nil to `null` and stores it as a non-nil json.RawMessage, and the SDK's omitempty tag at protocol.go:287 does not drop a non-nil interface, so the null goes out; the SDK's typed path at server.go:446-454 deliberately avoids this. The defect is real, but it is lowered one level: none of the tools registered in this skeleton returns nil (internal/cli/serve.go:23 only collects the fx group), and the SDK's own field doc (protocol.go:280-282) allows any JSON value, so a client rejecting null is a conditional harm, not a demonstrated one."
+}

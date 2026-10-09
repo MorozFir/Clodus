@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-cb8110222a8d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {"ref": "internal/cli/config_cmd.go:36-43", "note": "RunE calls only checker.Check() and prints the keychain state; no config load"},
+    {"ref": "internal/cli/config_cmd.go:46", "note": "flag help promises validation of configuration and credential sources"},
+    {"ref": "internal/config/config.go:45-50", "note": "*Config is only provided lazily; Load runs only if some constructor or invoke needs *Config"},
+    {"ref": "internal/app/app.go:69-75", "note": "the graph invokes only fx.Populate(&root); grep finds no non-test consumer of *config.Config"},
+    {"ref": "internal/config/config.go:90-96", "note": "read and parse errors exist in Load but are never reached on the config --check path"},
+    {"ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/config-and-credentials.md:42-44", "note": "EC-1 asks --check only to report keychain-unavailable; no story criterion asks --check to validate config.yaml"}
+  ],
+  "rationale": "The claim turns on whether `config --check` ever loads .clodus/config.yaml so that a read or YAML error fails the command. RunE calls only checker.Check() (config_cmd.go:36-43), and the *Config constructor in config.go:48 has no consumer in the graph that app.go:69-75 builds, so with fx lazy construction Load and its errors are never reached and a broken file gives exit 0 with `keychain: ...`. The defect is real against the flag's own help text (config_cmd.go:46), but the cited EC-1 and the story criteria do not require --check to validate the config, so the harm is a misleading interface promise rather than an unmet criterion, and severity drops from medium to low."
+}

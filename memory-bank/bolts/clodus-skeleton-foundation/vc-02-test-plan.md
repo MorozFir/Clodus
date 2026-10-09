@@ -285,6 +285,34 @@ extensions:
       - "internal/state/lifecycle_test.go::TestApplied_FailsAfterCloseNamingModule"
       - "internal/state/lifecycle_test.go::TestOpen_CancelledContextFails"
       - "internal/state/lifecycle_test.go::TestOpen_DirectoryPathBlockedByFileNamesPath"
+  "f-1a3609573936":
+    epoch: 5
+    tests:
+      - "internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase"
+      - "internal/app/store_startup_test.go::TestRun_StartupCreatesAuditLogFile"
+      - "internal/app/store_startup_test.go::TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened"
+      - "internal/app/store_startup_test.go::TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened"
+      - "internal/app/store_startup_test.go::TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile"
+  "f-177a1e396562":
+    epoch: 5
+    tests:
+      - "internal/state/concurrent_open_test.go::TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce"
+  "f-6cc884678146":
+    epoch: 5
+    tests:
+      - "internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation"
+  "f-ef6d39e6ce89":
+    epoch: 5
+    tests:
+      - "cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion"
+  "f-56ac788ae3aa":
+    epoch: 5
+    tests:
+      - "cmd/clodus/lint_pin_test.go::TestTooling_CheckTargetUsesPinnedGolangciLintVersion"
+  "f-b3bcf80c6475":
+    epoch: 5
+    tests:
+      - "internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires"
 ```
 
 ## Properties
@@ -329,3 +357,22 @@ Amendments to locked tests:
   `test-wrong`, approved by the human): removed the stale precondition that the root `vendor/` exists (it was relocated
   to `third_party/specsmd` by bolt `clodus-skeleton-vendor-relocation`); added an assertion that root `vendor/` does not
   exist. The `go list ./...` with bare `GOFLAGS=`, workspaces, module-path and package assertions are unchanged.
+
+Fix round 2 (verification round 1, human-approved fix scope), lock epoch 5. New test files only; no existing test is changed.
+
+- `f-1a3609573936` (epoch 5): startup never opens the state store and audit log (audit-log-and-state#AC-3, #EC-1) - `internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase`, `...::TestRun_StartupCreatesAuditLogFile`, `...::TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened`, `...::TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened`, `...::TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile`
+- `f-cc905d8f1860` (accepted duplicate of `f-1a3609573936`, not ledger-linked; its tests are linked under `f-1a3609573936`) - `internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase`, `...::TestRun_StartupCreatesAuditLogFile`
+- `f-177a1e396562` (epoch 5): concurrent first open races on migrations (audit-log-and-state#AC-4) - `internal/state/concurrent_open_test.go::TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce`
+- `f-6cc884678146` (epoch 5; `f-aa3bd14b7ce3` is an accepted duplicate, not ledger-linked): unbounded shutdown drain (mcp-stdio-server#EC-1) - `internal/mcp/drain_test.go::TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation`
+- `f-d2f13bd9adfc` (deferred; additive tests for a human-approved fix, not ledger-linked): empty `CLODUS_<NAME>` must fall through to the keychain (config-and-credentials#AC-2, #AC-3) - `internal/secrets/ctx_env_test.go::TestResolve_EmptyEnvironmentValueFallsThroughToKeychain`, `...::TestResolve_EmptyEnvironmentValueWithoutKeychainIsNotFound`
+- `f-990b99e72e59` (deferred; additive test for a human-approved fix, not ledger-linked): audit `Write` drops the record on a canceled context (audit-log-and-state#AC-1) - `internal/audit/cancelled_write_test.go::TestWrite_CancelledContextStillAppendsRecord`. Contradicts the locked `internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing`, which must be amended together with the fix.
+- `f-ef6d39e6ce89` (epoch 5): `make lint` does not use the pinned version (go-module-scaffold#AC-1) - `cmd/clodus/lint_pin_test.go::TestTooling_LintTargetUsesPinnedGolangciLintVersion`
+- `f-56ac788ae3aa` (epoch 5): `make check` does not use the pinned version (go-module-scaffold#AC-1) - `cmd/clodus/lint_pin_test.go::TestTooling_CheckTargetUsesPinnedGolangciLintVersion`
+- `f-b3bcf80c6475` (epoch 5): keychain lookup ignores the context (config-and-credentials#AC-3) - `internal/secrets/ctx_env_test.go::TestResolve_BlockedKeychainReturnsWhenContextExpires`
+
+Interface notes for the implementer (fix round 2):
+
+- Startup must construct `*state.Store` and `*audit.Logger` (for example `fx.Invoke` in `app.Module`) so that `.clodus/state.db` and `.clodus/audit.log` exist after any command and an open failure gives exit code 1 with the path in stderr.
+- `mcp.Serve` must return within a bounded drain after the transport closes even when a handler ignores cancellation. The test allows 3 seconds; use a drain timeout below that (for example `Options.DrainTimeout` / a documented default constant of at most 2 seconds). No new exported name is required by the test.
+- `secrets.Keyring.Get` stays context-free; `Resolve` must run the lookup so that it returns `ctx.Err()` (wrapped, `errors.Is` works) once the context ends.
+- Makefile `lint` and `check` must contain the `GOLANGCI_LINT_VERSION` value in the printed command. The locked `TestTooling_MakefileCheckTarget` expects the substring `golangci-lint run` in `make -n check`; `go run ...golangci-lint@$(GOLANGCI_LINT_VERSION) run` does not contain it, so use a form such as a version check line before `golangci-lint run` or amend that assertion.

@@ -26,11 +26,31 @@
         "internal/mcp/registry_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 5,
+      "files": [
+        "cmd/clodus/lint_pin_test.go",
+        "internal/app/store_startup_test.go",
+        "internal/audit/cancelled_write_test.go",
+        "internal/mcp/drain_test.go",
+        "internal/secrets/ctx_env_test.go",
+        "internal/state/concurrent_open_test.go"
+      ],
+      "findings": [
+        "f-177a1e396562",
+        "f-1a3609573936",
+        "f-56ac788ae3aa",
+        "f-6cc884678146",
+        "f-b3bcf80c6475",
+        "f-ef6d39e6ce89"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "clodus-skeleton-foundation",
-  "created": "2026-10-09T15:04:06.462Z",
-  "epoch": 4,
+  "created": "2026-10-09T15:49:25.502Z",
+  "epoch": 5,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -251,6 +271,15 @@
         "TestE2E_VersionJSON",
         "TestE2E_UnknownSubcommand",
         "TestE2E_ServeMCPExitsZeroOnStdinClose"
+      ]
+    },
+    "cmd/clodus/lint_pin_test.go": {
+      "assertions": 4,
+      "sha256": "05f50b3cef2ac556c3be0529e98c16cbde28df798bb7160ea8a5e40516601a55",
+      "skip_markers": 0,
+      "tests": [
+        "TestTooling_LintTargetUsesPinnedGolangciLintVersion",
+        "TestTooling_CheckTargetUsesPinnedGolangciLintVersion"
       ]
     },
     "cmd/clodus/tooling_test.go": {
@@ -677,6 +706,18 @@
         "TestRun_StopHookFailureIsReportedButKeepsCommandCode"
       ]
     },
+    "internal/app/store_startup_test.go": {
+      "assertions": 20,
+      "sha256": "85f72172b5d587b1c9c7f6e53551a5a30684ce8244a1974145669362c7b7dd55",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_StartupRecreatesDeletedStateDatabase",
+        "TestRun_StartupCreatesAuditLogFile",
+        "TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened",
+        "TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened",
+        "TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile"
+      ]
+    },
     "internal/audit/audit_test.go": {
       "assertions": 48,
       "sha256": "4b93161ea8ec6ad1667de9419d9edad17702e0980bc29def0bda411df6fd5785",
@@ -689,6 +730,14 @@
         "TestWrite_ConcurrentWritesStayLineAtomic",
         "TestOpen_UnwritableDirNamesPath",
         "TestWrite_PropertyOneLineNoArgumentContent"
+      ]
+    },
+    "internal/audit/cancelled_write_test.go": {
+      "assertions": 6,
+      "sha256": "143cfffad3ee03f4fa96cae16f1cbd4f4aecb8549328ca5ea23179b5f7223215",
+      "skip_markers": 0,
+      "tests": [
+        "TestWrite_CancelledContextStillAppendsRecord"
       ]
     },
     "internal/audit/lifecycle_test.go": {
@@ -794,6 +843,14 @@
         "TestCredential_DecodeRejectsLiteralWithLine"
       ]
     },
+    "internal/mcp/drain_test.go": {
+      "assertions": 5,
+      "sha256": "13f9d76ea6a56f924decfae4bff88ba4e009a8c3eba1bcfee3d2e4089ccd64dc",
+      "skip_markers": 0,
+      "tests": [
+        "TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation"
+      ]
+    },
     "internal/mcp/registry_test.go": {
       "assertions": 23,
       "sha256": "1c443e4164187bed7bd950e7833661c11e133a922ae5261b8d1b09cb912e4fd2",
@@ -822,6 +879,16 @@
         "TestServer_ReadOnlyOmitsWriteTools/read-write",
         "TestServer_HandlerPanicIsRecovered",
         "TestServe_ReturnsNilWhenClientCloses"
+      ]
+    },
+    "internal/secrets/ctx_env_test.go": {
+      "assertions": 8,
+      "sha256": "4e3ebb2c058423998880412874702409ab606992d3d0f16e8263ca60e7050532",
+      "skip_markers": 0,
+      "tests": [
+        "TestResolve_EmptyEnvironmentValueFallsThroughToKeychain",
+        "TestResolve_EmptyEnvironmentValueWithoutKeychainIsNotFound",
+        "TestResolve_BlockedKeychainReturnsWhenContextExpires"
       ]
     },
     "internal/secrets/default_test.go": {
@@ -855,6 +922,14 @@
         "TestResolve_EmptyNameFails",
         "TestResolve_PropertyEnvVariableName",
         "TestCheck_ReportsKeychainUnavailable"
+      ]
+    },
+    "internal/state/concurrent_open_test.go": {
+      "assertions": 5,
+      "sha256": "fab273eeee4733a59224a2050c94cd706aaf19d4df81abef2e3ea09356ffb89e",
+      "skip_markers": 0,
+      "tests": [
+        "TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce"
       ]
     },
     "internal/state/lifecycle_test.go": {
