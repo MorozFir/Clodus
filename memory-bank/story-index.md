@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 81
-- **Generated**: 81
+- **Total stories**: 82
+- **Generated**: 82
 - **Last updated**: 2026-10-09T12:42:17Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -118,6 +118,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **record-checkpoint-rejection.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): every rejection recorded in the loop state history and reflected by `status` and `next` - Must
 - [x] **guard-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --reject` to be human-only - Must
 - [x] **document-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-docs-eaffd9bd`): the bolt type definition and the loop guides to describe the reject command - Must
+- [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
 
 ## Stories by Status
 
@@ -128,5 +129,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 68
+- **Must**: 69
 - **Should**: 13

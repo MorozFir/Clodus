@@ -95,11 +95,29 @@ unapproved lock set aside, so the tests can be corrected, re-run through the red
   shows `locking --> test-authoring: checkpoint --reject (CP-B)`; `aidlc-sync verify` passes (overlay file).
 - **Priority**: Must
 
+### FR-6: Configurable gate command timeout
+- **Description**: The command steps of `red` and `green` (build, typecheck, lint, test, stability, coverage, mutation)
+  run with a timeout from `timeouts.command_ms` in `memory-bank/verification.yaml`, overridable per bolt
+  (`verification: { timeouts: { command_ms } }` in `bolt.md`) and by the environment variable
+  `AIDLC_GATE_COMMAND_TIMEOUT_MS` (precedence: environment, bolt, project, built-in 120000). The value is an execution
+  environment setting: it is read at every gate run and is not part of the configuration snapshot taken at `init`.
+- **Acceptance Criteria**: a step longer than the configured timeout fails as timed out and a shorter one passes; the
+  environment value wins; a running loop initialized before the key existed uses it on the next gate run; a value that is
+  not a positive integer is a configuration error (exit 5) naming the key or variable; the project file sets 600000;
+  `docs/en/verification/configuration.md` and `docs/ru/verification/configuration.md` describe the key.
+- **Priority**: Must
+
 ## Non-Functional Requirements
 
 - **Reliability**: the reject is atomic under the gate lock; a failure leaves state and lock file unchanged.
 - **Compatibility**: no change of exit codes or of existing command behavior; state files of completed bolts stay valid.
 - **Compliance**: `CLAUDE.md` (bilingual comments, bilingual docs, no agent mentions in visible artifacts).
+
+## Scope Changes During Construction
+
+| Date | Change | Reason | Impact |
+|------|--------|--------|--------|
+| 2026-10-09T13:37:47Z | FR-6 configurable gate command timeout | Green gate of `checkpoint-reject-gate-eaffd9bd` timed out twice: the full suite (2065 tests) takes 127 s under load, the step timeout is fixed at 120 s | New story `configurable-gate-command-timeout`, new bolt `checkpoint-reject-command-timeout-eaffd9bd` (simple-construction-bolt: its own green gate would hit the same limit) |
 
 ## Constraints
 
