@@ -17,7 +17,7 @@ stages_completed: []
 requires_bolts:
   - git-guards-repo-hooks-87d7fac1
   - git-skill-wiring-skills-87d7fac1
-enables_bolts:[]
+enables_bolts: []
 requires_units:
   - git-cli
   - git-guards

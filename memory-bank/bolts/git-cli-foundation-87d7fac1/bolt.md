@@ -16,11 +16,11 @@ started: 2026-10-09T12:00:46Z
 completed: null
 current_stage: plan
 stages_completed: []
-requires_bolts:[]
+requires_bolts: []
 enables_bolts:
   - git-cli-worktrees-87d7fac1
   - git-guards-bash-rules-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: false
 complexity:
   avg_complexity: 2

@@ -13,10 +13,10 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts:[]
+requires_bolts: []
 enables_bolts:
   - git-skill-wiring-skills-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: false
 complexity:
   avg_complexity: 1

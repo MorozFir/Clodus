@@ -18,7 +18,7 @@ requires_bolts:
   - git-cli-foundation-87d7fac1
 enables_bolts:
   - git-guards-repo-hooks-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: true
 complexity:
   avg_complexity: 3

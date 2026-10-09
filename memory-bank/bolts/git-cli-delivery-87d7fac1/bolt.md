@@ -18,7 +18,7 @@ requires_bolts:
 enables_bolts:
   - git-guards-repo-hooks-87d7fac1
   - git-skill-wiring-skills-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: true
 complexity:
   avg_complexity: 2

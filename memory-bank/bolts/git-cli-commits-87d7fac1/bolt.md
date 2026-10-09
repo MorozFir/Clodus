@@ -17,7 +17,7 @@ requires_bolts:
   - git-cli-worktrees-87d7fac1
 enables_bolts:
   - git-cli-delivery-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: true
 complexity:
   avg_complexity: 2
