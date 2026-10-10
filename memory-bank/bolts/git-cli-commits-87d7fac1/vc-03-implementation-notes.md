@@ -101,3 +101,12 @@ None
 - `status` without `--intent` is unchanged: it lists the intents of the current tree only.
 - No dependency added; no plan deviation; no conflict raised.
 - Result: `vitest run src/git` 43 files, 609 tests passed; typecheck, lint (zero warnings) and build clean.
+
+## Extra fix round
+
+Findings f-acd95368de47, f-39bbec72936b, f-3874bba9822b. Tests: `integrations/specsmd/src/git/commands/integrate-extra-findings.test.ts` (8 tests).
+
+- `integrations/specsmd/src/git/commands/integrate-resolve.ts`: `resolveWorkBranch` refuses (exit 3) a work branch, recorded or built, that equals the topic branch or is listed in `protected_branches`; the check runs before the branch-existence check, so nothing is merged or removed.
+- `integrations/specsmd/src/git/commands/integrate.ts`, pr mode: the rendered title and body (all MR/PR sections, including `--breaking` and `--verification` text) are validated with `assertValidMessage` before being returned; a forbidden-pattern match exits 3 and returns no title or body.
+- `integrations/specsmd/src/git/commands/integrate.ts`, rerun: new `assertRecordCommitted` runs before `removeWork` when `integrated_commit` is already recorded; it refuses (exit 3) while the state file or the log of the record shows as changed in the topic worktree status. The work branch and worktree are kept and no success is reported. Completing the record commit on rerun was not implemented; the rerun refuses.
+- `messages/templates.ts` unchanged. No dependencies added. No deviations from the plan.

@@ -233,6 +233,11 @@ export async function resolveWorkBranch(
       },
       config,
     );
+  if (branch === topic.topic || config.protected_branches.includes(branch)) {
+    throw new RefusalError(
+      `work branch ${branch} of ${target.kind} ${target.id} is ${branch === topic.topic ? "the topic branch" : "a protected branch"}; it is never merged or removed`,
+    );
+  }
   if (!(await branchExists(defaultGitRun, root, branch))) {
     const integrated = await recordedIntegration(intent, target, topic);
     throw new RefusalError(

@@ -292,6 +292,28 @@ async function rollback(
     : `git reset --hard ${preMerge} failed in ${topic.worktree}: ${gitOutput(reset)}`;
 }
 
+// EN: Refuses (exit 3) while the record files of the topic worktree differ from its HEAD: a record that is only a
+// EN: working-tree change is not a finished integration, so the work branch and worktree stay.
+// RU: Отказывает (код 3), пока файлы записи в worktree topic отличаются от его HEAD: запись, существующая только как
+// RU: изменение рабочего дерева, не завершенная интеграция, поэтому рабочая ветка и worktree остаются.
+async function assertRecordCommitted(
+  run: GitRun,
+  topic: ResolvedTopic,
+  options: Options,
+  work: ResolvedWork,
+): Promise<void> {
+  const files = recordFiles(options, work.unit);
+  const entries = await statusEntries(run, topic.worktree);
+  const pending = entries.filter(
+    (entry) => entry.path === files.state || entry.path === files.log,
+  );
+  if (pending.length > 0) {
+    throw new RefusalError(
+      `the integration record of ${options.target.kind} ${options.target.id} is not committed in ${topic.worktree} (${pending.map((entry) => oneLine(entry.path)).join(", ")}); commit it first, nothing removed`,
+    );
+  }
+}
+
 async function removeWork(
   environment: StartEnvironment,
   work: ResolvedWork,
@@ -371,6 +393,7 @@ async function integrate(
       verification: options.verification,
       changes,
     });
+    assertValidMessage(`${title}\n\n${body}`, config);
     return {
       result: {
         result: {
@@ -389,6 +412,7 @@ async function integrate(
     topic,
   );
   if (integrated !== null) {
+    await assertRecordCommitted(run, topic, options, work);
     await removeWork(environment, work, topic);
     return {
       result: {
