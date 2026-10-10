@@ -2,11 +2,11 @@
 id: replace-ordinal-examples
 unit: git-skill-wiring
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T11:50:00Z
+created: 2026-10-09T11:50:00.000Z
 assigned_bolt: git-skill-wiring-ordinal-cleanup-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: replace-ordinal-examples
