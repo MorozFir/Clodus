@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-27fae6b0f7e0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/worktree/orca-client.ts:127-136",
+      "note": "worktreeOf throws OrcaError for a missing path/branch/head after call() accepted an exit-0 ok:true reply"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/orca-provider.ts:87-97",
+      "note": "every rejection of orca.create, including reply-shape errors and exec timeouts, is rewrapped as OrcaCreateError"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:206-217",
+      "note": "any OrcaCreateError from the orca provider switches to the git provider and runs its create"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/orca-client.ts:41-44",
+      "note": "OrcaCreateError is documented as failure before a worktree existed"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-01-plan.md:205-207",
+      "note": "plan allows fallback only for a create that exits non-zero with nothing created"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an Orca create that succeeded or may have succeeded (exit 0 ok:true with an incomplete worktree, or an exec timeout) still triggers the git fallback. orca-client.ts:134-135 throws after the successful reply, orca-provider.ts:95-96 rewraps any error as OrcaCreateError without distinguishing the non-zero exit case, and start-context.ts:206-217 then creates a second worktree through git. This contradicts the plan decision at vc-01-plan.md:205-207 that limits fallback to a non-zero exit with nothing created, so the defect is real at medium severity because it needs a malformed reply or a timeout."
+}

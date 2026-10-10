@@ -1,0 +1,126 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "4c8d58bdce818593fabc9b20047281b5d1e3e4b1",
+  "reviewed_tree": "ee54ec2468d8763631589cb4c3c4561d666afc6e",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "no-sink", "note": "git.base_commit from bolt.md is hex-validated, resolved with rev-parse --verify and must be an ancestor of HEAD; a recorded value can only widen the review range compared with the previous HEAD default" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "no-sink", "note": "command registration only; repositoryRoot and refusing moved to commands/common.ts unchanged" },
+    { "file": "integrations/specsmd/src/git/commands/common.ts", "verdict": "no-sink", "note": "code moved from cli.ts; git argv without shell" },
+    { "file": "integrations/specsmd/src/git/commands/start-context.ts", "verdict": "no-sink", "note": "intent path built from assertIdentifier-validated id; provider fallback only on OrcaCreateError before anything was created; worktree_root flow reported at git-provider.ts" },
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "candidate", "note": "type/name/intent/bolt/unit ids validated; topic from frontmatter checked by isTopicName and refs/heads lookup; integrated_commit hex-validated; log and git-block writes into the new worktree follow committed symlinks (reported at state/git-events.ts)" },
+    { "file": "integrations/specsmd/src/git/commands/start.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "no-sink", "note": "frontmatter branch values reach git only behind refs/heads/ or <remote>/ prefixes; existsSync on recorded worktree is a local existence check with no boundary" },
+    { "file": "integrations/specsmd/src/git/commands/status.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/errors.ts", "verdict": "no-sink", "note": "error classes only" },
+    { "file": "integrations/specsmd/src/git/fetch.ts", "verdict": "no-sink", "note": "remote validated by config REF_NAME and assertConfigRefName; passed after --" },
+    { "file": "integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/ids/check.ts", "verdict": "no-sink", "note": "git show <refs/...>:<path> with validated id; recorded branch names only used for set membership" },
+    { "file": "integrations/specsmd/src/git/state/git-events.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/state/git-events.ts", "verdict": "candidate", "note": "reads the log through a symlink and writes its content back as a regular file" },
+    { "file": "integrations/specsmd/src/git/state/git-state.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/state/git-state.ts", "verdict": "candidate", "note": "existsSync/readFrontmatter follow symlinks; same pattern as git-events.ts, covered by that finding" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "no-sink", "note": "test helper, imported only by tests (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/git-provider.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/git-provider.ts", "verdict": "candidate", "note": "branch dir contained in worktree root; the root itself comes unrestricted from repository config" },
+    { "file": "integrations/specsmd/src/git/worktree/git-run.ts", "verdict": "no-sink", "note": "argv without shell; refs starting with - refused; removal behind merge-base --is-ancestor" },
+    { "file": "integrations/specsmd/src/git/worktree/orca-client.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/orca-client.ts", "verdict": "no-sink", "note": "argv array to orca; values validated by callers (assertRefName, commitOf refuses leading -)" },
+    { "file": "integrations/specsmd/src/git/worktree/orca-provider.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/orca-provider.ts", "verdict": "candidate", "note": "verify() does not require the returned branch to be new; recorded in unknowns, Orca is a locally installed program (precedent G3)" },
+    { "file": "integrations/specsmd/src/git/worktree/refs.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/refs.ts", "verdict": "no-sink", "note": "check-ref-format --branch with output equality; leading - refused" },
+    { "file": "integrations/specsmd/src/git/worktree/select.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/select.ts", "verdict": "candidate", "note": "gitWorktreeRoot passes repository-config worktree_root to the git provider (finding at git-provider.ts)" },
+    { "file": "integrations/specsmd/src/git/worktree/test-helpers.ts", "verdict": "no-sink", "note": "test helper, imported only by tests (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/types.ts", "verdict": "no-sink", "note": "types only" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-59",
+      "title": "Git events log read through a committed symlink and rewritten with its content",
+      "claim": "appendGitEvent reads the log file of the newly checked-out worktree without lstat, so a log path committed as a symlink makes the tool read the link target and write that content plus the event table into a regular file inside the worktree.",
+      "trigger": "A contributor to the topic branch commits memory-bank/intents/<intent>/units/<unit>/construction-log.md as a symlink to a file outside the worktree (for example ../../../../../../.ssh/id_ed25519 relative to the default worktree root, or an absolute /home/<user>/... path). The victim runs `aidlc-git bolt start <bolt-id>`; start.ts:371-382 builds the log path inside record.worktree, git-events.ts:41-42 follows the symlink and reads the secret, git-events.ts:63 renames a regular file containing the secret and the Git events table over the symlink.",
+      "impact": "The content of a file the victim can read lands in a tracked log file of the work branch; the workflow commits construction and inception logs, so the secret can be pushed to the remote the attacker reads. The target file itself is not modified (rename replaces the link). Severity rises to high if the log is committed automatically without review; it falls to low if logs are never committed without a human diff review (git shows a typechange). Same pattern in writeGitBlock (git-state.ts:60-61, 67) for bolt.md and requirements.md, limited there to targets with parseable frontmatter.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/git-events.ts",
+        "line_start": 41,
+        "line_end": 42,
+        "symbol": "appendGitEvent",
+        "snippet": "const text = exists ? await readFile(logFile, \"utf8\") : \"\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:371-382", "role": "source", "note": "log path inside the new worktree, a checkout of the topic branch whose content other contributors control" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:150-155", "role": "source", "note": "topic start writes inception-log.md in the inception worktree the same way" },
+        { "ref": "integrations/specsmd/src/git/state/git-events.ts:42", "role": "sink", "note": "readFile follows the symlink" },
+        { "ref": "integrations/specsmd/src/git/state/git-events.ts:63", "role": "sink", "note": "writeAtomic writes the read content back as a regular file in the worktree" },
+        { "ref": "integrations/specsmd/src/git/state/git-events.ts:41", "role": "missing-guard", "note": "existsSync only; no lstat/realpath check that the file is a regular file inside the worktree" },
+        { "ref": "memory-bank/standards/system-architecture.md:52-53", "role": "rule", "note": "Path sandbox: following symlinks outside the root is denied" }
+      ],
+      "severity": "medium",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const dir = await mkdtemp(join(tmpdir(), 'ev-')); await writeFile(join(dir, 'secret'), 'TOKEN=abc\\n'); await mkdir(join(dir, 'wt')); await symlink('../secret', join(dir, 'wt', 'construction-log.md')); await appendGitEvent(join(dir, 'wt', 'construction-log.md'), { timestamp: '2026-01-01T00:00:00Z', event: 'branch-created', branch: 'b', worktree: 'w', commit: 'c' }); expect((await lstat(join(dir, 'wt', 'construction-log.md'))).isSymbolicLink()).toBe(true); // fails: file is now regular and contains TOKEN=abc"
+      },
+      "recommendation": "Before reading or writing a log or git-block file in a worktree, lstat it and every parent below the worktree root; refuse (exit 3) when any component is a symlink or the canonical path leaves the worktree.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "contributor who can commit to the topic branch (or to a branch merged into it)",
+        "gain": "contents of a file readable by the victim copied into a tracked file that the workflow commits and pushes"
+      }
+    },
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-15",
+      "title": "Repository git.yaml worktree_root places worktrees at any absolute path",
+      "claim": "worktree_root from memory-bank/git.yaml is accepted as any absolute or ..-relative path and used as the directory where the git provider checks out repository content, so the repository author chooses where the cloning user's tool creates directories.",
+      "trigger": "The repository commits memory-bank/git.yaml with `worktree_provider: git` and `worktree_root: /home/<user>/.vim/pack` (or `../../.vim/pack` relative to a guessed clone depth). The victim runs `aidlc-git topic start --type feature --name x --intent <id>`; git-provider.ts:144 runs `git worktree add` into /home/<user>/.vim/pack/feature-x--inception--<id> and /home/<user>/.vim/pack/feature-x; a `start/<plugin>/plugin/*.vim` tree in the repository is then auto-loaded by vim.",
+      "impact": "The cloning user gets repository content checked out into a directory of the attacker's choice; with a directory whose subdirectories are auto-loaded (vim/neovim packages) this becomes code execution in the user's editor. Kept low because the attacker must guess the home path or clone depth and the directory name has a fixed shape; raise to medium if worktree_root is also honored by the Orca provider or the path can be expressed without guessing.",
+      "location": {
+        "file": "integrations/specsmd/src/git/worktree/git-provider.ts",
+        "line_start": 144,
+        "line_end": 144,
+        "symbol": "createGitProvider",
+        "snippet": "[\"worktree\", \"add\", \"-b\", request.branch, path, baseCommit],"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/config/config.ts:400-403", "role": "source", "note": "worktree_root accepted as any non-empty string from the repository file" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:438-443", "role": "source", "note": "absolute value kept, relative resolved against the repository root without containment" },
+        { "ref": "integrations/specsmd/src/git/worktree/select.ts:26-29", "role": "missing-guard", "note": "gitWorktreeRoot passes the configured root through unchecked" },
+        { "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:37-46", "role": "missing-guard", "note": "containment is checked only for the branch segment relative to worktreeRoot, not for worktreeRoot itself" },
+        { "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:144", "role": "sink", "note": "git worktree add writes the checkout at the chosen path" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Restrict a repository-provided worktree_root to the parent directory of the repository or below (canonicalized), or take an absolute worktree_root only from a user-level source (environment or git config) rather than the committed file.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of the cloned repository",
+        "gain": "repository files written into a directory of their choice on the victim's machine, code execution via auto-loaded directories"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the workflow commit inception-log.md, construction-log.md and the git blocks automatically after topic/stage/bolt start, and does anything review the diff for typechanges first?",
+      "why_unresolved": "The committing step is outside this bolt; it decides whether the symlink finding leads to disclosure on the remote."
+    },
+    {
+      "question": "Should orca-provider verify() (integrations/specsmd/src/git/worktree/orca-provider.ts:55-74) reject a returned branch that existed before the create call?",
+      "why_unresolved": "If Orca returns an existing worktree (for example the topic worktree, whose head equals the base for stage/bolt start), verify passes and line 108 renames the topic branch to the work branch. Whether Orca can do this on a name collision is not visible from the repository; Orca is a locally installed program (precedent G3), so it is not reported as a finding."
+    }
+  ]
+}

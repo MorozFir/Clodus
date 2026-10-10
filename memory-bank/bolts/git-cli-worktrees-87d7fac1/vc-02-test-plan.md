@@ -371,7 +371,49 @@ properties:
   - { ref: "record-git-state#AC-2", test: "integrations/specsmd/src/git/state/git-state.test.ts::writeGitBlock > record-git-state AC-2 property: any other keys and comments keep their bytes when the git block is written" }
   - { ref: "worktree-provider-orca-git#AC-5", test: "integrations/specsmd/src/git/worktree/git-provider.test.ts::removal through either provider > worktree-provider-orca-git AC-5 property: a branch that is not an ancestor of the target is never removed by either provider" }
   - { ref: "follow-up-worktrees#AC-5", test: "integrations/specsmd/src/git/worktree/refs.test.ts::assertRefName > follow-up-worktrees AC-5 property: any string that git check-ref-format --branch refuses is rejected" }
-extensions: {}
+extensions:
+  "f-0acd2b19546d":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca"
+    epoch: 2
+  "f-27fae6b0f7e0":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without head' exits 3 and the git provider creates no second worktree"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply that is not JSON' exits 3 and the git provider creates no second worktree"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without a worktree object' exits 3 and the git provider creates no second worktree"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'a timeout of the program' exits 3 and the git provider creates no second worktree"
+    epoch: 2
+  "f-2901ef4e8902":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a scalar id' exits 3 and creates nothing"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a mapping' exits 3 and creates nothing"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a list with a number' exits 3 and creates nothing"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a list with a nested list' exits 3 and creates nothing"
+    epoch: 2
+  "f-3b09016aee5d":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::a bolt that is integrated is not started again > f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing"
+    epoch: 2
+  "f-3fe6c9569dce":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an unreachable runtime logs the reason at warn level without --log-level"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce a failed runtime check logs the reason at warn level without --log-level"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an Orca create that fails logs the reason at warn level without --log-level"
+    epoch: 2
+  "f-c0f5c3a549bf":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::log path that is a symlink > f-c0f5c3a549bf bolt start refuses with exit 3 when the construction log is a committed symlink and writes nothing outside the worktree"
+      - "integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a relative link to a file outside the directory is refused with exit 3 and nothing changes"
+      - "integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf an absolute link to a file outside the directory is refused with exit 3 and nothing changes"
+      - "integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a dangling link is refused with exit 3 and no file is created at its target"
+    epoch: 2
+  "f-f46a82dc8661":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 a bolt planned only on the inception branch is refused with exit 3 and no stub bolt.md or branch is created"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 requires_bolts of the topic tip decide, not those of the current tree"
+      - "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree"
+    epoch: 2
 ```
 
 ## Properties
@@ -387,9 +429,38 @@ none
 
 ## Extensions
 
-none
+All tests below fail on an assertion against the current code (round 1 findings).
+
+- `f-0acd2b19546d` (epoch 2): stage start records its own provider - `integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git`
+- `f-0acd2b19546d` (epoch 2): stage start records its own provider - `integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca`
+- `f-1e46c1866d1e` (epoch 2): status integrated means merged into the target - `integrations/specsmd/src/git/commands/status-findings.test.ts::status integrated means merged into the integration target > f-1e46c1866d1e a freshly started topic and inception branch without own commits are not integrated`
+- `f-1e46c1866d1e` (epoch 2): status integrated means merged into the target - `integrations/specsmd/src/git/commands/status-findings.test.ts::status integrated means merged into the integration target > f-1e46c1866d1e an inception branch with own commits that is merged into the topic branch is integrated while the topic branch is not`
+- `f-27fae6b0f7e0` (epoch 2): only a definite Orca create failure falls back - `integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without head' exits 3 and the git provider creates no second worktree`
+- `f-27fae6b0f7e0` (epoch 2): only a definite Orca create failure falls back - `integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply that is not JSON' exits 3 and the git provider creates no second worktree`
+- `f-27fae6b0f7e0` (epoch 2): only a definite Orca create failure falls back - `integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without a worktree object' exits 3 and the git provider creates no second worktree`
+- `f-27fae6b0f7e0` (epoch 2): only a definite Orca create failure falls back - `integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'a timeout of the program' exits 3 and the git provider creates no second worktree`
+- `f-2901ef4e8902` (epoch 2): malformed requires_bolts is refused - `integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a scalar id' exits 3 and creates nothing`
+- `f-2901ef4e8902` (epoch 2): malformed requires_bolts is refused - `integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a mapping' exits 3 and creates nothing`
+- `f-2901ef4e8902` (epoch 2): malformed requires_bolts is refused - `integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a list with a number' exits 3 and creates nothing`
+- `f-2901ef4e8902` (epoch 2): malformed requires_bolts is refused - `integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a list with a nested list' exits 3 and creates nothing`
+- `f-3b09016aee5d` (epoch 2): integrated bolt is not started again - `integrations/specsmd/src/git/commands/start-findings.test.ts::a bolt that is integrated is not started again > f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing`
+- `f-3fe6c9569dce` (epoch 2): fallback to git logged at warn - `integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an unreachable runtime logs the reason at warn level without --log-level`
+- `f-3fe6c9569dce` (epoch 2): fallback to git logged at warn - `integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce a failed runtime check logs the reason at warn level without --log-level`
+- `f-3fe6c9569dce` (epoch 2): fallback to git logged at warn - `integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an Orca create that fails logs the reason at warn level without --log-level`
+- `f-b2472ff5dc8f` (epoch 2): init refuses a detached HEAD with git.base_commit - `integrations/specsmd/src/gate/loop/commands-lifecycle-findings.test.ts::init with git.base_commit and a detached HEAD > f-b2472ff5dc8f a detached HEAD is refused with exit 3 when only git.base_commit is recorded`
+- `f-c0f5c3a549bf` (epoch 2): log write must not follow a symlink - `integrations/specsmd/src/git/commands/start-findings.test.ts::log path that is a symlink > f-c0f5c3a549bf bolt start refuses with exit 3 when the construction log is a committed symlink and writes nothing outside the worktree`
+- `f-c0f5c3a549bf` (epoch 2): log write must not follow a symlink - `integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a relative link to a file outside the directory is refused with exit 3 and nothing changes`
+- `f-c0f5c3a549bf` (epoch 2): log write must not follow a symlink - `integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf an absolute link to a file outside the directory is refused with exit 3 and nothing changes`
+- `f-c0f5c3a549bf` (epoch 2): log write must not follow a symlink - `integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a dangling link is refused with exit 3 and no file is created at its target`
+- `f-f46a82dc8661` (epoch 2): bolt.md read from the topic tip - `integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 a bolt planned only on the inception branch is refused with exit 3 and no stub bolt.md or branch is created`
+- `f-f46a82dc8661` (epoch 2): bolt.md read from the topic tip - `integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 requires_bolts of the topic tip decide, not those of the current tree`
+- `f-f46a82dc8661` (epoch 2): bolt.md read from the topic tip - `integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree`
+- `f-f48f9f3a0f70` (epoch 2): status integrated means merged into the target (second report) - `integrations/specsmd/src/git/commands/status-findings.test.ts::status integrated means merged into the integration target > f-f48f9f3a0f70 topic, inception and operations branches that start at origin/dev are not integrated`
+- `f-f48f9f3a0f70` (epoch 2): status integrated means merged into the target (second report) - `integrations/specsmd/src/git/commands/status-findings.test.ts::status integrated means merged into the integration target > f-f48f9f3a0f70 an operations branch with own commits that is merged into the topic branch is integrated while the topic branch is not`
 
 ## Procedural Notes
 
 - `stub_files` was `[]` in the configuration snapshot of `verification/state.json` (the list of `vc-01-plan.md` did not reach the snapshot at `init`), so the write hook denied production stubs in phase `test-authoring`. The orchestrator copied the stub files prepared by the test author into `integrations/specsmd/src/git/` before the red gate; they only throw `NotImplementedError`. Approved procedurally by Egor Morozov at CP-B.
 - Residual risk for CP-C: the argv and the JSON shape of `orca worktree create --json` are assumed in unit tests with a fake `exec`; no test calls the real `orca` binary.
+
+Note: the repro tests of f-1e46c1866d1e, f-f48f9f3a0f70 and f-b2472ff5dc8f are unlinked regression tests: the findings were recorded as accepted decisions (reading b, fixed in this round), so the red gate does not accept them as extensions of OPEN findings.

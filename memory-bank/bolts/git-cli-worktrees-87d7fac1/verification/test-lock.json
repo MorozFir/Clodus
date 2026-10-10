@@ -1,8 +1,28 @@
 {
-  "amendments": [],
+  "amendments": [
+    {
+      "epoch": 2,
+      "files": [
+        "integrations/specsmd/src/gate/loop/commands-lifecycle-findings.test.ts",
+        "integrations/specsmd/src/git/commands/start-findings.test.ts",
+        "integrations/specsmd/src/git/commands/status-findings.test.ts",
+        "integrations/specsmd/src/git/state/git-events-findings.test.ts"
+      ],
+      "findings": [
+        "f-0acd2b19546d",
+        "f-27fae6b0f7e0",
+        "f-2901ef4e8902",
+        "f-3b09016aee5d",
+        "f-3fe6c9569dce",
+        "f-c0f5c3a549bf",
+        "f-f46a82dc8661"
+      ],
+      "kind": "extension"
+    }
+  ],
   "bolt": "git-cli-worktrees-87d7fac1",
-  "created": "2026-10-10T17:39:07.942Z",
-  "epoch": 1,
+  "created": "2026-10-10T18:25:24.181Z",
+  "epoch": 2,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -358,6 +378,14 @@
         "green > exits 4 when test-lock.json is unreadable in phase implementing",
         "green > is refused outside the implementing phase",
         "green > with checkpoints.implement human, a pass waits for a human and resume continues in verifying"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-lifecycle-findings.test.ts": {
+      "assertions": 3,
+      "sha256": "7a9e1cdcc41ad75e3bc36921d90dea79654d9108e32753821d94e70c117593d7",
+      "skip_markers": 0,
+      "tests": [
+        "init with git.base_commit and a detached HEAD > f-b2472ff5dc8f a detached HEAD is refused with exit 3 when only git.base_commit is recorded"
       ]
     },
     "integrations/specsmd/src/gate/loop/commands-lifecycle.test.ts": {
@@ -1088,6 +1116,23 @@
         "aidlc-git > cli-entrypoint-and-exit-codes EC-1 outside a git repository with --json reports the reason under problems"
       ]
     },
+    "integrations/specsmd/src/git/commands/start-findings.test.ts": {
+      "assertions": 41,
+      "sha256": "7d23b8f9180ce31c1490920d2f1030a91c38f35676bf9990332f3729d5257d9f",
+      "skip_markers": 0,
+      "tests": [
+        "fallback from Orca to git is a warning > f-3fe6c9569dce an unreachable runtime logs the reason at warn level without --log-level",
+        "fallback from Orca to git is a warning > f-3fe6c9569dce a failed runtime check logs the reason at warn level without --log-level",
+        "fallback from Orca to git is a warning > f-3fe6c9569dce an Orca create that fails logs the reason at warn level without --log-level",
+        "log path that is a symlink > f-c0f5c3a549bf bolt start refuses with exit 3 when the construction log is a committed symlink and writes nothing outside the worktree",
+        "bolt.md is read from the topic tip > f-f46a82dc8661 a bolt planned only on the inception branch is refused with exit 3 and no stub bolt.md or branch is created",
+        "bolt.md is read from the topic tip > f-f46a82dc8661 requires_bolts of the topic tip decide, not those of the current tree",
+        "bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree",
+        "a bolt that is integrated is not started again > f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing",
+        "stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git",
+        "stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca"
+      ]
+    },
     "integrations/specsmd/src/git/commands/start.test.ts": {
       "assertions": 141,
       "sha256": "e624dffdcd18a8cb87ce308ddcac484fd5dd9abb807051a5e7ecff6a99bd2367",
@@ -1121,6 +1166,17 @@
         "stage start > start-stage-and-bolt-branches EC-1 stage start inception for an intent with a recorded inception branch exits 3 with the recorded branch and worktree",
         "stage start > start-stage-and-bolt-branches AC-4 an unknown intent exits 3 and creates nothing",
         "stage start > start-stage-and-bolt-branches AC-4 a stage other than inception and operations exits 2"
+      ]
+    },
+    "integrations/specsmd/src/git/commands/status-findings.test.ts": {
+      "assertions": 14,
+      "sha256": "00409466fd0d9c39e2cc8718de1769859216ae04e546e5d83d3e6806104b96a0",
+      "skip_markers": 0,
+      "tests": [
+        "status integrated means merged into the integration target > f-1e46c1866d1e a freshly started topic and inception branch without own commits are not integrated",
+        "status integrated means merged into the integration target > f-f48f9f3a0f70 topic, inception and operations branches that start at origin/dev are not integrated",
+        "status integrated means merged into the integration target > f-1e46c1866d1e an inception branch with own commits that is merged into the topic branch is integrated while the topic branch is not",
+        "status integrated means merged into the integration target > f-f48f9f3a0f70 an operations branch with own commits that is merged into the topic branch is integrated while the topic branch is not"
       ]
     },
     "integrations/specsmd/src/git/commands/status.test.ts": {
@@ -1319,6 +1375,16 @@
         "validateCommitMessage > validate-commit-messages AC-7 a 500-character subject passes",
         "validateCommitMessage > validate-commit-messages AC-7 a long body with long lines passes",
         "validateCommitMessage > validate-commit-messages AC-1 language and style of the commit rules are not validated"
+      ]
+    },
+    "integrations/specsmd/src/git/state/git-events-findings.test.ts": {
+      "assertions": 12,
+      "sha256": "a5a708f3ea3dfce5ca70729f633de3679b25e383ea03fd983d9a1dac52920ea0",
+      "skip_markers": 0,
+      "tests": [
+        "appendGitEvent with a symlinked log path > f-c0f5c3a549bf a relative link to a file outside the directory is refused with exit 3 and nothing changes",
+        "appendGitEvent with a symlinked log path > f-c0f5c3a549bf an absolute link to a file outside the directory is refused with exit 3 and nothing changes",
+        "appendGitEvent with a symlinked log path > f-c0f5c3a549bf a dangling link is refused with exit 3 and no file is created at its target"
       ]
     },
     "integrations/specsmd/src/git/state/git-events.test.ts": {
