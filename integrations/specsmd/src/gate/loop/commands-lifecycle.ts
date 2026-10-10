@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
+import { readFrontmatter } from "../../shared/frontmatter.js";
 import { globMatchAny } from "../../shared/glob.js";
 import { revParse } from "../../shared/git.js";
 import { loadOrCreateLedger } from "../ledger/ledger-file.js";
@@ -66,6 +67,63 @@ async function dirtyInScope(
 
 const compact = (iso: string): string => iso.replace(/[-:]/g, "");
 
+const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
+
+// EN: Base commit of the loop: `git.base_commit` of `bolt.md` when it is recorded (HEAD must be on a branch, descend
+// EN: from it and be on the recorded `git.branch` when that is set), otherwise HEAD.
+// RU: Базовый коммит цикла: `git.base_commit` из `bolt.md`, если он записан (HEAD должен быть на ветке, происходить
+// RU: от него и быть на записанной `git.branch`, если она задана), иначе HEAD.
+async function initialBaseCommit(ctx: GateContext): Promise<string> {
+  const head = await revParse(ctx.root, "HEAD");
+  const block: unknown = (await readFrontmatter(ctx.paths.boltFile)).get("git");
+  const record =
+    typeof block === "object" && block !== null
+      ? (block as Record<string, unknown>)
+      : {};
+  const recorded = record["base_commit"];
+  if (typeof recorded !== "string" || recorded === "") {
+    return head;
+  }
+  const short = recorded.slice(0, 7);
+  const base = HEX_COMMIT.test(recorded)
+    ? await exec(
+        ["git", "rev-parse", "--verify", "--quiet", `${recorded}^{commit}`],
+        { cwd: ctx.root },
+      )
+    : undefined;
+  const resolved = base?.status === 0 ? base.stdout.trim() : "";
+  if (resolved === "") {
+    throw new ConditionError(
+      `git.base_commit ${recorded} of bolt ${ctx.bolt} is not a commit of this repository; init refused`,
+    );
+  }
+  const branch = record["branch"];
+  const current = await exec(["git", "symbolic-ref", "--short", "-q", "HEAD"], {
+    cwd: ctx.root,
+  });
+  const name = current.status === 0 ? current.stdout.trim() : "";
+  if (name === "") {
+    throw new ConditionError(
+      `HEAD is detached; bolt ${ctx.bolt} records git.base_commit ${short}; init refused`,
+    );
+  }
+  if (typeof branch === "string" && branch !== "" && name !== branch) {
+    throw new ConditionError(
+      `current branch ${name} differs from git.branch ${branch} of bolt ${ctx.bolt}; init refused`,
+    );
+  }
+  const ancestor = await exec(
+    ["git", "merge-base", "--is-ancestor", resolved, "HEAD"],
+    { cwd: ctx.root },
+  );
+  if (ancestor.status !== 0) {
+    throw new ConditionError(
+      `HEAD ${head.slice(0, 7)} does not descend from git.base_commit ${short} of bolt ${ctx.bolt}; init refused`,
+    );
+  }
+  return resolved;
+}
+
 export async function runInit(
   cmd: CommandContext,
   clock: Clock,
@@ -99,7 +157,7 @@ export async function runInit(
       `uncommitted changes in scope; commit or stash them first: ${dirty.join(", ")}`,
     );
   }
-  const baseCommit = await revParse(ctx.root, "HEAD");
+  const baseCommit = await initialBaseCommit(ctx);
   const now = nowOf(ctx);
   let archived: string | undefined;
   if (reinit) {

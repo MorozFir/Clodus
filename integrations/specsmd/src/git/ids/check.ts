@@ -1,9 +1,12 @@
-import { readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { exec, type ExecResult } from "../../shared/exec.js";
-import { GitError, UsageError } from "../../shared/errors.js";
+import { GitError, UsageError, formatError } from "../../shared/errors.js";
+import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
-import { assertIdentifier, boltSegment, parseIntentId } from "./ids.js";
+import { fetchRemote, staleRemoteWarning } from "../fetch.js";
+import { classifyBranchName } from "../rules/branch-names.js";
+import { assertIdentifier, parseIntentId } from "./ids.js";
 
 // EN: Uniqueness check of ids against the work tree, the remote base branch, branch names and worktrees.
 // RU: Проверка уникальности идентификаторов по рабочему дереву, удаленной базовой ветке, именам веток и worktree.
@@ -33,7 +36,6 @@ const GIT_ENV: Record<string, string> = {
   LC_ALL: "C",
 };
 const HASHED_BOLT = /^(.+)-([0-9a-f]{8})$/;
-const FETCH_TIMEOUT_MS = 60_000;
 
 async function git(
   root: string,
@@ -61,6 +63,21 @@ interface Target {
   readonly inBranchTrees: boolean;
 }
 
+// EN: A hashed bolt id and an `--intent` with another hash cannot belong together: usage error naming both hashes.
+// RU: Id болта с хешем и `--intent` с другим хешем не могут относиться друг к другу: ошибка использования с обоими хешами.
+function assertBoltIntentHash(id: string, intent: string | undefined): void {
+  const boltHash = HASHED_BOLT.exec(id)?.[2];
+  if (intent === undefined || boltHash === undefined) {
+    return;
+  }
+  const parsed = parseIntentId(assertIdentifier(intent, "intent id"));
+  if (!("legacy" in parsed) && parsed.hash !== boltHash) {
+    throw new UsageError(
+      `bolt ${id} carries hash ${boltHash}, intent ${intent} has hash ${parsed.hash}: the bolt does not belong to the intent`,
+    );
+  }
+}
+
 function targetOf(options: CheckIdOptions): Target {
   const { kind, id } = options;
   assertIdentifier(id, `${kind} id`);
@@ -77,12 +94,14 @@ function targetOf(options: CheckIdOptions): Target {
         directory: true,
         inBranchTrees: false,
       };
-    case "bolt":
+    case "bolt": {
+      assertBoltIntentHash(id, options.intent);
       return {
         path: `memory-bank/bolts/${id}`,
         directory: true,
         inBranchTrees: false,
       };
+    }
     case "unit":
       return {
         path: `memory-bank/intents/${intent()}/units/${id}`,
@@ -151,43 +170,94 @@ interface Matcher {
   matches(branch: string): boolean;
 }
 
-// EN: A branch name matches when one of its segments equals the id; a hashed bolt also matches the work branch
-// EN: whose bolt segment is the bolt id without hash and whose last segment is the owning intent.
-// RU: Имя ветки совпадает, если один из ее сегментов равен id; болт с хешем также совпадает с рабочей веткой,
-// RU: у которой сегмент болта - id болта без хеша, а последний сегмент - владеющий интент.
-function matcherOf(options: CheckIdOptions): Matcher {
-  const { kind, id } = options;
-  const intent = options.intent;
+// EN: A branch name matches a plain id when one of its segments equals the id. A hashed bolt matches only its work
+// EN: branch `<topic>--construction--<segment>--<intent>` (segment = bolt id without hash, intent ending with the
+// EN: bolt hash, or equal to `--intent`), or a branch recorded in a `git:` block of the bolt.
+// RU: Имя ветки совпадает с обычным id, если один из ее сегментов равен id. Болт с хешем совпадает только со своей
+// RU: рабочей веткой `<topic>--construction--<segment>--<intent>` (сегмент - id болта без хеша, интент оканчивается
+// RU: хешем болта либо равен `--intent`) или с веткой, записанной в блоке `git:` болта.
+function matcherOf(
+  options: CheckIdOptions,
+  recorded: ReadonlySet<string>,
+): Matcher {
+  const { kind, id, config } = options;
+  const hashed = kind === "bolt" ? HASHED_BOLT.exec(id) : null;
+  const slug = hashed?.[1];
+  const hash = hashed?.[2];
   return {
     matches: (branch) => {
-      const segments = segmentsOf(branch);
-      if (segments.includes(id)) {
+      if (recorded.has(branch)) {
         return true;
       }
-      if (kind !== "bolt") {
+      if (slug === undefined || hash === undefined) {
+        return segmentsOf(branch).includes(id);
+      }
+      const parsed = classifyBranchName(branch, config);
+      if (
+        parsed.kind !== "work" ||
+        parsed.stage !== "construction" ||
+        parsed.segment !== slug ||
+        parsed.intent === undefined
+      ) {
         return false;
       }
-      if (intent === undefined) {
-        // EN: Without --intent the hash of a hashed bolt id identifies the owning intent.
-        // RU: Без --intent хеш id болта с хешем определяет владеющий интент.
-        const hashed = HASHED_BOLT.exec(id);
-        const last = segments.at(-1) ?? "";
-        return (
-          hashed?.[1] !== undefined &&
-          hashed[2] !== undefined &&
-          segments.includes(hashed[1]) &&
-          last.endsWith(`-${hashed[2]}`)
-        );
-      }
-      const parsed = parseIntentId(intent);
-      if ("legacy" in parsed) {
-        return false;
-      }
-      return (
-        segments.at(-1) === intent && segments.includes(boltSegment(id, intent))
-      );
+      return options.intent === undefined
+        ? parsed.intent.endsWith(`-${hash}`)
+        : parsed.intent === options.intent;
     },
   };
+}
+
+// EN: Branch names recorded in `git.branch` of the `bolt.md` of the bolt in the work tree and in the tree of every ref.
+// RU: Имена веток, записанные в `git.branch` файла `bolt.md` болта в рабочем дереве и в дереве каждой ссылки.
+async function recordedBranches(
+  root: string,
+  id: string,
+  refs: readonly Ref[],
+  warnings: string[],
+): Promise<{ names: Set<string>; unreadable: boolean }> {
+  const path = `memory-bank/bolts/${id}/bolt.md`;
+  const sources: { label: string; text: string }[] = [];
+  try {
+    sources.push({
+      label: `${path} of the work tree`,
+      text: await readFile(join(root, path), "utf8"),
+    });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT" && code !== "ENOTDIR") {
+      throw error;
+    }
+  }
+  for (const ref of refs) {
+    const shown = await exec(["git", "show", `${ref.full}:${path}`], {
+      cwd: root,
+      env: GIT_ENV,
+    });
+    if (shown.status === 0) {
+      sources.push({ label: `${path} of ${ref.short}`, text: shown.stdout });
+    }
+  }
+  const names = new Set<string>();
+  let unreadable = false;
+  for (const source of sources) {
+    try {
+      const block: unknown = FrontmatterDocument.parse(source.text).get("git");
+      const branch =
+        typeof block === "object" && block !== null
+          ? (block as Record<string, unknown>)["branch"]
+          : undefined;
+      if (typeof branch === "string" && branch !== "") {
+        names.add(branch);
+      }
+    } catch (error) {
+      unreadable = true;
+      warnings.push(
+        `cannot read the git block of ${source.label}: ${formatError(error)}`,
+      );
+    }
+  }
+  return { names, unreadable };
 }
 
 interface Ref {
@@ -247,44 +317,24 @@ async function listWorktrees(root: string): Promise<Worktree[]> {
   return result;
 }
 
-// EN: Runs `git fetch --prune`; returns the reason of a failure or `undefined` on success.
-// RU: Выполняет `git fetch --prune`; возвращает причину сбоя либо `undefined` при успехе.
-async function fetchRemote(
-  root: string,
-  remote: string,
-): Promise<string | undefined> {
-  try {
-    const result = await exec(["git", "fetch", "--prune", "--", remote], {
-      cwd: root,
-      env: GIT_ENV,
-      timeoutMs: FETCH_TIMEOUT_MS,
-    });
-    return result.status === 0
-      ? undefined
-      : (result.stderr.trim().split("\n").at(-1) ?? "unknown error");
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-}
-
 /**
  * EN: Reports whether `id` is free, taken (with every location) or not fully checked.
  * RU: Сообщает, свободен ли `id`, занят (со всеми местами) или проверен не полностью.
  */
 export async function checkId(options: CheckIdOptions): Promise<CheckIdResult> {
   const target = targetOf(options);
-  const { root, config } = options;
+  const { root, config, kind } = options;
   const warnings: string[] = [];
   const locations: string[] = [];
   let incomplete = false;
 
-  if (options.fetch !== false) {
+  if (options.fetch === false) {
+    warnings.push(staleRemoteWarning(config.remote, "skipped (--no-fetch)"));
+  } else {
     const failure = await fetchRemote(root, config.remote);
     if (failure !== undefined) {
       incomplete = true;
-      warnings.push(
-        `git fetch --prune ${config.remote} failed, remote state may be stale: ${failure}`,
-      );
+      warnings.push(staleRemoteWarning(config.remote, `failed (${failure})`));
     }
   }
 
@@ -309,7 +359,16 @@ export async function checkId(options: CheckIdOptions): Promise<CheckIdResult> {
       }
     }
   } else {
-    const matcher = matcherOf(options);
+    // EN: A recorded bolt.md that cannot be parsed leaves the recorded branch names unknown: the check is incomplete.
+    // RU: Записанный bolt.md, который не разбирается, оставляет имена веток неизвестными: проверка неполная.
+    const recorded =
+      kind === "bolt"
+        ? await recordedBranches(root, options.id, refs, warnings)
+        : { names: new Set<string>(), unreadable: false };
+    if (recorded.unreadable) {
+      incomplete = true;
+    }
+    const matcher = matcherOf(options, recorded.names);
     for (const ref of refs) {
       if (
         matcher.matches(

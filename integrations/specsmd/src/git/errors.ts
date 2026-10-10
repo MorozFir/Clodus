@@ -13,3 +13,13 @@ export class RefusalError extends AidlcError {
     super("refused", message, { exitCode: GIT_EXIT.REFUSED, ...options });
   }
 }
+
+/**
+ * EN: The operation could not be completed because a prerequisite such as `git fetch` failed; exit code 5.
+ * RU: Операцию не удалось выполнить, потому что не удалась предпосылка, например `git fetch`; код завершения 5.
+ */
+export class IncompleteError extends AidlcError {
+  constructor(message: string, options: { cause?: unknown } = {}) {
+    super("incomplete", message, { exitCode: GIT_EXIT.INCOMPLETE, ...options });
+  }
+}
