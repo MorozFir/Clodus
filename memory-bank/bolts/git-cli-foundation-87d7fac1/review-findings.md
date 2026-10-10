@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `git-cli-foundation-87d7fac1`
-- **Rounds:** 1
-- **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 2
+- **Rounds:** 2
+- **Last decision:** done (clean)
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 17 |
-| FIXED | 0 |
+| OPEN | 15 |
+| FIXED | 8 |
 | REFUTED | 3 |
-| ACCEPTED | 1 |
+| ACCEPTED | 4 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
-| medium | 7 |
-| low | 14 |
+| medium | 8 |
+| low | 22 |
 | info | 0 |
 
 ### Rounds
@@ -29,72 +29,17 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 2 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
-### f-11b38adc5351
-
-- **Status:** OPEN
-- **Severity:** high -> medium
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/ids/check.ts:166 (matcherOf)`
-- **Title:** id check --kind bolt without --intent misses the work branch of the bolt
-- **Spec:** `check-id-uniqueness#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-1bcc1dd15262
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/rules/branch-names.ts:131 (classifyBranchName)`
-- **Title:** Classifier accepts work names that repeat the intent hash in the bolt segment
-- **Spec:** `build-and-validate-branch-names#AC-5`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
-### f-dd06abcb5e17
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/cli.ts:77 (runNew)`
-- **Title:** id new for intent, unit and story succeeds outside a git repository
-- **Spec:** `cli-entrypoint-and-exit-codes#EC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
-
-### f-13c0dd630326
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.95
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/ids/check.ts:166 (matcherOf)`
-- **Title:** id check --kind bolt without --intent misses the work branch of the bolt
-- **Spec:** `check-id-uniqueness#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9d8ef442eba3
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:27 (validateCommitMessage)`
-- **Title:** Verbose commit diff below the scissors line is validated as the body
-- **Spec:** `validate-commit-messages#AC-3`
-- **Tests:** none
-- **Resolution:** none
 
 ### f-bc2704a9d5da
 
@@ -105,18 +50,6 @@
 - **Location:** `integrations/specsmd/src/git/rules/commit-message.test.ts:256`
 - **Title:** No property test for 'subject and body of any length pass'
 - **Spec:** `validate-commit-messages#AC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e09e4bf29a0d
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/bin/aidlc-git:16`
-- **Title:** Launcher exit 5 for a missing build equals GIT\_EXIT.INCOMPLETE
-- **Spec:** `cli-entrypoint-and-exit-codes#AC-4`
 - **Tests:** none
 - **Resolution:** none
 
@@ -144,6 +77,18 @@
 - **Tests:** none
 - **Resolution:** none
 
+### f-304f9bdadc48
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:41 (validateCommitMessage)`
+- **Title:** Notes still say '#' body lines are ignored
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
 ### f-317b69814cc9
 
 - **Status:** OPEN
@@ -153,6 +98,18 @@
 - **Location:** `integrations/specsmd/src/git/rules/branch-names.ts:70 (buildBranchName)`
 - **Title:** buildBranchName accepts a bolt id of another intent
 - **Spec:** `build-and-validate-branch-names#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-3738189c14af
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:178 (matcherOf)`
+- **Title:** Hashed bolt without --intent matches its slug in any branch segment
+- **Spec:** `check-id-uniqueness#AC-2`
 - **Tests:** none
 - **Resolution:** none
 
@@ -192,6 +149,18 @@
 - **Tests:** none
 - **Resolution:** none
 
+### f-a288b28cc461
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:173 (matcherOf)`
+- **Title:** Hashed bolt matched against topic and stage segments
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
 ### f-a429cb554a27
 
 - **Status:** OPEN
@@ -204,15 +173,15 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-c9c0c0127be3
+### f-be76f508fd46
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:27 (validateCommitMessage)`
-- **Title:** Commented body lines skip forbidden-pattern check but git -m keeps them
-- **Spec:** `validate-commit-messages#AC-3`
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:12`
+- **Title:** Scissors line recognized only with the '#' comment character
+- **Spec:** none
 - **Tests:** none
 - **Resolution:** none
 
@@ -228,21 +197,127 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-df0cdd7c1f13
+### f-dfbb214484aa
 
 - **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:29 (validateCommitMessage)`
+- **Title:** Scissors line in a -m message hides later lines from forbidden patterns
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-e3ab839a971a
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:182 (matcherOf)`
+- **Title:** --intent inconsistent with the bolt hash disables the branch match
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+## Fixed
+
+### f-11b38adc5351
+
+- **Status:** FIXED
+- **Severity:** high -> medium
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:166 (matcherOf)`
+- **Title:** id check --kind bolt without --intent misses the work branch of the bolt
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch`, `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id`
+- **Resolution:** fixed by gate in round 2
+
+### f-13c0dd630326
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.95
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:166 (matcherOf)`
+- **Title:** id check --kind bolt without --intent misses the work branch of the bolt
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch`, `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id`
+- **Resolution:** fixed by gate in round 2
+
+### f-1bcc1dd15262
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/rules/branch-names.ts:131 (classifyBranchName)`
+- **Title:** Classifier accepts work names that repeat the intent hash in the bolt segment
+- **Spec:** `build-and-validate-branch-names#AC-5`
+- **Tests:** `integrations/specsmd/src/git/rules/branch-names-findings.test.ts::classifyBranchName with a repeated intent hash > build-and-validate-branch-names AC-5 a construction 'example name repeating the hash' is invalid`, `integrations/specsmd/src/git/rules/branch-names-findings.test.ts::classifyBranchName with a repeated intent hash > build-and-validate-branch-names AC-5 a construction 'short name repeating the hash' is invalid`
+- **Resolution:** fixed by gate in round 2
+
+### f-9d8ef442eba3
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:27 (validateCommitMessage)`
+- **Title:** Verbose commit diff below the scissors line is validated as the body
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with the scissors line > validate-commit-messages AC-3 the verbose diff below the scissors line is not matched against forbidden patterns`, `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with the scissors line > validate-commit-messages AC-6 with commit.body_required a diff below the scissors line is not a body`
+- **Resolution:** fixed by gate in round 2
+
+### f-e09e4bf29a0d
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/bin/aidlc-git:16`
+- **Title:** Launcher exit 5 for a missing build equals GIT\_EXIT.INCOMPLETE
+- **Spec:** `cli-entrypoint-and-exit-codes#AC-4`
+- **Tests:** `integrations/specsmd/src/git/launcher-findings.test.ts::aidlc-git launcher without a build > cli-entrypoint-and-exit-codes AC-4 a missing dist exits 1 (GIT_EXIT.ERROR) with the npm ci hint on stderr`
+- **Resolution:** fixed by gate in round 2
+
+### f-c9c0c0127be3
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:27 (validateCommitMessage)`
+- **Title:** Commented body lines skip forbidden-pattern check but git -m keeps them
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with commented body lines > validate-commit-messages AC-3 'a # Co-Authored-By line' in the body fails because git commit -m keeps it`, `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with commented body lines > validate-commit-messages AC-3 'a # line with a configured name' in the body fails because git commit -m keeps it`
+- **Resolution:** fixed by gate in round 2
+
+### f-dd06abcb5e17
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/cli.ts:77 (runNew)`
+- **Title:** id new for intent, unit and story succeeds outside a git repository
+- **Spec:** `cli-entrypoint-and-exit-codes#EC-1`
+- **Tests:** `integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind intent' exits 3 with the reason and prints no id`, `integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind story' exits 3 with the reason and prints no id`, `integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind unit' exits 3 with the reason and prints no id`
+- **Resolution:** fixed by gate in round 2
+
+### f-df0cdd7c1f13
+
+- **Status:** FIXED
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:25 (validateCommitMessage)`
 - **Title:** Subject is the raw first line, leading blank lines fail validation
 - **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-## Fixed
-
-none
+- **Tests:** `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'a whitespace-only line' before the subject: the first non-blank line is the subject`, `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'one blank line' before the subject: the first non-blank line is the subject`, `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'three blank lines and a body' before the subject: the first non-blank line is the subject`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -283,6 +358,42 @@ none
 - **Resolution:** refuted by gate in round 1
 
 ## Accepted/Deferred
+
+### f-1323d4ae8aa9
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:80 (validateCommitMessage)`
+- **Title:** Line-anchored forbidden pattern never matches a body line
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Correct handling depends on the git cleanup mode known only to the callers (Bash guard, commit-msg hook); no extra round left in this bolt (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1: cleanup mode (editor strips # lines, message keeps them) passed by the Bash guard and the commit-msg hook; forbidden\_patterns applied per line with the m flag)
+
+### f-82c8661c94c4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:33 (validateCommitMessage)`
+- **Title:** Comment lines before the subject are taken as the subject
+- **Spec:** `validate-commit-messages#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Correct handling depends on the git cleanup mode known only to the callers (Bash guard, commit-msg hook); no extra round left in this bolt (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1: cleanup mode (editor strips # lines, message keeps them) passed by the Bash guard and the commit-msg hook; forbidden\_patterns applied per line with the m flag)
+
+### f-aa5af5a4e6de
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:42 (validateCommitMessage)`
+- **Title:** Body of '#' lines from git commit -m does not satisfy body\_required
+- **Spec:** `validate-commit-messages#AC-6`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Correct handling depends on the git cleanup mode known only to the callers (Bash guard, commit-msg hook); no extra round left in this bolt (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1: cleanup mode (editor strips # lines, message keeps them) passed by the Bash guard and the commit-msg hook; forbidden\_patterns applied per line with the m flag)
 
 ### f-da912d337754
 

@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 112
-- **Generated**: 112
+- **Total stories**: 113
+- **Generated**: 113
 - **Last updated**: 2026-10-09T12:12:56Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -139,6 +139,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **branch-name-and-force-push-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to block non-conforming branch names and force pushes - Must
 - [x] **commit-message-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to check inline commit messages - Must
 - [x] **human-only-publish-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only - Must
+- [x] **commit-message-cleanup-modes.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): commit messages validated after the cleanup git applies in the calling context - Must
 - [x] **repository-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): tracked `commit-msg`, `pre-commit` and `pre-push` hooks - Must
 - [x] **install-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): `aidlc-git hooks install|uninstall|status` - Must
 
@@ -168,5 +169,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 98
+- **Must**: 99
 - **Should**: 14

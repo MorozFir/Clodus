@@ -31,13 +31,13 @@ locked tests pass in the green gate (exit 0, attempt 1).
 
 ## Decisions
 
-- **Slug rule**: `validateSlug` rejects a first segment made only of digits (ordinal prefix such as `001-x`) in addition to the kebab-case pattern; existing ids (`assertIdentifier`) only need the kebab-case pattern, so legacy ids with ordinals can still be checked and used in branch names.
+- **Slug rule**: `validateSlug` rejects an ordinal prefix, that is a run of digits followed by `-` (such as `001-x`); a slug made only of digits (`123`) is accepted (corrected at CP-C, finding f-245c4c9264ae) in addition to the kebab-case pattern; existing ids (`assertIdentifier`) only need the kebab-case pattern, so legacy ids with ordinals can still be checked and used in branch names.
 - **Refusals via outcome, not thrown to the framework**: a thrown error would produce `error` instead of `problems` in `--json`; `RefusalError` is caught at the command boundary and returned as an outcome.
 - **Location format of `id check`**: matched directories report their direct children (so a location of an intent names `requirements.md`); base and branch trees use `<ref>:<path>`; branch names use `local branch <name>` / `remote branch <name>`; worktrees use `worktree <path> (branch <name>)`. The remote name is stripped from remote branch names before segment matching.
 - **Unit and story checks** search branch trees (all local and remote branches), not branch names; intent and bolt checks search branch names and worktree branches only.
 - **Base branch missing locally** (never fetched) is reported as a warning and makes the status `incomplete`.
 - **Intent hash check**: the `intent` key of `requirements.md` must equal the full intent id (directory name).
-- **Commit subject form**: `<type>(<scope>)[!]: <summary>` with a mandatory space after the colon; lines of the body starting with `#` are ignored.
+- **Commit subject form**: `<type>(<scope>)[!]: <summary>` with a mandatory space after the colon; body lines starting with `#` are matched against `commit.forbidden_patterns` (round 1 fix) and are not counted for `commit.body_required`; text from the scissors line on is ignored (corrected at CP-C, finding f-304f9bdadc48; cleanup modes follow in story commit-message-cleanup-modes).
 
 ## Deviations
 
