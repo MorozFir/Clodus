@@ -1,0 +1,67 @@
+---
+stage: implement
+bolt: git-cli-commits-87d7fac1
+created: 2026-10-10T22:45:00Z
+---
+
+# Implementation Notes - git-cli
+
+## Summary
+
+The stubs of the message templates, `aidlc-git commit` and `aidlc-git integrate` were replaced by working code, and
+`aidlc-git status` now reads its records from the current tree, every worktree of `git worktree list` and the tips of
+the work branches. All 41 test files of `src/git` pass (605 tests); typecheck, lint, prettier check and build report
+no problems.
+
+## Files Changed
+
+- [x] `integrations/specsmd/src/git/messages/changes.ts` - parsing of the `-z` name-status output, module of a path, grouping by module, one-line quoting of values with control characters, text of the change list.
+- [x] `integrations/specsmd/src/git/messages/diff.ts` - staged diff below pathspecs and diff of a work branch against the topic branch (`topic...branch`), both with `-z --no-renames`; a failing git call is a refusal naming the arguments.
+- [x] `integrations/specsmd/src/git/messages/templates.ts` - fixed-subject templates for stage, completion, integration and integration-record commits, the MR/PR text with four sections, and `assertValidMessage` that refuses (exit 3) with every problem of `validateCommitMessage`.
+- [x] `integrations/specsmd/src/git/commands/commit-paths.ts` - stage paths of a bolt stage, `complete` and an intent stage; `toPathspec` builds `:(top,glob)` pathspecs and refuses empty, NUL, absolute, `:`-prefixed, `-`-prefixed and `..` entries.
+- [x] `integrations/specsmd/src/git/commands/commit-files.ts` (new) - private temporary files removed in `finally`, `git status` entries, current branch, literal pathspec, git output text, and the reader of a `bolt.md` record (intent, unit, `owned_paths`, `git:` block).
+- [x] `integrations/specsmd/src/git/commands/commit.ts` - `aidlc-git commit`: usage checks, detached/protected/recorded-branch checks, staging of the changed files of the stage paths, validation of the message, commit of those files only, warnings for changes outside the stage paths, restoration of the index bytes on any failure before the commit exists.
+- [x] `integrations/specsmd/src/git/commands/integrate-resolve.ts` - topic worktree resolution against `git worktree list`, work branch and worktree resolution (recorded or built name), recorded provider, and the recorded integration (`integrated_commit` / `<stage>_integrated_commit`) when the topic contains it.
+- [x] `integrations/specsmd/src/git/commands/integrate.ts` - `aidlc-git integrate`: dirty checks, `nothing to integrate`, `pr` mode, `--no-ff` merge in the topic worktree with the rendered message, conflict abort (exit 6), ancestor check, record commit, rollback, removal through the recorded provider, rerun of an interrupted run.
+- [x] `integrations/specsmd/src/git/commands/status-sources.ts` (new) - cached reader of the current tree, worktrees and branch tips with one warning per unreadable file, and the key-by-key merge of `git:` blocks.
+- [x] `integrations/specsmd/src/git/commands/status.ts` - merge of records by precedence, bolts found through the built branch name and `git worktree list`, `integrated` by the recorded commit, state `unknown` with warnings, `warnings` in the JSON result and on stderr.
+- [x] `integrations/specsmd/src/git/state/git-events.ts` - added `parseGitEvents` (rows of the events table); used by status to read the start commit of a branch.
+
+## Decisions
+
+- **Index restoration instead of a temporary index**: `commit` stages the changed files, builds the message from the staged diff and commits them with `--only` semantics (pathspec file, literal pathspecs). The bytes of the index are saved first and written back when validation or the commit fails, so the history and the index stay as before. A temporary index would need an environment for the git runner, which the shared runner does not accept.
+- **Changed files found with `git status`**: `git add` fails on a pathspec without a match, but an `owned_paths` entry without files must not prevent the commit. The files of the stage paths and the files outside them are taken from `git status -z --no-renames`; the pathspec file holds one literal entry per file.
+- **Warning as one string**: the changes outside the stage paths are one warning listing the paths (quoted when they hold control characters); it is also logged to stderr.
+- **Integration message order**: the line `Merge <branch> into <topic>.` comes first, the caller summary second, then the change list (the plan and the story differ; the tests require only that both precede the list).
+- **Record commit after the merge**: `integrated_commit` is the merge commit; the bolt (or intent) file and the log are written, staged and committed by one commit using the record template. The merge and the record commit are the only commits of a run.
+- **Rollback**: on any failure after the merge the topic worktree is reset to the pre-merge commit only when `HEAD` is the merge commit or the record commit made by this run; files created by the run (a new log) are removed. The failure is returned as a generic error (exit 1) with the cause, the rollback result and the kept branch and worktree.
+- **Ancestor check**: after the merge `merge-base --is-ancestor` runs before anything is written or removed; a failure is exit 1 (the provider's own check, a refusal with exit 3, stays as a second guard). Removal calls the recorded provider; the Orca provider deletes the branch itself, and the git provider deletes it after its own ancestor check.
+- **Resolution inputs**: the intent block and the bolt record come from the current tree (the bolt record falls back to the topic worktree); the recorded integration comes from the topic worktree, where the record commit is written. The provider comes from the `git:` block in the work worktree, then the current tree, default `git`.
+- **Status merge state**: a stage entry with `<stage>_integrated_commit` is `integrated`; an unreadable merge target or a failed `git rev-list` is `unknown` with a warning; a branch whose tip equals the start commit of its `branch-created` row is `unmerged`; otherwise the existing rule (tip is a non-first parent of a merge commit reachable from the target) applies. Bolt ids come from the bolt directories of the current tree and from the work branch names of the intent; a bolt record of another intent is ignored.
+- **No new helper beyond the owned paths**: the new files `commit-files.ts` and `status-sources.ts` match the owned patterns `commit*.ts` and `status*.ts`.
+
+## Deviations
+
+- `resolveWorkBranch` takes the resolved topic worktree as a fourth argument and `ResolvedWork` gained `baseCommit`; the stub signature had neither. Both are internal to `integrate`.
+- `recordedIntegration` is an added export of `integrate-resolve.ts`; the plan names only `resolveWorkBranch` and `resolveTopicWorktree`.
+- `commit` calls `openEnvironment` with empty dependencies because `createCommitCommand` takes none; no Orca client is used.
+- In a rerun after an interrupted run the result has `record_commit: null` (no record commit is made).
+
+## Conflicts Raised
+
+None
+
+## Green Gate
+
+- Last green report: none yet; the green gate is run by the orchestrator.
+- Attempts in this round: 0
+
+## Dependencies Added
+
+None
+
+## Developer Notes
+
+- `git status`, `git add` and `git commit` receive their file lists through a NUL-separated pathspec file, so the number of files is not limited by the argument length.
+- The `commit-msg` hook of the repository runs for the stage commits, the merge commit and the record commit; a refusal by a hook is an exit 3 for the merge (the started merge is aborted) and an exit 1 with rollback for the record commit.
+- `bolt start` and `stage start` (`start.ts`) are not changed; the refusal text and the start-time rollback deferred by the plan stay deferred.

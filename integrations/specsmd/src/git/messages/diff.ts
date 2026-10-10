@@ -1,17 +1,24 @@
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
-// EN: Stub bodies until implementation; parameters are unused on purpose.
-// RU: Заглушки до реализации; параметры намеренно не используются.
+import { RefusalError } from "../errors.js";
 import type { GitRun } from "../worktree/types.js";
-import type { Change } from "./changes.js";
+import { parseNameStatus, type Change } from "./changes.js";
 
 // EN: Reading of the diffs that the messages list.
 // RU: Чтение diff, которые перечисляют сообщения.
 
-class NotImplementedError extends Error {
-  constructor() {
-    super("NotImplementedError");
-    this.name = "NotImplementedError";
+async function readChanges(
+  run: GitRun,
+  cwd: string,
+  args: readonly string[],
+  what: string,
+): Promise<Change[]> {
+  const result = await run(args, { cwd });
+  if (result.status !== 0) {
+    const detail = result.stderr.trim();
+    throw new RefusalError(
+      `${what}: git ${args.join(" ")} exited with ${String(result.status)}${detail === "" ? "" : `: ${detail}`}`,
+    );
   }
+  return parseNameStatus(result.stdout);
 }
 
 /**
@@ -19,11 +26,24 @@ class NotImplementedError extends Error {
  * RU: Проиндексированные изменения в `pathspecs`: `git diff --cached --name-status -z --no-renames -- <pathspecs>`.
  */
 export async function stagedChanges(
-  _run: GitRun,
-  _cwd: string,
-  _pathspecs: readonly string[],
+  run: GitRun,
+  cwd: string,
+  pathspecs: readonly string[],
 ): Promise<Change[]> {
-  throw new NotImplementedError();
+  return readChanges(
+    run,
+    cwd,
+    [
+      "diff",
+      "--cached",
+      "--name-status",
+      "-z",
+      "--no-renames",
+      "--",
+      ...pathspecs,
+    ],
+    "read staged changes",
+  );
 }
 
 /**
@@ -31,10 +51,20 @@ export async function stagedChanges(
  * RU: Изменения `branch` относительно общего предка с `topic`: `git diff --name-status -z --no-renames <topic>...<branch>`.
  */
 export async function branchChanges(
-  _run: GitRun,
-  _cwd: string,
-  _topic: string,
-  _branch: string,
+  run: GitRun,
+  cwd: string,
+  topic: string,
+  branch: string,
 ): Promise<Change[]> {
-  throw new NotImplementedError();
+  for (const name of [topic, branch]) {
+    if (name === "" || name.startsWith("-")) {
+      throw new RefusalError(`invalid branch name "${name}" for the diff`);
+    }
+  }
+  return readChanges(
+    run,
+    cwd,
+    ["diff", "--name-status", "-z", "--no-renames", `${topic}...${branch}`],
+    `read changes of branch ${branch}`,
+  );
 }

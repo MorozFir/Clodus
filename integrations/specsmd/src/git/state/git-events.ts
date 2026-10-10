@@ -110,3 +110,36 @@ export async function appendGitEvent(
   await mkdir(dirname(logFile), { recursive: true });
   await writeAtomic(logFile, next);
 }
+
+/**
+ * EN: Rows of the git events table of a log text; empty when the table is absent. A cell keeps the text between its
+ * EN: separators without the escape of `|`.
+ * RU: Строки таблицы событий git в тексте журнала; пусто, если таблицы нет. Ячейка хранит текст между разделителями без
+ * RU: экранирования `|`.
+ */
+export function parseGitEvents(text: string): GitEvent[] {
+  const lines = text.split("\n");
+  const header = lines.findIndex((line) => HEADER_LINE.test(line));
+  if (header === -1) {
+    return [];
+  }
+  const events: GitEvent[] = [];
+  for (const line of lines.slice(header + 2)) {
+    if (!line.startsWith("|")) {
+      break;
+    }
+    const clean = line.replace(/\r$/, "");
+    const cells = clean
+      .slice(1, clean.lastIndexOf("|"))
+      .split(/(?<!\\)\|/)
+      .map((item) => item.trim().replaceAll("\\|", "|"));
+    events.push({
+      timestamp: cells[0] ?? "",
+      event: cells[1] ?? "",
+      branch: cells[2] ?? "",
+      worktree: cells[3] ?? "",
+      commit: cells[4] ?? "",
+    });
+  }
+  return events;
+}

@@ -1,18 +1,10 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// EN: Stub bodies until implementation; parameters are unused on purpose.
-// RU: Заглушки до реализации; параметры намеренно не используются.
 import type { GitConfig } from "../config/config.js";
-import type { Change } from "./changes.js";
+import { RefusalError } from "../errors.js";
+import { validateCommitMessage } from "../rules/commit-message.js";
+import { renderChangeList, type Change } from "./changes.js";
 
 // EN: Templates of commit messages and of the MR/PR text; the summary is supplied by the caller.
 // RU: Шаблоны сообщений коммитов и текста MR/PR; резюме передает вызывающий.
-
-class NotImplementedError extends Error {
-  constructor() {
-    super("NotImplementedError");
-    this.name = "NotImplementedError";
-  }
-}
 
 /**
  * EN: What an integration merges: a bolt (`id` is the bolt id) or a stage (`id` is `inception` or `operations`).
@@ -74,12 +66,43 @@ export interface PullRequestInput {
   readonly changes: readonly Change[];
 }
 
+// EN: Subject, optional paragraphs and the change list, separated by blank lines; the message ends with one line break.
+// RU: Тема, необязательные абзацы и список изменений, разделенные пустыми строками; сообщение заканчивается одним
+// RU: переводом строки.
+function compose(
+  subject: string,
+  paragraphs: readonly (string | undefined)[],
+  changes: readonly Change[],
+): string {
+  const parts = [subject];
+  for (const paragraph of paragraphs) {
+    const text = paragraph?.trim() ?? "";
+    if (text !== "") {
+      parts.push(text);
+    }
+  }
+  const list = renderChangeList(changes);
+  if (list !== "") {
+    parts.push(list);
+  }
+  return `${parts.join("\n\n")}\n`;
+}
+
+const integrationSubject = (
+  intent: string,
+  target: IntegrationTarget,
+): string => `merge(${intent}): integrate ${target.kind} ${target.id}`;
+
 /**
  * EN: `docs(<unit>): record stage <stage> of bolt <bolt>`, the summary, the change list.
  * RU: `docs(<unit>): record stage <stage> of bolt <bolt>`, резюме, список изменений.
  */
-export function renderBoltStageMessage(_input: BoltStageInput): string {
-  throw new NotImplementedError();
+export function renderBoltStageMessage(input: BoltStageInput): string {
+  return compose(
+    `docs(${input.unit}): record stage ${input.stage} of bolt ${input.bolt}`,
+    [input.summary],
+    input.changes,
+  );
 }
 
 /**
@@ -87,25 +110,37 @@ export function renderBoltStageMessage(_input: BoltStageInput): string {
  * RU: `docs(<unit>): complete bolt <bolt>`, резюме, список изменений.
  */
 export function renderBoltCompletionMessage(
-  _input: BoltCompletionInput,
+  input: BoltCompletionInput,
 ): string {
-  throw new NotImplementedError();
+  return compose(
+    `docs(${input.unit}): complete bolt ${input.bolt}`,
+    [input.summary],
+    input.changes,
+  );
 }
 
 /**
  * EN: `docs(<intent>): record stage <stage>` of inception and operations, the summary, the change list.
  * RU: `docs(<intent>): record stage <stage>` для inception и operations, резюме, список изменений.
  */
-export function renderIntentStageMessage(_input: IntentStageInput): string {
-  throw new NotImplementedError();
+export function renderIntentStageMessage(input: IntentStageInput): string {
+  return compose(
+    `docs(${input.intent}): record stage ${input.stage}`,
+    [input.summary],
+    input.changes,
+  );
 }
 
 /**
  * EN: `merge(<intent>): integrate bolt <id>` / `integrate stage <id>`, the summary, the change list of the branch.
  * RU: `merge(<intent>): integrate bolt <id>` / `integrate stage <id>`, резюме, список изменений ветки.
  */
-export function renderIntegrationMessage(_input: IntegrationInput): string {
-  throw new NotImplementedError();
+export function renderIntegrationMessage(input: IntegrationInput): string {
+  return compose(
+    integrationSubject(input.intent, input.target),
+    [`Merge ${input.branch} into ${input.topic}.`, input.summary],
+    input.changes,
+  );
 }
 
 /**
@@ -113,26 +148,62 @@ export function renderIntegrationMessage(_input: IntegrationInput): string {
  * RU: `docs(<unit>): record integration of bolt <id>` / `docs(<intent>): record integration of stage <id>`.
  */
 export function renderIntegrationRecordMessage(
-  _input: IntegrationRecordInput,
+  input: IntegrationRecordInput,
 ): string {
-  throw new NotImplementedError();
+  const scope =
+    input.target.kind === "bolt" ? (input.unit ?? input.intent) : input.intent;
+  return compose(
+    `docs(${scope}): record integration of ${input.target.kind} ${input.target.id}`,
+    [input.summary],
+    input.changes,
+  );
+}
+
+// EN: A list of entries as a Markdown list; a line break inside an entry continues the same item.
+// RU: Список записей в виде списка Markdown; перевод строки внутри записи продолжает тот же пункт.
+function bullets(entries: readonly string[]): string {
+  const items = entries
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "")
+    .map((entry) => `- ${entry.replace(/\r?\n/g, "\n  ")}`);
+  return items.length === 0 ? "None." : items.join("\n");
 }
 
 /**
  * EN: Title and body of an MR/PR: the sections Summary, Changes per module, Breaking changes, Verification.
  * RU: Заголовок и тело MR/PR: разделы Summary, Changes per module, Breaking changes, Verification.
  */
-export function renderPullRequest(_input: PullRequestInput): {
+export function renderPullRequest(input: PullRequestInput): {
   title: string;
   body: string;
 } {
-  throw new NotImplementedError();
+  const summary = input.summary?.trim() ?? "";
+  const list = renderChangeList(input.changes);
+  const sections: [string, string][] = [
+    [
+      "Summary",
+      summary === "" ? `Merge ${input.branch} into ${input.topic}.` : summary,
+    ],
+    ["Changes per module", list === "" ? "None." : list],
+    ["Breaking changes", bullets(input.breaking)],
+    ["Verification", bullets(input.verification)],
+  ];
+  return {
+    title: integrationSubject(input.intent, input.target),
+    body: `${sections.map(([name, text]) => `## ${name}\n\n${text}`).join("\n\n")}\n`,
+  };
 }
 
 /**
  * EN: Returns `text` when it passes `validateCommitMessage`; otherwise throws a refusal (exit 3) that lists every problem.
  * RU: Возвращает `text`, если он проходит `validateCommitMessage`; иначе бросает отказ (код 3) со списком всех проблем.
  */
-export function assertValidMessage(_text: string, _config: GitConfig): string {
-  throw new NotImplementedError();
+export function assertValidMessage(text: string, config: GitConfig): string {
+  const result = validateCommitMessage(text, config);
+  if (!result.ok) {
+    throw new RefusalError(
+      `commit message is refused by the commit rules: ${result.problems.join("; ")}`,
+    );
+  }
+  return text;
 }
