@@ -9,6 +9,7 @@ export interface CommitMessageResult {
 }
 
 const HEADER = /^([A-Za-z][A-Za-z0-9-]*)(?:\(([^()]*)\))?(!)?: (.*)$/;
+const SCISSORS = /^# -{24} >8 -{24}$/;
 const DEFAULT_MERGE =
   /^Merge (?:branch|remote-tracking branch|tag|pull request)\b/;
 
@@ -22,10 +23,23 @@ export function validateCommitMessage(
 ): CommitMessageResult {
   const rules = config.commit;
   const problems: string[] = [];
-  const lines = text.split(/\r?\n/);
+  // EN: Everything from the scissors line of `git commit -v` on is a diff, not message text.
+  // RU: Всё, начиная с линии ножниц `git commit -v`, - это diff, а не текст сообщения.
+  const all = text.split(/\r?\n/);
+  const cut = all.findIndex((line) => SCISSORS.test(line));
+  const kept = cut === -1 ? all : all.slice(0, cut);
+  // EN: Leading blank or whitespace-only lines are skipped; the first non-blank line is the subject.
+  // RU: Ведущие пустые строки и строки из пробелов пропускаются; первая непустая строка - тема.
+  const first = kept.findIndex((line) => line.trim() !== "");
+  const lines = first === -1 ? [""] : kept.slice(first);
   const subject = lines[0] ?? "";
-  const body = lines
-    .slice(1)
+  const rest = lines.slice(1);
+  // EN: Comment lines are text for `git commit -m`, so they are checked against the forbidden patterns,
+  // EN: but they do not count as a body.
+  // RU: Строки с `#` для `git commit -m` являются текстом, поэтому проверяются по запрещенным шаблонам,
+  // RU: но не считаются телом.
+  const rawBody = rest.join("\n");
+  const body = rest
     .filter((line) => !line.startsWith("#"))
     .join("\n")
     .trim();
@@ -73,7 +87,7 @@ export function validateCommitMessage(
         { cause: error },
       );
     }
-    if (expression.test(subject) || expression.test(body)) {
+    if (expression.test(subject) || expression.test(rawBody)) {
       problems.push(`message matches forbidden pattern ${pattern}`);
     }
   }

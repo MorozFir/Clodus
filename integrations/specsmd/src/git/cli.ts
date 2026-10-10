@@ -70,34 +70,34 @@ async function refusing(
 async function runNew(context: CommandContext): Promise<CommandOutcome> {
   const kind = context.requireString("kind") as IdKind;
   const slug = context.requireString("slug");
-  const result = (id: string): CommandOutcome => ({
+  const done = (id: string): CommandOutcome => ({
     result: { result: { kind, id } },
     text: id,
   });
-  switch (kind) {
-    case "intent":
-      return result(newIntentId(slug));
-    case "unit":
-    case "story":
-      return result(validateSlug(slug));
-    case "bolt": {
-      const intent = context.requireString("intent");
-      const unit = context.requireString("unit");
-      assertIdentifier(intent, "intent id");
-      validateSlug(unit, "unit slug");
-      validateSlug(slug, "bolt slug");
-      return refusing(context, async () =>
-        result(
-          await newBoltId({
-            root: await repositoryRoot(context),
-            intent,
-            unit,
-            slug,
-          }),
-        ),
-      );
-    }
+  // EN: Arguments are validated first (exit 2); then the repository is required for every kind (exit 3).
+  // RU: Сначала проверяются аргументы (код 2); затем для любого вида требуется репозиторий (код 3).
+  if (kind === "bolt") {
+    const intent = context.requireString("intent");
+    const unit = context.requireString("unit");
+    assertIdentifier(intent, "intent id");
+    validateSlug(unit, "unit slug");
+    validateSlug(slug, "bolt slug");
+    return refusing(context, async () =>
+      done(
+        await newBoltId({
+          root: await repositoryRoot(context),
+          intent,
+          unit,
+          slug,
+        }),
+      ),
+    );
   }
+  const id = kind === "intent" ? newIntentId(slug) : validateSlug(slug);
+  return refusing(context, async () => {
+    await repositoryRoot(context);
+    return done(id);
+  });
 }
 
 async function runCheck(context: CommandContext): Promise<CommandOutcome> {

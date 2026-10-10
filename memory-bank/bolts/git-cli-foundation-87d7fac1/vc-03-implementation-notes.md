@@ -47,9 +47,18 @@ None.
 
 None.
 
+## Round 1 Fixes
+
+- `ids/check.ts`: a hashed bolt id checked without `--intent` matches a branch whose segments include the bolt id without its hash and whose last segment ends with that hash (f-11b38adc5351, f-13c0dd630326). Checks with `--intent` keep the previous rule.
+- `rules/branch-names.ts`: `classifyBranchName` returns invalid for a construction name whose bolt segment ends with the intent hash (f-1bcc1dd15262).
+- `cli.ts`: `id new` of every kind requires a git repository (exit 3 with the reason) after the arguments are validated (f-dd06abcb5e17).
+- `rules/commit-message.ts`: text from the scissors line on is dropped (f-9d8ef442eba3); `#` lines of the body are checked against `forbidden_patterns` but do not count as a body (f-c9c0c0127be3); leading blank or whitespace-only lines are skipped and the first non-blank line is the subject (f-df0cdd7c1f13).
+- `bin/aidlc-git`: a missing build exits 1 with the `npm ci` hint; the other launchers are unchanged (f-e09e4bf29a0d).
+- f-bc2704a9d5da: no code change; covered by the property regression test.
+
 ## Green Gate
 
-- Last green report: `verification/gates/green-0-1.json`
+- Last green report: `verification/gates/green-1-1.json`
 - Attempts in this round: 1
 
 ## Dependencies Added

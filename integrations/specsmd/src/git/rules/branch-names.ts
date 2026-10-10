@@ -1,7 +1,7 @@
 import { UsageError } from "../../shared/errors.js";
 import type { GitConfig } from "../config/config.js";
 import { RefusalError } from "../errors.js";
-import { assertIdentifier, boltSegment } from "../ids/ids.js";
+import { assertIdentifier, boltSegment, parseIntentId } from "../ids/ids.js";
 
 // EN: Branch names: one builder from ids and one classifier shared by the CLI and the guards.
 // RU: Имена веток: один построитель по идентификаторам и один классификатор, общие для CLI и защит.
@@ -134,6 +134,17 @@ export function classifyBranchName(
     (segment !== undefined && !IDENTIFIER.test(segment))
   ) {
     return invalid(name, "ids must be lowercase kebab-case");
+  }
+  const parsedIntent = parseIntentId(intent);
+  if (
+    segment !== undefined &&
+    !("legacy" in parsedIntent) &&
+    segment.endsWith(`-${parsedIntent.hash}`)
+  ) {
+    return invalid(
+      name,
+      "the intent hash must occur once, at the end; the bolt segment must not carry it",
+    );
   }
   return {
     kind: "work",

@@ -32,6 +32,7 @@ const GIT_ENV: Record<string, string> = {
   GIT_TERMINAL_PROMPT: "0",
   LC_ALL: "C",
 };
+const HASHED_BOLT = /^(.+)-([0-9a-f]{8})$/;
 const FETCH_TIMEOUT_MS = 60_000;
 
 async function git(
@@ -163,8 +164,20 @@ function matcherOf(options: CheckIdOptions): Matcher {
       if (segments.includes(id)) {
         return true;
       }
-      if (kind !== "bolt" || intent === undefined) {
+      if (kind !== "bolt") {
         return false;
+      }
+      if (intent === undefined) {
+        // EN: Without --intent the hash of a hashed bolt id identifies the owning intent.
+        // RU: Без --intent хеш id болта с хешем определяет владеющий интент.
+        const hashed = HASHED_BOLT.exec(id);
+        const last = segments.at(-1) ?? "";
+        return (
+          hashed?.[1] !== undefined &&
+          hashed[2] !== undefined &&
+          segments.includes(hashed[1]) &&
+          last.endsWith(`-${hashed[2]}`)
+        );
       }
       const parsed = parseIntentId(intent);
       if ("legacy" in parsed) {

@@ -15,7 +15,9 @@ entry="$root/integrations/specsmd/dist/bin/$NAME.js"
 
 if [ ! -f "$entry" ]; then
   echo "$NAME: $HINT" >&2
-  exit 5
+  # EN: Exit code 1 is GIT_EXIT.ERROR: commands use the other codes for their results.
+  # RU: Код 1 - GIT_EXIT.ERROR: остальные коды команды используют для своих результатов.
+  exit 1
 fi
 
 exec node "$entry" "$@"

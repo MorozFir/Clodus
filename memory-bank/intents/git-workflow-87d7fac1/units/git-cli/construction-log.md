@@ -51,3 +51,4 @@ last_updated: 2026-10-10T13:02:56Z
 | 2026-10-10T13:02:56Z | git-cli-foundation-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 170 tests; lock epoch 1; CP-B approved by Egor Morozov) |
 | 2026-10-10T13:14:20Z | git-cli-foundation-87d7fac1 | stage-complete | implement → verify (green-0-1 exit 0, changed lines 92.96 %, changed branches 86.99 %) |
 | 2026-10-10T13:29:31Z | git-cli-foundation-87d7fac1 | round-1 | security 2 low, functional 1 high + 3 medium + 6 low, edge-case 3 medium + 6 low; 14 verdicts (11 confirm, 3 refute); decide escalate (decision-needed); f-da912d337754 accepted; extra round granted by Egor Morozov (fix: f-11b38adc5351, f-1bcc1dd15262, f-dd06abcb5e17, f-13c0dd630326, f-9d8ef442eba3, f-bc2704a9d5da, f-e09e4bf29a0d, f-c9c0c0127be3, f-df0cdd7c1f13) |
+| 2026-10-10T13:41:07Z | git-cli-foundation-87d7fac1 | fix-round-1 | repro tests epoch 2, green-1-1 exit 0; round 2 starts |
