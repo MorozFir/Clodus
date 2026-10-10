@@ -443,6 +443,9 @@ interface GitCall {
   // EN: `--git-dir` / `--work-tree` option: the repository is not the one of the working directory.
   // RU: Опция `--git-dir` / `--work-tree`: репозиторий не тот, что у рабочего каталога.
   readonly redirected: boolean;
+  // EN: A global option of an unknown form, possibly with a value: the subcommand cannot be told reliably.
+  // RU: Глобальная опция неизвестной формы, возможно со значением: подкоманду нельзя определить надежно.
+  readonly unresolved: boolean;
 }
 
 interface Invocation {
@@ -468,11 +471,47 @@ const GLOBAL_WITH_VALUE = new Set([
   "--super-prefix",
   "--config-env",
   "--attr-source",
+  "--shallow-file",
 ]);
+
+// EN: Global options of git(1) without a value (or with the value only after `=`); every other option form is unknown.
+// RU: Глобальные опции git(1) без значения (или со значением только после `=`); любая другая форма опции неизвестна.
+const GLOBAL_FLAGS = new Set([
+  "-v",
+  "--version",
+  "-h",
+  "--help",
+  "-p",
+  "--paginate",
+  "-P",
+  "--no-pager",
+  "--no-replace-objects",
+  "--no-lazy-fetch",
+  "--no-optional-locks",
+  "--no-advice",
+  "--bare",
+  "--literal-pathspecs",
+  "--glob-pathspecs",
+  "--noglob-pathspecs",
+  "--icase-pathspecs",
+  "--html-path",
+  "--man-path",
+  "--info-path",
+]);
+const GLOBAL_EQUALS = [
+  "--exec-path=",
+  "--list-cmds=",
+  "--config-env=",
+  "--namespace=",
+  "--super-prefix=",
+  "--attr-source=",
+  "--shallow-file=",
+];
 
 function parseGitCall(args: readonly string[]): GitCall {
   const dirs: string[] = [];
   let redirected = false;
+  let unresolved = false;
   let position = 0;
   while (position < args.length) {
     const arg = args[position] ?? "";
@@ -485,7 +524,13 @@ function parseGitCall(args: readonly string[]): GitCall {
     } else if (arg.startsWith("--git-dir=") || arg.startsWith("--work-tree=")) {
       redirected = true;
       position += 1;
+    } else if (
+      GLOBAL_FLAGS.has(arg) ||
+      GLOBAL_EQUALS.some((prefix) => arg.startsWith(prefix))
+    ) {
+      position += 1;
     } else if (arg.startsWith("-")) {
+      unresolved = true;
       position += 1;
     } else {
       break;
@@ -496,6 +541,7 @@ function parseGitCall(args: readonly string[]): GitCall {
     rest: args.slice(position + 1),
     dirs,
     redirected,
+    unresolved,
   };
 }
 
@@ -1308,6 +1354,13 @@ async function checkProtected(
   if (git === null) {
     return null;
   }
+  if (git.unresolved) {
+    // EN: No rule id: the rule that applies is unknown while the subcommand is unknown.
+    // RU: Без идентификатора правила: пока подкоманда неизвестна, неизвестно и применимое правило.
+    return deny(
+      `git guard: the git subcommand cannot be determined because of a global option of an unknown form: ${shown(inv.command.words)}; put the subcommand right after known global options`,
+    );
+  }
   const { sub, rest } = git;
   const guarded = GUARDED_SUBS.has(sub);
   if (!guarded && sub !== "branch" && sub !== "push") {
@@ -1623,7 +1676,10 @@ const HARMLESS_GIT = new Set([
 function mayWriteFiles(command: SimpleCommand): boolean {
   if (
     command.redirects.some(
-      (item) => item.op.includes(">") && item.target !== "/dev/null",
+      (item) =>
+        item.op.includes(">") &&
+        item.target !== "/dev/null" &&
+        !(item.op.endsWith("&") && /^(?:[0-9]+-?|-)$/.test(item.target)),
     )
   ) {
     return true;
@@ -1766,9 +1822,12 @@ function isGhPrCreate(args: readonly string[]): boolean {
       positional.push(arg);
     }
   }
-  return (
-    positional[0] === "pr" &&
-    (positional[1] === "create" || positional[1] === "new")
+  // EN: Any position: the value of an unknown global option may precede `pr`.
+  // RU: Любая позиция: значение неизвестной глобальной опции может стоять перед `pr`.
+  return positional.some(
+    (word, at) =>
+      word === "pr" &&
+      (positional[at + 1] === "create" || positional[at + 1] === "new"),
   );
 }
 

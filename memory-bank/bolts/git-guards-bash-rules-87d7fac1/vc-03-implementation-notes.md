@@ -66,3 +66,12 @@ Only `integrations/specsmd/src/hook/git-rules.ts` changed; the locked repro test
 - **f-c299f2cac7b2**: `--attr-source` is a git global option with a value and no longer hides the subcommand.
 
 Results: full `npx vitest run` 115 files, 2420 tests passed; lint, typecheck and build pass. Not fixed by instruction: low findings and f-a1c8daff5bc9.
+
+## Round 3
+
+Only `integrations/specsmd/src/hook/git-rules.ts` changed; the locked tests are in `hook/git-rules-findings-r3.test.ts`.
+
+- **f-c299f2cac7b2**: git global options are parsed from explicit tables: options that take a value (`-C`, `-c`, `--git-dir`, `--work-tree`, `--namespace`, `--super-prefix`, `--config-env`, `--attr-source`, `--shallow-file`), options without a value, and options whose value follows `=` (`--exec-path=`, `--list-cmds=` and the `=` forms of the value options). Any other option form, including `--exec-path` with a separate value, marks the call as unresolved; every such git call is denied with a reason that has no rule id, because the applicable rule is unknown while the subcommand is unknown. For `gh`, `pr create|new` is recognised at any positional position, so the value of an unknown option cannot hide it.
+- **f-ba7a5817d4a5 / f-9788bbfaaa1d**: in the check for a `-F` file written earlier in the line, descriptor duplication and closing (`2>&1`, `>&2`) is not a file write. Earlier commands that can write the named file (write redirects, `cp`, `mv`, `tee`, `sed -i`, ...) are still denied.
+
+Results: lint, typecheck and build pass; full `npx vitest run` passes except end-to-end scenario tests that time out under full-suite load and pass when run alone (10 files, 36 tests).
