@@ -3,7 +3,7 @@ intent: researcher-agent
 phase: inception
 status: units-defined
 created: 2026-10-09T11:52:54Z
-updated: 2026-10-09T12:12:45Z
+updated: 2026-10-10T13:00:00Z
 ---
 
 # Requirements: researcher-agent
@@ -11,7 +11,8 @@ updated: 2026-10-09T12:12:45Z
 ## Intent Overview
 
 Provide a researcher agent that answers technical and product questions with cited, verifiable findings, and give it
-search tools selected by a measured comparison of accuracy, cost and justification of use. The work has two parts:
+free search tools - self-hosted first, free public APIs second - selected by a measured comparison of accuracy
+and justification of use. The work has two parts:
 an evaluation spike that benchmarks candidate search tools and records a decision, and the construction of the agent
 and its tools based on that decision. Tools are exposed through the `clodus` MCP server so that the agent and its
 tools work with Claude Code and with other MCP-capable clients.
@@ -42,15 +43,27 @@ Clarifications (Checkpoint 2, 2026-10-09):
 11. Connection of third-party tools (paid search APIs and other external providers) is selected in the
     installation script.
 
+Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they mention paid services):
+
+12. Only free search is used. Self-hosted services are preferred: SearXNG (web), Crawl4AI and Firecrawl
+    self-hosted (page fetch and extraction), local extraction in `clodus`. Free public APIs are allowed, including
+    those that need a free key: arXiv, OpenAlex, Crossref, Semantic Scholar, GitHub API, DeepWiki and the Context7
+    free tier. Paid plans, trials and other hosted free tiers (Tavily, Exa, Brave, Perplexity, Serper, Jina,
+    hosted Firecrawl) are out of scope.
+13. Cost accounting and budgets are replaced by client-side rate-limit accounting for free public APIs.
+14. The installation script selects self-hosted services (SearXNG, Crawl4AI, Firecrawl) and free public providers
+    (with optional free keys).
+
 ## Business Goals
 
 | Goal | Success Metric | Priority |
 |------|----------------|----------|
 | Tool choice justified by data | Decision matrix per source class backed by benchmark results stored in the repository | Must |
-| No money spent on tools without measurable gain | Every enabled paid provider beats the free baseline of its class by the margin defined in FR-2 | Must |
+| Zero paid services | Every provider in the default and selectable configuration is self-hosted or a free public API | Must |
+| Self-hosted first | A public API is chosen over a self-hosted candidate of the same class only by the margin defined in FR-2 | Must |
 | No fabricated citations | 0 citations in benchmark reports whose URL was not fetched or whose quote is absent from the fetched content | Must |
 | Client portability | Agent and tools work end-to-end in Claude Code and in at least one other MCP client | Must |
-| Works without paid keys | Full agent run succeeds with zero paid credentials configured | Must |
+| Works without any key | Full agent run succeeds with zero credentials configured (keyless and self-hosted providers only) | Must |
 
 ---
 
@@ -61,7 +74,7 @@ Clarifications (Checkpoint 2, 2026-10-09):
   It contains a fixed question set with reference answers and reference sources, a harness that runs each candidate
   on each applicable question, and stored raw results (queries, returned sources, timing, cost).
 - **Acceptance Criteria**: at least 8 questions per external source class (32 total), each with a reference answer
-  and at least one reference source; every candidate from Clarification 4 is either run or excluded with a recorded
+  and at least one reference source; every candidate from Clarification 12 is either run or excluded with a recorded
   reason (no API access, not applicable to the class); raw results are committed under the intent's `research/`
   directory; a rerun of the harness with the same inputs produces results in the same format.
 - **Priority**: Must
@@ -69,12 +82,12 @@ Clarifications (Checkpoint 2, 2026-10-09):
 
 ### FR-2: Tool decision record
 - **Description**: A research report scores each candidate per source class on accuracy/completeness, citation
-  correctness, freshness, cost per query and p95 latency, and records the selected primary tool, fallback order and
-  free baseline per class.
-- **Acceptance Criteria**: report contains a decision matrix per class with the scoring method; a paid tool is
-  selected only if it exceeds the free baseline of the class by at least 10 percentage points on accuracy or on
-  citation correctness; rejected tools carry a written reason; the report is the input of the gateway construction
-  units.
+  correctness, freshness, p95 latency, rate limits and operational weight (self-hosted footprint), and records the
+  selected primary tool and fallback order per class.
+- **Acceptance Criteria**: report contains a decision matrix per class with the scoring method; only self-hosted
+  and free public candidates are eligible; a public API is preferred over the best self-hosted candidate of the class
+  only if it exceeds it by at least 10 percentage points on accuracy or on citation correctness; rejected tools
+  carry a written reason; the report is the input of the gateway construction units.
 - **Priority**: Must
 - **Related Stories**: benchmark-scoring, tool-decision-report
 
@@ -90,13 +103,14 @@ Clarifications (Checkpoint 2, 2026-10-09):
 
 ### FR-4: Pluggable search providers
 - **Description**: Providers implement a common port. Enabling an already implemented provider requires only a
-  config entry and a credential in env or OS keychain. Adding a new provider requires one adapter and its
+  config entry and, for providers with a free key, a credential in env or OS keychain. Adding a new provider requires one adapter and its
   registration, without changes to tools or routing.
-- **Acceptance Criteria**: providers selected by FR-2 are implemented; a paid provider is inactive until both its
-  config entry and credential are present; with no credentials at all every tool returns results from keyless
-  providers; a test adapter registered in tests is routed without changes outside the adapter package.
+- **Acceptance Criteria**: providers selected by FR-2 are implemented; a keyed provider is inactive until both its
+  config entry and credential are present; with no credentials at all every tool returns results from keyless and
+  self-hosted providers; page extraction backends (local, Crawl4AI, Firecrawl self-hosted) are selectable per config;
+  a test adapter registered in tests is routed without changes outside the adapter package.
 - **Priority**: Must
-- **Related Stories**: provider-port-and-registry, keyless-baseline-providers, paid-provider-adapters
+- **Related Stories**: provider-port-and-registry, keyless-baseline-providers, self-hosted-extraction-backends
 
 ### FR-5: Per-class routing and fallback
 - **Description**: For each source class the config defines an ordered provider list. A call goes to the first
@@ -107,14 +121,16 @@ Clarifications (Checkpoint 2, 2026-10-09):
 - **Priority**: Must
 - **Related Stories**: class-routing-and-fallback
 
-### FR-6: Cost accounting and budget limits
-- **Description**: Each call to a paid provider records an estimated monetary cost; config defines per-session and
-  per-month limits per provider.
-- **Acceptance Criteria**: the tool result includes the estimated cost of the call; when a limit would be exceeded
-  the provider is skipped as by FR-5 with reason `budget`; accumulated spend is persisted in `.clodus/state.db` and
-  reported by a CLI command.
+### FR-6: Rate-limit accounting for free public APIs
+- **Description**: Free public APIs publish request limits. Config defines a request rate and an optional daily
+  quota per provider; calls are throttled client-side so that the published limits are not exceeded.
+- **Acceptance Criteria**: calls above the configured rate wait up to a bounded delay, otherwise the provider is
+  skipped as by FR-5 with reason `rate-limit`; a daily quota, when set, is persisted in `.clodus/state.db` and the
+  provider is skipped with reason `quota` when exhausted; guard and rate-limit decorators run before every provider
+  attempt including the 429 retry; `clodus research usage --json` reports requests per provider for the current
+  day and session.
 - **Priority**: Should
-- **Related Stories**: provider-cost-estimate, budget-limits-and-spend-report
+- **Related Stories**: free-api-rate-limits, provider-usage-report
 
 ### FR-7: Outbound query guard
 - **Description**: Queries and URLs sent to external providers pass the project secret detector and a source-code
@@ -164,24 +180,24 @@ Clarifications (Checkpoint 2, 2026-10-09):
 
 ### FR-12: Bilingual documentation
 - **Description**: Documentation in `docs/en/` and `docs/ru/`: purpose, architecture, tools and their schemas,
-  provider configuration including adding a paid provider, usage from Claude Code and other clients, benchmark
+  provider configuration including self-hosted services and adding a provider, usage from Claude Code and other clients, benchmark
   rerun, operational notes. README files updated.
 - **Acceptance Criteria**: identical structure in both languages; every MCP tool and config key is documented.
 - **Priority**: Must
 - **Related Stories**: researcher-docs-bilingual, readme-researcher-section
 
 ### FR-13: Installation script with tool selection
-- **Description**: An installation script installs `clodus`, lets the developer select the web search baseline
-  (self-hosted SearXNG started via `deploy/compose.yaml`, or no self-hosted service) and the third-party providers to
-  connect, writes the provider configuration, stores credentials in the OS keychain or prints the env variables to
-  set, and registers the MCP server and the researcher agent in Claude Code and Codex CLI. A non-interactive mode
+- **Description**: An installation script installs `clodus`, lets the developer select self-hosted services
+  (SearXNG, Crawl4AI, Firecrawl self-hosted, started via `deploy/compose.yaml`) and the free public providers to
+  connect, writes the provider configuration, stores optional free keys in the OS keychain or prints the env
+  variables to set, and registers the MCP server and the researcher agent in Claude Code and Codex CLI. A non-interactive mode
   takes the same choices from flags or an answers file.
 - **Acceptance Criteria**: interactive and non-interactive runs with the same choices produce identical config and
-  client registrations; selecting SearXNG adds and starts the service and routes the web class to it; unselected
+  client registrations; selecting a self-hosted service adds and starts it and routes its class to it; unselected
   providers stay disabled; no credential is written to config files or the repository; a rerun is idempotent and
   can change the selection; `clodus setup --check` reports the state of every selected component.
 - **Priority**: Must
-- **Related Stories**: install-script-bootstrap, web-baseline-selection, third-party-provider-selection, client-registration, non-interactive-setup
+- **Related Stories**: install-script-bootstrap, self-hosted-services-selection, free-provider-selection, client-registration, non-interactive-setup
 
 ### FR-14: Minimal clodus skeleton
 - **Description**: The Go module and `clodus` binary skeleton required by the `research` module: cobra CLI, fx
@@ -236,10 +252,11 @@ Clarifications (Checkpoint 2, 2026-10-09):
   MCP stdio server) needed by the `research` module.
 - Built-in `WebSearch`/`WebFetch` are Claude Code specific: benchmarked as a reference, not used as the portable
   baseline.
-- Benchmark runs against paid providers use free tiers or trial keys supplied by the developer.
+- Benchmark runs use only self-hosted services (started locally with docker compose) and free public APIs.
+- Firecrawl self-hosted is AGPL-3.0: it runs as a separate service and is never linked into `clodus`.
 
 ### Business Constraints
-- Paid providers are optional and disabled by default.
+- No paid services, trials or paid tiers (scope change 2026-10-10).
 
 ### Execution Constraints
 - Independent work (benchmark runs per source class, bolts without mutual dependencies, parallel units) is executed
@@ -254,8 +271,8 @@ Clarifications (Checkpoint 2, 2026-10-09):
 
 | Assumption | Risk if Invalid | Mitigation |
 |------------|-----------------|------------|
-| Keyless sources cover every class (SearXNG for web, DeepWiki/Context7 free tier for docs, GitHub API for code, arXiv/OpenAlex/Semantic Scholar for papers) | A class has no free baseline | Record the gap in FR-2; mark the class paid-only in docs |
-| Free tiers or trial keys are available for paid candidates | Candidate cannot be benchmarked | Exclude with reason per FR-1 |
+| Free sources cover every class (SearXNG for web, DeepWiki/Context7 free tier for docs, GitHub API for code, arXiv/OpenAlex/Crossref/Semantic Scholar for papers) | A class has weak coverage | Record the gap in FR-2 and in docs; no paid fallback |
+| Docker is available to run self-hosted services | Self-hosted candidates cannot run | Installer and benchmark report the missing prerequisite |
 | LLM-judged accuracy agrees with reference answers | Scores biased | Human spot-check of at least 20 % of judgements; record agreement rate |
 | Other MCP clients support stdio servers and sub-agent-like instructions | Portability claim fails | Instruction form without sub-agent features; document limitations |
 

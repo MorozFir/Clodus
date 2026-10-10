@@ -20,7 +20,7 @@ implemented: false
 ## Acceptance Criteria
 
 - [ ] **Given** the summary, **When** the report is written, **Then** it contains per class a decision matrix with all metrics, the scoring method and the agreement rate
-- [ ] **Given** a paid tool, **When** selected, **Then** it exceeds the free baseline of its class by at least 10 percentage points on accuracy or citation correctness, shown in the matrix
+- [ ] **Given** a public API, **When** selected over the best self-hosted candidate of its class, **Then** it exceeds it by at least 10 percentage points on accuracy or citation correctness, shown in the matrix; operational weight of self-hosted services is listed
 - [ ] **Given** each rejected candidate, **When** listed, **Then** a written reason is given
 - [ ] **Given** the report, **When** finished, **Then** it states the default provider order per class and the list of adapters to implement, consumed by provider bolts
 
@@ -35,10 +35,10 @@ implemented: false
 
 ### Enables
 - keyless-baseline-providers
-- paid-provider-adapters
+- self-hosted-extraction-backends
 
 ## Edge Cases
 
 | Scenario | Expected Behavior |
 |----------|-------------------|
-| a class has no keyless candidate meeting a minimum accuracy | class marked paid-only; documented |
+| a class has no free candidate meeting a minimum accuracy | gap documented in the report and docs; no paid fallback |

@@ -57,6 +57,9 @@ status: complete
 | 2026-10-09T12:20:00Z | SearXNG self-hosted and third-party providers selected in the installation script | Developer answer, Checkpoint 2 | Yes |
 | 2026-10-09T12:40:00Z | Benchmark harness as separate Go module `bench/search/`, spike-bolt type | Independent of the clodus skeleton; runs in parallel with it; not shipped | Yes (Checkpoint 3) |
 | 2026-10-09T12:40:00Z | Only adapters selected by the decision report are implemented | Economy: no code for rejected candidates | Yes (Checkpoint 3) |
+| 2026-10-10T13:00:00Z | Free search only, self-hosted first; free public APIs incl. free keys and Context7 free tier allowed; paid plans, trials and other hosted free tiers excluded | Developer decision | Yes |
+| 2026-10-10T13:00:00Z | Self-hosted benchmark candidates: SearXNG, Crawl4AI, Firecrawl self-hosted (AGPL-3.0, separate service) | Developer decision | Yes |
+| 2026-10-10T13:00:00Z | Cost accounting and budgets replaced by rate-limit accounting for free public APIs | Developer decision | Yes |
 
 ## Scope Changes
 
@@ -89,3 +92,4 @@ status: complete
 5. research-installer-setup
 6. researcher-agent-integration
 7. researcher-docs-guide
+| 2026-10-10T13:00:00Z | Free search only, self-hosted first | Developer decision | Removed bolts research-gateway-budget, research-gateway-paid-providers and 5 stories; added bolts research-gateway-rate-limits, research-gateway-self-hosted-backends and 6 stories; FR-2, FR-4, FR-6, FR-13 rewritten |

@@ -2,7 +2,7 @@
 intent: researcher-agent
 phase: inception
 status: units-decomposed
-updated: 2026-10-09T12:25:00Z
+updated: 2026-10-10T13:00:00Z
 ---
 
 # researcher-agent - Unit Decomposition
@@ -20,7 +20,7 @@ registry, config loading, credential resolution, audit log and SQLite state.
 
 **Assigned Requirements**: FR-14
 
-**Stories**: go-module-scaffold, mcp-stdio-server, config-and-credentials, audit-log-and-state
+**Stories**: relocate-specsmd-vendor-dir, go-module-scaffold, mcp-stdio-server, config-and-credentials, audit-log-and-state
 
 **Deliverables**: `go.mod`, `go.sum`, `cmd/clodus/**`, `internal/{app,cli,mcp,config,secrets,audit,state}/**`,
 `.golangci.yml`, `Makefile`
@@ -36,7 +36,8 @@ with an LLM judge and human spot-check, benchmark runs and the tool decision rep
 
 **Assigned Requirements**: FR-1, FR-2
 
-**Stories**: benchmark-question-set, benchmark-harness, benchmark-scoring, benchmark-runs, tool-decision-report
+**Stories**: benchmark-question-set, benchmark-harness, benchmark-scoring, free-candidate-set, benchmark-runs,
+tool-decision-report
 
 **Deliverables**: `bench/search/**` (separate Go module), `memory-bank/intents/researcher-agent/research/**`
 
@@ -47,14 +48,15 @@ with an LLM judge and human spot-check, benchmark runs and the tool decision rep
 ### Unit 3: research-gateway
 
 **Description**: `internal/research` module: provider port and registry, per-class routing with fallback, MCP
-tools and CLI commands, page fetch with fetch log, outbound guard, cost accounting and budgets, provider adapters
+tools and CLI commands, page fetch with fetch log, outbound guard, rate limits for free public APIs, self-hosted
+extraction backends, free provider adapters
 selected by the decision report.
 
 **Assigned Requirements**: FR-3, FR-4, FR-5, FR-6, FR-7
 
 **Stories**: provider-port-and-registry, class-routing-and-fallback, research-tools-mcp-and-cli,
 page-fetch-and-fetch-log, outbound-secret-guard, outbound-code-fragment-guard, local-only-and-audit,
-provider-cost-estimate, budget-limits-and-spend-report, keyless-baseline-providers, paid-provider-adapters
+free-api-rate-limits, provider-usage-report, keyless-baseline-providers, self-hosted-extraction-backends
 
 **Deliverables**: `internal/research/**`
 
@@ -99,13 +101,13 @@ Depended by: researcher-docs.
 
 ### Unit 6: research-installer
 
-**Description**: Installation script and `clodus setup`: binary installation, web baseline selection with
-optional self-hosted SearXNG, third-party provider selection, credential storage, client registration for Claude
+**Description**: Installation script and `clodus setup`: binary installation, selection of self-hosted services
+(SearXNG, Crawl4AI, Firecrawl), free public provider selection, credential storage, client registration for Claude
 Code and Codex CLI, non-interactive mode and `--check`.
 
 **Assigned Requirements**: FR-13
 
-**Stories**: install-script-bootstrap, web-baseline-selection, third-party-provider-selection, client-registration,
+**Stories**: install-script-bootstrap, self-hosted-services-selection, free-provider-selection, client-registration,
 non-interactive-setup
 
 **Deliverables**: `scripts/install.sh`, `internal/setup/**`, `deploy/compose.yaml`, `deploy/searxng/**`
@@ -137,7 +139,7 @@ installation and the benchmark.
 - **FR-3** MCP tools and CLI → `research-gateway`
 - **FR-4** pluggable providers → `research-gateway`
 - **FR-5** routing and fallback → `research-gateway`
-- **FR-6** cost and budget → `research-gateway`
+- **FR-6** rate limits for free APIs → `research-gateway`
 - **FR-7** outbound guard → `research-gateway`
 - **FR-8** agent definition → `researcher-agent`
 - **FR-9** internal sources → `researcher-agent`
@@ -157,3 +159,9 @@ search-benchmark ────────┘      └──────► resea
                                                  ▼
                                    researcher-agent(e2e) ──► researcher-docs
 ```
+
+## Scope Change 2026-10-10T13:00:00Z
+
+Free search only, self-hosted first: bolts `research-gateway-budget` and `research-gateway-paid-providers` removed;
+`research-gateway-rate-limits` and `research-gateway-self-hosted-backends` added; installer stories replaced by
+`self-hosted-services-selection` and `free-provider-selection`; `free-candidate-set` added to the benchmark.

@@ -19,7 +19,7 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** a setup with zero paid keys, **When** the agent answers 4 benchmark questions (one per class) in Claude Code and in Codex CLI, **Then** each run returns a schema-valid report
+- [ ] **Given** a setup with zero keys (self-hosted and keyless providers only), **When** the agent answers 4 benchmark questions (one per class) in Claude Code and in Codex CLI, **Then** each run returns a schema-valid report
 - [ ] **Given** those reports, **When** citation verification runs, **Then** 0 citations fail
 - [ ] **Given** a question containing a secret-like token, **When** run, **Then** the guard rejects the external call and the report states the gap
 - [ ] **Given** the runs, **When** finished, **Then** transcripts summary, reports and verification output are stored under the intent `research/e2e/`

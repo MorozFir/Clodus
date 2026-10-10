@@ -1,13 +1,13 @@
 ---
-id: research-gateway-budget
+id: research-gateway-rate-limits
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
 status: planned
 stories:
-  - provider-cost-estimate
-  - budget-limits-and-spend-report
-created: 2026-10-09T12:40:00Z
+  - free-api-rate-limits
+  - provider-usage-report
+created: 2026-10-10T13:00:00Z
 started: null
 completed: null
 current_stage: null
@@ -15,7 +15,8 @@ stages_completed: []
 requires_bolts:
   - research-gateway-routing
 enables_bolts:
-  - research-gateway-paid-providers
+  - research-installer-setup
+  - researcher-agent-integration
 requires_units:
   - clodus-skeleton
 blocks: false
@@ -25,18 +26,18 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 executor: sonnet
-work_branch: feature/researcher-agent--construction--research-gateway-budget--researcher-agent
+work_branch: feature/researcher-agent--construction--research-gateway-rate-limits--researcher-agent
 owned_paths:
-  - internal/research/budget/**
+  - internal/research/ratelimit/**
 verification:
   profile: go
 ---
 
-# Bolt: research-gateway-budget
+# Bolt: research-gateway-rate-limits
 
 ## Overview
 
-Cost estimate per call, budget limits and spend report.
+Client-side rate limits and daily quotas for free public APIs, and the provider usage report.
 
 ## Objective
 
@@ -44,8 +45,8 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Stories Included
 
-- **provider-cost-estimate**: an estimated cost on every paid provider call (Should)
-- **budget-limits-and-spend-report**: per-session and per-month limits per provider and a spend report (Should)
+- **free-api-rate-limits**
+- **provider-usage-report**
 
 ## Bolt Type
 
@@ -54,11 +55,11 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Stages
 
-- [ ] **1. plan (CP-A) → vc-01-plan.md**
-- [ ] **2. test (CP-B) → tests, vc-02-test-plan.md, test lock**
-- [ ] **3. implement → source, vc-03-implementation-notes.md**
-- [ ] **4. verify → verification rounds, review-findings.md**
-- [ ] **5. report (CP-C) → vc-04-verification-report.md**
+- [ ] **1. plan (CP-A)** → vc-01-plan.md
+- [ ] **2. test (CP-B)** → tests, vc-02-test-plan.md, test lock
+- [ ] **3. implement** → source, vc-03-implementation-notes.md
+- [ ] **4. verify** → verification rounds, review-findings.md
+- [ ] **5. report (CP-C)** → vc-04-verification-report.md
 
 ## Dependencies
 
@@ -66,11 +67,12 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 - research-gateway-routing
 
 ### Enables
-- research-gateway-paid-providers
+- research-installer-setup
+- researcher-agent-integration
 
 ## Work Branch
 
-`feature/researcher-agent--construction--research-gateway-budget--researcher-agent` (worktree created from `feature/researcher-agent`, CLAUDE.md §3).
+`feature/researcher-agent--construction--research-gateway-rate-limits--researcher-agent` (worktree created from `feature/researcher-agent`, CLAUDE.md §3).
 
 ## Success Criteria
 
@@ -81,5 +83,6 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Notes
 
+- Created by the scope change of 2026-10-10 (free search only, self-hosted first).
 - Comments bilingual (EN first, RU second); no agent/LLM wording in code, comments or commits (CLAUDE.md §1, §5).
 - Conventional Commits, English, no attribution trailers.

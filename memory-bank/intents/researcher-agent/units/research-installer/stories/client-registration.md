@@ -31,8 +31,8 @@ implemented: false
 
 ### Requires
 - client-form-rendering
-- web-baseline-selection
-- third-party-provider-selection
+- self-hosted-services-selection
+- free-provider-selection
 
 ### Enables
 - non-interactive-setup

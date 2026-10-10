@@ -6,7 +6,7 @@ status: stories-defined
 unit_type: cli
 default_bolt_type: spike-bolt
 created: 2026-10-09T12:40:00Z
-updated: 2026-10-09T12:40:00Z
+updated: 2026-10-10T13:00:00Z
 ---
 
 # Unit Brief: search-benchmark
@@ -43,8 +43,8 @@ Measure candidate search tools per source class and record which tools justify t
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 5 |
-| Must Have | 5 |
+| Total Stories | 6 |
+| Must Have | 6 |
 | Should Have | 0 |
 | Could Have | 0 |
 
@@ -55,6 +55,7 @@ Measure candidate search tools per source class and record which tools justify t
 | benchmark-question-set | Benchmark question set with references | Must | Planned |
 | benchmark-harness | Standalone benchmark harness | Must | Planned |
 | benchmark-scoring | Scoring method with LLM judge and spot-check | Must | Planned |
+| free-candidate-set | Free and self-hosted candidate set | Must | Planned |
 | benchmark-runs | Benchmark runs per source class | Must | Planned |
 | tool-decision-report | Search tool decision report | Must | Planned |
 
@@ -97,4 +98,4 @@ Separate Go module `bench/search/` with minimal clients; results and report unde
 | Bolt | Type | Stories |
 |------|------|---------|
 | search-benchmark-harness | spike-bolt | benchmark-question-set, benchmark-harness, benchmark-scoring |
-| search-benchmark-decision | spike-bolt | benchmark-runs, tool-decision-report |
+| search-benchmark-decision | spike-bolt | free-candidate-set, benchmark-runs, tool-decision-report |
