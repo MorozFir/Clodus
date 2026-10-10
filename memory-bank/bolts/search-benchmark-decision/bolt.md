@@ -3,16 +3,22 @@ id: search-benchmark-decision
 unit: search-benchmark
 intent: researcher-agent
 type: spike-bolt
-status: in-progress
+status: complete
 stories:
   - free-candidate-set
   - benchmark-runs
   - tool-decision-report
 created: 2026-10-09T12:40:00Z
 started: 2026-10-10T13:30:00Z
-completed: null
-current_stage: explore
-stages_completed: []
+completed: "2026-10-11T00:00:00Z"
+current_stage: null
+stages_completed:
+  - name: explore
+    completed: 2026-10-11T00:00:00.000Z
+    artifact: spike-exploration.md
+  - name: document
+    completed: 2026-10-11T00:00:00.000Z
+    artifact: spike-report.md
 requires_bolts:
   - search-benchmark-harness
 enables_bolts:
@@ -56,8 +62,8 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Stages
 
-- [ ] **1. explore → research notes and harness**
-- [ ] **2. document → findings and recommendation**
+- [x] **1. explore → research notes and harness**
+- [x] **2. document → findings and recommendation**
 
 ## Dependencies
 
@@ -74,10 +80,10 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Success Criteria
 
-- [ ] All stories implemented
-- [ ] All acceptance criteria and edge cases of the stories covered
-- [ ] Tests passing
-- [ ] Only owned paths changed
+- [x] All stories implemented
+- [x] All acceptance criteria and edge cases of the stories covered
+- [x] Tests passing
+- [x] Only owned paths changed
 
 ## Notes
 
