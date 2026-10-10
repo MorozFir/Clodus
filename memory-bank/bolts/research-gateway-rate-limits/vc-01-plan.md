@@ -103,8 +103,10 @@ Profile: `go` (bolt frontmatter override).
   `*Rejection{ReasonRateLimit}` without waiting), then `Tracker.Admit` with the quota. A provider with no limit goes to
   `Admit(ctx, id, 0)` (counted only). `(*Limiter).Observer() router.Observer` records the failure reason of an attempt through
   `Tracker.RecordFailure` (no-op for success). Observer type and `router.AsObserver` come from the guard bolt; the shape
-  assumed here is `Observer func(ctx context.Context, a Attempt, reason string)` with `reason == ""` on success - the stubs
-  follow the merged guard code, and a difference is a plan change raised at CP-B.
+  expected from the guard plan is an observer receiving `Attempt` and `Outcome{Reason, Called, Cost}` after each attempt
+  (`Reason == ""` on success; an observer error fails the call) - the stubs follow the merged guard code (its
+  implementation notes), and a difference is a plan change raised at CP-B. `RecordFailure` is called with `Outcome.Reason`
+  only when it is non-empty.
 - `Report{Day string "day"; Session string "session"; Providers []ProviderUsage "providers"}`;
   `ProviderUsage{Provider string "provider"; RequestsToday int "requests_today"; RequestsSession int "requests_session";
   Rate *RateInfo "rate"; Quota int "quota"; LastFailure *Failure "last_failure"}` with `RateInfo{Requests int "requests";
