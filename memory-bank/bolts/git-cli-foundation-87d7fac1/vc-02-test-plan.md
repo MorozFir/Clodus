@@ -337,7 +337,53 @@ properties:
   - { ref: "generate-hashed-ids#AC-2", test: "integrations/specsmd/src/git/ids/ids.test.ts::ids in a repository > generate-hashed-ids AC-2 property: a bolt id ends with the intent hash and boltSegment is <unit>-<slug>" }
   - { ref: "build-and-validate-branch-names#AC-1", test: "integrations/specsmd/src/git/rules/branch-names.test.ts::buildBranchName > build-and-validate-branch-names AC-1 property: classifying a built name returns kind work with the same parts and the hash once at the end" }
   - { ref: "build-and-validate-branch-names#AC-4", test: "integrations/specsmd/src/git/rules/branch-names.test.ts::buildBranchName > build-and-validate-branch-names AC-4 property: a name over the limit is refused and no returned name exceeds the limit" }
-extensions: {}
+  - { ref: "validate-commit-messages#AC-7", test: "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage over any length > validate-commit-messages AC-7 property: a valid subject and body of any length pass" }
+extensions:
+  "f-11b38adc5351":
+    tests:
+      - "integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id"
+      - "integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch"
+    epoch: 2
+  "f-13c0dd630326":
+    tests:
+      - "integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id"
+      - "integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch"
+    epoch: 2
+  "f-1bcc1dd15262":
+    tests:
+      - "integrations/specsmd/src/git/rules/branch-names-findings.test.ts::classifyBranchName with a repeated intent hash > build-and-validate-branch-names AC-5 a construction 'example name repeating the hash' is invalid"
+      - "integrations/specsmd/src/git/rules/branch-names-findings.test.ts::classifyBranchName with a repeated intent hash > build-and-validate-branch-names AC-5 a construction 'short name repeating the hash' is invalid"
+    epoch: 2
+  "f-dd06abcb5e17":
+    tests:
+      - "integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind intent' exits 3 with the reason and prints no id"
+      - "integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind unit' exits 3 with the reason and prints no id"
+      - "integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind story' exits 3 with the reason and prints no id"
+    epoch: 2
+  "f-9d8ef442eba3":
+    tests:
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with the scissors line > validate-commit-messages AC-3 the verbose diff below the scissors line is not matched against forbidden patterns"
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with the scissors line > validate-commit-messages AC-6 with commit.body_required a diff below the scissors line is not a body"
+    epoch: 2
+  "f-bc2704a9d5da":
+    tests:
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage over any length > validate-commit-messages AC-7 property: a valid subject and body of any length pass"
+    epoch: 2
+  "f-e09e4bf29a0d":
+    tests:
+      - "integrations/specsmd/src/git/launcher-findings.test.ts::aidlc-git launcher without a build > cli-entrypoint-and-exit-codes AC-4 a missing dist exits 1 (GIT_EXIT.ERROR) with the npm ci hint on stderr"
+    epoch: 2
+  "f-c9c0c0127be3":
+    tests:
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with commented body lines > validate-commit-messages AC-3 'a # Co-Authored-By line' in the body fails because git commit -m keeps it"
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with commented body lines > validate-commit-messages AC-3 'a # line with a configured name' in the body fails because git commit -m keeps it"
+    epoch: 2
+  "f-df0cdd7c1f13":
+    tests:
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'one blank line' before the subject: the first non-blank line is the subject"
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'three blank lines and a body' before the subject: the first non-blank line is the subject"
+      - "integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'a whitespace-only line' before the subject: the first non-blank line is the subject"
+    epoch: 2
 ```
 
 ## Properties
@@ -355,6 +401,10 @@ extensions: {}
   hashed intents and bolts.
 - `build-and-validate-branch-names#AC-4`: a name over `name_max_length` is refused with exit 3 and no returned name
   exceeds the limit - `branch-names.test.ts`; generator: same parts, limits 20..90.
+- `validate-commit-messages#AC-7` (extension, epoch 2): for any valid subject and body of any length,
+  `validateCommitMessage` returns `{ ok: true, problems: [] }` - `commit-message-findings.test.ts`; generator: configured
+  types, kebab-case scopes, summaries of 1..20000 words and bodies of 0..1000 lines up to 4000 characters over an
+  alphabet that cannot spell a forbidden pattern.
 
 ## Manual Criteria
 
@@ -362,4 +412,33 @@ none
 
 ## Extensions
 
-none
+Round 1, phase `extending-tests`: 16 tests in 5 new files; the locked test files are unchanged. 15 tests fail on an
+assertion against the current code; the property test for `f-bc2704a9d5da` passes (regression test).
+
+- `f-11b38adc5351` (epoch 2): id check --kind bolt without --intent misses the work branch of the bolt
+  - `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id`
+  - `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch`
+- `f-13c0dd630326` (epoch 2): id check --kind bolt without --intent misses the work branch of the bolt (hash of the bolt id not used)
+  - `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id`
+  - `integrations/specsmd/src/git/ids/check-findings.test.ts::id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch`
+- `f-1bcc1dd15262` (epoch 2): Classifier accepts work names that repeat the intent hash in the bolt segment
+  - `integrations/specsmd/src/git/rules/branch-names-findings.test.ts::classifyBranchName with a repeated intent hash > build-and-validate-branch-names AC-5 a construction 'example name repeating the hash' is invalid`
+  - `integrations/specsmd/src/git/rules/branch-names-findings.test.ts::classifyBranchName with a repeated intent hash > build-and-validate-branch-names AC-5 a construction 'short name repeating the hash' is invalid`
+- `f-dd06abcb5e17` (epoch 2): id new for intent, unit and story succeeds outside a git repository
+  - `integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind intent' exits 3 with the reason and prints no id`
+  - `integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind unit' exits 3 with the reason and prints no id`
+  - `integrations/specsmd/src/git/cli-findings.test.ts::aidlc-git outside a git repository > cli-entrypoint-and-exit-codes EC-1 'id new --kind story' exits 3 with the reason and prints no id`
+- `f-9d8ef442eba3` (epoch 2): Verbose commit diff below the scissors line is validated as the body
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with the scissors line > validate-commit-messages AC-3 the verbose diff below the scissors line is not matched against forbidden patterns`
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with the scissors line > validate-commit-messages AC-6 with commit.body_required a diff below the scissors line is not a body`
+- `f-bc2704a9d5da` (epoch 2): No property test for "subject and body of any length pass" - regression test, not a repro: passes against the current code (the finding is a missing test, not a defect of the validator)
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage over any length > validate-commit-messages AC-7 property: a valid subject and body of any length pass`
+- `f-e09e4bf29a0d` (epoch 2): Launcher exit 5 for a missing build equals GIT_EXIT.INCOMPLETE
+  - `integrations/specsmd/src/git/launcher-findings.test.ts::aidlc-git launcher without a build > cli-entrypoint-and-exit-codes AC-4 a missing dist exits 1 (GIT_EXIT.ERROR) with the npm ci hint on stderr`
+- `f-c9c0c0127be3` (epoch 2): Commented body lines skip forbidden-pattern check but git -m keeps them
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with commented body lines > validate-commit-messages AC-3 'a # Co-Authored-By line' in the body fails because git commit -m keeps it`
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with commented body lines > validate-commit-messages AC-3 'a # line with a configured name' in the body fails because git commit -m keeps it`
+- `f-df0cdd7c1f13` (epoch 2): Subject is the raw first line, leading blank lines fail validation
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'one blank line' before the subject: the first non-blank line is the subject`
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'three blank lines and a body' before the subject: the first non-blank line is the subject`
+  - `integrations/specsmd/src/git/rules/commit-message-findings.test.ts::validateCommitMessage with leading blank lines > validate-commit-messages AC-1 'a whitespace-only line' before the subject: the first non-blank line is the subject`
