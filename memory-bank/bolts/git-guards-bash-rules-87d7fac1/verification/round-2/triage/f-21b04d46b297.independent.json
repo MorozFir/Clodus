@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-21b04d46b297",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1288-1300",
+      "note": "operands are collected skipping --onto and its value, then `const branch = operands[1];` is used unconditionally; for `git rebase --root --onto feature/x dev` operands is [\"dev\"], so branch is undefined"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1329-1345",
+      "note": "with rebasedProtected undefined the rebase is judged only by the current branch, which is feature/x and not protected, so reason stays null and no denial is returned"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:17-18",
+      "note": "story requires the Bash guard to block writes to main and dev so they change only through MR/PR"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether rebasedProtected reads the branch operand correctly when --root removes the <upstream> operand. Lines 1288-1297 skip --onto with its value and always take operands[1], so `git rebase --root --onto feature/x dev` yields operands [\"dev\"] and an undefined branch, and lines 1331-1345 then judge only the current topic branch and return no denial. Git's --root form takes the branch as its sole operand and rewrites it, so a local rewrite of dev passes the guard, against the story's goal of blocking writes to dev; the evidence note quoting a --root-aware line does not match the file, but the location snippet at line 1297 does."
+}

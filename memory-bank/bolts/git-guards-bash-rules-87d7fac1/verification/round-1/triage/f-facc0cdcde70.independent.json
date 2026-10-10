@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-facc0cdcde70",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:295-305",
+      "note": "skipHeredocs appends the body of every command's heredoc to one shared list in source order; the Heredoc type (lines 75-81) records no owning command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1360-1371",
+      "note": "standardInput takes the first heredoc whose delimiter equals the commit's redirect target and is not in usedDocs, and validates that body"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1526-1535",
+      "note": "usedDocs starts empty and is filled only by commit checks, so a heredoc of an earlier non-git command such as cat is never marked used"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1432-1439",
+      "note": "for -F - the text returned by standardInput is the message that is validated"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:24",
+      "note": "the criterion requires the heredoc message of the commit to be validated"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the heredoc chosen for `git commit -F -` is the commit's own when an earlier command in the same line declares a heredoc with the same delimiter. The lexer collects all heredoc bodies into one ownerless list (git-rules.ts:295-305) and standardInput picks the first unused one with a matching delimiter (git-rules.ts:1361-1363), while usedDocs is only filled by commit checks, so in the repro the `cat <<'EOF'` body `feat(x): y` is validated instead of the commit's body carrying the attribution trailer. The guard therefore allows a commit whose real message violates the convention, contrary to the heredoc clause of the criterion, and medium fits because the trigger needs a specific multi-heredoc command shape."
+}

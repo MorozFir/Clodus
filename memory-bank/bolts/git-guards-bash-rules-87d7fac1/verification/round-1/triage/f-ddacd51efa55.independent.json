@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-ddacd51efa55",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:331-335",
+      "note": "`;`, `(`, `)` and `|` all end a command the same way; SimpleCommand (shell.ts:15-22) carries no subshell or pipeline scope"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:578-583",
+      "note": "collect carries one cwd across all flat commands and updates it on every cd/pushd, including one that ran inside `( )` or a pipeline"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:597",
+      "note": "the later git invocation gets dir from the updated cwd"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1156-1169",
+      "note": "checkProtected resolves the branch in inv.dir and denies only when that branch is protected"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1522",
+      "note": "checkGit passes the parsed commands to collect and ignores the parser's unparsable flag, so nothing fails closed"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:22",
+      "note": "AC-1: on current branch dev, git commit/reset/rebase must be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a cd that bash runs in a subshell, such as `(cd /w/feat); git commit` or `cd /w/feat | true; ...`, still moves the directory the guard uses to resolve the current branch. shell.ts:331 turns `(`, `)` and `|` into plain command breaks without scope, and collect (git-rules.ts:581-583) applies that cd to the shared cwd. checkProtected then resolves the branch of /w/feat (git-rules.ts:1156) and allows the commit, while bash runs git in the original directory on dev. That breaks AC-1 for this input, and the reported low severity fits because a push is still needed for the change to leave the machine."
+}

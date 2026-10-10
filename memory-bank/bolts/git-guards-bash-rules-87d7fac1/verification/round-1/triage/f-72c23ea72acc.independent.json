@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-72c23ea72acc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:743",
+      "note": "long options of optionValues match only by exact name, so `--force-c` yields no created name"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:867-872",
+      "note": "switch creation names come only from optionValues with the full spellings"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1191-1194",
+      "note": "checkBranchName returns null (allow) when createdNames is empty"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1000-1009",
+      "note": "switch is not a guarded subcommand of protected-branch, and checkProtected returns null for it at 1138-1141"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:722-725",
+      "note": "the same file models git's acceptance of abbreviated long options with isLong, used for branch and worktree but not here"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:109",
+      "note": "plan requires switch --force-create to be checked for branch creation"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an abbreviated `--force-c` of `git switch` escapes the branch-name check while git still treats it as `--force-create`. optionValues compares long names with `long.includes(name)` (git-rules.ts:743), so createdNames for switch returns nothing and checkBranchName allows (1191-1194), and switch is not covered by the protected-branch rule (1000-1009, 1138-1141); the file itself encodes git's prefix acceptance via isLong (722-725) and uses it for branch listing and worktree --detach, and `--force-c` is an unambiguous prefix of only `--force-create` among switch options. The plan line 109 requires `--force-create` to be checked, so the abbreviated spelling resetting local dev is an unchecked creation path introduced by this bolt (the file is absent at base_commit), and the reported low severity fits since a push of dev still meets the human-only rule."
+}

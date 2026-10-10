@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-09876f841042",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:579-584", "note": "collect updates the tracked state only for cd/pushd/popd; a git checkout/switch earlier in the line changes nothing" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:703-716", "note": "branchOf resolves HEAD of the directory at hook time (before the line runs) and caches it per directory for the whole line" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1156-1169", "note": "guarded subcommands are denied only when the resolved (pre-run) branch is protected; on feature/x reason stays null" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1000-1009", "note": "checkout and switch are not guarded subcommands" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:862-866", "note": "checkout without -b/-B/--orphan yields no names, so branch-name does not deny 'git checkout dev'" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:16-22", "note": "AC-1 says 'current branch dev' and the story goal is that protected branches change only through MR/PR" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:33", "note": "technical note fixes resolution from the effective cwd but says nothing about branch switches inside the line" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a branch switch earlier in the same Bash line changes what the guard treats as the current branch for a later commit, merge or reset. In collect, only cd/pushd/popd update the tracked state, and branchOf resolves HEAD once per directory at hook time; checkProtected denies only when that pre-run branch is protected, and checkout/switch to an existing branch are neither guarded nor named by createdNames, so `git checkout dev && git merge --no-ff feature/x` started on feature/x is allowed. The story's goal (protected branches change only through MR/PR) and AC-1's 'current branch' wording support the stricter reading, while the technical note only fixes cwd-based resolution, so the criterion really is ambiguous on this case and the behavior the finding describes is real; medium fits a needs-decision finding."
+}

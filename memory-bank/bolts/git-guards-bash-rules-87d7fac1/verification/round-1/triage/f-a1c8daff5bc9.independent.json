@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-a1c8daff5bc9",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1482-1490",
+      "note": "only gh pr create is classified as publishing, so gh pr merge is allowed as the finding states"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/human-only-publish-guard.md:17-22",
+      "note": "AC-1 denies 'any of these commands', which the story enumerates as aidlc-git publish, raw git push and gh pr create"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:217-221",
+      "note": "FR-16 lists exactly aidlc-git publish, raw git push and gh pr create as human-only"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether human-only-publish-guard AC-1 requires gh pr merge and other gh mutations to be human-only. The code at git-rules.ts:1482-1490 indeed matches only gh pr create, but AC-1 applies to 'these commands', which story line 17 and FR-16 (requirements.md:221) enumerate as aidlc-git publish, raw git push and gh pr create only. The behavior is as the finding describes, yet the cited criterion does not ask for it, so widening the human-only set is a scope decision for the developer rather than an unmet criterion of this bolt."
+}
