@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-b2ac2f0d3443",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:573-611",
+      "note": "collect updates cwd only for cd/pushd/popd; a git checkout/switch invocation records no branch change for later invocations"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:703-716",
+      "note": "branchOf resolves git symbolic-ref HEAD once per dir before any command runs and caches it for the whole line"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1156-1169",
+      "note": "commit/merge/rebase/reset are denied only when the pre-line branch is protected; feature/x yields no reason"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1129-1141",
+      "note": "checkProtected ignores checkout and switch (not in GUARDED_SUBS, not branch/push), so `git checkout dev` itself is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1191-1209",
+      "note": "checkBranchName denies only created names (-b/-B/-c/-C/--orphan), not a plain switch to an existing dev"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:22",
+      "note": "AC-1: given current branch dev, commit/merge/rebase/reset are denied"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a branch switch earlier in one command line changes the branch the protected-branch rule checks for later commit/merge/rebase/reset. collect tracks only cd/pushd/popd (git-rules.ts:581-584), branchOf resolves HEAD once per dir before execution (703-716), checkProtected judges commit/merge by that pre-line branch (1156-1169) and neither it nor checkBranchName denies a plain `git checkout dev`, so `git checkout dev && git commit -m ...` from feature/x passes every rule and commits on dev, contrary to AC-1. The defect is real and introduced by this bolt, but it needs a compound line and its harm stays local because push to dev is denied and publish is human-only (1095-1127), which fits medium rather than high."
+}
