@@ -38,6 +38,15 @@ decorator mechanism of `research-gateway-routing` (`router.AsDecorator`); the ro
 - `local-only-and-audit#AC-3`: **Given** a provider not in `security.provider_allowlist` when the list is set, **When** routed, **Then** it is skipped with reason `not-allowed`
 - Edge cases: `none` (the story states "Covered by the acceptance criteria")
 
+### local-default (plan-defined, CP-A decision of 2026-10-10)
+
+Local-only means "no direct calls to third-party public APIs". Self-hosted services stay usable (SearXNG itself still
+queries the internet on its own; that traffic is outside the control of the gateway).
+
+- `local-default#AC-1`: **Given** `security.local_only: true` and `security.local_providers` not set, **When** a provider whose adapter reports a base URL that resolves only to loopback, private-network (RFC 1918, unique-local) or link-local addresses is routed, **Then** it is not rejected with `local-only` and is not audited as an external call
+- `local-default#AC-2`: **Given** the same mode and a provider whose base URL resolves to a public address (or to no address, or to a mix that includes a public address), or that reports no base URL, **When** routed, **Then** it is rejected with `local-only`
+- `local-default#AC-3`: **Given** `security.local_providers` set explicitly (also to an empty list), **When** routed, **Then** exactly the listed ids are exempt and the base-URL default is not consulted
+
 ### carry-over (from research-gateway-routing, plan-defined)
 
 - `carry-over#AC-1` (router behaviour, vc-03 notes of `research-gateway-routing`): **Given** the one retry after HTTP 429, **When** the router repeats the provider call, **Then** the guard decorators run again before that second attempt (the secret, fragment, local-only and allow-list checks apply to EVERY provider attempt)
@@ -63,7 +72,7 @@ These criteria are not in a story file. They exist because the router collapses 
 ### settings (plan-defined)
 
 - `settings#AC-1`: **Given** `research.guard.max_code_fragment` and `research.guard.secret_allowlist` in the `research` section, **When** configuration is loaded, **Then** they are decoded (defaults 80 and empty); a `max_code_fragment` below 20 and an allow-list entry that is not a valid regular expression fail the load naming the key, without echoing a literal value of the allow-list
-- `settings#AC-2`: **Given** the section `security` with `local_only`, `provider_allowlist` and `local_providers`, **When** the guard module is built, **Then** they are decoded over defaults (false, empty, empty) and unknown keys are rejected with the key path
+- `settings#AC-2`: **Given** the section `security` with `local_only`, `provider_allowlist` and `local_providers`, **When** the guard module is built, **Then** they are decoded over defaults (false, empty, not set) and unknown keys are rejected with the key path; `local_providers: []` is distinguishable from an absent key
 
 ## Scope
 
@@ -92,7 +101,12 @@ Profile: `go` (bolt frontmatter override).
 - `Settings{LocalOnly bool "local_only"; ProviderAllowlist []string "provider_allowlist"; LocalProviders []string "local_providers"}`;
   `SectionName = "security"`; `LoadSettings(c *config.Config) (Settings, error)` (strict section decoding).
   `local_providers` names provider ids that run on the machine or in the closed network (self-hosted backends); they stay
-  usable in local-only mode and are not audited as external calls. Default: none, so local-only blocks every provider.
+  usable in local-only mode and are not audited as external calls. When the key is absent (nil slice) the default applies:
+  a provider is local when its adapter implements `BaseURL() string` (self-hosted adapters such as SearXNG, Crawl4AI,
+  Firecrawl and the local extraction backend do) and the host of that URL resolves only to loopback, private-network
+  (`netip.Addr.IsPrivate`, unique-local included) or link-local addresses: a literal IP is classified directly, a name goes
+  through the resolver (`WithResolver`, default `net.DefaultResolver`); resolution failure, a public address in the answer or
+  a missing `BaseURL` means "not local". When the key is present (also `[]`) exactly the listed ids are local.
 - Reasons: `ReasonSecretDetected = "secret-detected"`, `ReasonCodeFragment = "code-fragment"`, `ReasonLocalOnly = "local-only"`,
   `ReasonNotAllowed = "not-allowed"`. A rejection is a `*Violation{Reason string; Detail string}`; its
   `FailureReason()` returns `Reason` for rules without detail, `secret-detected:<rule-id>` and `code-fragment:<path>` otherwise;
@@ -111,15 +125,19 @@ Profile: `go` (bolt frontmatter override).
   in the first 8 KiB) and files over the size limit, stops reading at the total limit. Matching is on whitespace-normalized
   text: a query fragment of `minFragment` or more normalized characters that occurs in the normalized content of a
   tracked file is a hit; the shortest queries (shorter than `minFragment` after normalization) never hit.
-- `Guard`: `New(d *Detector, idx *Index, p Policy) *Guard`; `(*Guard).CheckQuery(ctx, q provider.Query) error` (secret
+- `Guard`: `New(d *Detector, idx *Index, p *Policy) *Guard`; `(*Guard).CheckQuery(ctx, q provider.Query) error` (secret
   scan of `Text`, `Library`, `Version`, then fragment scan of `Text`); `(*Guard).CheckFetch(ctx, rawURL string) error`
   (local-only check, then secret scan of the whole URL, which includes the query string, userinfo and fragment, and of its
   percent-decoded form); `(*Guard).Decorator() router.Decorator` (local-only, allow-list, then `CheckQuery`; applied to
   providers that are not in `local_providers` only for the local-only rule, and always for the secret and fragment rules
   because even a self-hosted backend may forward queries; see Decisions).
-- `Policy{LocalOnly bool; Allowlist []string; LocalProviders []string}` with `(Policy).Allow(desc provider.Descriptor) error`.
-- `AuditObserver`: `NewAuditObserver(l *audit.Logger, p Policy, opts ...ObserverOption) router.Observer`; for each attempt with
-  `Outcome.Called` and a provider outside `local_providers` writes `audit.Event{Tool: "research_<class>_search", ArgsHash:
+- `Policy`: `NewPolicy(s Settings, ep EndpointSource, opts ...PolicyOption) *Policy`; `(*Policy).Allow(ctx, desc provider.Descriptor) error`
+  (local-only first, then allow-list); `(*Policy).IsLocal(ctx, desc provider.Descriptor) bool` (the rule above; used by the
+  audit observer); `EndpointSource` interface (declared here): `BaseURL(providerID string) (string, bool)`;
+  `NewRegistryEndpoints(reg *provider.Registry) EndpointSource` asks the enabled provider instances for `BaseURL() string`
+  (optional method, no change to the provider port). Lives in `policy.go`.
+- `AuditObserver`: `NewAuditObserver(l *audit.Logger, p *Policy, opts ...ObserverOption) router.Observer`; for each attempt with
+  `Outcome.Called` and a provider that is not local (`Policy.IsLocal`) writes `audit.Event{Tool: "research_<class>_search", ArgsHash:
   audit.HashArgs(class, provider id, query fields), Status: "ok" | <failure reason>, Provider: <id>, CostUSD: <cost>}` on a
   context detached from cancellation and bounded by a persist timeout (default 2 s).
 - `Module = fx.Module("research-guard", ...)` provides `Settings`, the detector from `rconfig.Settings.Guard`, the index over
@@ -158,7 +176,10 @@ them by name). The rate-limit retry is driven by the router with an injected sle
 | `outbound-code-fragment-guard#AC-2` | `guard/guard_test.go` :: `TestCheckQuery_ShortIdentifierPasses`, `TestCheckQuery_PackageNamePasses` | |
 | `outbound-code-fragment-guard#AC-3` | `guard/fragments_test.go` :: `TestIndex_ReflectsAddedFile`, `TestIndex_ReflectsEditedFile`, `TestIndex_ReflectsRemovedFile`, `TestIndex_UnchangedFilesNotReread` | counting `FileSource` double |
 | `outbound-code-fragment-guard#EC-1` | `guard/fragments_test.go` :: `TestIndex_SkipsFilesOverSizeLimit`, `TestIndex_SkipsBinaryFiles`, `TestIndex_StopsAtTotalLimit`, `TestIndex_ListError`, `TestIndex_ReadErrorSkipsFile`, `TestIndex_ContextCancelled` | bounded build; list error is returned, a single unreadable file is skipped |
-| `local-only-and-audit#AC-1` | `guard/policy_test.go` :: `TestPolicy_LocalOnlyRejectsExternalProvider`, `TestPolicy_LocalOnlyAllowsLocalProvider`; `guard/guard_test.go` :: `TestCheckFetch_LocalOnlyRejected`; `guard/decorator_router_test.go` :: `TestRouter_LocalOnlyNoProviderCalledAndFailureStatesLocalOnly`, `TestTool_LocalOnlyResultStatesLocalOnly`, `TestTool_LocalOnlyFetchRejected` | provider doubles count calls (zero); the tool error text contains `local-only` for every provider |
+| `local-only-and-audit#AC-1` | `guard/policy_test.go` :: `TestPolicy_LocalOnlyRejectsExternalProvider`, `TestPolicy_LocalOnlyAllowsExplicitLocalProvider`; `guard/guard_test.go` :: `TestCheckFetch_LocalOnlyRejected`; `guard/decorator_router_test.go` :: `TestRouter_LocalOnlyNoProviderCalledAndFailureStatesLocalOnly`, `TestTool_LocalOnlyResultStatesLocalOnly`, `TestTool_LocalOnlyFetchRejected` | provider doubles count calls (zero); the tool error text contains `local-only` for every provider |
+| `local-default#AC-1` | `guard/policy_test.go` :: `TestPolicy_LocalOnlyDefaultExemptsLoopbackBaseURL`, `TestPolicy_LocalOnlyDefaultExemptsPrivateBaseURL`, `TestPolicy_LocalOnlyDefaultExemptsLinkLocalAndULA`, `TestPolicy_LocalOnlyDefaultResolvesName` | resolver double; provider doubles implement `BaseURL()` |
+| `local-default#AC-2` | `guard/policy_test.go` :: `TestPolicy_LocalOnlyRejectsPublicBaseURL`, `TestPolicy_LocalOnlyRejectsMixedAnswer`, `TestPolicy_LocalOnlyRejectsResolutionFailure`, `TestPolicy_LocalOnlyRejectsProviderWithoutBaseURL`, `TestPolicy_LocalOnlyRejectsMalformedBaseURL` | |
+| `local-default#AC-3` | `guard/policy_test.go` :: `TestPolicy_ExplicitLocalProvidersOverrideDefault`, `TestPolicy_EmptyExplicitListExemptsNothing`, `TestPolicy_ExplicitListExemptsPublicBaseURLProvider`; `guard/endpoints_test.go` :: `TestRegistryEndpoints_ReportsBaseURLOfEnabledProviders` | |
 | `local-only-and-audit#AC-2` | `guard/observer_test.go` :: `TestAuditObserver_WritesLineForServedCall`, `TestAuditObserver_WritesLineForFailedCall`, `TestAuditObserver_LineHasNoQueryContent`, `TestAuditObserver_SkipsRejectedAttempt`, `TestAuditObserver_SkipsLocalProvider`, `TestAuditObserver_WritesAfterCancellation`, `TestAuditObserver_WriteFailureIsReturned`, `TestAuditObserver_RetryAfterRateLimitIsSeparateLine`; `audit/provider_fields_test.go` :: `TestWrite_ProviderEventHasProviderAndCost`, `TestWrite_ZeroCostIsWritten`, `TestWrite_EventWithoutProviderUnchanged` | real `audit.Logger` in `t.TempDir()`; the file is read and searched for the query text (absent) |
 | `local-only-and-audit#AC-3` | `guard/policy_test.go` :: `TestPolicy_AllowlistSkipsProviderNotListed`, `TestPolicy_EmptyAllowlistAllowsAll`, `TestPolicy_AllowlistedProviderPasses`; `guard/decorator_router_test.go` :: `TestRouter_NotAllowedProviderSkippedNextServes` | fallback continues to the next provider; failure reason `not-allowed` |
 | `carry-over#AC-1` | `guard/decorator_router_test.go` :: `TestRouter_GuardRunsBeforeRetryAfterRateLimit`, `TestRouter_GuardRejectionOnRetryStopsSecondCall` | the first call is rate-limited; the guard double/real guard is called twice; a rejection on the second pass prevents the second provider call (the guard state changes between attempts) |
@@ -179,7 +200,8 @@ Manual criteria: none.
 - `outbound-code-fragment-guard#AC-1`/`#AC-2`: For any tracked file content C and any window W of C whose normalized length is at least `max_code_fragment`, the query consisting of W with arbitrary surrounding text SHALL be rejected with the path of a file containing W; for any window of normalized length below `max_code_fragment` that is not part of a longer verbatim window, the query SHALL pass.
 - `carry-over#AC-1`/`class-routing-and-fallback#AC-4`: For any sequence of provider outcomes, the decorators SHALL run exactly once before each provider attempt, including the retry after a rate limit.
 - `router-hooks#AC-2`: For any sequence of provider outcomes, the observer SHALL be called exactly once per attempt and `Called` SHALL be true exactly for the attempts whose decorators all accepted.
-- `local-only-and-audit#AC-1`: For any set of providers none of which is listed in `local_providers`, with `local_only` true, `Route` SHALL call no provider.
+- `local-only-and-audit#AC-1`: For any set of providers whose base URLs resolve to at least one public address or that have no base URL, with `local_only` true and `local_providers` not set, `Route` SHALL call no provider.
+- `local-default#AC-1`/`#AC-2`: For any IP address, the provider with that literal base-URL host SHALL be local if and only if the address is loopback, private or link-local.
 
 ## Security Surface
 
@@ -218,11 +240,22 @@ Decisions made in this plan:
 - **Observer errors fail the call** (fail-closed audit, same rule as the service audit write). The external request has then
   already happened; the caller gets an error instead of a result.
 - **Secret and fragment rules apply to all providers**, local ones included, because a self-hosted backend may forward
-  queries to the network; local-only and the allow-list are provider rules. `local_providers` only exempts a provider from
-  the `local-only` rejection and from the external-call audit line.
+  queries to the network; local-only and the allow-list are provider rules. A local provider is exempt from the
+  `local-only` rejection and from the external-call audit line only.
+- **Local-only semantics (CP-A decision)**: local-only means "no direct calls to third-party public APIs". Self-hosted
+  services are local by default when their base URL resolves to loopback, private-network or link-local addresses; a
+  self-hosted provider pointing at a public host is not exempt; an explicit `security.local_providers` replaces the
+  default. SearXNG itself still queries the internet; the gateway does not control that traffic. The allow-list still
+  applies to local providers. `research_fetch` is rejected in local-only mode (it contacts arbitrary hosts), whatever the
+  fetch target.
+- **Base URL discovery**: no change to the provider port. Adapters expose the optional method `BaseURL() string`; the
+  guard reads it from the enabled provider instances through the registry. Adapters of the keyless and self-hosted bolts
+  implement it (follow-up for those bolts).
 - **Audit granularity**: one line per external provider attempt (`research_<class>_search`, with provider and cost) in
   addition to the existing one line per tool call. The `research_fetch` call is already one audited external call; fetch
   has no provider id and no extra line. The argument hash covers class, provider id and the query fields.
+- **Fetch in local-only mode**: rejected with `local-only` also for loopback or private targets (the fetcher already
+  refuses private addresses, so there is nothing local to fetch).
 - **Local-only without any enabled provider**: `ErrNoProvider` is returned as before (its text names the class, not
   `local-only`); no request is made. Residual: the text does not state `local-only` in this case. Recorded for CP-C.
 - **Fragment index**: normalized text (whitespace collapsed to one space, case preserved), minimum fragment length
