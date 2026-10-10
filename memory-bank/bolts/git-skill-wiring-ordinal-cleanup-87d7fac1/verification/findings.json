@@ -4,6 +4,163 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "05ad158622f03844df8d2e10965155f27266ab4f1ed3e284eb0ef5527591f6c4",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "78889673f152",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-05ad158622f0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "bolt-plan.md, intent-create.md and CLAUDE.md say to check an id with 'aidlc-git id check' but do not name the required --kind and --id options (and --intent for unit, story and bolt, --unit for story), so a literal invocation fails with a usage error.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "check requires kind and id; intent and unit are owning ids",
+            "ref": "integrations/specsmd/src/git/cli.ts:185-212",
+            "role": "source"
+          },
+          {
+            "note": "--intent is required for kinds that need it",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:67-70",
+            "role": "source"
+          },
+          {
+            "note": "guard: 'aidlc-git id check --kind intent --id <intent-id>' (bolt: '--kind bolt --id <bolt-id> --intent <intent-id>')",
+            "ref": ".specsmd/aidlc/skills/inception/intent-create.md:135",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An extra failed call per id creation, or a skipped check if the agent gives up; info because the usage message names the options.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/inception/bolt-plan.md",
+          "line_end": 197,
+          "line_start": 197,
+          "snippet": "- Before creating an ID, check it with `aidlc-git id check`",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Show the full id check invocation per kind in the skills that instruct it.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "hashed-id-rules-in-project-docs#AC-3",
+        "title": "Skills call aidlc-git id check without its required options",
+        "trigger": "An agent follows bolt-plan.md:197 and runs 'aidlc-git id check' or 'aidlc-git id check auth-service-foundation-87d7fac1' -> exit 2 with 'Usage: aidlc-git id check'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "0c05f9ac9848f42eca22814d363af72b345fe45e04141d843f06c0356db3ab3a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4f35a0e2da91",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-0c05f9ac9848",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "conflicting-rule",
+        "claim": "Section 4 now states that the hash appears once at the end of a branch name, while section 3 still builds work branches as `<type>/<name>--<stage>[--<bolt-id>][--<intent-id>]`, and a bolt id now ends with the intent hash, so following section 3 literally puts the hash in the name twice.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "work branch pattern uses the full bolt id",
+            "ref": "CLAUDE.md:39",
+            "role": "sink"
+          },
+          {
+            "note": "bolt id ends with <intent-hash>",
+            "ref": "CLAUDE.md:55",
+            "role": "spec"
+          },
+          {
+            "note": "- In a branch name the hash appears once, at the end, as part of the intent id.",
+            "ref": "CLAUDE.md:57",
+            "role": "rule"
+          },
+          {
+            "note": "<bolt-segment> = bolt id without the intent hash",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:101",
+            "role": "spec"
+          }
+        ],
+        "impact": "Project instructions read by every agent and developer give two incompatible branch rules; a branch created from section 3 fails the FR-4 pattern once the guards land. No code is affected in this bolt; the decision is which bolt or unit updates section 3.",
+        "location": {
+          "file": "CLAUDE.md",
+          "line_end": 44,
+          "line_start": 37,
+          "snippet": "`<type>/<name>--<stage>[--<bolt-id>][--<intent-id>]`",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner assigns the section 3 update (pattern with the bolt segment without hash, examples with hashed intent ids) to this bolt or to the unit that owns FR-4 / documentation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test('CLAUDE.md section 3 work branch pattern uses the bolt segment without hash', () => {\n  const text = readFileSync(join(REPOSITORY_ROOT, 'CLAUDE.md'), 'utf8');\n  const s3 = text.slice(text.search(/^## 3\\. /m), text.search(/^## 4\\. /m));\n  expect(s3).not.toContain('[--<bolt-id>]');\n  expect(s3).toMatch(/--[a-z0-9-]+--[a-z0-9-]+-[0-9a-f]{8}`/);\n});"
+        },
+        "rule": "hashed-id-rules-in-project-docs#AC-1",
+        "severity": "low",
+        "spec_ref": "hashed-id-rules-in-project-docs#AC-1",
+        "title": "CLAUDE.md section 3 branch pattern contradicts the new single-hash rule",
+        "trigger": "Bolt `indexer-core-chunking-87d7fac1` of intent `rag-indexing-87d7fac1`: section 3 (CLAUDE.md:39) yields `feature/rag-indexer--construction--indexer-core-chunking-87d7fac1--rag-indexing-87d7fac1`; section 4 (CLAUDE.md:57) and FR-4 require `...--indexer-core-chunking--rag-indexing-87d7fac1`. The section 3 examples (CLAUDE.md:42-44) also still show intent ids without a hash."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "14e1c6cc2322bfa5d85a0cc10d07c06efc01400007dccaaf3cd2a240f196e438",
       "first_round": 1,
@@ -92,7 +249,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "22c8902e0278262efa80ad1ae35e942d879b5314cf407ca43691182d8f8c09a8",
       "first_round": 1,
@@ -163,7 +320,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "24ac69209a60a1c3e9d645966fcd005453094ecd33b8a830d737d69dab51e3a0",
       "first_round": 1,
@@ -356,8 +513,84 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "4d2b073fd13442734949d16765c88093ae99cecdfefac314dc6711a3e4aba3d9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "776da8756803",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-4d2b073fd134",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "fixSafeIssues sets frontmatter.id to the file or folder name without checking that the name passed the naming rules, so --fix writes an ordinal id such as 001-login or 016 into frontmatter that the ordinal rejection is meant to keep out.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "expected id is the file basename, marked fixable: true regardless of naming result",
+            "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:225-235",
+            "role": "source"
+          },
+          {
+            "note": "same for bolt folder names",
+            "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:257-267",
+            "role": "source"
+          },
+          {
+            "note": "guard: if (!result.fixable || patterns.ordinal.test(result.expected)) continue;",
+            "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:461",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An ordinal id spreads from a file name into frontmatter, where bolt-complete and other skills read it; combined with the exit 0 of --fix the change is not flagged. Low because the naming error itself is still printed.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/artifact-validator.cjs",
+          "line_end": 467,
+          "line_start": 463,
+          "snippet": "frontmatter.id = result.expected;",
+          "symbol": "fixSafeIssues"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Skip id-consistency fixes whose expected id is itself rejected by the naming rules.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test('artifact-validator --fix does not write an ordinal story id', () => {\n  const root = makeTempDir('aidlc-ids-');\n  const rel = `memory-bank/intents/${INTENT}/units/${UNIT}/stories/001-login.md`;\n  put(root, rel, '---\\nid: login\\nstatus: draft\\n---\\n');\n  runScript(root, 'artifact-validator.cjs', ['--fix']);\n  expect(readFileSync(join(root, rel), 'utf8')).not.toMatch(/^id: 001-login$/m);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "reject-numeric-ids-in-scripts#AC-2",
+        "title": "--fix copies an ordinal file or folder name into the frontmatter id",
+        "trigger": "stories/001-login.md with frontmatter id: login (or memory-bank/bolts/016/bolt.md with id: indexer-core-chunking-0a1b2c3d); run node artifact-validator.cjs --fix -> 'Fixed story ID' and the file now has id: 001-login (bolt: id: '016')."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.6,
       "fingerprint": "4eb60d29bde716091c3c1076ddb048ed13f6cda4df677cedd12d24677bd8fcb9",
       "first_round": 1,
@@ -380,11 +613,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-4eb60d29bde7",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -431,10 +669,16 @@
       "repro_tests": [
         "integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > ordinal guard comments in bolt-complete and artifact-validator are bilingual"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -442,7 +686,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "799f5898364b5a4a7fdd81bed1957ebc36c62603c5b4e665c298cfda4a906840",
       "first_round": 1,
@@ -465,11 +709,16 @@
           "detail": "integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > bolt-plan examples, frontmatter template and summary use hashed ids, integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > units naming pattern keeps the intent id out of unit slugs",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-799f5898364b",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -537,10 +786,16 @@
         "integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > bolt-plan examples, frontmatter template and summary use hashed ids",
         "integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > units naming pattern keeps the intent id out of unit slugs"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -555,6 +810,87 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8081a828b0d74910b45bbd8061e4eb45025bfba971677cf3b802c3c081bed0a8",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ac07835e6651",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-8081a828b0d7",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "stale-example",
+        "claim": "The bolt changed the id format lines of bolt-template.md and bolt-replan.md to `{unit-slug}-{bolt-slug}-{intent-hash}` but the worked examples in the same files still show `id: auth-service-foundation`, `intent: user-authentication` and `memory-bank/bolts/auth-service-extensions/bolt.md`.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "unhashed example id",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-template.md:155",
+            "role": "sink"
+          },
+          {
+            "note": "format row changed by this bolt",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-template.md:66",
+            "role": "spec"
+          },
+          {
+            "note": "File created: `memory-bank/bolts/auth-service-extensions/bolt.md`",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-replan.md:112",
+            "role": "sink"
+          },
+          {
+            "note": "hashed example on the format line",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-replan.md:89",
+            "role": "spec"
+          }
+        ],
+        "impact": "Agents copying the worked example create legacy-form bolt ids for new bolts; legacy ids stay valid, so nothing breaks, and these files are outside the four skills of hashed-id-rules-in-project-docs#AC-3 (bolt-replan is also touched by git-skill-wiring-skills).",
+        "location": {
+          "file": ".specsmd/aidlc/templates/construction/bolt-template.md",
+          "line_end": 157,
+          "line_start": 155,
+          "snippet": "id: auth-service-foundation",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use hashed ids in the worked examples of the files whose format lines now carry `{intent-hash}`, or leave them to git-skill-wiring-skills and record that in the plan.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "bolt-template and bolt-replan examples keep unhashed bolt ids next to new format",
+        "trigger": "Read .specsmd/aidlc/templates/construction/bolt-template.md:66 (format row) against lines 155-157 and 185, and bolt-replan.md:89 against lines 107-112."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "85ed2a883f6af9e40419b1d41e778489bb262368dfb890330b2e4ce4ce6664a2",
       "first_round": 1,
@@ -643,7 +979,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "a4d4882323db78ce52dac2f48ffd4b0cd0b61570a9423e5c5afa32a8d66f3512",
       "first_round": 1,
@@ -666,11 +1002,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-a4d4882323db",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -717,12 +1058,413 @@
       "repro_tests": [
         "integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > bolt-complete rejects an ordinal id with a trailing path separator"
       ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "c432036b6ab46b0906b37e58c960a4a35d61fededd11b766d92b1720a9271306",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "99a1601058b1",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-c432036b6ab4",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "With --fix the exit status is forced to 0 even though the new ordinal naming errors are fixable: false and stay unfixed, masking these hidden error types: intent/bolt/unit/story folder-pattern errors (ordinal names), bolt.story-exists and bolt.unit-exists reference errors.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "ordinal intent folder reported with fixable: false",
+            "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:119-127",
+            "role": "source"
+          },
+          {
+            "note": "non-fixable results are skipped by fixSafeIssues",
+            "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:460-461",
+            "role": "source"
+          },
+          {
+            "note": "guard: const hasErrors = validator.results.some(r => r.severity === 'error' && (!shouldFix || !r.fixable)); process.exit(hasErrors ? 1 : 0);",
+            "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:588",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: artifact-validator reports 001-name as invalid",
+            "ref": "memory-bank/bolts/git-skill-wiring-ordinal-cleanup-87d7fac1/vc-01-plan.md:30",
+            "role": "spec"
+          }
+        ],
+        "impact": "A hook or CI step that runs the validator with --fix treats a repository with ordinal ids as valid, so the AC-2 rejection is only visible in the output text. Low because the default invocation (without --fix) exits 1; it would rise if the project's flows call --fix as the gate.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/artifact-validator.cjs",
+          "line_end": 589,
+          "line_start": 588,
+          "snippet": "process.exit(hasErrors && !shouldFix ? 1 : 0);",
+          "symbol": "main"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Keep a non-zero exit status when errors remain that --fix cannot repair.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test('artifact-validator --fix exits non-zero on an ordinal intent folder', () => {\n  const root = makeTempDir('aidlc-ids-');\n  put(root, 'memory-bank/intents/001-name/requirements.md', '# R\\n');\n  const r = runScript(root, 'artifact-validator.cjs', ['--fix', '--json']);\n  expect(r.status).not.toBe(0);\n  expect(r.output).toMatch(/intent\\.folder-pattern/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "reject-numeric-ids-in-scripts#AC-2",
+        "title": "artifact-validator --fix exits 0 while ordinal naming errors remain",
+        "trigger": "memory-bank/intents/001-name/requirements.md present; run node artifact-validator.cjs --fix --json -> summary.errors 1, results contain intent.folder-pattern, process exits 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "cca4a635d53ecb6f69a1b125803f226b67230ad9661198230adef59e2f283760",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b6fb5c2742f1",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-cca4a635d53e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "boltMarkComplete writes status: complete to bolt.md before resolving stories, and with the prefixed-unit lookup removed a bolt whose unit folder still carries a numeric prefix now ends with every story 'File not found', exit 1, the bolt already complete and a rerun refused as 'Bolt is already complete'.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "exact unit match replaced the endsWith(`-${unit}`) lookup",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:245",
+            "role": "source"
+          },
+          {
+            "note": "missing story counted as error after the bolt was already written",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:319-323",
+            "role": "sink"
+          },
+          {
+            "note": "rerun refused: Bolt is already complete",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:515-517",
+            "role": "sink"
+          },
+          {
+            "note": "guard: resolve every story with findStoryFile before updateBoltStatus and return 1 without writing when any is missing, e.g. const paths = await Promise.all(stories.map(s => findStoryFile(intent, unit, s))); if (paths.some(p => !p)) { console.error('Story files not found'); return 1; }",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:536",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A user migrating a legacy repository is left with an inconsistent memory bank (bolt complete, stories not) that the script cannot repair; the unit brief is also skipped silently ('Unit brief not found'). Low because artifact-validator reports the prefixed unit folder and the step order predates the change; it would rise if bolt-complete runs in an automated flow without the validator first.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 558,
+          "line_start": 553,
+          "snippet": "await updateBoltStatus(bolt, lastStage);",
+          "symbol": "boltMarkComplete"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Resolve all story files before writing the bolt, and fail without side effects when any is missing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test('bolt-complete leaves the bolt in-progress when a story file is missing', () => {\n  const root = makeTempDir('aidlc-ids-');\n  put(root, 'memory-bank/bolts/indexer-core-chunking-0a1b2c3d/bolt.md', `---\\nid: indexer-core-chunking-0a1b2c3d\\nunit: indexer-core\\nintent: ${INTENT}\\nstatus: in-progress\\nstories:\\n  - chunk-files\\n---\\n`);\n  put(root, `memory-bank/intents/${INTENT}/units/001-indexer-core/stories/chunk-files.md`, '---\\nid: chunk-files\\nstatus: draft\\n---\\n');\n  const r = runScript(root, 'bolt-complete.cjs', ['indexer-core-chunking-0a1b2c3d']);\n  expect(r.status).not.toBe(0);\n  expect(readFileSync(join(root, 'memory-bank/bolts/indexer-core-chunking-0a1b2c3d/bolt.md'), 'utf8')).toMatch(/^status: in-progress$/m);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Bolt is written complete before story lookup fails; rerun is refused",
+        "trigger": "Repository with memory-bank/intents/rag-indexing/units/001-indexer-core/stories/chunk-files.md and bolt indexer-core-chunking with unit: indexer-core, status: in-progress, stories: [chunk-files]; run node bolt-complete.cjs indexer-core-chunking. Before the change findStoryFile matched unitDir.endsWith('-indexer-core'); now line 245 requires unitDir === unit, the story is not found, the bolt stays complete, the story stays draft, and a second run exits 1 at validateBoltStatus."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "d9ebf548c8d6ca9068d4bad6f9d2d70479261af137c2d930c08c64c970cc973e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "da2219e43a06",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-d9ebf548c8d6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-boundary",
+        "claim": "The guard rejects ordinal ids and ids with / or \\, but '.' and '..' contain neither, and readBolt now uses the id verbatim as a directory name, so they resolve to memory-bank/bolts/bolt.md and memory-bank/bolt.md; the removed readdir prefix lookup used to answer 'Bolt not found' for these dash-free ids.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "guard: also reject ids that are not kebab-case slugs, e.g. if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(boltId) || /^\\d+(?:-|$)/.test(boltId))",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:588",
+            "role": "missing-guard"
+          },
+          {
+            "note": "path.join(BOLTS_DIR, '..', 'bolt.md') normalizes to memory-bank/bolt.md",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:195",
+            "role": "sink"
+          }
+        ],
+        "impact": "Practically harmless while no bolt.md exists at memory-bank/ or memory-bank/bolts/; info because the failure needs that unusual file.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 195,
+          "line_start": 193,
+          "snippet": "const boltDir = boltId;",
+          "symbol": "readBolt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept only kebab-case slug ids at the CLI entry, which covers ordinal, path-like and dot ids in one rule.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "reject-numeric-ids-in-scripts#AC-1",
+        "title": "Dot-only bolt ids pass the CLI guard and are joined into a path",
+        "trigger": "node bolt-complete.cjs .. -> readBolt checks memory-bank/bolt.md; if such a file exists with status: in-progress it is completed and its stories updated."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
       "resolution": null,
       "severity": "info",
       "severity_reported": "info",
       "status": "OPEN",
       "verification": {
-        "status": "confirmed",
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "db342c0b9936bb6b0f82935a8016ed436b4f8644b6b025753549180d78e3e1dd",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "09dce3be71c5",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-db342c0b9936",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "replace-ordinal-examples#AC-1 asks that no `001-{...}`, `001-<slug>` 'or similar' id example remain in story-create.md; the skill still lists stories as `AUTH-001` / `AUTH-002`, which reading A (only the prefix forms pinned in the plan scan pattern) accepts and reading B (any counter-derived id example, as bolt-plan.md:337 calls ordinal ids 'with a numeric prefix or suffix') rejects; the code implements reading A.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "ordinal-suffix story id example",
+            "ref": ".specsmd/aidlc/skills/inception/story-create.md:181",
+            "role": "sink"
+          },
+          {
+            "note": "- Ordinal IDs with a numeric prefix or suffix (incorrect)",
+            "ref": ".specsmd/aidlc/skills/inception/bolt-plan.md:337",
+            "role": "rule"
+          },
+          {
+            "note": "id: {story-slug}",
+            "ref": ".specsmd/aidlc/templates/inception/story-template.md:11",
+            "role": "spec"
+          },
+          {
+            "note": "scan patterns cover prefix forms only",
+            "ref": "integrations/specsmd/test/vendored-ids-scan.test.ts:15",
+            "role": "test"
+          },
+          {
+            "note": "'or similar id example'",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/replace-ordinal-examples.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under reading B the skill that AC-1 names explicitly still teaches counter-derived story ids, while story ids are `{story-slug}` (story-template.md `id: {story-slug}`); agents following the example write ordinal ids into unit briefs. Severity would rise to medium if the bolt owner chooses reading B and the example is shown to drive generated artifacts.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/inception/story-create.md",
+          "line_end": 182,
+          "line_start": 181,
+          "snippet": "- [ ] **AUTH-001**: User signup - Must - Planned",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether 'or similar' covers ordinal suffixes; if yes, replace the example with story slugs (for example `user-signup`, `user-login`) and extend the scan with a suffix pattern.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test('no ordinal-suffix story id examples remain', () => {\n  const text = readFileSync(join(REPOSITORY_ROOT, '.specsmd/aidlc/skills/inception/story-create.md'), 'utf8');\n  expect(text).not.toMatch(/\\*\\*[A-Z]+-\\d{3}\\*\\*/);\n});"
+        },
+        "rule": "replace-ordinal-examples#AC-1",
+        "severity": "low",
+        "spec_ref": "replace-ordinal-examples#AC-1",
+        "title": "Ordinal-suffix story ids AUTH-001/AUTH-002 remain in story-create.md",
+        "trigger": "Read .specsmd/aidlc/skills/inception/story-create.md lines 181-182 in the reviewed tree: the unit-brief story summary example shows `**AUTH-001**: User signup` and `**AUTH-002**: User login`; the scan patterns of vendored-ids-scan.test.ts:15-23 do not match a trailing ordinal."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "df3eb13b3dc1b88cbf1fb6b119e3b27d038ec67b081469e34c10ddcdd769abc7",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "78889673f152",
+      "history": [
+        {
+          "at": "2026-10-10T17:38:21Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-df3eb13b3dc1",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "bolt-plan step 2 replaced the manual uniqueness checks with aidlc-git id check, but the removed list also checked requires_bolts and enables_bolts of existing bolts, and checkId only looks at the memory-bank directory, the base branch tree and branch or worktree names.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "bolt target is only memory-bank/bolts/<id>, no dependency references",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:80-85",
+            "role": "source"
+          },
+          {
+            "note": "work tree, base ref tree, branch and worktree names",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:291-329",
+            "role": "source"
+          },
+          {
+            "note": "guard: keep the line '- Also check requires_bolts and enables_bolts of existing bolts under memory-bank/bolts/ for the id'",
+            "ref": ".specsmd/aidlc/skills/inception/bolt-plan.md:197",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A dangling dependency reference can be captured by an unrelated bolt; info because the intent hash and the dependency planning in the same session make the case rare.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/inception/bolt-plan.md",
+          "line_end": 197,
+          "line_start": 197,
+          "snippet": "- Before creating an ID, check it with `aidlc-git id check`",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either keep the dependency-reference check in the skill text or extend the id check to scan requires_bolts/enables_bolts.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "hashed-id-rules-in-project-docs#AC-3",
+        "title": "id check no longer covers ids referenced in requires_bolts/enables_bolts",
+        "trigger": "Bolt A lists enables_bolts: [auth-service-flows-87d7fac1] for a bolt planned but not yet created; a later bolt-plan run checks auth-service-flows-87d7fac1 with aidlc-git id check, gets free, and creates a different bolt under that id, which A then points to."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
         "votes": []
       }
     }
@@ -740,6 +1482,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
