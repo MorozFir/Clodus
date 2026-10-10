@@ -1,0 +1,1284 @@
+{
+  "bolt": "git-cli-commits-87d7fac1",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "002c01c38cf2cdbe5d24aed0105f854d7b76613ce0cf52b9178f84f223d0fa77",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1ebdc09bcfa6",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-002c01c38cf2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "The not-contained exit (and a crash or headOf failure right after the merge) leaves the merge commit on the topic without integrated_commit and without rollback, and a rerun then refuses with 'nothing to integrate', so the work branch and worktree can no longer be removed by the tool.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "exit 1 after the merge with no rollback",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:434-449",
+            "role": "sink"
+          },
+          {
+            "note": "rerun after an unrecorded merge ends in 'nothing to integrate'",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:405-415",
+            "role": "sink"
+          },
+          {
+            "note": "`await rollback(run, topic, preMerge, [mergeCommit], []);` before throwing; and on rerun treat 'branch already contained in topic by a merge commit with this subject' as resumable",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:445",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The topic keeps a merge without a record, the plan invariant 'a failed integrate leaves the topic on the pre-merge commit' (vc-01-plan.md Domain Model) is broken, status keeps the bolt unmerged, and cleanup needs manual git. The window is short, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 449,
+          "line_start": 444,
+          "snippet": "if (contained.status !== 0) {",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Roll back the merge on every failure before the record exists, and let a rerun recognize a merge of the branch already on the topic so it can record and remove instead of refusing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a rerun after an unrecorded merge records it or reports it', async () => {\n  const env = makeWorkEnv();\n  gitSync(env.topicDir, 'merge', '--no-ff', '-m', 'merge(x): integrate bolt b', WORK_BRANCH);\n  const run = await runIntegrate(env, env.topicDir);\n  expect(run.err).not.toContain('nothing to integrate');\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "integrate-work-branch#AC-5",
+        "title": "Failure between merge and record leaves an unrecorded merge that rerun cannot finish",
+        "trigger": "The work branch moves between `git merge` and `merge-base --is-ancestor` (commit in the work worktree, reference-transaction hook), or the process is killed after integrate.ts:425 and before integrate.ts:454: topic HEAD is the merge commit, nothing recorded. Rerun: recordedIntegration is null, `topic...branch` diff is empty, exit 3 at integrate.ts:411-414."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-002c01c38cf2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "1d7d009602e0ad94a57b161338bd8cc5133735cdd6bffd601214a77d713dc72f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "52968dc6971b",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:43:23Z",
+          "detail": "integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch AC-1 f-1d7d009602e0 the inception stage is integrated from the topic worktree when the git block exists only in the inception worktree",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-1d7d009602e0",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "integrate reads the intent git block (topic branch, topic_worktree) only from requirements.md of the current tree and refuses to run from the work worktree, so the inception stage cannot be integrated when, as after topic start, the git block exists only in the inception worktree; affects integrate-work-branch#AC-1 (stage integration) and integrate-work-branch#EC-9 (inception record).",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "topic start writes the git block (topic_worktree, inception_branch) into the inception worktree only",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:139-149",
+            "role": "source"
+          },
+          {
+            "note": "readIntentGit reads requirements.md of environment.root only and refuses when it is absent",
+            "ref": "integrations/specsmd/src/git/commands/start-context.ts:118-133",
+            "role": "sink"
+          },
+          {
+            "note": "running from the inception worktree, the only tree holding the block, is refused",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:330-334",
+            "role": "missing-guard"
+          },
+          {
+            "note": "resolveWorkBranch also reads the intent block from the current tree",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:145",
+            "role": "sink"
+          },
+          {
+            "note": "fixture commits the git block to dev, so every tree has it",
+            "ref": "integrations/specsmd/src/git/test-helpers.ts:480-488",
+            "role": "test"
+          },
+          {
+            "note": "EC-9 inception test runs only against the fixture state",
+            "ref": "integrations/specsmd/src/git/commands/integrate.test.ts:313",
+            "role": "test"
+          },
+          {
+            "note": "FR-9: integrate runs in the topic worktree for --stage inception",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:152",
+            "role": "spec"
+          }
+        ],
+        "impact": "The inception review step (`integrate --stage inception`) can never succeed in the real workflow, so every intent's inception has to be merged by hand, bypassing the message template, the record commit and the safe removal. The tests pass only because makeWorkEnv commits a full git block with topic_worktree to dev before the topic exists (test-helpers.ts:480), a state topic start never produces. Lower to medium if the inception skill is changed to commit the git block onto the topic before integration.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 56,
+          "line_start": 56,
+          "snippet": "const { block, topic } = await readIntentGit(environment, intent);",
+          "symbol": "resolveTopicWorktree"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the intent git block for integration the way status does: when the current tree has no block, read it from the registered worktrees (the inception worktree of the intent) or the work-branch tip, and let the merge run in the registered topic worktree from any directory; cover the topic-start shape in the fixture.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('integrate --stage inception works when the git block exists only in the inception worktree', async () => {\n  const env = makeWorkEnv();\n  // state left by topic start: topic tree has no intent git block, inception worktree has it\n  gitSync(env.topicDir, 'rm', '-q', REQUIREMENTS_PATH);\n  commitAll(env.topicDir, 'topic without intent record');\n  const pre = headOf(env.topicDir);\n  writeFileSync(join(env.inceptionDir, REQUIREMENTS_PATH), requirementsMd({ topic_branch: TOPIC, base_branch: 'dev', topic_worktree: env.topicDir, inception_branch: INCEPTION_BRANCH, inception_worktree: env.inceptionDir, inception_provider: 'git', provider: 'git' }));\n  commitAll(env.inceptionDir, 'record');\n  const result = await runGitCli(env.topicDir, ['integrate', '--intent', INTENT_ID, '--stage', 'inception', '--json'], {}, env.deps);\n  expect(result.code, result.err).toBe(0);\n  expect(gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))['inception_integrated_commit']).toBe(gitSync(env.topicDir, 'rev-parse', 'HEAD^'));\n  expect(existsSync(env.inceptionDir)).toBe(false);\n});"
+        },
+        "rule": "integrate-work-branch#AC-1",
+        "severity": "high",
+        "spec_ref": "integrate-work-branch#AC-1",
+        "title": "integrate --stage inception cannot run in the flow that topic start leaves",
+        "trigger": "topic start writes the git block into memory-bank/intents/<id>/requirements.md of the inception worktree only (start.ts:139); then `aidlc-git integrate --intent <id> --stage inception` from the topic worktree exits 3 with `intent <id> not found: .../requirements.md does not exist` (start-context.ts:130), and from the inception worktree exits 3 with `the current tree ... is the worktree of <inception branch>; run the command from another worktree` (integrate.ts:330). Expected: the merge in the topic worktree, inception_integrated_commit recorded, worktree removed."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch AC-1 f-1d7d009602e0 the inception stage is integrated from the topic worktree when the git block exists only in the inception worktree"
+      ],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1d7d009602e0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "3874bba9822b2ad66028e62cc9f422ad8b15cd88e3d1de2af2bbc4157c590884",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f08f81f51abd",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-3874bba9822b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "recordedIntegration reads integrated_commit from the working file of the topic worktree, so after a run interrupted between writeGitBlock and the record commit the rerun takes the 'already merged' path, removes the work branch and exits 0 while the record stays uncommitted in the topic worktree.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "reads bolt.md from the topic worktree file, not from the topic commit",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:97-99",
+            "role": "source"
+          },
+          {
+            "note": "state and log are written before the record commit",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:218-229",
+            "role": "source"
+          },
+          {
+            "note": "the clean check runs only on the merge path; on the rerun path add: `await assertClean(run, topic.worktree, 'topic worktree')` or read integrated_commit with `git show refs/heads/<topic>:<state>` and finish the record commit when the file differs from the tip",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:404",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The topic branch never gets the record commit; bolt.md and the log row remain as uncommitted changes. Discarding them loses integrated_commit, after which status reports the bolt as missing and bolt-start dependency checks (start.ts:293-302 read the topic tip) treat it as not integrated. Higher if agents routinely clean dirty trees.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 403,
+          "line_start": 382,
+          "snippet": "if (integrated !== null) {",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide the rerun state from the committed topic tip, and when the working file holds a record the tip lacks, either complete the record commit or refuse without removing anything.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('does not take the rerun path when integrated_commit is not committed on the topic', async () => {\n  const env = makeWorkEnv();\n  gitSync(env.topicDir, 'merge', '--no-ff', '-m', 'merge(x): integrate bolt b', WORK_BRANCH);\n  const merge = headOf(env.topicDir);\n  await writeGitBlock(join(env.topicDir, BOLT_PATH), { integrated_commit: merge }); // uncommitted\n  const run = await runIntegrate(env, env.topicDir);\n  // expected: either a record commit is made on the topic, or exit 3 and nothing removed\n  expect(gitSync(env.topicDir, 'status', '--porcelain')).toBe('');\n  expect(gitSync(env.topicDir, 'show', `HEAD:${BOLT_PATH}`)).toContain(merge);\n});"
+        },
+        "rule": "integrate-work-branch#EC-7",
+        "severity": "medium",
+        "spec_ref": "integrate-work-branch#EC-7",
+        "title": "Rerun treats an uncommitted integrated_commit as a finished record",
+        "trigger": "Run integrate; it is killed (Ctrl-C, tool timeout, slow commit-msg hook) after integrate.ts:218 wrote `integrated_commit` into bolt.md of the topic worktree but before the record commit at integrate.ts:245-263. Rerun integrate: integrated !== null at integrate.ts:387, assertClean of the topic worktree is skipped, the branch and worktree are removed, result `record_commit: null`, exit 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3874bba9822b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "39bbec72936bc3acd950ab30391088d1ab539049af7bfe45475d072734a0382f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "69e736c38a67",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-39bbec72936b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unvalidated-message-content",
+        "claim": "In pr mode only the integration commit message is validated; --breaking and --verification text goes into the returned MR/PR body without validateCommitMessage, so attribution lines matching commit.forbidden_patterns are emitted with exit 0.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only the integration message (summary + change list) is validated",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:355-362",
+            "role": "sink"
+          },
+          {
+            "note": "breaking and verification entries are rendered verbatim",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:188-189",
+            "role": "sink"
+          },
+          {
+            "note": "forbidden_patterns: [\"Co-[Aa]uthored-[Bb]y:\", \"[Gg]enerated (with|by)\"]",
+            "ref": "integrations/specsmd/src/git/config/config.ts:91",
+            "role": "rule"
+          },
+          {
+            "note": "after rendering: refuse when any forbidden pattern matches `${title}\\n\\n${body}` (reuse the forbidden-pattern part of validateCommitMessage)",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:369",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The prepared MR/PR description carries attribution text that CLAUDE.md sections 1-2 forbid in MR/PR descriptions and that the default patterns ('[Gg]enerated (with|by)', 'Co-[Aa]uthored-[Bb]y:') exist to stop; the callers are agents that are prompted to add exactly such lines. Lower if the PR text is always reviewed by a human before submission.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 369,
+          "line_start": 355,
+          "snippet": "const { title, body } = renderPullRequest({",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the forbidden-pattern rules to the complete PR title and body (all sections), refusing with exit 3 like assertValidMessage does for commit messages.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('refuses a PR body that matches a forbidden pattern', async () => {\n  const env = makeWorkEnv({ configExtra: ['bolt_integration: pr'] });\n  const run = await runIntegrate(env, env.topicDir, {}, ['--verification', 'Generated with a tool']);\n  expect(run.code).toBe(3);\n  expect(run.err).toContain('forbidden pattern');\n});"
+        },
+        "rule": "render-message-templates#AC-5",
+        "severity": "medium",
+        "spec_ref": "render-message-templates#AC-5",
+        "title": "PR body sections bypass the forbidden-pattern check",
+        "trigger": "`aidlc-git integrate --intent <id> --bolt <id> --verification 'Generated with Claude Code'` with `bolt_integration: pr`: renderIntegrationMessage (validated) does not contain the verification text, renderPullRequest puts it under '## Verification', the command returns it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-39bbec72936b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "59a8d1a5b5e93ebaa9f35d4e9991d3a91a03cc37645a1db75460909c7d6016ce",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1ab7dcfd5e84",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-59a8d1a5b5e9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "When the worktree was removed but the branch deletion did not happen (crash between `git worktree remove` and `git branch -D`, or a failed delete), resolveWorkBranch refuses with 'has no worktree; nothing merged', so EC-7's rerun cannot finish the deletion.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "worktree removal and branch deletion are two steps",
+            "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:160-166",
+            "role": "source"
+          },
+          {
+            "note": "before refusing: `if (await recordedIntegration(intent, target, topic) !== null) { /* delete the contained branch only */ }`",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:189",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The merged branch is left behind and the message says 'nothing merged' although it was merged; manual `git branch -d` is needed. Rare window, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 193,
+          "line_start": 186,
+          "snippet": "`work branch ${branch} has no worktree in git worktree list; nothing merged`,",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat 'integration recorded, branch present, worktree absent' as a resumable state that deletes the contained branch.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "integrate-work-branch#EC-7",
+        "severity": "low",
+        "spec_ref": "integrate-work-branch#EC-7",
+        "title": "Rerun after a half-done removal is refused as 'no worktree'",
+        "trigger": "Integration recorded on the topic, git provider removed the worktree, process killed before deleteBranch. Rerun: branchExists true, git worktree list has no entry for the branch, RefusalError at integrate-resolve.ts:189-192."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "767af015f5c8349e0ea962d264a5d2cb7d116fd50720267350dd9e857dcbbd2f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1010642c44b5",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:43:23Z",
+          "detail": "integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the operations stage with its own provider > integrate-work-branch AC-1 f-767af015f5c8 an operations worktree recorded with provider git is removed by git although the topic provider is orca",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-767af015f5c8",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "For a stage target the provider is taken from the current tree's block first, and when that block has no `<stage>_provider` the topic's `provider` wins, so the `operations_provider` recorded in the operations worktree is never read and the worktree is removed by the wrong provider.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "stageProvider returns the whole block when <stage>_provider is absent, so its `provider` key is used",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:203-208",
+            "role": "missing-guard"
+          },
+          {
+            "note": "operations_provider is written into the operations worktree, not the topic",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:211-216",
+            "role": "source"
+          },
+          {
+            "note": "topic block holds provider (topic) and inception_provider, no operations_provider",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:139-149",
+            "role": "source"
+          },
+          {
+            "note": "provider tests cover bolts only",
+            "ref": "integrations/specsmd/src/git/commands/integrate.test.ts:401-415",
+            "role": "test"
+          },
+          {
+            "note": "claim: provider comes from the work worktree block first",
+            "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-03-implementation-notes.md:39",
+            "role": "spec"
+          }
+        ],
+        "impact": "After the merge and record commit the removal goes through the wrong runtime: with Orca it fails after the merge (exit 3, every rerun repeats it), with git it removes an Orca-tracked worktree behind Orca's back. Needs a provider mix between topic start and stage start, which the fallback of FR-5 makes plausible. The notes claim the work-worktree block is read first (vc-03 line 39), which holds for bolts only. No test covers the provider of a stage integration (AC-1 provider tests use bolts only).",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 212,
+          "line_start": 203,
+          "snippet": ": providerOf(stageProvider(block), stageProvider(own));",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For stage targets prefer the `<stage>_provider` of any source (work worktree block first, then current tree) and fall back to the generic `provider` only when no source records the stage provider; add a stage-provider test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('the operations worktree recorded with provider git is removed by git although the topic provider is orca', async () => {\n  const env = makeWorkEnv({ provider: 'orca', configProvider: 'orca' });\n  const dir = join(env.root, `feature-demo--operations--${INTENT_ID}`);\n  gitSync(env.repo, 'worktree', 'add', '-q', '-b', OPERATIONS_BRANCH, dir, TOPIC);\n  writeFileSync(join(dir, REQUIREMENTS_PATH), requirementsMd({ topic_branch: TOPIC, base_branch: 'dev', topic_worktree: env.topicDir, inception_branch: INCEPTION_BRANCH, operations_branch: OPERATIONS_BRANCH, operations_worktree: dir, operations_provider: 'git', provider: 'orca' }));\n  writeFiles(dir, { [`memory-bank/intents/${INTENT_ID}/operations-log.md`]: '# Ops\\n' });\n  commitAll(dir, 'operations work');\n  const result = await runGitCli(env.topicDir, ['integrate', '--intent', INTENT_ID, '--stage', 'operations'], {}, env.deps);\n  expect(result.code, result.err).toBe(0);\n  expect(env.orca.removed).toEqual([]);\n  expect(existsSync(dir)).toBe(false);\n});"
+        },
+        "rule": "integrate-work-branch#AC-1",
+        "severity": "medium",
+        "spec_ref": "integrate-work-branch#AC-1",
+        "title": "Operations worktree removed by the topic provider, not its own",
+        "trigger": "topic created through Orca (`provider: orca` in the topic block), `stage start --stage operations` fell back to git (Orca unreachable) and recorded `operations_provider: git` in the operations worktree only (start.ts:211-216); `integrate --stage operations` from the topic worktree resolves provider `orca` (integrate-resolve.ts:212) and calls orca.remove on a git worktree. The reverse mix removes an Orca worktree with `git worktree remove`. Expected: removal by `git` (the recorded operations provider)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the operations stage with its own provider > integrate-work-branch AC-1 f-767af015f5c8 an operations worktree recorded with provider git is removed by git although the topic provider is orca"
+      ],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-767af015f5c8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "90f222fd3c2607778cc93b36ccdeccb536984a7b5e217cb26e1f8a782575269f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a657e19f8b34",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-90f222fd3c26",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "A path with status `AD` is in the commit file list; after `git add --all` it is in neither the index nor HEAD, so `git commit --pathspec-from-file` stops with 'pathspec did not match any file(s) known to git' and the whole stage commit is refused.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "commit with literal pathspecs of every listed file",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:203-217",
+            "role": "sink"
+          },
+          {
+            "note": "drop entries with no net change: `inStage.filter((entry) => entry.code !== 'AD')` for the commit pathspecs (keep them for `git add`)",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:283",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The stage commit is refused with exit 3 although the other stage changes are valid; the index is restored, so no data is lost. Low because the state is uncommon and the git output names the path.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit.ts",
+          "line_end": 283,
+          "line_start": 283,
+          "snippet": "const files = [...new Set(inStage.map((entry) => entry.path))];",
+          "symbol": "runCommit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Commit only the paths that still exist in the index or HEAD after staging.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('commits the stage when a staged new file was deleted again', async () => {\n  writeFiles(env.workDir, { [`memory-bank/bolts/${BOLT_ID}/tmp.md`]: 'x' });\n  gitSync(env.workDir, 'add', `memory-bank/bolts/${BOLT_ID}/tmp.md`);\n  rmSync(join(env.workDir, `memory-bank/bolts/${BOLT_ID}/tmp.md`));\n  writeFiles(env.workDir, { [`memory-bank/bolts/${BOLT_ID}/notes.md`]: 'y' });\n  const run = await runGitCli(env.workDir, ['commit', '--intent', INTENT_ID, '--bolt', BOLT_ID, '--stage', 'implement', '--summary', 'notes'], {}, env.deps);\n  expect(run.code).toBe(0);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "commit-stage-artifacts#AC-1",
+        "title": "Commit fails when a stage-path file is staged as added and then deleted",
+        "trigger": "In the bolt worktree: create memory-bank/bolts/<bolt>/tmp.md, `git add` it, delete the file, modify another stage file, run `aidlc-git commit --stage implement ...`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-90f222fd3c26.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "acd95368de4729877d05e854c9820a3a606bade0d7da59f09e9cb1126c7ca42a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6cb4091b6d22",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-acd95368de47",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of the git record in a work tree: a session that edits bolt.md or requirements.md, or a branch merged from another contributor",
+          "gain": "makes the integration tool remove the topic worktree and delete the topic branch or a protected local branch, bypassing the stated no-main/dev and topic-only rules"
+        },
+        "category": "authorization-bypass",
+        "claim": "integrate takes the work branch verbatim from bolt.md git.branch or requirements.md <stage>_branch and, after only an ancestor check, removes its worktree and runs git branch -D, without refusing a branch equal to the topic branch, a protected branch or a branch that is not a work branch of the target.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "bolt work branch read from git.branch of bolt.md in the current tree (or the topic worktree)",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:163",
+            "role": "source"
+          },
+          {
+            "note": "stage work branch read from <stage>_branch of requirements.md in the current tree",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:165",
+            "role": "source"
+          },
+          {
+            "note": "branch only checked to exist and to have a worktree; no comparison with topic.topic, config.protected_branches or classifyBranchName (which status.ts already uses for the same purpose)",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:167-193",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the protected-branch check exists for the topic only; the sibling value work.branch that is deleted has no equivalent guard",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:57",
+            "role": "missing-guard"
+          },
+          {
+            "note": "already-integrated path calls removeWork without any merge when integrated_commit of the target is an ancestor of the topic",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:382-388",
+            "role": "sink"
+          },
+          {
+            "note": "provider remove of work.branch/work.worktree with target refs/heads/<topic>",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:300-311",
+            "role": "sink"
+          },
+          {
+            "note": "remove runs assertContained, assertRegistered, git worktree remove and deleteBranch (git branch -D); a branch is always contained in itself",
+            "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:154-166",
+            "role": "sink"
+          },
+          {
+            "note": "the sibling command commit refuses protected branches",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:264",
+            "role": "rule"
+          }
+        ],
+        "impact": "Local loss of the topic branch ref and its worktree (the branch reflog and the worktree HEAD reflog are deleted with them), so unpushed integrated work becomes unreachable and is recoverable only from dangling objects before gc; or deletion of a local protected branch, which the plan states integrate never touches (vc-01-plan.md Security Surface: no main/dev access). Medium because it needs a wrong or tampered git record in a work tree and, for protected branches, a linked worktree of that branch; high if the record is written by a session that the tool is meant to constrain and the topic is not pushed.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 388,
+          "line_start": 388,
+          "snippet": "await removeWork(environment, work, topic);",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse (exit 3) before any merge or removal when the resolved work branch equals the topic branch, is in protected_branches, or does not classify as a work branch of the intent (and, for a bolt, of that bolt id); apply the same check on the already-integrated removal path.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// In the integrate.test.ts fixture: integrate the inception stage once (records inception_integrated_commit on the topic),\n// then in a bolt work worktree set requirements.md git.inception_branch to the topic branch name and run\n// `integrate --intent <id> --stage inception` from that work worktree.\n// expect(exitCode).toBe(3); expect(branchExists(topic)).toBe(true); expect(existsSync(topicWorktree)).toBe(true);"
+        },
+        "rule": "CWE-863",
+        "severity": "medium",
+        "spec_ref": "integrate-work-branch#AC-1",
+        "title": "integrate removes and deletes the topic or a protected branch named as work branch",
+        "trigger": "In a sibling work worktree of the intent, requirements.md carries `inception_branch: <topic branch>` (or a bolt.md carries `git.branch: <topic branch>`), and the topic worktree's requirements.md already holds `inception_integrated_commit` from an earlier legitimate integration. Running `aidlc-git integrate --intent <id> --stage inception` from that sibling worktree: resolveWorkBranch returns branch = topic (integrate-resolve.ts:165-168), the branch exists and its worktree is the topic worktree, samePath(root, work.worktree) is false, recordedIntegration returns the recorded commit, and integrate.ts:388 calls removeWork, whose assertContained(topic in topic) passes, so the topic worktree is removed and `git branch -D <topic>` runs. With `git.branch: main` or `dev` and a clean linked worktree of that branch that is contained in the topic, the same path removes that worktree and deletes the protected branch (after a merge of it into the topic in the normal path, or directly through the already-integrated path)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-acd95368de47.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "b3b5d0e3b82b3ccd79868d2c5324ce3f91d47b7c3c6f3840788103b374e55174",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "52968dc6971b",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:43:23Z",
+          "detail": "integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch EC-9 f-b3b5d0e3b82b the inception stage record is written to the topic when only the inception worktree holds requirements.md",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-b3b5d0e3b82b",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "integrate reads the intent git block from the current tree, but intent start writes requirements.md with that block only into the inception worktree, and integrate refuses to run from the inception worktree, so `integrate --stage inception` is refused from every tree.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "intent start writes the git block into requirementsPath(inceptionRecord.worktree, intent) only",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:139-149",
+            "role": "source"
+          },
+          {
+            "note": "readIntentGit reads environment.root and refuses with 'intent ... not found' on ENOENT",
+            "ref": "integrations/specsmd/src/git/commands/start-context.ts:118-136",
+            "role": "sink"
+          },
+          {
+            "note": "running from the work (inception) worktree is refused",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:330-334",
+            "role": "sink"
+          },
+          {
+            "note": "fall back to the block of the work worktree / branch tip, e.g. read requirements.md from the worktree of the built stage branch (git worktree list) when the current tree has none: `const { block, topic } = await readIntentGitFrom([environment.root, ...stageWorktrees])`",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:56",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fixture places REQUIREMENTS_PATH with the git block on origin/dev, so the topic already has it",
+            "ref": "integrations/specsmd/src/git/test-helpers.ts:480-488",
+            "role": "test"
+          }
+        ],
+        "impact": "Inception work can never reach the topic through the tool (EC-9 and AC-1 for stages), so every new intent stalls at the first integration. The tests pass only because makeWorkEnv commits requirements.md with the git block to origin/dev. Severity drops if a skill step is guaranteed to put requirements.md with the git block on the topic branch before integration.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 56,
+          "line_start": 52,
+          "snippet": "const { block, topic } = await readIntentGit(environment, intent);",
+          "symbol": "resolveTopicWorktree"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the intent block and topic from a tree that actually holds it (current tree, then the stage worktree found via the built branch name and git worktree list, then the stage branch tip), so stage integration works from the topic worktree before the first merge.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('integrates the inception stage when only the inception worktree holds requirements.md', async () => {\n  // fixture: origin/dev without memory-bank/intents/<intent>/; requirements.md with the git block committed only in env.inceptionDir\n  const env = makeWorkEnv({ requirementsOnTopic: false });\n  const run = await runIntegrate(env, env.topicDir, { '--bolt': null, '--stage': 'inception' });\n  expect(run.code).toBe(0);\n  expect(readGitBlockSync(join(env.topicDir, REQUIREMENTS_PATH))['inception_integrated_commit']).toMatch(/^[0-9a-f]{40}$/);\n});"
+        },
+        "rule": "integrate-work-branch#AC-1",
+        "severity": "high",
+        "spec_ref": "integrate-work-branch#AC-1",
+        "title": "Stage integration of inception cannot run from any tree in the real layout",
+        "trigger": "After `aidlc-git intent start` (topic from origin/dev without the intent directory, block written to the inception worktree only), run `aidlc-git integrate --intent <id> --stage inception` from the topic worktree: readIntentGit refuses with 'intent <id> not found'; run it from the inception worktree: refused at integrate.ts:330 because the current tree is the work worktree; from any other checkout requirements.md is absent too."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch EC-9 f-b3b5d0e3b82b the inception stage record is written to the topic when only the inception worktree holds requirements.md"
+      ],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b3b5d0e3b82b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b9d29ae08e829eaadab0e1eb73ea9eec9fb15b5c3bb9258c6602a4e3995d0fb2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1ebdc09bcfa6",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-b9d29ae08e82",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The notes state that on any failure after the merge the topic worktree is reset to the pre-merge commit, but the ancestor-check failure after the merge throws before the rollback block, leaving an unrecorded merge commit on the topic.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "claim: on any failure after the merge the topic is reset",
+            "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-03-implementation-notes.md:37",
+            "role": "spec"
+          },
+          {
+            "note": "invariant: a failed integrate leaves the topic on the pre-merge commit",
+            "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-01-plan.md:205",
+            "role": "spec"
+          },
+          {
+            "note": "rollback only wraps recordIntegration",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:450-470",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the hook resets the topic itself, so the test never observes the leftover merge",
+            "ref": "integrations/specsmd/src/git/commands/integrate-recovery.test.ts:118-128",
+            "role": "test"
+          }
+        ],
+        "impact": "Contradicts the plan invariant 'a failed integrate leaves the topic on the pre-merge commit' (vc-01 Domain Model) and the notes; AC-5 itself (nothing deleted, exit 1) holds and a rerun merges the remaining commits, so the effect is an extra unrecorded merge commit on the topic. Raise to medium if the topic is pushed before a rerun.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 449,
+          "line_start": 444,
+          "snippet": "if (contained.status !== 0) {",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either roll back the merge on the ancestor-check failure (HEAD is the merge commit of this run) or correct the notes and the plan invariant to state that this path keeps the merge.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const env = makeWorkEnv();\ninstallHook(env.repo, 'post-merge', `git -C ${JSON.stringify(env.workDir)} commit -q --allow-empty -m 'late'`);\nconst result = await runIntegrate(env, env.topicDir);\nexpect(result.code).toBe(1);\nexpect(headOf(env.topicDir)).toBe(env.preMerge);"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "integrate-work-branch#AC-5",
+        "title": "No rollback when the branch is not contained after the merge",
+        "trigger": "the work branch gains a commit (concurrent commit in the work worktree or a post-merge hook) between `git merge` and `merge-base --is-ancestor` at integrate.ts:435; the run exits 1 and the topic HEAD stays on the merge commit, with no integrated_commit recorded. Expected per the plan invariant: topic back on the pre-merge commit."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b9d29ae08e82.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "bc8547cf657790166650c4a1966586936c5a4265e52decc2e890204321198be9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6cb4091b6d22",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-bc8547cf6577",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "error-without-context",
+        "claim": "A provider error from removeWork propagates unwrapped after the merge and record commits exist, so the caller sees only e.g. 'worktree ... is not registered; nothing removed' with no merge or record commit ids.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "- Wrap with context",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          },
+          {
+            "note": "wrap: `catch (error) { throw new AidlcError('integrate-remove', `merged ${mergeCommit} and recorded ${record.commit}; removal of ${work.branch} failed: ${formatError(error)}; rerun integrate to retry`, { cause: error }) }`",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:471",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An agent reading the refusal may assume nothing was merged and retry or redo the work; the rerun path recovers, but the output misleads. Low.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 471,
+          "line_start": 471,
+          "snippet": "await removeWork(environment, work, topic);",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report the merge and record commits together with the removal failure so the caller knows only the removal remains.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Removal error after merge and record hides that the integration succeeded",
+        "trigger": "git worktree remove fails (locked worktree, untracked files appearing after the clean check, Orca runtime error) after integrate.ts:454 succeeded."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "c4d8287daee73202f943ba162083f1a7cd9ab5906e71ec433b50d0e2234465ce",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1010642c44b5",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T22:41:32Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c4d8287daee7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "For a stage target, providerOf(stageProvider(block), stageProvider(own)) returns the topic `provider` of the current-tree block whenever that block has no `<stage>_provider`, so the `operations_provider` recorded by stage start in the stage worktree is never consulted.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "stageProvider returns the whole block when `<stage>_provider` is empty, so its `provider` key (the topic provider) wins",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:203-208",
+            "role": "sink"
+          },
+          {
+            "note": "stage start writes `<stage>_provider` only into the new stage worktree",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:211-216",
+            "role": "source"
+          },
+          {
+            "note": "`provider` of the requirements block is the topic provider",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:147",
+            "role": "source"
+          },
+          {
+            "note": "prefer stage-specific keys of every block before any generic `provider`: `providerOf(onlyStage(block), onlyStage(own), own, block)` where onlyStage returns `{ provider: block['<stage>_provider'] }` or undefined",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:212",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "After a successful merge and record commit the removal goes through the wrong provider: either Orca keeps a stale worktree entry, or the Orca call fails, the command exits non-zero, and every rerun fails the same way, so the stage worktree and branch are never cleaned up by the tool. Lower if mixed providers per intent are not supported.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 212,
+          "line_start": 203,
+          "snippet": ": providerOf(stageProvider(block), stageProvider(own));",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the provider of a stage from the `<stage>_provider` keys of all sources first (current tree, stage worktree, stage branch tip) and use the generic `provider` only when no source records a stage provider.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('removes the operations worktree with its recorded provider', async () => {\n  const env = makeWorkEnv({ provider: 'git' });\n  const dir = addOperationsWithOrca(env); // env.orca creates it; operations_provider: orca written in dir's requirements.md and committed\n  const run = await runIntegrate(env, env.topicDir, { '--bolt': null, '--stage': 'operations' });\n  expect(run.code).toBe(0);\n  expect(env.orca.removed).toContain(dir);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "integrate-work-branch#AC-1",
+        "title": "Stage removal uses the topic provider instead of the recorded stage provider",
+        "trigger": "Topic created with provider git (requirements.md on the topic has `provider: git`, no `operations_provider`); `stage start operations` creates the worktree with Orca (writes `operations_provider: orca` only in the operations worktree, start.ts:211-216); `integrate --stage operations` from the topic worktree removes it with the git provider. Reverse case: topic orca, operations git after the documented Orca-to-git fallback, and orca.remove is called for a worktree Orca does not know."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c4d8287daee7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "d27e74b16eb66359a55ed79175f42557547b10ee9a5440d03de10f464a0de2a2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f906b52277f3",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-d27e74b16eb6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readBoltRecord / readGitBlock of the work worktree are wrapped in `.catch(() => undefined)`, so any read or parse error makes the provider fall back to the current tree record or `git` and base_commit to empty, without a warning.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "- TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          },
+          {
+            "note": "catch only ENOENT and rethrow the rest with context: `.catch((error) => { if (error.code === 'ENOENT') return undefined; throw new RefusalError(`cannot read the record of ${entry.path}: ${formatError(error)}`, { cause: error }); })`",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:196",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Removal uses the git provider for an Orca worktree and Orca keeps a stale entry. Hidden error types: YAML parse error, invalid unit or owned_paths refusal, EACCES/EIO. Low because the work tree must be clean and its bolt.md broken.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 202,
+          "line_start": 195,
+          "snippet": "own = (await readBoltRecord(entry.path, target.id).catch(() => undefined))",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Only treat a missing file as 'no record'; refuse with the cause for any other read or parse failure before merging.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Unreadable work bolt.md silently drops the recorded provider",
+        "trigger": "The work worktree's bolt.md has a frontmatter YAML error or an owned_paths entry that is not a string (readBoltRecord throws a RefusalError), or EACCES; the bolt was started with Orca and only the work worktree records `provider: orca` (start.ts:413-421)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "da6e99d23d11b9f4044fb456e5b05e9cf8384e64021baca7cdb33a43883ee9d2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "55d08b8c7e18",
+      "history": [
+        {
+          "at": "2026-10-10T22:39:34Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-da6e99d23d11",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "SourceReader.load treats every non-zero `git show refs/heads/<branch>:<path>` as 'file absent', so a tip that cannot be read gives no warning, unlike tree sources.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "tree sources warn on non-ENOENT errors; for tips: `if (result.status !== 0 && !/does not exist|exists on disk, but not in/.test(result.stderr)) this.warn(`cannot read ${this.label(source, path)}: ${result.stderr.trim()}`)`",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:199-210",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Records only present on that tip disappear from status with no hint (plan EC-4 asks for a warning naming the source). Hidden error types: bad object, missing object, permission errors on the object store. Low because tips are rarely unreadable.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status-sources.ts",
+          "line_end": 198,
+          "line_start": 192,
+          "snippet": "return result.status === 0 ? result.stdout : undefined;",
+          "symbol": "SourceReader.load"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish 'path not in the tip' from other git failures and warn for the latter.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "status-worktree-sources#AC-1",
+        "severity": "low",
+        "spec_ref": "status-worktree-sources#AC-1",
+        "title": "Branch-tip read failures in status are dropped without a warning",
+        "trigger": "A work branch whose tip object is missing or corrupt (partial clone, interrupted gc), or a ref that `git show` rejects: status silently omits that tip's records."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 3,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

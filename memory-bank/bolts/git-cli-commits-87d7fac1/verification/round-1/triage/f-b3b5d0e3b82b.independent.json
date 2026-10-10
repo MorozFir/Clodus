@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 1,
+  "finding": "f-b3b5d0e3b82b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:139-149",
+      "note": "topic start writes the git block only to requirements.md of the inception worktree; the topic worktree is created from <remote>/<base> and gets no copy"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/start-topic-branch.md:26",
+      "note": "the story places the git block in the inception worktree, so this layout is the specified one"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/common.ts:13-27",
+      "note": "environment.root is the toplevel of the current working directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:114-136",
+      "note": "readIntentGit reads only <environment.root>/memory-bank/intents/<intent>/requirements.md and refuses with 'intent ... not found' on ENOENT"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:52-56",
+      "note": "resolveTopicWorktree takes block and topic from readIntentGit(environment) with no fallback to another worktree or branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:323-334",
+      "note": "integrate resolves the topic first, then refuses when the current tree is the work worktree, i.e. the inception worktree for --stage inception"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/test-helpers.ts:480-488",
+      "note": "the fixture commits requirements.md with the git block into the base repository, so every worktree has it and the tests do not exercise the real layout"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/integrate-work-branch.md:17-22",
+      "note": "AC-1 requires --stage integration to merge into the topic worktree"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any tree from which integrate may run holds requirements.md with the git block of a freshly started intent. start.ts:139-149 writes that block only into the inception worktree, readIntentGit (start-context.ts:114-136) reads only the current tree and refuses on ENOENT, resolveTopicWorktree (integrate-resolve.ts:56) has no fallback, and integrate.ts:330-334 refuses when the current tree is the inception worktree. So `integrate --stage inception` is refused from the topic worktree, from the inception worktree and from any other checkout of a branch without the intent directory, AC-1 of integrate-work-branch cannot be met for the inception stage, and the tests pass only because the fixture commits the block to the shared base."
+}

@@ -361,7 +361,10 @@ properties:
   - { ref: "render-message-templates#AC-1", test: "integrations/specsmd/src/git/messages/templates.test.ts::renderBoltStageMessage > render-message-templates AC-1 property: the body contains every path of the list exactly once under its module and no other path" }
   - { ref: "render-message-templates#AC-5", test: "integrations/specsmd/src/git/messages/templates.test.ts::validation of rendered messages > render-message-templates AC-5 property: any summary and path list without a forbidden pattern gives messages that pass the default rules" }
   - { ref: "render-message-templates#AC-7", test: "integrations/specsmd/src/git/messages/templates.test.ts::validation of rendered messages > render-message-templates AC-7 property: the trimmed summary is contained in every message" }
-extensions: {}
+extensions:
+  "f-1d7d009602e0": { tests: ["integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch AC-1 f-1d7d009602e0 the inception stage is integrated from the topic worktree when the git block exists only in the inception worktree"], epoch: 2 }
+  "f-b3b5d0e3b82b": { tests: ["integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch EC-9 f-b3b5d0e3b82b the inception stage record is written to the topic when only the inception worktree holds requirements.md"], epoch: 2 }
+  "f-767af015f5c8": { tests: ["integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the operations stage with its own provider > integrate-work-branch AC-1 f-767af015f5c8 an operations worktree recorded with provider git is removed by git although the topic provider is orca"], epoch: 2 }
 ```
 
 ## Properties
@@ -384,4 +387,6 @@ None. Orca is covered by `FakeOrca`; the removal through the real Orca runtime (
 
 ## Extensions
 
-None yet.
+- `f-1d7d009602e0` (epoch 2): integrate --stage inception cannot run in the flow that topic start leaves - `integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch AC-1 f-1d7d009602e0 the inception stage is integrated from the topic worktree when the git block exists only in the inception worktree`
+- `f-b3b5d0e3b82b` (epoch 2): Stage integration of inception cannot run from any tree in the real layout - `integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the inception stage after topic start > integrate-work-branch EC-9 f-b3b5d0e3b82b the inception stage record is written to the topic when only the inception worktree holds requirements.md`
+- `f-767af015f5c8` (epoch 2): Operations worktree removed by the topic provider, not its own - `integrations/specsmd/src/git/commands/integrate-findings.test.ts::integrate of the operations stage with its own provider > integrate-work-branch AC-1 f-767af015f5c8 an operations worktree recorded with provider git is removed by git although the topic provider is orca`
