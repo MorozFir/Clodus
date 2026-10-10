@@ -2,7 +2,7 @@
 unit: git-cli
 intent: git-workflow-87d7fac1
 created: 2026-10-09T12:00:46Z
-last_updated: 2026-10-10T13:02:56Z
+last_updated: 2026-10-10T14:27:37Z
 ---
 
 # Construction Log: git-cli
@@ -30,7 +30,7 @@ last_updated: 2026-10-10T13:02:56Z
 
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
-| git-cli-foundation-87d7fac1 | 6 | ⏳ in-progress | - |
+| git-cli-foundation-87d7fac1 | 6 | ✅ completed | - |
 | git-cli-worktrees-87d7fac1 | 6 | [ ] planned | - |
 | git-cli-commits-87d7fac1 | 3 | [ ] planned | - |
 | git-cli-delivery-87d7fac1 | 4 | [ ] planned | +init-git-config |
@@ -54,3 +54,4 @@ last_updated: 2026-10-10T13:02:56Z
 | 2026-10-10T13:29:31Z | git-cli-foundation-87d7fac1 | round-1 | security 2 low, functional 1 high + 3 medium + 6 low, edge-case 3 medium + 6 low; 14 verdicts (11 confirm, 3 refute); decide escalate (decision-needed); f-da912d337754 accepted; extra round granted by Egor Morozov (fix: f-11b38adc5351, f-1bcc1dd15262, f-dd06abcb5e17, f-13c0dd630326, f-9d8ef442eba3, f-bc2704a9d5da, f-e09e4bf29a0d, f-c9c0c0127be3, f-df0cdd7c1f13) |
 | 2026-10-10T13:41:07Z | git-cli-foundation-87d7fac1 | fix-round-1 | repro tests epoch 2, green-1-1 exit 0; round 2 starts |
 | 2026-10-10T14:26:00Z | git-cli-foundation-87d7fac1 | round-2 | security 1 low, functional 2 low, edge-case 1 medium + 5 low; 1 verdict confirm; 3 findings deferred to commit-message-cleanup-modes; decide done (clean); stage verify → report |
+| 2026-10-10T14:27:37Z | git-cli-foundation-87d7fac1 | completed | CP-C approved by Egor Morozov (6 accepted, 9 deferred); complete-check exit 0; bolt-complete.cjs |

@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 15 |
+| OPEN | 0 |
 | FIXED | 8 |
 | REFUTED | 3 |
-| ACCEPTED | 4 |
+| ACCEPTED | 19 |
 
 | Severity | Count |
 |---|---|
@@ -41,185 +41,7 @@ none
 
 ## Open advisory
 
-### f-bc2704a9d5da
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.test.ts:256`
-- **Title:** No property test for 'subject and body of any length pass'
-- **Spec:** `validate-commit-messages#AC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-21447edfd989
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/cli.ts:207 (gitCliSpec)`
-- **Title:** id check --no-fetch reports free with exit 0 without saying the remote was skipped
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-245c4c9264ae
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/ids/ids.ts:12`
-- **Title:** Notes say a digits-only first segment is rejected; only one followed by '-' is
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-304f9bdadc48
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:41 (validateCommitMessage)`
-- **Title:** Notes still say '#' body lines are ignored
-- **Spec:** `validate-commit-messages#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-317b69814cc9
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/rules/branch-names.ts:70 (buildBranchName)`
-- **Title:** buildBranchName accepts a bolt id of another intent
-- **Spec:** `build-and-validate-branch-names#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-3738189c14af
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/ids/check.ts:178 (matcherOf)`
-- **Title:** Hashed bolt without --intent matches its slug in any branch segment
-- **Spec:** `check-id-uniqueness#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-563890b0aed0
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/config/config.test.ts:95`
-- **Title:** Default commit.style is checked by two phrases only
-- **Spec:** `git-config-schema#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-66f67a7e840e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/ids/ids.test.ts:117`
-- **Title:** 'Naming the slug rule' is satisfied by the word 'slug' in the label
-- **Spec:** `generate-hashed-ids#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-92f282e81176
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/config/config.ts:215 (REF_NAME)`
-- **Title:** Ref-name pattern accepts names git rejects; base branch becomes incomplete
-- **Spec:** `git-config-schema#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a288b28cc461
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/ids/check.ts:173 (matcherOf)`
-- **Title:** Hashed bolt matched against topic and stage segments
-- **Spec:** `check-id-uniqueness#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a429cb554a27
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/config/project-config.test.ts:77`
-- **Title:** git.yaml product-name patterns are checked as 'at least one further pattern'
-- **Spec:** `git-config-schema#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-be76f508fd46
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:12`
-- **Title:** Scissors line recognized only with the '#' comment character
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-ca1ab151fcf2
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/ids/check.ts:249 (fetchRemote)`
-- **Title:** Fetch failure without stderr gives an empty reason
-- **Spec:** `check-id-uniqueness#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-dfbb214484aa
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:29 (validateCommitMessage)`
-- **Title:** Scissors line in a -m message hides later lines from forbidden patterns
-- **Spec:** `validate-commit-messages#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e3ab839a971a
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/ids/check.ts:182 (matcherOf)`
-- **Title:** --intent inconsistent with the bolt hash disables the branch match
-- **Spec:** `check-id-uniqueness#AC-2`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -371,6 +193,102 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 2: Correct handling depends on the git cleanup mode known only to the callers (Bash guard, commit-msg hook); no extra round left in this bolt (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1: cleanup mode (editor strips # lines, message keeps them) passed by the Bash guard and the commit-msg hook; forbidden\_patterns applied per line with the m flag)
 
+### f-bc2704a9d5da
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.test.ts:256`
+- **Title:** No property test for 'subject and body of any length pass'
+- **Spec:** `validate-commit-messages#AC-7`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Regression property test for any subject and body length added at lock epoch 2 and passing
+
+### f-21447edfd989
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/cli.ts:207 (gitCliSpec)`
+- **Title:** id check --no-fetch reports free with exit 0 without saying the remote was skipped
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: common warning format for skipped or failed fetch in id check)
+
+### f-245c4c9264ae
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/ids/ids.ts:12`
+- **Title:** Notes say a digits-only first segment is rejected; only one followed by '-' is
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Implementation notes corrected at CP-C
+
+### f-304f9bdadc48
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:41 (validateCommitMessage)`
+- **Title:** Notes still say '#' body lines are ignored
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Implementation notes corrected at CP-C
+
+### f-317b69814cc9
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/branch-names.ts:70 (buildBranchName)`
+- **Title:** buildBranchName accepts a bolt id of another intent
+- **Spec:** `build-and-validate-branch-names#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: match branches of hashed bolts through the recorded git: blocks instead of names)
+
+### f-3738189c14af
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:178 (matcherOf)`
+- **Title:** Hashed bolt without --intent matches its slug in any branch segment
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: match branches of hashed bolts through the recorded git: blocks instead of names)
+
+### f-563890b0aed0
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/config/config.test.ts:95`
+- **Title:** Default commit.style is checked by two phrases only
+- **Spec:** `git-config-schema#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Behavior is correct; only the locked test is less strict than possible
+
+### f-66f67a7e840e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/ids/ids.test.ts:117`
+- **Title:** 'Naming the slug rule' is satisfied by the word 'slug' in the label
+- **Spec:** `generate-hashed-ids#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Behavior is correct; only the locked test is less strict than possible
+
 ### f-82c8661c94c4
 
 - **Status:** ACCEPTED
@@ -382,6 +300,42 @@ none
 - **Spec:** `validate-commit-messages#AC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 2: Correct handling depends on the git cleanup mode known only to the callers (Bash guard, commit-msg hook); no extra round left in this bolt (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1: cleanup mode (editor strips # lines, message keeps them) passed by the Bash guard and the commit-msg hook; forbidden\_patterns applied per line with the m flag)
+
+### f-92f282e81176
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/config/config.ts:215 (REF_NAME)`
+- **Title:** Ref-name pattern accepts names git rejects; base branch becomes incomplete
+- **Spec:** `git-config-schema#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: run git check-ref-format before creating branches)
+
+### f-a288b28cc461
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:173 (matcherOf)`
+- **Title:** Hashed bolt matched against topic and stage segments
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: match branches of hashed bolts through the recorded git: blocks instead of names)
+
+### f-a429cb554a27
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/config/project-config.test.ts:77`
+- **Title:** git.yaml product-name patterns are checked as 'at least one further pattern'
+- **Spec:** `git-config-schema#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Behavior is correct; only the locked test is less strict than possible
 
 ### f-aa5af5a4e6de
 
@@ -395,6 +349,30 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 2: Correct handling depends on the git cleanup mode known only to the callers (Bash guard, commit-msg hook); no extra round left in this bolt (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1: cleanup mode (editor strips # lines, message keeps them) passed by the Bash guard and the commit-msg hook; forbidden\_patterns applied per line with the m flag)
 
+### f-be76f508fd46
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:12`
+- **Title:** Scissors line recognized only with the '#' comment character
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1)
+
+### f-ca1ab151fcf2
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:249 (fetchRemote)`
+- **Title:** Fetch failure without stderr gives an empty reason
+- **Spec:** `check-id-uniqueness#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: common warning format for skipped or failed fetch in id check)
+
 ### f-da912d337754
 
 - **Status:** ACCEPTED
@@ -406,6 +384,30 @@ none
 - **Spec:** `cli-entrypoint-and-exit-codes#AC-4`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Same root resolution as the aidlc-sync, aidlc-gate and aidlc-hook launchers; changing one launcher alone breaks consistency; resolving all launchers from the script location is a separate follow-up
+
+### f-dfbb214484aa
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:29 (validateCommitMessage)`
+- **Title:** Scissors line in a -m message hides later lines from forbidden patterns
+- **Spec:** `validate-commit-messages#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: story commit-message-cleanup-modes in bolt git-guards-bash-rules-87d7fac1)
+
+### f-e3ab839a971a
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/ids/check.ts:182 (matcherOf)`
+- **Title:** --intent inconsistent with the bolt hash disables the branch match
+- **Spec:** `check-id-uniqueness#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; belongs to the scope of the named follow-up (follow-up: bolt git-cli-worktrees-87d7fac1: match branches of hashed bolts through the recorded git: blocks instead of names)
 
 ## Pre-existing
 

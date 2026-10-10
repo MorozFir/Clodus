@@ -3,7 +3,7 @@ id: git-cli-foundation-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - cli-entrypoint-and-exit-codes
   - git-config-schema
@@ -11,23 +11,26 @@ stories:
   - check-id-uniqueness
   - build-and-validate-branch-names
   - validate-commit-messages
-created: 2026-10-09T11:50:00Z
-started: 2026-10-09T12:00:46Z
-completed: null
-current_stage: report
+created: 2026-10-09T11:50:00.000Z
+started: 2026-10-09T12:00:46.000Z
+completed: "2026-10-10T14:27:37Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-09T12:04:43Z
+    completed: 2026-10-09T12:04:43.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-10T13:02:56Z
+    completed: 2026-10-10T13:02:56.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-10T13:14:20Z
+    completed: 2026-10-10T13:14:20.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-10T14:26:47Z
+    completed: 2026-10-10T14:26:47.000Z
     artifact: review-findings.md
+  - name: report
+    completed: 2026-10-10T14:27:37Z
+    artifact: vc-04-verification-report.md
 requires_bolts: []
 enables_bolts:
   - git-cli-worktrees-87d7fac1

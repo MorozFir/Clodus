@@ -15,7 +15,7 @@ Written from `aidlc-gate report --bolt git-cli-foundation-87d7fac1 --json`. The 
 - **Reviewed tree**: 01327acc9a2a759a7610fa12e3cb3f89165a216c (green round 1, attempt 1)
 - **Rounds**: 2 (extra rounds granted: 1)
 - **Last decision**: done (clean)
-- **Findings**: 15 OPEN, 8 FIXED, 3 REFUTED, 4 ACCEPTED (1 accepted, 3 deferred) before CP-C
+- **Findings**: 0 OPEN, 8 FIXED, 3 REFUTED, 19 ACCEPTED (7 accepted, 12 deferred) after CP-C
 
 ## Rounds
 
@@ -68,6 +68,15 @@ f-33f6f57c2b4c, f-9048adf5a360, f-ff0c63e2be83 (not required by the stories).
 - f-da912d337754 (low), accepted: launcher root resolution is the same as the other launchers.
 - f-82c8661c94c4, f-aa5af5a4e6de, f-1323d4ae8aa9, deferred to story `commit-message-cleanup-modes` of bolt
   `git-guards-bash-rules-87d7fac1`.
+
+Recorded at CP-C, approved by Egor Morozov:
+
+- Accepted: f-bc2704a9d5da (regression property test at epoch 2), f-245c4c9264ae and f-304f9bdadc48 (notes
+  corrected), f-563890b0aed0, f-66f67a7e840e, f-a429cb554a27 (behavior correct, tests less strict than possible).
+- Deferred to bolt `git-cli-worktrees-87d7fac1`: f-317b69814cc9, f-3738189c14af, f-a288b28cc461, f-e3ab839a971a
+  (match through recorded `git:` blocks), f-92f282e81176 (`git check-ref-format`), f-21447edfd989, f-ca1ab151fcf2
+  (fetch warning format).
+- Deferred to story `commit-message-cleanup-modes`: f-be76f508fd46, f-dfbb214484aa.
 
 ## Test Lock Epochs and Amendments
 
