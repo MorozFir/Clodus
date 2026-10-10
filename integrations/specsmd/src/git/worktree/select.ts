@@ -1,7 +1,7 @@
-// EN: Stub bodies until implementation; parameters are unused on purpose.
-// RU: Заглушки до реализации; параметры намеренно не используются.
+import { dirname, resolve } from "node:path";
 import type { GitConfig } from "../config/config.js";
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
+import { createGitProvider } from "./git-provider.js";
+import { createOrcaProvider } from "./orca-provider.js";
 import type {
   OrcaClient,
   ProviderName,
@@ -12,13 +12,6 @@ import type {
 // EN: Provider selection from the configuration and the state of the Orca runtime.
 // RU: Выбор провайдера по конфигурации и состоянию среды Orca.
 
-class NotImplementedError extends Error {
-  constructor() {
-    super("NotImplementedError");
-    this.name = "NotImplementedError";
-  }
-}
-
 export interface SelectOptions {
   readonly config: GitConfig;
   readonly orca: OrcaClient;
@@ -27,13 +20,13 @@ export interface SelectOptions {
 }
 
 /**
- * EN: Orca when configured and reachable; git otherwise, with the reason of the fallback.
- * RU: Orca, если настроен и доступен; иначе git с причиной перехода.
+ * EN: Directory of the git provider: `worktree_root` (relative to the repository), else the parent of the repository.
+ * RU: Каталог провайдера git: `worktree_root` (относительно репозитория), иначе родитель репозитория.
  */
-export async function selectProvider(
-  _options: SelectOptions,
-): Promise<SelectedProvider> {
-  throw new NotImplementedError();
+export function gitWorktreeRoot(options: SelectOptions): string {
+  return options.config.worktree_root === null
+    ? dirname(options.root)
+    : resolve(options.root, options.config.worktree_root);
 }
 
 /**
@@ -41,8 +34,39 @@ export async function selectProvider(
  * RU: Провайдер, создавший записанный worktree, независимо от текущей конфигурации.
  */
 export function providerFor(
-  _name: ProviderName,
-  _options: SelectOptions,
+  name: ProviderName,
+  options: SelectOptions,
 ): WorktreeProvider {
-  throw new NotImplementedError();
+  return name === "orca"
+    ? createOrcaProvider({ root: options.root, orca: options.orca })
+    : createGitProvider({
+        root: options.root,
+        worktreeRoot: gitWorktreeRoot(options),
+      });
+}
+
+/**
+ * EN: Orca when configured and reachable; git otherwise, with the reason of the fallback.
+ * RU: Orca, если настроен и доступен; иначе git с причиной перехода.
+ */
+export async function selectProvider(
+  options: SelectOptions,
+): Promise<SelectedProvider> {
+  if (options.config.worktree_provider === "git") {
+    return {
+      provider: providerFor("git", options),
+      fallback: "worktree_provider is git in memory-bank/git.yaml",
+    };
+  }
+  let reason: string;
+  try {
+    const status = await options.orca.status();
+    if (status.reachable) {
+      return { provider: providerFor("orca", options) };
+    }
+    reason = `Orca runtime is unreachable: ${status.reason ?? "no reason reported"}`;
+  } catch (error) {
+    reason = `Orca runtime check failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
+  return { provider: providerFor("git", options), fallback: reason };
 }

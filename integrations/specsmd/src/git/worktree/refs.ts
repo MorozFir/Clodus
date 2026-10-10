@@ -1,15 +1,20 @@
-// EN: Stub bodies until implementation; parameters are unused on purpose.
-// RU: Заглушки до реализации; параметры намеренно не используются.
+import { exec } from "../../shared/exec.js";
+import { GitConfigError } from "../config/config.js";
+import { RefusalError } from "../errors.js";
 
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
 // EN: Validation of ref names with `git check-ref-format --branch` before any git side effect.
 // RU: Проверка имен ссылок через `git check-ref-format --branch` до любого побочного эффекта git.
 
-class NotImplementedError extends Error {
-  constructor() {
-    super("NotImplementedError");
-    this.name = "NotImplementedError";
+// EN: True when git accepts the name as a branch name and does not rewrite it (no `@{-1}` shorthand).
+// RU: Истина, если git принимает имя как имя ветки и не переписывает его (без сокращения `@{-1}`).
+async function acceptedByGit(name: string): Promise<boolean> {
+  if (name === "" || name.startsWith("-")) {
+    return false;
   }
+  const result = await exec(["git", "check-ref-format", "--branch", name], {
+    env: { GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" },
+  });
+  return result.status === 0 && result.stdout.trim() === name;
 }
 
 /**
@@ -17,10 +22,15 @@ class NotImplementedError extends Error {
  * RU: Возвращает `name` без изменений, если git принимает его как имя ветки; иначе бросает отказ (код 3) с названием `what`.
  */
 export async function assertRefName(
-  _name: string,
-  _what: string,
+  name: string,
+  what: string,
 ): Promise<string> {
-  throw new NotImplementedError();
+  if (!(await acceptedByGit(name))) {
+    throw new RefusalError(
+      `invalid ${what} "${name}": git check-ref-format --branch refuses it`,
+    );
+  }
+  return name;
 }
 
 /**
@@ -28,8 +38,13 @@ export async function assertRefName(
  * RU: Та же проверка для значения `memory-bank/git.yaml`: бросает ошибку конфигурации (код 7) с названием `key`.
  */
 export async function assertConfigRefName(
-  _value: string,
-  _key: string,
+  value: string,
+  key: string,
 ): Promise<string> {
-  throw new NotImplementedError();
+  if (!(await acceptedByGit(value))) {
+    throw new GitConfigError([
+      `${key}: "${value}" is not a valid git branch name (git check-ref-format --branch refuses it)`,
+    ]);
+  }
+  return value;
 }

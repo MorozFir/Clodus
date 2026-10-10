@@ -1,16 +1,14 @@
-// EN: Stub bodies until implementation; parameters are unused on purpose.
-// RU: Заглушки до реализации; параметры намеренно не используются.
+import { existsSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
+import {
+  FrontmatterDocument,
+  readFrontmatter,
+  writeFrontmatter,
+} from "../../shared/frontmatter.js";
 
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
 // EN: The `git:` block of the frontmatter of `requirements.md` and `bolt.md`: reading and atomic writing.
 // RU: Блок `git:` во frontmatter `requirements.md` и `bolt.md`: чтение и атомарная запись.
-
-class NotImplementedError extends Error {
-  constructor() {
-    super("NotImplementedError");
-    this.name = "NotImplementedError";
-  }
-}
 
 /**
  * EN: Values of the `git:` block; a key that is recorded as empty is null.
@@ -18,23 +16,53 @@ class NotImplementedError extends Error {
  */
 export type GitBlock = Readonly<Record<string, string | null>>;
 
+// EN: The block as a plain map; scalar values other than strings are kept as their text.
+// RU: Блок как обычное отображение; скалярные значения, не являющиеся строками, сохраняются как текст.
+export function parseGitBlock(
+  value: unknown,
+): Record<string, string | null> | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const block: Record<string, string | null> = {};
+  for (const [key, item] of Object.entries(value)) {
+    block[key] =
+      item === null || item === undefined
+        ? null
+        : typeof item === "string"
+          ? item
+          : String(item);
+  }
+  return block;
+}
+
 /**
  * EN: The `git:` block of the file, or undefined when the file has none (legacy artifacts).
  * RU: Блок `git:` файла либо undefined, если его нет (устаревшие артефакты).
  */
 export async function readGitBlock(
-  _file: string,
+  file: string,
 ): Promise<GitBlock | undefined> {
-  throw new NotImplementedError();
+  return parseGitBlock((await readFrontmatter(file)).get("git"));
 }
 
 /**
  * EN: Sets the keys of `patch` in the `git:` block atomically; every other key and comment keeps its bytes.
+ * EN: A missing file is created with a frontmatter that holds only the block.
  * RU: Атомарно задает ключи `patch` в блоке `git:`; остальные ключи и комментарии сохраняют свои байты.
+ * RU: Отсутствующий файл создается с frontmatter, содержащим только блок.
  */
 export async function writeGitBlock(
-  _file: string,
-  _patch: GitBlock,
+  file: string,
+  patch: GitBlock,
 ): Promise<void> {
-  throw new NotImplementedError();
+  let document: FrontmatterDocument;
+  if (existsSync(file)) {
+    document = await readFrontmatter(file);
+  } else {
+    await mkdir(dirname(file), { recursive: true });
+    document = FrontmatterDocument.parse("---\n---\n", { file });
+  }
+  document.set("git", { ...parseGitBlock(document.get("git")), ...patch });
+  await writeFrontmatter(file, document);
 }
