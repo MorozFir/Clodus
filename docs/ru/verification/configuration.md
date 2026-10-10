@@ -234,7 +234,7 @@ Global options:
 | `aidlc-gate init` | `--bolt <id>`, `--reinit` | состояния еще нет; `--reinit` только в `aborted` | Создает `verification/`, `state.json` (`planning`, `base_commit`, снимок конфигурации); `--reinit` сохраняет старый каталог как `verification.aborted-<timestamp>/` |
 | `aidlc-gate status` | `--bolt <id>` | любая | Фаза, раунд, попытки, эскалация и следующая команда |
 | `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | переходы без команды-владельца | Только `planning -> test-authoring` (после CP-A) и `deciding -> extending-tests`; другие переходы завершаются с кодом `2` и называют команду-владельца; текущая фаза — без изменений |
-| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>` | `planning`, `locking`, `reporting` | Записывает CP-A, CP-B (устанавливает `implementing`) или CP-C |
+| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>`, необязательный `--reject` с `--reason <text>` | `planning`, `locking`, `reporting` | Записывает CP-A, CP-B (устанавливает `implementing`) или CP-C; с `--reject` записывает отказ (CP-B: возврат в `test-authoring`, см. раздел 12 руководства по циклу) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` с `--findings` | Красный шлюз; пишет `gates/red-<round>-<attempt>.json` |
 | `aidlc-gate lock` | `--bolt <id>` | `locking` (после прохождения красного шлюза), `extending-tests` | Эпоха 1, расширение или исправление `test-lock.json`; расширение и исправление устанавливают `implementing` |
 | `aidlc-gate green` | `--bolt <id>` | `implementing` | Зеленый шлюз; пишет `gates/green-<round>-<attempt>.json`; прохождение устанавливает `verifying` |

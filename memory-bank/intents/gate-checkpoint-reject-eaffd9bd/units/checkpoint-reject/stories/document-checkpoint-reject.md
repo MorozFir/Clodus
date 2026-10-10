@@ -2,11 +2,11 @@
 id: document-checkpoint-reject
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:42:17Z
+created: 2026-10-09T12:42:17.000Z
 assigned_bolt: checkpoint-reject-docs-eaffd9bd
-implemented: false
+implemented: true
 ---
 
 # Story: document-checkpoint-reject

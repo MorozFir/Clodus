@@ -231,7 +231,7 @@ Global options:
 | `aidlc-gate init` | `--bolt <id>`, `--reinit` | no state yet; `--reinit` only in `aborted` | Creates `verification/`, `state.json` (`planning`, `base_commit`, configuration snapshot); `--reinit` keeps the old directory as `verification.aborted-<timestamp>/` |
 | `aidlc-gate status` | `--bolt <id>` | any | Phase, round, attempts, escalation and the next command |
 | `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | transitions without an owning command | Only `planning -> test-authoring` (after CP-A) and `deciding -> extending-tests`; other transitions exit `2` naming the owning command; the current phase is a no-op |
-| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>` | `planning`, `locking`, `reporting` | Records CP-A, CP-B (sets `implementing`) or CP-C |
+| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>`, optional `--reject` with `--reason <text>` | `planning`, `locking`, `reporting` | Records CP-A, CP-B (sets `implementing`) or CP-C; with `--reject` records a rejection (CP-B: back to `test-authoring`, see loop guide section 12) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` with `--findings` | Red gate; writes `gates/red-<round>-<attempt>.json` |
 | `aidlc-gate lock` | `--bolt <id>` | `locking` (after a red pass), `extending-tests` | Epoch 1, extension or amendment of `test-lock.json`; extension and amendment set `implementing` |
 | `aidlc-gate green` | `--bolt <id>` | `implementing` | Green gate; writes `gates/green-<round>-<attempt>.json`; pass sets `verifying` |
