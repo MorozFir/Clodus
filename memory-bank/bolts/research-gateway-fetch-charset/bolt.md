@@ -28,6 +28,9 @@ work_branch: feature/researcher-agent--construction--research-gateway-fetch-char
 owned_paths:
   - internal/research/fetch/*.go
   - internal/research/fetch/testdata/**
+  # extension approved at CP-A (2026-10-10): recordPage passes Truncated to the fetch log (AC-6/AC-7)
+  - internal/research/tools/service.go
+  - internal/research/tools/fetch_truncated_log_test.go
 verification:
   profile: go
   stub_files:
