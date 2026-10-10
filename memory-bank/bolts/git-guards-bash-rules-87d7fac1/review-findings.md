@@ -5,94 +5,83 @@
 ## Summary
 
 - **Bolt:** `git-guards-bash-rules-87d7fac1`
-- **Rounds:** 1
+- **Rounds:** 2
 - **Last decision:** escalate (decision-needed)
 - **Open load-bearing:** 1
 
 | Status | Count |
 |---|---|
-| OPEN | 17 |
-| FIXED | 0 |
+| OPEN | 26 |
+| FIXED | 8 |
 | REFUTED | 1 |
-| ACCEPTED | 0 |
+| ACCEPTED | 2 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
-| medium | 11 |
-| low | 6 |
-| info | 1 |
+| medium | 20 |
+| low | 15 |
+| info | 2 |
 
 ### Rounds
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
-| 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
+| 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
 
 ## Open load-bearing
 
-### f-e30e1d21e294
+### f-c299f2cac7b2
 
 - **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1204 (checkBranchName)`
-- **Title:** Denial for a protected branch name omits the expected pattern
-- **Spec:** `branch-name-and-force-push-guard#AC-1`
-- **Tests:** none
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:477 (parseGitCall)`
+- **Title:** git global option --attr-source \<tree\> hides the subcommand from every git rule
+- **Spec:** `human-only-publish-guard#AC-1`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-c299f2cac7b2 a global option with a value does not hide the subcommand`
 - **Resolution:** none
 
 ## Needs decision
 
-### f-09876f841042
+### f-ba7a5817d4a5
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
 - **Confidence:** 0.9
 - **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:581 (collect)`
-- **Title:** Branch switched earlier in the same line is not the 'current branch'
-- **Spec:** `protected-branch-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-d8d398812614
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.7
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:48 (validateCommitMessage)`
-- **Title:** strip mode drops text after the scissors line that git strip keeps
-- **Spec:** `commit-message-cleanup-modes#AC-3`
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1700 (checkCommitMessage)`
+- **Title:** Valid -F message denied after any unrelated earlier command in the line
+- **Spec:** `commit-message-guard#AC-4`
 - **Tests:** none
 - **Resolution:** none
 
 ## Open advisory
 
-### f-079dd65f82ae
+### f-21b04d46b297
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
 - **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1432 (checkCommitMessage)`
-- **Title:** -F file is read before earlier commands of the same line write it
-- **Spec:** `commit-message-guard#AC-3`
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1297 (rebasedProtected)`
+- **Title:** git rebase --root \<protected\> takes the branch from the wrong operand
+- **Spec:** `protected-branch-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
-### f-1ded85b670c9
+### f-38d22e5e4d27
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1482 (isGhPrCreate)`
-- **Title:** gh pr new (alias of gh pr create) is not human-only
-- **Spec:** `human-only-publish-guard#AC-1`
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1297 (rebasedProtected)`
+- **Title:** rebase branch operand missed with --root or an abbreviated --onto
+- **Spec:** `protected-branch-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
@@ -108,75 +97,87 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-68823e7a891a
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1427 (checkCommitMessage)`
-- **Title:** --trailer key=value form escapes the Co-Authored-By: pattern
-- **Spec:** `commit-message-guard#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-8bb9d9209357
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1413 (checkCommitMessage)`
-- **Title:** Commit with only --trailer sources skips the message rule entirely
-- **Spec:** `commit-message-guard#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b2ac2f0d3443
-
-- **Status:** OPEN
-- **Severity:** high -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:581 (collect)`
-- **Title:** Branch switched earlier in the same line is not seen by the protected-branch rule
-- **Spec:** `protected-branch-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-bf63893bc6d0
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1163 (checkProtected)`
-- **Title:** git rebase \<upstream\> \<protected\> from another branch is allowed
-- **Spec:** `protected-branch-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c299f2cac7b2
+### f-3bab68838981
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
 - **Confidence:** 0.85
 - **Roles:** security
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:477 (parseGitCall)`
-- **Title:** git global option --attr-source \<tree\> hides the subcommand from every git rule
-- **Spec:** `human-only-publish-guard#AC-1`
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:804 (branchAfter)`
+- **Title:** \`git checkout \<branch\> --\` and \`git symbolic-ref HEAD\` are not seen as branch switches
+- **Spec:** `protected-branch-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
-### f-facc0cdcde70
+### f-3c6e34028425
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
 - **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1361 (standardInput)`
-- **Title:** -F - takes the first unused heredoc with the same delimiter, not its own
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:590 (collect)`
+- **Title:** Commands inside $(...) are ordered after the line, so switch and write tracking miss them
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-5a69f494ce7f
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:590 (collect)`
+- **Title:** Commands in a $(...) of a git command are checked after it, bash runs them first
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-77ebc65259ac
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:804 (branchAfter)`
+- **Title:** git checkout \<branch\> -- is treated as a path restore, not a switch
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-86196c71ddde
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:206 (lex)`
+- **Title:** A redirect-only heredoc line shares the owner index of the next commit
 - **Spec:** `commit-message-guard#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-9530e78fcdd0
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1636 (mayWriteFiles)`
+- **Title:** -F write check treats git log/show/diff --output and gh downloads as harmless
+- **Spec:** `commit-message-guard#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-02c875869789
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:779 (changesBranch)`
+- **Title:** Branch changes by symbolic-ref, update-ref and gh pr checkout are not tracked
+- **Spec:** `protected-branch-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
@@ -189,6 +190,30 @@
 - **Location:** `integrations/specsmd/src/hook/bash-rules.test.ts:186 (write-like commands against tests (AC-3))`
 - **Title:** Existing allowed case \`git reset --soft HEAD~1\` removed after the test lock
 - **Spec:** none
+- **Tests:** none
+- **Resolution:** none
+
+### f-1879739bdff9
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:810 (branchAfter)`
+- **Title:** git checkout \<tree-ish\> \<path\> without -- is treated as a branch switch
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-25fc39f375fa
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1573 (normalizeTrailer)`
+- **Title:** --trailer token aliases from git config (trailer.\<token\>.key) escape the pattern
+- **Spec:** `commit-message-guard#AC-2`
 - **Tests:** none
 - **Resolution:** none
 
@@ -216,6 +241,54 @@
 - **Tests:** none
 - **Resolution:** none
 
+### f-9788bbfaaa1d
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1624 (mayWriteFiles)`
+- **Title:** Descriptor duplication 2\>&1 counts as a file write and denies a valid -F commit
+- **Spec:** `commit-message-guard#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+### f-a7f228413c14
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1312 (checkProtected)`
+- **Title:** git update-ref moves a protected branch with no rule, unlike git branch -f
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-abbb76e2f424
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1606`
+- **Title:** Harmless lists include git log/show/diff --output and gh, which write files
+- **Spec:** `commit-message-guard#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-c08c4f51a6d3
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/pre-tool-use.ts:52 (preToolUse)`
+- **Title:** Git rules are skipped when the hook cwd is outside a work tree
+- **Spec:** `human-only-publish-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
 ### f-ddacd51efa55
 
 - **Status:** OPEN
@@ -224,6 +297,18 @@
 - **Roles:** security
 - **Location:** `integrations/specsmd/src/hook/git-rules.ts:581 (collect)`
 - **Title:** cd inside a subshell or pipeline moves the guard's cwd but not the shell's
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-dffeceb144e6
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1329 (checkProtected)`
+- **Title:** git rebase --update-refs rewrites a protected branch inside the rebased range
 - **Spec:** `protected-branch-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
@@ -240,9 +325,127 @@
 - **Tests:** none
 - **Resolution:** none
 
+### f-f2d32769c7db
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1431 (matchLex)`
+- **Title:** matchLex accepts a shorter lexer command as a match, so -F - can read a foreign heredoc
+- **Spec:** `commit-message-guard#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-d6f6a7a322bc
+
+- **Status:** OPEN
+- **Severity:** info -> info
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:769 (localBranchExists)`
+- **Title:** localBranchExists does not clear GIT\_DIR / GIT\_WORK\_TREE like its siblings
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** none
+
 ## Fixed
 
-none
+### f-079dd65f82ae
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1432 (checkCommitMessage)`
+- **Title:** -F file is read before earlier commands of the same line write it
+- **Spec:** `commit-message-guard#AC-3`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: -F file and heredoc (commit-message-guard AC-3) > f-079dd65f82ae a message file written earlier in the same line is not read from the disk`
+- **Resolution:** fixed by gate in round 2
+
+### f-1ded85b670c9
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1482 (isGhPrCreate)`
+- **Title:** gh pr new (alias of gh pr create) is not human-only
+- **Spec:** `human-only-publish-guard#AC-1`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-1ded85b670c9 gh pr new is denied for a role run like gh pr create`
+- **Resolution:** fixed by gate in round 2
+
+### f-68823e7a891a
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1427 (checkCommitMessage)`
+- **Title:** --trailer key=value form escapes the Co-Authored-By: pattern
+- **Spec:** `commit-message-guard#AC-2`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: trailers (commit-message-guard AC-2) > f-68823e7a891a a --trailer in the key=value form is validated like the Key: value form`
+- **Resolution:** fixed by gate in round 2
+
+### f-8bb9d9209357
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1413 (checkCommitMessage)`
+- **Title:** Commit with only --trailer sources skips the message rule entirely
+- **Spec:** `commit-message-guard#AC-2`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: trailers (commit-message-guard AC-2) > f-8bb9d9209357 a commit with only --trailer message sources goes through the message rule`
+- **Resolution:** fixed by gate in round 2
+
+### f-b2ac2f0d3443
+
+- **Status:** FIXED
+- **Severity:** high -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:581 (collect)`
+- **Title:** Branch switched earlier in the same line is not seen by the protected-branch rule
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch switched earlier in the line (protected-branch-guard AC-1) > f-09876f841042 a commit after a switch to main in the same line is not allowed`, `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch switched earlier in the line (protected-branch-guard AC-1) > f-b2ac2f0d3443 a merge after a checkout of dev in the same line is not allowed`
+- **Resolution:** fixed by gate in round 2
+
+### f-bf63893bc6d0
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1163 (checkProtected)`
+- **Title:** git rebase \<upstream\> \<protected\> from another branch is allowed
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: protected branch operands and push (protected-branch-guard) > f-bf63893bc6d0 git rebase <upstream> <protected> from another branch is denied`
+- **Resolution:** fixed by gate in round 2
+
+### f-facc0cdcde70
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1361 (standardInput)`
+- **Title:** -F - takes the first unused heredoc with the same delimiter, not its own
+- **Spec:** `commit-message-guard#AC-3`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: -F file and heredoc (commit-message-guard AC-3) > f-facc0cdcde70 each -F - takes its own heredoc body`
+- **Resolution:** fixed by gate in round 2
+
+### f-e30e1d21e294
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1204 (checkBranchName)`
+- **Title:** Denial for a protected branch name omits the expected pattern
+- **Spec:** `branch-name-and-force-push-guard#AC-1`
+- **Tests:** `integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch name reason (branch-name-and-force-push-guard AC-1) > f-e30e1d21e294 a protected name as a new branch name is denied with the expected pattern`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -260,7 +463,29 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-09876f841042
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:581 (collect)`
+- **Title:** Branch switched earlier in the same line is not the 'current branch'
+- **Spec:** `protected-branch-guard#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Decision: stricter reading, a branch switch earlier in the same line applies to later commands; the fix is tracked by twin f-b2ac2f0d3443 (fixed in round 2)
+
+### f-d8d398812614
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/git/rules/commit-message.ts:48 (validateCommitMessage)`
+- **Title:** strip mode drops text after the scissors line that git strip keeps
+- **Spec:** `commit-message-cleanup-modes#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: info; story commit-message-cleanup-modes#AC-3 says text from the scissors line on is ignored in strip mode
 
 ## Pre-existing
 

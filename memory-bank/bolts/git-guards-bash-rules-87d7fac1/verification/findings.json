@@ -2,8 +2,96 @@
   "bolt": "git-guards-bash-rules-87d7fac1",
   "findings": [
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "02c8758697899b6ddc782f47a8fee9e5b1cca96d88a66f32de76762dca171014",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "13f828a6553e",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-02c875869789",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "changesBranch recognises only checkout, switch and branch -m, and trackSwitches skips non-git invocations, so `git symbolic-ref HEAD refs/heads/dev` and `gh pr checkout <n>` move HEAD without later commands seeing it; `git update-ref refs/heads/dev <rev>` moves a protected ref and is not guarded at all.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard snippet: add `git.sub === \"symbolic-ref\" && operandsOf(git.rest)[0] === \"HEAD\" && operandsOf(git.rest).length > 1` (branchAfter: the ref after refs/heads/), and treat `gh pr checkout` as SWITCHED in trackSwitches",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:779-785",
+            "role": "missing-guard"
+          },
+          {
+            "note": "invocations with git === null (gh) are skipped",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:836-840",
+            "role": "source"
+          },
+          {
+            "note": "update-ref is not among the guarded subcommands",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1143-1152",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Commits on a local protected branch past the rule; needs plumbing commands a model uses only deliberately, and push stays human-only, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 785,
+          "line_start": 779,
+          "snippet": "git.sub === \"checkout\" ||",
+          "symbol": "changesBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Track every command that changes HEAD of a repository (symbolic-ref HEAD, gh pr checkout) as a branch switch, and guard ref writes to protected branches (update-ref) like branch -f.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"symbolic-ref to a protected branch switches the branch for later commands\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(summary(await decide(project, 'git symbolic-ref HEAD refs/heads/dev && git commit -m \"feat(x): y\"'))).toBe(\"protected-branch\");\n  expect(summary(await decide(project, \"git update-ref refs/heads/dev HEAD\"))).toBe(\"protected-branch\");\n});"
+        },
+        "rule": "protected-branch-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "Branch changes by symbolic-ref, update-ref and gh pr checkout are not tracked",
+        "trigger": "From feature/x: `git symbolic-ref HEAD refs/heads/dev && git commit -m \"feat(x): y\"` - symbolic-ref is not a switching command, trackSwitches does not even run, the commit is judged on feature/x and lands on dev. `gh pr checkout 42 && git merge ...` behaves the same when the PR head is a protected branch."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "079dd65f82ae4f5ec05890bc945faea9e70617e7c5af8f165bc289bb0ebe0e5e",
       "first_round": 1,
@@ -26,11 +114,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: -F file and heredoc (commit-message-guard AC-3) > f-079dd65f82ae a message file written earlier in the same line is not read from the disk",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-079dd65f82ae",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -77,10 +170,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: -F file and heredoc (commit-message-guard AC-3) > f-079dd65f82ae a message file written earlier in the same line is not read from the disk"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -204,7 +303,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "0bdb62973b130c1533457d3f45b07e0150d90c8cce67b3d955598324b43f7f95",
       "first_round": 1,
@@ -221,10 +320,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-0bdb62973b13",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -280,10 +391,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -296,8 +413,91 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "1879739bdff974509e3c04f5ec79ce6742b8c02e00140473c7450c8968421eb6",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "961c089c0004",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-1879739bdff9",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "branchAfter takes the first operand as the switch target even when more operands (paths) follow, but `git checkout dev file.txt` restores file.txt from dev and stays on the current branch, so a later commit is judged on dev (or unknown for `HEAD`/a commit id) and denied.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: `const operands = operandsOf(git.rest); if (git.sub === \"checkout\" && operands.length > 1) return null; const [target] = operands;`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:810",
+            "role": "missing-guard"
+          },
+          {
+            "note": "commit denied on the assumed branch",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1339-1344",
+            "role": "sink"
+          }
+        ],
+        "impact": "False protected-branch denial with a wrong reason on an ordinary restore-and-commit line; fails closed, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 813,
+          "line_start": 810,
+          "snippet": "const [target] = operandsOf(git.rest);",
+          "symbol": "branchAfter"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat checkout with a tree-ish followed by pathspecs as a path restore, as git does.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"checkout of paths from another branch does not switch\", async () => {\n  const project = makeProject(\"feature/x\", { \"a.md\": \"x\\n\" });\n  expect(await decide(project, 'git checkout main a.md && git commit -m \"docs(x): y\" -m \"- M a.md\"')).toBe(\"allow\");\n});"
+        },
+        "rule": "protected-branch-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "git checkout <tree-ish> <path> without -- is treated as a branch switch",
+        "trigger": "Repository on feature/x: `git checkout main src/a.ts && git commit -m \"fix(x): y\" -m \"- M src/a.ts\"` - target main exists locally, override = main, the commit is denied as 'git commit changes the protected branch \"main\"'. With `git checkout HEAD src/a.ts && git commit ...` the target is unknown and the commit is denied as undeterminable."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "1ded85b670c9df4e87a6d0cac8f01215447dda4c5b95f8ccf951e3a6f2350e9a",
       "first_round": 1,
@@ -320,11 +520,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-1ded85b670c9 gh pr new is denied for a role run like gh pr create",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-1ded85b670c9",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -371,10 +576,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-1ded85b670c9 gh pr new is denied for a role run like gh pr create"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -387,8 +598,295 @@
       }
     },
     {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "21b04d46b2973499517d755e66a2052573896f63bdd39ec8fe0eaf920546b0c1",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "fd4d6a3b8cc6",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:03Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-21b04d46b297",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "rebasedProtected always reads the branch as the second operand, but with --root there is no <upstream> and the branch is the first operand, so `git rebase --root --onto x dev` from a topic branch rewrites dev without a denial.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: `const branch = rest.some((a) => a === \"--root\") ? operands[0] : operands[1];`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1297",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fallback judges rebase by the current branch only",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1331-1345",
+            "role": "sink"
+          },
+          {
+            "note": "only the <upstream> <branch> form is tested",
+            "ref": "integrations/specsmd/src/hook/git-rules-findings.test.ts:151-156",
+            "role": "test"
+          }
+        ],
+        "impact": "Local history of a protected branch is rewritten and the work tree is left on it; remote stays protected by human-only. Same severity as round-1 f-bf63893bc6d0 whose fix this extends. An abbreviated `--ont` (git accepts unambiguous prefixes) shifts the operands the same way.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1300,
+          "line_start": 1297,
+          "snippet": "const branch = operands[1];",
+          "symbol": "rebasedProtected"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the branch operand of rebase according to its form: first operand with --root, second operand otherwise (and recognise abbreviations of the value-taking options).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"git rebase --root naming a protected branch is denied from a topic branch\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\n    \"git rebase --root --onto feature/x dev\",\n    \"git rebase -i --root main\",\n  ]) {\n    expect(summary(await decide(project, command))).toBe(\"protected-branch\");\n  }\n});"
+        },
+        "rule": "protected-branch-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "git rebase --root <protected> takes the branch from the wrong operand",
+        "trigger": "Current branch feature/x, local dev exists: `git rebase --root --onto feature/x dev` (also `git rebase -i --root main`). rest = [--root, --onto, feature/x, dev]: --onto skips feature/x, operands = [dev], operands[1] is undefined, rebasedProtected returns undefined, the else branch checks the current branch feature/x and allows; git switches to dev and rewrites its whole history."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-21b04d46b297.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "25fc39f375fa1940ae21ef3e58ae460d5c9ae10ded81c55f900f5c32bd46e6fb",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7c304f5b8bc4",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-25fc39f375fa",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "normalizeTrailer validates the token as written, but git maps a token to its configured key (`trailer.<token>.key`), so `-c trailer.cab.key=Co-authored-by` with `--trailer cab=Bot` records a Co-authored-by trailer that the guard saw as `cab: Bot`.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "guard snippet: deny (not statically known) a commit with --trailer when the invocation has `-c trailer.*` / `--config-env trailer.*`, or resolve aliases with `git config --get-regexp '^trailer\\..*\\.key$'` before validation",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1695-1696",
+            "role": "missing-guard"
+          },
+          {
+            "note": "-c values are skipped without inspection",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:482-484",
+            "role": "source"
+          }
+        ],
+        "impact": "Attribution trailer forbidden by CLAUDE.md section 2 reaches the commit; requires a deliberate config alias, so low. The commit-msg hook of the next bolt is the backstop.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1578,
+          "line_start": 1573,
+          "snippet": "const separator = trailer.search(/[:=]/);",
+          "symbol": "normalizeTrailer"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate trailers by the key git will write, taking trailer.<token>.key from -c options and the repository configuration into account, or fail closed when a trailer configuration is present on the command line.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a trailer alias configured with -c is not validated as the alias\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = 'git -c trailer.cab.key=Co-authored-by commit -m \"docs(x): y\" -m \"- M a.md\" --trailer \"cab=Bot <bot@example.com>\"';\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "commit-message-guard#AC-2",
+        "severity": "low",
+        "spec_ref": "commit-message-guard#AC-2",
+        "title": "--trailer token aliases from git config (trailer.<token>.key) escape the pattern",
+        "trigger": "`git -c trailer.cab.key=Co-authored-by commit -m \"docs(x): y\" -m \"- M a.md\" --trailer \"cab=Bot <bot@example.com>\"`: parseGitCall skips the -c value, the trailer is normalised to `cab: Bot <bot@example.com>`, no forbidden pattern matches, git writes `Co-authored-by: Bot <bot@example.com>`. The same holds for a trailer.<token>.key set in the repository config."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "38d22e5e4d27de6dc128059589f300c017deffe0ee44315323f51a4d889a28cf",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "fd4d6a3b8cc6",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:04Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-38d22e5e4d27",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "rewrite a local protected branch"
+        },
+        "category": "parser-differential",
+        "claim": "rebasedProtected always takes the second operand as the rebased branch, but with `--root` the first operand is the branch, and an abbreviation such as `--ont <newbase>` is not skipped with its value, shifting the operands.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "exact option names only, no --root handling",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1272-1296",
+            "role": "missing-guard"
+          },
+          {
+            "note": "falls back to the current branch, which is not protected",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1329-1345",
+            "role": "sink"
+          }
+        ],
+        "impact": "Local history of a protected branch is rewritten, as in f-bf63893bc6d0; push remains human-only, so medium.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1300,
+          "line_start": 1297,
+          "snippet": "const branch = operands[1];",
+          "symbol": "rebasedProtected"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny when any operand of rebase names a protected branch (the cheapest fail-closed form), or parse rebase options by unambiguous prefix and take the first operand as the branch under --root.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"rebase of a protected branch with --root or --ont is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\"git rebase --onto feature/x --root dev\", \"git rebase --ont feature/x feature/x dev\"]) {\n    expect(summary(await decide(project, command))).toBe(\"protected-branch\");\n  }\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "rebase branch operand missed with --root or an abbreviated --onto",
+        "trigger": "On feature/x: `git rebase --onto feature/x --root dev` - operands are [dev], operands[1] is undefined (git-rules.ts:1297), the else branch judges the current branch feature/x and allows; git checks out dev and replays all of its commits onto feature/x. Also `git rebase --ont feature/x feature/x dev`: `--ont` is not in REBASE_WITH_VALUE (1272-1280), operands are [feature/x, feature/x, dev], operands[1] is feature/x; git expands `--ont` to `--onto` and rewrites dev."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-38d22e5e4d27.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "398fed0925267cece739905e7882165b59e7bafca0c326a65d3312ba71701d35",
       "first_round": 1,
@@ -411,6 +909,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:35:03Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-398fed092526",
@@ -460,10 +964,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Test passes and the property test exists; not reproduced",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -478,6 +988,334 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3bab6883898188ceb65e05613b49140d673109d6e50326c58a5041a7118fda92",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "5d88235e0d94",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:04Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-3bab68838981",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "commit or merge on a local protected branch"
+        },
+        "category": "parser-differential",
+        "claim": "branchAfter returns 'no switch' whenever the checkout has a `--`, but `git checkout dev --` (no pathspec after `--`) is git's documented way to switch to branch dev, and `git symbolic-ref HEAD refs/heads/dev` switches HEAD without being in changesBranch.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "any `--` means path restore; only operands after `--` make it a restore",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:804-809",
+            "role": "missing-guard"
+          },
+          {
+            "note": "symbolic-ref HEAD not listed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:779-785",
+            "role": "missing-guard"
+          },
+          {
+            "note": "commit/merge/reset judged by the effective branch",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1332",
+            "role": "sink"
+          }
+        ],
+        "impact": "Local commits, merges, resets or rebases on a protected branch past protected-branch-guard, the case the bolt owner decided to deny (f-09876f841042). Push stays human-only, so medium.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 809,
+          "line_start": 804,
+          "snippet": "git.rest.includes(\"--\") ||",
+          "symbol": "branchAfter"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat checkout as a path restore only when operands follow `--` (or precede it with more than one operand); treat `git checkout <x> --` as a switch to <x>. Add symbolic-ref of HEAD (and other HEAD-moving subcommands) to changesBranch with an unknown result.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"checkout <branch> -- and symbolic-ref switch the branch for later commands\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\n    \"git checkout dev -- && git merge --no-ff feature/x\",\n    \"git symbolic-ref HEAD refs/heads/dev; git merge --no-ff feature/x\",\n  ]) {\n    expect(await decide(project, command)).toMatch(/^deny: /);\n  }\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "`git checkout <branch> --` and `git symbolic-ref HEAD` are not seen as branch switches",
+        "trigger": "On feature/x with local dev: `git checkout dev -- && git commit -m 'docs(x): y' -m '- M a.md'`. changesBranch is true, branchAfter returns null at git-rules.ts:804-809 because rest includes `--`, overrides is not set, the commit gets disk branch feature/x and is allowed; git parses `dev --` as the branch with an empty pathspec and switches, so the commit lands on dev. Also `git symbolic-ref HEAD refs/heads/dev; git merge --no-ff feature/x`: symbolic-ref is not in changesBranch (git-rules.ts:779-785)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-3bab68838981.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3c6e34028425d5a3ecfc4e9e2775965f15af1ca7cef966ca1f3232382489b2cd",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "647a74c42a17",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:04Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-3c6e34028425",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "parseCommandLine appends the commands of a command substitution after all top-level commands, while trackSwitches and the -F write check treat the position in parsed.commands as execution order, so a git switch or a file write inside $(...) of an earlier (or the same) command runs before the commit but is seen after it.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "commands of scanned.substitutions are pushed after all top-level commands of the line",
+            "ref": "integrations/specsmd/src/hook/shell.ts:498-503",
+            "role": "source"
+          },
+          {
+            "note": "an unquoted $(...) is appended to the word; redirects inside it are not attached to the outer command",
+            "ref": "integrations/specsmd/src/hook/shell.ts:285-298",
+            "role": "source"
+          },
+          {
+            "note": "trackSwitches walks invocations in parsed order and applies a switch only to later invocations",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:836-857",
+            "role": "sink"
+          },
+          {
+            "note": "only run.commands.slice(0, inv.index) is checked for writers",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1702",
+            "role": "sink"
+          },
+          {
+            "note": "guard snippet: when parsed.commands contains commands that come from a substitution (record the enclosing top-level index in parseAt, or compare against the count of top-level commands), treat them as running before their enclosing command: `const early = parsed.commands.filter((c, i) => i >= topLevelCount); if (early.some(mayWriteFiles)) fileUnknown = true; if (early.some(isSwitch)) tainted = true;`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1812-1813",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Both round-1 fixes (f-b2ac2f0d3443 branch switch, f-079dd65f82ae message file) are bypassed: a commit or merge reaches local dev/main, or a non-conventional/attributed message passes the guard. Push stays human-only and the commit-msg hook of the next bolt is a backstop, which keeps this at medium; it needs a substitution that a model writes only deliberately.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 622,
+          "line_start": 590,
+          "snippet": "for (const [index, command] of commands.entries()) {",
+          "symbol": "collect"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the execution order of substitution commands explicit to the git rules (a substitution runs before the command that contains it) and apply branch-switch and file-write tracking to them, or fail closed for guarded subcommands and -F files when the line has a substitution containing a switch or a writer.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"commands inside $(...) run before the command that contains them\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  expect(\n    await decide(project, 'echo \"$(git switch -q dev)\"; git commit -m \"feat(x): y\"'),\n  ).toMatch(/^deny: /);\n  expect(\n    await decide(project, \"echo \\\"$(printf 'fix stuff' > msg.txt)\\\" && git commit -F msg.txt\"),\n  ).toMatch(/^deny: /);\n});"
+        },
+        "rule": "protected-branch-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "Commands inside $(...) are ordered after the line, so switch and write tracking miss them",
+        "trigger": "Repository on feature/x with local dev: `echo \"$(git switch -q dev)\"; git commit -m \"feat(x): y\"` - invocations are [commit (index 1), switch (index 2)], the commit is judged on feature/x and allowed while it lands on dev. Same for `-F`: msg.txt holds `docs(x): y`; `echo \"$(printf 'fix stuff' > msg.txt)\" && git commit -F msg.txt` - the earlier command is `echo` with no redirect, the printf is at an index after the commit, mayWriteFiles finds nothing and the stale valid file is validated. Also `git commit --author=\"$(cp bad.txt msg.txt; echo 'A <a@b.c>')\" -F msg.txt` (substitution of the commit itself)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-3c6e34028425.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "5a69f494ce7f09052826116b7550ecc838bad86bdc250427c195c892c82af147",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "647a74c42a17",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-5a69f494ce7f",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "commit or merge on a protected branch and commit a forbidden attribution trailer past the guard"
+        },
+        "category": "parser-differential",
+        "claim": "parseCommandLine appends the commands found inside command substitutions after all commands of the line, so trackSwitches and the -F write check treat a checkout or a file write inside `$(...)` of a commit as running after the commit, while bash runs the substitution before the commit.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "inner commands of substitutions are pushed after every outer command; the order is lost",
+            "ref": "integrations/specsmd/src/hook/shell.ts:498-503",
+            "role": "missing-guard"
+          },
+          {
+            "note": "effective branch computed in invocation order",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:836-846",
+            "role": "sink"
+          },
+          {
+            "note": "write check looks only at commands with a lower index",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1702",
+            "role": "sink"
+          }
+        ],
+        "impact": "Commits or merges on a local protected branch and commits with forbidden attribution trailers pass the guard, which are exactly the cases the round-1 fixes f-b2ac2f0d3443 and f-079dd65f82ae close for `&&`/`;`. Push stays human-only and the repository hooks of the next bolt are a backstop, so medium; high if the commit-msg/pre-commit hooks are not installed in the working copy.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 590,
+          "line_start": 590,
+          "snippet": "for (const [index, command] of commands.entries()) {",
+          "symbol": "collect"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat commands from a command substitution (and process substitution) as running before the command that contains them, or, when a git invocation of the line has a dynamic word, fail closed for branch tracking and -F files as for any other earlier write or switch.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a checkout or write inside $(...) of the commit counts as earlier\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"git commit -m 'docs(x): y' -m '- M a.md' $(git checkout -q dev)\")).toMatch(/^deny: /);\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  expect(await decide(project, \"git commit -F msg.txt $(printf 'fix stuff' > msg.txt)\")).toMatch(/^deny: /);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "Commands in a $(...) of a git command are checked after it, bash runs them first",
+        "trigger": "On feature/x with local dev: `git commit -m 'docs(x): y' -m '- M a.md' $(git checkout -q dev)` - the commit is invocation 0 and the checkout invocation 1 (shell.ts:498-503), trackSwitches gives the commit the disk branch feature/x (git-rules.ts:836-846), checkProtected allows; bash runs the checkout first and the unquoted empty expansion adds no argument, so the commit lands on dev. Same for `git merge --no-ff feature/x $(git switch -q dev)`. For the message rule: msg.txt holds `docs(x): y\\n\\n- M a.md`; `git commit -F msg.txt $(printf 'fix stuff\\n\\nCo-Authored-By: Bot\\n' > msg.txt)` - the printf is at an index after the commit, run.commands.slice(0, inv.index) at git-rules.ts:1702 does not contain it, readMessageFile reads the old valid text and the commit is allowed with the rewritten message."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-5a69f494ce7f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "68823e7a891aa03870f5ec732245d6b1774db7c265211c2fa905a43fb7e3cacb",
       "first_round": 1,
@@ -500,11 +1338,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: trailers (commit-message-guard AC-2) > f-68823e7a891a a --trailer in the key=value form is validated like the Key: value form",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-68823e7a891a",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -556,10 +1399,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: trailers (commit-message-guard AC-2) > f-68823e7a891a a --trailer in the key=value form is validated like the Key: value form"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -573,7 +1422,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "72c23ea72acc9f2f4a75efc8e371b1a0387623371fa105ed39b4eb084b8b772f",
       "first_round": 1,
@@ -590,10 +1439,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-72c23ea72acc",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -653,10 +1514,16 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -671,6 +1538,210 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "77ebc65259ac83b4824ccad9886d4877ee988b7d1923bcc0c0468bd0ec7cfff2",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "5d88235e0d94",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:04Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-77ebc65259ac",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "branchAfter returns null (no branch change) whenever `--` is among the arguments, but `git checkout dev --` with nothing after `--` is the documented disambiguated branch switch, so later commands are judged on the old branch.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: `const dash = git.rest.indexOf(\"--\"); if ((dash !== -1 && dash < git.rest.length - 1) || git.rest.some((a) => a === \"-p\" || a === \"--patch\")) return null;` then take the target from operandsOf(git.rest.slice(0, dash === -1 ? undefined : dash))",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:804-809",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the commit receives the pre-switch branch",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:843-846",
+            "role": "sink"
+          },
+          {
+            "note": "Given current branch dev, git commit ... denied",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "A commit, merge, reset or rebase reaches a local protected branch without a denial, which protected-branch-guard#AC-1 forbids; push remains human-only. Medium because the `<branch> --` form is ordinary git usage to disambiguate a branch from a file of the same name.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 809,
+          "line_start": 804,
+          "snippet": "git.rest.includes(\"--\") ||",
+          "symbol": "branchAfter"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat `--` as a path-restore marker only when pathspecs follow it; `checkout <branch> --` with nothing after it switches to <branch>.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"git checkout <branch> -- switches the branch for later commands\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\n    'git checkout dev -- && git commit -m \"feat(x): y\"',\n    \"git checkout -q main -- ; git merge --no-ff feature/x\",\n  ]) {\n    expect(summary(await decide(project, command))).toBe(\"protected-branch\");\n  }\n  // EN: a real path restore after -- still does not switch\n  expect(await decide(project, 'git checkout dev -- README.md && git commit -m \"docs(x): y\" -m \"- M README.md\"')).toBe(\"allow\");\n});"
+        },
+        "rule": "protected-branch-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "git checkout <branch> -- is treated as a path restore, not a switch",
+        "trigger": "Repository on feature/x with local dev: `git checkout dev -- && git commit -m \"feat(x): y\"` (or `git checkout -q main -- ; git merge --no-ff feature/x`). branchAfter hits `git.rest.includes(\"--\")`, returns null, the commit keeps the disk branch feature/x and is allowed; git switches to dev and the commit lands on dev."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-77ebc65259ac.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "86196c71ddde32e03cc9fd3c8ce66cbbad8b933b815465bdaa47f4e6ad511042",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "8f28a3b1bf25",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-86196c71ddde",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "commit a forbidden attribution trailer or non-conventional message past the guard"
+        },
+        "category": "parser-differential",
+        "claim": "lex records a heredoc's owner as commands.length, but a command without words (a bare `<<'EOF'` line, or one with only assignments) is never pushed, so its heredoc gets the index of the next command and standardInput takes it as the commit's -F - message.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "a command with no words is dropped, so the owner index is reused",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:228-230",
+            "role": "missing-guard"
+          },
+          {
+            "note": "first unused heredoc with the owner index and delimiter is taken",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1553-1559",
+            "role": "sink"
+          }
+        ],
+        "impact": "Same as f-facc0cdcde70: the real message with a forbidden trailer is committed; the commit-msg hook of the next bolt is the only remaining check.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 211,
+          "line_start": 206,
+          "snippet": "command: commands.length,",
+          "symbol": "lex"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give every lexed command, including redirect-only and assignment-only ones, its own owner index (or record the owner by position in the raw text), and fail closed when more than one heredoc could belong to the commit.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a redirect-only heredoc line is not the commit's message\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = [\"<<'EOF'\", \"docs(x): y\", \"\", \"- M a.md\", \"EOF\", \"git commit -F - <<'EOF'\", \"fix stuff\", \"\", \"Co-Authored-By: Bot\", \"EOF\"].join(\"\\n\");\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "commit-message-guard#AC-3",
+        "title": "A redirect-only heredoc line shares the owner index of the next commit",
+        "trigger": "Command line `<<'EOF'\\ndocs(x): y\\n\\n- M a.md\\nEOF\\ngit commit -F - <<'EOF'\\nfix stuff\\n\\nCo-Authored-By: Bot\\nEOF`. The first line ends with no words, endWord stores the heredoc with command 0 (git-rules.ts:206-211) and endCommand does not push (228-230); the commit becomes lexer command 0 and its own heredoc also has command 0; findIndex at 1554-1559 returns the first, valid body, and the commit is allowed. Bash runs the redirect-only line as a no-op and feeds the second body to the commit."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-86196c71ddde.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "8bb9d92093575a05ce971d5df18a996a588473adb6c8687dc7875a11572d0571",
       "first_round": 1,
@@ -693,11 +1764,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: trailers (commit-message-guard AC-2) > f-8bb9d9209357 a commit with only --trailer message sources goes through the message rule",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-8bb9d9209357",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -744,10 +1820,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: trailers (commit-message-guard AC-2) > f-8bb9d9209357 a commit with only --trailer message sources goes through the message rule"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -761,7 +1843,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "93bc4bbb23aa73b658c76ef67b30dd94805a303130ba583f4b6f2fc506a781c3",
       "first_round": 1,
@@ -778,10 +1860,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-93bc4bbb23aa",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -827,10 +1921,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -840,6 +1940,206 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9530e78fcdd0787412ac12c68d49b62d1e1a0b6c2ae1044c95a758f4ae95631e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "22e1518a4de6",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-9530e78fcdd0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "commit a forbidden attribution trailer or non-conventional message past the guard"
+        },
+        "category": "parser-differential",
+        "claim": "mayWriteFiles classifies `git log`, `git show`, `git diff`, `git grep` and every `gh` command as not writing files, but `--output=<file>` of log/show/diff, `git grep -O<cmd>` and `gh release download -O <file>` write files, and a commit placed in the background runs after later commands write its file.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "harmless lists include gh, log, show, diff, grep without looking at their options",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1580-1619",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only commands before the commit index are considered; background siblings after it are not",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1702",
+            "role": "missing-guard"
+          },
+          {
+            "note": "message file read at hook time",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1711",
+            "role": "sink"
+          }
+        ],
+        "impact": "Non-conventional messages and forbidden attribution trailers are committed past the guard that f-079dd65f82ae was fixed to provide. The commit-msg hook of the next bolt is the backstop, hence medium.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1637,
+          "line_start": 1636,
+          "snippet": "return !HARMLESS_GIT.has(parseGitCall(command.words.slice(1)).sub);",
+          "symbol": "mayWriteFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Fail closed for -F <file> whenever any other command of the line (not only earlier ones, since `&` and pipelines run concurrently) is not provably read-only; drop gh and option-sensitive git subcommands from the harmless lists or reject them when they carry --output/-O options.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"-F is not validated from disk when the line can write the file\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  for (const command of [\n    \"git log -1 --format='fix stuff' --output=msg.txt && git commit -F msg.txt\",\n    \"sleep 1 && git commit -F msg.txt & printf 'fix stuff' > msg.txt\",\n  ]) {\n    expect(await decide(project, command)).toMatch(/^deny: /);\n  }\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "commit-message-guard#AC-3",
+        "title": "-F write check treats git log/show/diff --output and gh downloads as harmless",
+        "trigger": "msg.txt holds `docs(x): y\\n\\n- M a.md`; `git log -1 --format='fix stuff%n%nCo-Authored-By: Bot' --output=msg.txt && git commit -F msg.txt`: parseGitCall gives sub `log`, HARMLESS_GIT has it (git-rules.ts:1606-1619, 1636-1637), the check at 1700-1702 passes, readMessageFile validates the old text and the commit is recorded with the new one. Background variant: `sleep 1 && git commit -F msg.txt & printf 'fix stuff' > msg.txt` - only `sleep` precedes the commit in the list, the printf runs while the commit waits."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-9530e78fcdd0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "9788bbfaaa1dfe9bed1925c79bf841e4f0b5470564f6f6839c2f0d77f79dfe0b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "608839cc6f3e",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:38:11Z",
+          "detail": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: -F file after an unrelated earlier command (commit-message-guard AC-4) > f-9788bbfaaa1d a valid -F file after a pipeline with 2>&1 is allowed, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: -F file after an unrelated earlier command (commit-message-guard AC-4) > f-9788bbfaaa1d descriptor duplication 2>&1 alone is not a file write",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:38:11Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-9788bbfaaa1d",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "mayWriteFiles treats every redirect whose operator contains `>` as a write unless the target is /dev/null, so `2>&1` and `>&2` (descriptor duplication, target `1`/`2`) make an earlier harmless command a writer.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "guard snippet: `(item) => item.op.includes(\">\") && item.target !== \"/dev/null\" && !(item.op.endsWith(\">&\") && /^(?:[0-9]+|-)$/.test(item.target))`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1626",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`>&` operator with a digit prefix and the descriptor as target",
+            "ref": "integrations/specsmd/src/hook/shell.ts:364-366",
+            "role": "source"
+          },
+          {
+            "note": "Given a valid message, allowed",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "False denial with a misleading reason for a common shell idiom; the agent has to split the line. No protected state changes.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1630,
+          "line_start": 1624,
+          "snippet": "(item) => item.op.includes(\">\") && item.target !== \"/dev/null\",",
+          "symbol": "mayWriteFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Exclude descriptor duplication and closing (`>&N`, `N>&M`, `>&-`) from the write redirects.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"descriptor duplication is not a file write\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  expect(await decide(project, \"git status --short 2>&1 && git commit -F msg.txt\")).toBe(\"allow\");\n});"
+        },
+        "rule": "commit-message-guard#AC-4",
+        "severity": "low",
+        "spec_ref": "commit-message-guard#AC-4",
+        "title": "Descriptor duplication 2>&1 counts as a file write and denies a valid -F commit",
+        "trigger": "`git status --short 2>&1 && git commit -F msg.txt` with a valid msg.txt: the parser records op `2>&`, target `1`; mayWriteFiles returns true and the commit is denied as 'may be written by an earlier command'. Same for `ls missing >/dev/null 2>&1 && git commit -F msg.txt`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: -F file after an unrelated earlier command (commit-message-guard AC-4) > f-9788bbfaaa1d a valid -F file after a pipeline with 2>&1 is allowed",
+        "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: -F file after an unrelated earlier command (commit-message-guard AC-4) > f-9788bbfaaa1d descriptor duplication 2>&1 alone is not a file write"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
       }
     },
     {
@@ -951,8 +2251,188 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "a7f228413c1464edc09df2e1fa0b2cc881b23247727114511ced0628cdee938f",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "d2e4e524db83",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-a7f228413c14",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "move a local protected branch to arbitrary history"
+        },
+        "category": "authorization-bypass",
+        "claim": "checkProtected guards `git branch -f dev` (sibling for the same ref) but returns early for every subcommand outside GUARDED_SUBS, branch and push, so `git update-ref refs/heads/dev <rev>` moves the protected branch directly.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "update-ref (and symbolic-ref) fall through",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1312-1315",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the sibling forced branch update of the same ref is denied",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1220-1224",
+            "role": "sink"
+          }
+        ],
+        "impact": "Local protected branch rewritten without a merge request; remote unchanged while push stays human-only, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1315,
+          "line_start": 1312,
+          "snippet": "if (!guarded && sub !== \"branch\" && sub !== \"push\") {",
+          "symbol": "checkProtected"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny update-ref (including -d and --stdin) when a ref argument resolves to refs/heads/<protected>, or when the refs are not statically known.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"update-ref of a protected branch is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(summary(await decide(project, \"git update-ref refs/heads/dev feature/x\"))).toBe(\"protected-branch\");\n});"
+        },
+        "rule": "CWE-862",
+        "severity": "low",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "git update-ref moves a protected branch with no rule, unlike git branch -f",
+        "trigger": "On feature/x: `git update-ref refs/heads/dev feature/x` - sub `update-ref`, git-rules.ts:1313 returns null, no other rule matches, local dev now points at feature/x. `git branch -f dev feature/x` is denied by checkBranchRefs (1220-1224)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "abbb76e2f42493a8f38971bb4b0abae19233396f774bc883f0bc039081f175da",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "6e1849ae57f2",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-abbb76e2f424",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "time-of-check-time-of-use",
+        "claim": "mayWriteFiles treats git log/show/diff and every gh command as unable to write files, but `--output=<file>` of the diff options writes to a file and gh commands such as `gh release download` write assets, so an earlier command can still replace the -F file after it was read.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard snippet: `if (name === \"git\") { const call = parseGitCall(command.words.slice(1)); return !HARMLESS_GIT.has(call.sub) || call.rest.some((a) => a.startsWith(\"--output\") || a === \"-o\"); }` and drop gh from HARMLESS_COMMANDS (or allow only read-only gh subcommands)",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1636-1638",
+            "role": "missing-guard"
+          },
+          {
+            "note": "gh listed as harmless",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1604",
+            "role": "source"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1702",
+            "role": "sink"
+          }
+        ],
+        "impact": "Residual of f-079dd65f82ae: a non-conventional or attributed message passes the guard; needs a deliberate write through an option, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1619,
+          "line_start": 1606,
+          "snippet": "const HARMLESS_GIT = new Set([",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count option-driven writes of the harmless commands (diff --output, gh download/clone commands) as writes, or keep gh out of the harmless list.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"git log --output writing the message file is not harmless\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  expect(await decide(project, \"git log -1 --format=%B --output=msg.txt && git commit -F msg.txt\")).toMatch(/^deny: git guard \\[commit-message\\]:/);\n});"
+        },
+        "rule": "commit-message-guard#AC-3",
+        "severity": "low",
+        "spec_ref": "commit-message-guard#AC-3",
+        "title": "Harmless lists include git log/show/diff --output and gh, which write files",
+        "trigger": "msg.txt holds `docs(x): y`; `git log -1 --format=%B --output=msg.txt <commit with Co-Authored-By trailer> && git commit -F msg.txt` - git is in HARMLESS_GIT by subcommand, no redirect, mayWriteFiles returns false, the old valid content is validated and the commit gets the attributed message."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "b2ac2f0d34432e925485e68525fedfa24d29d7f19c0693b2367c2af955f2b644",
       "first_round": 1,
@@ -975,11 +2455,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch switched earlier in the line (protected-branch-guard AC-1) > f-09876f841042 a commit after a switch to main in the same line is not allowed, integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch switched earlier in the line (protected-branch-guard AC-1) > f-b2ac2f0d3443 a merge after a checkout of dev in the same line is not allowed",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b2ac2f0d3443",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1037,10 +2522,16 @@
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch switched earlier in the line (protected-branch-guard AC-1) > f-09876f841042 a commit after a switch to main in the same line is not allowed",
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch switched earlier in the line (protected-branch-guard AC-1) > f-b2ac2f0d3443 a merge after a checkout of dev in the same line is not allowed"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1055,6 +2546,121 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "ba7a5817d4a57589f5954661f18f9d0ae3e9997a9de3f5887ec552d7f4ea3b79",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4582b9d704b6",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:34:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:03Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ba7a5817d4a5",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "The round-2 fix for f-079dd65f82ae denies every `-F <file>` commit preceded in the same line by any command outside a short harmless list, not only by commands that write the message file, so valid commits such as `npm test && git commit -F msg.txt` are denied.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "denial keyed on any earlier command that mayWriteFiles",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1707",
+            "role": "sink"
+          },
+          {
+            "note": "mayWriteFiles does not look at the -F path; any non-allowlisted command counts as a writer",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1623-1640",
+            "role": "missing-guard"
+          },
+          {
+            "note": "allowlists of harmless commands and git subcommands",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1580-1619",
+            "role": "source"
+          },
+          {
+            "note": "Given a valid message, When it runs, Then allowed",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:25",
+            "role": "spec"
+          },
+          {
+            "note": "denied -F cases: not readable as a regular file of at most 1 MiB, or not statically known",
+            "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:121-123",
+            "role": "spec"
+          },
+          {
+            "note": "only the write-redirect case is tested; no test covers an unrelated earlier command",
+            "ref": "integrations/specsmd/src/hook/git-rules-findings.test.ts:104-112",
+            "role": "test"
+          }
+        ],
+        "impact": "Agents that build, lint or create a branch and commit with a message file in one Bash line are denied although the message is valid and the file is untouched; the reason blames a file write that does not happen. The plan's design decision (vc-01-plan.md:121-123) denies a -F file only when it cannot be read or is not statically known, and the finding's recommendation asked for a denial only when the path is a write target earlier in the line. Fail-closed and worked around by splitting the line, so no protected ref or forbidden text gets through; it stays medium as observable scope creep. Lower to low if the bolt owner accepts the broad rule as the intended meaning of 'not statically known'.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1707,
+          "line_start": 1700,
+          "snippet": "run.commands.slice(0, inv.index).some(mayWriteFiles)",
+          "symbol": "checkCommitMessage"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether a -F file is 'not statically known' after any unrecognised earlier command (current behaviour) or only when an earlier command can write that path (a redirect target or argument resolving to the same file, as f-079dd65f82ae recommended); record the choice in the plan's design decisions and add a test for an unrelated earlier command either way.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"commit-message-guard AC-4 a valid message file after an unrelated command is allowed\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  const commands = [\n    \"npm test && git commit -F msg.txt\",\n    \"mkdir -p out && git commit -F msg.txt\",\n    \"git checkout -b feature/y && git commit -F msg.txt\",\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"allow\"));\n  // the write case of f-079dd65f82ae stays denied\n  expect(summary(await decide(project, \"printf 'fix stuff' > msg.txt && git commit -F msg.txt\"))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "commit-message-guard#AC-4",
+        "severity": "medium",
+        "spec_ref": "commit-message-guard#AC-4",
+        "title": "Valid -F message denied after any unrelated earlier command in the line",
+        "trigger": "Topic branch feature/x, msg.txt holds `docs(x): y\\n\\n- M a.md\\n` (a message the guard allows alone, git-rules.test.ts:854). Command `npm test && git commit -F msg.txt`: inv.index is 1, run.commands.slice(0, 1) is [`npm test`], mayWriteFiles sees no redirect and `npm` is not in HARMLESS_COMMANDS (1580-1605), so it returns true and line 1704 denies with `the message file msg.txt may be written by an earlier command of the line and is not statically known`. The same happens for `git checkout -b feature/y && git commit -F msg.txt` (checkout not in HARMLESS_GIT), `mkdir -p out && ...`, `git stash pop && ...`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decision: option (a), narrow the -F write check to commands that can write the named file; fixed in round 3 through the repro tests linked to f-9788bbfaaa1d (same symptom: valid -F commit denied)",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-ba7a5817d4a5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "bf63893bc6d0991abc563382de80d1cfc1651b166d011c9aa3ac1142f3714826",
       "first_round": 1,
@@ -1077,11 +2683,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: protected branch operands and push (protected-branch-guard) > f-bf63893bc6d0 git rebase <upstream> <protected> from another branch is denied",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-bf63893bc6d0",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1128,10 +2739,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: protected branch operands and push (protected-branch-guard) > f-bf63893bc6d0 git rebase <upstream> <protected> from another branch is denied"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1144,12 +2761,95 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "c08c4f51a6d3cba4f3e61116d3352e7ff6e6ae9fde7364141e93a28054b6a9f6",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3a629f831111",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c08c4f51a6d3",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-null",
+        "claim": "preToolUse returns allow when findWorktreeRoot(input.cwd) is null, before the Bash command reaches checkGit, so a git command aimed at a repository with an absolute -C path from a cwd outside any work tree is not checked.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "guard snippet: for Bash, run `checkGit(command, { root: input.cwd, cwd: input.cwd, caller })` (config load failure already fails closed for guarded subcommands, human-only needs no config) instead of returning ALLOW",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:53-55",
+            "role": "missing-guard"
+          },
+          {
+            "note": "null when neither .git nor memory-bank is found above cwd",
+            "ref": "integrations/specsmd/src/hook/worktree.ts:68-71",
+            "role": "source"
+          }
+        ],
+        "impact": "Human-only and protected-branch rules do not apply to the line. Whether the hook cwd can be outside the project depends on how Claude Code reports cwd after a `cd`, which is not confirmed; low with confidence 0.6.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+          "line_end": 55,
+          "line_start": 52,
+          "snippet": "if (root === null) {",
+          "symbol": "preToolUse"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the human-only rule (which needs no project configuration) to Bash commands even when the hook cwd has no work-tree root.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"git push from a cwd outside a work tree is still human-only\", async () => {\n  const project = makeProject(\"feature/x\");\n  const outside = makeTempDir(\"aidlc-outside-\");\n  const decision = await preToolUse({ toolName: \"Bash\", cwd: outside, toolInput: { command: `git -C ${project.root} push origin feature/x` } }, env);\n  expect(decision.kind).toBe(\"deny\");\n});"
+        },
+        "rule": "human-only-publish-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "human-only-publish-guard#AC-1",
+        "title": "Git rules are skipped when the hook cwd is outside a work tree",
+        "trigger": "The hook input cwd is /tmp (for example after the session's shell moved there) and the command is `git -C /path/to/repo push --force origin main`: findWorktreeRoot('/tmp') returns null, preToolUse returns ALLOW, no git rule runs."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "c299f2cac7b22f16612fac1a962961f71ebe68acb356b8a16aebc4e23b33092a",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "1d21c4db949f",
       "history": [
         {
@@ -1168,10 +2868,22 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-c299f2cac7b2 a global option with a value does not hide the subcommand",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:38:11Z",
+          "detail": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --shallow-file with a value does not hide a force push to a protected ref, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --exec-path with a separate value does not hide a publish command, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form with a value is denied for a guarded invocation, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form does not let a bad commit message through",
+          "event": "linked-test",
+          "round": 2
         }
       ],
       "id": "f-c299f2cac7b2",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
@@ -1241,6 +2953,10 @@
         "security"
       ],
       "repro_tests": [
+        "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --exec-path with a separate value does not hide a publish command",
+        "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --shallow-file with a value does not hide a force push to a protected ref",
+        "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form does not let a bad commit message through",
+        "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form with a value is denied for a guarded invocation",
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-c299f2cac7b2 a global option with a value does not hide the subcommand"
       ],
       "resolution": null,
@@ -1256,6 +2972,89 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "d6f6a7a322bc82aadf9f3be46639f1f005268c70d2fd4bfd55d1b0f8aaabf229",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ae1a87715c60",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-d6f6a7a322bc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "resolveBranch and repositoryKey run git with GIT_DIR and GIT_WORK_TREE unset, localBranchExists does not, so an exported GIT_DIR in the hook environment makes it check another repository.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "sibling repositoryKey clears GIT_DIR and GIT_WORK_TREE",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:756-760",
+            "role": "rule"
+          },
+          {
+            "note": "guard snippet: `{ cwd: dir, timeoutMs: GIT_TIMEOUT_MS, env: { GIT_DIR: undefined, GIT_WORK_TREE: undefined } }`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:771",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "No demonstrated failure on the normal path; the fallbacks mostly fail closed. Recorded for consistency of the git child-process contract.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 772,
+          "line_start": 769,
+          "snippet": "{ cwd: dir, timeoutMs: GIT_TIMEOUT_MS },",
+          "symbol": "localBranchExists"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Run every git child process of the guard with the same environment overrides.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "localBranchExists does not clear GIT_DIR / GIT_WORK_TREE like its siblings",
+        "trigger": "The hook process has GIT_DIR exported (for example when the session itself runs from a git hook): `git checkout dev && git commit ...` - show-ref checks refs/heads/dev of the GIT_DIR repository; when it is absent there, the target falls back to SWITCHED (fail closed) or, with a path named dev in the tree, to no switch."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1352,7 +3151,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "ddacd51efa551627a1152bd847fb3119d03a7c08ad7a076a1de990a8a2e9653f",
       "first_round": 1,
@@ -1369,10 +3168,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:08Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-ddacd51efa55",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1427,10 +3238,16 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1443,8 +3260,86 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "dffeceb144e6cae570991c7148a4d457dbdba15d1ef729ad0359f1a64684d00d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "35559cc154f7",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:08Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-dffeceb144e6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The rebase check looks only at the branch operand and the current branch, but `--update-refs` (or `rebase.updateRefs=true`) force-updates every local branch that points into the rebased range, including dev or main.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "guard snippet: `if (sub === \"rebase\" && rest.some((a) => a === \"--update-refs\")) reason = \"git rebase --update-refs can move protected branches\";` (config-enabled rebase.updateRefs needs `git config --bool rebase.updateRefs`)",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1329-1330",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Local protected branch rewritten from a topic branch; needs dev to point inside the rebased range, so low; push stays human-only.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1330,
+          "line_start": 1329,
+          "snippet": "} else if (sub === \"rebase\" && rebasedProtected(rest, config) !== undefined) {",
+          "symbol": "checkProtected"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny or fail closed for rebase with --update-refs (or rebase.updateRefs enabled) unless no protected branch points into the rebased range.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"rebase --update-refs over a protected branch is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  gitSync(project.root, \"commit\", \"--allow-empty\", \"-m\", \"feat(x): a\");\n  gitSync(project.root, \"branch\", \"-f\", \"dev\", \"HEAD\");\n  gitSync(project.root, \"commit\", \"--allow-empty\", \"-m\", \"feat(x): b\");\n  expect(summary(await decide(project, \"git rebase --update-refs --force-rebase HEAD~2\"))).toBe(\"protected-branch\");\n});"
+        },
+        "rule": "protected-branch-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "git rebase --update-refs rewrites a protected branch inside the rebased range",
+        "trigger": "feature/x was started from dev and dev still points at a commit inside `HEAD~5..HEAD`; `git rebase -i --update-refs HEAD~5` from feature/x: rebasedProtected sees one operand, the current branch feature/x is not protected, the rebase is allowed and git moves dev to the rewritten commit."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "e30e1d21e2947dc24baad796ae3cd48b31ae19479890162a52ffb4d6b5aaa5c1",
       "first_round": 1,
@@ -1467,11 +3362,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch name reason (branch-name-and-force-push-guard AC-1) > f-e30e1d21e294 a protected name as a new branch name is denied with the expected pattern",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-e30e1d21e294",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1523,10 +3423,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: branch name reason (branch-name-and-force-push-guard AC-1) > f-e30e1d21e294 a protected name as a new branch name is denied with the expected pattern"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1540,7 +3446,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "e96973c0eb0f0b390dbd7b9bb1a3f7e28cb81933a4329b56600f7ef1cac1454c",
       "first_round": 1,
@@ -1557,10 +3463,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:08Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-e96973c0eb0f",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1601,10 +3519,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1617,8 +3541,101 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f2d32769c7dbdf8a750925250bac8361fe0e5eaa7c1ef9cdb6fd2f10a025747e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "8814aec9c9d2",
+      "history": [
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T18:35:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-f2d32769c7db",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "heredoc-misattribution",
+        "claim": "matchLex treats every parsed word beyond the candidate's length as matching, so an earlier unused lexer command that is a prefix of the commit (for example `git` or `git commit`) is taken as the commit's owner and its heredoc is validated; separately, a heredoc on a command with no words (assignment-only or redirect-only) is recorded with the index of the next command.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: require `candidate.length >= parsed.length` (or equal length when no word is dynamic) before accepting a candidate",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1431-1436",
+            "role": "missing-guard"
+          },
+          {
+            "note": "heredoc command index = commands.length at delimiter time",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:206-211",
+            "role": "source"
+          },
+          {
+            "note": "a command without words is not pushed, so the recorded index belongs to the next command",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:228-230",
+            "role": "source"
+          },
+          {
+            "note": "first heredoc with owner and delimiter is used",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1553-1559",
+            "role": "sink"
+          }
+        ],
+        "impact": "A non-conventional or attributed message passes the guard; needs a contrived line, so low. The commit-msg hook of the next bolt is the backstop.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1436,
+          "line_start": 1431,
+          "snippet": "at >= candidate.length ||",
+          "symbol": "matchLex"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept a lexer command as the commit's owner only when it covers all parsed words, and record heredoc ownership only for commands that are actually emitted (or fail closed when the owner is ambiguous).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"-F - is not matched to a shorter earlier command\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = [\n    \"git commit <<'EOF'\", \"feat(x): y\", \"EOF\",\n    \"git commit -F - <<'EOF'\", \"fix stuff\", \"\", \"Co-Authored-By: Bot\", \"EOF\",\n  ].join(\"\\n\");\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "commit-message-guard#AC-3",
+        "severity": "low",
+        "spec_ref": "commit-message-guard#AC-3",
+        "title": "matchLex accepts a shorter lexer command as a match, so -F - can read a foreign heredoc",
+        "trigger": "`git commit <<'EOF'\\nfeat(x): y\\nEOF\\ngit commit -F - <<'EOF'\\nfix stuff\\n\\nCo-Authored-By: Bot\\nEOF`: the first commit has no message source and never calls matchLex; for the second, lexer command 0 = [git, commit] passes the `at >= candidate.length` check, owner = 0, heredoc 0 (valid text) is validated and the commit is allowed with the forbidden trailer. Second form: `MSG=1 <<'EOF'\\nfeat(x): y\\nEOF\\ngit commit -F - <<'EOF'\\nfix stuff\\nEOF` - the empty command is not pushed, both heredocs carry command 0, findIndex returns the first."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening; backstop: protected-branch and commit-msg checks in the repository git hooks of bolt git-guards-repo-hooks-87d7fac1",
+        "kind": "deferred",
+        "rationale": "The Bash guard is best effort; the repository git hooks enforce the same rules for every command",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "facc0cdcde701606dbf1beaa7f9e0a5316abe95ea978acd26abaabdeadc539a9",
       "first_round": 1,
@@ -1641,11 +3658,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: -F file and heredoc (commit-message-guard AC-3) > f-facc0cdcde70 each -F - takes its own heredoc body",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T18:31:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-facc0cdcde70",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1692,10 +3714,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: -F file and heredoc (commit-message-guard AC-3) > f-facc0cdcde70 each -F - takes its own heredoc body"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1721,6 +3749,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "no-progress"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
