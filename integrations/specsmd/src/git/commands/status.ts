@@ -452,6 +452,34 @@ function textOf(entries: readonly IntentEntry[]): string {
   return lines.join("\n");
 }
 
+// EN: Whether the intent is known outside the current tree: its directory exists in another registered worktree or its
+// EN: requirements file exists on the tip of a local branch.
+// RU: Известен ли интент вне текущего дерева: его каталог есть в другом зарегистрированном worktree либо файл требований
+// RU: есть в вершине локальной ветки.
+async function existsElsewhere(
+  collected: Collected,
+  intent: string,
+): Promise<boolean> {
+  for (const source of collected.reader.trees) {
+    if (
+      source.directory !== undefined &&
+      existsSync(join(source.directory, "memory-bank", "intents", intent))
+    ) {
+      return true;
+    }
+  }
+  for (const branch of collected.branches) {
+    const text = await collected.reader.text(
+      { kind: "tip", branch },
+      requirementsOf(intent),
+    );
+    if (text !== undefined) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function runStatus(context: CommandContext): Promise<CommandOutcome> {
   const requested = context.getString("intent");
   if (requested !== undefined) {
@@ -462,11 +490,6 @@ async function runStatus(context: CommandContext): Promise<CommandOutcome> {
     const config = await loadGitConfig(root);
     const intentsDirectory = join(root, "memory-bank", "intents");
     const known = await directories(intentsDirectory);
-    if (requested !== undefined && !known.includes(requested)) {
-      throw new RefusalError(
-        `intent ${requested} not found: ${join(intentsDirectory, requested)} does not exist`,
-      );
-    }
     const warnings = new Set<string>();
     const warn = (text: string): void => {
       warnings.add(text);
@@ -479,6 +502,15 @@ async function runStatus(context: CommandContext): Promise<CommandOutcome> {
       branches: await reader.localBranches(),
       warn,
     };
+    if (
+      requested !== undefined &&
+      !known.includes(requested) &&
+      !(await existsElsewhere(collected, requested))
+    ) {
+      throw new RefusalError(
+        `intent ${requested} not found: ${join(intentsDirectory, requested)} does not exist in the current tree, in any worktree or on any local branch`,
+      );
+    }
     const intents: IntentEntry[] = [];
     for (const intent of requested === undefined ? known : [requested]) {
       intents.push(await intentEntry(collected, intent));

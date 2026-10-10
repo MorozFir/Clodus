@@ -90,3 +90,14 @@ None
 - `npx vitest run src/git`: 42 files, 608 tests passed.
 - typecheck, lint (max-warnings 0) and build: no errors.
 - Dependencies added: none.
+
+## Fix round 2
+
+- Finding f-8cf8aa0f22cb: `aidlc-git status --intent <id>` run from the topic worktree exited 3 "intent not found" when the intent directory existed only in an inception or stage worktree.
+- Changed file: `integrations/specsmd/src/git/commands/status.ts`. `status-sources.ts` is unchanged.
+- The existence check of the requested intent now runs after the source reader is opened. An intent is known when its directory exists in the current tree, in any registered worktree of `git worktree list`, or when `memory-bank/intents/<id>/requirements.md` exists on the tip of a local branch (new function `existsElsewhere`).
+- The refusal message for an unknown intent now states that the directory is absent from the current tree, every worktree and every local branch; exit code 3 is kept.
+- The git block, bolts and branch entries are read with the unchanged source order (current tree, other worktrees, branch tips), so the inception and bolt work worktrees are reported.
+- `status` without `--intent` is unchanged: it lists the intents of the current tree only.
+- No dependency added; no plan deviation; no conflict raised.
+- Result: `vitest run src/git` 43 files, 609 tests passed; typecheck, lint (zero warnings) and build clean.
