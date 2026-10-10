@@ -3,22 +3,22 @@ id: checkpoint-reject-docs-eaffd9bd
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - document-checkpoint-reject
-created: 2026-10-09T12:42:17Z
-started: 2026-10-09T21:57:13Z
-completed: null
+created: 2026-10-09T12:42:17.000Z
+started: 2026-10-09T21:57:13.000Z
+completed: "2026-10-10T12:44:47Z"
 current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-10T12:42:49Z
+    completed: 2026-10-10T12:42:49.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-10T12:42:49Z
+    completed: 2026-10-10T12:42:49.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-10-10T12:43:49Z
+    completed: 2026-10-10T12:43:49.000Z
     artifact: test-walkthrough.md
 requires_bolts:
   - checkpoint-reject-gate-eaffd9bd
