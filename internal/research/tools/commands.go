@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 
@@ -146,21 +147,21 @@ func printJSON(w io.Writer, value any) error {
 // RU: printSearch записывает краткий читаемый список результатов поиска.
 func printSearch(w io.Writer, out SearchOutput) error {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "served by %s", out.ServedBy)
+	fmt.Fprintf(&sb, "served by %s", safe(out.ServedBy))
 	if out.EstimatedCost.Amount > 0 {
-		fmt.Fprintf(&sb, " (estimated cost %g %s)", out.EstimatedCost.Amount, out.EstimatedCost.Currency)
+		fmt.Fprintf(&sb, " (estimated cost %g %s)", out.EstimatedCost.Amount, safe(out.EstimatedCost.Currency))
 	}
 	sb.WriteString("\n")
 	for _, f := range out.Failures {
-		fmt.Fprintf(&sb, "skipped %s: %s\n", f.Provider, f.Reason)
+		fmt.Fprintf(&sb, "skipped %s: %s\n", safe(f.Provider), safe(f.Reason))
 	}
 	for _, note := range out.Notes {
-		fmt.Fprintf(&sb, "note: %s\n", note)
+		fmt.Fprintf(&sb, "note: %s\n", safe(note))
 	}
 	for i, item := range out.Items {
-		fmt.Fprintf(&sb, "%d. %s\n   %s\n", i+1, item.Title, item.URL)
+		fmt.Fprintf(&sb, "%d. %s\n   %s\n", i+1, safe(item.Title), safe(item.URL))
 		if item.Snippet != "" {
-			fmt.Fprintf(&sb, "   %s\n", item.Snippet)
+			fmt.Fprintf(&sb, "   %s\n", safe(item.Snippet))
 		}
 	}
 	if _, err := io.WriteString(w, sb.String()); err != nil {
@@ -174,19 +175,34 @@ func printSearch(w io.Writer, out SearchOutput) error {
 func printFetch(w io.Writer, out FetchOutput) error {
 	var sb strings.Builder
 	if out.Title != "" {
-		fmt.Fprintf(&sb, "%s\n", out.Title)
+		fmt.Fprintf(&sb, "%s\n", safe(out.Title))
 	}
-	fmt.Fprintf(&sb, "%s\n", out.FinalURL)
-	fmt.Fprintf(&sb, "status: %s, content type: %s, session: %s", out.Status, out.ContentType, out.SessionID)
+	fmt.Fprintf(&sb, "%s\n", safe(out.FinalURL))
+	fmt.Fprintf(&sb, "status: %s, content type: %s, session: %s", safe(out.Status), safe(out.ContentType), safe(out.SessionID))
 	if out.Truncated {
 		sb.WriteString(", truncated")
 	}
 	sb.WriteString("\n")
 	if out.Text != "" {
-		fmt.Fprintf(&sb, "\n%s\n", out.Text)
+		fmt.Fprintf(&sb, "\n%s\n", safe(out.Text))
 	}
 	if _, err := io.WriteString(w, sb.String()); err != nil {
 		return fmt.Errorf("write result: %w", err)
 	}
 	return nil
+}
+
+// EN: safe replaces control characters of a remote-derived string with U+FFFD before it is written to a terminal:
+// EN: C0 controls except newline and tab, DEL and C1 controls, so escape and OSC sequences cannot act on the terminal.
+// EN: The replacement stays visible, which shows that the text was altered. JSON output and stored text are not affected.
+// RU: safe заменяет управляющие символы строки, полученной извне, на U+FFFD перед записью в терминал: C0, кроме перевода
+// RU: строки и табуляции, DEL и C1, поэтому escape- и OSC-последовательности не действуют на терминал. Замена остается
+// RU: видимой и показывает, что текст изменен. Вывод JSON и сохраненный текст не затрагиваются.
+func safe(s string) string {
+	return strings.Map(func(r rune) rune {
+		if (r < 0x20 && r != '\n' && r != '\t') || r == 0x7f || (r >= 0x80 && r <= 0x9f) {
+			return utf8.RuneError
+		}
+		return r
+	}, s)
 }

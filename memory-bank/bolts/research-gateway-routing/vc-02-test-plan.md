@@ -81,6 +81,9 @@ criteria:
     tests:
       - "internal/research/provider/registry_test.go::TestRegistry_DisablesKeyedProviderWithoutCredential"
       - "internal/research/provider/registry_test.go::TestRegistry_KeyedProviderWithCredentialEnabled"
+      - "internal/research/provider/registry_policy_test.go::TestRegistry_CredentialErrorDisablesProviderAndStartupContinues"
+      - "internal/research/provider/registry_policy_test.go::TestRegistry_NewRegistryDisablesProviderOnCredentialError"
+      - "internal/research/provider/registry_policy_test.go::TestRegistry_MissingSecretIsNotAWarning"
       - "internal/research/provider/registry_test.go::TestRegistry_KeylessProviderDoesNotTouchResolver"
       - "internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundDisablesProvider"
       - "internal/research/provider/registry_test.go::TestRegistry_NotFoundWrappedDeepStillMeansNoCredential"

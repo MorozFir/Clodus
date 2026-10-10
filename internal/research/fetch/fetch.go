@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"go.uber.org/fx"
+	"golang.org/x/net/html/charset"
 
 	rconfig "github.com/MorozFir/clodus/internal/research/config"
 	"github.com/MorozFir/clodus/internal/state"
@@ -234,11 +235,7 @@ func (f *Fetcher) readPage(resp *http.Response, page Page) (Page, error) {
 	if kind == "" {
 		kind = mediaType(http.DetectContentType(body[:min(len(body), sniffLimit)]))
 	}
-	// EN: Invalid UTF-8 is dropped, not replaced: a replacement character is longer than the byte it stands for, so the
-	// EN: text could outgrow the body and the size limit would be reported as exceeded for a body within it.
-	// RU: Невалидный UTF-8 отбрасывается, а не заменяется: символ замены длиннее байта, который он заменяет, поэтому текст
-	// RU: мог бы стать длиннее тела, и лимит размера считался бы превышенным для тела в его пределах.
-	body = []byte(strings.ToValidUTF8(string(body), ""))
+	body = toUTF8(body, resp.Header.Get("Content-Type"), truncated)
 	title, text, err := Extract(body, kind, page.FinalURL)
 	if errors.Is(err, ErrUnsupportedContent) {
 		page.Status, page.ContentType, page.FetchedAt = StatusUnsupportedContent, kind, fetchedAt
@@ -248,12 +245,34 @@ func (f *Fetcher) readPage(resp *http.Response, page Page) (Page, error) {
 		return Page{}, fmt.Errorf("extract page text: %w", err)
 	}
 	if len(text) > f.maxBytes {
-		text, truncated = string(cutRune([]byte(text[:f.maxBytes]))), true
+		// EN: Text that grew by decoding is capped without marking the page truncated: the body itself fit the limit.
+		// RU: Текст, выросший при декодировании, обрезается без пометки усечения: само тело уложилось в лимит.
+		text = string(cutRune([]byte(text[:f.maxBytes])))
 	}
 	sum := sha256.Sum256([]byte(text))
 	page.Title, page.Text, page.ContentType, page.Truncated, page.FetchedAt = title, text, kind, truncated, fetchedAt
 	page.ContentHash = hex.EncodeToString(sum[:])
 	return page, nil
+}
+
+// EN: toUTF8 converts the body to UTF-8 using the charset of the Content-Type header, a byte order mark or a meta
+// EN: declaration. Invalid UTF-8 is dropped after decoding, not replaced earlier: a replacement character is longer than
+// EN: the byte it stands for. When the body was cut at the limit, a trailing replacement left by a split character is removed.
+// RU: toUTF8 преобразует тело в UTF-8 по кодировке из заголовка Content-Type, метке порядка байт или объявлению meta.
+// RU: Невалидный UTF-8 отбрасывается после декодирования, а не заменяется раньше: символ замены длиннее байта, который
+// RU: он заменяет. Если тело обрезано по лимиту, завершающий символ замены от разрезанного символа удаляется.
+func toUTF8(body []byte, contentType string, cut bool) []byte {
+	enc, name, _ := charset.DetermineEncoding(body[:min(len(body), 1024)], contentType)
+	if name != "utf-8" {
+		if decoded, err := enc.NewDecoder().Bytes(body); err == nil {
+			body = decoded
+			if cut {
+				body = []byte(strings.TrimSuffix(string(body), "\uFFFD"))
+			}
+		}
+	}
+	body = []byte(strings.ToValidUTF8(string(body), ""))
+	return []byte(strings.TrimPrefix(string(body), "\uFEFF"))
 }
 
 // EN: supportedType reports whether the extractor handles the media type.

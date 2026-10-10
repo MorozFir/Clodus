@@ -17,7 +17,7 @@ nothing. The green gate passed on attempt 3 (see Green Gate).
 ## Files Changed
 
 - [x] `internal/research/config/config.go` - decodes the `research` section over the defaults (20 s provider timeout, 2 MiB, 15 s, 5 redirects) through the shared section decoder; module provides `Settings`.
-- [x] `internal/research/provider/registry.go` - registry built from the provider group: duplicate ids fail, selection (`not-selected`) is decided before the credential lookup, `secrets.ErrNotFound` anywhere in the chain gives `no-credential`, other resolver errors fail construction; `Enabled` follows `order[class]` when present, else `research.providers`; `AsProvider` annotates a constructor as `Provider` into the group.
+- [x] `internal/research/provider/registry.go` - registry built from the provider group: duplicate ids fail, selection (`not-selected`) is decided before the credential lookup, `secrets.ErrNotFound` anywhere in the chain gives `no-credential`, other resolver errors disable the provider as `credential-error` with a warn log and startup continues; `Enabled` follows `order[class]` when present, else `research.providers`; `AsProvider` annotates a constructor as `Provider` into the group.
 - [x] `internal/research/provider/errors.go` - `RateLimitError.Is` matches `ErrRateLimited`.
 - [x] `internal/research/router/router.go` - per-provider attempts with the per-attempt timeout, classification (timeout, rate-limited, quota-exhausted, empty, error), one retry after a rate limit with the wait capped at 5 s, parent cancellation ends the call without fallback, version-ignored note, item stamping, per-call cost, `AllFailedError` and `ErrNoProvider`.
 - [x] `internal/research/router/decorator.go` - `AsDecorator` wraps the constructor result with a sequence number taken when `AsDecorator` is evaluated; `NewFromParams` sorts the fx group by it, so registration order survives group shuffling.
@@ -96,3 +96,15 @@ Decisions:
 Dependencies added: none. Deviations from the plan: none.
 
 Conflict raised: the locked test `internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated` expects a propagated error and contradicts the approved decision on f-173e052f6478; it fails until it is amended.
+
+## Round 2 fixes
+
+Files changed:
+- `internal/research/fetch/fetch.go`
+- `internal/research/tools/commands.go`
+
+Decisions:
+- f-a1245683673b: the body is decoded to UTF-8 before extraction with `charset.DetermineEncoding` (Content-Type charset, byte order mark, meta charset or http-equiv, applied to text/html, xhtml and text/plain alike). The size limit is applied to the raw bytes read; `Truncated` is set only when the raw body exceeded the limit. A UTF-8 body is not re-decoded; for other encodings the decoder runs over the body, and a trailing replacement character left by a character split at the limit is removed. Invalid UTF-8 is dropped after decoding and a leading U+FEFF is removed. The text cap after extraction stays at `MaxBytes` on a rune boundary and no longer sets `Truncated`, because text that grew by decoding does not mean the body was cut. The content hash is computed from the returned text, as before.
+- f-f808a0cba721: the human-readable output of the search and fetch commands passes every printed remote-derived string (titles, URLs, snippets, notes, provider names, failure reasons, status, content type, session id, page text) through `safe`, which replaces C0 controls except newline and tab, DEL and C1 controls with U+FFFD. The replacement is visible, so altered text is recognisable. `--json` output, the MCP result and the stored fetch log text are unchanged.
+
+Dependencies added: none (`golang.org/x/net/html/charset` and `golang.org/x/text` are in go.mod). Deviations from the plan: none.
