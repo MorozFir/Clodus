@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `lock-test-names-runner-list`
-- **Rounds:** 1
-- **Last decision:** escalate (decision-needed)
+- **Rounds:** 2
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 7 |
-| FIXED | 0 |
+| OPEN | 5 |
+| FIXED | 4 |
 | REFUTED | 2 |
-| ACCEPTED | 0 |
+| ACCEPTED | 2 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
 | medium | 3 |
-| low | 6 |
+| low | 10 |
 | info | 0 |
 
 ### Rounds
@@ -29,6 +29,7 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -36,43 +37,21 @@ none
 
 ## Needs decision
 
-### f-4a06f5de2467
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/gate/tests/lock.ts:193 (additiveViolations)`
-- **Title:** Additive lock check skips test-name comparison when the list command fails
-- **Spec:** `additive-check-name-source#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c73b89d4a16b
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:130 (JS_CALL)`
-- **Title:** Unresolved-title count skips .each calls without a literal title or call table
-- **Spec:** `lock-names-source-fallback#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e4234643ed2a
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.65
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/tests/lock.ts:193 (additiveViolations)`
-- **Title:** Runner names omit skipped tests, so an environment-dependent skip reads as a removal
-- **Spec:** `additive-check-name-source#AC-2`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
+
+### f-295197454861
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:195 (jsTests)`
+- **Title:** describe.each with a non-literal title drops its suite level from the inner test names
+- **Spec:** `lock-names-source-fallback#AC-2`
+- **Tests:** none
+- **Resolution:** none
 
 ### f-9ac2ad8883e7
 
@@ -86,45 +65,91 @@ none
 - **Tests:** none
 - **Resolution:** none
 
-### f-b40dc8495997
+### f-9fb43464e3be
 
 - **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:195 (jsTests)`
+- **Title:** describe.each with a non-literal title drops its suite level for nested tests
+- **Spec:** `lock-names-source-fallback#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+### f-a700e15d9fae
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan-each.test.ts:135 (static scan of tagged-template each-calls)`
+- **Title:** Implementation notes name green-0-3 and 44 tests after the round 1 fixes
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** none
+
+### f-b2ff9320ab87
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/list-tests.ts:73 (withOutput)`
+- **Title:** Multi-line command output in a fallback reason breaks the one-line warning output
+- **Spec:** `lock-names-source-fallback#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+## Fixed
+
+### f-b40dc8495997
+
+- **Status:** FIXED
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/gate/tests/list-tests.ts:110 (listTestNames)`
 - **Title:** Fallback warning drops the list command output that names the cause
 - **Spec:** `lock-names-source-fallback#AC-1`
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command killed by a signal`, `integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that exits non-zero`, `integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that writes no output file`
+- **Resolution:** fixed by gate in round 2
+
+### f-c73b89d4a16b
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:130 (JS_CALL)`
+- **Title:** Unresolved-title count skips .each calls without a literal title or call table
+- **Spec:** `lock-names-source-fallback#AC-3`
+- **Tests:** `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of describe.each and a call-expression title of test.for`, `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts a describe.each table with placeholders and keeps its suite level`, `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > keeps the suite level of a describe.each table without placeholders`
+- **Resolution:** fixed by gate in round 2
 
 ### f-ebebc5343cd6
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** low -> low
 - **Confidence:** 0.9
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:130 (JS_CALL)`
 - **Title:** Tagged-template .each calls are neither named nor counted as unresolved
 - **Spec:** `lock-names-source-fallback#AC-3`
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts an it.each table with placeholders in the title as unresolved`, `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > resolves an it.each table without placeholders like the call form`
+- **Resolution:** fixed by gate in round 2
 
 ### f-fba4a432ed24
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:184 (jsTests)`
 - **Title:** Non-literal title of an .each call is skipped without counting it
 - **Spec:** `lock-names-source-fallback#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-## Fixed
-
-none
+- **Tests:** `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of it.each as unresolved`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -154,7 +179,29 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-4a06f5de2467
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/gate/tests/lock.ts:193 (additiveViolations)`
+- **Title:** Additive lock check skips test-name comparison when the list command fails
+- **Spec:** `additive-check-name-source#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Fallback with skipped name comparison is required by additive-check-name-source EC-1; fail-closed handling belongs to the unreported-signal bolt (follow-up: lock-test-names-unreported-signal: fail closed or surface a runner-\>scan transition on a changed locked file)
+
+### f-e4234643ed2a
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/tests/lock.ts:193 (additiveViolations)`
+- **Title:** Runner names omit skipped tests, so an environment-dependent skip reads as a removal
+- **Spec:** `additive-check-name-source#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Both epochs of one bolt normally lock in the same environment; skip-aware comparison is planned with the unreported-signal bolt (follow-up: lock-test-names-unreported-signal: skip-aware runner-\>runner name comparison (skipIf/runIf))
 
 ## Pre-existing
 

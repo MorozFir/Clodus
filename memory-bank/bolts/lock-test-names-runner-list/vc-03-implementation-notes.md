@@ -11,8 +11,8 @@ created: 2026-10-10T00:20:00Z
 `aidlc-gate lock` now takes test names from the runner list command (`commands.list`) when it is configured, and falls
 back per file to the static scanner, which keeps `.each` levels and counts titles it cannot resolve. The lock records
 `names_source` and `unresolved_titles` per file; the additive check compares names only between locks of the same name
-source and skips names of files whose sha256 is unchanged. All 44 planned tests of the bolt pass, and the full suite
-passes (green-0-3).
+source and skips names of files whose sha256 is unchanged. All 53 tests of the bolt pass (44 planned tests and 9
+extension tests of lock epoch 10 for the round 1 findings), and the full suite passes (green-1-1).
 
 ## Files Changed
 
@@ -49,7 +49,8 @@ Conflicts resolved by a human and recorded in `vc-01-plan.md` and `vc-02-test-pl
 
 ## Green Gate
 
-- Last green report: `verification/gates/green-0-3.json` (exit 0, lock epoch 9, reviewed tree `af1ea2b93834cc702c0d78aac6a765574433be91`)
+- Last green report: `verification/gates/green-1-1.json` (round 1, exit 0, lock epoch 10, reviewed tree `a1d1097e52872cfefb48b15c21da5e610283f324`, changed-line coverage 0.9664)
+- Previous pass before the round 1 fixes: `verification/gates/green-0-3.json` (exit 0, lock epoch 9, reviewed tree `af1ea2b93834cc702c0d78aac6a765574433be91`)
 - Attempts in this round: 3 (counter restarted after each resume)
 - Before the pass: conflict c-b3ddab751f7f (approved by Egor Morozov) set `list: null` in `LEAN_OVERRIDE` of `test/e2e/harness.ts`, so lean e2e scenarios do not run the list command on every lock.
 

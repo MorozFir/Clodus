@@ -2,6 +2,92 @@
   "bolt": "lock-test-names-runner-list",
   "findings": [
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "29519745486170307049c9a932be60594c92adbbabb76df71e2b31aabfbe9a3e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3ad9a4537da8",
+      "history": [
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-295197454861",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When the title of a describe.each/describe.for call is not a literal, jsTests counts it as unresolved and continues before the describe branch, so no suite node is pushed and every test inside the callback is recorded without the .each level, unlike a literal unresolved title, which keeps the written text as the group name.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Non-literal title: unresolved += 1, then continue before the describe/suite branch.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:194-202",
+            "role": "source"
+          },
+          {
+            "note": "Only this branch pushes the suite node that gives inner tests their ancestor; a literal unresolved title uses `title ?? written`.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:216-228",
+            "role": "sink"
+          },
+          {
+            "note": "For describe/suite each-calls with a non-literal title, still push a node before continuing, named by the source text of the argument: `const argEnd = closeParen(lexed.code, argsAt); const callback = /(=>|\\))\\s*\\{/.exec(lexed.code.slice(argsAt)); if (callback !== null) { const range = bodyRange(lexed.code, argsAt + callback.index); if (range !== null) nodes.push({ name: content.slice(argsAt, argsAt + /^[^,)]*/.exec(lexed.code.slice(argsAt))![0].length).trim(), start: range[0], end: range[1], test: false }); }`.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:195-202",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: the name keeps the .each level, 'not a alone'.",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:25",
+            "role": "spec"
+          },
+          {
+            "note": "The extension test uses an empty describe.each callback, so the dropped level is not observed.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts:199-206",
+            "role": "source"
+          }
+        ],
+        "impact": "The scan fallback records a name 'a' that the runner never reports (runner: 'group 1 > a'), the case AC-2 says must not happen ('not a alone'); a second top-level `it(\"a\")` in the same file would also collapse with it in the deduplicated set. Low because the file is flagged by unresolved_titles and only the scan fallback is affected; it would rise if later gates match scanned names against runner results without consulting unresolved_titles.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 202,
+          "line_start": 195,
+          "snippet": "// EN: A non-literal title of an each-call cannot be resolved statically.",
+          "symbol": "jsTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep a suite node for a describe/suite each-call whose title is not a literal, named by the written argument text as for literal unresolved titles, so inner tests keep the .each level.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps a suite level for a describe.each with a non-literal title\", () => {\n  const result = scan([\n    'const name = \"group %s\";',\n    \"describe.each([1])(name, () => {\",\n    '  it(\"a\", () => {});',\n    \"});\",\n  ]);\n  expect(result.unresolved_titles).toBe(1);\n  expect(result.tests).not.toContain(\"a\");\n  expect(result.tests).toEqual([\"name > a\"]);\n});"
+        },
+        "rule": "lock-names-source-fallback#AC-2",
+        "severity": "low",
+        "spec_ref": "lock-names-source-fallback#AC-2",
+        "title": "describe.each with a non-literal title drops its suite level from the inner test names",
+        "trigger": "Scanned vitest file (commands.list null, failing or timed out) containing `const name = \"group %s\";\\ndescribe.each([1])(name, () => {\\n  it(\"a\", () => {});\\n});`: titleQuote returns null at test-scan.ts:194, the branch at 195-202 adds 1 to unresolved and continues, the later match of `it(\"a\"` finds no enclosing node and the lock records the name `a` instead of a name under the group."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "new",
       "confidence": 0.8,
@@ -127,7 +213,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "9ac2ad8883e76539b28b32762749838bfbfe274000e0fea260a4be132f8958ec",
       "first_round": 1,
@@ -315,8 +401,241 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
+      "baseline_state": "updated",
+      "confidence": 0.85,
+      "fingerprint": "9fb43464e3bedc5eebb6d95d0967bf5a6a993ffd3219509b6d8e547142448c5e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "50c941cd41e8",
+      "history": [
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-9fb43464e3be",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "contract-deviation",
+        "claim": "When the title of a describe.each/suite.each call is not a literal, jsTests counts it as unresolved and then `continue`s before pushing the suite node, so nested tests are recorded without the .each level, contrary to plan section 2 (\"an unresolved suite call keeps its level with the title text as written\") and to the intent of lock-names-source-fallback#AC-2.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "non-literal title: count and continue, no suite node pushed",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:195-201",
+            "role": "missing-guard"
+          },
+          {
+            "note": "suite node with `title ?? written` is pushed only for literal titles",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:216-227",
+            "role": "sink"
+          },
+          {
+            "note": "unresolved suite call keeps its level with the title text as written",
+            "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-01-plan.md:80",
+            "role": "spec"
+          },
+          {
+            "note": "describe.each with identifier title has an empty body; only the count is asserted",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts:199-206",
+            "role": "test"
+          }
+        ],
+        "impact": "Only the scan fallback is affected: the recorded name `a` is a phantom name without its level, and the named case of AC-2 (literal title) works. It would be raised if a phantom top-level name collides with a real top-level test or if `-t` selection by locked id is run on such a name.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 201,
+          "line_start": 195,
+          "snippet": "if (quote === null) {",
+          "symbol": "jsTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the suite level of an each-suite with a non-literal title, using the title expression as written, so nested names keep their depth as for unresolved literal titles.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps the level of a describe.each with an identifier title\", () => {\n  const result = scan([\n    'const name = \"group %s\";',\n    \"describe.each([1])(name, () => {\",\n    '  it(\"a\", () => {});',\n    \"});\",\n  ]);\n  expect(result.unresolved_titles).toBe(1);\n  expect(result.tests).toEqual([\"name > a\"]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "lock-names-source-fallback#AC-2",
+        "title": "describe.each with a non-literal title drops its suite level for nested tests",
+        "trigger": "Static scan of `const name = \"group %s\"; describe.each([1])(name, () => { it(\"a\", () => {}); });` records tests [\"a\"] with unresolved_titles 1; the runner lists `group 1 > a`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "a700e15d9fae6b414f0b9355fdf96f1efed2cf1a5aa28b314198f025498c5356",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "d294ea4b72e6",
+      "history": [
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-a700e15d9fae",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03 still states that all 44 planned tests pass and that the last green report is green-0-3 at tree af1ea2b, while the reviewed tree a1d1097 was produced by green-1-1 and the test plan adds 9 extension tests at epoch 10.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "claim: all 44 planned tests pass (green-0-3)",
+            "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-03-implementation-notes.md:14",
+            "role": "spec"
+          },
+          {
+            "note": "claim: last green report green-0-3, tree af1ea2b",
+            "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-03-implementation-notes.md:52",
+            "role": "spec"
+          },
+          {
+            "note": "9 extension tests at epoch 10",
+            "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-02-test-plan.md:124-127",
+            "role": "spec"
+          }
+        ],
+        "impact": "No behavior impact; a reader takes the wrong gate report and undercounts the bolt's tests.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts",
+          "line_end": 135,
+          "line_start": 135,
+          "snippet": "describe(\"static scan of tagged-template each-calls\", () => {",
+          "symbol": "static scan of tagged-template each-calls"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the Summary and Green Gate sections of vc-03 to the round 1 fix state (green-1-1, current test count).",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Implementation notes name green-0-3 and 44 tests after the round 1 fixes",
+        "trigger": "Read vc-03-implementation-notes.md:14 and :52 against vc-02-test-plan.md:124-127 and verification/gates/green-1-1.json."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "b2ff9320ab87d45ce7ae34109851d788990f02079fa1f6127de31254fae86f07",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "5dfdf1192cbb",
+      "history": [
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-b2ff9320ab87",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "contract-deviation",
+        "claim": "withOutput appends up to 20 lines of command output to the reason, and runLock prints each warning as `warning: <message>`, so continuation lines of the output tail appear without the `warning:` prefix, contrary to plan section 5 (\"each warning is also a text line `warning: <message>`\").",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "tail keeps up to 20 lines joined by newlines",
+            "ref": "integrations/specsmd/src/gate/tests/run-step.ts:28-30",
+            "role": "source"
+          },
+          {
+            "note": "one `warning:` prefix per message",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:412",
+            "role": "sink"
+          },
+          {
+            "note": "each warning is also a text line `warning: <message>`",
+            "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-01-plan.md:108-109",
+            "role": "spec"
+          }
+        ],
+        "impact": "Readers or scripts that select warnings by the `warning:` prefix miss the cause lines; the JSON result keeps the full message, so nothing is lost there. Cosmetic in the text output.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/list-tests.ts",
+          "line_end": 76,
+          "line_start": 73,
+          "snippet": "return tail === \"\" ? reason : `${reason}: ${tail}`;",
+          "symbol": "withOutput"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make each warning one text line, for example by joining the output tail lines with a separator or prefixing every line.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "lock-names-source-fallback#AC-1",
+        "title": "Multi-line command output in a fallback reason breaks the one-line warning output",
+        "trigger": "commands.list exits 1 after writing three stderr lines (for example a vitest config error with a stack); `aidlc-gate lock` text output shows `warning: test names come from the static scan: commands.list exited with status 1: <line 1>` followed by two unprefixed lines."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "b40dc84959974e0153010aba441334fe669390db1d14aff81ea3c6ab830651dc",
       "first_round": 1,
@@ -339,11 +658,16 @@
           "detail": "integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that exits non-zero, integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that writes no output file, integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command killed by a signal",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b40dc8495997",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -397,10 +721,16 @@
         "integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that exits non-zero",
         "integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that writes no output file"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -414,7 +744,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "c73b89d4a16b3714bd6f46cda5bbe7facff7bd6ac13d6a937eb67f0adb087087",
       "first_round": 1,
@@ -437,11 +767,16 @@
           "detail": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts a describe.each table with placeholders and keeps its suite level, integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > keeps the suite level of a describe.each table without placeholders, integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of describe.each and a call-expression title of test.for",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-c73b89d4a16b",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -500,10 +835,16 @@
         "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts a describe.each table with placeholders and keeps its suite level",
         "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > keeps the suite level of a describe.each table without placeholders"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -709,7 +1050,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "ebebc5343cd628ced3eb04afdd2ae22efd44d23754f703fd0cfa3bcf865f8f23",
       "first_round": 1,
@@ -732,11 +1073,16 @@
           "detail": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts an it.each table with placeholders in the title as unresolved, integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > resolves an it.each table without placeholders like the call form",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-ebebc5343cd6",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -789,10 +1135,16 @@
         "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts an it.each table with placeholders in the title as unresolved",
         "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > resolves an it.each table without placeholders like the call form"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -806,7 +1158,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "fba4a432ed245972cd0b493958524c00642657a758ef44566f86385a62498acf",
       "first_round": 1,
@@ -829,11 +1181,16 @@
           "detail": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of it.each as unresolved",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T20:44:42Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-fba4a432ed24",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -880,10 +1237,16 @@
       "repro_tests": [
         "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of it.each as unresolved"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -909,6 +1272,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
