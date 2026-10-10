@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 113
-- **Generated**: 113
+- **Total stories**: 114
+- **Generated**: 114
 - **Last updated**: 2026-10-10T13:00:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -142,6 +142,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### researcher-agent / research-gateway
 
+- [ ] **fetch-charset-and-truncation.md** ✅ GENERATED (research-gateway, bolt `research-gateway-fetch-charset`): page text decoded with the correct charset and an honest truncation flag - Must
 - [ ] **self-hosted-extraction-backends.md** ✅ GENERATED (research-gateway, bolt `research-gateway-self-hosted-backends`): page fetch via local readability, Crawl4AI or Firecrawl self-hosted - Must
 - [ ] **provider-usage-report.md** ✅ GENERATED (research-gateway, bolt `research-gateway-rate-limits`): `clodus research usage --json` showing requests per provider - Should
 - [ ] **free-api-rate-limits.md** ✅ GENERATED (research-gateway, bolt `research-gateway-rate-limits`): client-side throttling and optional daily quotas per free public API - Should

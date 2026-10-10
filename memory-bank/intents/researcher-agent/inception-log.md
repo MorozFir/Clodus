@@ -94,3 +94,4 @@ status: complete
 6. researcher-agent-integration
 7. researcher-docs-guide
 | 2026-10-10T13:00:00Z | Free search only, self-hosted first | Developer decision | Removed bolts research-gateway-budget, research-gateway-paid-providers and 5 stories; added bolts research-gateway-rate-limits, research-gateway-self-hosted-backends and 6 stories; FR-2, FR-4, FR-6, FR-13 rewritten |
+| 2026-10-10 | Added bolt research-gateway-fetch-charset | research-gateway-routing reached its round limit with open charset/truncation findings | +1 story, +1 bolt |
