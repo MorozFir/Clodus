@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-skill-wiring-ordinal-cleanup-87d7fac1",
+  "round": 2,
+  "role": "security",
+  "base_commit": "e9a74df5f8d8b3801035ab5cea680e8124d59f7e",
+  "reviewed_tree": "bc4c2141326f036921a3f99a0dcaf5d28a3a85c5",
+  "coverage": [
+    { "file": ".specsmd/aidlc/README.md", "verdict": "no-sink", "note": "directory-tree example text only; no instruction-like content aimed at reviewers or tools" },
+    { "file": ".specsmd/aidlc/agents/inception-agent.md", "verdict": "no-sink", "note": "artifact path table text; no tool, permission or capability change" },
+    { "file": ".specsmd/aidlc/memory-bank.yaml", "verdict": "no-sink", "note": "naming format/example/note strings; no executable or capability-bearing configuration" },
+    { "file": ".specsmd/aidlc/scripts/artifact-validator.cjs", "verdict": "no-sink", "note": "adds ordinal regex rejection to folder/file naming checks (stricter); directory names only reach addResult messages; new comments are text" },
+    { "file": ".specsmd/aidlc/scripts/bolt-complete.cjs", "verdict": "no-sink", "note": "round 2 adds rejection of ids containing '/' or '\\' at line 588 before readBolt joins argv into BOLTS_DIR (line 195), which narrows the path surface; '..' without a separator only resolves memory-bank/bolt.md and argv is trusted (precedent G3). findStoryFile now matches unit dirs exactly (line 245); the story prefix match at line 259 predates the change (ledger f-434844fa6504, accepted). Frontmatter intent/unit joins predate the change" },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-list.md", "verdict": "no-sink", "note": "example ids in skill text" },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-replan.md", "verdict": "no-sink", "note": "id format example; existing read-only git branch/ls-tree checks unchanged" },
+    { "file": ".specsmd/aidlc/skills/construction/navigator.md", "verdict": "no-sink", "note": "example ids in skill text" },
+    { "file": ".specsmd/aidlc/skills/inception/bolt-plan.md", "verdict": "no-sink", "note": "id format and example text; references `aidlc-git id check` (uniqueness check); no new write or network capability granted" },
+    { "file": ".specsmd/aidlc/skills/inception/intent-create.md", "verdict": "no-sink", "note": "id format text; references `aidlc-git id new`/`id check` only" },
+    { "file": ".specsmd/aidlc/skills/inception/story-create.md", "verdict": "no-sink", "note": "story naming text" },
+    { "file": ".specsmd/aidlc/skills/inception/units.md", "verdict": "no-sink", "note": "unit naming pattern changed from {intent}-ui to fixed web-ui; text only" },
+    { "file": ".specsmd/aidlc/templates/construction/bolt-template.md", "verdict": "no-sink", "note": "frontmatter template id format text" },
+    { "file": "CLAUDE.md", "verdict": "no-sink", "note": "section 4 id format rules only; no change to permissions, attribution or tool-use rules" },
+    { "file": "integrations/specsmd/test/vendored-ids-docs.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "integrations/specsmd/test/vendored-ids-findings-docs.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "integrations/specsmd/test/vendored-ids-findings-scripts.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests); spawnSync of node with fixed script paths in temp dirs" },
+    { "file": "integrations/specsmd/test/vendored-ids-scan.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "integrations/specsmd/test/vendored-ids-scripts.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "patch registry entry with targets and sha256 values; no fetch URL or hook" },
+    { "file": "vendor/specsmd/patches/ordinal-ids-cleanup.patch", "verdict": "no-sink", "note": "patch mirrors the vendored changes reviewed above; grep found no instruction-like text aimed at reviewers" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-14e1c6cc2322", "state": "resolved", "evidence": "integrations/specsmd/test/vendored-ids-findings-scripts.test.ts:93-96 covers ordinal bolt, unit and story names" },
+    { "id": "f-22c8902e0278", "state": "resolved", "evidence": "memory-bank/bolts/git-skill-wiring-ordinal-cleanup-87d7fac1/vc-03-implementation-notes.md:30 now states 2fa-login is accepted" },
+    { "id": "f-24ac69209a60", "state": "resolved", "evidence": "integrations/specsmd/test/vendored-ids-findings-docs.test.ts:40-41 assert the slug-only Unit and Story lines" },
+    { "id": "f-434844fa6504", "state": "still-present", "evidence": ".specsmd/aidlc/scripts/bolt-complete.cjs:259 keeps the startsWith story prefix match (accepted as predates)" },
+    { "id": "f-4eb60d29bde7", "state": "resolved", "evidence": ".specsmd/aidlc/scripts/bolt-complete.cjs:586-587 and artifact-validator.cjs:75-76,82-83 comments are bilingual" },
+    { "id": "f-799f5898364b", "state": "resolved", "evidence": ".specsmd/aidlc/skills/inception/bolt-plan.md examples, frontmatter template and summary use -87d7fac1 ids; units.md naming_pattern is web-ui" },
+    { "id": "f-85ed2a883f6a", "state": "resolved", "evidence": "integrations/specsmd/test/vendored-ids-findings-docs.test.ts:44-52 checks naming.bolts.example on its own" },
+    { "id": "f-a4d4882323db", "state": "resolved", "evidence": ".specsmd/aidlc/scripts/bolt-complete.cjs:588 rejects ids containing '/' or '\\', so '016/' exits 1 before readBolt" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does `aidlc-git id check` / `aidlc-git id new`, referenced by the changed skills and CLAUDE.md, stay read-only (no branch or ref creation) when run by inception roles?",
+      "why_unresolved": "The command implementation is not part of this diff; only its references were added."
+    }
+  ]
+}

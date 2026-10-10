@@ -1,0 +1,100 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-skill-wiring-ordinal-cleanup-87d7fac1",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "e9a74df5f8d8b3801035ab5cea680e8124d59f7e",
+  "reviewed_tree": "3c9b2ac3ea73a0e462616646eddf74cddfe5fe62",
+  "coverage": [
+    { "file": ".specsmd/aidlc/scripts/bolt-complete.cjs", "verdict": "reviewed", "note": "readBolt, findStoryFile, CLI entry and ordinal guard traced; removed prefix lookups (readBolt readdir/startsWith, unitDir.endsWith) are retired on purpose by FR-3 (requirements.md:84-87)" },
+    { "file": ".specsmd/aidlc/scripts/artifact-validator.cjs", "verdict": "reviewed", "note": "ordinal pattern applied to intent, bolt, unit and story names; rejecting slugs that start with digits plus '-' (e.g. a year prefix) is intended by requirements.md:66" },
+    { "file": ".specsmd/aidlc/memory-bank.yaml", "verdict": "reviewed", "note": "naming text only, no executable path" },
+    { "file": ".specsmd/aidlc/README.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-list.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": ".specsmd/aidlc/skills/construction/navigator.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": ".specsmd/aidlc/skills/inception/bolt-plan.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": ".specsmd/aidlc/skills/inception/intent-create.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": ".specsmd/aidlc/skills/inception/story-create.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": ".specsmd/aidlc/skills/inception/units.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": "CLAUDE.md", "verdict": "reviewed", "note": "documentation text only" },
+    { "file": "integrations/specsmd/test/vendored-ids-scripts.test.ts", "verdict": "reviewed", "note": "call sites of both scripts (argv, cwd) match the CLI contracts" },
+    { "file": "integrations/specsmd/test/vendored-ids-scan.test.ts", "verdict": "skipped", "note": "text scanner test; no production path of the changed scripts" },
+    { "file": "integrations/specsmd/test/vendored-ids-docs.test.ts", "verdict": "skipped", "note": "documentation assertions; no production path" },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "skipped", "note": "patch registry metadata; consistency is checked by aidlc-sync verify in the green gate" },
+    { "file": "vendor/specsmd/patches/ordinal-ids-cleanup.patch", "verdict": "skipped", "note": "patch mirrors the reviewed materialized files; consistency is checked by aidlc-sync verify in the green gate" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Story prefix fuzzy match keeps ordinal story id resolution in bolt-complete",
+      "claim": "findStoryFile still resolves a story id to any file named '<storyId>-*.md', so an ordinal story id such as '001' in bolt.md frontmatter still resolves to '001-name.md', and a missing exact story file silently resolves to a different story that shares the prefix.",
+      "trigger": "bolt.md frontmatter 'stories: [\"001\"]' with 'stories/001-chunk-files.md' present; or 'stories: [\"export\"]' where 'export.md' was renamed and 'export-csv.md' (another bolt's story) exists - bolt-complete marks that file 'status: complete, implemented: true' and exits 0.",
+      "impact": "Numeric story id handling survives in a script FR-3 requires to be free of it, and a story of another bolt can be marked complete without being implemented. Kept low because artifact-validator flags both the ordinal file name and the cross-reference mismatch; it would rise if bolt-complete runs without the validator in the flow.",
+      "location": {
+        "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+        "line_start": 256,
+        "line_end": 260,
+        "symbol": "findStoryFile",
+        "snippet": "if (baseName === storyId || baseName.startsWith(`${storyId}-`)) {"
+      },
+      "evidence": [
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:258", "role": "sink", "note": "prefix match on the story id returns the first file of an unsorted readdir" },
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:315-316", "role": "source", "note": "story ids come from bolt.md frontmatter, which the ordinal guard at line 586 does not check" },
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:244", "role": "missing-guard", "note": "guard: drop the startsWith branch (exact '<storyId>.md' only), or skip story ids matching /^\\d+(?:-|$)/ and count them as errors" },
+        { "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:84-87", "role": "spec", "note": "FR-3: remove legacy numeric id handling from scripts/bolt-complete.cjs" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "test('bolt-complete does not resolve an ordinal story id by prefix', () => {\n  const root = makeTempDir('aidlc-ids-');\n  put(root, 'memory-bank/bolts/indexer-core-chunking-0a1b2c3d/bolt.md', `---\\nid: indexer-core-chunking-0a1b2c3d\\nunit: indexer-core\\nintent: rag-indexing-0a1b2c3d\\nstatus: in-progress\\nstories:\\n  - \"001\"\\n---\\n`);\n  put(root, 'memory-bank/intents/rag-indexing-0a1b2c3d/units/indexer-core/stories/001-chunk-files.md', '---\\nid: 001-chunk-files\\nstatus: draft\\nimplemented: false\\n---\\n');\n  const result = runScript(root, 'bolt-complete.cjs', ['indexer-core-chunking-0a1b2c3d']);\n  expect(result.status).not.toBe(0);\n  expect(readFileSync(join(root, 'memory-bank/intents/rag-indexing-0a1b2c3d/units/indexer-core/stories/001-chunk-files.md'), 'utf8')).toMatch(/^status: draft$/m);\n});"
+      },
+      "recommendation": "Resolve story files by exact name only, so numeric story ids and prefix collisions are reported as 'File not found' instead of completing another file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-boundary",
+      "rule": null,
+      "title": "Ordinal guard bypassed by a trailing slash on a numeric bolt id",
+      "claim": "The ordinal check requires '-' or end of string after the digits, so '016/' passes the guard and is joined into memory-bank/bolts/016/bolt.md, which readBolt accepts (trailing slash is stripped for the id at line 209).",
+      "trigger": "node bolt-complete.cjs 016/ in a repository that still has a legacy folder memory-bank/bolts/016/ with an in-progress bolt.md",
+      "impact": "A legacy numeric bolt can still be completed through the CLI. Needs a pure-digit legacy folder to exist, which artifact-validator reports; otherwise the run ends in 'Bolt file not found'.",
+      "location": {
+        "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+        "line_start": 586,
+        "line_end": 586,
+        "symbol": null,
+        "snippet": "if (boltId && /^\\d+(?:-|$)/.test(boltId)) {"
+      },
+      "evidence": [
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:586", "role": "missing-guard", "note": "guard: test the id after stripping trailing '/' (or use /^\\d+(?:[-/]|$)/)" },
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:193-209", "role": "sink", "note": "boltId used as directory name; trailing slash tolerated" }
+      ],
+      "severity": "info",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "reject-numeric-ids-in-scripts#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Normalize the bolt id (strip trailing path separators) before the ordinal check.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the CLI flag '--last-stage' ever honored? Line 583 reads process.argv['--last-stage'], which is always undefined, so lastStage is always null.",
+      "why_unresolved": "Pre-existing and not touched or made reachable by this diff; noted for the human reviewer only."
+    },
+    {
+      "question": "Does readBolt's direct path.join of argv[2] (e.g. '../intents/x') need containment under memory-bank/bolts/?",
+      "why_unresolved": "The removed lookup did not contain it either for ids with '-'; exploitability is for the security role."
+    }
+  ]
+}
