@@ -3,17 +3,21 @@ id: git-cli-delivery-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - finish-intent-gate
   - prepare-and-publish-pr
   - release-and-hotfix-flow
   - init-git-config
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-10T23:40:00Z
+work_branch: feature/git-workflow--construction--git-cli-delivery--git-workflow-87d7fac1
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T23:52:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - git-cli-commits-87d7fac1
 enables_bolts:
@@ -37,6 +41,26 @@ owned_paths:
   - integrations/specsmd/src/git/commands/config*.ts
   - integrations/specsmd/src/bin/aidlc-git.ts
   - integrations/specsmd/testdata/git-cli-delivery-87d7fac1/**
+  - integrations/specsmd/src/git/commands/integrate*.ts
+  - integrations/specsmd/src/git/config/config.ts
+  - integrations/specsmd/src/git/config/config.test.ts
+  - integrations/specsmd/src/git/cli.ts
+  - integrations/specsmd/src/git/cli.test.ts
+  - integrations/specsmd/src/git/test-helpers.ts
+verification:
+  stub_files:
+    - integrations/specsmd/src/git/finish/checks.ts
+    - integrations/specsmd/src/git/finish/pull-request-file.ts
+    - integrations/specsmd/src/git/finish/semver.ts
+    - integrations/specsmd/src/git/finish/publish-plan.ts
+    - integrations/specsmd/src/git/commands/finish.ts
+    - integrations/specsmd/src/git/commands/pr.ts
+    - integrations/specsmd/src/git/commands/publish.ts
+    - integrations/specsmd/src/git/commands/release.ts
+    - integrations/specsmd/src/git/commands/hotfix.ts
+    - integrations/specsmd/src/git/commands/config-init.ts
+    - integrations/specsmd/src/git/config/config.ts
+    - integrations/specsmd/src/git/cli.ts
 ---
 
 # Bolt: git-cli-delivery-87d7fac1
