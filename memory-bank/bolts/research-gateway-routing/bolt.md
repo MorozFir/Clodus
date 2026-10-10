@@ -3,25 +3,25 @@ id: research-gateway-routing
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - provider-port-and-registry
   - class-routing-and-fallback
   - research-tools-mcp-and-cli
   - page-fetch-and-fetch-log
-created: 2026-10-09T12:40:00Z
-started: 2026-10-09T21:10:00Z
-completed: null
-current_stage: verify
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-09T21:10:00.000Z
+completed: "2026-10-10T17:33:57Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-10T07:05:00Z
+    completed: 2026-10-10T07:05:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-10T08:00:00Z
+    completed: 2026-10-10T08:00:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-10T20:30:00Z
+    completed: 2026-10-10T20:30:00.000Z
     artifact: vc-03-implementation-notes.md
 requires_bolts:
   - clodus-skeleton-foundation
@@ -49,16 +49,8 @@ owned_paths:
   - internal/research/fetch/**
   - internal/research/config/**
   - internal/research/testutil/**
-  # EN: Extension approved at the planning checkpoint (ask 2026-10-09): mcp.ToolError so a tool can return isError with a
-  # EN: provider list (class-routing-and-fallback#AC-3); carried-over findings f-c71c12af1fe6, f-d57d919614d0 live in server.go.
-  # RU: Расширение одобрено на контрольной точке планирования: mcp.ToolError, чтобы инструмент возвращал isError со списком
-  # RU: провайдеров (class-routing-and-fallback#AC-3); перенесенные замечания f-c71c12af1fe6, f-d57d919614d0 находятся в server.go.
   - internal/mcp/**
-  # EN: One line registering research.Module in app.Module (research tools must be listed by `serve --mcp`).
-  # RU: Одна строка регистрации research.Module в app.Module (инструменты research должны выдаваться `serve --mcp`).
   - internal/app/app.go
-  # EN: Dependencies go-shiori/go-readability (MIT) and golang.org/x/net (BSD-3) for main-content extraction.
-  # RU: Зависимости go-shiori/go-readability (MIT) и golang.org/x/net (BSD-3) для извлечения основного содержимого.
   - go.mod
   - go.sum
 verification:

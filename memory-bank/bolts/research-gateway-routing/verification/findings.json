@@ -115,6 +115,96 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "091c57d0a9567b9553974f4de74fd5fa0a5de1961d164132d881a9421a6efd93",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "d4e52f7d15e8",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-091c57d0a956",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "operator of an https host the user fetches (directly or through a redirect)",
+          "gain": "control of the user's terminal display and, on terminals that honor OSC 52, the user's clipboard"
+        },
+        "category": "terminal-escape-injection",
+        "claim": "The round-2 fix neutralizes control characters on stdout only; a fetch that fails in the TLS handshake returns an x509 HostnameError whose message embeds the server certificate's dNSName SANs verbatim, and that error is wrapped unchanged by fetchError and the fetch command and printed raw to the terminal by Run.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "client.Do error; withoutURL drops only the url.Error wrapper and keeps the TLS/x509 message",
+            "ref": "internal/research/fetch/fetch.go:192-194",
+            "role": "source"
+          },
+          {
+            "note": "fetchError default branch wraps the error text unchanged",
+            "ref": "internal/research/tools/service.go:335-336",
+            "role": "source"
+          },
+          {
+            "note": "fetch command wraps and returns it to cobra",
+            "ref": "internal/research/tools/commands.go:110-111",
+            "role": "source"
+          },
+          {
+            "note": "error printed to stderr with %v, no control-character neutralization",
+            "ref": "internal/app/app.go:128",
+            "role": "sink"
+          },
+          {
+            "note": "safe exists but is applied only to the stdout printers; the error returned at commands.go:111 (and the search error at 75) bypasses it",
+            "ref": "internal/research/tools/commands.go:201-208",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The certificate owner can run terminal escape sequences on the user's terminal through the error line: clear or rewrite the line, set the window title and, on terminals that honor OSC 52, replace the clipboard. Low: needs a human running the CLI against an attacker-chosen https host and a terminal that interprets the sequences; the same class as f-f808a0cba721, now on the stderr sibling path. The MCP path is unaffected (fixed internal error text, slog TextHandler quotes non-printable values).",
+        "location": {
+          "file": "internal/app/app.go",
+          "line_end": 128,
+          "line_start": 128,
+          "snippet": "_, _ = fmt.Fprintf(streams.Err, \"error: %v\\n\", err)",
+          "symbol": "Run"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Neutralize control characters in every remote-derived string that reaches the terminal, including error messages of the research commands (for example by passing the returned error text through the same neutralization before it leaves the command), so stdout and stderr have the same guard.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCLI_FetchErrorNeutralizesControlCharacters(t *testing.T) {\n\t// httptest.NewUnstartedServer with a self-signed cert whose DNSNames = []string{\"x\\x1b]52;c;ZWNobyBwd25lZA==\\x07\"}; StartTLS.\n\t// Run the app with args research fetch https://<server-host>:<port>/ through app.Run and capture streams.Err.\n\t// Expect: stderr does not contain \"\\x1b\".\n}"
+        },
+        "rule": "CWE-150",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "fetch error text from a remote TLS certificate reaches stderr unneutralized",
+        "trigger": "The attacker serves https://attacker.example with a self-signed certificate whose dNSName SAN is \"x\\x1b]52;c;<base64 command>\\x07\\x1b[2K\" (IA5String accepts ASCII control bytes, crypto/x509/x509.go:1186-1194). The user runs `clodus research fetch https://attacker.example/` (or fetches an http page of the attacker that redirects there). crypto/x509 Verify checks the host name before the chain (verify.go:589-592), so the error is \"tls: failed to verify certificate: x509: certificate is valid for x<ESC>]52;...<BEL>..., not attacker.example\" (verify.go:136-142, no quoting). fetch.go:194 keeps it after withoutURL, service.go:336 wraps it, commands.go:111 wraps it again, and app.go:128 writes it to stderr with %v."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "new",
       "confidence": 0.9,
@@ -404,6 +494,87 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "22aa834588c565195f3abc2f737e4168bac39936b3c6e1fb5151b98e8ff5b711",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "4e3e75032ca9",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-22aa834588c5",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "readPage cuts the raw body with cutRune, which follows UTF-8 lead-byte rules, before the encoding is known, so for UTF-16, windows-1251, GBK or Shift_JIS bodies a complete last character whose final byte looks like a UTF-8 lead byte (0xC0-0xFF) is removed together with the truly partial ones.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "UTF-8 rune trimming runs before toUTF8 determines the encoding",
+            "ref": "internal/research/fetch/fetch.go:233",
+            "role": "sink"
+          },
+          {
+            "note": "utf8.RuneStart and utf8.FullRune decide what is dropped",
+            "ref": "internal/research/fetch/fetch.go:291-301",
+            "role": "source"
+          },
+          {
+            "note": "for decoded encodings a split character already becomes one trailing U+FFFD that is removed, so cutRune is not needed there",
+            "ref": "internal/research/fetch/fetch.go:269-271",
+            "role": "source"
+          },
+          {
+            "note": "guard: cut to `body[:f.maxBytes]` only, determine the encoding, and call cutRune only when the result is utf-8 (move the DetermineEncoding call ahead of the cut and pass the encoding to toUTF8)",
+            "ref": "internal/research/fetch/fetch.go:233",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A truncated page in a non-UTF-8 encoding loses one more character than the limit requires; for single-byte and double-byte legacy encodings of text/plain the post-decoding cap usually removes that character anyway, so the loss is visible mainly for HTML and UTF-16. Low: one character at the cut point of an already truncated page.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 234,
+          "line_start": 232,
+          "snippet": "body = cutRune(body[:f.maxBytes])",
+          "symbol": "readPage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply UTF-8 rune trimming only to bodies that are UTF-8 and let the decoder plus the trailing-replacement trim handle split characters of other encodings.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetch_TruncatedUTF16BodyKeepsLastCompleteCharacter(t *testing.T) {\n\tbody := encodeAs(t, unicode.UTF16(unicode.LittleEndian, unicode.UseBOM), \"abcdef안녕하세요\")\n\tsrv := newServer(t, staticHandler(\"text/plain\", body))\n\tsettings := limits()\n\tsettings.MaxBytes = 16 // BOM, six ASCII code units and the complete code unit of U+C548 (bytes 48 C5)\n\n\tpage, err := fetcherFor(settings, srv).Fetch(fetchCtx(t), srv.URL)\n\n\trequire.NoError(t, err)\n\tassert.True(t, page.Truncated)\n\tassert.Equal(t, \"abcdef안\", page.Text)\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#EC-1",
+        "severity": "low",
+        "spec_ref": "page-fetch-and-fetch-log#EC-1",
+        "title": "UTF-8 rune trimming applied to other encodings drops a whole character at the limit",
+        "trigger": "A server answers `Content-Type: text/plain` with a UTF-16LE body with BOM, \"abcdef안녕하세요\", and MaxBytes is 16: body[:16] ends with 48 C5, the complete code unit of U+C548. cutRune (fetch.go:291-301) treats 0xC5 as a two-byte UTF-8 lead without its continuation and returns 15 bytes; the UTF-16 decoder turns the lone 0x48 into U+FFFD, fetch.go:270 trims it, and the text is \"abcdef\" instead of \"abcdef안\". The same happens to a windows-1251 HTML article cut inside a paragraph whose last byte is a Cyrillic letter (0xC0-0xFF)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -720,8 +891,118 @@
       }
     },
     {
-      "advisory": true,
+      "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "75967623a111e15f86b986c230b3bf027831126767e7b2b3cdd94271327e5501",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "a84cb88c8139",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:06:45Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:31:10Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-75967623a111",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "toUTF8 trusts the windows-1252 fallback of charset.DetermineEncoding, so a UTF-8 HTML or plain-text page with no charset in the header or meta and an ASCII-only first 1024 bytes is re-decoded as windows-1252 and its non-ASCII text is returned and logged as mojibake.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "certain flag discarded; any name other than utf-8, including the undeclared default windows-1252, re-decodes the body",
+            "ref": "internal/research/fetch/fetch.go:265-268",
+            "role": "sink"
+          },
+          {
+            "note": "every supported body goes through toUTF8 before Extract",
+            "ref": "internal/research/fetch/fetch.go:238",
+            "role": "source"
+          },
+          {
+            "note": "every case declares its charset (header, meta or BOM); no undeclared UTF-8 case exists, so the regression passes the gate",
+            "ref": "internal/research/fetch/legacy_charset_test.go:37-113",
+            "role": "test"
+          },
+          {
+            "note": "human decision: decode legacy charsets declared by Content-Type charset, meta charset and BOM; it does not ask for a windows-1252 guess for undeclared bodies",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md:320",
+            "role": "spec"
+          },
+          {
+            "note": "claim 'A UTF-8 body is not re-decoded' is false for an undeclared UTF-8 body with an ASCII first KiB",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-03-implementation-notes.md:107",
+            "role": "spec"
+          }
+        ],
+        "impact": "Wrong text on a normal fetch path for any undeclared UTF-8 page whose first KiB is ASCII (plain-text documents served without a charset, HTML whose meta charset is missing or placed after 1024 bytes): the researcher agent reads and cites garbled text, and the fetch log stores it as the verified source. Before round 2 such bodies reached go-readability unchanged and its chardet detection (go-shiori/dom parser.go:36) recognised UTF-8, so this is a regression of the f-a1245683673b fix. Would be high if undeclared UTF-8 pages turn out to be common among the target sources.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 268,
+          "line_start": 265,
+          "snippet": "enc, name, _ := charset.DetermineEncoding(body[:min(len(body), 1024)], contentType)",
+          "symbol": "toUTF8"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Re-decode the body only when an encoding is actually declared (header charset, BOM or meta prescan) or when the body is not valid UTF-8; an undeclared body that is valid UTF-8 as a whole keeps its bytes, so declared legacy charsets still decode as decided for f-a1245683673b.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetch_UndeclaredUTF8AfterASCIIPrefixKeepsLetters(t *testing.T) {\n\tpara := strings.Repeat(\"Очередь сообщений хранит задачи до обработки. \", 20)\n\tbodies := map[string]string{\n\t\t\"text/plain\": strings.Repeat(\"a\", 1100) + \" \" + para,\n\t\t\"text/html\":  `<!DOCTYPE html><html><head><title>Queues</title><!-- ` + strings.Repeat(\"a\", 1100) + ` --></head><body><article><h1>Queues</h1><p>` + para + `</p><p>` + para + `</p></article></body></html>`,\n\t}\n\tfor contentType, body := range bodies {\n\t\tt.Run(contentType, func(t *testing.T) {\n\t\t\tsrv := newServer(t, staticHandler(contentType, []byte(body)))\n\n\t\t\tpage, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)\n\n\t\t\trequire.NoError(t, err)\n\t\t\tassert.Contains(t, page.Text, \"Очередь сообщений хранит задачи\")\n\t\t\tassert.NotContains(t, page.Text, \"Ð\", \"no windows-1252 mojibake\")\n\t\t})\n\t}\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "Undeclared UTF-8 page decoded as windows-1252 when its first KiB is ASCII",
+        "trigger": "Serve Content-Type: text/plain (no charset) with body strings.Repeat(\"a\", 1100) + \" Очередь сообщений\", or Content-Type: text/html with an HTML document that has no meta charset and an ASCII comment of 1100 bytes in the head before Cyrillic article text. DetermineEncoding (x/net v0.58.0 html/charset/charset.go:91-103) finds no BOM, no header charset, no meta, no high bit in the first 1024 bytes, and returns windows-1252; fetch.go:266-268 decodes the whole body with it, so \"Очередь\" (D0 9E D1 87 ...) becomes \"ÐžÑ‡...\" in Page.Text, the content hash and the fetch log row. Expected: the original Cyrillic text."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "research-gateway-fetch-charset: fetch.go toUTF8 re-decodes an undeclared UTF-8 body as windows-1252 when DetermineEncoding falls back (no BOM/header/meta, ASCII first KiB); expected: original text. Approved charset order: declared charset (Content-Type, BOM, meta) wins; undeclared and whole body valid UTF-8 stays UTF-8; only otherwise sniff a legacy charset. Required fixture: undeclared UTF-8 page, first KiB pure ASCII, Cyrillic later.",
+        "kind": "deferred",
+        "rationale": "Loop budget exhausted (no-progress, extra round used); deferred to follow-up bolt research-gateway-fetch-charset",
+        "round": 3
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-75967623a111.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
       "confidence": 0.95,
       "fingerprint": "79860ef563e59755b5e1115121b959e0bc3ede58d25a719231b8601300463ea2",
       "first_round": 2,
@@ -802,7 +1083,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "87be9f02d55a34dfdb8aa3ac3cfe2f1260a9ca6378f364ec474ee9e534ce0465",
       "first_round": 2,
@@ -813,10 +1094,16 @@
           "at": "2026-10-10T13:26:18Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-87be9f02d55a",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1090,7 +1377,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "a1245683673b0fcddb4cf94722763eda522a40df2840283eecca95398881e37e",
       "first_round": 2,
@@ -1113,11 +1400,16 @@
           "detail": "internal/research/fetch/legacy_charset_test.go::TestFetch_LegacyCharsetIsDecodedBeforeExtraction, internal/research/fetch/legacy_charset_test.go::TestFetch_DecodedGrowthWithinLimitIsNotTruncated, internal/research/tools/legacy_charset_log_test.go::TestFetch_LegacyCharsetTextIsDecodedInResultAndLog",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-a1245683673b",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1186,10 +1478,16 @@
         "internal/research/fetch/legacy_charset_test.go::TestFetch_LegacyCharsetIsDecodedBeforeExtraction",
         "internal/research/tools/legacy_charset_log_test.go::TestFetch_LegacyCharsetTextIsDecodedInResultAndLog"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1445,6 +1743,398 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b9b91c41c8755121c9708819472185924fb840dc14e9141cc14aa3ae1e310c33",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "451d8f4078a5",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:28:11Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-b9b91c41c875",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "When decoding makes the text longer than MaxBytes although the raw body fit (Cyrillic, Greek or CJK legacy encodings roughly double or add half), readPage cuts the text at MaxBytes and reports Truncated false and Complete true; the hidden condition is an incomplete page, which the result, the fetch log and the CLI present as the whole page.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "text dropped without changing Truncated, Status or Complete",
+            "ref": "internal/research/fetch/fetch.go:247-251",
+            "role": "sink"
+          },
+          {
+            "note": "truncated reflects only the raw body",
+            "ref": "internal/research/fetch/fetch.go:253",
+            "role": "sink"
+          },
+          {
+            "note": "locks Truncated false for a body at the limit whose text grew, and only checks the prefix",
+            "ref": "internal/research/fetch/legacy_charset_test.go:157-170",
+            "role": "test"
+          },
+          {
+            "note": "property: Truncated iff the body is longer than L and the text is never longer than L - together these force a silent cut when decoding grows the text",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md:298",
+            "role": "spec"
+          },
+          {
+            "note": "the edge case covers a response over the limit only",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:44",
+            "role": "spec"
+          },
+          {
+            "note": "guard options needing a decision: report the cut (for example Truncated true or a separate text_truncated field), or bound the decoded text by a larger multiple of MaxBytes so a body within the limit is returned whole",
+            "ref": "internal/research/fetch/fetch.go:250",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The researcher agent assumes it read the whole page and may report that a fact is absent from a source it only partly received; citation verification against the log has the same gap. Low because only text/plain (or very text-heavy HTML) in a growing legacy encoding above half the limit is affected; it would be medium if large legacy-encoded text documents are a regular source.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 251,
+          "line_start": 247,
+          "snippet": "text = string(cutRune([]byte(text[:f.maxBytes])))",
+          "symbol": "readPage"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide how a page whose decoded text exceeds the limit is reported, so the caller can tell a complete page from a cut one; the locked property and test currently require the silent cut.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "page-fetch-and-fetch-log#AC-1",
+        "severity": "low",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "Decoded text over the limit is cut with Truncated false and no other signal",
+        "trigger": "A server answers `Content-Type: text/plain; charset=windows-1251` with a 1.5 MiB Russian document under the default 2 MiB limit; decoding yields about 2.8 MiB of UTF-8, fetch.go:247-251 keeps the first 2 MiB, and the result has Truncated false, so the last quarter of the document is missing without any flag. An HTML page in windows-1251 hits the same path only when its extracted text exceeds the limit."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decision: Truncated is true whenever the returned text is incomplete (reading B); fixed in round 4 together with f-75967623a111",
+        "round": 3
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "bd6e8e50a72e465cdff0d074657dec10f656d97286f83c9b8378f86fab4a0f8d",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "451d8f4078a5",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:28:11Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-bd6e8e50a72e",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "When a declared single-byte charset body fits the limit but its UTF-8 text is longer, readPage cuts the text to MaxBytes and leaves Truncated false, so the truncation flag of AC-1 can be read as 'the raw body exceeded the limit' (implemented) or 'the returned text is incomplete' (not implemented), and the two readings differ for this input.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "text cut without setting Truncated",
+            "ref": "internal/research/fetch/fetch.go:247-253",
+            "role": "sink"
+          },
+          {
+            "note": "locks reading A",
+            "ref": "internal/research/fetch/legacy_charset_test.go:157-170",
+            "role": "test"
+          },
+          {
+            "note": "property states both invariants",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:250-251",
+            "role": "spec"
+          },
+          {
+            "note": "implementer decision: text cap no longer sets Truncated",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-03-implementation-notes.md:107",
+            "role": "spec"
+          }
+        ],
+        "impact": "A client or the citation-verification flow that relies on truncated=false to treat the returned text and the stored log text as the whole page gets an incomplete page without any signal. Reachable with the default 2 MiB limit for legacy-charset plain text larger than about 1 MiB; HTML is rarely affected because readability output is shorter than the body. The test author and the implementer chose reading A; the plan property (vc-01-plan.md:250-251) states both 'Truncated iff the body is longer than L' and 'text never longer than L', which conflict for this input.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 251,
+          "line_start": 247,
+          "snippet": "text = string(cutRune([]byte(text[:f.maxBytes])))",
+          "symbol": "readPage"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides what the truncation flag means for decoded text: keep the raw-body meaning (then document that text may be capped without the flag), set the flag whenever the returned text was cut, or add a separate field for the text cap.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// Reading B: the flag reports any text that was cut.\nfunc TestFetch_DecodedGrowthCutIsFlagged(t *testing.T) {\n\tbody := encodeAs(t, charmap.Windows1251, strings.Repeat(\"Очередь \", 8))\n\tsrv := newServer(t, staticHandler(\"text/plain; charset=windows-1251\", body))\n\tsettings := limits()\n\tsettings.MaxBytes = len(body)\n\n\tpage, err := fetcherFor(settings, srv).Fetch(fetchCtx(t), srv.URL)\n\n\trequire.NoError(t, err)\n\tfull := strings.TrimSpace(strings.Repeat(\"Очередь \", 8))\n\tassert.Equal(t, page.Text != full, page.Truncated, \"the flag is set whenever the returned text is not the whole page\")\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#AC-1",
+        "severity": "low",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "Text cut after decoding growth is returned with truncated=false",
+        "trigger": "Serve Content-Type: text/plain; charset=windows-1251 with a body of N bytes of Cyrillic and MaxBytes = N: the decoded text is about 2N bytes, fetch.go:250 cuts it to N bytes and fetch.go:253 sets Truncated from the raw length (false). TestFetch_DecodedGrowthWithinLimitIsNotTruncated (legacy_charset_test.go:157-170) locks this: 64 raw bytes become ~120 bytes of text, about half is dropped, and the test asserts Truncated is false."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decision: Truncated is true whenever the returned text is incomplete (reading B); fixed in round 4 together with f-75967623a111",
+        "round": 3
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "d12c814b5ddebf4ade2ef9923a1778272f2810e077ceeec0e6edf6d1ac166542",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "6f1f83916d4b",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:06:45Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:31:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-d12c814b5dde",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "Extract hands the already UTF-8 body to readability.FromReader, whose dom.Parse runs chardet on it and decodes with the winning charset; a UTF-8 page with one to three multibyte characters gets UTF-8 confidence 80 while an ISO-8859-1 language recognizer reaches 98 on ordinary English prose, so the page is decoded a second time as windows-1252 and \"café\" becomes \"cafÃ©\" even when the page and the header declare utf-8.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "FromReader -> Parser.Parse -> dom.Parse (go-readability parser-parse.go:18); dom.Parse decodes by chardet regardless of the header or meta charset (go-shiori/dom parser.go:36-48)",
+            "ref": "internal/research/fetch/extract.go:40",
+            "role": "sink"
+          },
+          {
+            "note": "since commit 1a9895d the body reaching Extract is already UTF-8, so the second detection can only damage it",
+            "ref": "internal/research/fetch/fetch.go:238",
+            "role": "source"
+          },
+          {
+            "note": "guard: parse the decoded body as UTF-8 and skip re-detection, `doc, perr := html.Parse(bytes.NewReader(body)); if perr != nil { return \"\", \"\", fmt.Errorf(\"parse html: %w\", perr) }; article, rerr := readability.FromDocument(doc, parsed)`",
+            "ref": "internal/research/fetch/extract.go:40",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the Latin case repeats many accented letters, so UTF-8 confidence is 100 and the re-detection is never exercised",
+            "ref": "internal/research/fetch/legacy_charset_test.go:39",
+            "role": "test"
+          },
+          {
+            "note": "returns main-content text",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Text, title, content hash and fetch log row of mostly-ASCII UTF-8 pages carry mojibake for the few non-ASCII characters, and citations quoting those words no longer match; status stays ok. This is the main AC-1 input class, but only pages with at most three multibyte sequences in the whole document are affected, and the result is a few wrong characters rather than an unreadable page, so medium; high if citation verification fails on such pages in practice.",
+        "location": {
+          "file": "internal/research/fetch/extract.go",
+          "line_end": 40,
+          "line_start": 40,
+          "snippet": "article, rerr := readability.FromReader(bytes.NewReader(body), parsed)",
+          "symbol": "Extract"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Since readPage now delivers UTF-8, parse the HTML without a second charset detection (html.Parse plus readability.FromDocument) so the declared or detected charset of toUTF8 is the only decoding step; add a UTF-8 HTML case with only one or two non-ASCII characters.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetch_UTF8HTMLWithFewNonASCIILettersIsNotRedecoded(t *testing.T) {\n\tpara := strings.Repeat(\"The team and the reader of this article are in the habit of reading the notes on the design of the system. \", 15)\n\tdoc := articleHTML(`<meta charset=\"utf-8\">`, \"Design notes\", para+\"The café is open.\")\n\tsrv := newServer(t, staticHandler(\"text/html; charset=utf-8\", []byte(doc)))\n\n\tpage, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)\n\n\trequire.NoError(t, err)\n\tassert.Contains(t, page.Text, \"The café is open.\")\n\tassert.NotContains(t, page.Text, \"Ã\")\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "dom.Parse re-detects the charset of UTF-8 HTML and garbles pages with few non-ASCII letters",
+        "trigger": "A server answers `Content-Type: text/html; charset=utf-8` with an English article (`<meta charset=\"utf-8\">`) whose only non-ASCII characters are one to three letters or symbols such as an e-acute, an em dash or a copyright sign. toUTF8 keeps the body (fetch.go:266, name utf-8); extract.go:40 calls readability.FromReader; go-readability parser-parse.go:18 calls dom.Parse, which runs chardet.NewHtmlDetector().DetectBest on the bytes (go-shiori/dom parser.go:36). gogs/chardet utf8.go gives UTF-8 confidence 80 for 1..3 valid sequences, while the ISO-8859-1 English n-gram recognizer returns 98 when more than a third of the trigrams hit its table (single_byte.go:99-103); for the sentence in the repro the hit rate is about 0.43. dom.Parse then decodes with charset.Lookup(\"ISO-8859-1\"), i.e. windows-1252."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "research-gateway-fetch-charset: extract.go readability.FromReader runs chardet on already-UTF-8 text; an English UTF-8 page with 1-3 multibyte characters is decoded again as windows-1252 (cafe with e-acute becomes mojibake) despite a declared utf-8; expected: no second decoding of text already converted to UTF-8 (parse as UTF-8 explicitly). Approved charset order: declared charset (Content-Type, BOM, meta) wins; undeclared and whole body valid UTF-8 stays UTF-8; only otherwise sniff a legacy charset. Required fixture: undeclared UTF-8 page, first KiB pure ASCII, Cyrillic later.",
+        "kind": "deferred",
+        "rationale": "Loop budget exhausted (no-progress, extra round used); deferred to follow-up bolt research-gateway-fetch-charset",
+        "round": 3
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-d12c814b5dde.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "dc316d66cea01a9169c4bfb3f8d6a1e6f99ed55cf460cca48a61fb74925ed6e0",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "8b8942d03230",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-dc316d66cea0",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "safe replaces every C0 control except LF and TAB, and text/plain pages keep their line endings (extract.go:46 does not normalize them, unlike the HTML path), so the CR of each CRLF line ending and the form feeds of paginated text files are printed as U+FFFD by `clodus research fetch`.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "CR (0x0D) and FF (0x0C) are in the replaced set",
+            "ref": "internal/research/tools/commands.go:203",
+            "role": "sink"
+          },
+          {
+            "note": "plain text is returned with its CR bytes; the HTML path normalizes them in normalizeText (extract.go:61)",
+            "ref": "internal/research/fetch/extract.go:46",
+            "role": "source"
+          },
+          {
+            "note": "page text printed through safe",
+            "ref": "internal/research/tools/commands.go:187",
+            "role": "sink"
+          },
+          {
+            "note": "guard: map a CR that precedes LF to nothing and a lone CR or FF to LF before the control check, `s = strings.NewReplacer(\"\\r\\n\", \"\\n\", \"\\r\", \"\\n\", \"\\f\", \"\\n\").Replace(s)`, or normalize line endings of text/plain in Extract as HTML already does",
+            "ref": "internal/research/tools/commands.go:203",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test bodies use LF only",
+            "ref": "internal/research/tools/terminal_escape_test.go:43",
+            "role": "test"
+          }
+        ],
+        "impact": "Human-readable output of ordinary plain-text documents is cluttered with replacement characters, which the comment at commands.go:197 describes as the sign of altered hostile text, so a benign file looks tampered with. JSON output and stored text are unaffected. Low.",
+        "location": {
+          "file": "internal/research/tools/commands.go",
+          "line_end": 205,
+          "line_start": 203,
+          "snippet": "if (r < 0x20 && r != '\\n' && r != '\\t') || r == 0x7f || (r >= 0x80 && r <= 0x9f) {",
+          "symbol": "safe"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat line-ending and page-break controls of plain text as line breaks in the human-readable output (or normalize them at extraction as for HTML) and keep the visible replacement for the remaining controls.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCLI_FetchPlainTextWithCRLFHasNoReplacementCharacters(t *testing.T) {\n\tsrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", \"text/plain; charset=utf-8\")\n\t\t_, _ = w.Write([]byte(\"first line\\r\\nsecond line\\r\\n\\fthird page\"))\n\t}))\n\tt.Cleanup(srv.Close)\n\th := newHarness(t, harnessOptions{policy: testutil.AllowServers(srv)})\n\n\tstdout, _, err := runCLI(t, h, \"fetch\", srv.URL)\n\n\trequire.NoError(t, err)\n\tassert.Contains(t, stdout, \"first line\\nsecond line\")\n\tassert.NotContains(t, stdout, \"\\uFFFD\")\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "safe turns the CR of CRLF plain text into a visible replacement on every line",
+        "trigger": "A server answers `Content-Type: text/plain; charset=utf-8` with \"first line\\r\\nsecond line\\r\\n\" (a Windows-authored text file) or with an RFC-style text containing \\f page breaks; `clodus research fetch <url>` prints \"first line\\uFFFD\" and \"second line\\uFFFD\", and a replacement character at every page break."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1766,7 +2456,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "f808a0cba72186a7c3d8c9948f1ab8f8f2a568d6979ad983ddcfaa8fef96271d",
       "first_round": 2,
@@ -1789,6 +2479,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-f808a0cba721",
@@ -1871,13 +2566,134 @@
         "internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle",
         "internal/research/tools/terminal_escape_test.go::TestCLI_SearchTextOutputNeutralizesControlCharacters"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "fc2c1da09f64d2effd6c39e2d06378548f8513eb24c9eb7d62e960f4dd48d27e",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "a84cb88c8139",
+      "history": [
+        {
+          "at": "2026-10-10T14:05:14Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:06:45Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T14:31:11Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-fc2c1da09f64",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "toUTF8 trusts the windows-1252 default that charset.DetermineEncoding returns when the first 1024 bytes carry no BOM, no header charset, no meta declaration and no byte above 0x7F, so a UTF-8 body whose non-ASCII text starts after the first kilobyte is decoded byte by byte as windows-1252 and every non-ASCII letter becomes mojibake (\"Очередь\" becomes \"ÐžÑ‡ÐµÑ€ÐµÐ´ÑŒ\") in the text, title, content hash and fetch log.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the certain flag is discarded and only the 1024-byte preview is inspected; DetermineEncoding (x/net v0.58.0 html/charset/charset.go:79-103) returns charmap.Windows1252 with certain=false when the preview has no high bit",
+            "ref": "internal/research/fetch/fetch.go:265",
+            "role": "source"
+          },
+          {
+            "note": "any name other than utf-8 decodes the whole body; a charmap decoder never fails, so the err == nil branch always replaces the body",
+            "ref": "internal/research/fetch/fetch.go:266-268",
+            "role": "sink"
+          },
+          {
+            "note": "toUTF8 receives the response header, not the sniffed type, so a missing Content-Type also reaches the default",
+            "ref": "internal/research/fetch/fetch.go:238",
+            "role": "source"
+          },
+          {
+            "note": "guard: `enc, name, certain := charset.DetermineEncoding(body[:min(len(body), 1024)], contentType); if !certain && utf8.Valid(body) { name = \"utf-8\" }` - a body without a header charset or BOM that is valid UTF-8 as a whole is kept as UTF-8 (the cut body already ends on a rune boundary, fetch.go:233)",
+            "ref": "internal/research/fetch/fetch.go:265",
+            "role": "missing-guard"
+          },
+          {
+            "note": "every case declares its charset or carries a BOM; no undeclared UTF-8 body with an ASCII first kilobyte",
+            "ref": "internal/research/fetch/legacy_charset_test.go:43-113",
+            "role": "test"
+          },
+          {
+            "note": "returns main-content text",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The researcher agent receives, cites and logs garbled text with status ok and no signal for every undeclared UTF-8 page whose first kilobyte is ASCII: plain-text documents, READMEs and specifications served as text/plain without charset, and HTML pages that declare nothing. Medium because most HTML pages declare their charset in the header or within the first 1024 bytes; it would be high if the researcher regularly reads plain-text sources from servers that omit the charset parameter.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 266,
+          "line_start": 265,
+          "snippet": "enc, name, _ := charset.DetermineEncoding(body[:min(len(body), 1024)], contentType)",
+          "symbol": "toUTF8"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use the windows-1252 fallback only when nothing declared the charset and the body is not valid UTF-8; an undeclared body that is valid UTF-8 as a whole stays UTF-8. Add undeclared UTF-8 cases (text/plain without charset, no Content-Type, HTML without meta and a long ASCII head) to the fetch tests.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetch_UndeclaredUTF8AfterASCIIPrefixKeepsLetters(t *testing.T) {\n\tprefix := strings.Repeat(\"plain ascii line of a text file\\n\", 40) // over 1024 bytes without a high bit\n\ttail := \"Очередь сообщений хранит задачи до обработки, café\"\n\tcss := strings.Repeat(\"p { margin: 0; }\\n\", 70)\n\ttests := []struct {\n\t\tname, contentType string\n\t\tbody              []byte\n\t}{\n\t\t{\"text/plain without charset\", \"text/plain\", []byte(prefix + tail)},\n\t\t{\"no content type\", \"\", []byte(prefix + tail)},\n\t\t{\"html without declaration\", \"text/html\", []byte(articleHTML(\"<style>\"+css+\"</style>\", \"Queues\", strings.Repeat(tail+\". \", 20)))},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tsrv := newServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {\n\t\t\t\tw.Header()[\"Content-Type\"] = nil // keep the test server from sniffing a charset\n\t\t\t\tif tt.contentType != \"\" {\n\t\t\t\t\tw.Header().Set(\"Content-Type\", tt.contentType)\n\t\t\t\t}\n\t\t\t\t_, _ = w.Write(tt.body)\n\t\t\t}))\n\n\t\t\tpage, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)\n\n\t\t\trequire.NoError(t, err)\n\t\t\tassert.Contains(t, page.Text, tail)\n\t\t\tassert.NotContains(t, page.Text, \"Ð\")\n\t\t})\n\t}\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "Undeclared UTF-8 with an ASCII first kilobyte is decoded as windows-1252",
+        "trigger": "A server answers `Content-Type: text/plain` (nginx default for .txt and .md without a `charset` directive) or sends no Content-Type, with a UTF-8 body of 40 ASCII lines (more than 1024 bytes) followed by Russian or accented text; or answers `Content-Type: text/html` for an HTML page without meta charset whose head starts with more than 1 KiB of inline CSS or script. fetch.go:265 calls DetermineEncoding on the ASCII preview: no BOM, no charset parameter, prescan finds no meta, the UTF-8 check needs a high bit in the preview (x/net html/charset charset.go:91-103), so it returns windows-1252; fetch.go:266-268 decodes the whole UTF-8 body with that decoder without error. For HTML, dom.Parse then sees valid UTF-8 mojibake and keeps it. Before commit 1a9895d the same bodies kept their UTF-8 letters (text/plain was only stripped of invalid bytes, HTML went to readability with its own detection)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "research-gateway-fetch-charset: text/plain without charset (or HTML without meta, >1 KiB ASCII head) with UTF-8 Cyrillic after the first KiB becomes mojibake in Page.Text, content hash and fetch log; expected original text. Approved charset order: declared charset (Content-Type, BOM, meta) wins; undeclared and whole body valid UTF-8 stays UTF-8; only otherwise sniff a legacy charset. Required fixture: undeclared UTF-8 page, first KiB pure ASCII, Cyrillic later.",
+        "kind": "deferred",
+        "rationale": "Loop budget exhausted (no-progress, extra round used); deferred to follow-up bolt research-gateway-fetch-charset",
+        "round": 3
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-fc2c1da09f64.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -2004,6 +2820,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

@@ -2,11 +2,11 @@
 id: research-tools-mcp-and-cli
 unit: research-gateway
 intent: researcher-agent
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:40:00Z
+created: 2026-10-09T12:40:00.000Z
 assigned_bolt: research-gateway-routing
-implemented: false
+implemented: true
 ---
 
 # Story: research-tools-mcp-and-cli
