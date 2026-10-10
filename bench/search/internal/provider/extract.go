@@ -21,6 +21,7 @@ const (
 	crossrefRoot   = "https://api.crossref.org/works"
 	crossrefSelect = "DOI,title,abstract,issued,URL"
 	searxPause     = 6 * time.Second
+	crawlMaxBody   = 32 << 20
 )
 
 var (
@@ -159,6 +160,9 @@ func (c crawl4ai) Search(ctx context.Context, q question.Question) (Response, er
 		urls[i] = it.URL
 	}
 	root := strings.TrimRight(c.key("CRAWL4AI_URL"), "/")
+	// EN: The crawl reply carries full page HTML, which exceeds the default response limit.
+	// RU: Ответ crawl содержит полный HTML страниц и превышает стандартный предел размера ответа.
+	c.cfg.MaxBodySize = crawlMaxBody
 	var hdr map[string]string
 	if t := c.key("CRAWL4AI_API_TOKEN"); t != "" {
 		hdr = map[string]string{"Authorization": "Bearer " + t}
