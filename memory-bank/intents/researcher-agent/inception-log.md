@@ -60,6 +60,7 @@ status: complete
 | 2026-10-10T13:00:00Z | Free search only, self-hosted first; free public APIs incl. free keys and Context7 free tier allowed; paid plans, trials and other hosted free tiers excluded | Developer decision | Yes |
 | 2026-10-10T13:00:00Z | Self-hosted benchmark candidates: SearXNG, Crawl4AI, Firecrawl self-hosted (AGPL-3.0, separate service) | Developer decision | Yes |
 | 2026-10-10T13:00:00Z | Cost accounting and budgets replaced by rate-limit accounting for free public APIs | Developer decision | Yes |
+| 2026-10-10T13:30:00Z | Semantic Scholar excluded from candidates and providers | Developer decision | Yes |
 
 ## Scope Changes
 

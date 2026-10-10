@@ -29,7 +29,7 @@ flowchart LR
   guard --> router[class router<br/>fallback, rate limits]
   router -->|HTTP| searx[[SearXNG<br/>self-hosted, optional]]
   router -->|HTTP| free[[Keyless providers<br/>GitHub, arXiv, OpenAlex, ...]]
-  router -->|HTTP, optional free key| keyed[[Free keyed APIs<br/>Context7, Semantic Scholar]]
+  router -->|HTTP, optional free key| keyed[[Free keyed APIs<br/>Context7, GitHub token]]
   clodus -->|HTTP| crawl[[Crawl4AI / Firecrawl<br/>self-hosted, optional]]
   router -->|MCP client| mcpx[[Third-party MCP<br/>docs servers]]
   clodus -->|read/write| state[(.clodus/state.db<br/>spend, fetch log)]
@@ -54,7 +54,7 @@ flowchart LR
 - **SearXNG** (optional, self-hosted): web metasearch; outbound HTTP JSON API; started by `deploy/compose.yaml`.
 - **Keyless providers**: GitHub REST/search (token optional), arXiv API, OpenAlex, Crossref, DeepWiki;
   outbound HTTP or MCP.
-- **Free keyed APIs**: Context7 free tier, Semantic Scholar, GitHub (token from `gh`); outbound HTTP or MCP with a free
+- **Free keyed APIs**: Context7 free tier, GitHub (token from `gh`); outbound HTTP or MCP with a free
   key; enabled only when selected in setup and when the key resolves.
 - **Crawl4AI, Firecrawl self-hosted** (optional): page fetch and extraction services started by `deploy/compose.yaml`.
 - **Out of scope**: paid search APIs, trials and hosted free tiers other than Context7 (scope change 2026-10-10).
