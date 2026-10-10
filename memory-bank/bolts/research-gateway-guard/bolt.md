@@ -29,8 +29,29 @@ executor: sonnet
 work_branch: feature/researcher-agent--construction--research-gateway-guard--researcher-agent
 owned_paths:
   - internal/research/guard/**
+  - internal/research/router/**
+  - internal/audit/**
+  - internal/research/config/**
+  - internal/research/tools/service.go
+  - internal/research/tools/fetchguard.go
+  - internal/research/module.go
 verification:
   profile: go
+  stub_files:
+    - internal/research/guard/module.go
+    - internal/research/guard/settings.go
+    - internal/research/guard/secrets.go
+    - internal/research/guard/fragments.go
+    - internal/research/guard/policy.go
+    - internal/research/guard/guard.go
+    - internal/research/guard/observer.go
+    - internal/research/router/observer.go
+    - internal/research/router/router.go
+    - internal/research/router/decorator.go
+    - internal/audit/audit.go
+    - internal/research/config/config.go
+    - internal/research/tools/fetchguard.go
+    - internal/research/tools/service.go
 ---
 
 # Bolt: research-gateway-guard
@@ -82,6 +103,8 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 - [ ] Only owned paths changed
 
 ## Notes
+
+- Scope extensions approved by the coordinator on behalf of the human (2026-10-10): `internal/research/router/**` (reason from decorator error via `FailureReason() string`, attempt observer group `router.AsObserver`, shared with research-gateway-rate-limits), `internal/audit/**` (optional `Provider`, `CostUSD`), `internal/research/config/**` (`Settings.Guard`), `internal/research/tools/service.go` (optional fetch guard) and their tests. `internal/research/module.go` (one line, `guard.Module`) and `internal/research/tools/fetchguard.go` (new file) are the direct consequence and are confirmed at CP-A.
 
 - Comments bilingual (EN first, RU second); no agent/LLM wording in code, comments or commits (CLAUDE.md §1, §5).
 - Conventional Commits, English, no attribution trailers.
