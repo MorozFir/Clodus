@@ -49,7 +49,13 @@ criteria:
 properties:
   - { ref: "reject-numeric-ids-in-scripts#AC-1", test: "integrations/specsmd/test/vendored-ids-scripts.test.ts::vendored id scripts > bolt-complete rejects a numeric bolt id with the symbolic format message" }
   - { ref: "reject-numeric-ids-in-scripts#AC-2", test: "integrations/specsmd/test/vendored-ids-scripts.test.ts::vendored id scripts > artifact-validator reports an ordinal intent folder as invalid" }
-extensions: {}
+extensions:
+  "f-799f5898364b": { tests: ["integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > bolt-plan examples, frontmatter template and summary use hashed ids", "integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > units naming pattern keeps the intent id out of unit slugs"], epoch: 2 }
+  "f-a4d4882323db": { tests: ["integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > bolt-complete rejects an ordinal id with a trailing path separator", "integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > bolt-complete rejects bolt ids containing path separators"], epoch: 2 }
+  "f-14e1c6cc2322": { tests: ["integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > artifact-validator reports ordinal bolt, unit and story names as invalid"], epoch: 2 }
+  "f-4eb60d29bde7": { tests: ["integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > ordinal guard comments in bolt-complete and artifact-validator are bilingual"], epoch: 2 }
+  "f-24ac69209a60": { tests: ["integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > CLAUDE.md section 4 states that units and stories are slug-only"], epoch: 2 }
+  "f-85ed2a883f6a": { tests: ["integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > memory-bank.yaml bolt example is checked on its own"], epoch: 2 }
 ```
 
 ## Properties
@@ -64,4 +70,9 @@ extensions: {}
 
 ## Extensions
 
-None.
+- `f-799f5898364b` (epoch 2): bolt-plan and units id examples - `integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > bolt-plan examples, frontmatter template and summary use hashed ids`; `integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > units naming pattern keeps the intent id out of unit slugs`
+- `f-a4d4882323db` (epoch 2): bolt-complete accepts a trailing-slash ordinal id - `integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > bolt-complete rejects an ordinal id with a trailing path separator`; `integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > bolt-complete rejects bolt ids containing path separators`
+- `f-14e1c6cc2322` (epoch 2): validator ordinal bolt, unit, story names untested - `integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > artifact-validator reports ordinal bolt, unit and story names as invalid`
+- `f-4eb60d29bde7` (epoch 2): ordinal guard comments lack a Russian line - `integrations/specsmd/test/vendored-ids-findings-scripts.test.ts::vendored id scripts findings > ordinal guard comments in bolt-complete and artifact-validator are bilingual`
+- `f-24ac69209a60` (epoch 2): section 4 slug-only statement unobserved - `integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > CLAUDE.md section 4 states that units and stories are slug-only` (not-reproduced expected)
+- `f-85ed2a883f6a` (epoch 2): bolt example of the naming block unobserved - `integrations/specsmd/test/vendored-ids-findings-docs.test.ts::hashed id rules findings > memory-bank.yaml bolt example is checked on its own` (not-reproduced expected)
