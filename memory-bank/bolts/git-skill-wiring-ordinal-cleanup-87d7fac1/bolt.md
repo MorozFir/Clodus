@@ -11,8 +11,11 @@ stories:
 created: 2026-10-09T11:50:00Z
 started: 2026-10-10T14:38:30Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T14:55:00Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts:
   - git-skill-wiring-skills-87d7fac1
