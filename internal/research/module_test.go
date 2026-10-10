@@ -20,6 +20,7 @@ import (
 	"github.com/MorozFir/clodus/internal/research"
 	rconfig "github.com/MorozFir/clodus/internal/research/config"
 	"github.com/MorozFir/clodus/internal/research/fetch"
+	"github.com/MorozFir/clodus/internal/research/guard"
 	"github.com/MorozFir/clodus/internal/research/provider"
 	"github.com/MorozFir/clodus/internal/research/router"
 	"github.com/MorozFir/clodus/internal/research/testutil"
@@ -187,4 +188,23 @@ func TestModule_CLIGroupIsResearch(t *testing.T) {
 		names = append(names, sub.Name())
 	}
 	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch"}, names)
+}
+
+func TestModule_IncludesGuard(t *testing.T) {
+	inTempDir(t, "research:\n  providers: [fake]\nsecurity:\n  local_only: true\n")
+	var g *guard.Guard
+	var fg tools.FetchGuard
+	var guardSettings guard.Settings
+
+	start(t, fx.New(graph(
+		provider.AsProvider(func() *testutil.Fake { return testutil.NewFake("fake", provider.ClassWeb) }),
+		fx.Populate(&g, &fg, &guardSettings),
+	)...))
+
+	require.NotNil(t, g, "research.Module includes the guard module")
+	require.NotNil(t, fg, "the guard is provided as the fetch guard of the tools service")
+	assert.True(t, guardSettings.LocalOnly, "the security section reaches the guard")
+	err := fg.CheckFetch(context.Background(), "https://example.test/page")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "local-only")
 }

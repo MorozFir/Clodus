@@ -31,6 +31,15 @@ type FetchSettings struct {
 	MaxRedirects   int `yaml:"max_redirects"`
 }
 
+// EN: GuardSettings are the limits of the outbound guard: the shortest verbatim repository fragment that is rejected and
+// EN: the regular expressions of tokens that are not treated as secrets.
+// RU: GuardSettings - параметры исходящего охранника: наименьший дословный фрагмент репозитория, который отклоняется, и
+// RU: регулярные выражения токенов, которые не считаются секретами.
+type GuardSettings struct {
+	MaxCodeFragment int      `yaml:"max_code_fragment"`
+	SecretAllowlist []string `yaml:"secret_allowlist"`
+}
+
 // EN: Settings are the typed contents of the `research` section; Order is keyed by source class name (web, docs, code, paper).
 // RU: Settings - типизированное содержимое секции `research`; Order индексируется именем класса источника (web, docs, code, paper).
 type Settings struct {
@@ -38,6 +47,7 @@ type Settings struct {
 	Order          map[string][]string `yaml:"order"`
 	TimeoutSeconds int                 `yaml:"timeout_seconds"`
 	Fetch          FetchSettings       `yaml:"fetch"`
+	Guard          GuardSettings       `yaml:"guard"`
 }
 
 // EN: Load decodes the `research` section over the defaults and rejects unknown keys.

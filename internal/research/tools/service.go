@@ -201,6 +201,8 @@ type ServiceParams struct {
 	Log     *fetch.Log
 	Audit   *audit.Logger
 	Source  *Source
+
+	FetchGuard FetchGuard `optional:"true"`
 }
 
 // EN: NewServiceFromParams builds the service from the fx inputs and binds it to the source.

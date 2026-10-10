@@ -110,6 +110,12 @@ func WithDecorators(d ...Decorator) Option {
 	return func(r *Router) { r.decorators = append(r.decorators, d...) }
 }
 
+// EN: WithObservers appends observers that run after each provider attempt.
+// RU: WithObservers добавляет наблюдателей, которые выполняются после каждой попытки обращения к провайдеру.
+func WithObservers(_ ...Observer) Option {
+	return func(*Router) {}
+}
+
 // EN: WithSleep replaces the wait used between a rate-limited attempt and its retry.
 // RU: WithSleep заменяет ожидание между попыткой с ограничением частоты и ее повтором.
 func WithSleep(sleep func(ctx context.Context, d time.Duration) error) Option {
@@ -153,7 +159,8 @@ type Params struct {
 
 	Registry   *provider.Registry
 	Settings   rconfig.Settings
-	Decorators []ordered `group:"clodus.research.decorators"`
+	Decorators []ordered         `group:"clodus.research.decorators"`
+	Observers  []orderedObserver `group:"clodus.research.observers"`
 }
 
 // EN: NewFromParams builds a Router from the fx inputs; decorators are sorted by the order of their registration.

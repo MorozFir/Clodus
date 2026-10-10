@@ -37,12 +37,16 @@ var ErrSymlink = errors.New("audit log is a symbolic link")
 // RU: Module - fx-модуль пакета audit.
 var Module = fx.Module("audit", fx.Provide(New))
 
-// EN: Event is one audit record; ArgsHash is the hex SHA-256 of the arguments.
-// RU: Event - одна запись аудита; ArgsHash - hex SHA-256 аргументов.
+// EN: Event is one audit record; ArgsHash is the hex SHA-256 of the arguments. Provider and CostUSD describe an external
+// EN: provider call; an event without Provider keeps the original four-field line.
+// RU: Event - одна запись аудита; ArgsHash - hex SHA-256 аргументов. Provider и CostUSD описывают вызов внешнего
+// RU: провайдера; событие без Provider сохраняет исходную строку из четырех полей.
 type Event struct {
 	Tool     string
 	ArgsHash string
 	Status   string
+	Provider string
+	CostUSD  float64
 }
 
 // EN: record is the serialized form of an event.
