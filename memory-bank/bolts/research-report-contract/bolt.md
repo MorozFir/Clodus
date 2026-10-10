@@ -3,15 +3,15 @@ id: research-report-contract
 unit: research-report
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - report-schema-and-validation
   - citation-verification
   - report-persistence
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-10T18:00:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - research-gateway-routing
@@ -32,6 +32,14 @@ owned_paths:
   - internal/research/schema/report.schema.json
 verification:
   profile: go
+  stub_files:
+    - internal/research/report/types.go
+    - internal/research/report/validate.go
+    - internal/research/report/markdown.go
+    - internal/research/report/verify.go
+    - internal/research/report/source.go
+    - internal/research/report/persist.go
+    - internal/research/schema/schema.go
 ---
 
 # Bolt: research-report-contract
