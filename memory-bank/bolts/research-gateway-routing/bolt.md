@@ -3,17 +3,26 @@ id: research-gateway-routing
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - provider-port-and-registry
   - class-routing-and-fallback
   - research-tools-mcp-and-cli
   - page-fetch-and-fetch-log
-created: 2026-10-09T12:40:00Z
-started: null
-completed: null
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-09T21:10:00.000Z
+completed: "2026-10-10T17:33:57Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T07:05:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-10T08:00:00.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-10T20:30:00.000Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - clodus-skeleton-foundation
 enables_bolts:
@@ -40,8 +49,30 @@ owned_paths:
   - internal/research/fetch/**
   - internal/research/config/**
   - internal/research/testutil/**
+  - internal/mcp/**
+  - internal/app/app.go
+  - go.mod
+  - go.sum
 verification:
   profile: go
+  stub_files:
+    - go.mod
+    - go.sum
+    - internal/research/module.go
+    - internal/research/config/config.go
+    - internal/research/provider/provider.go
+    - internal/research/provider/errors.go
+    - internal/research/provider/registry.go
+    - internal/research/router/router.go
+    - internal/research/router/decorator.go
+    - internal/research/fetch/fetch.go
+    - internal/research/fetch/policy.go
+    - internal/research/fetch/extract.go
+    - internal/research/fetch/log.go
+    - internal/research/tools/service.go
+    - internal/research/tools/tools.go
+    - internal/research/tools/commands.go
+    - internal/mcp/tool_error.go
 ---
 
 # Bolt: research-gateway-routing

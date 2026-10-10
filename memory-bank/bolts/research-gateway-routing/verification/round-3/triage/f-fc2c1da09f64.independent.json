@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 3,
+  "finding": "f-fc2c1da09f64",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/fetch/fetch.go:265-268",
+      "note": "DetermineEncoding sees only the first 1024 bytes, the certain flag is discarded, and any name other than utf-8 decodes the whole body with enc"
+    },
+    {
+      "ref": "internal/research/fetch/fetch.go:238",
+      "note": "toUTF8 gets the raw Content-Type header, so text/plain without charset or a missing header gives no declared charset"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/golang.org/x/net@v0.58.0/html/charset/charset.go:91-103",
+      "note": "x/net v0.58.0 (go.mod:20) returns utf-8 only if the preview has a high-bit byte and is valid UTF-8; an all-ASCII preview falls through to charmap.Windows1252"
+    },
+    {
+      "ref": "internal/research/fetch/extract.go:45-46",
+      "note": "text/plain returns the already re-decoded body as is, so the mojibake reaches page.Text and the content hash"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22",
+      "note": "AC-1 requires main-content text to be returned"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether an undeclared UTF-8 body with an all-ASCII first kilobyte gets decoded as windows-1252. fetch.go:265-268 passes only the 1024-byte preview to DetermineEncoding and ignores the certain flag, and charset.go:91-103 returns Windows1252 when the preview has no high-bit byte; the whole valid UTF-8 body is then re-decoded byte by byte, and extract.go:46 returns it unchanged. Non-ASCII text after the first kilobyte is therefore garbled in Text and ContentHash with status ok, which breaks AC-1; toUTF8 was added in 1a9895d inside this bolt, and medium fits because the trigger needs an undeclared charset."
+}

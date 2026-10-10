@@ -17,6 +17,8 @@ import (
 	"github.com/MorozFir/clodus/internal/cli"
 	"github.com/MorozFir/clodus/internal/config"
 	"github.com/MorozFir/clodus/internal/mcp"
+	"github.com/MorozFir/clodus/internal/research"
+	"github.com/MorozFir/clodus/internal/research/tools"
 	"github.com/MorozFir/clodus/internal/secrets"
 	"github.com/MorozFir/clodus/internal/state"
 )
@@ -61,11 +63,14 @@ var Module = fx.Module("app",
 	state.Module,
 	mcp.Module,
 	cli.Module,
+	research.Module,
 )
 
-// EN: openStorage forces construction of the state store and the audit log so that startup creates both files and reports an unusable path.
-// RU: openStorage вынуждает создать хранилище состояния и журнал аудита, чтобы запуск создавал оба файла и сообщал о непригодном пути.
-func openStorage(*state.Store, *audit.Logger) {}
+// EN: openStorage forces construction of the state store, the audit log and the research service so that startup creates
+// EN: both files, reports an unusable path and binds the service that the research tools and commands call.
+// RU: openStorage вынуждает создать хранилище состояния, журнал аудита и сервис исследований, чтобы запуск создавал оба
+// RU: файла, сообщал о непригодном пути и привязывал сервис, который вызывают инструменты и команды исследований.
+func openStorage(*state.Store, *audit.Logger, *tools.Service) {}
 
 // EN: Run builds the graph, executes the root command and maps the outcome to an exit code (0, 1, 2).
 // RU: Run строит граф, выполняет корневую команду и переводит результат в код выхода (0, 1, 2).

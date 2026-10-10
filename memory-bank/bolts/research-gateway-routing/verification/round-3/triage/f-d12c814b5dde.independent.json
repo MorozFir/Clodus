@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 3,
+  "finding": "f-d12c814b5dde",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/fetch/fetch.go:238-239",
+      "note": "the body is converted by toUTF8 and then passed to Extract, so Extract always receives UTF-8"
+    },
+    {
+      "ref": "internal/research/fetch/fetch.go:264-275",
+      "note": "for a utf-8 Content-Type the body is kept as is (name == utf-8) and the BOM is stripped, so no UTF-8 BOM reaches the detector to force UTF-8 confidence 100"
+    },
+    {
+      "ref": "internal/research/fetch/extract.go:40",
+      "note": "readability.FromReader -> Parser.Parse -> dom.Parse (go-readability@v0.0.0-20251205110129 parser-parse.go:18); dom.Parse runs chardet.NewHtmlDetector().DetectBest and decodes with charset.Lookup(res.Charset) ignoring header and meta (go-shiori/dom@v0.0.0-20230515143342 parser.go:36-50)"
+    },
+    {
+      "ref": "go.mod:29-31",
+      "note": "pinned go-shiori/dom and gogs/chardet versions whose module-cache sources were read: chardet utf8.go:60-63 gives UTF-8 confidence 80 for 1..3 valid sequences and 100 only for more than 3; single_byte.go parseNgram returns 98 when the trigram hit rate exceeds 0.33; DetectBest (detector.go:94-98) keeps the highest confidence"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22",
+      "note": "AC-1 requires main-content text for an HTML URL; mojibake for the non-ASCII letters makes the returned text and content hash wrong"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the already-UTF-8 body is decoded a second time with a chardet-chosen charset when it holds only one to three multibyte sequences. fetch.go:238-239 delivers UTF-8 to extract.go:40, whose readability.FromReader calls dom.Parse, which decodes by chardet DetectBest alone; chardet utf8.go scores 1..3 valid sequences at 80 while the ISO-8859-1 en recognizer returns 98 above a 0.33 trigram hit rate, which ordinary English prose such as the repro sentence exceeds (about 15 of 26 trigrams of its first words hit the en table), so C3 A9 is decoded as windows-1252 and yields the mojibake described. The defect is real as stated, introduced by this bolt (extract.go is absent at base_commit), and medium fits a limited but normal-path text corruption under AC-1."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-06c8fd7de23f",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:23",
+      "note": "AC-2 requires the fetch log in state.db to store the URL and final URL; no redaction is asked for"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:266-268",
+      "note": "security surface restricts URLs only for audit.log and stderr; fetch_log is specified as normalized text with parameterized SQL"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:8",
+      "note": "rejection of URLs carrying secrets belongs to story outbound-secret-guard, assigned to bolt research-gateway-guard (AC at line 24)"
+    },
+    {
+      "ref": "memory-bank/standards/tech-stack.md:33",
+      "note": "cited rule governs where Clodus loads its own credentials from (env/keychain, never config or repository), not caller-supplied URLs"
+    },
+    {
+      "ref": "internal/research/fetch/log.go:76-78",
+      "note": "URL and final URL are inserted as given, which is what AC-2 asks for"
+    },
+    {
+      "ref": ".gitignore:2",
+      "note": ".clodus/state.db is kept out of the repository"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether storing the caller-supplied URL unredacted in fetch_log breaks a rule of the spec or standards. The mechanics are as described (fetch.go:202, service.go:310, log.go:76-78), but AC-2 at page-fetch-and-fetch-log.md:23 requires the URL and final URL to be stored, the plan's security surface (vc-01-plan.md:266-268) limits URL redaction to audit.log and stderr, and rejection of secret-bearing URLs is assigned to story outbound-secret-guard in another bolt. The cited credential rule (tech-stack.md:33, system-architecture.md:66) is about where Clodus loads its own credentials, so the behavior is not a defect against this bolt's spec and at most a hardening note for the guard bolt."
+}

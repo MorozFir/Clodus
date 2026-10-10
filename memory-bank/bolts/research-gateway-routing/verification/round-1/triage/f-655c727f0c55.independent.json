@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-655c727f0c55",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/fetch/fetch.go:229", "note": "truncated := len(body) > f.maxBytes is false for a 6-byte body with maxBytes 8"},
+    {"ref": "internal/research/fetch/extract.go:46", "note": "text/plain body goes through strings.ToValidUTF8 with the 3-byte U+FFFD replacement, so each isolated 0xE9 grows from 1 to 3 bytes and the trigger body becomes 12 bytes"},
+    {"ref": "internal/research/fetch/fetch.go:244-245", "note": "len(text) > f.maxBytes then cuts the text and sets truncated = true although the body was within the limit"},
+    {"ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:250-251", "note": "planned property: Truncated if and only if the body is longer than L"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a body within MaxBytes can still produce Truncated == true through text expansion. extract.go:46 replaces each isolated invalid byte with the 3-byte U+FFFD, so the 6-byte body E9 61 E9 61 E9 61 becomes 12 bytes of text, and fetch.go:244-245 then cuts it to 8 bytes and sets truncated although fetch.go:229 computed false. This breaks the planned EC-1 property that Truncated is set if and only if the body exceeds L, and the effect is limited to non-UTF-8 plain text near the limit, so low fits; fetch.go does not exist at base_commit, so the defect is introduced by the bolt."
+}

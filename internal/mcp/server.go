@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
@@ -96,8 +98,17 @@ func bind(tool Tool, logger *slog.Logger) (sdk.ToolHandler, error) {
 		if err := json.Unmarshal(args, &instance); err != nil {
 			return failure("invalid arguments: not a JSON document"), nil
 		}
+		if err := checkKeys(args); err != nil {
+			return failure("invalid arguments: " + err.Error()), nil
+		}
 		if err := resolved.Validate(instance); err != nil {
 			return failure(validationText(err, accepted)), nil
+		}
+		// EN: the handler gets the compact form of the document that was validated, with numbers kept exactly.
+		// RU: обработчик получает компактную форму проверенного документа, числа сохраняются без изменений.
+		var canonical bytes.Buffer
+		if err := json.Compact(&canonical, args); err != nil {
+			return failure("invalid arguments: not a JSON document"), nil
 		}
 		defer func() {
 			if r := recover(); r != nil {
@@ -105,13 +116,99 @@ func bind(tool Tool, logger *slog.Logger) (sdk.ToolHandler, error) {
 				result = failure(internalErrorText)
 			}
 		}()
-		out, err := tool.Handler(ctx, args)
+		out, err := tool.Handler(ctx, canonical.Bytes())
 		if err != nil {
+			var toolErr *ToolError
+			if errors.As(err, &toolErr) {
+				return failure(toolErr.Text), nil
+			}
 			logger.Error("tool failed", "tool", tool.Name, "error", err)
 			return failure(internalErrorText), nil
 		}
-		return success(out)
+		return success(tool.Name, out, logger), nil
 	}, nil
+}
+
+// EN: ErrAmbiguousKeys marks an arguments document with a repeated key or two keys that differ only in letter case.
+// RU: ErrAmbiguousKeys помечает документ аргументов с повторяющимся ключом или двумя ключами, различающимися только регистром.
+var ErrAmbiguousKeys = errors.New("ambiguous object keys")
+
+// EN: checkKeys rejects a JSON document in which an object, at any depth, has a duplicate key or two keys that differ
+// EN: only in letter case, because validator and handler could read such a document differently.
+// RU: checkKeys отклоняет JSON-документ, в котором объект на любой глубине имеет повторяющийся ключ или два ключа,
+// RU: различающихся только регистром, так как проверка и обработчик могли бы читать такой документ по-разному.
+func checkKeys(raw []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	return walkKeys(dec)
+}
+
+// EN: walkKeys consumes one JSON value from the decoder and checks the keys of every object inside it.
+// RU: walkKeys читает одно JSON-значение из декодера и проверяет ключи каждого объекта внутри него.
+func walkKeys(dec *json.Decoder) error {
+	tok, err := dec.Token()
+	if err != nil {
+		return fmt.Errorf("read arguments: %w", err)
+	}
+	delim, ok := tok.(json.Delim)
+	if !ok {
+		return nil
+	}
+	if delim == '[' {
+		for dec.More() {
+			if err := walkKeys(dec); err != nil {
+				return err
+			}
+		}
+		_, err := dec.Token()
+		return wrapRead(err)
+	}
+	seen := map[string]string{}
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return fmt.Errorf("read arguments: %w", err)
+		}
+		key, _ := keyTok.(string)
+		folded := foldKey(key)
+		if previous, exists := seen[folded]; exists {
+			if previous == key {
+				return fmt.Errorf("duplicate key %q: %w", key, ErrAmbiguousKeys)
+			}
+			return fmt.Errorf("keys %q and %q differ only in letter case: %w", previous, key, ErrAmbiguousKeys)
+		}
+		seen[folded] = key
+		if err := walkKeys(dec); err != nil {
+			return err
+		}
+	}
+	_, err = dec.Token()
+	return wrapRead(err)
+}
+
+// EN: foldKey maps a key to a canonical form under Unicode simple case folding, the rule encoding/json uses to match
+// EN: object keys to struct fields: every rune is replaced by the smallest rune of its folding orbit.
+// RU: foldKey приводит ключ к каноническому виду при простом сворачивании регистра Unicode, по которому encoding/json
+// RU: сопоставляет ключи объекта с полями структуры: каждая руна заменяется наименьшей руной своей орбиты сворачивания.
+func foldKey(key string) string {
+	var b strings.Builder
+	b.Grow(len(key))
+	for _, r := range key {
+		least := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			least = min(least, f)
+		}
+		b.WriteRune(least)
+	}
+	return b.String()
+}
+
+// EN: wrapRead adds context to a decoder error and keeps nil as nil.
+// RU: wrapRead добавляет контекст к ошибке декодера и сохраняет nil как nil.
+func wrapRead(err error) error {
+	if err != nil {
+		return fmt.Errorf("read arguments: %w", err)
+	}
+	return nil
 }
 
 // EN: propertyNames lists the top-level property names of a schema in alphabetical order.
@@ -141,17 +238,20 @@ func failure(text string) *sdk.CallToolResult {
 	return &sdk.CallToolResult{IsError: true, Content: []sdk.Content{&sdk.TextContent{Text: text}}}
 }
 
-// EN: success builds a result with the structured value and its JSON text form.
-// RU: success строит результат со структурированным значением и его JSON-текстом.
-func success(out any) (*sdk.CallToolResult, error) {
+// EN: success builds a result with the structured value and its JSON text form; an encoding failure is logged with
+// EN: the tool name and reaches the client as the generic error text.
+// RU: success строит результат со структурированным значением и его JSON-текстом; сбой кодирования журналируется
+// RU: с именем инструмента и доходит до клиента как общий текст ошибки.
+func success(toolName string, out any, logger *slog.Logger) *sdk.CallToolResult {
 	encoded, err := json.Marshal(out)
 	if err != nil {
-		return failure(internalErrorText), nil //nolint:nilerr // the encoding failure is reported to the client as a generic tool error.
+		logger.Error("encode tool result", "tool", toolName, "error", err)
+		return failure(internalErrorText)
 	}
 	return &sdk.CallToolResult{
 		Content:           []sdk.Content{&sdk.TextContent{Text: string(encoded)}},
 		StructuredContent: json.RawMessage(encoded),
-	}, nil
+	}
 }
 
 // EN: DrainTimeout bounds how long Serve waits for in-flight calls after the transport closes or the context ends.
