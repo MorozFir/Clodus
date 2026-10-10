@@ -7,6 +7,8 @@ import type {
 import { GIT_EXIT } from "../shared/exit-codes.js";
 import { loadGitConfig } from "./config/config.js";
 import { refusing, repositoryRoot } from "./commands/common.js";
+import { createCommitCommand } from "./commands/commit.js";
+import { createIntegrateCommand } from "./commands/integrate.js";
 import { createStartCommands } from "./commands/start.js";
 import type { GitCliDeps } from "./commands/start-context.js";
 import { createStatusCommand } from "./commands/status.js";
@@ -179,6 +181,8 @@ export function createGitCli(deps: GitCliDeps = {}): CliSpec {
         ],
       },
       ...createStartCommands(deps),
+      createCommitCommand(),
+      createIntegrateCommand(deps),
       createStatusCommand(),
     ],
   };

@@ -2,9 +2,19 @@
 // EN: Excluded from the build and from coverage.
 // RU: Вспомогательные функции тестов `aidlc-git`: репозитории с локальным bare-remote и запуск CLI в процессе.
 // RU: Исключены из сборки и покрытия.
-import { realpathSync } from "node:fs";
-import { join } from "node:path";
+import {
+  chmodSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
 import { runCli, type CliIo } from "../shared/cli.js";
+import { FrontmatterDocument } from "../shared/frontmatter.js";
 import {
   gitSync,
   gitTestEnv,
@@ -13,6 +23,7 @@ import {
   writeFiles,
 } from "../shared/test-helpers.js";
 import { createGitCli, type GitCliDeps } from "./cli.js";
+import { FakeOrca } from "./worktree/test-helpers.js";
 
 export const INTENT_ID = "alpha-1a2b3c4d";
 
@@ -258,4 +269,314 @@ export function eventRows(text: string): EventRow[] {
     });
   }
   return rows;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the commit, integrate and status tests: a topic worktree, a bolt worktree and an inception worktree of
+// EN: one intent, all registered in `git worktree list`, with the artifacts of the intent committed on `origin/dev`.
+// RU: Фикстура тестов commit, integrate и status: worktree topic, worktree болта и worktree inception одного интента,
+// RU: все зарегистрированы в `git worktree list`, артефакты интента закоммичены в `origin/dev`.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const UNIT = "core";
+export const BOLT_ID = "core-work-1a2b3c4d";
+export const TOPIC = "feature/demo";
+export const NOW = "2026-10-10T12:00:00Z";
+export const fixedClock = (): Date => new Date(NOW);
+
+export const WORK_BRANCH = `${TOPIC}--construction--core-work--${INTENT_ID}`;
+export const INCEPTION_BRANCH = `${TOPIC}--inception--${INTENT_ID}`;
+export const OPERATIONS_BRANCH = `${TOPIC}--operations--${INTENT_ID}`;
+
+export const REQUIREMENTS_PATH = `memory-bank/intents/${INTENT_ID}/requirements.md`;
+export const BOLT_PATH = `memory-bank/bolts/${BOLT_ID}/bolt.md`;
+export const LOG_PATH = `memory-bank/intents/${INTENT_ID}/units/${UNIT}/construction-log.md`;
+export const INCEPTION_LOG_PATH = `memory-bank/intents/${INTENT_ID}/inception-log.md`;
+
+/**
+ * EN: Frontmatter lines of a `git:` block; a null value is written as `null`.
+ * RU: Строки блока `git:` во frontmatter; значение null записывается как `null`.
+ */
+function blockLines(git: Record<string, string | null>): string[] {
+  return [
+    "git:",
+    ...Object.entries(git).map(
+      ([key, value]) =>
+        `  ${key}: ${value === null ? "null" : JSON.stringify(value)}`,
+    ),
+  ];
+}
+
+/**
+ * EN: Text of a `bolt.md` of the fixture with an optional `git:` block.
+ * RU: Текст `bolt.md` фикстуры с необязательным блоком `git:`.
+ */
+export function boltMd(
+  git?: Record<string, string | null>,
+  options: {
+    intent?: string;
+    id?: string;
+    ownedPaths?: readonly string[];
+  } = {},
+): string {
+  const id = options.id ?? BOLT_ID;
+  return [
+    "---",
+    `id: ${id}`,
+    `unit: ${UNIT}`,
+    `intent: ${options.intent ?? INTENT_ID}`,
+    "type: tdd-verified-construction-bolt",
+    "status: in-progress",
+    "owned_paths:",
+    ...(options.ownedPaths ?? ["integrations/x/src/**"]).map(
+      (entry) => `  - ${JSON.stringify(entry)}`,
+    ),
+    ...(git === undefined ? [] : blockLines(git)),
+    "---",
+    "",
+    `# Bolt ${id}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: Text of the `requirements.md` of the fixture intent with its `git:` block.
+ * RU: Текст `requirements.md` интента фикстуры с блоком `git:`.
+ */
+export function requirementsMd(git: Record<string, string | null>): string {
+  return [
+    "---",
+    `intent: ${INTENT_ID}`,
+    "phase: construction",
+    ...blockLines(git),
+    "---",
+    "",
+    "# Requirements",
+    "",
+  ].join("\n");
+}
+
+export interface WorkEnvOptions {
+  /** EN: Provider that is configured and recorded for the worktrees; `git` by default. RU: Провайдер в конфигурации и записях worktree; по умолчанию `git`. */
+  readonly provider?: "git" | "orca";
+  /** EN: Provider named by `worktree_provider` when it differs from the recorded one. RU: Провайдер в `worktree_provider`, если он отличается от записанного. */
+  readonly configProvider?: "git" | "orca";
+  /** EN: Lines added to `memory-bank/git.yaml`. RU: Строки, добавляемые в `memory-bank/git.yaml`. */
+  readonly configExtra?: readonly string[];
+  /** EN: State of the `git:` block of the bolt in its worktree; `committed` by default. RU: Состояние блока `git:` болта в его worktree; по умолчанию `committed`. */
+  readonly block?: "committed" | "uncommitted" | "none";
+  /** EN: Commit files on the bolt and inception branches; true by default. RU: Коммитить файлы в ветках болта и inception; по умолчанию true. */
+  readonly changes?: boolean;
+  /** EN: Make the construction log of the unit a tracked symbolic link. RU: Сделать журнал construction модуля отслеживаемой символической ссылкой. */
+  readonly logSymlink?: boolean;
+  /** EN: Additional files of the base commit. RU: Дополнительные файлы базового коммита. */
+  readonly files?: Record<string, string>;
+}
+
+export interface WorkEnv {
+  readonly repo: string;
+  readonly bare: string;
+  /** EN: Directory of the worktrees of the git provider. RU: Каталог worktree провайдера git. */
+  readonly root: string;
+  readonly orca: FakeOrca;
+  readonly deps: GitCliDeps;
+  readonly provider: "git" | "orca";
+  readonly topicDir: string;
+  readonly workDir: string;
+  readonly inceptionDir: string;
+  /** EN: Commit of `origin/dev`. RU: Коммит `origin/dev`. */
+  readonly base: string;
+  /** EN: Tip of the topic branch before any integration. RU: Вершина ветки topic до любой интеграции. */
+  readonly preMerge: string;
+  /** EN: Tip of the bolt branch. RU: Вершина ветки болта. */
+  readonly workTip: string;
+  /** EN: Tip of the inception branch. RU: Вершина ветки inception. */
+  readonly inceptionTip: string;
+}
+
+/**
+ * EN: Stages everything in `dir`, commits and returns the new `HEAD`.
+ * RU: Индексирует все в `dir`, коммитит и возвращает новый `HEAD`.
+ */
+export function commitAll(dir: string, message: string): string {
+  gitSync(dir, "add", "-A");
+  gitSync(dir, "commit", "-q", "-m", message);
+  return gitSync(dir, "rev-parse", "HEAD");
+}
+
+/**
+ * EN: Full id of `HEAD` of a work tree.
+ * RU: Полный id `HEAD` рабочего дерева.
+ */
+export function headOf(dir: string): string {
+  return gitSync(dir, "rev-parse", "HEAD");
+}
+
+/**
+ * EN: `git status --porcelain` of a work tree, with untracked files.
+ * RU: `git status --porcelain` рабочего дерева, включая неотслеживаемые файлы.
+ */
+export function porcelain(dir: string): string {
+  const result = spawnSync(
+    "git",
+    ["status", "--porcelain", "--untracked-files=all"],
+    { cwd: dir, encoding: "utf8", env: gitTestEnv() },
+  );
+  if (result.status !== 0) {
+    throw new Error(`git status failed: ${result.stderr}`);
+  }
+  return result.stdout.replace(/\n$/, "");
+}
+
+/**
+ * EN: The `git:` block of the frontmatter of a file as a plain map.
+ * RU: Блок `git:` во frontmatter файла в виде обычного отображения.
+ */
+export function gitBlockOf(file: string): Record<string, unknown> {
+  const git = FrontmatterDocument.parse(readFileSync(file)).get("git");
+  return (git ?? {}) as Record<string, unknown>;
+}
+
+/**
+ * EN: Installs an executable hook in the hooks directory that all worktrees of the repository share, and points
+ * EN: `core.hooksPath` at it so that a user-level configuration cannot redirect the hooks.
+ * RU: Устанавливает исполняемый хук в каталог хуков, общий для всех worktree репозитория, и направляет на него
+ * RU: `core.hooksPath`, чтобы пользовательская конфигурация не могла перенаправить хуки.
+ */
+export function installHook(repo: string, name: string, script: string): void {
+  const common = resolve(repo, gitSync(repo, "rev-parse", "--git-common-dir"));
+  const hooks = join(common, "hooks");
+  mkdirSync(hooks, { recursive: true });
+  const file = join(hooks, name);
+  writeFileSync(file, `#!/bin/sh\n${script}\n`);
+  chmodSync(file, 0o755);
+  gitSync(repo, "config", "core.hooksPath", hooks);
+}
+
+/**
+ * EN: Builds the fixture: the intent `alpha-1a2b3c4d`, the topic branch `feature/demo`, the bolt `core-work-1a2b3c4d` of
+ * EN: the unit `core` and the inception stage, each in its own worktree; `origin/dev` holds the artifacts.
+ * RU: Строит фикстуру: интент `alpha-1a2b3c4d`, ветка topic `feature/demo`, болт `core-work-1a2b3c4d` модуля `core` и
+ * RU: стадия inception, каждый в своем worktree; `origin/dev` содержит артефакты.
+ */
+export function makeWorkEnv(options: WorkEnvOptions = {}): WorkEnv {
+  const provider = options.provider ?? "git";
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const orcaRoot = makeRealTempDir("aidlc-orca-");
+  const topicDir = join(root, "feature-demo");
+  const inceptionDir = join(root, `feature-demo--inception--${INTENT_ID}`);
+  const workDir = join(
+    root,
+    `feature-demo--construction--core-work--${INTENT_ID}`,
+  );
+  const { repo, bare } = makeRepoWithRemote({
+    "memory-bank/git.yaml": [
+      "schema: aidlc-git/v1",
+      `worktree_provider: ${options.configProvider ?? provider}`,
+      `worktree_root: ${JSON.stringify(root)}`,
+      ...(options.configExtra ?? []),
+      "",
+    ].join("\n"),
+    [REQUIREMENTS_PATH]: requirementsMd({
+      topic_branch: TOPIC,
+      base_branch: "dev",
+      topic_worktree: topicDir,
+      inception_branch: INCEPTION_BRANCH,
+      inception_worktree: inceptionDir,
+      operations_branch: null,
+      provider,
+    }),
+    [BOLT_PATH]: boltMd(),
+    [LOG_PATH]: "# Construction Log\n",
+    "shared.txt": "base\n",
+    ...options.files,
+  });
+  gitSync(repo, "config", "user.name", "Test");
+  gitSync(repo, "config", "user.email", "test@example.invalid");
+  if (options.logSymlink === true) {
+    rmSync(join(repo, LOG_PATH));
+    symlinkSync("missing-log-target.md", join(repo, LOG_PATH));
+    commitAll(repo, "replace the construction log by a symbolic link");
+    gitSync(repo, "push", "-q", "origin", "main:dev");
+    gitSync(repo, "fetch", "-q", "origin");
+  }
+  const base = gitSync(repo, "rev-parse", "origin/dev");
+  gitSync(repo, "worktree", "add", "-q", "-b", TOPIC, topicDir, "origin/dev");
+  gitSync(
+    repo,
+    "worktree",
+    "add",
+    "-q",
+    "-b",
+    INCEPTION_BRANCH,
+    inceptionDir,
+    TOPIC,
+  );
+  gitSync(repo, "worktree", "add", "-q", "-b", WORK_BRANCH, workDir, TOPIC);
+  const preMerge = headOf(topicDir);
+  const block = options.block ?? "committed";
+  const writeBlock = (): void => {
+    writeFileSync(
+      join(workDir, BOLT_PATH),
+      boltMd({
+        provider,
+        branch: WORK_BRANCH,
+        worktree: workDir,
+        base_commit: base,
+        integrated_commit: null,
+      }),
+    );
+  };
+  if (options.changes !== false) {
+    writeFiles(workDir, {
+      "integrations/x/src/a.ts": "export const a = 1;\n",
+      "docs/en/a.md": "# A\n",
+    });
+    writeFiles(inceptionDir, {
+      [`memory-bank/intents/${INTENT_ID}/stories/s1.md`]: "# Story 1\n",
+    });
+    commitAll(inceptionDir, "inception work");
+  }
+  if (block === "committed") {
+    writeBlock();
+  }
+  if (options.changes !== false || block === "committed") {
+    commitAll(workDir, "bolt work");
+  }
+  if (block === "uncommitted") {
+    writeBlock();
+  }
+  const orca = new FakeOrca({ repo, root: orcaRoot });
+  return {
+    repo,
+    bare,
+    root,
+    orca,
+    deps: { orca, now: fixedClock },
+    provider,
+    topicDir,
+    workDir,
+    inceptionDir,
+    base,
+    preMerge,
+    workTip: headOf(workDir),
+    inceptionTip: headOf(inceptionDir),
+  };
+}
+
+/**
+ * EN: Raw message of a commit, byte for byte (the text after the header of `git cat-file commit`).
+ * RU: Исходное сообщение коммита байт в байт (текст после заголовка `git cat-file commit`).
+ */
+export function commitMessage(dir: string, revision = "HEAD"): string {
+  const result = spawnSync("git", ["cat-file", "commit", revision], {
+    cwd: dir,
+    encoding: "utf8",
+    env: gitTestEnv(),
+  });
+  if (result.status !== 0) {
+    throw new Error(`git cat-file commit ${revision} failed: ${result.stderr}`);
+  }
+  const cut = result.stdout.indexOf("\n\n");
+  return cut === -1 ? "" : result.stdout.slice(cut + 2);
 }

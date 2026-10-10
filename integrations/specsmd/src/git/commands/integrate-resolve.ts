@@ -1,0 +1,288 @@
+import { realpathSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { RefusalError } from "../errors.js";
+import type { IntegrationTarget } from "../messages/templates.js";
+import { buildBranchName, type Stage } from "../rules/branch-names.js";
+import { readGitBlock, type GitBlock } from "../state/git-state.js";
+import { listGitWorktrees } from "../worktree/git-provider.js";
+import { branchExists, defaultGitRun } from "../worktree/git-run.js";
+import type { ProviderName } from "../worktree/types.js";
+import { readBoltRecord } from "./commit-files.js";
+import { readIntentGit, type StartEnvironment } from "./start-context.js";
+
+// EN: Resolution of the work branch, its worktree and the topic worktree of an integration.
+// RU: Определение рабочей ветки, ее worktree и worktree ветки topic для интеграции.
+
+const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
+
+export interface ResolvedWork {
+  readonly target: IntegrationTarget;
+  readonly intent: string;
+  /** EN: Unit of a bolt. RU: Модуль болта. */
+  readonly unit?: string;
+  readonly branch: string;
+  readonly worktree: string;
+  readonly provider: ProviderName;
+  /** EN: Commit the branch started from, as recorded; empty when none is recorded. RU: Коммит, от которого начата ветка, как он записан; пусто, если записи нет. */
+  readonly baseCommit: string;
+  /** EN: True when the branch is recorded in a `git:` block, false when it is built from the ids. RU: Истина, если ветка записана в блоке `git:`, ложь, если она построена по идентификаторам. */
+  readonly recorded: boolean;
+}
+
+export interface ResolvedTopic {
+  readonly topic: string;
+  readonly worktree: string;
+}
+
+function realPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
+const filled = (value: string | null | undefined): string | undefined =>
+  value === undefined || value === null || value === "" ? undefined : value;
+
+/**
+ * EN: The intent git block and topic branch. The current tree is read first; when it has no usable record (topic start
+ * EN: leaves the record only in the stage worktree), the other registered worktrees are searched, preferring one that
+ * EN: records the branch of the integrated stage. The error of the current tree is raised when no worktree has it.
+ * RU: Блок git интента и ветка topic. Сначала читается текущее дерево; если в нем нет пригодной записи (topic start
+ * RU: оставляет запись только в worktree стадии), просматриваются остальные зарегистрированные worktree, предпочитая
+ * RU: тот, где записана ветка integrated стадии. Если записи нет нигде, поднимается ошибка текущего дерева.
+ */
+export async function readIntegrationIntent(
+  environment: StartEnvironment,
+  intent: string,
+  target: IntegrationTarget,
+): Promise<{ block: GitBlock; topic: string }> {
+  try {
+    return await readIntentGit(environment, intent);
+  } catch (error) {
+    if (!(error instanceof RefusalError)) {
+      throw error;
+    }
+    const found: { block: GitBlock; topic: string }[] = [];
+    const entries = await listGitWorktrees(defaultGitRun, environment.root);
+    for (const entry of entries) {
+      if (realPath(entry.path) === realPath(environment.root)) {
+        continue;
+      }
+      try {
+        found.push(
+          await readIntentGit({ ...environment, root: entry.path }, intent),
+        );
+      } catch (inner) {
+        if (!(inner instanceof RefusalError)) {
+          throw inner;
+        }
+      }
+    }
+    const key = `${target.id}_branch`;
+    const chosen =
+      target.kind === "stage"
+        ? (found.find((item) => filled(item.block[key]) !== undefined) ??
+          found[0])
+        : found[0];
+    if (chosen === undefined) {
+      throw error;
+    }
+    return chosen;
+  }
+}
+
+/**
+ * EN: The recorded topic branch and its worktree, checked against `git worktree list`; refuses (exit 3) otherwise.
+ * RU: Записанная ветка topic и ее worktree, сверенные с `git worktree list`; иначе отказ (код 3).
+ */
+export async function resolveTopicWorktree(
+  environment: StartEnvironment,
+  intent: string,
+  target: IntegrationTarget,
+): Promise<ResolvedTopic> {
+  const { block, topic } = await readIntegrationIntent(
+    environment,
+    intent,
+    target,
+  );
+  if (environment.config.protected_branches.includes(topic)) {
+    throw new RefusalError(
+      `topic branch ${topic} of intent ${intent} is protected; nothing merged`,
+    );
+  }
+  const recorded = filled(block["topic_worktree"]);
+  if (recorded === undefined) {
+    throw new RefusalError(
+      `intent ${intent}: the git block of requirements.md has no topic_worktree for topic branch ${topic}`,
+    );
+  }
+  const entries = await listGitWorktrees(defaultGitRun, environment.root);
+  const same = entries.find(
+    (entry) => realPath(entry.path) === realPath(recorded),
+  );
+  if (same === undefined) {
+    throw new RefusalError(
+      `topic worktree ${recorded} of topic branch ${topic} is not registered in git worktree list; nothing merged`,
+    );
+  }
+  if (same.branch !== topic) {
+    throw new RefusalError(
+      `topic worktree ${recorded} has ${same.branch ?? "a detached HEAD"} checked out, not topic branch ${topic}; nothing merged`,
+    );
+  }
+  return { topic, worktree: same.path };
+}
+
+/**
+ * EN: The `integrated_commit` (`<stage>_integrated_commit` for a stage) recorded in the topic worktree, when the topic
+ * EN: branch contains that commit; null otherwise.
+ * RU: Записанный в worktree topic `integrated_commit` (`<stage>_integrated_commit` для стадии), если ветка topic
+ * RU: содержит этот коммит; иначе null.
+ */
+export async function recordedIntegration(
+  intent: string,
+  target: IntegrationTarget,
+  topic: ResolvedTopic,
+): Promise<string | null> {
+  let commit: string | undefined;
+  if (target.kind === "bolt") {
+    const record = await readBoltRecord(topic.worktree, target.id);
+    commit = filled(record?.git?.["integrated_commit"]);
+  } else {
+    const block = await readGitBlock(
+      join(topic.worktree, "memory-bank", "intents", intent, "requirements.md"),
+    ).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return undefined;
+      }
+      throw error;
+    });
+    commit = filled(block?.[`${target.id}_integrated_commit`]);
+  }
+  if (commit === undefined || !HEX_COMMIT.test(commit)) {
+    return null;
+  }
+  const result = await defaultGitRun(
+    ["merge-base", "--is-ancestor", commit, `refs/heads/${topic.topic}`],
+    { cwd: topic.worktree },
+  );
+  return result.status === 0 ? commit : null;
+}
+
+function providerOf(...blocks: (GitBlock | undefined)[]): ProviderName {
+  for (const block of blocks) {
+    const value = filled(block?.["provider"]);
+    if (value === undefined) {
+      continue;
+    }
+    if (value !== "git" && value !== "orca") {
+      throw new RefusalError(
+        `recorded worktree provider "${value}" is neither git nor orca`,
+      );
+    }
+    return value;
+  }
+  return "git";
+}
+
+/**
+ * EN: The work branch of the target and the worktree that has it checked out (`git worktree list`); refuses (exit 3)
+ * EN: when the branch or its worktree is missing or the bolt belongs to another intent.
+ * RU: Рабочая ветка цели и worktree, в котором она выбрана (`git worktree list`); отказывает (код 3), если ветки или
+ * RU: ее worktree нет либо болт принадлежит другому интенту.
+ */
+export async function resolveWorkBranch(
+  environment: StartEnvironment,
+  intent: string,
+  target: IntegrationTarget,
+  topic: ResolvedTopic,
+): Promise<ResolvedWork> {
+  const { root, config } = environment;
+  const { block } = await readIntegrationIntent(environment, intent, target);
+  let unit: string | undefined;
+  let recordedBranch: string | undefined;
+  if (target.kind === "bolt") {
+    const record =
+      (await readBoltRecord(root, target.id)) ??
+      (await readBoltRecord(topic.worktree, target.id));
+    if (record === undefined) {
+      throw new RefusalError(
+        `bolt ${target.id} not found: memory-bank/bolts/${target.id}/bolt.md does not exist in ${root} or in ${topic.worktree}`,
+      );
+    }
+    if (record.intent !== intent) {
+      throw new RefusalError(
+        `bolt ${target.id} belongs to intent ${record.intent}, not to intent ${intent}`,
+      );
+    }
+    unit = record.unit;
+    recordedBranch = filled(record.git?.["branch"]);
+  } else {
+    recordedBranch = filled(block[`${target.id}_branch`]);
+  }
+  const branch =
+    recordedBranch ??
+    buildBranchName(
+      {
+        topic: topic.topic,
+        stage: target.kind === "bolt" ? "construction" : (target.id as Stage),
+        intent,
+        ...(target.kind === "bolt" ? { bolt: target.id } : {}),
+      },
+      config,
+    );
+  if (branch === topic.topic || config.protected_branches.includes(branch)) {
+    throw new RefusalError(
+      `work branch ${branch} of ${target.kind} ${target.id} is ${branch === topic.topic ? "the topic branch" : "a protected branch"}; it is never merged or removed`,
+    );
+  }
+  if (!(await branchExists(defaultGitRun, root, branch))) {
+    const integrated = await recordedIntegration(intent, target, topic);
+    throw new RefusalError(
+      integrated === null
+        ? `work branch ${branch} of ${target.kind} ${target.id} does not exist; nothing merged`
+        : `${target.kind} ${target.id} is already integrated (commit ${integrated}); work branch ${branch} no longer exists`,
+    );
+  }
+  const entry = (await listGitWorktrees(defaultGitRun, root)).find(
+    (item) => item.branch === branch,
+  );
+  if (entry === undefined) {
+    throw new RefusalError(
+      `work branch ${branch} has no worktree in git worktree list; nothing merged`,
+    );
+  }
+  let own: GitBlock | undefined;
+  if (target.kind === "bolt") {
+    own = (await readBoltRecord(entry.path, target.id).catch(() => undefined))
+      ?.git;
+  } else {
+    own = await readGitBlock(
+      join(entry.path, "memory-bank", "intents", intent, "requirements.md"),
+    ).catch(() => undefined);
+  }
+  // EN: A stage provider is the `<stage>_provider` of the work worktree, then of the current tree; the generic
+  // EN: `provider` (the topic provider) is used only when no source records the stage provider.
+  // RU: Провайдер стадии - `<stage>_provider` из worktree работы, затем из текущего дерева; общий `provider`
+  // RU: (провайдер topic) используется, только если ни один источник не записал провайдера стадии.
+  const stageOnly = (source: GitBlock | undefined): GitBlock | undefined => {
+    const value = filled(source?.[`${target.id}_provider`]);
+    return value === undefined ? undefined : { provider: value };
+  };
+  const provider =
+    target.kind === "bolt"
+      ? providerOf(own, (await readBoltRecord(root, target.id))?.git)
+      : providerOf(stageOnly(own), stageOnly(block), own, block);
+  return {
+    target,
+    intent,
+    ...(unit === undefined ? {} : { unit }),
+    branch,
+    worktree: entry.path,
+    provider,
+    baseCommit: filled(own?.["base_commit"]) ?? "",
+    recorded: recordedBranch !== undefined,
+  };
+}

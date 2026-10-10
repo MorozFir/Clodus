@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 120
-- **Generated**: 120
+- **Total stories**: 121
+- **Generated**: 121
 - **Last updated**: 2026-10-10T17:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -128,6 +128,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **render-message-templates.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): templates for stage, completion, inception and integration commits and MR/PR bodies - Must
 - [x] **commit-stage-artifacts.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git commit --intent <id> --stage <stage> [--bolt <id>] --summary <text>` - Must
 - [x] **integrate-work-branch.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git integrate --intent <id> (--stage <stage> | --bolt <id>)` - Must
+- [x] **status-worktree-sources.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git status` reads `git:` blocks from all worktrees and work-branch tips - Must
 - [x] **finish-intent-gate.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` - Must
 - [x] **prepare-and-publish-pr.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must
 - [x] **release-and-hotfix-flow.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `release start|finish` and `hotfix start|finish` - Should
@@ -180,5 +181,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 106
+- **Must**: 107
 - **Should**: 14
