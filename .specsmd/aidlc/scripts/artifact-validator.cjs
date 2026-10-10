@@ -73,11 +73,14 @@ function updateFrontmatter(content, newFrontmatter) {
  */
 const patterns = {
     // Ordinal names (all digits or digits followed by "-") are rejected by `ordinal`.
-    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug}-{intent-hash}; legacy ids without hash are slugs
+    // Порядковые имена (только цифры или цифры с "-") отклоняются шаблоном `ordinal`.
+    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug}-{intent-hash}
     unit: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}
     story: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,    // {story-slug}
-    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}-{intent-hash}; legacy: no hash
-    ordinal: /^\d+(?:-|$)/,                 // ordinal name: digits only or digits plus dash
+    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}-{intent-hash}
+    // Ordinal name: digits only or digits plus dash.
+    // Порядковое имя: только цифры или цифры с дефисом.
+    ordinal: /^\d+(?:-|$)/,
     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
 };
 

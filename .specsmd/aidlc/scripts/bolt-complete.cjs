@@ -236,6 +236,7 @@ async function findStoryFile(intent, unit, storyId) {
     }
 
     // Search unit directories by exact unit name
+    // Ищем каталоги юнитов по точному имени юнита
     const intentUnitsDir = path.join(INTENTS_DIR, intent, 'units');
     if (await fs.pathExists(intentUnitsDir)) {
         const unitDirs = await fs.readdir(intentUnitsDir).catch(() => []);
@@ -582,9 +583,10 @@ async function boltMarkComplete(boltId, lastStage) {
 const boltId = process.argv[2];
 const lastStage = process.argv['--last-stage'] || null;
 
-// Ordinal ids (all digits, or digits followed by "-") are rejected before any path is built.
-if (boltId && /^\d+(?:-|$)/.test(boltId)) {
-    console.error(`${colors.red}Error:${colors.reset} Ordinal bolt id "${boltId}" is not supported`);
+// Ordinal ids (all digits, or digits followed by "-") and ids with path separators are rejected before any path is built.
+// Порядковые id (только цифры или цифры с "-") и id с разделителями пути отклоняются до построения путей.
+if (boltId && (/^\d+(?:-|$)/.test(boltId) || /[\\/]/.test(boltId))) {
+    console.error(`${colors.red}Error:${colors.reset} Bolt id "${boltId}" is not supported (ordinal or path-like)`);
     console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
     process.exit(1);
 }

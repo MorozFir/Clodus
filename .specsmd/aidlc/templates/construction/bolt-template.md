@@ -26,9 +26,9 @@ memory-bank/bolts/{bolt-id}/
 
 ```yaml
 ---
-id: {unit-slug}-{bolt-slug}
+id: {unit-slug}-{bolt-slug}-{intent-hash}
 unit: {unit-slug}
-intent: {intent-slug}
+intent: {intent-slug}-{intent-hash}
 type: ddd-construction-bolt
 status: planned
 stories:
@@ -63,7 +63,7 @@ Before creating a bolt, verify ALL required fields are present:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}`) |
+| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}-{intent-hash}`) |
 | `unit` | **YES** | Parent unit ID |
 | `intent` | **YES** | Parent intent ID |
 | `type` | **YES** | Bolt type (`ddd-construction-bolt` or `simple-construction-bolt`) |

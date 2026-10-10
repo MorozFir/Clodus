@@ -86,7 +86,7 @@ Select an option (1-4):
    ```
 
 2. **Determine next bolt ID**:
-   - Choose a symbolic ID `{unit-slug}-{bolt-slug}` (e.g., `auth-service-extensions`), kebab-case, no numeric prefix
+   - Choose a symbolic ID `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-extensions-87d7fac1`), kebab-case, no numeric prefix
    - Check that the ID is not used in `memory-bank/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/bolts/`)
    - Execution order is expressed through `requires_bolts`, not through numbering
 

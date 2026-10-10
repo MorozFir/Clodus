@@ -188,7 +188,7 @@ Establish execution order based on dependencies:
 **⚠️ DO NOT CREATE A SUMMARY DOCUMENT CALLED "bolt-plan.md"**
 
 1. **Read Path**: Check `schema.bolts` from `.specsmd/aidlc/memory-bank.yaml`
-   *(Default: `memory-bank/bolts/{bolt-id}/`)*
+   *(Default: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/`)*
 
 2. **Determine Bolt ID**:
    - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-foundation-87d7fac1`), kebab-case, no numeric prefix
@@ -214,17 +214,17 @@ Establish execution order based on dependencies:
 
    ```text
    memory-bank/bolts/
-   ├── auth-service-foundation/bolt.md   ← requires_bolts: []
-   ├── auth-service-flows/bolt.md        ← requires_bolts: [auth-service-foundation]
-   ├── payment-service-checkout/bolt.md  ← requires_bolts: [auth-service-foundation]
-   ├── auth-service-hardening/bolt.md    ← requires_bolts: [auth-service-flows]
-   └── api-gateway-routing/bolt.md       ← requires_bolts: [auth-service-hardening]
+   ├── auth-service-foundation-87d7fac1/bolt.md   ← requires_bolts: []
+   ├── auth-service-flows-87d7fac1/bolt.md        ← requires_bolts: [auth-service-foundation-87d7fac1]
+   ├── payment-service-checkout-87d7fac1/bolt.md  ← requires_bolts: [auth-service-foundation-87d7fac1]
+   ├── auth-service-hardening-87d7fac1/bolt.md    ← requires_bolts: [auth-service-flows-87d7fac1]
+   └── api-gateway-routing-87d7fac1/bolt.md       ← requires_bolts: [auth-service-hardening-87d7fac1]
    ```
 
    **Stage artifacts will be added to same directory during construction:**
 
    ```text
-   memory-bank/bolts/auth-service-foundation/
+   memory-bank/bolts/auth-service-foundation-87d7fac1/
    ├── bolt.md                      ← You create this now
    └── {stage-artifacts}            ← Created during construction (varies by bolt type)
    ```
@@ -237,15 +237,15 @@ Establish execution order based on dependencies:
    ---
    id: {unit-slug}-{bolt-slug}-{intent-hash}
    unit: {unit-slug}
-   intent: {intent-slug}
+   intent: {intent-slug}-{intent-hash}
    type: {bolt-type}  # From unit-brief.md or default (ddd-construction-bolt, simple-construction-bolt)
    status: planned
    stories: [story-1, story-2]
    created: {date}
 
    # Dependency Tracking (REQUIRED)
-   requires_bolts: [auth-service-foundation]       # Bolts that must complete first
-   enables_bolts: [auth-service-hardening, api-service-core] # Bolts that depend on this
+   requires_bolts: [auth-service-foundation-87d7fac1]       # Bolts that must complete first
+   enables_bolts: [auth-service-hardening-87d7fac1, api-service-core-87d7fac1] # Bolts that depend on this
    requires_units: [auth-service]           # Units that must be complete
    blocks: false                            # true if waiting on dependency
 
@@ -274,16 +274,16 @@ Establish execution order based on dependencies:
 
    #### Bolt Dependencies (within intent)
 
-   - **auth-service-foundation** (Required): Completed
-   - **auth-service-flows** (Optional): In Progress
+   - **auth-service-foundation-87d7fac1** (Required): Completed
+   - **auth-service-flows-87d7fac1** (Optional): In Progress
 
    #### Unit Dependencies (cross-unit)
 
    - **auth-service**: Needs auth tokens - Completed
 
    #### Enables (other bolts waiting on this)
-   - auth-service-hardening
-   - api-service-core
+   - auth-service-hardening-87d7fac1
+   - api-service-core-87d7fac1
    ```
 
 ### 9. Validate Plan
@@ -343,17 +343,17 @@ memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md  ← CREATE THIS
 
 ### Bolts Created
 
-- [ ] **auth-service-foundation** ({bolt-type}): user-signup, user-login
-- [ ] **auth-service-flows** ({bolt-type}): password-reset, email-verify
-- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup
+- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}): user-signup, user-login
+- [ ] **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify
+- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): mfa-setup
 
 ### Dependency Graph
-auth-service-foundation ──► auth-service-flows ──► auth-service-hardening
+auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1
 
 ### Directories Created
-✅ `memory-bank/bolts/auth-service-foundation/bolt.md`
-✅ `memory-bank/bolts/auth-service-flows/bolt.md`
-✅ `memory-bank/bolts/auth-service-hardening/bolt.md`
+✅ `memory-bank/bolts/auth-service-foundation-87d7fac1/bolt.md`
+✅ `memory-bank/bolts/auth-service-flows-87d7fac1/bolt.md`
+✅ `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md`
 
 ### Total
 - {n} bolts created
