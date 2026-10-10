@@ -2,11 +2,11 @@
 id: commit-message-cleanup-modes
 unit: git-guards
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-10T14:26:00Z
+created: 2026-10-10T14:26:00.000Z
 assigned_bolt: git-guards-bash-rules-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: commit-message-cleanup-modes

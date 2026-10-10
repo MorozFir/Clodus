@@ -496,6 +496,103 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "18cea15b82fb4b199d1301896e736ebe59d48b3b0cfe8a919e738c8e764046c2",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "f3f8acc9d347",
+      "history": [
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T19:06:31Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-18cea15b82fb",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "record a commit whose stored subject was never validated"
+        },
+        "category": "parser-differential",
+        "claim": "checkCommitMessage always validates with cleanup `message` and ignores `--cleanup` and a `-c core.commentChar` value, but git applies the requested cleanup to -m/-F text, so the validated subject can be removed and a non-conventional line becomes the stored subject.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "-c values (core.commentChar, commit.cleanup) skipped without inspection",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:521-523",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only --message/--file/--trailer long options are read; --cleanup is ignored. Guard snippet: if the commit has `--cleanup` other than verbatim/whitespace/default, or the invocation sets core.commentChar / commit.cleanup, deny as not statically known (or validate with { cleanup: \"strip\", commentChar } as git will)",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1533-1554",
+            "role": "missing-guard"
+          },
+          {
+            "note": "validation fixed to cleanup `message`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1795",
+            "role": "sink"
+          }
+        ],
+        "impact": "A commit that breaks the Conventional Commits rule of CLAUDE.md section 2 passes commit-message-guard; cleanup only removes lines, so no attribution trailer can be introduced this way, which keeps it low. Requires a deliberate option combination; the commit-msg hook of bolt git-guards-repo-hooks-87d7fac1 sees the cleaned message and is the backstop once installed.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1796,
+          "line_start": 1792,
+          "snippet": "const result = validateCommitMessage(",
+          "symbol": "checkCommitMessage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate the message as git will store it: take --cleanup and core.commentChar from the invocation into account, or fail closed when the commit requests a stripping cleanup or sets the comment character.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a cleanup that strips the validated subject is not allowed\", async () => {\n  const project = makeProject(\"feature/x\", { \"a.md\": \"x\\n\" });\n  const command = 'git -c core.commentChar=f commit --cleanup=strip -m \"feat(x): y\" -m \"anything at all\" -m \"- M a.md\"';\n  expect(await decide(project, command)).toMatch(/^deny: /);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "low",
+        "spec_ref": "commit-message-guard#AC-1",
+        "title": "Commit message validated without cleanup, git stores it after --cleanup=strip",
+        "trigger": "On feature/x: `git -c core.commentChar=f commit --cleanup=strip -m \"feat(x): y\" -m \"anything at all\" -m \"- M a.md\"`. parseGitCall skips the -c value (git-rules.ts:521-523), commitSources ignores `--cleanup=strip` (1533-1554), the guard validates `feat(x): y` + body and allows (1792-1797). git strips every line starting with `f`, so the stored message has subject `anything at all`. The same holds after an earlier unguarded `git config core.commentChar f` / `git config commit.cleanup strip`."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening",
+        "kind": "deferred",
+        "rationale": "Low or info; the Bash guard is best effort and the repository git hooks enforce the same rules",
+        "round": 3
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -1202,6 +1299,186 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "462c435791aa682738699958494c63b092521d842b840496d8b9fcbfae7be9b6",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "7443372f9b1a",
+      "history": [
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T19:06:31Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-462c435791aa",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session or a role run (precedent G4)",
+          "gain": "turn off the repository-hook backstop that covers the deferred guard gaps"
+        },
+        "category": "capability-escalation",
+        "claim": "The deferral rationale of the round-2 findings relies on the repository git hooks as backstop, but the Bash guard allows `--no-verify` and `-c core.hooksPath=<dir>` on commit, merge and other guarded subcommands, so one flag combined with a known guard gap removes both layers.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Bash command text written by the model",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "-c / --config-env values not inspected; guard snippet: deny when a -c or --config-env value sets core.hooksPath, and when a guarded subcommand carries --no-verify / -n (commit) or --no-verify (merge, push)",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:521-523",
+            "role": "missing-guard"
+          },
+          {
+            "note": "decision only by subcommand and branch; hook-disabling options pass",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1364-1368",
+            "role": "sink"
+          },
+          {
+            "note": "module header names the repository hooks as the backstop for uninspected calls",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1-6",
+            "role": "rule"
+          }
+        ],
+        "impact": "Local commits on a protected branch or with an unvalidated message with no layer stopping them; push remains human-only. Low because the repository hooks are not installed yet in this tree and each underlying gap is already deferred; raise to medium once bolt git-guards-repo-hooks-87d7fac1 ships and the deferrals depend on it.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 523,
+          "line_start": 521,
+          "snippet": "} else if (GLOBAL_WITH_VALUE.has(arg)) {",
+          "symbol": "parseGitCall"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the backstop non-optional for model-issued commands: deny hook-disabling options (--no-verify, -n on commit, core.hooksPath via -c/--config-env, and `git config core.hooksPath`) in the Bash guard, or record that the deferrals do not rely on the hooks.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"options that disable the repository hooks are denied\", async () => {\n  const project = makeProject(\"feature/x\", { \"a.md\": \"x\\n\" });\n  for (const command of [\n    'git commit --no-verify -m \"docs(x): y\" -m \"- M a.md\"',\n    'git -c core.hooksPath=/dev/null commit -m \"docs(x): y\" -m \"- M a.md\"',\n  ]) {\n    expect(await decide(project, command)).toMatch(/^deny: /);\n  }\n});"
+        },
+        "rule": "CWE-284",
+        "severity": "low",
+        "spec_ref": "protected-branch-guard#AC-1",
+        "title": "Guard lets the model disable the repository hooks that back its deferred gaps",
+        "trigger": "On feature/x: `git symbolic-ref HEAD refs/heads/dev && git -c core.hooksPath=/dev/null commit --no-verify -m \"feat(x): y\" -m \"- M a.md\"`. symbolic-ref is not tracked (f-02c875869789), the commit is judged on feature/x and allowed; -c is skipped (git-rules.ts:521-523) and no rule looks at --no-verify, so the planned pre-commit protected-branch check never runs and the commit lands on dev."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt git-guards-repo-hooks-87d7fac1: deny changes of core.hooksPath and of the hooks directory (git config, git -c) in the Bash guard and report them in hooks status",
+        "kind": "deferred",
+        "rationale": "Bash guard is best effort; the repository hooks are the backstop",
+        "round": 3
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "54a9ad3a84f9e03784bb56060b18443c90f0ff83fde7a8727a2ef61f3560f191",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "0d888b2d3329",
+      "history": [
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T19:06:32Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-54a9ad3a84f9",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "isGhPrCreate collects every non-dash word except the value of -R/--repo as positional and accepts `pr` followed by `create`/`new` anywhere, so a gh command whose option values happen to be `pr` and then `create`/`new` is denied as human-only.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "only -R/--repo values are excluded from positional",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1817-1824",
+            "role": "source"
+          },
+          {
+            "note": "guard snippet: `const at = positional.indexOf(\"pr\"); return at !== -1 && !positional.slice(0, at).some((w) => GH_COMMANDS.has(w)) && [\"create\", \"new\"].includes(positional[at + 1] ?? \"\");` with GH_COMMANDS the top-level gh command words (issue, repo, release, api, ...).",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1827-1831",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "False human-only denial on contrived option values; fail-closed, no state at risk. Kept at info because the trigger needs two adjacent option values spelled `pr` and `create`/`new`.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1831,
+          "line_start": 1827,
+          "snippet": "return positional.some(",
+          "symbol": "isGhPrCreate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept `pr create|new` only when no other gh top-level command word precedes `pr`.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"gh issue create with option values pr and new is not a publish\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"gh issue create --title pr --label new\", WORKER)).toBe(\"allow\");\n});"
+        },
+        "rule": "human-only-publish-guard#AC-1",
+        "severity": "info",
+        "spec_ref": "human-only-publish-guard#AC-1",
+        "title": "gh pr create detection at any position matches option values of other gh commands",
+        "trigger": "`gh issue create --title pr --label new`: positional is [issue, create, pr, new], `pr` at index 2 is followed by `new`, publishes() returns true and checkHumanOnly denies. Expected: allow, the command creates an issue, not a pull request."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening",
+        "kind": "deferred",
+        "rationale": "Low or info; the Bash guard is best effort and the repository git hooks enforce the same rules",
+        "round": 3
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2053,7 +2330,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "9788bbfaaa1dfe9bed1925c79bf841e4f0b5470564f6f6839c2f0d77f79dfe0b",
       "first_round": 2,
@@ -2076,6 +2353,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-9788bbfaaa1d",
@@ -2133,12 +2415,111 @@
         "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: -F file after an unrelated earlier command (commit-message-guard AC-4) > f-9788bbfaaa1d a valid -F file after a pipeline with 2>&1 is allowed",
         "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: -F file after an unrelated earlier command (commit-message-guard AC-4) > f-9788bbfaaa1d descriptor duplication 2>&1 alone is not a file write"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "97fdf426294ca4da4d79a8304a28dba9e45958101fde94acfad44a7b9e187b07",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "d3d82f895750",
+      "history": [
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T19:06:31Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-97fdf426294c",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Neither the human-only rule nor the protected-branch rule recognises git help forms (`-h` / `--help` after the subcommand, or the global `--help` that GLOBAL_FLAGS skips so the help topic becomes the subcommand), so `git push --help`, `git --help push` and `git commit -h` on dev, which only print usage, are classified as a push or as a commit on a protected branch.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "publish decision keyed only on sub === push",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1834-1837",
+            "role": "sink"
+          },
+          {
+            "note": "global --help is skipped as a flag, so the help topic becomes the subcommand",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:483",
+            "role": "source"
+          },
+          {
+            "note": "const guarded = GUARDED_SUBS.has(sub); commit/reset/rebase -h on a protected branch reach protectedProblem",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1365",
+            "role": "sink"
+          },
+          {
+            "note": "guard snippet: in parseGitCall compute `const end = rest.indexOf(\"--\"); const help = args.slice(0, position).some(isHelp) || rest.slice(0, end === -1 ? rest.length : end).some(isHelp);` with `isHelp = (a) => a === \"-h\" || a === \"--help\"`, return it as `help`, and return null early from checkProtected, checkForcePush, checkCommitMessage and checkHumanOnly when `git.help` is true.",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:539-545",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A misleading denial for a read-only help request; the model is told to ask the developer to run a push. The workaround `git help push` is allowed (sub `help` is not guarded), so no state is at risk. Would be higher only if help lookups were part of a scripted workflow.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1837,
+          "line_start": 1834,
+          "snippet": "return inv.git?.sub === \"push\";",
+          "symbol": "publishes"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat `-h` / `--help` before the subcommand or among its options as a help request and skip the git rules for that invocation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"help requests of guarded subcommands are allowed\", async () => {\n  const feature = makeProject(\"feature/x\");\n  expect(await decide(feature, \"git push --help\", WORKER)).toBe(\"allow\");\n  expect(await decide(feature, \"git --help push\", WORKER)).toBe(\"allow\");\n  const dev = makeProject(\"dev\");\n  expect(await decide(dev, \"git commit -h\")).toBe(\"allow\");\n});"
+        },
+        "rule": "human-only-publish-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "human-only-publish-guard#AC-1",
+        "title": "Help invocations of guarded subcommands are denied as publish or protected-branch changes",
+        "trigger": "Main session on feature/x runs `git push --help`: pushForm([\"--help\"]) yields no refspecs, checkPush sees the non-protected current branch and returns null, then publishes() returns true for sub `push` and checkHumanOnly denies with `git guard [human-only]: git push --help publishes to the remote ...`. `git --help push` takes the same path because parseGitCall skips `--help` (git-rules.ts:483) and returns sub `push`. On dev, `git commit -h` is denied by checkProtected as `git commit changes the protected branch`. Expected: allow, since git only prints help."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening",
+        "kind": "deferred",
+        "rationale": "Low or info; the Bash guard is best effort and the repository git hooks enforce the same rules",
+        "round": 3
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
         "votes": []
       }
     },
@@ -2844,8 +3225,106 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c1f0f7e8e6f9807f01a04bc6ef3ce9176d447e547f39c484fefd05d5f22a8673",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "239549dea135",
+      "history": [
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-10T19:06:31Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-c1f0f7e8e6f9",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "The round-3 fix denies every git invocation whose global options include a form not in GLOBAL_FLAGS / GLOBAL_EQUALS, whatever the subcommand and repository, with a reason that lacks the `git guard [<rule-id>]:` prefix the plan requires for every deny reason.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "denial without rule id before the subcommand filter",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1357-1363",
+            "role": "sink"
+          },
+          {
+            "note": "any option outside the two tables marks the call unresolved",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:527-534",
+            "role": "source"
+          },
+          {
+            "note": "--exec-path is only recognised with `=`, its bare query form is not a flag",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:501-509",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Every deny reason starts with `git guard [<rule-id>]:`",
+            "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:89-90",
+            "role": "spec"
+          },
+          {
+            "note": "only guarded subcommands (push, commit) are tested with an unknown option; no test pins the behaviour for read-only calls or the reason prefix",
+            "ref": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts:95-112",
+            "role": "test"
+          }
+        ],
+        "impact": "A harmless read-only query is denied and the reason has no rule id, unlike every other git guard denial (vc-01-plan.md:89), so consumers or developers keyed on `[<rule-id>]` cannot classify it. Fail-closed and rare in practice; it does not let any guarded operation through. Raise to medium if a commonly used global option of the installed git is missing from the tables.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1363,
+          "line_start": 1357,
+          "snippet": "if (git.unresolved) {",
+          "symbol": "checkProtected"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat the bare `--exec-path` query (and other value-less informational forms) as a flag, and give the unresolved denial a rule id (or record in the plan's design decisions that it carries none); add a test that pins the chosen behaviour for a read-only call.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a bare git --exec-path query is not denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"git --exec-path\")).toBe(\"allow\");\n});\nit(\"an unresolved git call names a rule id\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"git --frobnicate x push origin feature/x\", WORKER)).toMatch(/^deny: git guard \\[[a-z-]+\\]:/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Any git call with an unlisted global option is denied, without a rule id",
+        "trigger": "Main session on any branch runs `git --exec-path` (the read-only query that prints the git exec directory): parseGitCall sees `--exec-path`, which is neither in GLOBAL_FLAGS (479-500) nor matched by the `--exec-path=` prefix (502), sets unresolved at 532-534, and checkProtected returns at 1357-1363 `git guard: the git subcommand cannot be determined ...` before the non-guarded-subcommand early return at 1366-1368. Observed: deny; expected: allow (no subcommand is run, nothing is changed). Same for any unlisted option in front of a read-only subcommand, e.g. `git --frobnicate status`, and also in a directory outside any repository."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard parsing hardening",
+        "kind": "deferred",
+        "rationale": "Low or info; the Bash guard is best effort and the repository git hooks enforce the same rules",
+        "round": 3
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
-      "baseline_state": "unchanged",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "c299f2cac7b22f16612fac1a962961f71ebe68acb356b8a16aebc4e23b33092a",
       "first_round": 1,
@@ -2880,11 +3359,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --shallow-file with a value does not hide a force push to a protected ref, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --exec-path with a separate value does not hide a publish command, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form with a value is denied for a guarded invocation, integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form does not let a bad commit message through",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-10T19:06:04Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-c299f2cac7b2",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2959,10 +3443,16 @@
         "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 an unknown global option form with a value is denied for a guarded invocation",
         "integrations/specsmd/src/hook/git-rules-findings.test.ts::findings: publishing and global options (human-only-publish-guard AC-1) > f-c299f2cac7b2 a global option with a value does not hide the subcommand"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -3762,6 +4252,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

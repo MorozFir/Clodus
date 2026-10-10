@@ -1,0 +1,189 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 3,
+  "role": "security",
+  "base_commit": "84c3c003196e529ded6c4781fb4aa61b7f94fa82",
+  "reviewed_tree": "ca3940e13b4042b0c94622d276946caf3bab5298",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "candidate",
+      "note": "Round-3 changes (GLOBAL_FLAGS/GLOBAL_EQUALS with fail-closed `unresolved` denial in checkProtected, descriptor-duplication exemption in mayWriteFiles, gh pr create/new at any position) reviewed: all fail closed or narrow correctly, no new bypass. Two new low findings on -c / commit options the guard skips; aliases are an accepted bypass class (vc-01-plan.md:182)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "no-sink",
+      "note": "Only wiring of checkGit (no active bolt: git rules only; with bolts: after pass 1, before the write guard); deny is returned unchanged."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+      "verdict": "no-sink",
+      "note": "Bash now reaches checkBash without active bolts; write tools unchanged. Internal-error allow for Bash and root === null allow predate the change (tracked as f-c08c4f51a6d3)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+      "verdict": "no-sink",
+      "note": "Cleanup modes and `m`-flag forbidden patterns; regex from memory-bank/git.yaml compiled inside try (regex-dos exclusion). Strip-mode scissors differential tracked as f-d8d398812614."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-02c875869789", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:825-831 changesBranch still lists only checkout, switch and branch -m; symbolic-ref, update-ref and gh pr checkout untracked (deferred)" },
+    { "id": "f-079dd65f82ae", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1756-1763 -F file denied when an earlier command of the line may write files" },
+    { "id": "f-09876f841042", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:872-905 trackSwitches applies earlier checkout/switch to later invocations (decision recorded as accepted)" },
+    { "id": "f-0bdb62973b13", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.test.ts:146-147 only --hard reset cases remain; no `git reset --soft` case in the file (deferred)" },
+    { "id": "f-1879739bdff9", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:856-865 first operand taken as switch target even when path operands follow (deferred)" },
+    { "id": "f-1ded85b670c9", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1827-1831 `new` recognised next to `create`" },
+    { "id": "f-21b04d46b297", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1343 `const branch = operands[1];` with no --root handling (deferred)" },
+    { "id": "f-25fc39f375fa", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1626-1631 trailer validated as written; -c values skipped at 521-523 (deferred)" },
+    { "id": "f-38d22e5e4d27", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1318-1343 exact option names in REBASE_WITH_VALUE, operands[1] as branch (deferred)" },
+    { "id": "f-398fed092526", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules-findings.test.ts:168-171 property over current branches and protected targets" },
+    { "id": "f-3bab68838981", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:850-855 any `--` returns no switch; symbolic-ref absent from changesBranch 825-831 (deferred)" },
+    { "id": "f-3c6e34028425", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:498-499 substitution commands appended after top-level commands; git-rules.ts:882-903 tracks switches in that order (deferred)" },
+    { "id": "f-5a69f494ce7f", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:498-499 substitutions parsed after the enclosing command; git-rules.ts:636 collect walks that order (deferred)" },
+    { "id": "f-68823e7a891a", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1751-1752 trailers normalised by normalizeTrailer before validation" },
+    { "id": "f-72c23ea72acc", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:932 `if (long.includes(name)) {` exact match, no abbreviations (deferred)" },
+    { "id": "f-77ebc65259ac", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:851 `git.rest.includes(\"--\") ||` treats `checkout <branch> --` as restore (deferred)" },
+    { "id": "f-86196c71ddde", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:210 heredoc owner `command: commands.length` while a redirect-only line is not pushed (228) (deferred)" },
+    { "id": "f-8bb9d9209357", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1781-1790 trailer-only commits checked against forbidden patterns" },
+    { "id": "f-93bc4bbb23aa", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.test.ts:1058 test still asserts only an allow (deferred)" },
+    { "id": "f-9530e78fcdd0", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1659-1672 log/show/diff remain harmless; 1693 decides by subcommand only (deferred)" },
+    { "id": "f-9788bbfaaa1d", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1682 descriptor duplication and close (`>&1`, `2>&1`, `>&-`) not counted as writes; `&>file` and `>&file` still are" },
+    { "id": "f-a1c8daff5bc9", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1827-1831 only pr create/new are human-only; finding was refuted in triage" },
+    { "id": "f-a7f228413c14", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1366 and 1189-1198 update-ref not guarded (deferred)" },
+    { "id": "f-abbb76e2f424", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1633-1672 gh and git log/show/diff still in the harmless lists (deferred)" },
+    { "id": "f-b2ac2f0d3443", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:872-905 effective branch after earlier switches used by branchOf 767-773" },
+    { "id": "f-ba7a5817d4a5", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1756-1758 any earlier non-harmless command still denies a -F message (accepted)" },
+    { "id": "f-bf63893bc6d0", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1382-1383 rebase <upstream> <protected> denied" },
+    { "id": "f-c08c4f51a6d3", "state": "still-present", "evidence": "integrations/specsmd/src/hook/pre-tool-use.ts:52-55 root === null returns allow before the git rules (deferred)" },
+    { "id": "f-c299f2cac7b2", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:473 --attr-source takes a value; 532-533 and 1357-1362 any other unknown global option denies" },
+    { "id": "f-d6f6a7a322bc", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:815-818 localBranchExists exec without clearing GIT_DIR/GIT_WORK_TREE (deferred)" },
+    { "id": "f-d8d398812614", "state": "still-present", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:49 strip cuts at the scissors line (accepted)" },
+    { "id": "f-ddacd51efa55", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:636-640 cd tracked linearly regardless of subshell or pipeline (deferred)" },
+    { "id": "f-dffeceb144e6", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1330-1347 --update-refs not considered (deferred)" },
+    { "id": "f-e30e1d21e294", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1436 denial carries EXPECTED_NAMES" },
+    { "id": "f-e96973c0eb0f", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1189-1198 fetch not in GUARDED_SUBS (deferred)" },
+    { "id": "f-f2d32769c7db", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1487 `at >= candidate.length ||` still accepts a shorter lexer command (deferred)" },
+    { "id": "f-facc0cdcde70", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1607-1611 heredoc selected by owner command and delimiter" }
+  ],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Commit message validated without cleanup, git stores it after --cleanup=strip",
+      "claim": "checkCommitMessage always validates with cleanup `message` and ignores `--cleanup` and a `-c core.commentChar` value, but git applies the requested cleanup to -m/-F text, so the validated subject can be removed and a non-conventional line becomes the stored subject.",
+      "trigger": "On feature/x: `git -c core.commentChar=f commit --cleanup=strip -m \"feat(x): y\" -m \"anything at all\" -m \"- M a.md\"`. parseGitCall skips the -c value (git-rules.ts:521-523), commitSources ignores `--cleanup=strip` (1533-1554), the guard validates `feat(x): y` + body and allows (1792-1797). git strips every line starting with `f`, so the stored message has subject `anything at all`. The same holds after an earlier unguarded `git config core.commentChar f` / `git config commit.cleanup strip`.",
+      "impact": "A commit that breaks the Conventional Commits rule of CLAUDE.md section 2 passes commit-message-guard; cleanup only removes lines, so no attribution trailer can be introduced this way, which keeps it low. Requires a deliberate option combination; the commit-msg hook of bolt git-guards-repo-hooks-87d7fac1 sees the cleaned message and is the backstop once installed.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1792,
+        "line_end": 1796,
+        "symbol": "checkCommitMessage",
+        "snippet": "const result = validateCommitMessage("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:521-523", "role": "missing-guard", "note": "-c values (core.commentChar, commit.cleanup) skipped without inspection" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1533-1554", "role": "missing-guard", "note": "only --message/--file/--trailer long options are read; --cleanup is ignored. Guard snippet: if the commit has `--cleanup` other than verbatim/whitespace/default, or the invocation sets core.commentChar / commit.cleanup, deny as not statically known (or validate with { cleanup: \"strip\", commentChar } as git will)" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1795", "role": "sink", "note": "validation fixed to cleanup `message`" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a cleanup that strips the validated subject is not allowed\", async () => {\n  const project = makeProject(\"feature/x\", { \"a.md\": \"x\\n\" });\n  const command = 'git -c core.commentChar=f commit --cleanup=strip -m \"feat(x): y\" -m \"anything at all\" -m \"- M a.md\"';\n  expect(await decide(project, command)).toMatch(/^deny: /);\n});"
+      },
+      "recommendation": "Validate the message as git will store it: take --cleanup and core.commentChar from the invocation into account, or fail closed when the commit requests a stripping cleanup or sets the comment character.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "record a commit whose stored subject was never validated"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Guard lets the model disable the repository hooks that back its deferred gaps",
+      "claim": "The deferral rationale of the round-2 findings relies on the repository git hooks as backstop, but the Bash guard allows `--no-verify` and `-c core.hooksPath=<dir>` on commit, merge and other guarded subcommands, so one flag combined with a known guard gap removes both layers.",
+      "trigger": "On feature/x: `git symbolic-ref HEAD refs/heads/dev && git -c core.hooksPath=/dev/null commit --no-verify -m \"feat(x): y\" -m \"- M a.md\"`. symbolic-ref is not tracked (f-02c875869789), the commit is judged on feature/x and allowed; -c is skipped (git-rules.ts:521-523) and no rule looks at --no-verify, so the planned pre-commit protected-branch check never runs and the commit lands on dev.",
+      "impact": "Local commits on a protected branch or with an unvalidated message with no layer stopping them; push remains human-only. Low because the repository hooks are not installed yet in this tree and each underlying gap is already deferred; raise to medium once bolt git-guards-repo-hooks-87d7fac1 ships and the deferrals depend on it.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 521,
+        "line_end": 523,
+        "symbol": "parseGitCall",
+        "snippet": "} else if (GLOBAL_WITH_VALUE.has(arg)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:521-523", "role": "missing-guard", "note": "-c / --config-env values not inspected; guard snippet: deny when a -c or --config-env value sets core.hooksPath, and when a guarded subcommand carries --no-verify / -n (commit) or --no-verify (merge, push)" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1364-1368", "role": "sink", "note": "decision only by subcommand and branch; hook-disabling options pass" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1-6", "role": "rule", "note": "module header names the repository hooks as the backstop for uninspected calls" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"options that disable the repository hooks are denied\", async () => {\n  const project = makeProject(\"feature/x\", { \"a.md\": \"x\\n\" });\n  for (const command of [\n    'git commit --no-verify -m \"docs(x): y\" -m \"- M a.md\"',\n    'git -c core.hooksPath=/dev/null commit -m \"docs(x): y\" -m \"- M a.md\"',\n  ]) {\n    expect(await decide(project, command)).toMatch(/^deny: /);\n  }\n});"
+      },
+      "recommendation": "Make the backstop non-optional for model-issued commands: deny hook-disabling options (--no-verify, -n on commit, core.hooksPath via -c/--config-env, and `git config core.hooksPath`) in the Bash guard, or record that the deferrals do not rely on the hooks.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "turn off the repository-hook backstop that covers the deferred guard gaps"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Will the repository hooks of bolt git-guards-repo-hooks-87d7fac1 detect or refuse `--no-verify` and a `core.hooksPath` override, which git itself cannot prevent?",
+      "why_unresolved": "That bolt is not in this tree; the deferral rationale of the round-2 findings depends on it."
+    },
+    {
+      "question": "reviewed_tree ca3940e13b4042b0c94622d276946caf3bab5298 differs from `git rev-parse HEAD^{tree}` (9d972f231f48fa5e7729f6d9f35022c0c4e547eb); is it a tree of the production globs only?",
+      "why_unresolved": "The gate's tree computation is not visible to the read-only role; the review used the work tree at HEAD 28ff403, which is clean."
+    }
+  ]
+}
