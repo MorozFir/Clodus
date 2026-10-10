@@ -19,7 +19,7 @@ Fixtures in `internal/research/fetch/testdata/` are generated deterministically 
 files: `windows-1251.html`, `iso-8859-1.html`, `shift_jis.html` (about 2 KiB of natural text, no charset declaration),
 `undeclared-utf8-ascii-kib.html` and `.txt` (1440 bytes of ASCII, then Cyrillic; no BOM, no meta).
 
-Unplanned regression guards (kept in the files, not in the traceability block because they pass today and must keep passing): `TestFetch_DeclaredCharsetFromHeaderWins`, `TestFetch_DeclaredCharsetFromBOMWins`, `TestFetch_DeclaredCharsetFromMetaWins`, `TestFetch_UndeclaredShortUTF8Cyrillic`, `TestFetch_UndeclaredISO88591IsSniffed` (the windows-1252 fallback of the current code is identical to ISO-8859-1 for printable letters, so this fixture cannot fail; AC-3 is carried by the windows-1251 and Shift_JIS tests), `TestFetch_DegenerateBodiesDecodeWithoutError`, `TestFetch_TextCutOnRuneBoundary`, `TestFetch_CompleteTextIsNotTruncated`, `TestFetch_CutInsideMultibyteSequenceKeepsUTF8AndIsTruncated`, `TestFetch_HTMLCutInsideMultibyteSequenceIsTruncated`. EC-1 asserts the literal edge case (invalid sequences are replaced by U+FFFD; the current code drops them), so it fails now.
+Unplanned regression guards (kept in the files, not in the traceability block because they pass today and must keep passing): `TestFetch_DeclaredCharsetFromHeaderWins`, `TestFetch_DeclaredCharsetFromBOMWins`, `TestFetch_DeclaredCharsetFromMetaWins`, `TestFetch_UndeclaredShortUTF8CyrillicPlain`, `TestFetch_UndeclaredShortUTF8CyrillicHTML`, `TestFetch_UndeclaredISO88591HTMLIsSniffed`, `TestFetch_UndeclaredISO88591PlainIsSniffed` (the windows-1252 fallback of the current code is identical to ISO-8859-1 for printable letters, so this fixture cannot fail; AC-3 is carried by the windows-1251 and Shift_JIS tests), `TestFetch_DegenerateBodiesDecodeWithoutError`, `TestFetch_TextCutOnRuneBoundary`, `TestFetch_CompleteTextIsNotTruncated`, `TestFetch_CutInsideMultibyteSequenceKeepsUTF8AndIsTruncated`, `TestFetch_HTMLCutInsideMultibyteSequenceIsTruncated`. EC-1 asserts the literal edge case (invalid sequences are replaced by U+FFFD; the current code drops them), so it fails now.
 
 Against the stub (`Entry.Truncated` field only; `Record` and `Entries` unchanged; no migration 00002; no fix in `fetch.go` and
 `extract.go`) 17 of the new test functions fail by assertion (no build error, panic or timeout) and all pre-existing tests pass. The
@@ -30,7 +30,7 @@ meta (AC-1), a short undeclared UTF-8 page (AC-2), the ISO-8859-1 fixture (AC-3)
 ## Tests
 
 - `internal/research/fetch/charset_declared_test.go` - declared charset by header, BOM (UTF-8, UTF-16 LE/BE) and meta (charset, http-equiv); English UTF-8 with 1-3 multibyte characters not re-decoded (fetch and `Extract`); declared UTF-8 with a windows-1251 body (fetch-charset-and-truncation#AC-1, #AC-5, #EC-1) - 6 tests
-- `internal/research/fetch/charset_undeclared_test.go` - undeclared UTF-8 with ASCII first KiB (HTML, plain text), short undeclared UTF-8, property for valid UTF-8, sniffing of windows-1251, ISO-8859-1, Shift_JIS fixtures as HTML and plain text, degenerate bodies (empty, BOM only, odd UTF-16, binary-looking) (fetch-charset-and-truncation#AC-2, #AC-3, #AC-5) - 8 tests
+- `internal/research/fetch/charset_undeclared_test.go` - undeclared UTF-8 with ASCII first KiB (HTML, plain text), short undeclared UTF-8, property for valid UTF-8, sniffing of windows-1251, ISO-8859-1, Shift_JIS fixtures as separate HTML and plain text tests, degenerate bodies (empty, BOM only, odd UTF-16, binary-looking) (fetch-charset-and-truncation#AC-2, #AC-3, #AC-5) - 12 tests
 - `internal/research/fetch/truncation_flag_test.go` - text grown by decoding and cut, extracted text over the limit, rune-boundary cut, complete text, cut inside multi-byte sequences (declared, HTML, undeclared), property for the flag (fetch-charset-and-truncation#AC-4, #AC-5, #EC-2) - 8 tests
 - `internal/research/fetch/log_truncated_test.go` - `Truncated` recorded and returned (true, false, property), migration adds column `truncated` with default false, existing rows survive the new migration (fetch-charset-and-truncation#AC-6) - 5 tests
 - `internal/research/tools/fetch_truncated_log_test.go` - `Service.Fetch` logs the `Truncated` flag of a cut and of a complete page (fetch-charset-and-truncation#AC-7) - 1 test
@@ -67,8 +67,10 @@ criteria:
       - "internal/research/fetch/charset_undeclared_test.go::TestFetch_PropertyUndeclaredValidUTF8PlainIsUnchanged"
   "fetch-charset-and-truncation#AC-3":
     tests:
-      - "internal/research/fetch/charset_undeclared_test.go::TestFetch_UndeclaredWindows1251IsSniffed"
-      - "internal/research/fetch/charset_undeclared_test.go::TestFetch_UndeclaredShiftJISIsSniffed"
+      - "internal/research/fetch/charset_undeclared_test.go::TestFetch_UndeclaredWindows1251HTMLIsSniffed"
+      - "internal/research/fetch/charset_undeclared_test.go::TestFetch_UndeclaredWindows1251PlainIsSniffed"
+      - "internal/research/fetch/charset_undeclared_test.go::TestFetch_UndeclaredShiftJISHTMLIsSniffed"
+      - "internal/research/fetch/charset_undeclared_test.go::TestFetch_UndeclaredShiftJISPlainIsSniffed"
   "fetch-charset-and-truncation#AC-4":
     tests:
       - "internal/research/fetch/truncation_flag_test.go::TestFetch_TextGrownByDecodingAndCutIsTruncated"
@@ -122,6 +124,8 @@ None.
 ## Extensions
 
 None yet; the verify loop adds entries.
+
+Amendment (conflict `c-cbc03bb3a611`, test-wrong): in `charset_undeclared_test.go` the helper-created and table-driven dynamic subtests (names with spaces) were replaced by separate top-level tests and literal subtest names. Assertions are unchanged. `TestFetch_UndeclaredWindows1251IsSniffed` became `...Windows1251HTMLIsSniffed` and `...Windows1251PlainIsSniffed`; `TestFetch_UndeclaredShiftJISIsSniffed` became `...ShiftJISHTMLIsSniffed` and `...ShiftJISPlainIsSniffed`; `TestFetch_UndeclaredISO88591IsSniffed` and `TestFetch_UndeclaredShortUTF8Cyrillic` were split the same way.
 
 Finding repro tests of the deferred findings of `research-gateway-routing` (criterion `#AC-5`; they fail against the current code and must pass after the fix):
 

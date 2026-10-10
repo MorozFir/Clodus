@@ -67,32 +67,34 @@ func TestFetch_UndeclaredUTF8PlainWithASCIIFirstKiB(t *testing.T) {
 	assert.False(t, page.Truncated)
 }
 
-// EN: A short undeclared UTF-8 page (the Cyrillic text starts inside the first KiB) stays UTF-8, as plain text and as
-// EN: HTML.
-// RU: Короткая страница UTF-8 без объявленной кодировки (кириллица начинается в первом КиБ) остается UTF-8: и как
-// RU: простой текст, и как HTML.
-func TestFetch_UndeclaredShortUTF8Cyrillic(t *testing.T) {
-	const phrase = "Привет, мир! Очередь сообщений хранит задачи."
-	tests := []struct {
-		name        string
-		contentType string
-		body        string
-	}{
-		{"plain text", "text/plain", phrase},
-		{"html", "text/html", articleHTML("", "Привет", strings.Repeat(phrase+" ", 6))},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			srv := newServer(t, staticHandler(tt.contentType, []byte(tt.body)))
+// EN: shortUTF8Phrase is Cyrillic text that starts inside the first KiB of a body.
+// RU: shortUTF8Phrase - кириллический текст, который начинается в первом КиБ тела.
+const shortUTF8Phrase = "Привет, мир! Очередь сообщений хранит задачи."
 
-			page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+// EN: assertShortUTF8 serves body with the content type and checks that the Cyrillic phrase survives.
+// RU: assertShortUTF8 отдает body с заданным типом содержимого и проверяет, что кириллическая фраза сохранилась.
+func assertShortUTF8(t *testing.T, contentType, body string) {
+	t.Helper()
+	srv := newServer(t, staticHandler(contentType, []byte(body)))
 
-			require.NoError(t, err)
-			assert.Contains(t, page.Text, phrase)
-			assert.False(t, page.Truncated)
-			assert.Equal(t, hashOf(page.Text), page.ContentHash)
-		})
-	}
+	page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+
+	require.NoError(t, err)
+	assert.Contains(t, page.Text, shortUTF8Phrase)
+	assert.False(t, page.Truncated)
+	assert.Equal(t, hashOf(page.Text), page.ContentHash)
+}
+
+// EN: A short undeclared UTF-8 plain text page (the Cyrillic text starts inside the first KiB) stays UTF-8.
+// RU: Короткая страница простого текста UTF-8 без объявленной кодировки (кириллица начинается в первом КиБ) остается UTF-8.
+func TestFetch_UndeclaredShortUTF8CyrillicPlain(t *testing.T) {
+	assertShortUTF8(t, "text/plain", shortUTF8Phrase)
+}
+
+// EN: Same for HTML.
+// RU: То же для HTML.
+func TestFetch_UndeclaredShortUTF8CyrillicHTML(t *testing.T) {
+	assertShortUTF8(t, "text/html", articleHTML("", "Привет", strings.Repeat(shortUTF8Phrase+" ", 6)))
 }
 
 // EN: For any valid UTF-8 text without a declared charset, Fetch returns that text unchanged as plain text, wherever
@@ -143,54 +145,76 @@ func TestFetch_PropertyUndeclaredValidUTF8PlainIsUnchanged(t *testing.T) {
 }
 
 // EN: Without any declaration a body that is not valid UTF-8 is sniffed as a legacy charset (windows-1251 fixture) and
-// EN: the Cyrillic text is preserved, as HTML and as plain text.
+// EN: the Cyrillic text is preserved, as HTML.
 // RU: Без всякого объявления тело, не являющееся валидным UTF-8, определяется как устаревшая кодировка (фикстура
-// RU: windows-1251), кириллица сохраняется: и в HTML, и в простом тексте.
-func TestFetch_UndeclaredWindows1251IsSniffed(t *testing.T) {
-	assertSniffed(t, "windows-1251.html", "Очередь сообщений хранит задачи до обработки и позволяет повторять неудачные попытки с задержкой.", "Очереди сообщений")
+// RU: windows-1251), кириллица сохраняется в HTML.
+func TestFetch_UndeclaredWindows1251HTMLIsSniffed(t *testing.T) {
+	assertSniffedHTML(t, "windows-1251.html", "Очередь сообщений хранит задачи до обработки и позволяет повторять неудачные попытки с задержкой.", "Очереди сообщений")
 }
 
-// EN: Same for an ISO-8859-1 fixture (accented Latin letters).
-// RU: То же для фикстуры ISO-8859-1 (латинские буквы с диакритикой).
-func TestFetch_UndeclaredISO88591IsSniffed(t *testing.T) {
-	assertSniffed(t, "iso-8859-1.html", "The café serves a crème brûlée to every señor and señora.", "Café résumé")
+// EN: Same for windows-1251 served as plain text.
+// RU: То же для windows-1251, отданной как простой текст.
+func TestFetch_UndeclaredWindows1251PlainIsSniffed(t *testing.T) {
+	assertSniffedPlain(t, "windows-1251.html", "Очередь сообщений хранит задачи до обработки и позволяет повторять неудачные попытки с задержкой.")
 }
 
-// EN: Same for a Shift_JIS fixture (Japanese text).
-// RU: То же для фикстуры Shift_JIS (японский текст).
-func TestFetch_UndeclaredShiftJISIsSniffed(t *testing.T) {
-	assertSniffed(t, "shift_jis.html", "キューはメッセージを処理まで保持し、失敗した処理を遅延付きで再試行します。", "キューの記事")
+// EN: Same for an ISO-8859-1 fixture (accented Latin letters), as HTML.
+// RU: То же для фикстуры ISO-8859-1 (латинские буквы с диакритикой), в HTML.
+func TestFetch_UndeclaredISO88591HTMLIsSniffed(t *testing.T) {
+	assertSniffedHTML(t, "iso-8859-1.html", "The café serves a crème brûlée to every señor and señora.", "Café résumé")
 }
 
-// EN: assertSniffed serves a fixture without a charset declaration, once as HTML and once as plain text, and checks that the text is preserved.
-// RU: assertSniffed отдает фикстуру без объявления кодировки, один раз как HTML и один раз как простой текст, и проверяет сохранность текста.
-func assertSniffed(t *testing.T, name, wantText, wantTitle string) {
+// EN: Same for ISO-8859-1 as plain text.
+// RU: То же для ISO-8859-1 как простого текста.
+func TestFetch_UndeclaredISO88591PlainIsSniffed(t *testing.T) {
+	assertSniffedPlain(t, "iso-8859-1.html", "The café serves a crème brûlée to every señor and señora.")
+}
+
+// EN: Same for a Shift_JIS fixture (Japanese text), as HTML.
+// RU: То же для фикстуры Shift_JIS (японский текст), в HTML.
+func TestFetch_UndeclaredShiftJISHTMLIsSniffed(t *testing.T) {
+	assertSniffedHTML(t, "shift_jis.html", "キューはメッセージを処理まで保持し、失敗した処理を遅延付きで再試行します。", "キューの記事")
+}
+
+// EN: Same for Shift_JIS as plain text.
+// RU: То же для Shift_JIS как простого текста.
+func TestFetch_UndeclaredShiftJISPlainIsSniffed(t *testing.T) {
+	assertSniffedPlain(t, "shift_jis.html", "キューはメッセージを処理まで保持し、失敗した処理を遅延付きで再試行します。")
+}
+
+// EN: assertSniffedHTML serves a fixture as HTML without a charset declaration and checks that the text and title are preserved.
+// RU: assertSniffedHTML отдает фикстуру как HTML без объявления кодировки и проверяет сохранность текста и заголовка.
+func assertSniffedHTML(t *testing.T, name, wantText, wantTitle string) {
 	t.Helper()
 	body := fixture(t, name)
 	require.False(t, utf8.Valid(body), "precondition: the fixture is not valid UTF-8")
-	t.Run("html", func(t *testing.T) {
-		srv := newServer(t, staticHandler("text/html", body))
+	srv := newServer(t, staticHandler("text/html", body))
 
-		page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+	page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
 
-		require.NoError(t, err)
-		assert.Contains(t, page.Text, wantText)
-		assert.Equal(t, wantTitle, page.Title)
-		assert.NotContains(t, page.Text, "�")
-		assert.False(t, page.Truncated)
-		assert.Equal(t, hashOf(page.Text), page.ContentHash)
-	})
-	t.Run("plain text", func(t *testing.T) {
-		srv := newServer(t, staticHandler("text/plain", body))
+	require.NoError(t, err)
+	assert.Contains(t, page.Text, wantText)
+	assert.Equal(t, wantTitle, page.Title)
+	assert.NotContains(t, page.Text, "�")
+	assert.False(t, page.Truncated)
+	assert.Equal(t, hashOf(page.Text), page.ContentHash)
+}
 
-		page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+// EN: assertSniffedPlain serves a fixture as plain text without a charset declaration and checks that the text is preserved.
+// RU: assertSniffedPlain отдает фикстуру как простой текст без объявления кодировки и проверяет сохранность текста.
+func assertSniffedPlain(t *testing.T, name, wantText string) {
+	t.Helper()
+	body := fixture(t, name)
+	require.False(t, utf8.Valid(body), "precondition: the fixture is not valid UTF-8")
+	srv := newServer(t, staticHandler("text/plain", body))
 
-		require.NoError(t, err)
-		assert.Contains(t, page.Text, wantText)
-		assert.NotContains(t, page.Text, "�")
-		assert.False(t, page.Truncated)
-		assert.Equal(t, hashOf(page.Text), page.ContentHash)
-	})
+	page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+
+	require.NoError(t, err)
+	assert.Contains(t, page.Text, wantText)
+	assert.NotContains(t, page.Text, "�")
+	assert.False(t, page.Truncated)
+	assert.Equal(t, hashOf(page.Text), page.ContentHash)
 }
 
 // EN: Degenerate bodies do not break decoding: an empty plain text body gives empty text with the hash of the empty
@@ -198,31 +222,28 @@ func assertSniffed(t *testing.T, name, wantText, wantTitle string) {
 // RU: Вырожденные тела не ломают декодирование: пустое тело простого текста дает пустой текст с хешем пустой строки, тело
 // RU: из одной метки порядка байт дает пустой текст, а произвольные байты дают валидный UTF-8.
 func TestFetch_DegenerateBodiesDecodeWithoutError(t *testing.T) {
-	tests := []struct {
-		name      string
-		body      []byte
-		wantText  string
-		wantExact bool
-	}{
-		{"empty body", nil, "", true},
-		{"utf-8 byte order mark only", []byte{0xef, 0xbb, 0xbf}, "", true},
-		{"utf-16 byte order mark only", []byte{0xff, 0xfe}, "", true},
-		{"odd length utf-16 body", []byte{0xff, 0xfe, 'a', 0x00, 'b'}, "", false},
-		{"binary-looking bytes", []byte{0x00, 0x80, 0xff, 0xfe, 0x81, 0x9f, 0xc3, 0x28, 0xe2, 0x82}, "", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			srv := newServer(t, staticHandler("text/plain", tt.body))
+	t.Run("empty_body", func(t *testing.T) { assertDegenerate(t, nil, "", true) })
+	t.Run("utf8_byte_order_mark_only", func(t *testing.T) { assertDegenerate(t, []byte{0xef, 0xbb, 0xbf}, "", true) })
+	t.Run("utf16_byte_order_mark_only", func(t *testing.T) { assertDegenerate(t, []byte{0xff, 0xfe}, "", true) })
+	t.Run("odd_length_utf16_body", func(t *testing.T) { assertDegenerate(t, []byte{0xff, 0xfe, 'a', 0x00, 'b'}, "", false) })
+	t.Run("binary_looking_bytes", func(t *testing.T) {
+		assertDegenerate(t, []byte{0x00, 0x80, 0xff, 0xfe, 0x81, 0x9f, 0xc3, 0x28, 0xe2, 0x82}, "", false)
+	})
+}
 
-			page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+// EN: assertDegenerate serves body as plain text and checks that decoding gives valid UTF-8 and, if exact, wantText.
+// RU: assertDegenerate отдает body как простой текст и проверяет валидный UTF-8 и, если exact, равенство wantText.
+func assertDegenerate(t *testing.T, body []byte, wantText string, wantExact bool) {
+	t.Helper()
+	srv := newServer(t, staticHandler("text/plain", body))
 
-			require.NoError(t, err)
-			assert.True(t, utf8.ValidString(page.Text))
-			assert.False(t, page.Truncated)
-			assert.Equal(t, hashOf(page.Text), page.ContentHash)
-			if tt.wantExact {
-				assert.Equal(t, tt.wantText, page.Text)
-			}
-		})
+	page, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)
+
+	require.NoError(t, err)
+	assert.True(t, utf8.ValidString(page.Text))
+	assert.False(t, page.Truncated)
+	assert.Equal(t, hashOf(page.Text), page.ContentHash)
+	if wantExact {
+		assert.Equal(t, wantText, page.Text)
 	}
 }
