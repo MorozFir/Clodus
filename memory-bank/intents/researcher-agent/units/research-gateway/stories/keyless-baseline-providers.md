@@ -20,12 +20,12 @@ implemented: false
 ## Acceptance Criteria
 
 - [ ] **Given** the decision report, **When** this bolt completes, **Then** every free provider listed there has an adapter with recorded-response contract tests; every adapter honours context cancellation and provider errors are logged without query content (carry-over f-16a98f9597e3, f-90beec38dd90)
-- [ ] **Given** no credentials and SearXNG configured, **When** each research tool is called, **Then** results come from keyless and self-hosted providers; keyed free providers (Context7, Semantic Scholar, GitHub token) are used only when their key resolves
+- [ ] **Given** no credentials and SearXNG configured, **When** each research tool is called, **Then** results come from keyless and self-hosted providers; keyed free providers (Context7, GitHub token) are used only when their key resolves
 - [ ] **Given** default config, **When** generated, **Then** per-class order equals the decision report
 
 ## Technical Notes
 
-- Expected set (subject to the report): SearXNG, GitHub Search, arXiv, OpenAlex/Semantic Scholar, DeepWiki (MCP client).
+- Expected set (subject to the report): SearXNG, GitHub Search, arXiv, OpenAlex, Crossref, DeepWiki (MCP client).
 - Contract tests use recorded fixtures; no network in tests.
 
 ## Dependencies

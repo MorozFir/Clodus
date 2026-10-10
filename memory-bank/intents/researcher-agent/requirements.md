@@ -47,11 +47,12 @@ Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they me
 
 12. Only free search is used. Self-hosted services are preferred: SearXNG (web), Crawl4AI and Firecrawl
     self-hosted (page fetch and extraction), local extraction in `clodus`. Free public APIs are allowed, including
-    those that need a free key: arXiv, OpenAlex, Crossref, Semantic Scholar, GitHub API, DeepWiki and the Context7
+    those that need a free key: arXiv, OpenAlex, Crossref, GitHub API, DeepWiki and the Context7
     free tier. Paid plans, trials and other hosted free tiers (Tavily, Exa, Brave, Perplexity, Serper, Jina,
     hosted Firecrawl) are out of scope.
-13. Cost accounting and budgets are replaced by client-side rate-limit accounting for free public APIs.
-14. The installation script selects self-hosted services (SearXNG, Crawl4AI, Firecrawl) and free public providers
+13. Semantic Scholar is excluded (developer decision 2026-10-10).
+14. Cost accounting and budgets are replaced by client-side rate-limit accounting for free public APIs.
+15. The installation script selects self-hosted services (SearXNG, Crawl4AI, Firecrawl) and free public providers
     (with optional free keys).
 
 ## Business Goals
@@ -271,7 +272,7 @@ Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they me
 
 | Assumption | Risk if Invalid | Mitigation |
 |------------|-----------------|------------|
-| Free sources cover every class (SearXNG for web, DeepWiki/Context7 free tier for docs, GitHub API for code, arXiv/OpenAlex/Crossref/Semantic Scholar for papers) | A class has weak coverage | Record the gap in FR-2 and in docs; no paid fallback |
+| Free sources cover every class (SearXNG for web, DeepWiki/Context7 free tier for docs, GitHub API for code, arXiv/OpenAlex/Crossref for papers) | A class has weak coverage | Record the gap in FR-2 and in docs; no paid fallback |
 | Docker is available to run self-hosted services | Self-hosted candidates cannot run | Installer and benchmark report the missing prerequisite |
 | LLM-judged accuracy agrees with reference answers | Scores biased | Human spot-check of at least 20 % of judgements; record agreement rate |
 | Other MCP clients support stdio servers and sub-agent-like instructions | Portability claim fails | Instruction form without sub-agent features; document limitations |
