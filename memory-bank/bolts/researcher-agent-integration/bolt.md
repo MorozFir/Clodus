@@ -15,6 +15,7 @@ stages_completed: []
 requires_bolts:
   - research-installer-setup
   - research-gateway-guard
+  - research-gateway-rate-limits
 enables_bolts:
   - researcher-docs-guide
 requires_units:
@@ -71,6 +72,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 ### Requires
 - research-installer-setup
 - research-gateway-guard
+- research-gateway-rate-limits
 
 ### Enables
 - researcher-docs-guide

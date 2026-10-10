@@ -13,14 +13,14 @@ implemented: false
 
 ## User Story
 
-**As a** developer without paid keys
-**I want** the keyless providers selected by the decision report implemented
-**So that** research works with zero paid credentials
+**As a** developer without any keys
+**I want** the free providers selected by the decision report implemented (self-hosted SearXNG and free public APIs, keyless or with a free key)
+**So that** research works with zero credentials and zero cost
 
 ## Acceptance Criteria
 
-- [ ] **Given** the decision report, **When** this bolt completes, **Then** every keyless provider listed there has an adapter with recorded-response contract tests
-- [ ] **Given** no credentials and SearXNG configured, **When** each research tool is called, **Then** results come from keyless providers
+- [ ] **Given** the decision report, **When** this bolt completes, **Then** every free provider listed there has an adapter with recorded-response contract tests; every adapter honours context cancellation and provider errors are logged without query content (carry-over f-16a98f9597e3, f-90beec38dd90)
+- [ ] **Given** no credentials and SearXNG configured, **When** each research tool is called, **Then** results come from keyless and self-hosted providers; keyed free providers (Context7, Semantic Scholar, GitHub token) are used only when their key resolves
 - [ ] **Given** default config, **When** generated, **Then** per-class order equals the decision report
 
 ## Technical Notes
@@ -35,7 +35,7 @@ implemented: false
 - tool-decision-report
 
 ### Enables
-- web-baseline-selection
+- self-hosted-services-selection
 - cross-client-e2e
 
 ## Edge Cases

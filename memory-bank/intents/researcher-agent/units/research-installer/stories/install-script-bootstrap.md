@@ -33,7 +33,7 @@ implemented: false
 - go-module-scaffold
 
 ### Enables
-- web-baseline-selection
+- self-hosted-services-selection
 
 ## Edge Cases
 

@@ -35,7 +35,7 @@ implemented: true
 
 ### Enables
 - class-routing-and-fallback
-- third-party-provider-selection
+- free-provider-selection
 
 ## Edge Cases
 

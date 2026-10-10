@@ -36,7 +36,7 @@ implemented: false
 ### Enables
 - class-routing-and-fallback
 - keyless-baseline-providers
-- paid-provider-adapters
+- self-hosted-extraction-backends
 
 ## Edge Cases
 

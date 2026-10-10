@@ -21,7 +21,7 @@ implemented: false
 
 - [ ] **Given** the harness and question set, **When** runs execute, **Then** every candidate is run or excluded with reason for each applicable class, in parallel per class
 - [ ] **Given** finished runs, **When** committed, **Then** raw results, scores, spot-check sheet with human verdicts and summary are under `research/benchmark/results/<run-id>/`
-- [ ] **Given** paid candidates, **When** run, **Then** total spend of the run is recorded and stays within the budget agreed with the developer before the run
+- [ ] **Given** the free candidate set, **When** run, **Then** no paid endpoint is called (asserted from the run log) and per-provider request counts stay within published rate limits
 
 ## Technical Notes
 
@@ -34,6 +34,7 @@ implemented: false
 - benchmark-question-set
 - benchmark-harness
 - benchmark-scoring
+- free-candidate-set
 
 ### Enables
 - tool-decision-report

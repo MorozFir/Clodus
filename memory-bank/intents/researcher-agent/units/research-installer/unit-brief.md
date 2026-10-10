@@ -6,7 +6,7 @@ status: stories-defined
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
 created: 2026-10-09T12:40:00Z
-updated: 2026-10-09T12:40:00Z
+updated: 2026-10-10T13:00:00Z
 ---
 
 # Unit Brief: research-installer
@@ -19,8 +19,8 @@ Install `clodus` and configure research: optional self-hosted SearXNG, selection
 
 ### In Scope
 - Installation script bootstrap
-- Web baseline selection with optional SearXNG
-- Third-party provider selection
+- Self-hosted services selection
+- Free public provider selection
 - MCP server and agent registration in clients
 - Non-interactive, idempotent setup and check
 
@@ -52,8 +52,8 @@ Install `clodus` and configure research: optional self-hosted SearXNG, selection
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
 | install-script-bootstrap | Installation script bootstrap | Must | Planned |
-| web-baseline-selection | Web baseline selection with optional SearXNG | Must | Planned |
-| third-party-provider-selection | Third-party provider selection | Must | Planned |
+| self-hosted-services-selection | Self-hosted services selection | Must | Planned |
+| free-provider-selection | Free public provider selection | Must | Planned |
 | client-registration | MCP server and agent registration in clients | Must | Planned |
 | non-interactive-setup | Non-interactive, idempotent setup and check | Must | Planned |
 
@@ -96,4 +96,4 @@ POSIX `scripts/install.sh` bootstrap; logic in `clodus setup` (`internal/setup`)
 
 | Bolt | Type | Stories |
 |------|------|---------|
-| research-installer-setup | tdd-verified-construction-bolt | install-script-bootstrap, web-baseline-selection, third-party-provider-selection, client-registration, non-interactive-setup |
+| research-installer-setup | tdd-verified-construction-bolt | install-script-bootstrap, self-hosted-services-selection, free-provider-selection, client-registration, non-interactive-setup |

@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 112
-- **Generated**: 112
-- **Last updated**: 2026-10-09T12:40:00Z
+- **Total stories**: 113
+- **Generated**: 113
+- **Last updated**: 2026-10-10T13:00:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -133,6 +133,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### researcher-agent / search-benchmark
 
+- [ ] **free-candidate-set.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-decision`): benchmark limited to free candidates, self-hosted services runnable locally - Must
 - [ ] **benchmark-harness.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-harness`): a harness that runs each candidate tool on each applicable question and records raw results - Must
 - [ ] **benchmark-question-set.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-harness`): a fixed set of research questions per source class with reference answers and sources - Must
 - [ ] **benchmark-runs.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-decision`): the harness executed for all classes and candidates with results committed - Must
@@ -141,15 +142,15 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### researcher-agent / research-gateway
 
-- [ ] **budget-limits-and-spend-report.md** ✅ GENERATED (research-gateway, bolt `research-gateway-budget`): per-session and per-month limits per provider and a spend report - Should
+- [ ] **self-hosted-extraction-backends.md** ✅ GENERATED (research-gateway, bolt `research-gateway-self-hosted-backends`): page fetch via local readability, Crawl4AI or Firecrawl self-hosted - Must
+- [ ] **provider-usage-report.md** ✅ GENERATED (research-gateway, bolt `research-gateway-rate-limits`): `clodus research usage --json` showing requests per provider - Should
+- [ ] **free-api-rate-limits.md** ✅ GENERATED (research-gateway, bolt `research-gateway-rate-limits`): client-side throttling and optional daily quotas per free public API - Should
 - [ ] **class-routing-and-fallback.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): calls routed to the first enabled provider of the class and fallen back on failure - Must
 - [ ] **keyless-baseline-providers.md** ✅ GENERATED (research-gateway, bolt `research-gateway-keyless-providers`): the keyless providers selected by the decision report implemented - Must
 - [ ] **local-only-and-audit.md** ✅ GENERATED (research-gateway, bolt `research-gateway-guard`): a mode that disables all external providers and an audit entry per external call - Must
 - [ ] **outbound-code-fragment-guard.md** ✅ GENERATED (research-gateway, bolt `research-gateway-guard`): queries containing verbatim repository code rejected - Must
 - [ ] **outbound-secret-guard.md** ✅ GENERATED (research-gateway, bolt `research-gateway-guard`): queries and URLs scanned for secrets before leaving the machine - Must
 - [ ] **page-fetch-and-fetch-log.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): pages fetched as clean text and every fetch recorded per session - Must
-- [ ] **paid-provider-adapters.md** ✅ GENERATED (research-gateway, bolt `research-gateway-paid-providers`): adapters for the paid providers that passed the decision threshold - Must
-- [ ] **provider-cost-estimate.md** ✅ GENERATED (research-gateway, bolt `research-gateway-budget`): an estimated cost on every paid provider call - Should
 - [ ] **provider-port-and-registry.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): a provider port with capabilities per source class and an fx registry - Must
 - [ ] **research-tools-mcp-and-cli.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): MCP tools and CLI commands for web, docs, code and paper search and page fetch - Must
 
@@ -169,11 +170,11 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### researcher-agent / research-installer
 
+- [ ] **self-hosted-services-selection.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): choose and start SearXNG, Crawl4AI, Firecrawl self-hosted - Must
+- [ ] **free-provider-selection.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): choose free public APIs and optional free keys - Must
 - [ ] **client-registration.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): clodus and the researcher registered in Claude Code and Codex CLI - Must
 - [ ] **install-script-bootstrap.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): `scripts/install.sh` that installs the `clodus` binary and starts `clodus setup` - Must
 - [ ] **non-interactive-setup.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): setup driven by flags or an answers file, rerunnable, with `--check` - Must
-- [ ] **third-party-provider-selection.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): to choose which third-party and paid providers to connect, with their keys and budgets - Must
-- [ ] **web-baseline-selection.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): to choose self-hosted SearXNG or no self-hosted web service during setup - Must
 
 ### researcher-agent / researcher-docs
 

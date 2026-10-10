@@ -5,6 +5,7 @@ intent: researcher-agent
 type: spike-bolt
 status: planned
 stories:
+  - free-candidate-set
   - benchmark-runs
   - tool-decision-report
 created: 2026-10-09T12:40:00Z
@@ -16,7 +17,7 @@ requires_bolts:
   - search-benchmark-harness
 enables_bolts:
   - research-gateway-keyless-providers
-  - research-gateway-paid-providers
+  - research-gateway-self-hosted-backends
 requires_units: []
 blocks: false
 complexity:
@@ -27,6 +28,7 @@ complexity:
 executor: sonnet
 work_branch: feature/researcher-agent--construction--search-benchmark-decision--researcher-agent
 owned_paths:
+  - bench/search/**
   - memory-bank/intents/researcher-agent/research/benchmark/results/**
   - memory-bank/intents/researcher-agent/research/search-tool-decision.md
 ---
@@ -43,6 +45,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Stories Included
 
+- **free-candidate-set**: the benchmark limited to free candidates, self-hosted services runnable locally (Must)
 - **benchmark-runs**: the harness executed for all classes and candidates with results committed (Must)
 - **tool-decision-report**: a report with the decision matrix, selected primary and fallback tools and free baseline per class (Must)
 
@@ -63,7 +66,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ### Enables
 - research-gateway-keyless-providers
-- research-gateway-paid-providers
+- research-gateway-self-hosted-backends
 
 ## Work Branch
 

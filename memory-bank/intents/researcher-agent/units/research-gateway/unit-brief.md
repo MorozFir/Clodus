@@ -6,14 +6,14 @@ status: stories-defined
 unit_type: backend
 default_bolt_type: tdd-verified-construction-bolt
 created: 2026-10-09T12:40:00Z
-updated: 2026-10-09T12:40:00Z
+updated: 2026-10-10T13:00:00Z
 ---
 
 # Unit Brief: research-gateway
 
 ## Purpose
 
-Implement the `research` module of `clodus`: provider port, routing with fallback, MCP tools and CLI, page fetch with fetch log, outbound guard, cost and budgets, and the provider adapters selected by the decision report.
+Implement the `research` module of `clodus`: provider port, routing with fallback, MCP tools and CLI, page fetch with fetch log, outbound guard, rate limits for free public APIs, self-hosted extraction backends and the free provider adapters selected by the decision report.
 
 ## Scope
 
@@ -25,10 +25,10 @@ Implement the `research` module of `clodus`: provider port, routing with fallbac
 - Outbound secret guard
 - Outbound code fragment guard
 - local-only mode and external call audit
-- Provider cost estimate
-- Budget limits and spend report
+- Rate limits for free public APIs
+- Provider usage report
 - Keyless baseline providers
-- Paid provider adapters
+- Self-hosted page extraction backends
 
 ### Out of Scope
 - Report validation (research-report)
@@ -44,7 +44,7 @@ Implement the `research` module of `clodus`: provider port, routing with fallbac
 | FR-3 | Research tools in the clodus MCP server and CLI | Must |
 | FR-4 | Pluggable search providers | Must |
 | FR-5 | Per-class routing and fallback | Must |
-| FR-6 | Cost accounting and budget limits | Should |
+| FR-6 | Rate-limit accounting for free public APIs | Should |
 | FR-7 | Outbound query guard | Must |
 
 ---
@@ -69,10 +69,10 @@ Implement the `research` module of `clodus`: provider port, routing with fallbac
 | outbound-secret-guard | Outbound secret guard | Must | Planned |
 | outbound-code-fragment-guard | Outbound code fragment guard | Must | Planned |
 | local-only-and-audit | local-only mode and external call audit | Must | Planned |
-| provider-cost-estimate | Provider cost estimate | Should | Planned |
-| budget-limits-and-spend-report | Budget limits and spend report | Should | Planned |
 | keyless-baseline-providers | Keyless baseline providers | Must | Planned |
-| paid-provider-adapters | Paid provider adapters | Must | Planned |
+| self-hosted-extraction-backends | Self-hosted page extraction backends | Must | Planned |
+| free-api-rate-limits | Rate limits for free public APIs | Should | Planned |
+| provider-usage-report | Provider usage report | Should | Planned |
 
 ---
 
@@ -117,6 +117,6 @@ Go module `internal/research` behind ports; adapters per provider; contract test
 |------|------|---------|
 | research-gateway-routing | tdd-verified-construction-bolt | provider-port-and-registry, class-routing-and-fallback, research-tools-mcp-and-cli, page-fetch-and-fetch-log |
 | research-gateway-guard | tdd-verified-construction-bolt | outbound-secret-guard, outbound-code-fragment-guard, local-only-and-audit |
-| research-gateway-budget | tdd-verified-construction-bolt | provider-cost-estimate, budget-limits-and-spend-report |
+| research-gateway-rate-limits | tdd-verified-construction-bolt | free-api-rate-limits, provider-usage-report |
 | research-gateway-keyless-providers | tdd-verified-construction-bolt | keyless-baseline-providers |
-| research-gateway-paid-providers | tdd-verified-construction-bolt | paid-provider-adapters |
+| research-gateway-self-hosted-backends | tdd-verified-construction-bolt | self-hosted-extraction-backends |

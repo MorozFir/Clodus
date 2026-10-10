@@ -2,7 +2,7 @@
 intent: researcher-agent
 phase: inception
 status: context-defined
-updated: 2026-10-09T12:25:00Z
+updated: 2026-10-10T13:00:00Z
 ---
 
 # researcher-agent - System Context
@@ -12,7 +12,7 @@ updated: 2026-10-09T12:25:00Z
 The intent adds a researcher agent and a `research` capability module to `clodus`. The agent is a declarative,
 client-neutral definition rendered for Claude Code and Codex CLI. It researches internal sources with the client's
 own file tools and external sources through `clodus` MCP tools. `clodus` routes each call to a search provider
-per source class, applies the outbound guard, budget limits and audit logging, records fetched pages for citation
+per source class, applies the outbound guard, rate limits for free public APIs and audit logging, records fetched pages for citation
 verification, and validates research reports. The provider set and routing order come from a benchmark spike.
 An installation script selects the self-hosted web baseline and third-party providers.
 
@@ -26,10 +26,11 @@ flowchart LR
   ra -->|file tools: grep, read| repo[(Repository,<br/>memory-bank)]
   ra -->|MCP stdio: research_* tools| clodus[clodus serve --mcp]
   clodus --> guard[outbound guard<br/>secrets, code fragments]
-  guard --> router[class router<br/>fallback, budget]
+  guard --> router[class router<br/>fallback, rate limits]
   router -->|HTTP| searx[[SearXNG<br/>self-hosted, optional]]
   router -->|HTTP| free[[Keyless providers<br/>GitHub, arXiv, OpenAlex, ...]]
-  router -->|HTTP + key| paid[[Paid providers<br/>selected in setup]]
+  router -->|HTTP, optional free key| keyed[[Free keyed APIs<br/>Context7, Semantic Scholar]]
+  clodus -->|HTTP| crawl[[Crawl4AI / Firecrawl<br/>self-hosted, optional]]
   router -->|MCP client| mcpx[[Third-party MCP<br/>docs servers]]
   clodus -->|read/write| state[(.clodus/state.db<br/>spend, fetch log)]
   clodus -->|append| audit[(.clodus/audit.log)]
@@ -38,7 +39,7 @@ flowchart LR
   inst -->|stores| kc[(OS keychain)]
   inst -->|registers| client
   inst -->|docker compose| searx
-  bench[search benchmark harness] -->|direct calls| searx & free & paid & mcpx
+  bench[search benchmark harness] -->|direct calls| searx & free & keyed & mcpx & crawl
   bench -->|results| results[(intent research/)]
 ```
 
@@ -51,15 +52,16 @@ flowchart LR
 ## External Systems
 
 - **SearXNG** (optional, self-hosted): web metasearch; outbound HTTP JSON API; started by `deploy/compose.yaml`.
-- **Keyless providers**: GitHub REST/search (token optional), arXiv API, OpenAlex, Semantic Scholar, DeepWiki;
+- **Keyless providers**: GitHub REST/search (token optional), arXiv API, OpenAlex, Crossref, DeepWiki;
   outbound HTTP or MCP.
-- **Paid / keyed providers**: candidates Tavily, Exa, Brave Search, Perplexity Sonar, Serper, Jina Reader,
-  Firecrawl, Context7; outbound HTTP or MCP with an API key; enabled only when selected in setup and when the key
-  resolves.
+- **Free keyed APIs**: Context7 free tier, Semantic Scholar, GitHub (token from `gh`); outbound HTTP or MCP with a free
+  key; enabled only when selected in setup and when the key resolves.
+- **Crawl4AI, Firecrawl self-hosted** (optional): page fetch and extraction services started by `deploy/compose.yaml`.
+- **Out of scope**: paid search APIs, trials and hosted free tiers other than Context7 (scope change 2026-10-10).
 - **LLM judge** (benchmark only): scores answers against reference answers through the `Provider` abstraction or
   the developer's client session.
 - **OS keychain**: credential storage.
-- **Docker / docker compose**: runs SearXNG when selected.
+- **Docker / docker compose**: runs SearXNG, Crawl4AI and Firecrawl when selected.
 
 ## Data Flows
 
@@ -71,7 +73,7 @@ flowchart LR
 ### Outbound
 - Search queries and URLs to external providers, after the outbound guard; no repository code fragments or secrets.
 - Research report to the caller; optional Markdown file in `memory-bank/research/`.
-- Audit entries (tool, provider, argument hash, status, cost) without content.
+- Audit entries (tool, provider, argument hash, status) without content.
 - Client registrations: `.mcp.json` and `.claude/agents/researcher.md` for Claude Code; Codex config and
   instruction form for Codex CLI.
 

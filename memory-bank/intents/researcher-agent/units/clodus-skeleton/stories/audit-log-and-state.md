@@ -36,7 +36,7 @@ implemented: true
 ### Enables
 - page-fetch-and-fetch-log
 - local-only-and-audit
-- budget-limits-and-spend-report
+- free-api-rate-limits
 
 ## Edge Cases
 

@@ -18,9 +18,9 @@ requires_bolts:
   - clodus-skeleton-foundation
 enables_bolts:
   - research-gateway-guard
-  - research-gateway-budget
+  - research-gateway-rate-limits
   - research-gateway-keyless-providers
-  - research-gateway-paid-providers
+  - research-gateway-self-hosted-backends
   - research-report-contract
 requires_units:
   - clodus-skeleton
@@ -81,9 +81,9 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ### Enables
 - research-gateway-guard
-- research-gateway-budget
+- research-gateway-rate-limits
 - research-gateway-keyless-providers
-- research-gateway-paid-providers
+- research-gateway-self-hosted-backends
 - research-report-contract
 
 ## Work Branch
