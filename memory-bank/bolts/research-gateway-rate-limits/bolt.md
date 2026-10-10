@@ -3,14 +3,14 @@ id: research-gateway-rate-limits
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - free-api-rate-limits
   - provider-usage-report
 created: 2026-10-10T13:00:00Z
-started: null
+started: 2026-10-10T19:50:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - research-gateway-routing
@@ -29,8 +29,25 @@ executor: sonnet
 work_branch: feature/researcher-agent--construction--research-gateway-rate-limits--researcher-agent
 owned_paths:
   - internal/research/ratelimit/**
+  # Extensions approved by the coordinator on behalf of the developer (2026-10-10):
+  # config.go: research.limits settings key; tools/commands.go + tools/subcommands.go: fx group of extra
+  # subcommands of the `research` command (attaches `research usage`); module.go: registration of ratelimit.Module.
+  - internal/research/config/config.go
+  - internal/research/tools/commands.go
+  - internal/research/tools/subcommands.go
+  - internal/research/module.go
 verification:
   profile: go
+  stub_files:
+    - internal/research/ratelimit/limits.go
+    - internal/research/ratelimit/defaults.go
+    - internal/research/ratelimit/limiter.go
+    - internal/research/ratelimit/tracker.go
+    - internal/research/ratelimit/usage.go
+    - internal/research/ratelimit/command.go
+    - internal/research/ratelimit/module.go
+    - internal/research/config/config.go
+    - internal/research/tools/subcommands.go
 ---
 
 # Bolt: research-gateway-rate-limits
