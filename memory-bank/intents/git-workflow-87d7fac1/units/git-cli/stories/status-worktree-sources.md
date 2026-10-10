@@ -2,11 +2,11 @@
 id: status-worktree-sources
 unit: git-cli
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-10T19:55:00Z
+created: 2026-10-10T19:55:00.000Z
 assigned_bolt: git-cli-commits-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: status-worktree-sources

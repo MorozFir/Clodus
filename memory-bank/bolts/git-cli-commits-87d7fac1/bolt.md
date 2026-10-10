@@ -3,27 +3,33 @@ id: git-cli-commits-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - render-message-templates
   - commit-stage-artifacts
   - integrate-work-branch
   - status-worktree-sources
-created: 2026-10-09T11:50:00Z
-started: 2026-10-10T19:58:00Z
+created: 2026-10-09T11:50:00.000Z
+started: 2026-10-10T19:58:00.000Z
 work_branch: feature/git-workflow--construction--git-cli-commits--git-workflow-87d7fac1
-completed: null
-current_stage: verify
+completed: "2026-10-10T23:36:30Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-10T19:59:55Z
+    completed: 2026-10-10T19:59:55.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-10T20:29:47Z
+    completed: 2026-10-10T20:29:47.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-10T20:51:31Z
+    completed: 2026-10-10T20:51:31.000Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-10T23:30:00.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-10T23:36:30.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - git-cli-worktrees-87d7fac1
 enables_bolts:
