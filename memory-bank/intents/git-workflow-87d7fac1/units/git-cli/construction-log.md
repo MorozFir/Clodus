@@ -62,3 +62,4 @@ last_updated: 2026-10-10T18:10:00Z
 | 2026-10-10T19:30:00Z | git-cli-worktrees-87d7fac1 | verify | 3 rounds (1 extra); 11 fixed, 2 refuted, 22 accepted (2 deferred to story status-worktree-sources in git-cli-commits-87d7fac1); decide done (clean) |
 | 2026-10-10T19:52:13Z | git-cli-worktrees-87d7fac1 | completed | CP-C approved by Egor Morozov; complete-check exit 0; bolt-complete.cjs; f-1a6ecc0d7103 tracked as residual risk |
 | 2026-10-10T19:58:00Z | git-cli-commits-87d7fac1 | started | Stage 1: plan |
+| 2026-10-10T19:59:55Z | git-cli-commits-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov; owned_paths extended with cli.ts, cli.test.ts, test-helpers.ts) |

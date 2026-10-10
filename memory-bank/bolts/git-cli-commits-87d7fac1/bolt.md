@@ -13,8 +13,11 @@ created: 2026-10-09T11:50:00Z
 started: 2026-10-10T19:58:00Z
 work_branch: feature/git-workflow--construction--git-cli-commits--git-workflow-87d7fac1
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T19:59:55Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - git-cli-worktrees-87d7fac1
 enables_bolts:
@@ -35,6 +38,9 @@ owned_paths:
   - integrations/specsmd/src/git/commands/status*.ts
   - integrations/specsmd/src/git/state/**
   - integrations/specsmd/testdata/git-cli-commits-87d7fac1/**
+  - integrations/specsmd/src/git/cli.ts
+  - integrations/specsmd/src/git/cli.test.ts
+  - integrations/specsmd/src/git/test-helpers.ts
 verification:
   stub_files:
     - integrations/specsmd/src/git/messages/changes.ts
