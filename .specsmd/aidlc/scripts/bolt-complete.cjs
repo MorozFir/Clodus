@@ -31,7 +31,7 @@
  *
  * Step 1: READ BOLT FILE
  *   ┌─────────────────────────────────────────────────────────────────────┐
- *   │ Input:  bolt-id (e.g., "analytics-tracker-events"; legacy "016")   │
+ *   │ Input:  bolt-id (e.g., "analytics-tracker-events-87d7fac1")   │
  *   │ Output: Bolt object with id, unit, intent, stories array           │
  *   │                                                                  │
  *   │ - Scans memory-bank/bolts/ for matching directory                 │
@@ -53,7 +53,7 @@
  *   ┌─────────────────────────────────────────────────────────────────────┐
  *   │ For each story in bolt.stories array:                             │
  *   │                                                                  │
- *   │ 1. Find story file (handles numeric prefixes, fuzzy matching)    │
+ *   │ 1. Find story file (fuzzy matching)    │
  *   │ 2. Read story frontmatter                                         │
  *   │ 3. If not complete:                                              │
  *   │      status: {current} → complete                                 │
@@ -61,7 +61,6 @@
  *   │                                                                  │
  *   │ Story search strategy:                                           │
  *   │ - Direct path: {intent}/units/{unit}/stories/{story}.md          │
- *   │ - With prefix: {intent}/units/*-{unit}/stories/{story}.md        │
  *   │ - Fuzzy match: filename starts with {story}-                    │
  *   └─────────────────────────────────────────────────────────────────────┘
  *
@@ -75,7 +74,7 @@
  *   │      status: {current} → complete                                 │
  *   │                                                                  │
  *   │ Note: Unit path = {intent}/units/{unit}/unit-brief.md            │
- *   │       Handles numeric prefixes (e.g., 001-analytics-tracker)     │
+ *   │       Unit directory name equals the unit slug                   │
  *   └─────────────────────────────────────────────────────────────────────┘
  *
  * Step 5: UPDATE INTENT STATUS
@@ -191,15 +190,7 @@ function getTimestamp() {
  * Read a bolt file and extract metadata
  */
 async function readBolt(boltId) {
-    // Support both formats: "016-analytics-tracker" or "016"
-    const boltDirs = await fs.readdir(BOLTS_DIR).catch(() => []);
-    const boltDir = boltId.includes('-')
-        ? boltId
-        : boltDirs.find(d => d.startsWith(boltId + '-'));
-
-    if (!boltDir) {
-        throw new Error(`Bolt not found: ${boltId}`);
-    }
+    const boltDir = boltId;
 
     const boltPath = path.join(BOLTS_DIR, boltDir, 'bolt.md');
 
@@ -244,14 +235,13 @@ async function findStoryFile(intent, unit, storyId) {
         return storyPath;
     }
 
-    // Try to find unit directory with prefix (e.g., unit=analytics-tracker could be 001-analytics-tracker)
+    // Search unit directories by exact unit name
     const intentUnitsDir = path.join(INTENTS_DIR, intent, 'units');
     if (await fs.pathExists(intentUnitsDir)) {
         const unitDirs = await fs.readdir(intentUnitsDir).catch(() => []);
 
         for (const unitDir of unitDirs) {
-            // Check if directory name ends with the unit name (handles numeric prefixes)
-            if (unitDir === unit || unitDir.endsWith(`-${unit}`)) {
+            if (unitDir === unit) {
                 storyPath = path.join(intentUnitsDir, unitDir, 'stories', `${storyId}.md`);
                 if (await fs.pathExists(storyPath)) {
                     return storyPath;
@@ -591,6 +581,13 @@ async function boltMarkComplete(boltId, lastStage) {
 // CLI entry point
 const boltId = process.argv[2];
 const lastStage = process.argv['--last-stage'] || null;
+
+// Ordinal ids (all digits, or digits followed by "-") are rejected before any path is built.
+if (boltId && /^\d+(?:-|$)/.test(boltId)) {
+    console.error(`${colors.red}Error:${colors.reset} Ordinal bolt id "${boltId}" is not supported`);
+    console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
+    process.exit(1);
+}
 
 if (!boltId) {
     console.error(`${colors.red}Error:${colors.reset} Bolt ID required`);
