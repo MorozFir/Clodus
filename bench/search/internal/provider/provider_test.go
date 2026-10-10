@@ -18,7 +18,12 @@ func replayConfig(captureDir string) Config {
 	return Config{
 		HTTP:       &http.Client{Transport: ReplayTransport{Dir: fixtures}},
 		CaptureDir: captureDir,
-		Getenv:     func(string) string { return "test-key" },
+		Getenv: func(k string) string {
+			if strings.HasSuffix(k, "_URL") {
+				return "http://replay.invalid"
+			}
+			return "test-key"
+		},
 	}
 }
 

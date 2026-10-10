@@ -86,7 +86,7 @@ func TestDryRun_ZeroKeys(t *testing.T) {
 		}
 		got[r.Candidate]++
 	}
-	for _, c := range []string{"searxng", "arxiv", "openalex", "semantic-scholar", "context7", "deepwiki", "builtin-websearch"} {
+	for _, c := range []string{"searxng", "arxiv", "openalex", "crossref", "semantic-scholar", "context7", "deepwiki", "builtin-websearch"} {
 		if got[c] == 0 {
 			t.Errorf("keyless candidate %s has no results", c)
 		}
@@ -307,5 +307,51 @@ func TestNewRunID_Unique(t *testing.T) {
 	a, b := NewRunID(now), NewRunID(now)
 	if a == b || !strings.HasPrefix(a, "20261009T120000Z-") {
 		t.Errorf("ids %q %q", a, b)
+	}
+}
+
+func TestRun_EligibilityFilterExcludesWithReason(t *testing.T) {
+	cfg := provider.Config{
+		HTTP: &http.Client{Transport: provider.ReplayTransport{Dir: fixturesDir}},
+		Getenv: func(k string) string {
+			if strings.HasSuffix(k, "_URL") {
+				return "http://replay.invalid"
+			}
+			return "test-key"
+		},
+		CaptureDir: capturesDir,
+	}
+	out := t.TempDir()
+	man, err := Run(context.Background(), Options{
+		OutDir: out, Questions: loadSet(t), Classes: []string{question.ClassWeb},
+		Candidates: provider.All(cfg), Getenv: cfg.Getenv, Replay: true, Eligible: provider.Eligible,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(out, man.RunID)
+	res, _ := record.ReadAll[record.Result](filepath.Join(dir, ResultsFile))
+	ex, _ := record.ReadAll[record.Exclusion](filepath.Join(dir, ExclusionsFile))
+	for _, r := range res {
+		switch r.Candidate {
+		case "tavily", "exa", "brave", "perplexity-sonar", "serper", "jina-reader", "semantic-scholar":
+			t.Errorf("ineligible candidate %s produced a result", r.Candidate)
+		}
+	}
+	reasons := map[string]string{}
+	for _, e := range ex {
+		reasons[e.Candidate] = e.Reason
+	}
+	if reasons["tavily"] != provider.ReasonPaid || reasons["jina-reader"] != provider.ReasonPaid {
+		t.Errorf("paid reasons = %q %q", reasons["tavily"], reasons["jina-reader"])
+	}
+	got := map[string]int{}
+	for _, r := range res {
+		got[r.Candidate]++
+	}
+	for _, c := range []string{"searxng", "firecrawl", "crawl4ai", "local-extract"} {
+		if got[c] == 0 {
+			t.Errorf("eligible candidate %s has no results", c)
+		}
 	}
 }

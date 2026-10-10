@@ -3,15 +3,15 @@ id: search-benchmark-decision
 unit: search-benchmark
 intent: researcher-agent
 type: spike-bolt
-status: planned
+status: in-progress
 stories:
   - free-candidate-set
   - benchmark-runs
   - tool-decision-report
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-10T13:30:00Z
 completed: null
-current_stage: null
+current_stage: explore
 stages_completed: []
 requires_bolts:
   - search-benchmark-harness
