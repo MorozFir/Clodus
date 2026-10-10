@@ -2,8 +2,24 @@
 // RU: Пакет research собирает модули шлюза исследований: конфигурацию, провайдеров, маршрутизатор, загрузку страниц и инструменты.
 package research
 
-import "go.uber.org/fx"
+import (
+	"go.uber.org/fx"
 
-// EN: Module composes the research gateway; the sub-modules are listed here by the implementation.
-// RU: Module собирает шлюз исследований; подмодули перечисляются здесь при реализации.
-var Module = fx.Module("research")
+	rconfig "github.com/MorozFir/clodus/internal/research/config"
+	"github.com/MorozFir/clodus/internal/research/fetch"
+	"github.com/MorozFir/clodus/internal/research/provider"
+	"github.com/MorozFir/clodus/internal/research/router"
+	"github.com/MorozFir/clodus/internal/research/tools"
+	"github.com/MorozFir/clodus/internal/secrets"
+)
+
+// EN: Module composes the research gateway and bridges the secrets resolver to the credential port of the providers.
+// RU: Module собирает шлюз исследований и связывает резолвер секретов с портом секретов провайдеров.
+var Module = fx.Module("research",
+	rconfig.Module,
+	provider.Module,
+	router.Module,
+	fetch.Module,
+	tools.Module,
+	fx.Provide(func(r *secrets.Resolver) provider.CredentialResolver { return r }),
+)

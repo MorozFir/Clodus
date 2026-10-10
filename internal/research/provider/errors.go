@@ -24,4 +24,4 @@ func (e *RateLimitError) Error() string { return "rate limited" }
 
 // EN: Is reports whether target is ErrRateLimited.
 // RU: Is сообщает, является ли target значением ErrRateLimited.
-func (e *RateLimitError) Is(_ error) bool { return false }
+func (e *RateLimitError) Is(target error) bool { return target == ErrRateLimited }

@@ -3,15 +3,19 @@ package provider
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sort"
+	"time"
 
 	"go.uber.org/fx"
 
 	rconfig "github.com/MorozFir/clodus/internal/research/config"
+	"github.com/MorozFir/clodus/internal/secrets"
 )
 
-// EN: ErrNotImplemented marks a stub body that the implementation replaces.
-// RU: ErrNotImplemented помечает тело-заглушку, которое заменяет реализация.
-var ErrNotImplemented = errors.New("not implemented")
+// EN: resolveTimeout bounds credential resolution when the registry is built by fx, because a keychain can block.
+// RU: resolveTimeout ограничивает получение секретов при сборке реестра через fx, так как хранилище ключей может зависнуть.
+const resolveTimeout = 10 * time.Second
 
 // EN: ErrDuplicateID reports two providers registered under one id.
 // RU: ErrDuplicateID сообщает о двух провайдерах, зарегистрированных под одним id.
@@ -54,32 +58,121 @@ type RegistryParams struct {
 
 // EN: Registry holds the registered providers and the enabled set.
 // RU: Registry хранит зарегистрированных провайдеров и набор включенных.
-type Registry struct{}
+type Registry struct {
+	entries   []Entry
+	providers map[string]Provider
+	enabled   map[string]bool
+	settings  rconfig.Settings
+}
 
 // EN: AsProvider registers a constructor returning a provider into ProvidersGroup.
 // RU: AsProvider регистрирует конструктор, возвращающий провайдера, в ProvidersGroup.
-func AsProvider(_ any) fx.Option { return fx.Options() }
-
-// EN: NewRegistry builds the registry from the fx inputs.
-// RU: NewRegistry строит реестр из входных данных fx.
-func NewRegistry(_ RegistryParams) (*Registry, error) {
-	return nil, ErrNotImplemented
+func AsProvider(ctor any) fx.Option {
+	return fx.Provide(fx.Annotate(ctor, fx.As(new(Provider)), fx.ResultTags(`group:"`+ProvidersGroup+`"`)))
 }
 
-// EN: NewStaticRegistry builds the registry from a fixed list of providers.
-// RU: NewStaticRegistry строит реестр из фиксированного списка провайдеров.
-func NewStaticRegistry(_ context.Context, _ []Provider, _ rconfig.Settings, _ CredentialResolver) (*Registry, error) {
-	return nil, ErrNotImplemented
+// EN: NewRegistry builds the registry from the fx inputs with a bounded background context.
+// RU: NewRegistry строит реестр из входных данных fx с ограниченным фоновым контекстом.
+func NewRegistry(p RegistryParams) (*Registry, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), resolveTimeout)
+	defer cancel()
+	return NewStaticRegistry(ctx, p.Providers, p.Settings, p.Resolver)
+}
+
+// EN: NewStaticRegistry builds the registry from a fixed list of providers: a provider outside research.providers is
+// EN: disabled as not-selected, a keyed provider whose credential does not resolve is disabled as no-credential.
+// RU: NewStaticRegistry строит реестр из фиксированного списка провайдеров: провайдер вне research.providers отключается
+// RU: как not-selected, провайдер с ключом, секрет которого не найден, отключается как no-credential.
+func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconfig.Settings, r CredentialResolver) (*Registry, error) {
+	selected := make(map[string]bool, len(settings.Providers))
+	for _, id := range settings.Providers {
+		selected[id] = true
+	}
+	reg := &Registry{
+		providers: make(map[string]Provider, len(providers)),
+		enabled:   make(map[string]bool, len(providers)),
+		settings:  settings,
+	}
+	for _, p := range providers {
+		desc := p.Descriptor()
+		if _, dup := reg.providers[desc.ID]; dup {
+			return nil, fmt.Errorf("register provider %s: %w", desc.ID, ErrDuplicateID)
+		}
+		entry := Entry{Descriptor: desc}
+		switch {
+		case !selected[desc.ID]:
+			entry.Reason = ReasonNotSelected
+		case desc.RequiresCredential:
+			ok, err := credentialResolves(ctx, r, desc)
+			if err != nil {
+				return nil, err
+			}
+			entry.Enabled = ok
+			if !ok {
+				entry.Reason = ReasonNoCredential
+			}
+		default:
+			entry.Enabled = true
+		}
+		reg.providers[desc.ID] = p
+		reg.enabled[desc.ID] = entry.Enabled
+		reg.entries = append(reg.entries, entry)
+	}
+	sort.Slice(reg.entries, func(i, j int) bool { return reg.entries[i].Descriptor.ID < reg.entries[j].Descriptor.ID })
+	return reg, nil
+}
+
+// EN: credentialResolves reports whether the credential of the provider resolves; a missing credential is not an error.
+// RU: credentialResolves сообщает, находится ли секрет провайдера; отсутствие секрета не является ошибкой.
+func credentialResolves(ctx context.Context, r CredentialResolver, desc Descriptor) (bool, error) {
+	if _, err := r.Resolve(ctx, desc.Credential); err != nil {
+		if errors.Is(err, secrets.ErrNotFound) {
+			return false, nil
+		}
+		return false, fmt.Errorf("credential of provider %s: %w", desc.ID, err)
+	}
+	return true, nil
 }
 
 // EN: List returns every registered provider sorted by id.
 // RU: List возвращает всех зарегистрированных провайдеров, отсортированных по id.
-func (r *Registry) List() []Entry { return nil }
+func (r *Registry) List() []Entry {
+	return append([]Entry(nil), r.entries...)
+}
 
-// EN: Enabled returns the enabled providers that support the class, in routing order.
-// RU: Enabled возвращает включенных провайдеров, поддерживающих класс, в порядке маршрутизации.
-func (r *Registry) Enabled(_ Class) []Provider { return nil }
+// EN: Enabled returns the enabled providers that support the class, in routing order: research.order for the class when
+// EN: present, otherwise the order of research.providers.
+// RU: Enabled возвращает включенных провайдеров, поддерживающих класс, в порядке маршрутизации: research.order для класса,
+// RU: если он задан, иначе порядок research.providers.
+func (r *Registry) Enabled(class Class) []Provider {
+	ids, ok := r.settings.Order[string(class)]
+	if !ok {
+		ids = r.settings.Providers
+	}
+	out := make([]Provider, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		p, registered := r.providers[id]
+		if !registered || !r.enabled[id] || seen[id] || !supports(p.Descriptor(), class) {
+			continue
+		}
+		seen[id] = true
+		out = append(out, p)
+	}
+	return out
+}
 
-// EN: Module is the fx module of the registry; the implementation registers NewRegistry here.
-// RU: Module - fx-модуль реестра; реализация регистрирует здесь NewRegistry.
-var Module = fx.Module("research-provider")
+// EN: supports reports whether the descriptor lists the class.
+// RU: supports сообщает, указан ли класс в описании.
+func supports(d Descriptor, class Class) bool {
+	for _, c := range d.Classes {
+		if c == class {
+			return true
+		}
+	}
+	return false
+}
+
+// EN: Module is the fx module of the registry.
+// RU: Module - fx-модуль реестра.
+var Module = fx.Module("research-provider", fx.Provide(NewRegistry))
