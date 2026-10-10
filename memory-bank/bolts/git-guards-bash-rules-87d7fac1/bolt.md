@@ -3,7 +3,7 @@ id: git-guards-bash-rules-87d7fac1
 unit: git-guards
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: in-progress
+status: blocked
 stories:
   - protected-branch-guard
   - branch-name-and-force-push-guard
@@ -13,9 +13,12 @@ stories:
 created: 2026-10-09T11:50:00Z
 started: 2026-10-10T14:38:00Z
 completed: null
-current_stage: plan
+current_stage: test
 work_branch: feature/git-workflow--construction--git-guards-bash-rules--git-workflow-87d7fac1
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T15:50:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - git-cli-foundation-87d7fac1
 enables_bolts:
@@ -34,6 +37,14 @@ owned_paths:
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/src/hook/bash-rules.test.ts
   - integrations/specsmd/src/git/rules/commit-message.ts
+  - integrations/specsmd/src/hook/pre-tool-use.ts
+  - integrations/specsmd/src/hook/pre-tool-use.test.ts
+  - integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts
+  - integrations/specsmd/src/git/rules/commit-message-findings.test.ts
+verification:
+  stub_files:
+    - integrations/specsmd/src/hook/git-rules.ts
+    - integrations/specsmd/src/git/rules/commit-message.ts
 ---
 
 # Bolt: git-guards-bash-rules-87d7fac1
