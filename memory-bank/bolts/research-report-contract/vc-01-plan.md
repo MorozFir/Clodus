@@ -12,8 +12,8 @@ Deliver the research report contract as a Go package: a JSON Schema 2020-12 for 
 Markdown rendering with a lossless parse back, citation verification against the session fetch log and against files
 (with `--fix` semantics as an option), and persistence to `memory-bank/research/<slug>.md`. Covers stories
 `report-schema-and-validation`, `citation-verification` and `report-persistence`. The bolt delivers a pure Go API;
-registration of the MCP tool `research_validate_report` and of the CLI command `clodus research validate` is outside
-the owned paths (see Scope decisions).
+the bolt also registers the MCP tools `research_validate_report` and `research_save_report` and the CLI commands
+`clodus research validate` and `clodus research save` (see Scope decisions).
 
 ## Criteria
 
@@ -52,8 +52,14 @@ Profile: `go`
 Scope decisions (each needs approval at CP-A):
 
 1. **Schema embedding.** `go:embed` cannot reach a file outside the package directory, so `internal/research/schema/schema.go` (package `schema`, exports `ReportSchema []byte` embedded from `report.schema.json`) is added next to the schema file. Deviation: one Go file in `internal/research/schema/` that is not in `owned_paths` literally; the directory is otherwise owned.
-2. **Truncation (option B, pending coordinator answer).** `fetch.Entry` has no truncation flag. The package defines `Source` (lookup of a fetched page by session and URL returning text and a `Truncated` flag) and a fetch-log adapter over `*fetch.Log` read-only (`Entries`); the adapter reports `Truncated=false` until the log persists the flag (follow-up for the fetch unit). Verification maps a quote absent from a truncated page to the distinct reason `quote-not-found-truncated`, so the behaviour is tested through test sources and becomes live once the log stores the flag.
-3. **Tool and CLI wiring deferred.** `research_validate_report` and `clodus research validate` live in `internal/research/tools` and `internal/app`, outside the owned paths; the bolt delivers `report.Validate`, `report.Verify`, `report.Render`, `report.Parse`, `report.Save` and the schema. Wiring is a follow-up for `researcher-agent-definition` or a small separate bolt. AC-2 of `report-schema-and-validation` is checked at the package level (`Validate` returns an error naming the finding).
+2. **Truncation (option B, approved).** `fetch.Entry` has no truncation flag; the bolt `research-gateway-fetch-charset` adds `Entry.Truncated` and its migration. The package defines `Source` (lookup of a fetched page by session and URL returning text and a `Truncated` flag) and a fetch-log adapter over `*fetch.Log` (`Entries`, read-only). The adapter sets `Truncated` in exactly one place (a literal `false` today; switching to `Entry.Truncated` is a one-line change once the fetch bolt is merged). A quote absent from a truncated page fails with the distinct reason `quote-not-found-truncated`; the behaviour is tested through test sources.
+3. **Tool and CLI wiring now (approved).** `internal/research/tools` and the module wiring are extended in this bolt:
+   - MCP tool `research_validate_report` (read-only): input `{report, verify?, fix?, session_id?}`, output `{valid, violations[{path,message}], failures[{finding,citation,reason}], report}`; an invalid report is a normal result with `valid=false` (the violations name the finding), not a protocol error. With `verify` the report is checked against the fetch log of the session (default session of the connection) and, for internal citations, against files under the working directory; with `fix` failed citations are removed and findings left without citations are marked `unverified`.
+   - MCP tool `research_save_report` (write tool, `Write: true`, therefore not registered with `--read-only`): input `{report, slug?, overwrite?}`, output `{path, slug}`; saves under `memory-bank/research/` of the working directory; the report is validated first.
+   - CLI `clodus research validate <file|-> [--verify] [--fix] [--session <id>] [--json]` (exit code 1 when the report is invalid or citations fail) and `clodus research save <file|-> [--slug] [--overwrite] [--json]`; `--json` prints the same JSON as the tool result.
+   - Each call writes one audit event (tool name, argument hash, no report content), as the other research tools do.
+   - Files: new `tools/report_service.go`, `tools/report_tools.go`, `tools/report_commands.go`; wiring lines in `tools/tools.go` (`NewTools`, `toolOptions`) and `tools/commands.go` (`newCommand`). Existing tests that list the exact tool set or subcommand set (`tools/tools_test.go` read-only listing, `tools/commands_test.go` subcommand listing) are amended by the test author; no other existing test changes.
+   - `owned_paths` extended with: `internal/research/tools/report_*.go`, `internal/research/tools/tools.go`, `internal/research/tools/commands.go`, and the two test files above (reason: the approved wiring of the report tool and command into the research tool set; approved by Egor Morozov through the coordinator). `stub_files` extended with the three new files plus `tools.go` and `commands.go`.
 
 Public interfaces touched (new): package `report`
 
@@ -79,7 +85,7 @@ Behavioural decisions that fix the ambiguous parts of the criteria:
 | Criterion | Planned tests | Notes |
 |-----------|---------------|-------|
 | `report-schema-and-validation#AC-1` | `schema/schema_test.go`, `report/validate_test.go` :: schema defines the listed properties, required fields, confidence enum | schema compiled with the same library the validator uses |
-| `report-schema-and-validation#AC-2` | `report/validate_test.go` :: uncited finding named, unverified finding accepted, malformed JSON, unknown fields, empty claim, bad confidence | error text contains finding index and claim |
+| `report-schema-and-validation#AC-2` | `report/validate_test.go` :: uncited finding named, unverified finding accepted, malformed JSON, unknown fields, empty claim, bad confidence; `tools/report_tools_test.go` :: MCP `research_validate_report` and CLI `research validate` name the finding (CLI exit code 1) | error text contains finding index and claim |
 | `report-schema-and-validation#AC-3` | `report/validate_test.go` :: external fields required, internal `path:line` forms, mixed/neither rejected, bad timestamp, bad line | |
 | `report-schema-and-validation#AC-4` | `report/markdown_test.go`, `report/property_test.go` :: golden layout, determinism, round trip including hostile strings | property with fixed seed |
 | `citation-verification#AC-1` | `report/verify_test.go` :: not-fetched, other session, FinalURL match | test sources, no network |
@@ -89,6 +95,7 @@ Behavioural decisions that fix the ambiguous parts of the criteria:
 | `report-persistence#AC-1` | `report/persist_test.go` :: frontmatter keys, body equals Render, directory created | `t.TempDir` |
 | `report-persistence#AC-2` | `report/persist_test.go` :: suffix, repeated suffix, overwrite, concurrent saves yield distinct files | |
 | `report-persistence#AC-3` | `report/persist_test.go` :: saved file parses and validates; invalid report refused | |
+| tool and CLI wiring | `tools/report_tools_test.go`, `tools/report_commands_test.go` :: listing (validate in read-only mode, save not), verify and fix over a recorded fetch log, save and overwrite, JSON equals tool result, audit event without content, usage errors | amended: `tools_test.go` read-only listing, `commands_test.go` subcommand listing |
 | fetch-log adapter | `report/source_test.go` :: over an in-memory state database, entries by session | covers the adapter |
 
 ## Properties
@@ -99,7 +106,7 @@ Behavioural decisions that fix the ambiguous parts of the criteria:
 
 ## Security Surface
 
-- Entry points: `Validate` and `Parse` (report JSON and saved Markdown, untrusted), citation `url`, `location` and `quote` fields, `SaveOptions.Slug`.
+- Entry points: MCP tools `research_validate_report` / `research_save_report`, CLI `research validate` / `research save` (file or stdin), `Validate` and `Parse` (report JSON and saved Markdown, untrusted), citation `url`, `location` and `quote` fields, `SaveOptions.Slug`.
 - Trust boundaries: report content from a model; the file system root passed as `fs.FS`; fetch log text (remote content).
 - Sinks: file writes under `Dir` (path traversal through slug or question), file reads through `fs.FS` for internal citations (traversal through `location`), regular-expression or quadratic matching on large quote and text, error text that echoes untrusted strings.
 - Not applicable: network (none), shell execution (none), SQL beyond the existing parameterized `fetch.Log.Entries`.
@@ -110,4 +117,4 @@ none
 
 ## Prior Decisions
 
-`memory-bank/standards/decision-index.md` does not exist. Constraints carried from `research-gateway-routing`: the fetch log is read-only here; `mcp.ToolError` surfacing is not needed in this bolt; free search only (no paid services).
+`memory-bank/standards/decision-index.md` does not exist. Constraints carried from `research-gateway-routing`: the fetch log is read-only here; client-facing failures use `mcp.ToolError`; strict tool input schemas; an audit event per call; free search only (no paid services).

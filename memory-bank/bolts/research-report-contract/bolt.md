@@ -30,6 +30,12 @@ work_branch: feature/researcher-agent--construction--research-report-contract--r
 owned_paths:
   - internal/research/report/**
   - internal/research/schema/report.schema.json
+  - internal/research/schema/schema.go
+  - internal/research/tools/report_*.go
+  - internal/research/tools/tools.go
+  - internal/research/tools/commands.go
+  - internal/research/tools/tools_test.go
+  - internal/research/tools/commands_test.go
 verification:
   profile: go
   stub_files:
@@ -40,6 +46,11 @@ verification:
     - internal/research/report/source.go
     - internal/research/report/persist.go
     - internal/research/schema/schema.go
+    - internal/research/tools/report_service.go
+    - internal/research/tools/report_tools.go
+    - internal/research/tools/report_commands.go
+    - internal/research/tools/tools.go
+    - internal/research/tools/commands.go
 ---
 
 # Bolt: research-report-contract
