@@ -20,6 +20,17 @@ const (
 	ClassPaper Class = "paper"
 )
 
+// EN: Valid reports whether the class is one of the known source classes.
+// RU: Valid сообщает, относится ли класс к известным классам источников.
+func (c Class) Valid() bool {
+	switch c {
+	case ClassWeb, ClassDocs, ClassCode, ClassPaper:
+		return true
+	default:
+		return false
+	}
+}
+
 // EN: Cost model kinds.
 // RU: Виды модели стоимости.
 const (

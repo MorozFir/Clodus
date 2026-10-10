@@ -36,15 +36,13 @@ func TestPublicOnly_Table(t *testing.T) {
 		"[::ffff:8.8.8.8]:443",
 	}
 	policy := fetch.PublicOnly{}
+	// EN: Plain loops with per-case messages keep test ids stable.
+	// RU: Простые циклы с сообщениями по случаям сохраняют стабильные идентификаторы тестов.
 	for _, raw := range denied {
-		t.Run("denies "+raw, func(t *testing.T) {
-			assert.False(t, policy.Allow(netip.MustParseAddrPort(raw)))
-		})
+		assert.False(t, policy.Allow(netip.MustParseAddrPort(raw)), "denies %s", raw)
 	}
 	for _, raw := range allowed {
-		t.Run("allows "+raw, func(t *testing.T) {
-			assert.True(t, policy.Allow(netip.MustParseAddrPort(raw)))
-		})
+		assert.True(t, policy.Allow(netip.MustParseAddrPort(raw)), "allows %s", raw)
 	}
 }
 

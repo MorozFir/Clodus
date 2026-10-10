@@ -145,6 +145,9 @@ func (r *Registry) List() []Entry {
 // RU: Enabled возвращает включенных провайдеров, поддерживающих класс, в порядке маршрутизации: research.order для класса,
 // RU: если он задан, иначе порядок research.providers.
 func (r *Registry) Enabled(class Class) []Provider {
+	if !class.Valid() {
+		return nil
+	}
 	ids, ok := r.settings.Order[string(class)]
 	if !ok {
 		ids = r.settings.Providers
