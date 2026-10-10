@@ -2,7 +2,7 @@
 unit: git-cli
 intent: git-workflow-87d7fac1
 created: 2026-10-09T12:00:46Z
-last_updated: 2026-10-09T12:37:11Z
+last_updated: 2026-10-10T13:02:56Z
 ---
 
 # Construction Log: git-cli
@@ -47,3 +47,5 @@ last_updated: 2026-10-09T12:37:11Z
 | 2026-10-09T12:00:46Z | git-cli-foundation-87d7fac1 | started | Stage 1: plan |
 | 2026-10-09T12:04:43Z | git-cli-foundation-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov) |
 | 2026-10-09T12:37:11Z | git-cli-foundation-87d7fac1 | paused | Phase locking after red (exit 0) and lock epoch 1; CP-B needs changes to 3 locked tests (A8 built-in defaults), aidlc-gate has no locking -> test-authoring transition; waiting for fix intent (checkpoint --reject) |
+| 2026-10-10T12:57:51Z | git-cli-foundation-87d7fac1 | cp-b-rejected | gate from feature/git-workflow (fix/gate-checkpoint-reject merged); CP-B rejected by Egor Morozov (A8 built-in defaults); vitest.config.ts cherry-picked; phase test-authoring |
+| 2026-10-10T13:02:56Z | git-cli-foundation-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 170 tests; lock epoch 1; CP-B approved by Egor Morozov) |

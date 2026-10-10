@@ -1,0 +1,221 @@
+// EN: Tests of story cli-entrypoint-and-exit-codes (AC-1..AC-3, EC-1); the command runs in process.
+// RU: Тесты истории cli-entrypoint-and-exit-codes (AC-1..AC-3, EC-1); команда выполняется в процессе.
+import { dirname } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanupTempDirs, makeTempDir } from "../shared/test-helpers.js";
+import {
+  makeRepoWithRemote,
+  parseSingleJson,
+  requirementsFor,
+  runGitCli,
+} from "./test-helpers.js";
+
+afterEach(cleanupTempDirs);
+
+const LEGACY_FILES = {
+  "memory-bank/intents/verification-agents/requirements.md": requirementsFor(
+    "verification-agents",
+  ),
+};
+
+// EN: A directory outside any git repository; the ceiling stops git from searching parent directories.
+// RU: Каталог вне любого git-репозитория; ограничитель не дает git искать в родительских каталогах.
+function outsideRepo(): { cwd: string; env: NodeJS.ProcessEnv } {
+  const cwd = makeTempDir("aidlc-nogit-");
+  return { cwd, env: { GIT_CEILING_DIRECTORIES: dirname(cwd) } };
+}
+
+describe("aidlc-git", () => {
+  it("cli-entrypoint-and-exit-codes AC-1 --help exits 0 and prints the command list", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["--help"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: aidlc-git");
+    expect(result.out).toContain("Commands:");
+    expect(result.out).toMatch(/^ {2}id\b/m);
+  });
+
+  it("cli-entrypoint-and-exit-codes AC-1 id --help lists the subcommands new and check", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["id", "--help"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: aidlc-git id");
+    expect(result.out).toMatch(/^ {2}new\b/m);
+    expect(result.out).toMatch(/^ {2}check\b/m);
+  });
+
+  it("cli-entrypoint-and-exit-codes AC-2 an unknown subcommand exits 2 with the usage and the command list", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["frobnicate"]);
+    expect(result.code).toBe(2);
+    expect(result.out).toBe("");
+    expect(result.err).toContain('unknown command "frobnicate"');
+    expect(result.err).toContain("Usage: aidlc-git");
+    expect(result.err).toMatch(/^ {2}id\b/m);
+  });
+
+  it.each([
+    {
+      label: "id new without --kind",
+      argv: ["id", "new", "--slug", "x"],
+      option: "--kind",
+      usage: "Usage: aidlc-git id new",
+    },
+    {
+      label: "id new without --slug",
+      argv: ["id", "new", "--kind", "intent"],
+      option: "--slug",
+      usage: "Usage: aidlc-git id new",
+    },
+    {
+      label: "id check without --id",
+      argv: ["id", "check", "--kind", "intent"],
+      option: "--id",
+      usage: "Usage: aidlc-git id check",
+    },
+    {
+      label: "id check without --kind",
+      argv: ["id", "check", "--id", "alpha-1a2b3c4d"],
+      option: "--kind",
+      usage: "Usage: aidlc-git id check",
+    },
+  ])(
+    "cli-entrypoint-and-exit-codes AC-2 $label exits 2 with the expected form",
+    async ({ argv, option, usage }) => {
+      const { repo } = makeRepoWithRemote();
+      const result = await runGitCli(repo, argv);
+      expect(result.code).toBe(2);
+      expect(result.err).toContain(option);
+      expect(result.err).toContain(usage);
+    },
+  );
+
+  it("cli-entrypoint-and-exit-codes AC-2 an unknown subcommand of id exits 2", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["id", "frobnicate"]);
+    expect(result.code).toBe(2);
+    expect(result.err).toContain("Usage: aidlc-git id");
+    expect(result.err).toMatch(/^ {2}new\b/m);
+  });
+
+  it("cli-entrypoint-and-exit-codes AC-3 a completed command prints one JSON object with ok, command and result", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, [
+      "id",
+      "new",
+      "--kind",
+      "unit",
+      "--slug",
+      "git-cli",
+      "--json",
+    ]);
+    expect(result.code).toBe(0);
+    const json = parseSingleJson(result.out);
+    expect(json).toMatchObject({
+      schema: "aidlc-git-result/v1",
+      command: "id new",
+      ok: true,
+      exit_code: 0,
+    });
+    expect(typeof json["result"]).toBe("object");
+    expect(JSON.stringify(json["result"])).toContain('"git-cli"');
+  });
+
+  it("cli-entrypoint-and-exit-codes AC-3 id check prints one JSON object whose result holds the status", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, [
+      "id",
+      "check",
+      "--kind",
+      "intent",
+      "--id",
+      "alpha-1a2b3c4d",
+      "--json",
+    ]);
+    expect(result.code).toBe(0);
+    const json = parseSingleJson(result.out);
+    expect(json).toMatchObject({
+      command: "id check",
+      ok: true,
+      result: { status: "free" },
+    });
+  });
+
+  it("cli-entrypoint-and-exit-codes AC-3 a refusal prints one JSON object with ok false and problems", async () => {
+    const { repo } = makeRepoWithRemote(LEGACY_FILES);
+    const result = await runGitCli(repo, [
+      "id",
+      "new",
+      "--kind",
+      "bolt",
+      "--intent",
+      "verification-agents",
+      "--unit",
+      "verifier-agents",
+      "--slug",
+      "naming",
+      "--json",
+    ]);
+    expect(result.code).toBe(3);
+    const json = parseSingleJson(result.out);
+    expect(json).toMatchObject({
+      schema: "aidlc-git-result/v1",
+      command: "id new",
+      ok: false,
+      exit_code: 3,
+    });
+    const problems = json["problems"];
+    expect(Array.isArray(problems)).toBe(true);
+    expect((problems as unknown[]).length).toBeGreaterThan(0);
+    expect(
+      (problems as unknown[]).every((item) => typeof item === "string"),
+    ).toBe(true);
+  });
+
+  it.each([
+    {
+      label: "id check",
+      argv: ["id", "check", "--kind", "intent", "--id", "alpha-1a2b3c4d"],
+    },
+    {
+      label: "id new --kind bolt",
+      argv: [
+        "id",
+        "new",
+        "--kind",
+        "bolt",
+        "--intent",
+        "alpha-1a2b3c4d",
+        "--unit",
+        "core",
+        "--slug",
+        "naming",
+      ],
+    },
+  ])(
+    "cli-entrypoint-and-exit-codes EC-1 $label outside a git repository exits 3 with the reason",
+    async ({ argv }) => {
+      const { cwd, env } = outsideRepo();
+      const result = await runGitCli(cwd, argv, env);
+      expect(result.code).toBe(3);
+      expect(result.err).toMatch(/git repository/i);
+    },
+  );
+
+  it("cli-entrypoint-and-exit-codes EC-1 outside a git repository with --json reports the reason under problems", async () => {
+    const { cwd, env } = outsideRepo();
+    const result = await runGitCli(
+      cwd,
+      ["id", "check", "--kind", "intent", "--id", "alpha-1a2b3c4d", "--json"],
+      env,
+    );
+    expect(result.code).toBe(3);
+    const json = parseSingleJson(result.out);
+    expect(json).toMatchObject({
+      command: "id check",
+      ok: false,
+      exit_code: 3,
+    });
+    expect(JSON.stringify(json["problems"])).toMatch(/git repository/i);
+  });
+});
