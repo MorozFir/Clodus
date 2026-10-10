@@ -94,8 +94,8 @@ Deterministic CLI for every git operation of the AI-DLC lifecycle.
 
 ## Story Summary
 
-- **Total Stories**: 19
-- **Must Have**: 18
+- **Total Stories**: 20
+- **Must Have**: 19
 - **Should Have**: 1
 - **Could Have**: 0
 
@@ -120,3 +120,4 @@ Deterministic CLI for every git operation of the AI-DLC lifecycle.
 - [ ] **prepare-and-publish-pr**: `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must - Planned
 - [ ] **release-and-hotfix-flow**: `release start|finish` and `hotfix start|finish` - Should - Planned
 - [ ] **init-git-config**: `aidlc-git config init` to write a validated `memory-bank/git.yaml` including the `commit:` rules - Must - Planned
+- [ ] **status-worktree-sources**: `aidlc-git status` reads `git:` blocks from all worktrees and work-branch tips - Must - Planned

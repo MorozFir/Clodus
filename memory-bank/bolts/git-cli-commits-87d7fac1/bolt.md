@@ -8,6 +8,7 @@ stories:
   - render-message-templates
   - commit-stage-artifacts
   - integrate-work-branch
+  - status-worktree-sources
 created: 2026-10-09T11:50:00Z
 started: null
 completed: null
@@ -30,6 +31,8 @@ owned_paths:
   - integrations/specsmd/src/git/commands/commit*.ts
   - integrations/specsmd/src/git/commands/integrate*.ts
   - integrations/specsmd/src/bin/aidlc-git.ts
+  - integrations/specsmd/src/git/commands/status*.ts
+  - integrations/specsmd/src/git/state/**
   - integrations/specsmd/testdata/git-cli-commits-87d7fac1/**
 ---
 
@@ -50,6 +53,8 @@ that command exists; until then the work branch follows `CLAUDE.md` section 3 an
 - **render-message-templates**: templates for stage, completion, inception and integration commits and MR/PR bodies (Must, FR-15)
 - **commit-stage-artifacts**: `aidlc-git commit --intent <id> --stage <stage> [--bolt <id>] --summary <text>` (Must, FR-8)
 - **integrate-work-branch**: `aidlc-git integrate --intent <id> (--stage <stage> | --bolt <id>)` (Must, FR-9)
+
+- **status-worktree-sources**: `aidlc-git status` reads `git:` blocks from all worktrees and work-branch tips of the intent (Must, FR-13, FR-14)
 
 ## Expected Outputs
 
