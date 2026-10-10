@@ -36,6 +36,7 @@ type Entry struct {
 	Status      string
 	FetchedAt   time.Time
 	Text        string
+	Truncated   bool
 }
 
 // EN: Log is the per-session fetch log kept in the state database.
