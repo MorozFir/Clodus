@@ -41,11 +41,24 @@
         "internal/research/provider/registry_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 5,
+      "files": [
+        "internal/research/fetch/legacy_charset_test.go",
+        "internal/research/tools/legacy_charset_log_test.go",
+        "internal/research/tools/terminal_escape_test.go"
+      ],
+      "findings": [
+        "f-a1245683673b",
+        "f-f808a0cba721"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "research-gateway-routing",
-  "created": "2026-10-10T13:17:11.236Z",
-  "epoch": 4,
+  "created": "2026-10-10T13:32:26.389Z",
+  "epoch": 5,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -1043,6 +1056,16 @@
         "TestFetch_TransportDoubleServesRedirectsUnderSchemeCheck"
       ]
     },
+    "internal/research/fetch/legacy_charset_test.go": {
+      "assertions": 19,
+      "sha256": "5020b28813f56650f618ad0482fb659c47f341c1ff6a9f939bb8c3389e1c86c2",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_LegacyCharsetIsDecodedBeforeExtraction",
+        "TestFetch_UTF8PageWithInvalidBytesKeepsValidText",
+        "TestFetch_DecodedGrowthWithinLimitIsNotTruncated"
+      ]
+    },
     "internal/research/fetch/log_test.go": {
       "assertions": 49,
       "sha256": "0713129cb412bb45dabef1f092179dd2d4e8b5b112076e0081e3aa14d503b223",
@@ -1306,6 +1329,14 @@
       "skip_markers": 0,
       "tests": []
     },
+    "internal/research/tools/legacy_charset_log_test.go": {
+      "assertions": 10,
+      "sha256": "db7d82563f4aab357cfb7c1e966d8d365f77580b6b8470b592a1ac84dfbfde6e",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_LegacyCharsetTextIsDecodedInResultAndLog"
+      ]
+    },
     "internal/research/tools/limit_literal_test.go": {
       "assertions": 5,
       "sha256": "b10e8246dc27370041652161250950573e6d2fc168264654bc7d672f9314c649",
@@ -1320,6 +1351,16 @@
       "skip_markers": 0,
       "tests": [
         "TestCLI_PropertyJSONEqualsMCPResultForAnyQueryAndOutcome"
+      ]
+    },
+    "internal/research/tools/terminal_escape_test.go": {
+      "assertions": 34,
+      "sha256": "0e171662ddd07da38aabb4dfe50372a0f30413048c012c431717cad8b7c759b9",
+      "skip_markers": 0,
+      "tests": [
+        "TestCLI_FetchTextOutputNeutralizesControlCharactersFromText",
+        "TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle",
+        "TestCLI_SearchTextOutputNeutralizesControlCharacters"
       ]
     },
     "internal/research/tools/tools_test.go": {

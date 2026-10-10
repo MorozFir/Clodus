@@ -408,7 +408,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "247953dbe5269c58a534ab33ea8f8941fc65f01c030c4e050d2459d43fe08c7f",
       "first_round": 1,
@@ -431,11 +431,16 @@
           "detail": "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP, internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-247953dbe526",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -483,10 +488,16 @@
         "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP",
         "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -500,7 +511,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "60f1cb7c04e33f97dc0c0599341b6c78831e463e711d0fa726b5639145166344",
       "first_round": 1,
@@ -523,11 +534,16 @@
           "detail": "internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-60f1cb7c04e3",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -574,10 +590,16 @@
       "repro_tests": [
         "internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -591,7 +613,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "655c727f0c55412e4aecce7077d2f3ee71df06f7883744f01d67967386b57b04",
       "first_round": 1,
@@ -614,11 +636,16 @@
           "detail": "internal/research/fetch/truncation_utf8_test.go::TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated, internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-655c727f0c55",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -671,10 +698,16 @@
         "internal/research/fetch/truncation_utf8_test.go::TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated",
         "internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -684,6 +717,163 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "79860ef563e59755b5e1115121b959e0bc3ede58d25a719231b8601300463ea2",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "560541bdcc2b",
+      "history": [
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-79860ef563e5",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The Files Changed entry for registry.go in the implementation notes states that resolver errors other than not-found fail construction, but after the round-1 fix NewStaticRegistry disables such a provider as credential-error and returns no error.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "claim: other resolver errors fail construction",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-03-implementation-notes.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "round-1 section states the current behavior",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-03-implementation-notes.md:87",
+            "role": "spec"
+          },
+          {
+            "note": "error disables the provider instead of failing construction",
+            "ref": "internal/research/provider/registry.go:141",
+            "role": "source"
+          },
+          {
+            "note": "require.NoError on a resolver failure",
+            "ref": "internal/research/provider/registry_policy_test.go:64",
+            "role": "test"
+          }
+        ],
+        "impact": "A reader of the notes, such as the author of a later provider bolt, gets the superseded startup behavior; the round-1 section at line 87 states the current one, so the notes contradict themselves. No runtime behavior is affected.",
+        "location": {
+          "file": "internal/research/provider/registry.go",
+          "line_end": 143,
+          "line_start": 141,
+          "snippet": "entry.Reason = ReasonCredentialError",
+          "symbol": "NewStaticRegistry"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the registry.go entry of the implementation notes to the credential-error behavior so the notes have one description of startup with a failing credential lookup.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "provider-port-and-registry#AC-3",
+        "title": "Notes still say other resolver errors fail registry construction",
+        "trigger": "Read vc-03-implementation-notes.md line 20 and compare it with internal/research/provider/registry.go:139-143: a resolver returning errors.New(\"keychain exploded\") leaves NewStaticRegistry with a nil error and the entry Reason \"credential-error\" (asserted by registry_policy_test.go:64-68)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "87be9f02d55a34dfdb8aa3ac3cfe2f1260a9ca6378f364ec474ee9e534ce0465",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "42119a4cc7c1",
+      "history": [
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-87be9f02d55a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The tests written for the human decision on f-173e052f6478 (TestRegistry_CredentialErrorDisablesProviderAndStartupContinues, TestRegistry_NewRegistryDisablesProviderOnCredentialError, TestRegistry_MissingSecretIsNotAWarning) are listed only in the prose Extensions section, not in the machine-readable aidlc-traceability block, which has extensions for every other round-1 finding.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "extensions map without f-173e052f6478",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md:276-285",
+            "role": "missing-guard"
+          },
+          {
+            "note": "prose names the three tests",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md:311",
+            "role": "spec"
+          },
+          {
+            "note": "TestRegistry_CredentialErrorDisablesProviderAndStartupContinues exists",
+            "ref": "internal/research/provider/registry_policy_test.go:40",
+            "role": "test"
+          }
+        ],
+        "impact": "Tooling that reads the block cannot link f-173e052f6478 to its tests, so the closure of that finding and the credential-error / warning clauses are not traced mechanically. The tests exist and pass in the green report, so the behavior itself is observed.",
+        "location": {
+          "file": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md",
+          "line_end": 285,
+          "line_start": 285,
+          "snippet": "\"f-60f1cb7c04e3\": { tests: [\"internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected\"], epoch: 3 }",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an f-173e052f6478 entry to the extensions map of the aidlc-traceability block that lists the three registry_policy_test.go tests, and list them under provider-port-and-registry#AC-3.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "provider-port-and-registry#AC-3",
+        "title": "f-173e052f6478 tests missing from the aidlc-traceability extensions",
+        "trigger": "Read the extensions map of the aidlc-traceability block (vc-02-test-plan.md:276-285): it has keys for f-a47c6e02065a, f-247953dbe526, f-b9347ebf4fee, f-e4ea6f2ca9ee, f-e50b0172cf78, f-655c727f0c55, f-93b26e259947, f-f4de663a8fa2 and f-60f1cb7c04e3 but none for f-173e052f6478, while vc-02-test-plan.md:311 names its three tests; none of the three appears under any criterion either."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -793,7 +983,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "93b26e2599479562ed9124803fff342b28fdf9ebdb2e05b13eaef72f15a23067",
       "first_round": 1,
@@ -816,11 +1006,16 @@
           "detail": "internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-93b26e259947",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -872,10 +1067,16 @@
       "repro_tests": [
         "internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -890,6 +1091,119 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "a1245683673b0fcddb4cf94722763eda522a40df2840283eecca95398881e37e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "56d25c4ab8fd",
+      "history": [
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T13:28:09Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T13:32:22Z",
+          "detail": "internal/research/fetch/legacy_charset_test.go::TestFetch_LegacyCharsetIsDecodedBeforeExtraction, internal/research/fetch/legacy_charset_test.go::TestFetch_DecodedGrowthWithinLimitIsNotTruncated, internal/research/tools/legacy_charset_log_test.go::TestFetch_LegacyCharsetTextIsDecodedInResultAndLog",
+          "event": "linked-test",
+          "round": 2
+        }
+      ],
+      "id": "f-a1245683673b",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "readPage now removes every invalid UTF-8 byte for all media types before Extract, so an HTML page in a legacy charset (windows-1251, ISO-8859-1, Shift_JIS, GBK) loses all its non-ASCII letters before go-readability, which detects and decodes the charset from the raw bytes, ever sees them; the returned text, title, content hash and fetch log row hold the page without those letters.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "invalid UTF-8 is dropped for every kind, including text/html and application/xhtml+xml",
+            "ref": "internal/research/fetch/fetch.go:241",
+            "role": "sink"
+          },
+          {
+            "note": "readability.FromReader(bytes.NewReader(body), parsed): go-readability Parser.Parse calls dom.Parse, which runs chardet.NewHtmlDetector().DetectBest on the raw bytes and decodes with charset.Lookup (go-shiori/dom parser.go, module cache) - that decoding now only ever sees UTF-8",
+            "ref": "internal/research/fetch/extract.go:40",
+            "role": "sink"
+          },
+          {
+            "note": "guard: drop invalid bytes for plain text only, `if kind == \"text/plain\" { body = []byte(strings.ToValidUTF8(string(body), \"\")) }`, and leave HTML bytes to the extractor's charset detection; then decide how the size bound at fetch.go:250-251 treats decoded HTML text that grows past the limit (for example cap the text without setting Truncated when the body was within the limit)",
+            "ref": "internal/research/fetch/fetch.go:241",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the fix was meant for the text/plain growth of f-655c727f0c55",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-03-implementation-notes.md:91",
+            "role": "spec"
+          },
+          {
+            "note": "the fix's tests serve text/plain only; every HTML fixture is UTF-8 (fetch_test.go:113, testdata/multibyte.html:4)",
+            "ref": "internal/research/fetch/truncation_utf8_test.go:31",
+            "role": "test"
+          },
+          {
+            "note": "Given an HTML URL ... returns main-content text",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The researcher agent receives, cites and logs empty or mangled text for every HTML page served in a legacy encoding, and citation verification compares against that text; the call still reports status ok, so nothing signals the loss. This is the main input class of AC-1 (HTML URL), not the plain-text case refuted in round 1. Medium because legacy-encoded pages are a minority of the web; it would be high if the researcher regularly targets regional sources still served in windows-1251, Shift_JIS or GBK.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 242,
+          "line_start": 241,
+          "snippet": "body = []byte(strings.ToValidUTF8(string(body), \"\"))",
+          "symbol": "readPage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Restrict the invalid-byte removal to plain text and let HTML reach the extractor with its original bytes so its charset detection still works, keeping the f-655c727f0c55 guarantee (no Truncated flag for a body within the limit) by tying the flag to the body rather than to the decoded text length; add a legacy-charset HTML case to the fetch tests.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetch_LegacyCharsetHTMLKeepsText(t *testing.T) {\n\tpara := strings.Repeat(\"Очередь сообщений хранит задачи до обработки и позволяет повторять попытки. \", 20)\n\tdoc := `<!DOCTYPE html><html><head><meta charset=\"windows-1251\"><title>Очереди сообщений</title></head>` +\n\t\t`<body><article><h1>Очереди сообщений</h1><p>` + para + `</p><p>` + para + `</p></article></body></html>`\n\tencoded, err := charmap.Windows1251.NewEncoder().String(doc) // golang.org/x/text/encoding/charmap\n\trequire.NoError(t, err)\n\tsrv := newServer(t, staticHandler(\"text/html; charset=windows-1251\", []byte(encoded)))\n\n\tpage, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)\n\n\trequire.NoError(t, err)\n\tassert.Contains(t, page.Text, \"Очередь сообщений хранит задачи\")\n\tassert.False(t, page.Truncated)\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "Round-1 fix strips non-UTF-8 bytes of HTML before charset detection",
+        "trigger": "A server answers `Content-Type: text/html; charset=windows-1251` with a Russian article (`<meta charset=\"windows-1251\">`, text bytes such as CE F7 E5 F0 E5 E4 FC = \"Очередь\"); fetch.go:241 drops these bytes because they are not valid UTF-8, Extract (extract.go:40) passes only the ASCII markup to readability.FromReader, and page.Text and page.Title come back with the Cyrillic words removed. Before commit 3531bc5 the same body reached readability unchanged and go-shiori/dom.Parse (chardet + charset.Lookup) decoded it as windows-1251."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/legacy_charset_test.go::TestFetch_DecodedGrowthWithinLimitIsNotTruncated",
+        "internal/research/fetch/legacy_charset_test.go::TestFetch_LegacyCharsetIsDecodedBeforeExtraction",
+        "internal/research/tools/legacy_charset_log_test.go::TestFetch_LegacyCharsetTextIsDecodedInResultAndLog"
+      ],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-a1245683673b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "a47c6e02065a3f8da6449ef5e5135cc29d01d210879ebe1cf71225bc227a9111",
       "first_round": 1,
@@ -912,11 +1226,16 @@
           "detail": "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP, internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-a47c6e02065a",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -984,10 +1303,16 @@
         "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP",
         "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1001,7 +1326,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "b9347ebf4fee342db3ff5992b90f95c73a7ba83c9d7490535be2126d0e8e32d0",
       "first_round": 1,
@@ -1024,11 +1349,16 @@
           "detail": "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected, internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b9347ebf4fee",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1096,10 +1426,16 @@
         "internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
         "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1113,7 +1449,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "e4ea6f2ca9ee000b318966a31ed7542c1d3bf6c4f6a7812130d0c964b731f561",
       "first_round": 1,
@@ -1136,11 +1472,16 @@
           "detail": "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected, internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-e4ea6f2ca9ee",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1188,10 +1529,16 @@
         "internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
         "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1205,7 +1552,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "e50b0172cf78157df2cb255e9288c5e6604e959d06c9cbec5fa8e625015ce294",
       "first_round": 1,
@@ -1228,11 +1575,16 @@
           "detail": "internal/research/tools/limit_literal_test.go::TestSearch_WholeNumberLimitLiteralIsConsistent",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-e50b0172cf78",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1289,10 +1641,16 @@
       "repro_tests": [
         "internal/research/tools/limit_literal_test.go::TestSearch_WholeNumberLimitLiteralIsConsistent"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1306,7 +1664,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "f4de663a8fa22d6085ab9226b8234f2d6669483a031fc1116cd3e2610cf723d2",
       "first_round": 1,
@@ -1329,11 +1687,16 @@
           "detail": "internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-f4de663a8fa2",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1380,10 +1743,16 @@
       "repro_tests": [
         "internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1393,6 +1762,122 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f808a0cba72186a7c3d8c9948f1ab8f8f2a568d6979ad983ddcfaa8fef96271d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "0de6a3fa4cb5",
+      "history": [
+        {
+          "at": "2026-10-10T13:26:18Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T13:32:22Z",
+          "detail": "internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromText, internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle, internal/research/tools/terminal_escape_test.go::TestCLI_SearchTextOutputNeutralizesControlCharacters",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T13:32:22Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-f808a0cba721",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a fetched web page (or of a search result returned by a provider)",
+          "gain": "control of the user's terminal display and, on terminals that honor OSC 52, the user's clipboard"
+        },
+        "category": "terminal-escape-injection",
+        "claim": "The non-JSON output of `clodus research fetch` writes the title and text of an arbitrary remote page to the terminal without removing control characters, so ANSI/OSC escape sequences planted in the page are executed by the user's terminal.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "text/plain body returned without any character filtering",
+            "ref": "internal/research/fetch/extract.go:46",
+            "role": "source"
+          },
+          {
+            "note": "HTML title and lines only collapse whitespace via strings.Fields; ESC and other C0/C1 controls are kept",
+            "ref": "internal/research/fetch/extract.go:54-56",
+            "role": "source"
+          },
+          {
+            "note": "ToValidUTF8 removes invalid bytes only; valid control characters pass",
+            "ref": "internal/research/fetch/fetch.go:241",
+            "role": "source"
+          },
+          {
+            "note": "page text copied into FetchOutput unchanged",
+            "ref": "internal/research/tools/service.go:293",
+            "role": "source"
+          },
+          {
+            "note": "page title printed raw",
+            "ref": "internal/research/tools/commands.go:177",
+            "role": "sink"
+          },
+          {
+            "note": "page text printed raw to the terminal",
+            "ref": "internal/research/tools/commands.go:186",
+            "role": "sink"
+          },
+          {
+            "note": "printFetch should replace or escape C0/C1 control characters (except newline and tab) in title, final URL and text before writing; printSearch (147-170) prints provider titles and snippets the same way",
+            "ref": "internal/research/tools/commands.go:174-191",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The page author can rewrite or hide what the user sees (fake status lines, cleared screen, spoofed URL), set the window title, and on terminals that honor OSC 52 replace the clipboard content with a command the user later pastes. Low: requires a human to read CLI output of an attacker-chosen page and a terminal that interprets the sequences; JSON mode (commands.go:112-113) is unaffected because json.Marshal escapes control characters. No row of the security checklist covers output neutralization for terminals; CWE-150 is used for that reason.",
+        "location": {
+          "file": "internal/research/tools/commands.go",
+          "line_end": 187,
+          "line_start": 185,
+          "snippet": "fmt.Fprintf(&sb, \"\\n%s\\n\", out.Text)",
+          "symbol": "printFetch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Neutralize control characters (C0 except newline and tab, DEL and C1) in every remote-derived string the human-readable CLI output prints, for fetch and search alike, while leaving the JSON output and the stored text unchanged.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetchCommand_NeutralizesControlCharacters(t *testing.T) {\n\tsrv := newServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\t\t_, _ = w.Write([]byte(\"ok\\x1b]52;c;ZWNobyBwd25lZA==\\x07\\x1b[2J\"))\n\t}))\n\tstdout, _, err := runCLI(t, harnessFor(srv), \"fetch\", srv.URL)\n\trequire.NoError(t, err)\n\tassert.NotContains(t, stdout, \"\\x1b\")\n}"
+        },
+        "rule": "CWE-150",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "research fetch prints page text with raw terminal control sequences",
+        "trigger": "A page author serves `Content-Type: text/plain` with a body containing `\\x1b]52;c;<base64 payload>\\x07` (OSC 52 clipboard write) or `\\x1b[2J\\x1b[H` followed by fake text, or the same bytes as `&#27;` entities inside an HTML article. The user runs `clodus research fetch https://attacker.example/page`; extract.go:46 returns the plain-text body as is (HTML text only gets whitespace normalization, extract.go:54-56, and strings.Fields does not remove ESC), fetch.go:241 keeps the valid control bytes, service.go:293 passes Text through and commands.go:186 writes it to stdout unchanged."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromText",
+        "internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle",
+        "internal/research/tools/terminal_escape_test.go::TestCLI_SearchTextOutputNeutralizesControlCharacters"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
       }
     },
     {
@@ -1506,6 +1991,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

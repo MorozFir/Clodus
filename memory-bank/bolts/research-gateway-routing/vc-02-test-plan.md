@@ -283,6 +283,8 @@ extensions:
   "f-93b26e259947": { tests: ["internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit"], epoch: 3 }
   "f-f4de663a8fa2": { tests: ["internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected"], epoch: 3 }
   "f-60f1cb7c04e3": { tests: ["internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected"], epoch: 3 }
+  "f-a1245683673b": { tests: ["internal/research/fetch/legacy_charset_test.go::TestFetch_LegacyCharsetIsDecodedBeforeExtraction", "internal/research/fetch/legacy_charset_test.go::TestFetch_UTF8PageWithInvalidBytesKeepsValidText", "internal/research/fetch/legacy_charset_test.go::TestFetch_DecodedGrowthWithinLimitIsNotTruncated", "internal/research/tools/legacy_charset_log_test.go::TestFetch_LegacyCharsetTextIsDecodedInResultAndLog"], epoch: 5 }
+  "f-f808a0cba721": { tests: ["internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromText", "internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle", "internal/research/tools/terminal_escape_test.go::TestCLI_SearchTextOutputNeutralizesControlCharacters"], epoch: 5 }
 ```
 
 ## Properties
@@ -309,6 +311,11 @@ Round 1, lock epoch 3 (new test files only; existing tests unchanged):
 - `f-f4de663a8fa2` (epoch 3): nil Decorator panics at the first attempt - `internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected`
 - `f-60f1cb7c04e3` (epoch 3): unknown research.order class key is ignored - `internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected`
 - `f-173e052f6478` (epoch 3, human decision: credential errors disable the provider as credential-error and log a warning) - `internal/research/provider/registry_policy_test.go::TestRegistry_CredentialErrorDisablesProviderAndStartupContinues`, `internal/research/provider/registry_policy_test.go::TestRegistry_NewRegistryDisablesProviderOnCredentialError`, `internal/research/provider/registry_policy_test.go::TestRegistry_MissingSecretIsNotAWarning`; supersedes the locked `internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundDisablesProvider`
+
+Round 2, lock epoch 5 (new test files only; existing tests unchanged):
+
+- `f-a1245683673b` (epoch 5, human decision: decode legacy charsets by Content-Type charset, meta charset and byte order mark before extraction; invalid UTF-8 is removed only after decoding): HTML and plain text in windows-1251, ISO-8859-1, Shift_JIS and UTF-16 lose their letters - `internal/research/fetch/legacy_charset_test.go::TestFetch_LegacyCharsetIsDecodedBeforeExtraction`, `internal/research/fetch/legacy_charset_test.go::TestFetch_UTF8PageWithInvalidBytesKeepsValidText`, `internal/research/fetch/legacy_charset_test.go::TestFetch_DecodedGrowthWithinLimitIsNotTruncated`, `internal/research/tools/legacy_charset_log_test.go::TestFetch_LegacyCharsetTextIsDecodedInResultAndLog`
+- `f-f808a0cba721` (epoch 5): the human-readable output of fetch and of the search commands prints control characters from remote strings; `--json` and the stored text stay unchanged - `internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromText`, `internal/research/tools/terminal_escape_test.go::TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle`, `internal/research/tools/terminal_escape_test.go::TestCLI_SearchTextOutputNeutralizesControlCharacters`
 
 ## Interface notes
 
