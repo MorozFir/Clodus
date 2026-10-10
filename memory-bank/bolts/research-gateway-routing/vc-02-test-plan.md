@@ -267,12 +267,22 @@ criteria:
       - "internal/mcp/args_canonical_test.go::TestServer_CaseCollidingKeysRejected"
       - "internal/mcp/args_canonical_test.go::TestServer_HandlerReceivesValidatedValue"
 properties:
+  - { ref: "page-fetch-and-fetch-log#EC-1", test: "internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound" }
   - { ref: "class-routing-and-fallback#AC-2", test: "internal/research/router/property_test.go::TestRoute_PropertyFirstSuccessServesAndFailuresPrecedeIt" }
   - { ref: "class-routing-and-fallback#AC-4", test: "internal/research/router/property_test.go::TestRoute_PropertyDecoratorsRunOncePerAttemptInOrder" }
   - { ref: "page-fetch-and-fetch-log#AC-3", test: "internal/research/fetch/property_test.go::TestPublicOnly_PropertyForbiddenRangesAreRejected" }
   - { ref: "page-fetch-and-fetch-log#EC-1", test: "internal/research/fetch/property_test.go::TestFetch_PropertyTruncatedIffBodyLongerThanLimit" }
   - { ref: "research-tools-mcp-and-cli#AC-3", test: "internal/research/tools/property_test.go::TestCLI_PropertyJSONEqualsMCPResultForAnyQueryAndOutcome" }
-extensions: {}
+extensions:
+  "f-a47c6e02065a": { tests: ["internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP", "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP"], epoch: 3 }
+  "f-247953dbe526": { tests: ["internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP", "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP"], epoch: 3 }
+  "f-b9347ebf4fee": { tests: ["internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected", "internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold"], epoch: 3 }
+  "f-e4ea6f2ca9ee": { tests: ["internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected", "internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold"], epoch: 3 }
+  "f-e50b0172cf78": { tests: ["internal/research/tools/limit_literal_test.go::TestSearch_WholeNumberLimitLiteralIsConsistent"], epoch: 3 }
+  "f-655c727f0c55": { tests: ["internal/research/fetch/truncation_utf8_test.go::TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated", "internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound"], epoch: 3 }
+  "f-93b26e259947": { tests: ["internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit"], epoch: 3 }
+  "f-f4de663a8fa2": { tests: ["internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected"], epoch: 3 }
+  "f-60f1cb7c04e3": { tests: ["internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected"], epoch: 3 }
 ```
 
 ## Properties
@@ -289,7 +299,16 @@ None. Every criterion is automated; `research-tools-mcp-and-cli#EC-1` (stdin clo
 
 ## Extensions
 
-None yet (verify loop adds entries).
+Round 1, lock epoch 3 (new test files only; existing tests unchanged):
+
+- `f-a47c6e02065a`, `f-247953dbe526` (epoch 3): CLI accepts an empty query and an empty --session that the MCP schema rejects - `internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP`, `internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP`
+- `f-b9347ebf4fee`, `f-e4ea6f2ca9ee` (epoch 3): checkKeys misses keys that collide under Unicode simple case folding - `internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected`, `internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold`
+- `f-e50b0172cf78` (epoch 3): whole-number float limit ends as an internal error - `internal/research/tools/limit_literal_test.go::TestSearch_WholeNumberLimitLiteralIsConsistent`
+- `f-655c727f0c55` (epoch 3): invalid UTF-8 expansion sets Truncated for a body within the limit - `internal/research/fetch/truncation_utf8_test.go::TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated`, `internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound`
+- `f-93b26e259947` (epoch 3): Route does not apply Query.Limit - `internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit`
+- `f-f4de663a8fa2` (epoch 3): nil Decorator panics at the first attempt - `internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected`
+- `f-60f1cb7c04e3` (epoch 3): unknown research.order class key is ignored - `internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected`
+- `f-173e052f6478` (epoch 3, human decision: credential errors disable the provider as credential-error and log a warning) - `internal/research/provider/registry_policy_test.go::TestRegistry_CredentialErrorDisablesProviderAndStartupContinues`, `internal/research/provider/registry_policy_test.go::TestRegistry_NewRegistryDisablesProviderOnCredentialError`, `internal/research/provider/registry_policy_test.go::TestRegistry_MissingSecretIsNotAWarning`; supersedes the locked `internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated`
 
 ## Interface notes
 

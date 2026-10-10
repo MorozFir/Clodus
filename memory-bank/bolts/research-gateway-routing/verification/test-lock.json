@@ -8,11 +8,35 @@
         "internal/research/fetch/policy_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "internal/mcp/args_fold_test.go",
+        "internal/research/fetch/truncation_utf8_test.go",
+        "internal/research/provider/registry_policy_test.go",
+        "internal/research/router/limit_test.go",
+        "internal/research/router/nil_decorator_test.go",
+        "internal/research/tools/cli_schema_parity_test.go",
+        "internal/research/tools/limit_literal_test.go"
+      ],
+      "findings": [
+        "f-247953dbe526",
+        "f-60f1cb7c04e3",
+        "f-655c727f0c55",
+        "f-93b26e259947",
+        "f-a47c6e02065a",
+        "f-b9347ebf4fee",
+        "f-e4ea6f2ca9ee",
+        "f-e50b0172cf78",
+        "f-f4de663a8fa2"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "research-gateway-routing",
-  "created": "2026-10-10T12:43:09.529Z",
-  "epoch": 2,
+  "created": "2026-10-10T13:14:03.565Z",
+  "epoch": 3,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -885,6 +909,15 @@
         "TestServer_HandlerReceivesValidatedValue/the_handler_never_sees_a_value_the_schema_did_not_validate"
       ]
     },
+    "internal/mcp/args_fold_test.go": {
+      "assertions": 8,
+      "sha256": "433451fc1a543462d3b774d704cc3a411c501445dc8162d52c5cf7797e081efe",
+      "skip_markers": 0,
+      "tests": [
+        "TestServer_UnicodeFoldCollidingKeysRejected",
+        "TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold"
+      ]
+    },
     "internal/mcp/drain_test.go": {
       "assertions": 5,
       "sha256": "13f9d76ea6a56f924decfae4bff88ba4e009a8c3eba1bcfee3d2e4089ccd64dc",
@@ -1063,6 +1096,15 @@
       "skip_markers": 0,
       "tests": []
     },
+    "internal/research/fetch/truncation_utf8_test.go": {
+      "assertions": 7,
+      "sha256": "2b203a093d3154c1ef200dadbfdbb3d3f7eea31db454511eea91d32a4ce3bd3f",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated",
+        "TestFetch_PropertyArbitraryBytesTruncationAndTextBound"
+      ]
+    },
     "internal/research/module_test.go": {
       "assertions": 30,
       "sha256": "f0f54c7b6068609edfb6921916dec09949aa7060e604971c85bda6042f0f6ce8",
@@ -1082,6 +1124,17 @@
       "skip_markers": 0,
       "tests": [
         "TestRateLimitError_SatisfiesErrRateLimited"
+      ]
+    },
+    "internal/research/provider/registry_policy_test.go": {
+      "assertions": 21,
+      "sha256": "1fd73623be5ca0e3aa6f55b7e84df1a2556b13741a0ad72eca7f319a25e2cb8d",
+      "skip_markers": 0,
+      "tests": [
+        "TestRegistry_CredentialErrorDisablesProviderAndStartupContinues",
+        "TestRegistry_MissingSecretIsNotAWarning",
+        "TestRegistry_NewRegistryDisablesProviderOnCredentialError",
+        "TestRegistry_UnknownOrderClassIsRejected"
       ]
     },
     "internal/research/provider/registry_test.go": {
@@ -1109,6 +1162,22 @@
       "skip_markers": 0,
       "tests": [
         "TestRouter_DecoratorsFromFxGroupKeepRegistrationOrder"
+      ]
+    },
+    "internal/research/router/limit_test.go": {
+      "assertions": 6,
+      "sha256": "2b885244082804015116887751bcf32c43d764362ece9e620061f3c1fe6fde7f",
+      "skip_markers": 0,
+      "tests": [
+        "TestRoute_CapsItemsAtQueryLimit"
+      ]
+    },
+    "internal/research/router/nil_decorator_test.go": {
+      "assertions": 5,
+      "sha256": "a1fca46211850683ed2601604fa99525c74dd723a8264a71746e079d96dd92fd",
+      "skip_markers": 0,
+      "tests": [
+        "TestAsDecorator_NilDecoratorIsSkippedOrRejected"
       ]
     },
     "internal/research/router/property_test.go": {
@@ -1198,6 +1267,15 @@
         "TestTools_StdinCloseCancelsInFlightCall"
       ]
     },
+    "internal/research/tools/cli_schema_parity_test.go": {
+      "assertions": 12,
+      "sha256": "bee746cfe7c58c984479094a6018b437dfde3bd73f042fa68b4456824396991d",
+      "skip_markers": 0,
+      "tests": [
+        "TestCLI_EmptyQueryIsRejectedLikeMCP",
+        "TestCLI_EmptySessionIsRejectedLikeMCP"
+      ]
+    },
     "internal/research/tools/commands_test.go": {
       "assertions": 32,
       "sha256": "cc404448a561364df1329e258a248b96748fed45d3f5fc28d3cfdbb99214eab7",
@@ -1218,6 +1296,14 @@
       "sha256": "57ee8e5a595b1189d890bb89af8c6449b62f2677fcca97037d0fb0706ae68e8d",
       "skip_markers": 0,
       "tests": []
+    },
+    "internal/research/tools/limit_literal_test.go": {
+      "assertions": 5,
+      "sha256": "b10e8246dc27370041652161250950573e6d2fc168264654bc7d672f9314c649",
+      "skip_markers": 0,
+      "tests": [
+        "TestSearch_WholeNumberLimitLiteralIsConsistent"
+      ]
     },
     "internal/research/tools/property_test.go": {
       "assertions": 7,

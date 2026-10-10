@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"time"
 
@@ -26,7 +27,18 @@ var ErrDuplicateID = errors.New("duplicate provider id")
 const (
 	ReasonNoCredential = "no-credential" //nolint:gosec // G101: a reason code, not a credential.
 	ReasonNotSelected  = "not-selected"
+	// EN: ReasonCredentialError marks a keyed provider whose credential lookup failed for a reason other than a missing secret.
+	// RU: ReasonCredentialError помечает провайдера с ключом, у которого получение секрета завершилось не отсутствием секрета.
+	ReasonCredentialError = "credential-error" //nolint:gosec // G101: a reason code, not a credential.
 )
+
+// EN: RegistryOption changes how a registry is built.
+// RU: RegistryOption изменяет способ построения реестра.
+type RegistryOption func(*Registry)
+
+// EN: WithLogger sets the logger that receives the warnings of the registry (stub: the logger is not used yet).
+// RU: WithLogger задает журнал, в который реестр пишет предупреждения (заглушка: журнал пока не используется).
+func WithLogger(*slog.Logger) RegistryOption { return func(*Registry) {} }
 
 // EN: ProvidersGroup is the fx value-group name that collects Provider values.
 // RU: ProvidersGroup - имя группы значений fx, которая собирает значения Provider.
@@ -54,6 +66,7 @@ type RegistryParams struct {
 	Providers []Provider `group:"clodus.research.providers"`
 	Settings  rconfig.Settings
 	Resolver  CredentialResolver
+	Logger    *slog.Logger `optional:"true"`
 }
 
 // EN: Registry holds the registered providers and the enabled set.
@@ -83,7 +96,7 @@ func NewRegistry(p RegistryParams) (*Registry, error) {
 // EN: disabled as not-selected, a keyed provider whose credential does not resolve is disabled as no-credential.
 // RU: NewStaticRegistry строит реестр из фиксированного списка провайдеров: провайдер вне research.providers отключается
 // RU: как not-selected, провайдер с ключом, секрет которого не найден, отключается как no-credential.
-func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconfig.Settings, r CredentialResolver) (*Registry, error) {
+func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconfig.Settings, r CredentialResolver, _ ...RegistryOption) (*Registry, error) {
 	selected := make(map[string]bool, len(settings.Providers))
 	for _, id := range settings.Providers {
 		selected[id] = true

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-b9347ebf4fee",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/mcp/server.go:171-178",
+      "note": "keys are folded with strings.ToLower; the Go 1.26.8 unicode CaseRanges entry {0x017F, 0x017F, d{-300, 0, -300}} has lower delta 0, so \"ſession\" stays distinct from \"session\" in seen and no ErrAmbiguousKeys is returned"
+    },
+    {
+      "ref": "internal/mcp/server.go:100-118",
+      "note": "after checkKeys and schema validation the handler receives the compact form of the same document with both keys; in the stdlib, decode.go:699-701 falls back to byFoldedName[foldName(key)] and fold.go:42-50 maps U+017F to 'S' through the SimpleFold orbit, so \"ſession\" matches field \"session\" and the later value overwrites the earlier one"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:62",
+      "note": "mcp-hardening#AC-3 requires rejecting two keys that differ only by letter case and that the handler receives the value that was validated"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md:315",
+      "note": "the handler must never see a value the schema did not validate (the mode/MODE case)"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the key-collision check folds keys the same way encoding/json matches struct field names. walkKeys folds with strings.ToLower (server.go:171), which leaves U+017F unchanged, while encoding/json matches by exact name and then by foldName, which maps U+017F to 'S', so {\"session\":\"safe\",\"ſession\":\"unsafe\"} passes checkKeys, and a schema without additionalProperties:false validates only \"session\" while a struct-decoding handler reads \"unsafe\". This is the mode/MODE bypass that AC-3 and test-plan item 18 forbid, reached through a Unicode case variant, and it only matters for non-strict schemas, so the reported low severity fits."
+}

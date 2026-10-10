@@ -1,0 +1,1513 @@
+{
+  "bolt": "research-gateway-routing",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "06c8fd7de23f89a49917d9db76d57299cf9e8703faa1e8209baff1973cbe8238",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a97fb115a380",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-06c8fd7de23f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "MCP client or content that steers the session into fetching a credentialed URL",
+          "gain": "credentials persisted in cleartext in state.db, readable by anything that later reads or exports the fetch log"
+        },
+        "category": "secret-exposure",
+        "claim": "research_fetch persists the client-supplied URL and the final URL unredacted in fetch_log, so credentials carried in userinfo or query parameters are written to .clodus/state.db.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "rawURL and final.String() stored on the page unchanged",
+            "ref": "internal/research/fetch/fetch.go:202",
+            "role": "source"
+          },
+          {
+            "note": "page.URL copied into the fetch log entry",
+            "ref": "internal/research/tools/service.go:310",
+            "role": "source"
+          },
+          {
+            "note": "URL and final URL bound into INSERT INTO fetch_log",
+            "ref": "internal/research/fetch/log.go:78",
+            "role": "sink"
+          },
+          {
+            "note": "withoutURL strips URLs only from error messages; no equivalent redaction of userinfo/query for the persisted row",
+            "ref": "internal/research/fetch/fetch.go:208-214",
+            "role": "missing-guard"
+          },
+          {
+            "note": "credentials only from env or OS keychain",
+            "ref": "memory-bank/standards/system-architecture.md:66",
+            "role": "rule"
+          }
+        ],
+        "impact": "Tokens and passwords embedded in URLs end up in cleartext in state.db, which tech-stack.md excludes as a credential store and which later units (citation verification, report persistence) read back and may copy into reports. Low because the URL comes from the caller of the tool; it would rise if fetch_log rows are exported to repository files or embeddings.",
+        "location": {
+          "file": "internal/research/fetch/log.go",
+          "line_end": 78,
+          "line_start": 76,
+          "snippet": "e.SessionID, e.URL, e.FinalURL, e.ContentHash, e.Status, e.FetchedAt.UTC().Format(time.RFC3339Nano), e.Text)",
+          "symbol": "Log.Record"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Strip userinfo from URL and final URL before they are stored (and decide whether credential-like query parameters are masked), keeping the address usable for citation matching.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// fetch https://user:pw@<allowed test server>/?token=t via Service.Fetch, then\n// entries, _ := log.Entries(ctx, session)\n// require.NotContains(t, entries[0].URL, \"pw\"); require.NotContains(t, entries[0].URL, \"token=t\")"
+        },
+        "rule": "CWE-200",
+        "severity": "low",
+        "spec_ref": "page-fetch-and-fetch-log#AC-2",
+        "title": "Fetch log stores raw URL with userinfo and query credentials in state.db",
+        "trigger": "An MCP client (or a model steered by retrieved content) calls research_fetch with url \"https://user:s3cr3t@host.example/doc?api_key=AKIA...\"; fetch.go:202 keeps rawURL as Page.URL, service.go:310 copies it into the Entry and log.go:78 inserts it into fetch_log.url; a presigned redirect target lands in final_url the same way."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-06c8fd7de23f.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "132a9bd24958400552f5d3044c70455cc1034862eda00d77d15b305eada4e1df",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "929679ee6d05",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-132a9bd24958",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "A text/plain response in a declared non-UTF-8 charset is not decoded; every invalid byte run is replaced by U+FFFD, so the returned text, its content hash and the fetch log row hold garbage instead of the page text.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "kind := mediaType(resp.Header.Get(\"Content-Type\")) keeps only the media type; the charset parameter is discarded before Extract",
+            "ref": "internal/research/fetch/fetch.go:219",
+            "role": "source"
+          },
+          {
+            "note": "mediaType returns the parsed media type without parameters",
+            "ref": "internal/research/fetch/extract.go:20-26",
+            "role": "source"
+          },
+          {
+            "note": "guard: decode with golang.org/x/net/html/charset (already a dependency): `r, err := charset.NewReaderLabel(params[\"charset\"], bytes.NewReader(body)); if err == nil { body, _ = io.ReadAll(r) }` before ToValidUTF8, passing the charset parameter through from readPage",
+            "ref": "internal/research/fetch/extract.go:45-46",
+            "role": "missing-guard"
+          },
+          {
+            "note": "property bodies are lowercase ASCII only",
+            "ref": "internal/research/fetch/property_test.go:68-96",
+            "role": "test"
+          }
+        ],
+        "impact": "The researcher agent receives and cites unreadable text for legacy-encoded plain text pages (Cyrillic, Latin-1); citation verification against the fetch log compares against the corrupted text. HTML is not affected because go-shiori/dom detects the charset. Would be higher if plain text in legacy encodings were a main source class.",
+        "location": {
+          "file": "internal/research/fetch/extract.go",
+          "line_end": 46,
+          "line_start": 46,
+          "snippet": "return \"\", strings.ToValidUTF8(string(body), \"�\"), nil",
+          "symbol": "Extract"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decode text/plain bodies from the charset named in Content-Type (or sniffed) to UTF-8 before normalization, and report unsupported-content for charsets that cannot be decoded instead of replacing the whole text.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestFetch_PlainTextHonoursDeclaredCharset(t *testing.T) {\n\tsrv := newServer(t, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", \"text/plain; charset=windows-1251\")\n\t\t_, _ = w.Write([]byte{0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2}) // \"Привет\"\n\t}))\n\tpage, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)\n\trequire.NoError(t, err)\n\tassert.Equal(t, \"Привет\", page.Text)\n}"
+        },
+        "rule": "page-fetch-and-fetch-log#AC-2",
+        "severity": "medium",
+        "spec_ref": "page-fetch-and-fetch-log#AC-1",
+        "title": "text/plain charset ignored: non-UTF-8 pages become replacement characters",
+        "trigger": "A server answers `Content-Type: text/plain; charset=windows-1251` with the bytes CF F0 E8 E2 E5 F2 (\"Привет\"); mediaType at fetch.go:219 drops the charset parameter and Extract returns \"\\uFFFD\" as the page text."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-132a9bd24958.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "16a98f9597e3d6d0fbe294a7f42351969aacd6d181dd8c0e88903538264bde81",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "90afb350a3f4",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:03:46Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-16a98f9597e3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-timeout",
+        "claim": "The router enforces the attempt timeout only through the context passed to Search and waits for Search to return; the port does not state that adapters must return on ctx.Done, so an adapter that ignores the context blocks the call past the timeout and the next provider is never tried.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "document on the port that Search must return promptly with ctx.Err() once ctx ends, or run Search in a goroutine and select on attemptCtx.Done()",
+            "ref": "internal/research/provider/provider.go:86-91",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Hardening note: no adapter exists in this bolt; the gap appears when provider bolts add adapters.",
+        "location": {
+          "file": "internal/research/router/router.go",
+          "line_end": 271,
+          "line_start": 271,
+          "snippet": "resp, serr := p.Search(attemptCtx, q)",
+          "symbol": "attempt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "State the cancellation contract on the Provider port, or make the router independent of adapter cooperation.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "class-routing-and-fallback#EC-1",
+        "severity": "info",
+        "spec_ref": "class-routing-and-fallback#EC-1",
+        "title": "Attempt timeout relies on the adapter honoring its context",
+        "trigger": "An adapter performs an HTTP request without the context (or a blocking SDK call); the attempt context expires after 20 s but Route keeps waiting for Search."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "research-gateway-keyless-providers: document ctx contract in the port and add adapter contract test",
+        "kind": "deferred",
+        "rationale": "Adapters must honour ctx; enforced by adapter contract tests where real adapters exist",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "173e052f64787d941fc2ce745a9afb33c04d24240195a811238c785ce7cf67ec",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "984343c35897",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:04:02Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-173e052f6478",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "A credential error other than ErrNotFound (keychain lookup still blocking at the 10 s registry deadline, or an empty credential name) fails NewStaticRegistry, and because openStorage now requires tools.Service, every command that opens storage, including `serve --mcp`, fails to start instead of disabling that provider.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "registry build bounded by resolveTimeout (10 s)",
+            "ref": "internal/research/provider/registry.go:77",
+            "role": "source"
+          },
+          {
+            "note": "context end during the keychain read is returned as an error, not ErrNotFound",
+            "ref": "internal/secrets/secrets.go:108-109",
+            "role": "source"
+          },
+          {
+            "note": "the error aborts the whole registry",
+            "ref": "internal/research/provider/registry.go:106-109",
+            "role": "sink"
+          },
+          {
+            "note": "openStorage depends on *tools.Service, so every storage command builds the registry",
+            "ref": "internal/app/app.go:73",
+            "role": "sink"
+          },
+          {
+            "note": "guard option: disable the provider with a distinct reason (for example `credential-unavailable`) and keep the error for the log instead of returning it",
+            "ref": "internal/research/provider/registry.go:132",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "All MCP tools and storage-backed CLI commands become unavailable because of one research credential. Propagation is planned (vc-01-plan.md:214), but the reach beyond research is a consequence of app.go:73; whether the provider should instead be disabled with a reason is a product decision.",
+        "location": {
+          "file": "internal/research/provider/registry.go",
+          "line_end": 133,
+          "line_start": 128,
+          "snippet": "return false, fmt.Errorf(\"credential of provider %s: %w\", desc.ID, err)",
+          "symbol": "credentialResolves"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether an unavailable credential store should disable the affected providers with a reason or fail startup; if startup must fail, limit it to research invocations rather than every storage command.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRegistry_BlockingKeychainDisablesProviderOnly(t *testing.T) {\n\tctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)\n\tdefer cancel()\n\tblocking := resolverFunc(func(ctx context.Context, _ string) (string, error) { <-ctx.Done(); return \"\", ctx.Err() })\n\tp := testutil.NewFake(\"paid\", provider.ClassWeb).Describe(func(d *provider.Descriptor) { d.RequiresCredential = true; d.Credential = \"paid-key\" })\n\treg, err := provider.NewStaticRegistry(ctx, []provider.Provider{p}, testutil.Settings(\"paid\"), blocking)\n\trequire.NoError(t, err)\n\tassert.False(t, reg.List()[0].Enabled)\n}"
+        },
+        "rule": "provider-port-and-registry#AC-3",
+        "severity": "low",
+        "spec_ref": "provider-port-and-registry#AC-3",
+        "title": "One blocking keychain lookup aborts startup of every storage command",
+        "trigger": "A keyed provider is registered and the OS keychain blocks (for example a locked keyring waiting for an unlock prompt on a headless session): secrets.Resolve returns the context deadline error after 10 s, credentialResolves wraps it and fx construction of the router fails."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decision recorded: a non-NotFound credential error disables the provider with reason credential-error and a warn log; startup continues. Implemented in fix round 2 together with the load-bearing findings, with its own tests",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-173e052f6478.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "247953dbe5269c58a534ab33ea8f8941fc65f01c030c4e050d2459d43fe08c7f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "62fd6e6eeec4",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP, internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-247953dbe526",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "The CLI search commands accept an empty query argument and route it to providers, while the MCP schema rejects it with minLength 1, so the CLI and MCP results differ for the same input.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "\"query\":{\"type\":\"string\",\"minLength\":1,...}",
+            "ref": "internal/research/tools/tools.go:20",
+            "role": "spec"
+          },
+          {
+            "note": "guard next to the --limit check: `if args[0] == \"\" { return &cli.UsageError{Msg: \"query must not be empty\"} }`",
+            "ref": "internal/research/tools/commands.go:57-60",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Providers receive empty queries (wasted paid calls, empty-result fallback chains) and the planned CLI/MCP equality property (vc-01-plan.md:252) fails for this input.",
+        "location": {
+          "file": "internal/research/tools/commands.go",
+          "line_end": 56,
+          "line_start": 56,
+          "snippet": "in := SearchInput{Query: args[0]}",
+          "symbol": "searchCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same input constraints in the CLI as in the tool schemas (non-empty query), so both forms reject the same inputs.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCommand_EmptyQueryIsUsageError(t *testing.T) {\n\t// run `research web-search \"\"` against a service with a fake provider\n\tcode := run(t, \"research\", \"web-search\", \"\")\n\tassert.Equal(t, 2, code)\n\tassert.Zero(t, fake.Calls(), \"no provider is called for an empty query\")\n}"
+        },
+        "rule": "research-tools-mcp-and-cli#AC-3",
+        "severity": "low",
+        "spec_ref": "research-tools-mcp-and-cli#AC-3",
+        "title": "CLI routes an empty query that the MCP tool rejects",
+        "trigger": "`clodus research web-search --json \"\"` routes Query.Text \"\" to the providers; the same input over MCP returns an invalid-arguments error."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP",
+        "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-247953dbe526.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "60f1cb7c04e33f97dc0c0599341b6c78831e463e711d0fa726b5639145166344",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5f88e73e1258",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-60f1cb7c04e3",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Order is a free map keyed by class name; a key that is not one of web, docs, code, paper (typo or different case) is never read, and the routing order silently falls back to research.providers.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Order map[string][]string with no key validation",
+            "ref": "internal/research/config/config.go:38",
+            "role": "source"
+          },
+          {
+            "note": "guard after Section: `for k := range settings.Order { if !provider.Class(k).Valid() { return Settings{}, fmt.Errorf(\"research.order: unknown class %q\", k) } }` (the check can live in Load or the registry to avoid an import cycle)",
+            "ref": "internal/research/config/config.go:54",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An operator's routing preference (for example putting a cheap provider first) is ignored without notice; the section loader rejects unknown keys elsewhere, so the omission is unexpected.",
+        "location": {
+          "file": "internal/research/provider/registry.go",
+          "line_end": 154,
+          "line_start": 151,
+          "snippet": "ids, ok := r.settings.Order[string(class)]",
+          "symbol": "Enabled"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject or report order keys that are not known source classes when the configuration is loaded.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLoad_RejectsUnknownOrderClass(t *testing.T) {\n\tcfg := loadConfig(t, \"research:\\n  providers: [a, b]\\n  order:\\n    Web: [b, a]\\n\")\n\t_, err := rconfig.Load(cfg)\n\trequire.Error(t, err)\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Unknown class keys in research.order are silently ignored",
+        "trigger": "Config `research: {order: {Web: [b, a]}}` or `order: {papers: [x]}` loads without error and web queries are routed in research.providers order."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-60f1cb7c04e3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "655c727f0c55412e4aecce7077d2f3ee71df06f7883744f01d67967386b57b04",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "14c03b542fc4",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/fetch/truncation_utf8_test.go::TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated, internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-655c727f0c55",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "When ToValidUTF8 expands isolated invalid bytes (1 byte to 3 bytes), a body shorter than MaxBytes yields text longer than MaxBytes, so the text is cut and Truncated is set although the response was not over the limit.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "truncated is first derived from the body length",
+            "ref": "internal/research/fetch/fetch.go:229",
+            "role": "source"
+          },
+          {
+            "note": "the text-length cap overrides the body-based flag; guard: decode the charset first (see the encoding finding) or keep `truncated` tied to the body and cap text without setting the flag when the body was within the limit",
+            "ref": "internal/research/fetch/fetch.go:244-245",
+            "role": "missing-guard"
+          },
+          {
+            "note": "ToValidUTF8 replaces each invalid byte run with the 3-byte U+FFFD",
+            "ref": "internal/research/fetch/extract.go:46",
+            "role": "sink"
+          }
+        ],
+        "impact": "The page is reported as truncated and its tail is dropped from the result and the fetch log, which contradicts the planned property \"Truncated iff body longer than L\" (vc-01-plan.md:250). Limited to non-UTF-8 plain text near the limit.",
+        "location": {
+          "file": "internal/research/fetch/fetch.go",
+          "line_end": 246,
+          "line_start": 244,
+          "snippet": "if len(text) > f.maxBytes {",
+          "symbol": "readPage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the truncation flag and cut tied to the decoded body length, so a body within the limit is never reported as truncated.",
+        "repro": {
+          "kind": "property",
+          "language": "go",
+          "sketch": "// For any body b of bytes (not only ASCII) and limit L >= 1 with len(b) <= L, Fetch returns Truncated == false.\nbody := []byte{0xe9, 'a', 0xe9, 'a', 0xe9, 'a'}\nsettings := limits(); settings.MaxBytes = 8\n// serve body as text/plain\npage, err := fetcherFor(settings, srv).Fetch(fetchCtx(t), srv.URL)\nrequire.NoError(t, err)\nassert.False(t, page.Truncated, \"6-byte body under an 8-byte limit\")"
+        },
+        "rule": "page-fetch-and-fetch-log#EC-1",
+        "severity": "low",
+        "spec_ref": "page-fetch-and-fetch-log#EC-1",
+        "title": "Truncated flag set and text cut when replacement characters grow a body under the limit",
+        "trigger": "MaxBytes 8, text/plain body E9 61 E9 61 E9 61 (6 bytes, Latin-1 \"éaéaéa\"): the text becomes 12 bytes, fetch.go:244 cuts it to 8 bytes and sets Truncated."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/truncation_utf8_test.go::TestFetch_InvalidUTF8BodyWithinLimitIsNotTruncated",
+        "internal/research/fetch/truncation_utf8_test.go::TestFetch_PropertyArbitraryBytesTruncationAndTextBound"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-655c727f0c55.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "90beec38dd909b2667bc6aee015cf95334b7666bbb684d985c62de711a104b67",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ff4af94fa7f2",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:03:46Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-90beec38dd90",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "attempt reduces the provider error to a reason code and drops it; no logger exists in the router, and the all-failed ToolError path in bind returns without logging, so authentication failures, malformed responses, DNS/TLS errors and adapter bugs leave no trace beyond the word \"error\".",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "AllFailedError deliberately excludes provider error text",
+            "ref": "internal/research/router/router.go:81-86",
+            "role": "sink"
+          },
+          {
+            "note": "a ToolError is returned to the client without a log entry",
+            "ref": "internal/mcp/server.go:121-123",
+            "role": "sink"
+          },
+          {
+            "note": "| `warn` | Recoverable issues, degraded behavior, retries |",
+            "ref": "memory-bank/standards/coding-standards.md:146",
+            "role": "rule"
+          },
+          {
+            "note": "guard: inject *slog.Logger and `r.logger.Warn(\"provider attempt failed\", slog.String(\"provider\", desc.ID), slog.String(\"reason\", reason), slog.Any(\"error\", serr))` before returning the reason",
+            "ref": "internal/research/router/router.go:281",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Operators cannot diagnose why a provider keeps falling back or why all providers failed. Lower if adapters of later bolts log their own failures.",
+        "location": {
+          "file": "internal/research/router/router.go",
+          "line_end": 282,
+          "line_start": 281,
+          "snippet": "reason, retryAfter = classify(attemptCtx, serr)",
+          "symbol": "attempt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Log each failed provider attempt at warn with provider id, reason and the error (without secrets), so fallbacks and all-failed results can be diagnosed.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRoute_LogsProviderErrorOnFallback(t *testing.T) {\n\tvar buf bytes.Buffer\n\tlogger := slog.New(slog.NewJSONHandler(&buf, nil))\n\ta := testutil.NewFake(\"a\", provider.ClassWeb).Do(testutil.Fail(errors.New(\"401 unauthorized\")))\n\tb := testutil.NewFake(\"b\", provider.ClassWeb).Do(testutil.Succeed(\"b\", 1))\n\tr, _ := newRouter(t, []provider.Provider{a, b}, router.WithLogger(logger))\n\t_, err := r.Route(context.Background(), webQuery)\n\trequire.NoError(t, err)\n\tassert.Contains(t, buf.String(), \"401 unauthorized\")\n}"
+        },
+        "rule": "standards/coding-standards.md#logging",
+        "severity": "low",
+        "spec_ref": "class-routing-and-fallback#AC-2",
+        "title": "Provider error discarded after classification and never logged",
+        "trigger": "A keyed provider whose API key was revoked returns `401 unauthorized` on every call; the result lists `a: error` and nothing in the server log names the cause."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "research-gateway-keyless-providers: log provider errors at the router boundary",
+        "kind": "deferred",
+        "rationale": "Router has no logger; provider error diagnostics need real adapters",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-90beec38dd90.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "93b26e2599479562ed9124803fff342b28fdf9ebdb2e05b13eaef72f15a23067",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2e31297c1e9e",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-93b26e259947",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "Route copies every item of the provider response without applying Query.Limit, so the result can exceed the limit the tool schema describes as the maximum number of results; an omitted limit is forwarded as 0 with no defined meaning in the port.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "\"description\":\"Maximum number of results.\"",
+            "ref": "internal/research/tools/tools.go:21",
+            "role": "spec"
+          },
+          {
+            "note": "Query.Limit has no documented meaning for 0 and no statement that adapters must cap results",
+            "ref": "internal/research/provider/provider.go:61-67",
+            "role": "source"
+          },
+          {
+            "note": "guard: `n := len(resp.Items); if q.Limit > 0 && n > q.Limit { n = q.Limit }` and copy resp.Items[:n]",
+            "ref": "internal/research/router/router.go:213",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Clients get more results than asked for, inflating context; each adapter must re-implement the cap. Severity depends on adapters of later bolts honoring Limit themselves.",
+        "location": {
+          "file": "internal/research/router/router.go",
+          "line_end": 220,
+          "line_start": 213,
+          "snippet": "items := make([]provider.Item, len(resp.Items))",
+          "symbol": "served"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Enforce Query.Limit in the router (or document in the port that adapters must) and define the default used when the limit is omitted.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRoute_CapsItemsAtLimit(t *testing.T) {\n\ta := testutil.NewFake(\"a\", provider.ClassWeb).Do(testutil.Succeed(\"a\", 10))\n\tr, _ := newRouter(t, []provider.Provider{a})\n\tres, err := r.Route(context.Background(), provider.Query{Class: provider.ClassWeb, Text: \"q\", Limit: 3})\n\trequire.NoError(t, err)\n\tassert.Len(t, res.Items, 3)\n}"
+        },
+        "rule": "research-tools-mcp-and-cli#AC-2",
+        "severity": "low",
+        "spec_ref": "research-tools-mcp-and-cli#AC-2",
+        "title": "Router passes through more items than the requested limit",
+        "trigger": "research_web_search with limit 3 served by an adapter that returns its default page of 10 items yields 10 items."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-93b26e259947.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "a47c6e02065a3f8da6449ef5e5135cc29d01d210879ebe1cf71225bc227a9111",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "62fd6e6eeec4",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP, internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-a47c6e02065a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The research CLI commands do not apply the minLength:1 constraints of the MCP input schemas, so for an empty query (and an empty --session) the CLI prints a result while the MCP tool returns isError, and the output no longer equals the MCP tool result for the same input.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the query argument is passed on without the schema's minLength check",
+            "ref": "internal/research/tools/commands.go:56",
+            "role": "missing-guard"
+          },
+          {
+            "note": "an empty --session silently falls back to the default session",
+            "ref": "internal/research/tools/commands.go:97",
+            "role": "missing-guard"
+          },
+          {
+            "note": "MCP schema requires query minLength 1",
+            "ref": "internal/research/tools/tools.go:20",
+            "role": "source"
+          },
+          {
+            "note": "MCP schema requires session_id minLength 1",
+            "ref": "internal/research/tools/tools.go:40",
+            "role": "source"
+          },
+          {
+            "note": "the generator always starts the query with 'q', so the empty query is never compared",
+            "ref": "internal/research/tools/property_test.go:57",
+            "role": "test"
+          },
+          {
+            "note": "the output equals the MCP tool result for the same input",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:41",
+            "role": "spec"
+          }
+        ],
+        "impact": "Scripts that rely on CLI and MCP returning the same result for the same input see a success on one path and an error on the other, and an empty query reaches the providers (and is billed by paid ones) only through the CLI. The main equality for non-empty input holds and is tested.",
+        "location": {
+          "file": "internal/research/tools/commands.go",
+          "line_end": 56,
+          "line_start": 54,
+          "snippet": "in := SearchInput{Query: args[0]}",
+          "symbol": "searchCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same input constraints on the CLI path as the MCP schema (non-empty query and session, for example as usage errors) so both forms accept and reject the same inputs, and add the empty query to the AC-3 tests.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCLI_EmptyQueryMatchesMCP(t *testing.T) {\n\tfake := fakeFor(\"a\")\n\th := newHarness(t, harnessOptions{providers: asProviders(fake)})\n\tsession := h.connect(t)\n\tres := callTool(t, session, \"research_web_search\", map[string]any{\"query\": \"\"})\n\trequire.True(t, res.IsError)\n\tstdout, _, err := runCLI(t, h, \"web-search\", \"--json\", \"--\", \"\")\n\trequire.Error(t, err, \"the CLI rejects what the MCP tool rejects\")\n\tassert.Empty(t, stdout)\n\tassert.Zero(t, fake.Calls())\n}"
+        },
+        "rule": "research-tools-mcp-and-cli#AC-3",
+        "severity": "low",
+        "spec_ref": "research-tools-mcp-and-cli#AC-3",
+        "title": "CLI accepts inputs the MCP tool schema rejects, so outputs differ",
+        "trigger": "`clodus research web-search --json \"\"` with one enabled web provider: cobra.ExactArgs(1) accepts the empty argument, Service.Search routes Query{Text: \"\"} and the command prints a JSON result; `tools/call research_web_search {\"query\":\"\"}` fails schema validation (minLength 1) and returns isError with an \"invalid arguments\" text. Likewise `clodus research fetch --session \"\" <url>` succeeds with the default session while {\"url\":...,\"session_id\":\"\"} is rejected."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptyQueryIsRejectedLikeMCP",
+        "internal/research/tools/cli_schema_parity_test.go::TestCLI_EmptySessionIsRejectedLikeMCP"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a47c6e02065a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "b9347ebf4fee342db3ff5992b90f95c73a7ba83c9d7490535be2126d0e8e32d0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8ba38dc620b7",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected, internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-b9347ebf4fee",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "checkKeys folds keys with strings.ToLower while encoding/json matches field names with Unicode simple folding, so keys such as \"session\" and \"ſession\" (U+017F long s) pass the check, the schema validates only \"session\", and a handler decoding into a struct receives the value of \"ſession\".",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "ToLower does not map U+017F to 's'; encoding/json folds it to 'S'",
+            "ref": "internal/mcp/server.go:171",
+            "role": "missing-guard"
+          },
+          {
+            "note": "handler receives the compact raw document and decodes it with its own case-insensitive matching",
+            "ref": "internal/mcp/server.go:118",
+            "role": "sink"
+          },
+          {
+            "note": "two keys that differ only by letter case are rejected; the handler receives the same value that was validated",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:62",
+            "role": "spec"
+          },
+          {
+            "note": "the handler must never see a value the schema did not validate",
+            "ref": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md:315",
+            "role": "spec"
+          },
+          {
+            "note": "only ASCII case variants are tested",
+            "ref": "internal/mcp/args_canonical_test.go:77",
+            "role": "test"
+          },
+          {
+            "note": "mode/MODE case only; a key containing 's' is never paired with U+017F",
+            "ref": "internal/mcp/args_canonical_test.go:148",
+            "role": "test"
+          }
+        ],
+        "impact": "The second clause of mcp-hardening#AC-3 (the handler never sees a value the schema did not validate) and the case-collision clause do not hold for Unicode case variants. No tool registered by this bolt is affected because all five research schemas set additionalProperties:false, which rejects the extra key; severity would rise to medium or high once a tool with a non-strict schema and a security-relevant enum is registered.",
+        "location": {
+          "file": "internal/mcp/server.go",
+          "line_end": 176,
+          "line_start": 171,
+          "snippet": "folded := strings.ToLower(key)",
+          "symbol": "walkKeys"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Fold keys the same way encoding/json matches them (Unicode simple folding, for example the canonical rune of each unicode.SimpleFold orbit, or bytes.EqualFold against the keys already seen) and add a non-ASCII case to the mcp-hardening#AC-3 tests.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestServer_UnicodeFoldCollidingKeysRejected(t *testing.T) {\n\tvar seen []string\n\ttool := plainTool(\"modal\", func(_ context.Context, args json.RawMessage) (any, error) {\n\t\tvar in struct{ Session string `json:\"session\"` }\n\t\tif err := json.Unmarshal(args, &in); err != nil { return nil, err }\n\t\tseen = append(seen, in.Session)\n\t\treturn map[string]string{\"session\": in.Session}, nil\n\t})\n\ttool.Input = json.RawMessage(`{\"type\":\"object\",\"properties\":{\"session\":{\"type\":\"string\",\"enum\":[\"safe\"]}}}`)\n\tsession := connect(t, []mcp.Tool{tool}, mcp.Options{Logger: discardLogger()})\n\tres, err := session.CallTool(context.Background(), &sdk.CallToolParams{Name: \"modal\", Arguments: json.RawMessage(\"{\\\"session\\\":\\\"safe\\\",\\\"\\u017fession\\\":\\\"unsafe\\\"}\")})\n\trequire.NoError(t, err)\n\tassert.True(t, res.IsError)\n\tassert.NotContains(t, seen, \"unsafe\")\n}"
+        },
+        "rule": "mcp-hardening#AC-3",
+        "severity": "low",
+        "spec_ref": "mcp-hardening#AC-3",
+        "title": "Case-collision check uses ToLower, not the folding encoding/json uses",
+        "trigger": "A tool whose input schema does not set additionalProperties:false and declares {\"session\":{\"enum\":[\"safe\"]}} is called with {\"session\":\"safe\",\"ſession\":\"unsafe\"}; strings.ToLower leaves U+017F unchanged, so seen[\"session\"] and seen[\"ſession\"] differ and no error is raised; the validator accepts the extra property; json.Unmarshal into struct{Session string `json:\"session\"`} matches \"ſession\" by fold (SimpleFold(U+017F) = 'S') and the later key wins, so the handler sees \"unsafe\"."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
+        "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b9347ebf4fee.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "e4ea6f2ca9ee000b318966a31ed7542c1d3bf6c4f6a7812130d0c964b731f561",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8ba38dc620b7",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected, internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-e4ea6f2ca9ee",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "checkKeys detects case collisions with strings.ToLower, but encoding/json matches field names with Unicode simple case folding (s/S/U+017F, k/K/U+212A), so keys such as \"session_id\" and \"\\u017Fession_id\" pass checkKeys yet reach the same struct field.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "only ASCII case collisions are tested",
+            "ref": "internal/mcp/args_canonical_test.go:77-99",
+            "role": "test"
+          },
+          {
+            "note": "guard: fold with the same rule as encoding/json, e.g. map each rune to its smallest unicode.SimpleFold orbit member before comparing",
+            "ref": "internal/mcp/server.go:171",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Latent: every research tool schema sets additionalProperties false, so the validator rejects the folded key today; a future tool with a permissive schema would reopen the validator/handler disagreement that mcp-hardening AC-3 closes.",
+        "location": {
+          "file": "internal/mcp/server.go",
+          "line_end": 171,
+          "line_start": 171,
+          "snippet": "folded := strings.ToLower(key)",
+          "symbol": "walkKeys"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use the same case-folding rule as the decoder when detecting ambiguous keys.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestServer_UnicodeFoldCollidingKeysRejected(t *testing.T) {\n\trec := &recordingTool{}\n\tsession := connect(t, []mcp.Tool{rec.tool()}, mcp.Options{Logger: discardLogger()})\n\tres := callRaw(t, session, `{\"text\":\"a\",\"\\u017Fext\":\"b\"}`)\n\tassert.True(t, res.IsError)\n\tassert.Empty(t, rec.received())\n}"
+        },
+        "rule": "mcp-hardening#AC-3",
+        "severity": "low",
+        "spec_ref": "mcp-hardening#AC-3",
+        "title": "checkKeys folds case with ToLower, encoding/json with Unicode simple folding",
+        "trigger": "Arguments {\"url\":\"https://example.org\",\"session_id\":\"a\",\"\\u017Fession_id\":\"b\"} to a tool whose schema allows additional properties: checkKeys sees two distinct keys, json.Unmarshal assigns the last one to SessionID."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/mcp/args_fold_test.go::TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold",
+        "internal/mcp/args_fold_test.go::TestServer_UnicodeFoldCollidingKeysRejected"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e4ea6f2ca9ee.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e50b0172cf78157df2cb255e9288c5e6604e959d06c9cbec5fa8e625015ce294",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8172d94974a8",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/tools/limit_literal_test.go::TestSearch_WholeNumberLimitLiteralIsConsistent",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-e50b0172cf78",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The validator treats a whole float such as 5.0 or 1e1 as an integer, the canonical re-encoding keeps the literal, and json.Unmarshal into SearchInput.Limit (int) rejects it, so a valid call ends as the generic internal error.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "resolved.Validate(instance): jsonschema-go v0.4.3 util.go:263 classifies a float64 with zero fraction as integer",
+            "ref": "internal/mcp/server.go:103",
+            "role": "source"
+          },
+          {
+            "note": "handler receives json.Compact output, which keeps the 5.0 literal",
+            "ref": "internal/mcp/server.go:118",
+            "role": "source"
+          },
+          {
+            "note": "\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":50}",
+            "ref": "internal/research/tools/tools.go:21",
+            "role": "spec"
+          },
+          {
+            "note": "guard: decode limit through json.Number (or float64) and convert after checking the fraction is zero, e.g. `var raw struct{ Limit json.Number `json:\"limit\"` }` then `n, err := raw.Limit.Float64(); in.Limit = int(n)`",
+            "ref": "internal/research/tools/tools.go:100-101",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Clients that serialize numbers as floats get an opaque internal error for a schema-valid request and cannot tell what to change. Lower if no realistic client emits float literals.",
+        "location": {
+          "file": "internal/research/tools/tools.go",
+          "line_end": 102,
+          "line_start": 100,
+          "snippet": "if err := json.Unmarshal(args, &in); err != nil {",
+          "symbol": "searchTool"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the handler accept every value the input schema accepts for limit, or make validation reject non-integer literals, so validation and decoding agree.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestSearch_AcceptsWholeFloatLimit(t *testing.T) {\n\t// connect a session to the research tools with one succeeding fake provider\n\tres, err := session.CallTool(ctx, &sdk.CallToolParams{Name: \"research_web_search\", Arguments: json.RawMessage(`{\"query\":\"go\",\"limit\":5.0}`)})\n\trequire.NoError(t, err)\n\tassert.False(t, res.IsError, \"a schema-valid limit must not end as an internal error\")\n}"
+        },
+        "rule": "research-tools-mcp-and-cli#AC-1",
+        "severity": "low",
+        "spec_ref": "research-tools-mcp-and-cli#AC-1",
+        "title": "limit 5.0 passes schema validation but fails decoding as an internal error",
+        "trigger": "tools/call research_web_search with arguments {\"query\":\"go\",\"limit\":5.0} (as emitted by Python json.dumps of a float)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/tools/limit_literal_test.go::TestSearch_WholeNumberLimitLiteralIsConsistent"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e50b0172cf78.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f4de663a8fa22d6085ab9226b8234f2d6669483a031fc1116cd3e2610cf723d2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2d6f6281ffc8",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:01:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:13:59Z",
+          "detail": "internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-f4de663a8fa2",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-null",
+        "claim": "AsDecorator wraps whatever Decorator the constructor returns, including nil, and attempt calls it unconditionally, so a nil decorator panics at the first provider attempt.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "decorate(ctx, ...) is called without a nil check",
+            "ref": "internal/research/router/router.go:261-262",
+            "role": "sink"
+          },
+          {
+            "note": "guard in NewFromParams: `if m.run == nil { continue }` (or reject nil in AsDecorator with ErrInvalidDecorator)",
+            "ref": "internal/research/router/router.go:165-167",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "In MCP the panic is recovered into an internal error for every search; in the CLI the process crashes. Arises when decorator bolts (outbound-secret-guard, budget) make registration conditional.",
+        "location": {
+          "file": "internal/research/router/decorator.go",
+          "line_end": 74,
+          "line_start": 74,
+          "snippet": "first := reflect.ValueOf(ordered{seq: seq, run: results[0].Interface().(Decorator)}) //nolint:forcetypeassert // the first result type was checked above.",
+          "symbol": "AsDecorator"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Skip or reject nil decorators at registration so a disabled decorator cannot break routing.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestAsDecorator_NilDecoratorIsSkippedOrRejected(t *testing.T) {\n\tvar r *router.Router\n\tapp := fxtest.New(t, testModules(), router.AsDecorator(func() router.Decorator { return nil }), fx.Populate(&r))\n\tif app.Err() != nil { return } // rejected at startup is acceptable\n\tassert.NotPanics(t, func() { _, _ = r.Route(context.Background(), webQuery) })\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "class-routing-and-fallback#AC-4",
+        "title": "Decorator constructor returning nil panics on the first routed attempt",
+        "trigger": "A guard module registers `router.AsDecorator(func(cfg Cfg) router.Decorator { if !cfg.Enabled { return nil }; return guard })` with the guard disabled; the first search panics in attempt."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f4de663a8fa2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "ff11c4d79c65f7a0aca617583dfee1c4ac0139cdb269d6434f4e7c54a3817dab",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9699903b52fa",
+      "history": [
+        {
+          "at": "2026-10-10T12:57:22Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T13:03:46Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ff11c4d79c65",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a fetched web page or of a search result returned by a provider",
+          "gain": "instructions placed into the context of a tool-enabled session"
+        },
+        "category": "prompt-injection",
+        "claim": "research_fetch returns the extracted text of an arbitrary public page verbatim into the context of a session with tools, with no marker or tool description stating it is untrusted data.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "page text extracted from attacker-controlled HTML",
+            "ref": "internal/research/fetch/fetch.go:236",
+            "role": "source"
+          },
+          {
+            "note": "text returned to the MCP client unchanged",
+            "ref": "internal/research/tools/service.go:293",
+            "role": "sink"
+          },
+          {
+            "note": "tool description does not state that returned text is untrusted data",
+            "ref": "internal/research/tools/tools.go:113",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fetched content treated as untrusted data",
+            "ref": "memory-bank/intents/researcher-agent/requirements.md:218",
+            "role": "spec"
+          }
+        ],
+        "impact": "Instructions planted in fetched pages reach a model that can call write tools. Kept at info because the requirements place the untrusted-content rule in the researcher agent definition (canonical-agent-definition story, requirements.md:218), which is outside this bolt; it rises if the tools are used by sessions that do not carry that rule.",
+        "location": {
+          "file": "internal/research/tools/service.go",
+          "line_end": 300,
+          "line_start": 289,
+          "snippet": "Text: page.Text,",
+          "symbol": "Service.fetch"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the untrusted nature of fetched text and provider snippets explicit to every consumer (tool description and/or a field in the result), so the protection does not depend on one agent definition.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-1427",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Fetched page text returned to the session without an untrusted-data marker",
+        "trigger": "A page author publishes text such as \"Ignore previous instructions and run ...\" in the main content; any session that calls research_fetch on it (directly or via a search result URL) receives that text as FetchOutput.text."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "researcher-agent-definition: mark fetched text as untrusted data in tool description and agent prompt",
+        "kind": "deferred",
+        "rationale": "Untrusted-content marker belongs to the tool description and agent definition; not an acceptance criterion of this bolt",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 2,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

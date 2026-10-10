@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-132a9bd24958",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/research/fetch/extract.go:45-46",
+      "note": "text/plain bodies are passed through strings.ToValidUTF8 without charset decoding, so the mechanical behavior described in the claim is present"
+    },
+    {
+      "ref": "internal/research/fetch/fetch.go:219",
+      "note": "only the media type is kept; the charset parameter is not forwarded"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22-25",
+      "note": "AC-1 covers HTML URLs only, AC-2 requires storing the normalized text that was returned; no criterion or edge case names plain text or charset decoding"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:157-159",
+      "note": "the plan specifies `text/plain` as is, with no charset conversion"
+    }
+  ],
+  "rationale": "The claim turns on whether a text/plain body in a declared non-UTF-8 charset must be decoded to readable text. Extract at extract.go:45-46 does replace invalid bytes without decoding, but the cited AC-1 at page-fetch-and-fetch-log.md:22 is about HTML URLs (which the finding itself says are unaffected), AC-2 at line 23 only requires the log to store the returned normalized text, and the plan at vc-01-plan.md:158 defines text/plain as returned as is. No criterion or edge case of the story asks for charset decoding of plain text, so the reported gap is a behavior the spec does not require."
+}

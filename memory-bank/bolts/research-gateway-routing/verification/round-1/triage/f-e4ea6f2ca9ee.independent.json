@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-e4ea6f2ca9ee",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/mcp/server.go:171-178",
+      "note": "collision key is strings.ToLower(key); U+017F is already lowercase, so \"session_id\" and \"\\u017Fession_id\" get different map keys and pass"
+    },
+    {
+      "ref": "internal/mcp/server.go:100-118",
+      "note": "checkKeys is the only ambiguity guard before the handler receives the compacted document"
+    },
+    {
+      "ref": "/home/morozfir/sdk/go1.25.14/src/encoding/json/fold.go:22-50",
+      "note": "decoder folds each rune to the smallest member of its unicode.SimpleFold orbit, so U+017F and s both fold to S"
+    },
+    {
+      "ref": "/home/morozfir/sdk/go1.25.14/src/encoding/json/decode.go:701",
+      "note": "struct field lookup by folded name, so both keys land on the same field"
+    },
+    {
+      "ref": "internal/research/tools/service.go:88",
+      "note": "handler input struct field SessionID tagged session_id, decoded with json.Unmarshal at internal/research/tools/tools.go:100"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:62",
+      "note": "mcp-hardening#AC-3 requires rejecting two keys that differ only by letter case"
+    }
+  ],
+  "rationale": "The claim turns on whether checkKeys folds keys with the same rule encoding/json uses to match struct fields. walkKeys keys its seen map by strings.ToLower (server.go:171), which leaves U+017F unchanged, while encoding/json foldRune maps U+017F and s to S (fold.go:41-50, decode.go:701), so a pair like session_id and \\u017Fession_id passes checkKeys yet decodes into one field. The ambiguity guard that mcp-hardening#AC-3 asks for is therefore incomplete as stated, though the current tool input schemas set additionalProperties false (tools.go:38, tools.go:92), which keeps the reported low severity appropriate."
+}
