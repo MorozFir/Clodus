@@ -219,3 +219,37 @@ describe("aidlc-git", () => {
     expect(JSON.stringify(json["problems"])).toMatch(/git repository/i);
   });
 });
+
+// EN: Registration of the commands `commit` and `integrate` of bolt git-cli-commits-87d7fac1 in the command tree.
+// RU: Регистрация команд `commit` и `integrate` болта git-cli-commits-87d7fac1 в дереве команд.
+describe("aidlc-git commit and integrate registration", () => {
+  it("registration the top-level help lists commit and integrate", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["--help"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toMatch(/^ {2}commit\b/m);
+    expect(result.out).toMatch(/^ {2}integrate\b/m);
+  });
+
+  it("registration commit --help lists --intent, --stage, --bolt and --summary", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["commit", "--help"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: aidlc-git commit");
+    for (const option of ["--intent", "--stage", "--bolt", "--summary"]) {
+      expect(result.out).toContain(option);
+    }
+  });
+
+  it("registration integrate --help lists --stage, --bolt, --summary and the repeatable --breaking and --verification", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["integrate", "--help"]);
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: aidlc-git integrate");
+    for (const option of ["--intent", "--stage", "--bolt", "--summary"]) {
+      expect(result.out).toContain(option);
+    }
+    expect(result.out).toMatch(/--breaking .*\(repeatable\)/);
+    expect(result.out).toMatch(/--verification .*\(repeatable\)/);
+  });
+});
