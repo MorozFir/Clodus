@@ -3,7 +3,7 @@ id: git-cli-worktrees-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - worktree-provider-orca-git
   - start-topic-branch
@@ -12,10 +12,14 @@ stories:
   - gate-init-base-commit
   - report-git-status
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-10T14:38:01Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+work_branch: feature/git-workflow--construction--git-cli-worktrees--git-workflow-87d7fac1
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T14:58:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - git-cli-foundation-87d7fac1
 enables_bolts:
@@ -37,6 +41,13 @@ owned_paths:
   - integrations/specsmd/src/gate/loop/commands-lifecycle.test.ts
   - integrations/specsmd/src/bin/aidlc-git.ts
   - integrations/specsmd/testdata/git-cli-worktrees-87d7fac1/**
+  - integrations/specsmd/src/git/cli.ts
+  - integrations/specsmd/src/git/cli.test.ts
+  - integrations/specsmd/src/git/test-helpers.ts
+  - integrations/specsmd/src/git/ids/check.ts
+  - integrations/specsmd/src/git/ids/check.test.ts
+  - integrations/specsmd/src/git/ids/check-findings.test.ts
+  - integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts
 ---
 
 # Bolt: git-cli-worktrees-87d7fac1
