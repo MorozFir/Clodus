@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 2,
+  "finding": "f-8cf8aa0f22cb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:116-149", "note": "topic worktree is created from origin/<base>; requirements.md with the git block is written only under the inception worktree" },
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:43-47", "note": "requirementsPath resolves to <inception worktree>/memory-bank/intents/<id>/requirements.md" },
+    { "ref": "integrations/specsmd/src/git/commands/status.ts:461-469", "note": "status lists intents only from memory-bank/intents of the current repository root and refuses a requested intent missing there, before any worktree source is opened" },
+    { "ref": "integrations/specsmd/src/git/commands/status.ts:474-484", "note": "SourceReader over the worktrees is opened only after the refusal, and without --intent only the current-tree intents are iterated" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/status-worktree-sources.md:22", "note": "AC-1 requires stage work branches with git blocks in their own worktrees to be listed by status --intent run from the topic worktree" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether status run from the topic worktree can find an intent whose directory exists only in the inception worktree, which is the layout topic start produces. start.ts:116-149 creates the topic from origin/<base> and writes the intent git block only into the inception worktree, while status.ts:463-469 reads intents only from the current root and throws a refusal before the worktree sources of status.ts:474 are opened. AC-1 of status-worktree-sources (line 22), a story assigned to this bolt, names exactly this case, so the criterion is not met for a named stage case; the refusal guard existed at base_commit but the requirement is new to this bolt, so it is not merely pre-existing."
+}
