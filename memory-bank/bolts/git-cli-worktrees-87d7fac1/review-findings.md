@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 2 |
+| OPEN | 0 |
 | FIXED | 11 |
 | REFUTED | 2 |
-| ACCEPTED | 20 |
+| ACCEPTED | 22 |
 
 | Severity | Count |
 |---|---|
@@ -42,29 +42,7 @@ none
 
 ## Open advisory
 
-### f-726d6702ab5f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/commands/status.ts:119 (isMergedBy)`
-- **Title:** status reports unmerged when the merge lookup of the target fails
-- **Spec:** `report-git-status#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a00e13665805
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/commands/start.ts:393 (runBoltStart)`
-- **Title:** A repeated bolt start reports the worktree as not recorded although git knows it
-- **Spec:** `start-stage-and-bolt-branches#AC-3`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -372,6 +350,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Accepted: missing topic-integrated status test; covered by the merge-parent detection tests of this round
 
+### f-726d6702ab5f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/commands/status.ts:119 (isMergedBy)`
+- **Title:** status reports unmerged when the merge lookup of the target fails
+- **Spec:** `report-git-status#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Status source gap; no further round available (follow-up: story status-worktree-sources in bolt git-cli-commits-87d7fac1)
+
 ### f-9d49852f03e0
 
 - **Status:** ACCEPTED
@@ -383,6 +373,18 @@ none
 - **Spec:** `follow-up-worktrees#AC-3`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Accepted: legacy bolt id matching is covered by exact id match
+
+### f-a00e13665805
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/commands/start.ts:393 (runBoltStart)`
+- **Title:** A repeated bolt start reports the worktree as not recorded although git knows it
+- **Spec:** `start-stage-and-bolt-branches#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Status source gap; no further round available (follow-up: story status-worktree-sources in bolt git-cli-commits-87d7fac1)
 
 ### f-a915ab1b76ba
 

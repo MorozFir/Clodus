@@ -3,7 +3,7 @@ id: git-cli-worktrees-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - worktree-provider-orca-git
   - start-topic-branch
@@ -11,21 +11,27 @@ stories:
   - record-git-state
   - gate-init-base-commit
   - report-git-status
-created: 2026-10-09T11:50:00Z
-started: 2026-10-10T14:38:01Z
-completed: null
-current_stage: verify
+created: 2026-10-09T11:50:00.000Z
+started: 2026-10-10T14:38:01.000Z
+completed: "2026-10-10T19:52:13Z"
+current_stage: null
 work_branch: feature/git-workflow--construction--git-cli-worktrees--git-workflow-87d7fac1
 stages_completed:
   - name: plan
-    completed: 2026-10-10T14:58:00Z
+    completed: 2026-10-10T14:58:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-10T17:45:00Z
+    completed: 2026-10-10T17:45:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-10T18:10:00Z
+    completed: 2026-10-10T18:10:00.000Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-10T19:50:00.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-10T19:52:13.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - git-cli-foundation-87d7fac1
 enables_bolts:

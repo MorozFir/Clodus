@@ -59,3 +59,5 @@ last_updated: 2026-10-10T18:10:00Z
 | 2026-10-10T14:58:00Z | git-cli-worktrees-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov; owned_paths extended with cli.ts, test-helpers.ts, ids/check.ts and their tests; 7 follow-up criteria of git-cli-foundation-87d7fac1 added) |
 | 2026-10-10T17:45:00Z | git-cli-worktrees-87d7fac1 | stage-complete | test → implement (red-0-1 exit 0, 189 tests; lock epoch 1; stubs copied manually because stub_files was empty in the init snapshot; CP-B approved by Egor Morozov) |
 | 2026-10-10T18:10:00Z | git-cli-worktrees-87d7fac1 | stage-complete | implement → verify (green-0-1 failed on hook-spawn latency test, green-0-2 exit 0) |
+| 2026-10-10T19:30:00Z | git-cli-worktrees-87d7fac1 | verify | 3 rounds (1 extra); 11 fixed, 2 refuted, 22 accepted (2 deferred to story status-worktree-sources in git-cli-commits-87d7fac1); decide done (clean) |
+| 2026-10-10T19:52:13Z | git-cli-worktrees-87d7fac1 | completed | CP-C approved by Egor Morozov; complete-check exit 0; bolt-complete.cjs; f-1a6ecc0d7103 tracked as residual risk |

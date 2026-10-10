@@ -13,7 +13,7 @@ created: 2026-10-10T20:05:00Z
 - **Reviewed tree**: 9c4d735b99a7428181ef3d1eb2447ac148a042d0 (green-2-1, exit 0)
 - **Rounds**: 3 (extra rounds granted: 1)
 - **Last decision**: done (clean)
-- **Findings**: 2 OPEN, 11 FIXED, 2 REFUTED, 20 ACCEPTED (35 total; 14 medium, 21 low, 0 high or critical)
+- **Findings**: 0 OPEN, 11 FIXED, 2 REFUTED, 22 ACCEPTED (2 of them deferred at CP-C) (35 total; 14 medium, 21 low, 0 high or critical)
 
 ## Rounds
 
@@ -48,8 +48,10 @@ The complete list with locations is in `review-findings.md`.
 
 ### OPEN
 
-- `f-726d6702ab5f` (low): status reports a missing or unreadable target as `unmerged` without a warning. Not fixed: no load-bearing finding remained, so the loop returned `done` and granted no further round.
-- `f-a00e13665805` (low): the worktree of a started bolt is reported only when `git.branch` of `bolt.md` at the topic tip matches. Not fixed, same reason.
+None at CP-C. The two lows below were deferred by Egor Morozov at CP-C (follow-up: story status-worktree-sources in bolt git-cli-commits-87d7fac1, which also tracks `f-1a6ecc0d7103`).
+
+- (deferred) `f-726d6702ab5f` (low): status reports a missing or unreadable target as `unmerged` without a warning. Not fixed: no load-bearing finding remained, so the loop returned `done` and granted no further round.
+- (deferred) `f-a00e13665805` (low): the worktree of a started bolt is reported only when `git.branch` of `bolt.md` at the topic tip matches. Not fixed, same reason.
 
 ### FIXED
 
