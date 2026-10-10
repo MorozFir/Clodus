@@ -81,14 +81,21 @@ describe("validateCommitMessage with the scissors line", () => {
       "+// Co-Authored-By: AcmeBot <bot@example.com>",
       "",
     ].join("\n");
-    expectPass(text);
+    expect(validateCommitMessage(text, CONFIG, { cleanup: "strip" })).toEqual({
+      ok: true,
+      problems: [],
+    });
   });
 
   it("validate-commit-messages AC-6 with commit.body_required a diff below the scissors line is not a body", () => {
     const text = `feat(gen): add generated sources\n${SCISSORS}\ndiff --git a/gen.go b/gen.go\n+package gen\n`;
-    expect(problemsOf(text, configWith({ body_required: true }))).toMatch(
-      /body/i,
+    const result = validateCommitMessage(
+      text,
+      configWith({ body_required: true }),
+      { cleanup: "strip" },
     );
+    expect(result.ok).toBe(false);
+    expect(result.problems.join("\n")).toMatch(/body/i);
   });
 });
 

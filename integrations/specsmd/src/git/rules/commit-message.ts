@@ -8,6 +8,17 @@ export interface CommitMessageResult {
   readonly problems: string[];
 }
 
+/**
+ * EN: Cleanup mode: `message` removes nothing, `strip` removes comment lines and the scissors tail as git does.
+ * RU: Режим очистки: `message` ничего не удаляет, `strip` удаляет строки комментариев и хвост после ножниц, как git.
+ */
+export type CommitCleanup = "message" | "strip";
+
+export interface CommitMessageOptions {
+  readonly cleanup?: CommitCleanup;
+  readonly commentChar?: string;
+}
+
 const HEADER = /^([A-Za-z][A-Za-z0-9-]*)(?:\(([^()]*)\))?(!)?: (.*)$/;
 const SCISSORS = /^# -{24} >8 -{24}$/;
 const DEFAULT_MERGE =
@@ -20,6 +31,10 @@ const DEFAULT_MERGE =
 export function validateCommitMessage(
   text: string,
   config: GitConfig,
+  // EN: Stub parameter: the cleanup modes are not implemented yet.
+  // RU: Параметр заглушки: режимы очистки еще не реализованы.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _options: CommitMessageOptions = {},
 ): CommitMessageResult {
   const rules = config.commit;
   const problems: string[] = [];
