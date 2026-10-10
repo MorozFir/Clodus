@@ -13,6 +13,7 @@ current_stage: null
 stages_completed: []
 requires_bolts:
   - research-gateway-routing
+  - research-gateway-fetch-charset
   - search-benchmark-decision
 enables_bolts:
   - research-installer-setup
@@ -64,6 +65,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ### Requires
 - research-gateway-routing
+- research-gateway-fetch-charset
 - search-benchmark-decision
 
 ### Enables

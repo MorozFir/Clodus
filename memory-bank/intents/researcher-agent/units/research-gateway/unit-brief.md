@@ -53,7 +53,7 @@ Implement the `research` module of `clodus`: provider port, routing with fallbac
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 11 |
+| Total Stories | 12 |
 | Must Have | 9 |
 | Should Have | 2 |
 | Could Have | 0 |
@@ -70,6 +70,7 @@ Implement the `research` module of `clodus`: provider port, routing with fallbac
 | outbound-code-fragment-guard | Outbound code fragment guard | Must | Planned |
 | local-only-and-audit | local-only mode and external call audit | Must | Planned |
 | keyless-baseline-providers | Keyless baseline providers | Must | Planned |
+| fetch-charset-and-truncation | Charset decoding and truncation flag | Must | Planned |
 | self-hosted-extraction-backends | Self-hosted page extraction backends | Must | Planned |
 | free-api-rate-limits | Rate limits for free public APIs | Should | Planned |
 | provider-usage-report | Provider usage report | Should | Planned |
@@ -119,4 +120,5 @@ Go module `internal/research` behind ports; adapters per provider; contract test
 | research-gateway-guard | tdd-verified-construction-bolt | outbound-secret-guard, outbound-code-fragment-guard, local-only-and-audit |
 | research-gateway-rate-limits | tdd-verified-construction-bolt | free-api-rate-limits, provider-usage-report |
 | research-gateway-keyless-providers | tdd-verified-construction-bolt | keyless-baseline-providers |
+| research-gateway-fetch-charset | tdd-verified-construction-bolt | fetch-charset-and-truncation |
 | research-gateway-self-hosted-backends | tdd-verified-construction-bolt | self-hosted-extraction-backends |
