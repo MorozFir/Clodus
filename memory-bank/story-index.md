@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 110
-- **Generated**: 110
-- **Last updated**: 2026-10-09T11:50:00Z
+- **Total stories**: 117
+- **Generated**: 117
+- **Last updated**: 2026-10-10T13:00:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -156,15 +156,26 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **git-cli-reference.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a reference of every `aidlc-git` command and `git.yaml` key - Must
 - [x] **git-hooks-installation-guide.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a guide for the guard rules and repository hooks - Must
 - [x] **readme-git-workflow.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): README sections for the git workflow and id format - Must
+## gate-checkpoint-reject-eaffd9bd
+
+### gate-checkpoint-reject-eaffd9bd / checkpoint-reject
+
+- [x] **reject-tests-checkpoint.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `aidlc-gate checkpoint --name tests --reject` to reopen test authoring - Must
+- [x] **reject-plan-and-report-checkpoints.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --name plan|report --reject` to record a rejection without changing the phase - Must
+- [x] **record-checkpoint-rejection.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): every rejection recorded in the loop state history and reflected by `status` and `next` - Must
+- [x] **guard-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --reject` to be human-only - Must
+- [x] **document-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-docs-eaffd9bd`): the bolt type definition and the loop guides to describe the reject command - Must
+- [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
+- [x] **root-vitest-config.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-vitest-root-eaffd9bd`): gate test commands run from the root collect only the package tests - Must
 
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 110
+- **Generated**: 117
 - **In Progress**: 0
-- **Completed**: 76
+- **Completed**: 83
 
 ## Stories by Priority
 
-- **Must**: 96
+- **Must**: 103
 - **Should**: 14

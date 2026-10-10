@@ -25,6 +25,7 @@ import {
 } from "../tests/lock.js";
 import { runGreenGate } from "../tests/green.js";
 import { runRedGate } from "../tests/red.js";
+import { resolveCommandTimeout } from "../tests/command-timeout.js";
 import type { GateOutcome, GateReport } from "../tests/types.js";
 import {
   consumeAmendments,
@@ -178,6 +179,21 @@ function applyFindingTests(
   return result;
 }
 
+/**
+ * EN: Command timeout for this gate run (environment, bolt, project, default; never snapshotted).
+ * RU: Таймаут команд для этого запуска ворот (окружение, болт, проект, по умолчанию; не входит в снимок).
+ */
+async function commandTimeout(
+  ctx: Awaited<ReturnType<typeof openContext>>,
+  cmd: CommandContext,
+): Promise<number> {
+  return resolveCommandTimeout({
+    root: ctx.root,
+    boltFile: ctx.paths.boltFile,
+    env: cmd.env,
+  });
+}
+
 export async function runRed(
   cmd: CommandContext,
   clock: Clock,
@@ -194,8 +210,10 @@ export async function runRed(
     const round = state.round;
     const key = `red-${String(round)}`;
     const attempt = (state.attempts[key] ?? 0) + 1;
+    const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runRedGate({
       cwd: ctx.root,
+      timeoutMs,
       bolt: ctx.bolt,
       round,
       attempt,
@@ -422,8 +440,10 @@ export async function runGreen(
     const round = state.round;
     const key = `green-${String(round)}`;
     const attempt = (state.attempts[key] ?? 0) + 1;
+    const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runGreenGate({
       cwd: ctx.root,
+      timeoutMs,
       bolt: ctx.bolt,
       round,
       attempt,

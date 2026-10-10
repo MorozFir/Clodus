@@ -1,0 +1,109 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "checkpoint-reject-gate-eaffd9bd",
+  "round": 1,
+  "role": "security",
+  "base_commit": "7971e9b87da675d204e55c0014487054ac5345be",
+  "reviewed_tree": "482f7186649a6f03474604321607cf76768ab84f",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+      "verdict": "no-sink",
+      "note": "rejectCheckpoint: rename sink paths are built from ctx.paths (bolt id validated by context code) and the numeric round only; --reason/--approved-by reach state.json only through JSON serialization. Runs under locked(); requires checkpoints[name] undefined, so an approved lock cannot be archived; missing lock file makes rename throw before saveState (fails closed). Archive names do not match the readGates regex in report.ts:249, so archives are never parsed as gate reports. Count-based archive naming can overwrite an existing archive only if a human deletes files in verification/gates (protected from roles by path-rules.ts verificationDir); no cross-principal boundary."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "no-sink",
+      "note": "Adds --reject and --reason option declarations only."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/phases.ts",
+      "verdict": "no-sink",
+      "note": "New transition locking -> test-authoring owned by checkpoint; checkpoint stays human-only in role runs via humanOnlyCommand in hook/bash-rules.ts:140-145, which matches the word checkpoint regardless of --reject (guard parity with approval holds)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/checkpoint-reject-guard.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only (exclusion: tests)."
+    },
+    {
+      "file": "vitest.config.ts",
+      "verdict": "no-sink",
+      "note": "Out of scope per task: cherry-picked from bolt checkpoint-reject-vitest-root-eaffd9bd and reviewed there."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/bolt.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank); Security Surface section read as input."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/conflicts.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-1.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-2.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-3.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/state.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank, gate-managed)."
+    },
+    {
+      "file": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/units/checkpoint-reject/construction-log.md",
+      "verdict": "no-sink",
+      "note": "Out of scope per task (memory-bank)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Is the free-text history detail written by checkpoint --reject (`<name> rejected by <approver>: <reason>`) ever rendered into a role prompt (for example the next test-authoring run) without being marked as data?",
+      "why_unresolved": "No consumer of history[].detail that feeds role prompts was found in integrations/specsmd/src; orchestration prompts outside this package were not traced. The text is supplied by the human (the Bash guard denies checkpoint in role runs), so it is a trusted source either way."
+    }
+  ]
+}

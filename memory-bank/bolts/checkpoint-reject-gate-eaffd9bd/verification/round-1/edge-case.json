@@ -1,0 +1,334 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "checkpoint-reject-gate-eaffd9bd",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "7971e9b87da675d204e55c0014487054ac5345be",
+  "reviewed_tree": "482f7186649a6f03474604321607cf76768ab84f",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts",
+      "verdict": "reviewed",
+      "note": "read for the exercised paths; no case covers reject with lock_pending true or the red report file name after a reject"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+      "verdict": "reviewed",
+      "note": "runCheckpoint and rejectCheckpoint walked: reject/approve x plan/tests/report, --reason present/absent/blank, lock_pending true/false, checkpoint already recorded, lock file present/absent, archive numbering; reject-plan-and-report-checkpoints AC-1/AC-2 allow the self-transition history entry (from == to) for plan and report"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "reviewed",
+      "note": "option declarations only; boolean --reject and string --reason match cmd.getFlag/getString in runCheckpoint"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/phases.ts",
+      "verdict": "reviewed",
+      "note": "new edge locking -> test-authoring owned by checkpoint; only consumer transitionOwner in runPhase still refuses phase --set for it; nextCommand(test-authoring) gives red as record-checkpoint-rejection AC-2 requires"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/checkpoint-reject-guard.test.ts",
+      "verdict": "reviewed",
+      "note": "humanOnlyCommand in src/hook/bash-rules.ts:141 matches the checkpoint word, so every --reject form is covered"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/bolt.md",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-01-plan.md",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-02-test-plan.md",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/vc-03-implementation-notes.md",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/conflicts.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-1.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-2.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/green-0-3.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/gates/red-0-1.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/state.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/bolts/checkpoint-reject-gate-eaffd9bd/verification/test-lock.json",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/units/checkpoint-reject/construction-log.md",
+      "verdict": "skipped",
+      "note": "out of scope per task: files under memory-bank/"
+    },
+    {
+      "file": "vitest.config.ts",
+      "verdict": "skipped",
+      "note": "out of scope per task: cherry-picked from bolt checkpoint-reject-vitest-root-eaffd9bd and reviewed there"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "CP-B reject before lock crashes with internal ENOENT error (exit 1)",
+      "claim": "rejectCheckpoint renames test-lock.json without checking lock_pending, so in phase locking with lock_pending true (red passed, lock not run yet, no lock file) the rename throws ENOENT and the CLI reports an internal error with exit 1 instead of a usage error.",
+      "trigger": "init, checkpoint plan, phase --set test-authoring, red (passes; phase locking, lock_pending true, lock_epoch 0, no test-lock.json), then `checkpoint --name tests --reject --reason r --approved-by h`. Observed in a run on a copy of the package: exit 1, stderr `internal error: ENOENT: no such file or directory, rename '<abs>/verification/test-lock.json' -> '<abs>/verification/gates/test-lock-rejected-0-1.json'`; state unchanged.",
+      "impact": "A bolt owner who reads the red report and rejects the tests before running lock gets an unexplained internal error carrying absolute paths, and the CLI boundary breaks the exit-code contract (2 = usage error). No state is changed, and the workaround (run lock, then reject) exists, so no data is lost; severity would be lower if the main session never rejects before lock, higher if a script treats exit 1 as a broken bolt.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+        "line_start": 295,
+        "line_end": 295,
+        "symbol": "rejectCheckpoint",
+        "snippet": "await rename(ctx.paths.lockPath, archive);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295",
+          "role": "sink",
+          "note": "rename of a lock file that does not exist while lock_pending is true"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:285",
+          "role": "missing-guard",
+          "note": "guard: `if (state.lock_pending || state.lock_epoch < 1) { throw new UsageError(\"checkpoint tests needs the test lock: run aidlc-gate lock first\"); }` before archiving, mirroring the approve path; or skip the archive when the lock file is absent if rejecting before lock is wanted"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:236-240",
+          "role": "source",
+          "note": "the approve path guards exactly this state; the reject path does not"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:256-262",
+          "role": "source",
+          "note": "a passing red moves to locking with lock_pending true and writes no lock file"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/phases.ts:77-80",
+          "role": "source",
+          "note": "locking with lock_pending is a normal state where next is `lock`"
+        },
+        {
+          "ref": "memory-bank/standards/coding-standards.md:132",
+          "role": "rule",
+          "note": "CLI: human-readable message to stderr; exit code `1` = error, `2` = usage error."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "reject-tests-checkpoint#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"CP-B reject before lock exits 2 and changes nothing\", async () => {\n  const project = new Project();\n  await toAuthoring(project);\n  project.writeTests([\"splits by heading\", \"joins parts\"]);\n  writeBasePlan(project);\n  project.commitAll(\"tests and plan\");\n  failingReport(project);\n  await project.must(\"red\", \"--bolt\", BOLT);\n  expect(project.state().lock_pending).toBe(true);\n  const before = snapshot(project);\n  const r = await reject(project, \"tests\");\n  expect(r.code).toBe(2);\n  expect(r.stderr).not.toMatch(/ENOENT|internal/);\n  expect(snapshot(project)).toEqual(before);\n});"
+      },
+      "recommendation": "Handle the lock_pending state of phase locking explicitly in the reject path: refuse it with a usage error (exit 2) like the approve path, or allow it without archiving a lock that does not exist; never let the raw ENOENT reach the CLI boundary.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Red after CP-B reject reuses the attempt number and overwrites a red report",
+      "claim": "The reject returns the bolt to test-authoring without advancing anything the red gate uses for its file name; runRed numbers attempts from state.attempts, which counts only failures, so the first red after a reject gets the same attempt number as the passing red before it and writeGateReport atomically replaces gates/red-<round>-<attempt>.json.",
+      "trigger": "red passes as attempt 1 (red-0-1.json), lock, `checkpoint --name tests --reject ...`, tests rewritten, red again: observed in a run on a copy of the package that the new red reports `attempt: 1` and red-0-1.json is replaced (content differs; gates dir holds only red-0-1.json and test-lock-rejected-0-1.json). In the AC-3 test fixture the same happens with red-0-2.json.",
+      "impact": "The red gate report that justified the rejected lock is lost: the archived lock test-lock-rejected-0-<n>.json no longer has its red evidence next to it, and report.ts (readGates) lists one red report where two runs happened, so the audit trail record-checkpoint-rejection asks for is incomplete. Also, under the literal reading of reject-tests-checkpoint AC-3 (one red attempt before the reject, that attempt being the passing one), the next attempt is 1, not 2. Raises to high if a later gate or the reviewer relies on the red report of an archived lock.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+        "line_start": 297,
+        "line_end": 297,
+        "symbol": "rejectCheckpoint",
+        "snippet": "base = { ...state, lock_epoch: 0, lock_pending: false };"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:297",
+          "role": "missing-guard",
+          "note": "guard: make the next red attempt number unique in the round, e.g. record the attempt of state.last_red_pass in the state on reject, or have runRed use max(attempts[key], highest existing red-<round>-<n>.json) + 1 so a report file is never reused"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:196",
+          "role": "source",
+          "note": "attempt derived from the failure counter only"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:67-80",
+          "role": "source",
+          "note": "failAttempt is the only place that increments attempts; a pass leaves the counter unchanged"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/gate-report.ts:309",
+          "role": "sink",
+          "note": "writeAtomic replaces an existing <gate>-<round>-<attempt>.json"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/report.ts:248-250",
+          "role": "sink",
+          "note": "report reads red/green reports by file name, so the overwritten run disappears"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts:188-211",
+          "role": "test",
+          "note": "AC-3 test: passing red is attempt 2, red after the reject is attempt 2 again; the test asserts the number, not that red-0-2.json survives"
+        },
+        {
+          "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/units/checkpoint-reject/stories/record-checkpoint-rejection.md:18",
+          "role": "spec",
+          "note": "audit trail shows who rejected what and why"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "reject-tests-checkpoint#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"red after a CP-B reject keeps the red report of the rejected lock\", async () => {\n  const project = new Project({ loop: { max_red_attempts: 3 } });\n  await toAuthoring(project);\n  project.writeTests([\"splits by heading\", \"joins parts\"]);\n  writeBasePlan(project);\n  project.commitAll(\"tests and plan\");\n  failingReport(project);\n  await project.must(\"red\", \"--bolt\", BOLT);\n  const first = project.read(`${GATES}/red-0-1.json`);\n  await project.must(\"lock\", \"--bolt\", BOLT);\n  await project.must(\"checkpoint\", \"--bolt\", BOLT, \"--name\", \"tests\", \"--reject\", \"--reason\", REASON, \"--approved-by\", APPROVER);\n  rewriteTests(project);\n  const red = await project.run(\"red\", \"--bolt\", BOLT);\n  expect(red.code, red.stderr).toBe(0);\n  expect(red.json[\"attempt\"]).toBe(2);\n  expect(project.read(`${GATES}/red-0-1.json`)).toBe(first);\n  expect(gateFiles(project)).toContain(\"red-0-2.json\");\n});"
+      },
+      "recommendation": "Keep every red gate report of a round: after a CP-B reject the next red must get a fresh attempt number (and file name) without counting the earlier pass as a failure against max_red_attempts.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Lock archived before state is saved; failed save leaves locking epoch 1 without a lock",
+      "claim": "rejectCheckpoint moves test-lock.json into gates/ before saveState; if saveState throws, the state still says phase locking, lock_epoch 1, lock_pending false while the lock file is gone.",
+      "trigger": "writeLoopState fails after the rename (I/O error such as ENOSPC or EACCES on verification/, or a validation error from validateLoopState).",
+      "impact": "A retried reject then fails with the internal ENOENT error, and `checkpoint --name tests --approved-by h` passes its guard (lock_epoch >= 1) and moves the bolt to implementing without a lock file, so green fails later reading the lock. Requires a write failure, hence low.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+        "line_start": 295,
+        "line_end": 301,
+        "symbol": "rejectCheckpoint",
+        "snippet": "await saveState(ctx, next);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295",
+          "role": "source",
+          "note": "file moved first"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:301",
+          "role": "missing-guard",
+          "note": "guard: on saveState failure, rename the archive back to ctx.paths.lockPath before rethrowing (or save state first and archive after, treating a missing archive as recoverable)"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/state.ts:357-369",
+          "role": "sink",
+          "note": "writeLoopState can throw on validation or I/O"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:236",
+          "role": "source",
+          "note": "approve guard checks only state fields, not the lock file"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "reject-tests-checkpoint#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Make the CP-B reject all-or-nothing with respect to the lock file and the state, so a failed state write leaves the lock in place.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "off-by-one",
+      "rule": null,
+      "title": "Archive number derived from file count can overwrite an existing archive",
+      "claim": "The archive index is the count of files starting with test-lock-rejected-<round>- plus one, so a gap or a stray file with that prefix yields a name that already exists, and rename silently replaces it.",
+      "trigger": "gates/ holds test-lock-rejected-0-2.json but not -1 (removed by hand or by a partial checkout), or holds an extra file such as test-lock-rejected-0-1.json.bak; the next CP-B reject in round 0 computes n = 2 and renames the current lock over the existing test-lock-rejected-0-2.json.",
+      "impact": "An earlier rejected lock is lost from the audit trail without any error. Requires manual changes in gates/, hence low.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+        "line_start": 288,
+        "line_end": 294,
+        "symbol": "rejectCheckpoint",
+        "snippet": "file.startsWith(prefix),"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:288-290",
+          "role": "source",
+          "note": "count of matching names, not the highest index"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:291-294",
+          "role": "missing-guard",
+          "note": "guard: parse names with /^test-lock-rejected-<round>-(\\d+)\\.json$/, take max + 1, and refuse (or pick the next free n) if the target exists"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:295",
+          "role": "sink",
+          "note": "rename replaces an existing destination on POSIX"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "reject-tests-checkpoint#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Choose the archive name from the highest existing index and never rename over an existing file.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is a CP-B reject meant to be possible in phase locking with lock_pending true (after red, before lock)?",
+      "why_unresolved": "reject-tests-checkpoint AC-1 states the Given as 'lock epoch 1' and AC-4 only covers other phases and a recorded checkpoint; the plan does not address the pending-lock state. The first finding recommends exit 2 by analogy with the approve path."
+    },
+    {
+      "question": "What should a CP-B reject do when phase locking is reached in round > 0 (only via resume from awaiting-human)?",
+      "why_unresolved": "The reject resets lock_epoch to 0 and returns to test-authoring, whose red runs without --findings and lock writes epoch 1, while earlier epochs and the ledger of earlier rounds exist; no story covers this, and whether resume to locking in a later round is used in practice could not be established."
+    },
+    {
+      "question": "Does any reader rely on state.last_red_pass after a CP-B reject?",
+      "why_unresolved": "The reject keeps last_red_pass pointing at the pre-reject red report, which the next red may overwrite (second finding). runLock is guarded by lock_pending false, which was the only reader found in src/; readers outside integrations/specsmd were not searched."
+    }
+  ]
+}
