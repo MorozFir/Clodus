@@ -5,17 +5,16 @@ import type {
   CommandSpec,
 } from "../../shared/cli.js";
 import { UsageError, formatError } from "../../shared/errors.js";
-import { readFrontmatter } from "../../shared/frontmatter.js";
+import {
+  FrontmatterDocument,
+  readFrontmatter,
+} from "../../shared/frontmatter.js";
 import { fetchRemote } from "../fetch.js";
 import { IncompleteError, RefusalError } from "../errors.js";
 import { assertIdentifier, parseIntentId, validateSlug } from "../ids/ids.js";
 import { buildBranchName } from "../rules/branch-names.js";
 import { appendGitEvent } from "../state/git-events.js";
-import {
-  parseGitBlock,
-  readGitBlock,
-  writeGitBlock,
-} from "../state/git-state.js";
+import { parseGitBlock, writeGitBlock } from "../state/git-state.js";
 import { commitOf, defaultGitRun } from "../worktree/git-run.js";
 import { assertRefName } from "../worktree/refs.js";
 import type { WorktreeRecord } from "../worktree/types.js";
@@ -212,6 +211,7 @@ async function runStageStart(
       ...block,
       [`${stage}_branch`]: record.branch,
       [`${stage}_worktree`]: record.worktree,
+      provider: record.provider,
     });
     await recordCreation(
       environment,
@@ -244,10 +244,42 @@ async function contains(
   return result.status === 0;
 }
 
-// EN: The required bolts that are not integrated into the topic branch: no `bolt.md`, no `integrated_commit`, or a
-// EN: commit that the topic branch does not contain.
-// RU: Требуемые болты, не интегрированные в ветку topic: нет `bolt.md`, нет `integrated_commit` или коммит, который
-// RU: ветка topic не содержит.
+// EN: Text of `path` at the tip of the topic branch, or undefined when the tip has no such file.
+// RU: Текст файла `path` на вершине ветки topic либо undefined, если на вершине такого файла нет.
+async function readAtTip(
+  root: string,
+  topic: string,
+  path: string,
+): Promise<string | undefined> {
+  const result = await defaultGitRun(["show", `refs/heads/${topic}:${path}`], {
+    cwd: root,
+  });
+  return result.status === 0 ? result.stdout : undefined;
+}
+
+const boltPath = (id: string): string => `memory-bank/bolts/${id}/bolt.md`;
+
+// EN: The `requires_bolts` list of a bolt; any shape other than a list of strings is refused (exit 3).
+// RU: Список `requires_bolts` болта; любая форма, кроме списка строк, отклоняется (код 3).
+function requiredBolts(value: unknown, id: string): string[] {
+  if (value === undefined || value === null) {
+    return [];
+  }
+  if (
+    !Array.isArray(value) ||
+    !value.every((item): item is string => typeof item === "string")
+  ) {
+    throw new RefusalError(
+      `bolt ${id}: requires_bolts must be a list of bolt ids`,
+    );
+  }
+  return value;
+}
+
+// EN: The required bolts that are not integrated into the topic branch: no `bolt.md` at the topic tip, no
+// EN: `integrated_commit`, or a commit that the topic branch does not contain.
+// RU: Требуемые болты, не интегрированные в ветку topic: нет `bolt.md` на вершине topic, нет `integrated_commit` или
+// RU: коммит, который ветка topic не содержит.
 async function notIntegrated(
   environment: StartEnvironment,
   required: readonly string[],
@@ -256,18 +288,13 @@ async function notIntegrated(
   const missing: string[] = [];
   for (const id of required) {
     assertIdentifier(id, "required bolt id");
-    let integrated: string | null | undefined;
-    try {
-      integrated = (
-        await readGitBlock(
-          join(environment.root, "memory-bank", "bolts", id, "bolt.md"),
-        )
-      )?.["integrated_commit"];
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw error;
-      }
-    }
+    const text = await readAtTip(environment.root, topic, boltPath(id));
+    const integrated =
+      text === undefined
+        ? undefined
+        : parseGitBlock(
+            FrontmatterDocument.parse(text, { file: boltPath(id) }).get("git"),
+          )?.["integrated_commit"];
     if (
       integrated === undefined ||
       integrated === null ||
@@ -302,39 +329,66 @@ async function runBoltStart(
       }
       throw error;
     }
-    const intent = document.get("intent");
-    const unit = document.get("unit");
-    if (typeof intent !== "string" || typeof unit !== "string") {
+    const currentIntent = document.get("intent");
+    if (typeof currentIntent !== "string") {
       throw new RefusalError(
         `bolt ${id}: bolt.md needs the keys intent and unit`,
       );
     }
-    assertIdentifier(intent, "intent id");
-    assertIdentifier(unit, "unit id");
-    const parsedIntent = parseIntentId(intent);
+    assertIdentifier(currentIntent, "intent id");
+    const parsedIntent = parseIntentId(currentIntent);
     const boltHash = HASHED_BOLT.exec(id)?.[1];
     if (
       !("legacy" in parsedIntent) &&
       boltHash !== undefined &&
       boltHash !== parsedIntent.hash
     ) {
-      throw new RefusalError(`bolt ${id} does not belong to intent ${intent}`);
+      throw new RefusalError(
+        `bolt ${id} does not belong to intent ${currentIntent}`,
+      );
     }
-    const { topic } = await readIntentGit(environment, intent);
+    const { topic } = await readIntentGit(environment, currentIntent);
     if (
       (await commitOf(defaultGitRun, root, `refs/heads/${topic}`)) === undefined
     ) {
       throw new RefusalError(
-        `topic branch ${topic} of intent ${intent} does not exist`,
+        `topic branch ${topic} of intent ${currentIntent} does not exist`,
       );
     }
+    // EN: The plan of the bolt is the `bolt.md` at the topic tip, not the one of the current tree.
+    // RU: План болта - это `bolt.md` на вершине topic, а не в текущем дереве.
+    const tipText = await readAtTip(root, topic, boltPath(id));
+    if (tipText === undefined) {
+      throw new RefusalError(
+        `bolt ${id} is not planned on topic branch ${topic}: ${boltPath(id)} does not exist at its tip`,
+      );
+    }
+    const planned = FrontmatterDocument.parse(tipText, { file: boltPath(id) });
+    const intent = planned.get("intent");
+    const unit = planned.get("unit");
+    if (typeof unit !== "string" || intent !== currentIntent) {
+      throw new RefusalError(
+        `bolt ${id}: bolt.md at the tip of ${topic} needs the keys intent (${currentIntent}) and unit`,
+      );
+    }
+    assertIdentifier(unit, "unit id");
     const branch = buildBranchName(
       { topic, stage: "construction", intent, bolt: id },
       config,
     );
     await assertRefName(branch, "work branch");
-    const own = parseGitBlock(document.get("git"));
+    const own = parseGitBlock(planned.get("git"));
     const recorded = own?.["branch"];
+    const integratedAt = own?.["integrated_commit"];
+    if (
+      integratedAt !== undefined &&
+      integratedAt !== null &&
+      integratedAt !== ""
+    ) {
+      throw new RefusalError(
+        `bolt ${id} is already integrated: integrated_commit ${integratedAt}`,
+      );
+    }
     for (const candidate of new Set([recorded ?? undefined, branch])) {
       if (
         candidate !== undefined &&
@@ -345,10 +399,7 @@ async function runBoltStart(
         );
       }
     }
-    const rawRequired = document.get("requires_bolts");
-    const required = Array.isArray(rawRequired)
-      ? rawRequired.filter((item): item is string => typeof item === "string")
-      : [];
+    const required = requiredBolts(planned.get("requires_bolts"), id);
     const missing = await notIntegrated(environment, required, topic);
     if (missing.length > 0) {
       throw new RefusalError(

@@ -166,11 +166,13 @@ export class ProviderSession {
 
   static async open(environment: StartEnvironment): Promise<ProviderSession> {
     const selected = await selectProvider(selectOptions(environment));
-    environment.logger.info(
-      selected.fallback === undefined
-        ? "worktree provider: orca"
-        : `worktree provider: git (${selected.fallback})`,
-    );
+    if (selected.fallback === undefined) {
+      environment.logger.info("worktree provider: orca");
+    } else if (environment.config.worktree_provider === "orca") {
+      environment.logger.warn(`worktree provider: git (${selected.fallback})`);
+    } else {
+      environment.logger.info(`worktree provider: git (${selected.fallback})`);
+    }
     return new ProviderSession(selected.provider, environment);
   }
 
@@ -210,7 +212,7 @@ export class ProviderSession {
       ) {
         throw error;
       }
-      this.environment.logger.info(
+      this.environment.logger.warn(
         `worktree provider: git (Orca create failed: ${formatError(error)})`,
       );
       this.current = providerFor("git", selectOptions(this.environment));

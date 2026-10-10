@@ -10,7 +10,7 @@ import {
   gitText,
 } from "./git-run.js";
 import { assertRegistered, listGitWorktrees } from "./git-provider.js";
-import { OrcaCreateError } from "./orca-client.js";
+import { OrcaCreateError, OrcaIndeterminateError } from "./orca-client.js";
 import { assertRefName } from "./refs.js";
 import type {
   GitRun,
@@ -93,6 +93,12 @@ export function createOrcaProvider(
             : { parentBranch: request.parent }),
         });
       } catch (error) {
+        if (error instanceof OrcaIndeterminateError) {
+          throw new RefusalError(
+            `orca worktree create for branch ${request.branch} has an unknown outcome (${formatError(error)}); a worktree may exist, check \`orca worktree list\` and \`git worktree list\`; not retried with the git provider`,
+            { cause: error },
+          );
+        }
         throw new OrcaCreateError(formatError(error), { cause: error });
       }
       await verify(created, baseCommit);

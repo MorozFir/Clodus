@@ -69,10 +69,10 @@ const compact = (iso: string): string => iso.replace(/[-:]/g, "");
 
 const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
 
-// EN: Base commit of the loop: `git.base_commit` of `bolt.md` when it is recorded (HEAD must descend from it, on the
-// EN: recorded `git.branch` when that is set), otherwise HEAD.
-// RU: Базовый коммит цикла: `git.base_commit` из `bolt.md`, если он записан (HEAD должен происходить от него, на
-// RU: записанной `git.branch`, если она задана), иначе HEAD.
+// EN: Base commit of the loop: `git.base_commit` of `bolt.md` when it is recorded (HEAD must be on a branch, descend
+// EN: from it and be on the recorded `git.branch` when that is set), otherwise HEAD.
+// RU: Базовый коммит цикла: `git.base_commit` из `bolt.md`, если он записан (HEAD должен быть на ветке, происходить
+// RU: от него и быть на записанной `git.branch`, если она задана), иначе HEAD.
 async function initialBaseCommit(ctx: GateContext): Promise<string> {
   const head = await revParse(ctx.root, "HEAD");
   const block: unknown = (await readFrontmatter(ctx.paths.boltFile)).get("git");
@@ -98,24 +98,19 @@ async function initialBaseCommit(ctx: GateContext): Promise<string> {
     );
   }
   const branch = record["branch"];
-  if (typeof branch === "string" && branch !== "") {
-    const current = await exec(
-      ["git", "symbolic-ref", "--short", "-q", "HEAD"],
-      {
-        cwd: ctx.root,
-      },
+  const current = await exec(["git", "symbolic-ref", "--short", "-q", "HEAD"], {
+    cwd: ctx.root,
+  });
+  const name = current.status === 0 ? current.stdout.trim() : "";
+  if (name === "") {
+    throw new ConditionError(
+      `HEAD is detached; bolt ${ctx.bolt} records git.base_commit ${short}; init refused`,
     );
-    const name = current.status === 0 ? current.stdout.trim() : "";
-    if (name === "") {
-      throw new ConditionError(
-        `HEAD is detached; bolt ${ctx.bolt} records git.branch ${branch}; init refused`,
-      );
-    }
-    if (name !== branch) {
-      throw new ConditionError(
-        `current branch ${name} differs from git.branch ${branch} of bolt ${ctx.bolt}; init refused`,
-      );
-    }
+  }
+  if (typeof branch === "string" && branch !== "" && name !== branch) {
+    throw new ConditionError(
+      `current branch ${name} differs from git.branch ${branch} of bolt ${ctx.bolt}; init refused`,
+    );
   }
   const ancestor = await exec(
     ["git", "merge-base", "--is-ancestor", resolved, "HEAD"],

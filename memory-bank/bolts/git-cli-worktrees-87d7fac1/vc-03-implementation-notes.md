@@ -47,7 +47,25 @@ The locked tests of `src/git` and `src/gate/loop` pass.
 
 ## Deviations
 
-None from the architecture, interfaces and dependencies of `vc-01-plan.md`. Additive items: `src/git/worktree/git-run.ts`, `src/git/commands/common.ts` and `src/git/fetch.ts` are new files inside `production_globs`; `GIT_EXIT.INCOMPLETE` (5) is used through the new `IncompleteError` for a failed fetch of `topic start`.
+One recorded deviation from decision D2 of `vc-01-plan.md`: D2 says a failed Orca create falls back to the git provider; after finding f-27fae6b0f7e0 only a definite no-creation failure of `orca worktree create` (non-zero exit, `ok: false` reply, program that cannot be started) falls back, while an unknown outcome (timeout, output that is not JSON, reply without a complete worktree object) is refused with exit 3 and not retried. Approved at the round 1 escalation. Architecture, interfaces and dependencies are otherwise those of the plan. Additive items: `src/git/worktree/git-run.ts`, `src/git/commands/common.ts` and `src/git/fetch.ts` are new files inside `production_globs`; `GIT_EXIT.INCOMPLETE` (5) is used through the new `IncompleteError` for a failed fetch of `topic start`.
+
+## Fix round 1
+
+Files changed (all under `integrations/specsmd/src/`):
+
+- `git/worktree/orca-client.ts`: new `OrcaIndeterminateError`; a timeout, non-JSON output, a reply that is not `ok: true` without `ok: false`, and a worktree object without path, branch or head raise it.
+- `git/worktree/orca-provider.ts`: an `OrcaIndeterminateError` of `create` becomes a refusal (exit 3, no fallback); any other create failure stays `OrcaCreateError`.
+- `git/commands/start-context.ts`: fallback to git is logged at `warn` when `worktree_provider` is `orca` (also for a failed create); an explicit `worktree_provider: git` stays at `info`.
+- `git/commands/start.ts`: `bolt start` finds the intent in the current tree, then reads `bolt.md` of the bolt and of every required bolt from the tip of the topic branch (`git show`), refuses a bolt absent there, refuses a bolt with a recorded `integrated_commit`, refuses `requires_bolts` that is not a list of strings, and `stage start` records the provider of the created worktree.
+- `git/state/git-events.ts`: a symbolic link at the log path (also dangling) is refused with exit 3 before any read or write.
+- `git/commands/status.ts`: a branch is `integrated` only when it has own commits (tip differs from the oldest reflog entry; without a reflog, tip not contained in the remote base) and its integration target contains it (stage branches: the topic branch; topic: the remote base).
+- `gate/loop/commands-lifecycle.ts`: `init` refuses a detached HEAD whenever `git.base_commit` is used.
+
+Decisions:
+
+- Reading `bolt.md` from the topic tip makes the tip the plan of record; the current tree is used only to find the intent.
+- Residual limitation of `status`: a stage branch created at a topic tip that already contains commits and later merged back unchanged is reported `integrated` only if its tip differs from its creation commit, which a reflog-less repository cannot tell.
+- A failure after the worktree is created (symbolic-link log) leaves the created worktree in place.
 
 ## Conflicts Raised
 

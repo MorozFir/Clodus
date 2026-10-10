@@ -121,12 +121,55 @@ async function branchExists(root: string, branch: string): Promise<boolean> {
   return result.status === 0;
 }
 
-// EN: `missing` when the recorded worktree or branch is gone; otherwise `integrated` when the base contains the branch.
-// RU: `missing`, если записанный worktree или ветка исчезли; иначе `integrated`, если база содержит ветку.
+// EN: Commit at which the branch was created: the oldest reflog entry, or undefined when there is no reflog.
+// RU: Коммит, с которого создана ветка: самая старая запись reflog, либо undefined, если reflog нет.
+async function creationCommit(
+  root: string,
+  branch: string,
+): Promise<string | undefined> {
+  const result = await defaultGitRun(
+    ["reflog", "show", "--format=%H", `refs/heads/${branch}`],
+    { cwd: root },
+  );
+  if (result.status !== 0) {
+    return undefined;
+  }
+  const lines = result.stdout.split("\n").filter((line) => line !== "");
+  return lines[lines.length - 1];
+}
+
+// EN: True when the branch has commits of its own: its tip differs from the commit it was created at; without a
+// EN: reflog, when its tip is not contained in the remote base.
+// RU: Истина, если у ветки есть собственные коммиты: вершина отличается от коммита создания; без reflog - если
+// RU: вершина не содержится в удаленной базе.
+async function hasOwnCommits(
+  root: string,
+  branch: string,
+  baseRef: string,
+): Promise<boolean> {
+  const tip = `refs/heads/${branch}`;
+  const created = await creationCommit(root, branch);
+  if (created !== undefined) {
+    const head = await defaultGitRun(
+      ["rev-parse", "--verify", "--quiet", tip],
+      {
+        cwd: root,
+      },
+    );
+    return head.stdout.trim() !== created;
+  }
+  return !(await isAncestor(root, tip, baseRef));
+}
+
+// EN: `missing` when the recorded worktree or branch is gone; `integrated` when the branch has commits of its own and
+// EN: the integration `target` contains it; otherwise `unmerged`.
+// RU: `missing`, если записанный worktree или ветка исчезли; `integrated`, если у ветки есть собственные коммиты и
+// RU: целевая ветка интеграции `target` их содержит; иначе `unmerged`.
 async function branchState(
   root: string,
   branch: string,
   worktree: string | null,
+  target: string,
   baseRef: string,
 ): Promise<State> {
   if (worktree !== null && !existsSync(worktree)) {
@@ -135,7 +178,8 @@ async function branchState(
   if (!(await branchExists(root, branch))) {
     return "missing";
   }
-  return (await isAncestor(root, `refs/heads/${branch}`, baseRef))
+  return (await hasOwnCommits(root, branch, baseRef)) &&
+    (await isAncestor(root, `refs/heads/${branch}`, target))
     ? "integrated"
     : "unmerged";
 }
@@ -156,11 +200,18 @@ async function entryOf(
     return null;
   }
   const worktree = value(block, `${stage}_worktree`);
+  // EN: Stage branches are integrated into the topic branch, the topic branch into the remote base.
+  // RU: Ветки стадий интегрируются в ветку topic, ветка topic - в удаленную базу.
+  const topic = value(block, "topic_branch");
+  const target =
+    stage === "topic" || topic === null || !(await branchExists(root, topic))
+      ? baseRef
+      : `refs/heads/${topic}`;
   return {
     branch,
     worktree,
     provider: value(block, "provider"),
-    state: await branchState(root, branch, worktree, baseRef),
+    state: await branchState(root, branch, worktree, target, baseRef),
   };
 }
 

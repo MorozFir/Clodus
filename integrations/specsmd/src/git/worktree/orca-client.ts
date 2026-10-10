@@ -1,4 +1,4 @@
-import { AidlcError } from "../../shared/errors.js";
+import { AidlcError, ExecTimeoutError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
 import type {
   OrcaClient,
@@ -36,6 +36,14 @@ export class OrcaError extends AidlcError {
     super("orca", message, options);
   }
 }
+
+/**
+ * EN: The outcome of an `orca` call is unknown: the program timed out or answered with output that is not the expected
+ * EN: JSON, so a worktree may exist; the caller must not repeat the call or fall back to another provider.
+ * RU: Результат вызова `orca` неизвестен: программа превысила время или ответила выводом, не соответствующим ожидаемому
+ * RU: JSON, поэтому worktree мог появиться; вызывающий код не должен повторять вызов или переходить на другой провайдер.
+ */
+export class OrcaIndeterminateError extends OrcaError {}
 
 /**
  * EN: `orca worktree create` failed before a worktree existed; the caller may fall back to the git provider.
@@ -101,7 +109,18 @@ export function createOrcaClient(options: OrcaClientOptions = {}): OrcaClient {
   // RU: Выполняет `orca <args>` и возвращает объект `result` успешного ответа `--json`.
   async function call(args: readonly string[]): Promise<Json> {
     const argv = ["orca", ...args];
-    const result = await run(argv, callOptions);
+    let result: OrcaExecResult;
+    try {
+      result = await run(argv, callOptions);
+    } catch (error) {
+      if (error instanceof ExecTimeoutError) {
+        throw new OrcaIndeterminateError(
+          `${argv.slice(0, 3).join(" ")}: ${error.message}`,
+          { cause: error },
+        );
+      }
+      throw error;
+    }
     if (result.status !== 0) {
       throw new OrcaError(
         `${argv.slice(0, 3).join(" ")} exited with ${String(result.status)}: ${failureDetail(result)}`,
@@ -111,12 +130,14 @@ export function createOrcaClient(options: OrcaClientOptions = {}): OrcaClient {
     try {
       parsed = JSON.parse(result.stdout);
     } catch (error) {
-      throw new OrcaError(`${argv.slice(0, 3).join(" ")}: output is not JSON`, {
-        cause: error,
-      });
+      throw new OrcaIndeterminateError(
+        `${argv.slice(0, 3).join(" ")}: output is not JSON`,
+        { cause: error },
+      );
     }
     if (!isRecord(parsed) || parsed["ok"] !== true) {
-      throw new OrcaError(
+      const definite = isRecord(parsed) && parsed["ok"] === false;
+      throw new (definite ? OrcaError : OrcaIndeterminateError)(
         `${argv.slice(0, 3).join(" ")}: reply is not a successful JSON result: ${failureDetail(result)}`,
       );
     }
@@ -126,13 +147,17 @@ export function createOrcaClient(options: OrcaClientOptions = {}): OrcaClient {
 
   function worktreeOf(value: unknown, what: string): OrcaWorktree {
     if (!isRecord(value)) {
-      throw new OrcaError(`${what}: worktree is missing in the reply`);
+      throw new OrcaIndeterminateError(
+        `${what}: worktree is missing in the reply`,
+      );
     }
     const path = text(value["path"]);
     const branch = text(value["branch"]);
     const head = text(value["head"]);
     if (path === undefined || branch === undefined || head === undefined) {
-      throw new OrcaError(`${what}: worktree needs path, branch and head`);
+      throw new OrcaIndeterminateError(
+        `${what}: worktree needs path, branch and head`,
+      );
     }
     return { path, branch: branchName(branch), head };
   }

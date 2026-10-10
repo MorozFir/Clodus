@@ -1,7 +1,7 @@
-import { existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
+import { lstat, mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { writeAtomic } from "../../shared/fs-atomic.js";
+import { RefusalError } from "../errors.js";
 
 // EN: Git events table of `inception-log.md` and `construction-log.md`.
 // RU: Таблица событий git в `inception-log.md` и `construction-log.md`.
@@ -30,6 +30,27 @@ function rowOf(event: GitEvent): string {
   return `| ${[event.timestamp, event.event, event.branch, event.worktree, event.commit].map(cell).join(" | ")} |`;
 }
 
+// EN: True when the log exists; a symbolic link (also a dangling one) is refused (exit 3) because the write must not
+// EN: leave the directory of the log.
+// RU: Истина, если журнал существует; символическая ссылка (в том числе висячая) отклоняется (код 3), так как запись
+// RU: не должна выходить за каталог журнала.
+async function logExists(logFile: string): Promise<boolean> {
+  try {
+    const info = await lstat(logFile);
+    if (info.isSymbolicLink()) {
+      throw new RefusalError(
+        `git events log ${logFile} is a symbolic link; refusing to write through it`,
+      );
+    }
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
+}
+
 /**
  * EN: Appends a row to the table `| Timestamp | Event | Branch | Worktree | Commit |`, creating the table when absent.
  * RU: Добавляет строку в таблицу `| Timestamp | Event | Branch | Worktree | Commit |`, создавая таблицу при отсутствии.
@@ -38,7 +59,7 @@ export async function appendGitEvent(
   logFile: string,
   event: GitEvent,
 ): Promise<void> {
-  const exists = existsSync(logFile);
+  const exists = await logExists(logFile);
   const text = exists ? await readFile(logFile, "utf8") : "";
   const lines = text.split("\n");
   const header = lines.findIndex((line) => HEADER_LINE.test(line));
