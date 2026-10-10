@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
@@ -168,7 +169,7 @@ func walkKeys(dec *json.Decoder) error {
 			return fmt.Errorf("read arguments: %w", err)
 		}
 		key, _ := keyTok.(string)
-		folded := strings.ToLower(key)
+		folded := foldKey(key)
 		if previous, exists := seen[folded]; exists {
 			if previous == key {
 				return fmt.Errorf("duplicate key %q: %w", key, ErrAmbiguousKeys)
@@ -182,6 +183,23 @@ func walkKeys(dec *json.Decoder) error {
 	}
 	_, err = dec.Token()
 	return wrapRead(err)
+}
+
+// EN: foldKey maps a key to a canonical form under Unicode simple case folding, the rule encoding/json uses to match
+// EN: object keys to struct fields: every rune is replaced by the smallest rune of its folding orbit.
+// RU: foldKey приводит ключ к каноническому виду при простом сворачивании регистра Unicode, по которому encoding/json
+// RU: сопоставляет ключи объекта с полями структуры: каждая руна заменяется наименьшей руной своей орбиты сворачивания.
+func foldKey(key string) string {
+	var b strings.Builder
+	b.Grow(len(key))
+	for _, r := range key {
+		least := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			least = min(least, f)
+		}
+		b.WriteRune(least)
+	}
+	return b.String()
 }
 
 // EN: wrapRead adds context to a decoder error and keeps nil as nil.

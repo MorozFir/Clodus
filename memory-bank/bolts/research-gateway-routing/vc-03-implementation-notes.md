@@ -71,3 +71,28 @@ None. `github.com/go-shiori/go-readability` and `golang.org/x/net` were already 
 - `research.Module` expects `*secrets.Resolver`, `*config.Config`, `*state.Store` and `*audit.Logger` from the application graph; tests that build the graph without `app.Module` must provide them, as `module_test.go` does.
 - A keyed provider added by a later bolt registers with `provider.AsProvider`; a guard or budget registers with `router.AsDecorator` and sees every attempt, including the retry.
 - `f-2c9faa38a0cf` (`app.Run` builds the graph twice) is untouched; the late-bound service relies on that second build.
+
+## Round 1 fixes
+
+Files changed:
+- `internal/research/provider/registry.go`
+- `internal/research/router/router.go`
+- `internal/research/router/decorator.go`
+- `internal/research/fetch/fetch.go`
+- `internal/mcp/server.go`
+- `internal/research/tools/tools.go`
+- `internal/research/tools/commands.go`
+
+Decisions:
+- f-173e052f6478: a resolver error other than `secrets.ErrNotFound` (failure, deadline, cancellation, empty credential name) disables the provider with reason `credential-error` and writes a warning with the provider id and the error through the registry logger; `NewStaticRegistry` no longer returns it. `WithLogger` stores the logger (nil ignored, default discards); `NewRegistry` passes `RegistryParams.Logger` (optional in fx). Missing secrets stay silent `no-credential`.
+- f-60f1cb7c04e3: `NewStaticRegistry` checks every key of `research.order` with `Class.Valid` before anything else and returns an error that names the key with `%q`.
+- f-93b26e259947: `Router.Route` keeps the first `Query.Limit` items of the serving provider in order; a limit of 0 (or less) means no cap.
+- f-f4de663a8fa2: `AsDecorator` wraps the constructor so that a nil `Decorator` becomes a construction error wrapping `ErrInvalidDecorator`; the application fails to build instead of panicking at the first attempt.
+- f-655c727f0c55: invalid UTF-8 in the cut body is dropped (not replaced by U+FFFD) before extraction, so decoded text never grows beyond the body and `Truncated` is set only for a body longer than the limit. The existing post-extraction cut stays as a bound.
+- f-b9347ebf4fee, f-e4ea6f2ca9ee: `checkKeys` folds keys with the smallest rune of each `unicode.SimpleFold` orbit instead of `strings.ToLower`, which is the matching rule of `encoding/json`; keys that merely resemble each other (dotless i, sharp s, accented letters) remain distinct.
+- f-e50b0172cf78: search tool handlers decode `limit` as a number and convert whole-number literals (`5.0`, `1e1`) to int; a value that is not a whole number in 1..50 gives an error. Validation and decoding now agree.
+- f-a47c6e02065a, f-247953dbe526: CLI search commands reject an empty query and `fetch` rejects an empty URL or an explicitly set empty `--session` as usage errors naming the argument, before the service is called. The `limit` bounds in the schema are built from the same constants as the `--limit` check.
+
+Dependencies added: none. Deviations from the plan: none.
+
+Conflict raised: the locked test `internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated` expects a propagated error and contradicts the approved decision on f-173e052f6478; it fails until it is amended.

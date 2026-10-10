@@ -52,6 +52,8 @@ var (
 // EN: AsDecorator calls, although fx delivers the members of a value group in random order.
 // RU: AsDecorator регистрирует конструктор, возвращающий Decorator, в DecoratorsGroup; декораторы выполняются в порядке
 // RU: вызовов AsDecorator, хотя fx отдает элементы группы значений в случайном порядке.
+// EN: A constructor that returns a nil Decorator makes the application fail to build with ErrInvalidDecorator.
+// RU: Конструктор, вернувший nil вместо Decorator, приводит к ошибке построения приложения с ErrInvalidDecorator.
 func AsDecorator(ctor any) fx.Option {
 	fn := reflect.ValueOf(ctor)
 	typ := fn.Type()
@@ -60,10 +62,7 @@ func AsDecorator(ctor any) fx.Option {
 		return fx.Error(fmt.Errorf("as decorator: constructor must be a function returning Decorator and optionally error: %w", ErrInvalidDecorator))
 	}
 	seq := sequence.Add(1)
-	outs := []reflect.Type{orderedType}
-	if typ.NumOut() == 2 {
-		outs = append(outs, errorType)
-	}
+	outs := []reflect.Type{orderedType, errorType}
 	wrapped := reflect.MakeFunc(reflect.FuncOf(inTypes(typ), outs, typ.IsVariadic()), func(args []reflect.Value) []reflect.Value {
 		var results []reflect.Value
 		if typ.IsVariadic() {
@@ -71,8 +70,15 @@ func AsDecorator(ctor any) fx.Option {
 		} else {
 			results = fn.Call(args)
 		}
-		first := reflect.ValueOf(ordered{seq: seq, run: results[0].Interface().(Decorator)}) //nolint:forcetypeassert // the first result type was checked above.
-		return append([]reflect.Value{first}, results[1:]...)
+		errResult := reflect.Zero(errorType)
+		if len(results) == 2 {
+			errResult = results[1]
+		}
+		run, _ := results[0].Interface().(Decorator)
+		if run == nil && errResult.IsNil() {
+			errResult = reflect.ValueOf(fmt.Errorf("decorator constructor returned a nil decorator: %w", ErrInvalidDecorator))
+		}
+		return []reflect.Value{reflect.ValueOf(ordered{seq: seq, run: run}), errResult}
 	})
 	return fx.Provide(fx.Annotate(wrapped.Interface(), fx.ResultTags(`group:"`+DecoratorsGroup+`"`)))
 }

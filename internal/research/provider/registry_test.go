@@ -136,7 +136,9 @@ func TestRegistry_KeylessProviderDoesNotTouchResolver(t *testing.T) {
 	assert.Empty(t, resolver.Calls())
 }
 
-func TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated(t *testing.T) {
+// EN: A resolver error other than ErrNotFound disables the provider with credential-error; startup continues.
+// RU: Ошибка резолвера, отличная от ErrNotFound, отключает провайдера с credential-error; запуск продолжается.
+func TestRegistry_ResolverErrorOtherThanNotFoundDisablesProvider(t *testing.T) {
 	boom := errors.New("keychain exploded")
 	paid := keyed(testutil.NewFake("paid", provider.ClassWeb), "paid-key", 0.01)
 	cancelled, cancel := context.WithCancel(context.Background())
@@ -145,27 +147,27 @@ func TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated(t *testing.T) {
 		name     string
 		ctx      context.Context
 		resolver provider.CredentialResolver
-		want     error
 	}{
 		{
 			name:     "resolver failure",
 			ctx:      context.Background(),
 			resolver: &testutil.Resolver{Errs: map[string]error{"paid-key": fmt.Errorf("read keychain entry paid-key: %w", boom)}},
-			want:     boom,
 		},
 		{
 			name:     "cancelled context",
 			ctx:      cancelled,
 			resolver: &testutil.Resolver{Values: map[string]string{"paid-key": "v"}},
-			want:     context.Canceled,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			reg, err := provider.NewStaticRegistry(tt.ctx, []provider.Provider{paid}, testutil.Settings("paid"), tt.resolver)
 
-			require.ErrorIs(t, err, tt.want)
-			assert.Nil(t, reg)
+			require.NoError(t, err)
+			require.NotNil(t, reg)
+			entry := entriesByID(reg)["paid"]
+			assert.False(t, entry.Enabled)
+			assert.Equal(t, provider.ReasonCredentialError, entry.Reason)
 		})
 	}
 }

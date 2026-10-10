@@ -36,9 +36,15 @@ const (
 // RU: RegistryOption изменяет способ построения реестра.
 type RegistryOption func(*Registry)
 
-// EN: WithLogger sets the logger that receives the warnings of the registry (stub: the logger is not used yet).
-// RU: WithLogger задает журнал, в который реестр пишет предупреждения (заглушка: журнал пока не используется).
-func WithLogger(*slog.Logger) RegistryOption { return func(*Registry) {} }
+// EN: WithLogger sets the logger that receives the warnings of the registry; a nil logger is ignored.
+// RU: WithLogger задает журнал, в который реестр пишет предупреждения; nil-журнал игнорируется.
+func WithLogger(l *slog.Logger) RegistryOption {
+	return func(r *Registry) {
+		if l != nil {
+			r.logger = l
+		}
+	}
+}
 
 // EN: ProvidersGroup is the fx value-group name that collects Provider values.
 // RU: ProvidersGroup - имя группы значений fx, которая собирает значения Provider.
@@ -76,6 +82,7 @@ type Registry struct {
 	providers map[string]Provider
 	enabled   map[string]bool
 	settings  rconfig.Settings
+	logger    *slog.Logger
 }
 
 // EN: AsProvider registers a constructor returning a provider into ProvidersGroup.
@@ -89,14 +96,23 @@ func AsProvider(ctor any) fx.Option {
 func NewRegistry(p RegistryParams) (*Registry, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), resolveTimeout)
 	defer cancel()
-	return NewStaticRegistry(ctx, p.Providers, p.Settings, p.Resolver)
+	return NewStaticRegistry(ctx, p.Providers, p.Settings, p.Resolver, WithLogger(p.Logger))
 }
 
 // EN: NewStaticRegistry builds the registry from a fixed list of providers: a provider outside research.providers is
 // EN: disabled as not-selected, a keyed provider whose credential does not resolve is disabled as no-credential.
 // RU: NewStaticRegistry строит реестр из фиксированного списка провайдеров: провайдер вне research.providers отключается
 // RU: как not-selected, провайдер с ключом, секрет которого не найден, отключается как no-credential.
-func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconfig.Settings, r CredentialResolver, _ ...RegistryOption) (*Registry, error) {
+// EN: Any other credential error disables the provider as credential-error and is logged as a warning; an order key that
+// EN: is not a source class is an error.
+// RU: Любая другая ошибка секрета отключает провайдера как credential-error и пишется предупреждением; ключ order,
+// RU: не являющийся классом источников, является ошибкой.
+func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconfig.Settings, r CredentialResolver, opts ...RegistryOption) (*Registry, error) {
+	for key := range settings.Order {
+		if !Class(key).Valid() {
+			return nil, fmt.Errorf("research.order: unknown source class %q", key)
+		}
+	}
 	selected := make(map[string]bool, len(settings.Providers))
 	for _, id := range settings.Providers {
 		selected[id] = true
@@ -105,6 +121,10 @@ func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconf
 		providers: make(map[string]Provider, len(providers)),
 		enabled:   make(map[string]bool, len(providers)),
 		settings:  settings,
+		logger:    slog.New(slog.DiscardHandler),
+	}
+	for _, opt := range opts {
+		opt(reg)
 	}
 	for _, p := range providers {
 		desc := p.Descriptor()
@@ -117,12 +137,14 @@ func NewStaticRegistry(ctx context.Context, providers []Provider, settings rconf
 			entry.Reason = ReasonNotSelected
 		case desc.RequiresCredential:
 			ok, err := credentialResolves(ctx, r, desc)
-			if err != nil {
-				return nil, err
-			}
-			entry.Enabled = ok
-			if !ok {
+			switch {
+			case err != nil:
+				entry.Reason = ReasonCredentialError
+				reg.logger.WarnContext(ctx, "provider disabled: credential lookup failed", "provider", desc.ID, "error", err)
+			case !ok:
 				entry.Reason = ReasonNoCredential
+			default:
+				entry.Enabled = true
 			}
 		default:
 			entry.Enabled = true

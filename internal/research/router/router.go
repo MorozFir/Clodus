@@ -183,6 +183,8 @@ func sleepContext(ctx context.Context, d time.Duration) error {
 
 // EN: Route sends the query to the enabled providers of its class until one serves it.
 // RU: Route отправляет запрос включенным провайдерам его класса, пока один из них не обслужит его.
+// EN: The items are capped at Query.Limit; a limit of 0 means no cap.
+// RU: Число элементов ограничено Query.Limit; лимит 0 означает отсутствие ограничения.
 func (r *Router) Route(ctx context.Context, q provider.Query) (Result, error) {
 	providers := r.registry.Enabled(q.Class)
 	if len(providers) == 0 {
@@ -210,8 +212,12 @@ func (r *Router) Route(ctx context.Context, q provider.Query) (Result, error) {
 // EN: served builds the result of the provider that answered.
 // RU: served строит результат провайдера, который ответил.
 func (r *Router) served(desc provider.Descriptor, q provider.Query, resp provider.Response, failures []Failure) Result {
-	items := make([]provider.Item, len(resp.Items))
-	for i, item := range resp.Items {
+	src := resp.Items
+	if q.Limit > 0 && len(src) > q.Limit {
+		src = src[:q.Limit]
+	}
+	items := make([]provider.Item, len(src))
+	for i, item := range src {
 		item.Provider = desc.ID
 		if item.RetrievedAt.IsZero() {
 			item.RetrievedAt = r.now()

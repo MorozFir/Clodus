@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
+	"strconv"
 
 	"go.uber.org/fx"
 
@@ -17,8 +19,6 @@ import (
 const (
 	fetchToolName = "research_fetch"
 
-	searchProperties = `"query":{"type":"string","minLength":1,"description":"Search query text."},` +
-		`"limit":{"type":"integer","minimum":1,"maximum":50,"description":"Maximum number of results."}`
 	docsProperties = `,"library":{"type":"string","description":"Library or product whose documentation is searched."},` +
 		`"version":{"type":"string","description":"Library version; providers without version support ignore it and a note says so."}`
 
@@ -44,6 +44,11 @@ const (
 		`"content_hash":{"type":"string"},"content_type":{"type":"string"},"status":{"type":"string"},"truncated":{"type":"boolean"},` +
 		`"session_id":{"type":"string"},"fetched_at":{"type":"string","format":"date-time"}}}`
 )
+
+// EN: searchProperties is the schema fragment of the search arguments; the bounds of limit are the ones the CLI flag uses.
+// RU: searchProperties - фрагмент схемы аргументов поиска; границы limit те же, что использует флаг CLI.
+var searchProperties = `"query":{"type":"string","minLength":1,"description":"Search query text."},` +
+	`"limit":{"type":"integer","minimum":` + strconv.Itoa(minLimit) + `,"maximum":` + strconv.Itoa(maxLimit) + `,"description":"Maximum number of results."}`
 
 // EN: searchClasses lists the search tools in registration order.
 // RU: searchClasses перечисляет инструменты поиска в порядке регистрации.
@@ -96,13 +101,62 @@ func searchTool(get serviceGetter, i int) mcp.Tool {
 			if err != nil {
 				return nil, err
 			}
-			var in SearchInput
-			if err := json.Unmarshal(args, &in); err != nil {
+			in, err := decodeSearchInput(args)
+			if err != nil {
 				return nil, fmt.Errorf("decode %s arguments: %w", class, err)
 			}
 			return svc.Search(ctx, class, in)
 		},
 	}
+}
+
+// EN: decodeSearchInput decodes the validated arguments of a search tool. The schema accepts every number with a zero
+// EN: fraction as an integer (5.0, 1e1), so limit is read as a number and converted, not decoded straight into an int.
+// RU: decodeSearchInput декодирует проверенные аргументы инструмента поиска. Схема принимает как целое любое число с
+// RU: нулевой дробной частью (5.0, 1e1), поэтому limit читается как число и преобразуется, а не декодируется сразу в int.
+func decodeSearchInput(args json.RawMessage) (SearchInput, error) {
+	var raw struct {
+		Query   string       `json:"query"`
+		Limit   *json.Number `json:"limit"`
+		Library string       `json:"library"`
+		Version string       `json:"version"`
+	}
+	if err := json.Unmarshal(args, &raw); err != nil {
+		return SearchInput{}, fmt.Errorf("decode search input: %w", err)
+	}
+	in := SearchInput{Query: raw.Query, Library: raw.Library, Version: raw.Version}
+	if raw.Limit == nil {
+		return in, nil
+	}
+	value, err := raw.Limit.Float64()
+	if err != nil || value != math.Trunc(value) || value < minLimit || value > maxLimit {
+		return SearchInput{}, fmt.Errorf("limit %s is not an integer between %d and %d", raw.Limit.String(), minLimit, maxLimit)
+	}
+	in.Limit = int(value)
+	return in, nil
+}
+
+// EN: validateSearchInput applies to a command the constraints that the tool input schema states.
+// RU: validateSearchInput применяет к команде ограничения, заданные во входной схеме инструмента.
+func validateSearchInput(in SearchInput) error {
+	if in.Query == "" {
+		return &cli.UsageError{Msg: "invalid argument for query: must not be empty"}
+	}
+	return nil
+}
+
+// EN: validateFetchInput applies to a command the constraints that the fetch tool input schema states; an unset session
+// EN: is allowed and means the default session.
+// RU: validateFetchInput применяет к команде ограничения, заданные во входной схеме инструмента загрузки; незаданная
+// RU: сессия допустима и означает сессию по умолчанию.
+func validateFetchInput(in FetchInput, sessionSet bool) error {
+	if in.URL == "" {
+		return &cli.UsageError{Msg: "invalid argument for url: must not be empty"}
+	}
+	if sessionSet && in.SessionID == "" {
+		return &cli.UsageError{Msg: "invalid value for --session: must not be empty"}
+	}
+	return nil
 }
 
 // EN: fetchTool builds the page fetch tool.

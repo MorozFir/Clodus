@@ -62,6 +62,9 @@ func searchCommand(get serviceGetter, i int) *cobra.Command {
 				in.Library, _ = cmd.Flags().GetString("library")
 				in.Version, _ = cmd.Flags().GetString("version")
 			}
+			if err := validateSearchInput(in); err != nil {
+				return err
+			}
 			svc, err := get()
 			if err != nil {
 				return err
@@ -95,6 +98,9 @@ func fetchCommand(get serviceGetter) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := FetchInput{URL: args[0]}
 			in.SessionID, _ = cmd.Flags().GetString("session")
+			if err := validateFetchInput(in, cmd.Flags().Changed("session")); err != nil {
+				return err
+			}
 			svc, err := get()
 			if err != nil {
 				return err

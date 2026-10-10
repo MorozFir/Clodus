@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strings"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -233,6 +234,11 @@ func (f *Fetcher) readPage(resp *http.Response, page Page) (Page, error) {
 	if kind == "" {
 		kind = mediaType(http.DetectContentType(body[:min(len(body), sniffLimit)]))
 	}
+	// EN: Invalid UTF-8 is dropped, not replaced: a replacement character is longer than the byte it stands for, so the
+	// EN: text could outgrow the body and the size limit would be reported as exceeded for a body within it.
+	// RU: Невалидный UTF-8 отбрасывается, а не заменяется: символ замены длиннее байта, который он заменяет, поэтому текст
+	// RU: мог бы стать длиннее тела, и лимит размера считался бы превышенным для тела в его пределах.
+	body = []byte(strings.ToValidUTF8(string(body), ""))
 	title, text, err := Extract(body, kind, page.FinalURL)
 	if errors.Is(err, ErrUnsupportedContent) {
 		page.Status, page.ContentType, page.FetchedAt = StatusUnsupportedContent, kind, fetchedAt

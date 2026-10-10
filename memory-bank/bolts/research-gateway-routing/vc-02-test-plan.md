@@ -82,7 +82,7 @@ criteria:
       - "internal/research/provider/registry_test.go::TestRegistry_DisablesKeyedProviderWithoutCredential"
       - "internal/research/provider/registry_test.go::TestRegistry_KeyedProviderWithCredentialEnabled"
       - "internal/research/provider/registry_test.go::TestRegistry_KeylessProviderDoesNotTouchResolver"
-      - "internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated"
+      - "internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundDisablesProvider"
       - "internal/research/provider/registry_test.go::TestRegistry_NotFoundWrappedDeepStillMeansNoCredential"
       - "internal/research/module_test.go::TestModule_CredentialsResolveThroughTheSecretsModule"
   "provider-port-and-registry#AC-4":
@@ -308,7 +308,7 @@ Round 1, lock epoch 3 (new test files only; existing tests unchanged):
 - `f-93b26e259947` (epoch 3): Route does not apply Query.Limit - `internal/research/router/limit_test.go::TestRoute_CapsItemsAtQueryLimit`
 - `f-f4de663a8fa2` (epoch 3): nil Decorator panics at the first attempt - `internal/research/router/nil_decorator_test.go::TestAsDecorator_NilDecoratorIsSkippedOrRejected`
 - `f-60f1cb7c04e3` (epoch 3): unknown research.order class key is ignored - `internal/research/provider/registry_policy_test.go::TestRegistry_UnknownOrderClassIsRejected`
-- `f-173e052f6478` (epoch 3, human decision: credential errors disable the provider as credential-error and log a warning) - `internal/research/provider/registry_policy_test.go::TestRegistry_CredentialErrorDisablesProviderAndStartupContinues`, `internal/research/provider/registry_policy_test.go::TestRegistry_NewRegistryDisablesProviderOnCredentialError`, `internal/research/provider/registry_policy_test.go::TestRegistry_MissingSecretIsNotAWarning`; supersedes the locked `internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundIsPropagated`
+- `f-173e052f6478` (epoch 3, human decision: credential errors disable the provider as credential-error and log a warning) - `internal/research/provider/registry_policy_test.go::TestRegistry_CredentialErrorDisablesProviderAndStartupContinues`, `internal/research/provider/registry_policy_test.go::TestRegistry_NewRegistryDisablesProviderOnCredentialError`, `internal/research/provider/registry_policy_test.go::TestRegistry_MissingSecretIsNotAWarning`; supersedes the locked `internal/research/provider/registry_test.go::TestRegistry_ResolverErrorOtherThanNotFoundDisablesProvider`
 
 ## Interface notes
 
