@@ -9,10 +9,26 @@ describe("selectionFor", () => {
       "a.test.ts::outer > inner (x)",
       "b.test.ts::top.level",
     ]);
-    expect(regex).toBe("^(?:outer inner \\(x\\)|top\\.level)$");
+    expect(regex).toBe("^(?:outer(?: | > )inner \\(x\\)|top\\.level)$");
     expect(packages).toEqual([]);
     expect(new RegExp(regex).test("outer inner (x)")).toBe(true);
     expect(new RegExp(regex).test("top-level")).toBe(false);
+  });
+
+  it("matches a title that contains the vitest separator", () => {
+    const { regex } = selectionFor("vitest-json", [
+      "src/x.test.ts::scanTestFile (TypeScript) > lists tests with ancestors joined by ' > '",
+    ]);
+    expect(
+      new RegExp(regex).test(
+        "scanTestFile (TypeScript) lists tests with ancestors joined by ' > '",
+      ),
+    ).toBe(true);
+    expect(
+      new RegExp(regex).test(
+        "scanTestFile (TypeScript) lists tests with ancestors joined by ' / '",
+      ),
+    ).toBe(false);
   });
 
   it("selects top-level Go tests and package directories once", () => {

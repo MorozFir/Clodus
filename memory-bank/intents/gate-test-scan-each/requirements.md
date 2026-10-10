@@ -79,6 +79,9 @@ of `scales.test.ts`).
   `names_source` for the file is the same. When the source changes (`scan` -> `runner`), names of the previous epoch
   that are absent in the new one are not violations if the file hash is unchanged; if the file changed, the
   assertion and skip-marker checks still apply and the transition is noted in the lock entry.
+  For a file whose hash is unchanged, names are not compared regardless of the source (they can differ only by the
+  scanner or the runner); the event is noted in the lock entry (`unchanged_name_changes`) and as a warning
+  (change approved by Egor Morozov on 2026-10-09 during bolt lock-test-names-runner-list).
 - **Acceptance Criteria**:
   - Re-locking an unchanged file whose epoch-1 names came from the scanner and whose new names come from the runner
     produces no "test removed" violation.

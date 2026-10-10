@@ -1,0 +1,142 @@
+{
+  "bolt": "lock-test-names-runner-list",
+  "conflicts": [
+    {
+      "created": "2026-10-09T20:49:11Z",
+      "id": "c-cce965a777ba",
+      "reason": "Expects names in source order (outer > inner > b before outer > d), while the plan and test-scan-each.test.ts require scanTestFile to return names sorted (runner-listed-lock-names#AC-4).",
+      "ref": "lock-names-source-fallback#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T20:50:48Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/test-scan.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/test-scan.test.ts::scanTestFile (TypeScript) > lists tests with ancestors joined by ' > '"
+    },
+    {
+      "created": "2026-10-09T20:58:49Z",
+      "id": "c-27348fa76146",
+      "reason": "Expects locked file entries without names_source and unresolved_titles (toEqual) and names in source order, while FR-3 requires names_source on every scanned file and runner-listed-lock-names#AC-4 requires sorted names; the same applies to 'extension locks (AC-3, AC-4) > increments the epoch and records an extension with linked findings for added tests (AC-4)' in the same file.",
+      "ref": "lock-names-source-fallback#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T20:58:50Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/lock.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/lock.test.ts::epoch 1 lock (AC-1) > records sha256, test names, assertions and skip markers for every matching file"
+    },
+    {
+      "created": "2026-10-09T21:02:33Z",
+      "id": "c-2965e13733d9",
+      "reason": "The previous lock entry has the same sha256 as the current file and only the runner listing shrinks; under the approved rule (unchanged file hash: names not compared) this is not a removal. AC-2 requires a test removed from the file, i.e. a previous entry for earlier content with a different sha256.",
+      "ref": "additive-check-name-source#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T21:02:33Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/lock-names.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/lock-names.test.ts::additive check by name source > removing a runner-listed test is a violation"
+    },
+    {
+      "created": "2026-10-09T21:13:19Z",
+      "id": "c-07220bcadf36",
+      "reason": "The timeout case sets timeouts.command_ms to 300 ms before redPassed, so the timeout also limits the red gate test command; under parallel load red exits 3. Only the list command at lock is meant to time out.",
+      "ref": "lock-names-source-fallback#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T21:13:19Z",
+        "files": [
+          "integrations/specsmd/src/gate/loop/lock-command-names.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/lock-command-names.test.ts::lock command name sources > null, failing and timed-out list commands write the lock with scan names and a warning"
+    },
+    {
+      "created": "2026-10-09T21:42:34Z",
+      "id": "c-889e84e26de8",
+      "reason": "The pinned regex joins every ' > ' of the id with a space, so a title that itself contains ' > ' never matches the runner full name in -t selection; the stability step then reports locked tests as flaky (green-0-1). Separators must match either a space or ' > '.",
+      "ref": "runner-listed-lock-names#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T21:42:35Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/select.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/select.test.ts::selectionFor > joins vitest ancestors with a space and escapes regular expression characters"
+    },
+    {
+      "created": "2026-10-09T21:56:56Z",
+      "id": "c-ec60110e0635",
+      "reason": "The negative example \"... joined by ' '\" matches under the approved separator fragment (?: | > ), because a ' > ' inside a title cannot be told from a level separator; the example must be a genuinely unrelated name.",
+      "ref": "runner-listed-lock-names#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T21:56:56Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/select.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/select.test.ts::selectionFor > matches a title that contains the vitest separator"
+    },
+    {
+      "created": "2026-10-10T12:42:40Z",
+      "id": "c-68ffee7eea30",
+      "reason": "The lock records phantom ids from RegExp(...).test(\"literal\") member calls in this unchanged file (scanner defect); a re-lock is needed after the scanner fix; the test file itself does not change.",
+      "ref": "runner-listed-lock-names#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-10T12:42:40Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/select.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/select.test.ts::selectionFor > joins vitest ancestors with a space and escapes regular expression characters"
+    },
+    {
+      "created": "2026-10-10T14:02:07Z",
+      "id": "c-b3ddab751f7f",
+      "reason": "Lean e2e scenarios run the real list command (npx vitest list) on every lock because LEAN_OVERRIDE in integrations/specsmd/test/e2e/harness.ts does not null commands.list; under coverage and load the scenario exceeds the test timeout (green-0-2 coverage step). Amendment: add list: null to LEAN_OVERRIDE only; clean-pass keeps the full project config.",
+      "ref": "runner-listed-lock-names#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-10T14:02:10Z",
+        "files": [
+          "integrations/specsmd/test/e2e/oscillation.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/oscillation.test.ts::scenario oscillation > a FIXED fingerprint reappears: ingest exits 6 and decide escalates with oscillation"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}
