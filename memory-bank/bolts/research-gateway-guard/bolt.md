@@ -3,16 +3,19 @@ id: research-gateway-guard
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - outbound-secret-guard
   - outbound-code-fragment-guard
   - local-only-and-audit
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-10T18:00:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-10T19:30:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - research-gateway-routing
 enables_bolts:
@@ -77,7 +80,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 
 ## Stages
 
-- [ ] **1. plan (CP-A) → vc-01-plan.md**
+- [x] **1. plan (CP-A) → vc-01-plan.md**
 - [ ] **2. test (CP-B) → tests, vc-02-test-plan.md, test lock**
 - [ ] **3. implement → source, vc-03-implementation-notes.md**
 - [ ] **4. verify → verification rounds, review-findings.md**
