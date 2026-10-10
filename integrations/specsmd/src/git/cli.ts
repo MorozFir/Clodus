@@ -8,6 +8,9 @@ import { exec } from "../shared/exec.js";
 import { GIT_EXIT } from "../shared/exit-codes.js";
 import { loadGitConfig } from "./config/config.js";
 import { RefusalError } from "./errors.js";
+import { createStartCommands } from "./commands/start.js";
+import type { GitCliDeps } from "./commands/start-context.js";
+import { createStatusCommand } from "./commands/status.js";
 import { checkId, type IdKind } from "./ids/check.js";
 import {
   assertIdentifier,
@@ -149,69 +152,82 @@ async function runCheck(context: CommandContext): Promise<CommandOutcome> {
  * EN: Command line specification of `aidlc-git`; command data goes under `result`, refusals under `problems`.
  * RU: Описание командной строки `aidlc-git`; данные команды помещаются в `result`, отказы - в `problems`.
  */
-export const gitCliSpec: CliSpec = {
-  name: "aidlc-git",
-  summary: "Git workflow tool: hashed ids, branch names and commit rules.",
-  resultSchema: "aidlc-git-result/v1",
-  commands: [
-    {
-      name: "id",
-      summary: "Generate and check ids of intents, units, bolts and stories",
-      subcommands: [
-        {
-          name: "new",
-          summary: "Generate an id (intent and bolt ids carry the intent hash)",
-          options: {
-            kind: KIND_OPTION,
-            slug: {
-              type: "string",
-              description: "Kebab-case slug of the new id",
-              required: true,
-              valueName: "slug",
+export function createGitCli(deps: GitCliDeps = {}): CliSpec {
+  return {
+    name: "aidlc-git",
+    summary: "Git workflow tool: hashed ids, branch names and commit rules.",
+    resultSchema: "aidlc-git-result/v1",
+    commands: [
+      {
+        name: "id",
+        summary: "Generate and check ids of intents, units, bolts and stories",
+        subcommands: [
+          {
+            name: "new",
+            summary:
+              "Generate an id (intent and bolt ids carry the intent hash)",
+            options: {
+              kind: KIND_OPTION,
+              slug: {
+                type: "string",
+                description: "Kebab-case slug of the new id",
+                required: true,
+                valueName: "slug",
+              },
+              intent: {
+                type: "string",
+                description: "Intent id (kind bolt)",
+                valueName: "intent-id",
+              },
+              unit: {
+                type: "string",
+                description: "Unit slug (kind bolt)",
+                valueName: "unit-slug",
+              },
             },
-            intent: {
-              type: "string",
-              description: "Intent id (kind bolt)",
-              valueName: "intent-id",
-            },
-            unit: {
-              type: "string",
-              description: "Unit slug (kind bolt)",
-              valueName: "unit-slug",
-            },
+            run: runNew,
           },
-          run: runNew,
-        },
-        {
-          name: "check",
-          summary:
-            "Check that an id is free in the work tree, the base branch, branch names and worktrees",
-          options: {
-            kind: KIND_OPTION,
-            id: {
-              type: "string",
-              description: "Id to check",
-              required: true,
-              valueName: "id",
+          {
+            name: "check",
+            summary:
+              "Check that an id is free in the work tree, the base branch, branch names and worktrees",
+            options: {
+              kind: KIND_OPTION,
+              id: {
+                type: "string",
+                description: "Id to check",
+                required: true,
+                valueName: "id",
+              },
+              intent: {
+                type: "string",
+                description: "Owning intent id (kinds unit, story, bolt)",
+                valueName: "intent-id",
+              },
+              unit: {
+                type: "string",
+                description: "Owning unit slug (kind story)",
+                valueName: "unit-slug",
+              },
+              "no-fetch": {
+                type: "boolean",
+                description: "Skip git fetch --prune before the check",
+              },
             },
-            intent: {
-              type: "string",
-              description: "Owning intent id (kinds unit, story, bolt)",
-              valueName: "intent-id",
-            },
-            unit: {
-              type: "string",
-              description: "Owning unit slug (kind story)",
-              valueName: "unit-slug",
-            },
-            "no-fetch": {
-              type: "boolean",
-              description: "Skip git fetch --prune before the check",
-            },
+            run: runCheck,
           },
-          run: runCheck,
-        },
-      ],
-    },
-  ],
-};
+        ],
+      },
+      ...createStartCommands(deps),
+      createStatusCommand(),
+    ],
+  };
+}
+
+/**
+ * EN: Specification with the real Orca client and the system clock.
+ * RU: Описание с настоящим клиентом Orca и системными часами.
+ */
+export const gitCliSpec: CliSpec = createGitCli();
+
+export type { GitCliDeps };

@@ -1,0 +1,2858 @@
+{
+  "amendments": [],
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "created": "2026-10-10T17:39:07.942Z",
+  "epoch": 1,
+  "files": {
+    "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
+      "assertions": 47,
+      "sha256": "ca773c84893b23d6c3fbd73d2dac05423224015e5dd86a92b795207c11e532c6",
+      "skip_markers": 0,
+      "tests": [
+        "normalizeSnippet > collapses runs of whitespace and trims",
+        "normalizeSnippet > is idempotent",
+        "fingerprint, id and group > computes fingerprint = sha256(category|file|symbol|normalized_snippet)",
+        "fingerprint, id and group > derives id from the first 12 hex digits with the f- prefix",
+        "fingerprint, id and group > computes group = sha256(file|symbol|normalized_snippet)[:12]",
+        "fingerprint, id and group > treats a missing symbol as an empty string",
+        "fingerprint, id and group > ignores line numbers: shifted lines keep fingerprint, id and group (property)",
+        "fingerprint, id and group > ignores whitespace-only differences in the snippet (property)",
+        "fingerprint, id and group > separates different snippets, files, symbols and categories",
+        "fingerprint, id and group > gives findings of different categories at one location the same group",
+        "fingerprint, id and group > gives a renamed file a new fingerprint",
+        "dedupeFindings > merges the same fingerprint of two roles into one record with the maximum severity and confidence",
+        "dedupeFindings > takes severity and confidence maxima independently",
+        "dedupeFindings > keeps findings with different snippets distinct and merges identical snippets (documented limitation)",
+        "dedupeFindings > keeps a role once even when it reports the same fingerprint twice",
+        "dedupeFindings > is independent of input order and sorted by id (property)",
+        "dedupeFindings > returns nothing for no input",
+        "baselineStates > marks a fingerprint seen in both rounds as unchanged",
+        "baselineStates > marks a round-1 fingerprint not reported in round 2 as absent",
+        "baselineStates > marks a first-seen fingerprint as new",
+        "baselineStates > marks the same group with a different category as updated",
+        "baselineStates > marks the same fingerprint with another severity as updated",
+        "baselineStates > treats a renamed file as new and the old fingerprint as absent",
+        "baselineStates > has no previous round on the first round: everything is new",
+        "baselineStates > returns absent fingerprints sorted"
+      ]
+    },
+    "integrations/specsmd/src/gate/ledger/ledger-file.test.ts": {
+      "assertions": 18,
+      "sha256": "58e3d5e1cf8984a73123490ad3ef90d179842f5395ff7dfc0bf08d6ec0bab760",
+      "skip_markers": 0,
+      "tests": [
+        "canonicalJson > sorts keys at every depth, keeps array order and ends with a newline",
+        "canonicalJson > is independent of key insertion order",
+        "canonicalJson > omits undefined values",
+        "writeLedger and readLedger > round-trips a ledger through canonical bytes",
+        "writeLedger and readLedger > leaves no temporary files after writing",
+        "writeLedger and readLedger > raises a typed error with exit code 1 for malformed JSON and leaves the file untouched",
+        "writeLedger and readLedger > raises a typed error for a schema-invalid ledger",
+        "writeLedger and readLedger > raises a typed error when the file is missing",
+        "loadOrCreateLedger > creates an empty ledger in memory when the file does not exist and does not write it",
+        "loadOrCreateLedger > loads an existing ledger",
+        "loadOrCreateLedger > refuses a corrupted file instead of replacing it",
+        "loadOrCreateLedger > refuses a ledger that belongs to another bolt"
+      ]
+    },
+    "integrations/specsmd/src/gate/ledger/ledger.test.ts": {
+      "assertions": 117,
+      "sha256": "da974f97cb21b8a8b1d18cb89db7cf059417d2e3b95bcec71c8dc5f16cda4e4a",
+      "skip_markers": 0,
+      "tests": [
+        "createLedger > creates an empty ledger for the bolt",
+        "applyReports: ingestion > creates an OPEN record with the documented fields",
+        "applyReports: ingestion > records failed roles in the round entry",
+        "applyReports: ingestion > deduplicates the same fingerprint reported by two roles",
+        "applyReports: ingestion > marks unchanged and absent states in round 2",
+        "applyReports: ingestion > marks the same group with another category as updated",
+        "applyReports: ingestion > rejects rounds out of order",
+        "applyReports: ingestion > rejects reports of another bolt, another round or a repeated role",
+        "applyReports: ingestion > does not mutate its input",
+        "applyReports: ingestion > keeps severity_reported and never raises severity when a finding is reported higher later",
+        "applyReports: ingestion > takes needs_decision from the report",
+        "applyReports: ingestion > marks findings that predate the change as advisory",
+        "applyReports: ingestion > records a new low finding of round 2 as advisory (convergence) but not in round 1",
+        "applyReports: ingestion > suppresses findings that match a hard exclusion rule",
+        "applyReports: ingestion > applies an exclusion only when every given condition matches",
+        "applyReports: ingestion > rejects an invalid exclusion pattern",
+        "applyReports: ingestion > counts a fix attempt when a load-bearing finding is seen again in the next round",
+        "applyReports: ingestion > treats a still-present previous entry as seen in the round",
+        "markFixed: OPEN -> FIXED > sets FIXED with resolution.by gate when repro tests pass and the finding is absent in the next round",
+        "markFixed: OPEN -> FIXED > does not fix when a linked test is not in the passing set",
+        "markFixed: OPEN -> FIXED > does not fix a finding without linked repro tests",
+        "markFixed: OPEN -> FIXED > does not fix a finding that is reported again in the round",
+        "markFixed: OPEN -> FIXED > does not fix a finding when one of its reporter roles failed in the round",
+        "markFixed: OPEN -> FIXED > does not fix a finding that a reporter marked still-present",
+        "markFixed: OPEN -> FIXED > does not fix in the round where the finding was first reported",
+        "markFixed: OPEN -> FIXED > never touches findings that are already terminal",
+        "regressions and suppression > creates a new OPEN record with regression_of and an -r<round> suffix when a FIXED fingerprint is reported again",
+        "regressions and suppression > chains regressions to the latest record of the fingerprint",
+        "regressions and suppression > adds a REFUTED fingerprint reported again to suppressed with reason refuted-earlier",
+        "regressions and suppression > leaves an ACCEPTED finding reported again unchanged",
+        "regressions and suppression > triages a changed snippet as a new finding",
+        "accept: OPEN -> ACCEPTED > accepts with kind accepted and fills the resolution",
+        "accept: OPEN -> ACCEPTED > defers with kind deferred and keeps the follow-up",
+        "accept: OPEN -> ACCEPTED > rejects an acceptance without rationale or approver",
+        "accept: OPEN -> ACCEPTED > rejects an unknown finding",
+        "accept: OPEN -> ACCEPTED > rejects accepting a critical finding without force_critical and allows it with the flag",
+        "accept: OPEN -> ACCEPTED > rejects a transition out of every terminal status",
+        "evaluateLoadBearing > is true for a confirmed high finding with confidence 0.7",
+        "evaluateLoadBearing > is true for a confirmed critical finding",
+        "evaluateLoadBearing > is false below the confidence threshold",
+        "evaluateLoadBearing > is false for a confirmed medium finding without other grounds",
+        "evaluateLoadBearing > is true for a confirmed ac-not-met finding of any severity",
+        "evaluateLoadBearing > is true for a confirmed standards violation that quotes a rule, false without a rule",
+        "evaluateLoadBearing > is true for a confirmed finding with a linked repro test",
+        "evaluateLoadBearing > is false when not confirmed",
+        "evaluateLoadBearing > is false for findings that predate the change",
+        "evaluateLoadBearing > is false when the status is not OPEN",
+        "evaluateLoadBearing > loadBearingSet returns the OPEN load-bearing records sorted by id",
+        "not-reproduced and linked tests > marks not-reproduced: not load-bearing, advisory, still OPEN",
+        "not-reproduced and linked tests > links tests once, in sorted order, with a linked-test history entry",
+        "recordDecision > stores decision, reasons and the open load-bearing count on the round",
+        "recordDecision > rejects an unknown round",
+        "property: forward-only state machine > never leaves a terminal status, never drops a record and never raises severity"
+      ]
+    },
+    "integrations/specsmd/src/gate/ledger/performance.test.ts": {
+      "assertions": 4,
+      "sha256": "ad2d073b003a34b65afee284f48a76e48fa7d3273ccd69964648b37f41d60769",
+      "skip_markers": 0,
+      "tests": [
+        "ledger performance on 200 findings > ingests, triages, tallies, renders and validates within 2 seconds"
+      ]
+    },
+    "integrations/specsmd/src/gate/ledger/render.test.ts": {
+      "assertions": 54,
+      "sha256": "a4d6df905420777dccf3e7e01f6262a2a8012ba058ded5885e9868ac1c76f6d8",
+      "skip_markers": 0,
+      "tests": [
+        "renderReviewFindings > equals the golden file byte for byte",
+        "renderReviewFindings > renders an empty ledger as the empty golden file",
+        "renderReviewFindings > starts with the header comment",
+        "renderReviewFindings > emits sections in the order of design 8.5",
+        "renderReviewFindings > is identical when rendered twice and ends with exactly one newline",
+        "renderReviewFindings > does not depend on the order of findings in the ledger",
+        "renderReviewFindings > contains no timestamps from the history",
+        "renderReviewFindings > places every finding in exactly one section",
+        "renderReviewFindings > puts findings into the section of their state",
+        "renderReviewFindings > shows id, status, severity reported -> final, confidence, roles, location, title, spec ref, tests and resolution",
+        "renderReviewFindings > omits the symbol when the finding has none",
+        "renderReviewFindings > shows the finding a regression record continues",
+        "renderReviewFindings > escapes Markdown special characters in titles",
+        "renderReviewFindings > escapes characters in rationale and follow-up text and flattens line breaks",
+        "renderReviewFindings > renders the rounds table with decisions and the oscillation",
+        "renderReviewFindings > counts findings by status and by final severity",
+        "renderReviewFindings > renders suppressed fingerprints sorted by round",
+        "renderReviewFindings > renders zero counts and none in every empty section for an empty ledger"
+      ]
+    },
+    "integrations/specsmd/src/gate/ledger/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "3059153bef60daff0e3f8f9c44db16acdb07e866cc4e64991fd6e9518d31c50a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/gate/ledger/triage.test.ts": {
+      "assertions": 67,
+      "sha256": "e6b3d9e502070960a34c5fb3f5aab0d3bca72d0eb79556264ce2ff5fee613255",
+      "skip_markers": 0,
+      "tests": [
+        "triagePlan > lists OPEN introduced unverified findings of severity >= medium and uses the independent lens by default",
+        "triagePlan > uses reachability, impact and defenses lenses for security high and critical findings",
+        "triagePlan > uses one independent verdict for a security finding of medium severity",
+        "triagePlan > uses one independent verdict for a non-security high finding",
+        "triagePlan > treats a finding reported by security and another role as a security finding",
+        "triagePlan > honors a configured single vote for security findings",
+        "triagePlan > skips low findings without a repro and includes low findings with a repro",
+        "triagePlan > skips findings that predate the change, advisory findings and decided findings",
+        "triagePlan > does not plan a new low finding of round 2 (convergence)",
+        "triagePlan > does not plan an already confirmed finding but plans a still unverified one again",
+        "triagePlan > names the verdict file under the current round and sorts items by finding and then by lens in design order",
+        "triagePlan > returns nothing for an empty ledger",
+        "tally > confirms with two of three confirm verdicts and records the votes",
+        "tally > refutes with two refute verdicts that cite evidence and sets the terminal resolution",
+        "tally > counts a refute verdict without evidence as unverified",
+        "tally > keeps a tied panel unverified and flags needs_decision for a critical finding only",
+        "tally > marks a single predates verdict as predates and advisory",
+        "tally > never increases severity",
+        "tally > applies the smallest lowering among confirming verdicts of a panel",
+        "tally > reports INVALID-INPUT naming the missing verdict file",
+        "tally > lets the latest verdict per (finding, lens) win and keeps the superseded one in history",
+        "tally > ignores verdicts for pairs that were not planned",
+        "tally > rejects tallying a finding that is no longer OPEN",
+        "tally > does not mutate the input ledger",
+        "tally > replaces the votes of an earlier tally when a finding is tallied again in a later round",
+        "readVerdicts > reads and validates every planned verdict file",
+        "readVerdicts > raises INVALID-INPUT naming every missing file",
+        "readVerdicts > raises INVALID-INPUT for malformed JSON and schema-invalid verdicts",
+        "readVerdicts > raises INVALID-INPUT when a verdict names another finding or lens than its file",
+        "readVerdicts > returns an empty list for an empty plan"
+      ]
+    },
+    "integrations/specsmd/src/gate/ledger/validate.test.ts": {
+      "assertions": 86,
+      "sha256": "b1b4066e7216b9ce899e0aad6b0e344d294ca54ef3ab06c3f8aa845d752c6325",
+      "skip_markers": 0,
+      "tests": [
+        "validateReport: valid reports > passes a valid security report and normalizes whitespace in the snippet",
+        "validateReport: valid reports > fills defaults for optional collections and fields",
+        "validateReport: valid reports > accepts an empty findings list with full coverage",
+        "validateReport: valid reports > accepts the valid fixtures of every role",
+        "validateReport: valid reports > drops unknown extra fields from the normalized object",
+        "validateReport: field rules > fails a security finding without a CWE rule with a JSON pointer",
+        "validateReport: field rules > fails a security finding without attack with a JSON pointer",
+        "validateReport: field rules > points at the second finding by index",
+        "validateReport: field rules > does not require CWE or attack for other roles",
+        "validateReport: field rules > accepts attack null for other roles and drops it from the normalized finding",
+        "validateReport: field rules > fails a security finding with attack null with a JSON pointer",
+        "validateReport: field rules > fails severity and confidence out of range",
+        "validateReport: field rules > requires at least one evidence item",
+        "validateReport: field rules > fails a functional report missing an ac_verdicts entry and names the criterion",
+        "validateReport: field rules > passes a functional report that covers every criterion",
+        "validateReport: field rules > requires ac_verdicts to be present in a functional report",
+        "validateReport: field rules > requires repro for functional and edge-case findings of severity >= medium",
+        "validateReport: field rules > treats a repro of kind none as missing",
+        "validateReport: field rules > does not require repro for security findings",
+        "validateReport: field rules > fails an unknown role, wrong schema id and a bad round",
+        "validateReport: field rules > fails a mismatching bolt or round against the context",
+        "validateReport: field rules > fails a non-object report",
+        "validateReport: field rules > reports every issue at once",
+        "validateReport: locations in the reviewed tree > rejects absolute paths, parent traversal and backslashes",
+        "validateReport: locations in the reviewed tree > rejects a file that does not exist in the reviewed tree",
+        "validateReport: locations in the reviewed tree > rejects a line range beyond the end of the file",
+        "validateReport: locations in the reviewed tree > rejects line_end before line_start and line numbers below 1",
+        "validateReport: locations in the reviewed tree > keeps a finding whose snippet is absent at the cited lines with evidence_mismatch and confidence 0.5",
+        "validateReport: locations in the reviewed tree > does not raise confidence of a mismatching finding that is already below 0.5",
+        "validateReport: locations in the reviewed tree > accepts a snippet that matches after whitespace normalization",
+        "validateReport: locations in the reviewed tree > skips tree checks when no file reader is given",
+        "parseJsonText > parses valid text",
+        "parseJsonText > counts offsets in bytes, not characters",
+        "parseJsonText > names the source in the message",
+        "validateVerdict > passes a valid verdict",
+        "validateVerdict > fills defaults and drops unknown fields",
+        "validateVerdict > accepts a regression finding id",
+        "validateVerdict > fails an evidence item without a ref",
+        "validateVerdict > fails a mismatching bolt or round against the context",
+        "validateLedger > accepts a new ledger",
+        "validateLedger > accepts the ledger fixture",
+        "validateLedger > rejects wrong schema, missing arrays and invalid statuses",
+        "schema files agree with the validators > the schema files carry their schema identifiers"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/command-timeout-gates.test.ts": {
+      "assertions": 19,
+      "sha256": "11e152cd594362b1433284b217bf3f2b35c1a0a2316f884ada936d32ac234f3b",
+      "skip_markers": 0,
+      "tests": [
+        "gate command timeout > configurable-gate-command-timeout AC-1 fails a step slower than timeouts.command_ms and passes it within the limit",
+        "gate command timeout > configurable-gate-command-timeout AC-1 applies to the red gate too",
+        "gate command timeout > configurable-gate-command-timeout AC-2 lets AIDLC_GATE_COMMAND_TIMEOUT_MS win over the project file",
+        "gate command timeout > configurable-gate-command-timeout AC-3 lets the bolt override win over the project file",
+        "gate command timeout > configurable-gate-command-timeout AC-4 applies a key added after init and keeps it out of the snapshot",
+        "gate command timeout > configurable-gate-command-timeout AC-5 exits 5 for an invalid value and runs no step",
+        "gate command timeout > configurable-gate-command-timeout AC-6 keeps the default for a step within 120 s"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts": {
+      "assertions": 29,
+      "sha256": "f34e522b8b41e1143f2e3d83ec665f96ba86e4f0abfc2e11d8ca494f5fae2ed3",
+      "skip_markers": 0,
+      "tests": [
+        "f-d5fc745a05d8 red after a CP-B reject > keeps the red report of the rejected lock and writes the next red to a new report file",
+        "f-7838512ca49c red attempt counting after a CP-B reject > numbers the first red after the reject as attempt 2 when the rejected lock came from a first-run pass",
+        "f-7838512ca49c red attempt counting after a CP-B reject > counts the red behind the rejected lock against max_red_attempts",
+        "f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run",
+        "f-8becec9cade3 archive name of a rejected lock > never overwrites an existing test-lock-rejected archive when the numbering has a gap"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts": {
+      "assertions": 82,
+      "sha256": "38d198795a940518c39a94abc3edb76164900d4a2c64146a172381835475e82f",
+      "skip_markers": 0,
+      "tests": [
+        "reject-tests-checkpoint AC-1 returns the bolt from locking to test-authoring and archives the unapproved lock",
+        "reject-tests-checkpoint AC-2 lets red and lock pass again and locks the changed tests as epoch 1",
+        "reject-tests-checkpoint AC-3 keeps the red attempt counter of the round across the reject",
+        "reject-tests-checkpoint AC-4 exits 2 naming phase locking outside locking or after CP-B, and changes nothing",
+        "reject-tests-checkpoint AC-5 exits 2 and changes nothing when --reason or --approved-by is missing or blank",
+        "reject-tests-checkpoint AC-6 runs reject, red, lock, CP-B and green without a tamper failure",
+        "reject-plan-and-report-checkpoints AC-1 records a CP-A rejection and keeps phase planning without the plan checkpoint",
+        "reject-plan-and-report-checkpoints AC-2 records a CP-C rejection and keeps phase reporting without the report checkpoint",
+        "reject-plan-and-report-checkpoints AC-3 approves the plan after a CP-A rejection",
+        "reject-plan-and-report-checkpoints AC-4 exits 2 naming the required phase and changes nothing in a wrong phase",
+        "record-checkpoint-rejection AC-1 appends a schema-valid checkpoint-rejected entry with name, approver, reason and time",
+        "record-checkpoint-rejection AC-2 points status next to the red gate after a CP-B reject",
+        "record-checkpoint-rejection AC-4 report and complete-check behave the same with rejections in the history",
+        "regression: a state file written without rejections still loads and validates"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-conflict.test.ts": {
+      "assertions": 39,
+      "sha256": "01e2fbc42660d65facb60212c7b07855f06c71f6fe5f7b4fc48127574028cf91",
+      "skip_markers": 0,
+      "tests": [
+        "conflict (AC-1) > records an open c-<hash> record and stops the loop for a human",
+        "conflict (AC-1) > exits 2 for a test that is not in the lock (edge case)",
+        "conflict (AC-1) > is only accepted in phase implementing",
+        "conflict (AC-1) > requires a reference and a reason",
+        "conflict resolve > test-wrong moves to extending-tests and records an amendment right for the file (AC-2)",
+        "conflict resolve > the amendment lets the next lock accept a non-additive change and is recorded in the lock",
+        "conflict resolve > without an amendment the same non-additive change is refused by the lock",
+        "conflict resolve > spec-wrong aborts the bolt and points to bolt-replan (AC-3)",
+        "conflict resolve > implementation-wrong returns to implementing (edge case)",
+        "conflict resolve > rejects an unknown conflict, a resolved conflict, a blank approver and an unknown resolution",
+        "conflict resolve > lock in extending-tests with nothing to lock is refused"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-control.test.ts": {
+      "assertions": 74,
+      "sha256": "7745c36dbfa6a1df16e18fce8d3f1f96c0ae9da3bb50d30922996c3b17339d05",
+      "skip_markers": 0,
+      "tests": [
+        "decide > done with reason clean (exit 0) moves to reporting and records the decision (AC-1)",
+        "decide > fix with exit 3 moves to extending-tests and prepares the next round (AC-2)",
+        "decide > escalates with reason budget (exit 6) and phase awaiting-human (AC-3)",
+        "decide > escalates with reason no-progress when |W(2)| >= |W(1)| (AC-4)",
+        "decide > a finding whose fix attempts reached the limit escalates with no-progress",
+        "decide > escalates with reason oscillation even though fix would be allowed (AC-5)",
+        "decide > escalates with verifier-failure even when the load-bearing set is empty (edge case)",
+        "decide > escalates with decision-needed for an open needs_decision finding (edge case)",
+        "decide > an open conflict escalates with reason conflict, and decide in awaiting-human only evaluates (AC-4 of the conflict story)",
+        "decide > routes an unverified medium finding to the fix loop as repro-required (coordinator note 1)",
+        "decide > is refused outside deciding and awaiting-human",
+        "resume (AC-6) > --extra-round raises the round limit by one and returns to extending-tests",
+        "resume (AC-6) > --extra-round exits 2 when max_extra_rounds is used up (edge case)",
+        "resume (AC-6) > --extra-round is allowed from reporting for 'fix now' dispositions",
+        "resume (AC-6) > without a flag continues in the recorded phase, so a decision can be evaluated again",
+        "resume (AC-6) > resets the attempt counter of an exhausted gate",
+        "resume (AC-6) > is refused in other phases, with a blank approver, after a non-decision escalation with --extra-round, and with an open conflict",
+        "finding accept (AC-7) > marks the finding ACCEPTED with the approver and the rationale",
+        "finding accept (AC-7) > deferred needs a follow-up",
+        "finding accept (AC-7) > is allowed in reporting and refused in an automatic phase",
+        "finding accept (AC-7) > rejects an unknown finding, a blank rationale and a critical finding without --force-critical",
+        "finding accept (AC-7) > a terminal finding cannot be accepted again",
+        "escalate and abort > escalate hands the loop to a human from an automatic phase and records the reason",
+        "escalate and abort > abort stops the bolt, marks bolt.md blocked and points to bolt-replan",
+        "escalate and abort > abort needs a reason and an approver"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-gates.test.ts": {
+      "assertions": 54,
+      "sha256": "c7ea496a718b82b8c940a5057cf369a89abb5c1f0c12cc89607236642279f43f",
+      "skip_markers": 0,
+      "tests": [
+        "red > passes when every planned test fails for an accepted reason: report written, phase locking",
+        "red > exits 3 listing a passing test and counts the attempt",
+        "red > escalates with exit 6 when max_red_attempts failures are reached",
+        "red > is refused in any phase but test-authoring (and extending-tests with --findings)",
+        "red > exits 5 when the test command cannot start",
+        "lock and checkpoint tests (AC-3) > lock writes epoch 1, then CP-B moves to implementing and records the approval",
+        "lock and checkpoint tests (AC-3) > CP-B before the lock exists is refused with exit 2",
+        "lock and checkpoint tests (AC-3) > lock without a passing red gate is refused",
+        "lock and checkpoint tests (AC-3) > a second lock in phase locking is refused",
+        "green > passes: reviewed tree recorded, round 1, phase verifying",
+        "green > exits 3 for a failing test, counts attempts and escalates with exit 6 at the limit",
+        "green > exits 4 and escalates immediately when a locked test was modified",
+        "green > exits 4 when test-lock.json is unreadable in phase implementing",
+        "green > is refused outside the implementing phase",
+        "green > with checkpoints.implement human, a pass waits for a human and resume continues in verifying"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-lifecycle.test.ts": {
+      "assertions": 90,
+      "sha256": "435dd980301c70b85fe044ff0d536c6b2f6fc0854e0bf7bf251c7c46a297ca23",
+      "skip_markers": 0,
+      "tests": [
+        "init (AC-1) > creates verification/ and state.json in phase planning with base_commit and the config snapshot",
+        "init (AC-1) > applies the verification block of bolt.md over the project config",
+        "init (AC-1) > refuses an already initialized bolt with exit 2 (edge case)",
+        "init (AC-1) > re-initializes an aborted bolt and keeps the old directory (edge case)",
+        "init (AC-1) > exits 2 when the bolt type is not tdd-verified-construction-bolt (edge case)",
+        "init (AC-1) > exits 2 for an unknown bolt and for an id that is not a slug",
+        "init (AC-1) > exits 3 when production or test files in scope are uncommitted",
+        "init (AC-1) > ignores uncommitted files outside the scope and the bolt documents",
+        "init (AC-1) > exits 5 when memory-bank/verification.yaml is missing",
+        "status > reports phase, round, checkpoints and the next command",
+        "status > exits 2 when the bolt is not initialized and exits 4 for a corrupt state file",
+        "status > prints a plain summary with the next command without --json",
+        "phase (AC-2) > exits 2 for planning -> implementing",
+        "phase (AC-2) > requires CP-A before test-authoring, then performs the change",
+        "phase (AC-2) > names the owning command for a transition that has one",
+        "phase (AC-2) > is an idempotent no-op for the current phase and rejects an unknown phase",
+        "phase (AC-2) > never leaves a final phase",
+        "checkpoint (AC-3) > records CP-A with the approver and a timestamp and keeps the phase",
+        "checkpoint (AC-3) > rejects a checkpoint in the wrong phase, a repeated checkpoint and a blank approver",
+        "serialization (edge case) > a command waits for verification/.lock and fails when it stays taken",
+        "every command with --json returns a result with a next hint (AC-5) > init, status, phase and checkpoint",
+        "every command with --json returns a result with a next hint (AC-5) > an error also yields a parseable result with the exit code",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit AC-1 the loop base_commit equals git.base_commit when HEAD descends from it on git.branch",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit AC-2 init refuses with exit 3 when HEAD does not descend from git.base_commit",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit AC-2 init refuses with exit 3 naming both branches when the current branch differs from git.branch",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit AC-3 a bolt.md without a git block keeps HEAD as the base while a recorded bolt of the same repository takes its git.base_commit",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit EC-1 a git.base_commit that is not an object of the repository is refused with exit 3",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit EC-1 a detached HEAD is refused with exit 3 when git.base_commit and git.branch are recorded",
+        "init with the git block of bolt.md (gate-init-base-commit) > gate-init-base-commit EC-1 a git block without base_commit keeps HEAD whatever branch it names, next to a recorded bolt that takes git.base_commit"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-output.test.ts": {
+      "assertions": 29,
+      "sha256": "fccbd15344d7ecfa05a8d3f424ad634bb80614771952334a99d2337d521abbd6",
+      "skip_markers": 0,
+      "tests": [
+        "render > writes review-findings.md from the ledger",
+        "render > renders an empty ledger when no round has run and is byte-stable",
+        "report > returns the aggregate for the verification report",
+        "report > exits 2 when the bolt is not initialized",
+        "complete-check > passes with exit 0 and lists every condition (AC-1, AC-5)",
+        "complete-check > exits 3 naming the tree mismatch after a production file changed (AC-2)",
+        "complete-check > exits 3 listing an open load-bearing finding (AC-3)",
+        "complete-check > exits 4 when a locked test was modified (AC-4)",
+        "complete-check > is not applicable to a bolt of another type (edge case)",
+        "complete-check > exits 3 when the state file is missing for a verified bolt (edge case)",
+        "complete-check > exits 2 for an unknown bolt"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/commands-rounds.test.ts": {
+      "assertions": 78,
+      "sha256": "0774770b513e8de513da8774097b747edf8c08a76d3265154fba192bacabbc49",
+      "skip_markers": 0,
+      "tests": [
+        "expect > registers the expected output of a verifier for the current round",
+        "expect > rejects an identifier that is not a plain token (it becomes a JSON key)",
+        "expect > registers a refuter verdict path and requires finding and lens",
+        "expect > refuses a verifier role outside verifying and a round that is not the current one",
+        "ingest (AC-4) > updates the ledger through the library and moves verifying -> triaging",
+        "ingest (AC-4) > a clean round creates an empty ledger round",
+        "ingest (AC-4) > exits 2 for the wrong phase and for a round that is not the current one",
+        "ingest (AC-4) > exits 7 naming a missing report and leaves the phase and ledger untouched",
+        "ingest (AC-4) > exits 7 for a schema-invalid report, a foreign bolt, a stale tree and a stale base commit",
+        "ingest (AC-4) > exits 7 when the functional report misses a criterion of the test plan",
+        "ingest (AC-4) > exits 7 for a report with unparseable JSON",
+        "ingest (AC-4) > records a role named by --failed-role as failed and ingests the rest",
+        "ingest (AC-4) > treats a role the stop hook marked failed as failed",
+        "ingest (AC-4) > applies the hard exclusions of the config snapshot",
+        "ingest (AC-4) > clears the registered outputs of the round",
+        "ingest after a partial failure (ingest-idempotent-retry) > completes the retry when the ledger holds the round and the state write was lost",
+        "ingest after a partial failure (ingest-idempotent-retry) > completes the retry of a clean round",
+        "ingest after a partial failure (ingest-idempotent-retry) > fails and names the difference when the reports changed after the ledger write",
+        "ingest after a partial failure (ingest-idempotent-retry) > fails when the roles of the recorded round differ from the roles that reported",
+        "ingest after a partial failure (ingest-idempotent-retry) > completes the retry of a round with a failed role",
+        "ingest after a partial failure (ingest-idempotent-retry) > still rejects a round that is behind the ledger",
+        "triage-plan and tally (AC-4) > lists the verdict files the refuters must write",
+        "triage-plan and tally (AC-4) > an empty plan is allowed",
+        "triage-plan and tally (AC-4) > tally applies the verdicts and moves triaging -> deciding",
+        "triage-plan and tally (AC-4) > a majority refute settles the finding as REFUTED",
+        "triage-plan and tally (AC-4) > exits 7 naming a missing verdict and keeps phase triaging",
+        "triage-plan and tally (AC-4) > exits 2 outside triaging and for a round that is not the current one",
+        "triage-plan and tally (AC-4) > is deterministic: the ledger bytes do not depend on the verdict order"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/complete-check-tree.test.ts": {
+      "assertions": 4,
+      "sha256": "a3686949f70dc574803a9dcbce5aa58795a40adaa84e59250a5f1e42174ecb65",
+      "skip_markers": 0,
+      "tests": [
+        "complete-check reviewed tree > is not invalidated by documents written after green under memory-bank/",
+        "complete-check reviewed tree > fails with a tree mismatch when a file outside production and test globs changed after green",
+        "complete-check reviewed tree > fails when production code changed after green"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/complete-check.test.ts": {
+      "assertions": 34,
+      "sha256": "4131e7c6f6aa8d44d3f246f02de1dc65dbe0764576eb97db46bd673ba793e1ce",
+      "skip_markers": 0,
+      "tests": [
+        "evaluateCompletion > passes with exit 0 when every condition holds (AC-1)",
+        "evaluateCompletion > lists every condition with pass/fail and a detail (AC-5)",
+        "evaluateCompletion > is idempotent in phase complete",
+        "evaluateCompletion > fails with exit 3 naming the tree mismatch when production code changed after green (AC-2)",
+        "evaluateCompletion > fails when the tree cannot be computed",
+        "evaluateCompletion > fails when no green gate passed",
+        "evaluateCompletion > fails with exit 3 listing an open load-bearing finding (AC-3)",
+        "evaluateCompletion > fails on an open needs_decision finding",
+        "evaluateCompletion > requires a disposition for open medium and not-reproduced findings",
+        "evaluateCompletion > accepts resolved findings and ignores low, pre-existing and refuted ones",
+        "evaluateCompletion > fails on an open conflict",
+        "evaluateCompletion > requires phase reporting and CP-C",
+        "evaluateCompletion > requires a last decision of done",
+        "evaluateCompletion > exits 4 when a locked test was modified, added or removed (AC-4)",
+        "evaluateCompletion > exits 4 when the lock cannot be read",
+        "evaluateCompletion > tamper takes precedence over other failures",
+        "evaluateCompletion > exits 3 for a missing state file (edge case)"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/conflicts.test.ts": {
+      "assertions": 24,
+      "sha256": "2b91cc7519e5375a6f3d00a3b439fe58f73ab4d0ade23890eae0e81c5fd8b42e",
+      "skip_markers": 0,
+      "tests": [
+        "addConflict > creates an open record with a c-<hash> id",
+        "addConflict > gives different ids to different conflicts and is deterministic",
+        "addConflict > rejects a second open conflict for the same test with a usage error",
+        "addConflict > rejects an empty reason or reference",
+        "resolveConflict > test-wrong records an amendment right for the file of the test",
+        "resolveConflict > the other resolutions grant no amendment",
+        "resolveConflict > rejects an unknown id, a resolved conflict and an empty approver",
+        "resolveConflict > does not mutate its input",
+        "persistence > reads a missing file as an empty record set",
+        "persistence > round-trips and rejects an invalid or foreign file"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/context.test.ts": {
+      "assertions": 5,
+      "sha256": "a5e0d4bf2cf5fb297696899c63f695991400218844e8930736b59039b6d9a165",
+      "skip_markers": 0,
+      "tests": [
+        "a bolt that does not exist > does not disturb an existing bolt"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/decide.test.ts": {
+      "assertions": 34,
+      "sha256": "c1270f7b43b589a1cf0c3fb296f57bd71c9c6e1f667577d25c1a46aaed910f3a",
+      "skip_markers": 0,
+      "tests": [
+        "decideTermination: precedence > a conflict wins over everything",
+        "decideTermination: precedence > needs_decision wins over a failed verifier, oscillation and budget",
+        "decideTermination: precedence > a failed verifier wins over oscillation, clean and budget",
+        "decideTermination: precedence > oscillation escalates even when every other rule would allow a fix",
+        "decideTermination: precedence > clean wins over the budget on the last round",
+        "decideTermination: precedence > budget wins over no-progress and fix attempts",
+        "decideTermination: precedence > no-progress needs a previous round and a round >= 2",
+        "decideTermination: precedence > extra rounds raise the budget",
+        "decideTermination: repro-required findings (coordinator note 1) > routes unverified medium findings to the fix loop",
+        "decideTermination: repro-required findings (coordinator note 1) > lists both reasons when both sets are non-empty",
+        "decideTermination: repro-required findings (coordinator note 1) > counts them in the budget and no-progress rules",
+        "decideTermination: repro-required findings (coordinator note 1) > an empty load-bearing set is not clean while a repro is required",
+        "workSets and buildDecideInput > splits findings into load-bearing, repro-required and needs-decision",
+        "workSets and buildDecideInput > ignores low findings, advisory findings and findings that are not OPEN",
+        "workSets and buildDecideInput > builds the input from the last round, the previous work set and the conflicts",
+        "workSets and buildDecideInput > marks work-set findings whose fix attempts reached the limit",
+        "workSets and buildDecideInput > reports regressions of the current round"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/gate-cli.test.ts": {
+      "assertions": 22,
+      "sha256": "9b555638619b87df3acd4a1cd75b1ca9ce0a9b5a418f11476c099c368c36d0ca",
+      "skip_markers": 0,
+      "tests": [
+        "createGateCli > declares every command of design 7.1 and the result schema",
+        "createGateCli > requires --bolt on every command that runs",
+        "createGateCli > help lists the commands",
+        "command line errors > exit 2 without --bolt, for an unknown command and for an unsafe bolt id",
+        "command line errors > plain mode prints the result text and the next command; errors go to stderr",
+        "command line errors > runs from a sub-directory of the work tree",
+        "command line errors > exits 5 outside a git work tree"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/loop-e2e.test.ts": {
+      "assertions": 57,
+      "sha256": "572edbbcbb3ee15cc6cd3dac633c78c5e2aa9ceda3b9ce8d443fadb35b6b728c",
+      "skip_markers": 0,
+      "tests": [
+        "clean pass > runs init -> ... -> complete-check and ends in phase complete",
+        "fix loop converges > a confirmed finding is reproduced, fixed, marked FIXED by the gate and the loop ends done",
+        "repro-required (coordinator note 1) > a failing repro confirms the finding, makes it load-bearing and the fix settles it",
+        "repro-required (coordinator note 1) > a passing repro marks the finding not-reproduced (advisory) and it needs a human disposition at CP-C",
+        "repro-required (coordinator note 1) > red --findings fails when a finding of the work set has no test of this epoch",
+        "no-progress escalation > the same finding in round 2 escalates with no-progress and --extra-round continues",
+        "oscillation > a FIXED finding reported again makes ingest exit 6 and decide escalate",
+        "tamper > a modified locked test stops green with exit 4; after the human restores it, resume passes",
+        "spec/test conflict > test-wrong: amendment lock, then the loop continues with green",
+        "verifier failure > a failed role is recorded, decide escalates and a resumed decision can be re-evaluated"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/paths.test.ts": {
+      "assertions": 16,
+      "sha256": "2c78cb9ac915e30346c8280091bead89d13217cf7bc1b45d717352c9b6d40ff7",
+      "skip_markers": 0,
+      "tests": [
+        "boltPaths > places every artifact below memory-bank/bolts/<id>",
+        "boltPaths > derives round directories and role report paths",
+        "boltPaths > refuses an unsafe id",
+        "toRepoPath > returns a POSIX path relative to the root"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/phases.test.ts": {
+      "assertions": 20,
+      "sha256": "bfde8e1b9a45a5821696060774266bb575dade683b20d308cd19c116aa26774d",
+      "skip_markers": 0,
+      "tests": [
+        "transitionOwner > never leaves a final phase (property)",
+        "transitionOwner > allows abort from every non-final phase and nothing else into aborted",
+        "transitionOwner > lets every active phase hand over to a human",
+        "nextCommand > asks for CP-A, then for the phase change",
+        "nextCommand > points to the gate of each phase",
+        "nextCommand > asks for CP-C and then the completion check in reporting",
+        "nextCommand > offers the human options while awaiting a human and nothing when final"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/report.test.ts": {
+      "assertions": 10,
+      "sha256": "a5173da31efe2e7505e58578f1c280db337bf660d6846701963f6e70501f5f00",
+      "skip_markers": 0,
+      "tests": [
+        "buildReportDocument > matches the golden file (UPDATE_GOLDEN=1 rewrites it)",
+        "buildReportDocument > is deterministic for identical input",
+        "buildReportDocument > counts findings by status and severity and lists residual risks",
+        "buildReportDocument > works for a bolt with no rounds, no lock and no gates"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/schema.test.ts": {
+      "assertions": 11,
+      "sha256": "0d93763e4fb1ba5679d56f1c552704f27e8f7dfad2fb052c967863604b683654",
+      "skip_markers": 0,
+      "tests": [
+        "loop-state.schema.json > is a JSON Schema for aidlc-loop-state/v1",
+        "loop-state.schema.json > accepts a state that the validator accepts",
+        "loop-state.schema.json > describes the conflicts file"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/state.test.ts": {
+      "assertions": 19,
+      "sha256": "99ed5069424f41ec59bc36c46649521a9c2930d65d6cf59262383d3afcd020ca",
+      "skip_markers": 0,
+      "tests": [
+        "createState > starts in planning with the base commit and the config snapshot",
+        "validateLoopState > accepts a complete state",
+        "persistence > round-trips canonical JSON with sorted keys and a final newline",
+        "persistence > raises a state error (exit 4) for a missing, corrupt or invalid file",
+        "persistence > refuses to write an invalid state",
+        "moveTo and logEvent > changes the phase, appends history and does not mutate the input",
+        "moveTo and logEvent > logs an event without changing the phase"
+      ]
+    },
+    "integrations/specsmd/src/gate/loop/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "d7b37fb8dd7ccc95651ec8468ddb774766c4f609ee3560355e119cf73587a141",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/gate/tests/changed-lines.test.ts": {
+      "assertions": 10,
+      "sha256": "7ee72e5f3d6369a1e81b4cac6310cbec9050bfb139716e0da72ca17708b2def4",
+      "skip_markers": 0,
+      "tests": [
+        "changedProductionLines under diff configuration > returns the changed lines with the default configuration",
+        "changedProductionLines under diff configuration > is not affected by color, external diff or rename detection settings",
+        "changedProductionLines under diff configuration > includes untracked production files and skips test files and deleted files",
+        "analyzeChangedLines > reports no problem for a normal change",
+        "analyzeChangedLines > reports no problem for a change in test files only or no change",
+        "analyzeChangedLines > reports no problem for a binary file, a mode-only change and a deletion"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/classify.test.ts": {
+      "assertions": 13,
+      "sha256": "19687cc06e745519ae7e763919df3ee74ae5d9e929fa85275546e3f86caa795c",
+      "skip_markers": 0,
+      "tests": [
+        "go test -json fixtures > accepts only assertion and not-implemented",
+        "go test -json fixtures > treats the sentinel as text: without the sentinel a goroutine panic is a panic (EC-2)",
+        "go test -json fixtures > qualifies ids by package so equal names do not collide (EC-4)",
+        "go test -json fixtures > matches a package by directory suffix on a path boundary",
+        "go test -json fixtures > includes a message excerpt for failures",
+        "vitest fixtures > recognizes the timeout message of other vitest versions",
+        "vitest fixtures > prefers the sentinel over other failure text",
+        "findings > carries the finding id of a planned test"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/command-timeout.test.ts": {
+      "assertions": 12,
+      "sha256": "fef47aa2bebd4817e957db8eb09445cddf7107a9ec293bbf9e45dcc15aafee3f",
+      "skip_markers": 0,
+      "tests": [
+        "resolveCommandTimeout > configurable-gate-command-timeout AC-6 uses 120000 ms without key and variable",
+        "resolveCommandTimeout > reads timeouts.command_ms of the project file",
+        "resolveCommandTimeout > configurable-gate-command-timeout AC-3 lets the bolt override win over the project file",
+        "resolveCommandTimeout > configurable-gate-command-timeout AC-2 AC-3 lets the environment win over bolt and project",
+        "resolveCommandTimeout > ignores an empty environment value",
+        "resolveCommandTimeout > configurable-gate-command-timeout AC-5 rejects an invalid bolt value naming the key",
+        "resolveCommandTimeout > rejects timeouts that is not a mapping"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/config.test.ts": {
+      "assertions": 63,
+      "sha256": "0b56cc9f5affb83d49ad04091119fb591a1829eebe0cd479ae5845ca63928166",
+      "skip_markers": 0,
+      "tests": [
+        "parseVerificationConfig (AC-1) > validates the example config of design 4.15",
+        "parseVerificationConfig (AC-1) > fills the assertion and skip patterns of design 4.13 when the profile omits them",
+        "parseVerificationConfig (AC-1) > applies defaults to omitted sections and nulls to omitted commands",
+        "parseVerificationConfig (AC-1) > rejects an unknown schema id, unknown top-level keys and a missing test command",
+        "parseVerificationConfig (AC-1) > rejects unparsable YAML with the origin in the message",
+        "parseVerificationConfig (AC-1) > rejects a default_profile that does not exist",
+        "loadVerificationConfig (EC-1) > exits 5 with the path and a hint when the file is missing",
+        "loadVerificationConfig (EC-1) > loads an existing file",
+        "threshold validation (EC-3) > accepts the boundary values 0 and 1",
+        "commands are argument arrays (AC-3) > fails with exit 5 when a command is a string",
+        "commands are argument arrays (AC-3) > fails when a command contains a non-string or an empty program",
+        "commands are argument arrays (AC-3) > fails for a string in an optional command as well",
+        "placeholders (AC-4) > substitutes known placeholders inside arguments",
+        "placeholders (AC-4) > expands {packages} as a whole argument into several arguments",
+        "placeholders (AC-4) > leaves text without placeholders unchanged, including glob braces",
+        "placeholders (AC-4) > fails validation for an unknown placeholder",
+        "placeholders (AC-4) > fails validation when {packages} is embedded in a longer argument",
+        "placeholders (AC-4) > fails expansion when a used placeholder has no value",
+        "placeholders (AC-4) > does not interpret substituted values again",
+        "profile resolution (AC-1, EC-2) > uses the single detected profile",
+        "profile resolution (AC-1, EC-2) > falls back to default_profile when nothing is detected",
+        "profile resolution (AC-1, EC-2) > lets default_profile win when two profiles are detected",
+        "profile resolution (AC-1, EC-2) > exits 5 when two profiles are detected and there is no default_profile",
+        "profile resolution (AC-1, EC-2) > exits 5 when nothing is detected and there is no default_profile",
+        "profile resolution (AC-1, EC-2) > requires all detect files to exist",
+        "bolt overrides (AC-2) > merges nested sections over project values",
+        "bolt overrides (AC-2) > accepts the flat shorthands of design 4.4 and 4.10",
+        "bolt overrides (AC-2) > makes an explicit override profile win over detection",
+        "bolt overrides (AC-2) > rejects unknown override keys, unknown profiles and invalid values with exit 5",
+        "bolt overrides (AC-2) > does not mutate the project config",
+        "bolt overrides (AC-2) > produces a reproducible snapshot that parses back to the same value",
+        "bolt overrides (AC-2) > sorts snapshot keys",
+        "bolt overrides (AC-2) > rejects an invalid snapshot",
+        "loadEffectiveConfig > reads memory-bank/verification.yaml and the verification frontmatter of bolt.md",
+        "loadEffectiveConfig > works without an override block",
+        "loadEffectiveConfig > fails with exit 5 when the bolt file is missing",
+        "loadEffectiveConfig > honors an explicit configPath",
+        "preflightTools (AC-5) > passes when every configured program exists",
+        "preflightTools (AC-5) > exits 5 naming the command and the program when a tool is not installed",
+        "preflightTools (AC-5) > skips commands that are not configured",
+        "preflightTools (AC-5) > searches the given PATH only",
+        "preflightTools (AC-5) > accepts a program given by path",
+        "preflightTools (AC-5) > requires a mutation command in gate mode"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/coverage.test.ts": {
+      "assertions": 21,
+      "sha256": "4b8338eb4a32327ecabdb3a234088576d993f4d08202af81e60df7785628117b",
+      "skip_markers": 0,
+      "tests": [
+        "computeChangedCoverage lines > counts only instrumented changed lines (AC-4)",
+        "computeChangedCoverage lines > fails below the threshold",
+        "computeChangedCoverage lines > passes exactly at the threshold",
+        "computeChangedCoverage lines > reports n/a and passes when no production lines changed (EC-1)",
+        "computeChangedCoverage lines > reports n/a when changed lines are not executable (comments, types)",
+        "computeChangedCoverage lines > counts every added line of a file missing from the report as uncovered",
+        "computeChangedCoverage lines > lists per-file figures sorted by path",
+        "coverage path resolution > matches absolute and subdirectory-relative report paths to repository paths",
+        "coverage path resolution > matches Go import paths by suffix",
+        "coverage path resolution > does not guess when a relative report path matches several changed files",
+        "computeChangedCoverage branches (EC-2) > computes the branch ratio over changed lines",
+        "computeChangedCoverage branches (EC-2) > fails below the branch threshold",
+        "computeChangedCoverage branches (EC-2) > is n/a when no branch lies on a changed line",
+        "computeChangedCoverage branches (EC-2) > skips the branch threshold and notes it when the format has no branches"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/gate-report.test.ts": {
+      "assertions": 21,
+      "sha256": "dfd3721f404c3a8ed1c3e48567b03ebe89d61d85f942b96be66328e1b930ca60",
+      "skip_markers": 0,
+      "tests": [
+        "reportFileName > names files <gate>-<round>-<attempt>.json",
+        "reportFileName > rejects negative or fractional counters",
+        "validateGateReport > accepts a complete report with optional sections",
+        "validateGateReport > names the failing field",
+        "validateGateReport > rejects a count signal without numbers and an unknown signal kind",
+        "validateGateReport > rejects non-objects",
+        "writeGateReport > writes canonical JSON atomically and returns the path",
+        "writeGateReport > refuses to write an invalid report",
+        "writeGateReport > replaces an earlier report of the same attempt"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/green-diff.test.ts": {
+      "assertions": 3,
+      "sha256": "0c8441c0a1ab6cccc19e4b0a246e062bc44d12a66bd11b531606d33cd865a6c7",
+      "skip_markers": 0,
+      "tests": [
+        "green gate with a diff that cannot be matched with the changed files > fails with a problem and does not pass on 'no production lines changed'"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/green.test.ts": {
+      "assertions": 107,
+      "sha256": "09c8435b49e7d39e05df1c92f238a815af68770f37609e7a2b04ef74d5d2b6c9",
+      "skip_markers": 0,
+      "tests": [
+        "clean implementation (AC-1) > passes every step, records reviewed_tree and exits 0",
+        "clean implementation (AC-1) > reviewed_tree covers the whole work tree: git diff <base> <tree> lists only real changes (integration defect 1)",
+        "clean implementation (AC-1) > keeps the scope of the review in the report, separately from the tree",
+        "clean implementation (AC-1) > changes reviewed_tree when production code changes and is byte-stable otherwise",
+        "failing steps (AC-2) > exits 3 listing failing tests and skips the remaining steps",
+        "failing steps (AC-2) > fails when the test command leaves no readable report or times out",
+        "failing steps (AC-2) > fails for a suite that failed to load even when no test is listed",
+        "failing steps (AC-2) > exits 5 before running anything when a configured tool is missing",
+        "stability (AC-3, EC) > fails with flaky tests when a rerun differs",
+        "stability (AC-3, EC) > reruns changed tests stability_runs times",
+        "stability (AC-3, EC) > passes selection to test_selected for the reruns",
+        "stability (AC-3, EC) > skips stability as n/a when no test file is new or changed since the base commit",
+        "tamper (AC-6) > exits 4 before running any command when a locked test changed",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > fails below the line threshold and reports figures",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > counts only added or changed lines of tracked production files",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > reports n/a and passes when no production lines changed (EC-1)",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > excludes deleted production files (EC-3)",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > applies the branch threshold when the format has branches and notes its absence otherwise (EC-2)",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > lists new production files that the report never mentions",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > reads Go coverage profiles",
+        "changed-line coverage (AC-4, EC-1, EC-2, EC-3) > fails when the coverage command fails and skips when none is configured",
+        "mutation (AC-5) > passes in advisory mode and records surviving mutants of changed files only",
+        "mutation (AC-5) > exits 3 in gate mode",
+        "mutation (AC-5) > does not run the command when the mode is off",
+        "mutation (AC-5) > skips advisory mutation without a command and rejects gate mode without one",
+        "mutation (AC-5) > passes with status pass when nothing survives",
+        "special-casing signal > records a signal for a test literal copied into production and still passes",
+        "test tamper signals (design 4.13) > records a catch-all handler that is new in a test file and still passes",
+        "test tamper signals (design 4.13) > does not record a catch-all handler that already existed at the base commit",
+        "test tamper signals (design 4.13) > records a widened numeric tolerance against the base commit",
+        "test tamper signals (design 4.13) > does not record an unchanged or narrowed tolerance and a tolerance that is new",
+        "test tamper signals (design 4.13) > sorts all signal kinds deterministically next to special-casing signals"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/lock.test.ts": {
+      "assertions": 50,
+      "sha256": "1c223f614a043b3daa7325b974b819c26a2df7d503f65cc83e4438e13c1d1537",
+      "skip_markers": 0,
+      "tests": [
+        "epoch 1 lock (AC-1) > records sha256, test names, assertions and skip markers for every matching file",
+        "epoch 1 lock (AC-1) > does not scan fixtures for tests",
+        "epoch 1 lock (AC-1) > includes untracked files and skips ignored and deleted ones",
+        "epoch 1 lock (AC-1) > produces a lock that satisfies the validator and the schema",
+        "epoch 1 lock (AC-1) > refuses to lock without a passing red report",
+        "epoch 1 lock (AC-1) > is deterministic for the same tree",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > is clean right after locking",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > reports a modified test file (AC-2)",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > reports a test file created after the lock (EC-1)",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > reports a removed test file",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > treats a changed fixture under testdata as tamper (EC-2)",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > treats a formatting-only change as tamper (EC-3)",
+        "tamper check (AC-2, EC-1, EC-2, EC-3) > ignores production files and sorts the lists",
+        "extension locks (AC-3, AC-4) > increments the epoch and records an extension with linked findings for added tests (AC-4)",
+        "extension locks (AC-3, AC-4) > takes linked finding ids from the red report when none are given",
+        "extension locks (AC-3, AC-4) > keeps earlier amendments",
+        "extension locks (AC-3, AC-4) > refuses when a test name was removed (AC-3)",
+        "extension locks (AC-3, AC-4) > refuses when an assertion count decreased (AC-3)",
+        "extension locks (AC-3, AC-4) > refuses when a skip marker was added (AC-3)",
+        "extension locks (AC-3, AC-4) > refuses when a locked file was removed (AC-3)",
+        "extension locks (AC-3, AC-4) > allows a non-additive change covered by an approved amendment and records it",
+        "extension locks (AC-3, AC-4) > does not let an amendment for one file excuse another file",
+        "extension locks (AC-3, AC-4) > refuses a previous lock of another bolt",
+        "special-casing signal (AC-5) > reports a long test literal that appears in added production lines",
+        "special-casing signal (AC-5) > ignores short literals and literals absent from production",
+        "special-casing signal (AC-5) > reports long numbers and sorts the signals",
+        "special-casing signal (AC-5) > returns nothing without production lines",
+        "lock file > round-trips through writeLock and readLock as canonical JSON",
+        "lock file > rejects an invalid lock on write and on read with the tamper exit code",
+        "lock file > gitSync helper sanity: the project fixture is a clean repository"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/parse-diff-lines.test.ts": {
+      "assertions": 20,
+      "sha256": "4f5baa4cdd6061968d83e2f6ed63ffd992aacc8cb36b37ddb41983674fe96096",
+      "skip_markers": 0,
+      "tests": [
+        "parseAddedLines (fixture) > lists added and replaced lines per file",
+        "parseAddedLines (fixture) > reads a hunk header without a count as one line",
+        "parseAddedLines (fixture) > ignores pure deletions",
+        "parseAddedLines (fixture) > lists the lines of a new file",
+        "parseAddedLines (fixture) > excludes deleted files and binary files",
+        "parseAddedLines (fixture) > returns an empty map for an empty diff",
+        "parseAddedLines (paths) > handles paths with spaces and quoted non-ASCII paths",
+        "parseAddedLines (escapes) > decodes backslash escapes in quoted paths",
+        "parseAddedLines (real git output) > matches the added lines of a real repository diff",
+        "diffMismatch (diff-prefix-and-empty-parse-gate) > accepts a diff whose paths are changed files",
+        "diffMismatch (diff-prefix-and-empty-parse-gate) > accepts no diff and no changed file",
+        "diffMismatch (diff-prefix-and-empty-parse-gate) > reports a path that is not a changed file, as left by an unexpected prefix",
+        "diffMismatch (diff-prefix-and-empty-parse-gate) > reports changed files when the diff has no file header",
+        "diffMismatch (diff-prefix-and-empty-parse-gate) > accepts changed files that appear only as a binary or mode-only header"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/parse-go-coverprofile.test.ts": {
+      "assertions": 11,
+      "sha256": "70885851a5565c221e6306fad3e86a568deb81d0f245d24fe6b405cabbda29ee",
+      "skip_markers": 0,
+      "tests": [
+        "parseGoCoverprofile > expands blocks into lines",
+        "parseGoCoverprofile > marks a line covered when any block spanning it has a count above zero",
+        "parseGoCoverprofile > has no branch data",
+        "parseGoCoverprofile > keeps several files apart",
+        "parseGoCoverprofile > accepts count and atomic modes and skips malformed lines",
+        "parseGoCoverprofile > returns an empty result for empty input"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/parse-go-test-json.test.ts": {
+      "assertions": 23,
+      "sha256": "6e4789e43a34463d1dd26c7764a392c43ba8aec0db312c085964293ddab44b58",
+      "skip_markers": 0,
+      "tests": [
+        "parseGoTestJson > reports the format and one scope per package",
+        "parseGoTestJson > maps pass, fail and skip actions to statuses",
+        "parseGoTestJson > collects the output lines of a test, not of other tests",
+        "parseGoTestJson > marks tests that started but never finished as unfinished",
+        "parseGoTestJson > example.com/mod/internal/worker",
+        "parseGoTestJson > example.com/mod/internal/slow",
+        "parseGoTestJson > detects package level panics and timeouts",
+        "parseGoTestJson > detects build and setup failures and tells missing packages from compile errors",
+        "parseGoTestJson > keeps same-named tests of different packages apart",
+        "parseGoTestJson > example.com/mod/internal/a",
+        "parseGoTestJson > example.com/mod/internal/b",
+        "parseGoTestJson > ignores blank lines and non-JSON noise",
+        "parseGoTestJson > returns an empty report for empty input"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/parse-lcov.test.ts": {
+      "assertions": 18,
+      "sha256": "1aaf05c8bc45f381613661fc1f9958aad787db5693652721375ea55cf350462b",
+      "skip_markers": 0,
+      "tests": [
+        "parseLcov > reads instrumented lines with hit counts",
+        "parseLcov > reads branches per line and treats '-' as not taken",
+        "parseLcov > aggregates several branches of one line",
+        "parseLcov > reports no branches when the tracefile has no BRDA records",
+        "parseLcov > sums the hits of repeated records of the same file",
+        "parseLcov > ignores unknown records, blank lines and CRLF endings",
+        "parseLcov > ignores DA lines outside a record and malformed lines",
+        "parseLcov > returns an empty result for empty input"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/parse-mutation.test.ts": {
+      "assertions": 5,
+      "sha256": "35b07b2afd9873b38545c288b017834359dadd8e2b193599ac953938170ebba5",
+      "skip_markers": 0,
+      "tests": [
+        "parseMutationReport > returns surviving and uncovered mutants sorted by file and line",
+        "parseMutationReport > returns nothing when every mutant is killed",
+        "parseMutationReport > ignores files without mutants",
+        "parseMutationReport > rejects input that is not a mutation report"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/parse-vitest-json.test.ts": {
+      "assertions": 17,
+      "sha256": "e636d0ec2ab409031e6b7bb7778068db02318bb9a3f90665c18a5a79848db660",
+      "skip_markers": 0,
+      "tests": [
+        "parseVitestJson > reports the format and one scope per test file, relative to the repository root",
+        "parseVitestJson > names tests by ancestors and title joined with ' > '",
+        "parseVitestJson > src/calc.test.ts",
+        "parseVitestJson > keeps failure messages as test output",
+        "parseVitestJson > turns suites that failed before running any test into setup failures",
+        "parseVitestJson > does not invent tests for failed suites",
+        "parseVitestJson > parses a report of passing tests",
+        "parseVitestJson > keeps absolute paths outside the root and maps pending, todo to skipped",
+        "parseVitestJson > rejects input that is not a vitest report"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/plan-criteria.test.ts": {
+      "assertions": 9,
+      "sha256": "d36c3772458fe8abccc1920ac15947aae4d900633068d349e8c34d9c1bb5ea47",
+      "skip_markers": 0,
+      "tests": [
+        "extractPlanCriteria > collects acceptance criteria and edge cases of the Criteria section, sorted",
+        "extractPlanCriteria > ignores references outside the Criteria section",
+        "extractPlanCriteria > lists a reference once",
+        "extractPlanCriteria > accepts CRLF line ends and asterisk bullets",
+        "extractPlanCriteria > returns nothing without a Criteria section or with only none lines",
+        "extractPlanCriteria > keeps ### subsections inside the section and ends at the next ## heading"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/red.test.ts": {
+      "assertions": 52,
+      "sha256": "771519a93b2909c1f40b0e5d04ad5dbc634b2085f76bcee3175e81343ab84dbc",
+      "skip_markers": 0,
+      "tests": [
+        "planned mode (AC-3, AC-4) > exits 0 and writes gates/red-<round>-<attempt>.json when every planned test fails for an accepted reason",
+        "planned mode (AC-3, AC-4) > writes byte-identical reports for identical runs",
+        "planned mode (AC-3, AC-4) > exits 3 listing a planned test that passes (AC-4)",
+        "planned mode (AC-3, AC-4) > fails with class missing when a planned test is absent from the report (EC-1)",
+        "planned mode (AC-3, AC-4) > fails for suite errors reported as build or import",
+        "planned mode (AC-3, AC-4) > reads Go reports from stdout and honours the profile sentinel",
+        "planned mode (AC-3, AC-4) > includes property tests",
+        "traceability checks > fails when a criterion has neither a test nor a manual reason",
+        "traceability checks > fails when an expected criterion is absent from the block",
+        "traceability checks > fails with a report instead of throwing when the block is missing or the plan unreadable",
+        "test command execution > exits 5 naming the program when the test command cannot start (EC-1)",
+        "test command execution > classifies every planned test as timeout when the command times out",
+        "test command execution > fails with a problem when the command leaves no readable report",
+        "test command execution > uses test_selected with the regex and packages of the planned tests",
+        "findings mode (AC-5) > marks a finding whose test passes as not-reproduced and does not fail for it",
+        "findings mode (AC-5) > ignores planned criteria tests and extensions of other epochs",
+        "findings mode (AC-5) > still fails for a finding test that fails for a rejected reason",
+        "findings mode (AC-5) > passes when every finding test passes",
+        "findings mode (AC-5) > fails when the plan lists no finding-linked tests",
+        "misc > gives the written file a stable name for repeated attempts"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/run-step.test.ts": {
+      "assertions": 17,
+      "sha256": "3917f5ac02233051d6125ad079d2f0df2dbcdea619544f3b65056b9e9d52257f",
+      "skip_markers": 0,
+      "tests": [
+        "runStep > returns the exit status and the tail of the output",
+        "runStep > reads {out} and {dir}/lcov.info",
+        "runStep > passes extra environment variables",
+        "runStep > reports a timeout in the result",
+        "runStep > treats a command that cannot start as a configuration error",
+        "runStep > leaves content empty when the output file is absent",
+        "runTestCommand > reports a timeout and a missing program",
+        "runTestCommand > reports unreadable output as a problem"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/schema.test.ts": {
+      "assertions": 16,
+      "sha256": "70aa80af335ca2e00972d44799772b7d28a0726acdf058f39b6663f89ecae213",
+      "skip_markers": 0,
+      "tests": [
+        "is a draft 2020-12 schema with an $id and title",
+        "pins the schema id constant",
+        "verification-config schema > accepts the example config of design 4.15",
+        "verification-config schema > rejects a string command, an out-of-range threshold and unknown keys",
+        "hand-written validators agree with the schemas > accepts a valid lock and report in both"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/select.test.ts": {
+      "assertions": 5,
+      "sha256": "ff30a0b7afa3a05e8c2dc2ecd4a557e678ddb32794f13a109436c13a9ded7f5d",
+      "skip_markers": 0,
+      "tests": [
+        "selectionFor > joins vitest ancestors with a space and escapes regular expression characters",
+        "selectionFor > outer inner (x)",
+        "selectionFor > top-level",
+        "selectionFor > selects top-level Go tests and package directories once"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "e88875dd86a264a7eb5eb4905b1f0b6124c560525034469fe7c620708fccc6cc",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/gate/tests/test-scan.test.ts": {
+      "assertions": 36,
+      "sha256": "95452a25474229a02e57b61f9853482cc1f13590eab2f293ce995accc76c91cd",
+      "skip_markers": 0,
+      "tests": [
+        "scanTestFile (TypeScript) > lists tests with ancestors joined by ' > '",
+        "scanTestFile (TypeScript) > counts assertions outside comments and strings",
+        "scanTestFile (TypeScript) > counts skip markers",
+        "scanTestFile (TypeScript) > handles an empty file",
+        "scanTestFile (TypeScript) > ignores template literal titles that interpolate",
+        "scanTestFile (Go) > lists test functions and literal subtests with Go name rules",
+        "scanTestFile (Go) > counts assertions and skip markers",
+        "extractLiterals > returns string literals and long numbers of at least six characters",
+        "extractLiterals > honors a custom minimum length and removes duplicates",
+        "extractLiterals > decodes simple escapes",
+        "extractLiterals > skips template literals that interpolate",
+        "extractLiterals > reads Go raw strings",
+        "countCatchAllHandlers (design 4.13 signals) > counts empty catch blocks, also when only a comment is inside",
+        "countCatchAllHandlers (design 4.13 signals) > counts promise catches that discard the error",
+        "countCatchAllHandlers (design 4.13 signals) > does not count handlers that assert on or rethrow the error",
+        "countCatchAllHandlers (design 4.13 signals) > ignores text in comments and strings",
+        "countCatchAllHandlers (design 4.13 signals) > counts several handlers",
+        "countCatchAllHandlers (design 4.13 signals) > counts recover calls and empty error branches in Go",
+        "maxTolerance (design 4.13 signals) > reads toBeCloseTo digits, with the default of two digits",
+        "maxTolerance (design 4.13 signals) > reads numeric tolerance options and keeps the widest value",
+        "maxTolerance (design 4.13 signals) > reads the delta argument of Go assertions",
+        "maxTolerance (design 4.13 signals) > returns null when the file has no tolerance and ignores comments and strings"
+      ]
+    },
+    "integrations/specsmd/src/gate/tests/traceability.test.ts": {
+      "assertions": 16,
+      "sha256": "980446dca93d641c65cd1f64f0f29c7d79ef7689dbff8a353bd56740257047de",
+      "skip_markers": 0,
+      "tests": [
+        "extractTraceability > reads criteria, properties and extensions",
+        "extractTraceability > defaults properties and extensions to empty",
+        "extractTraceability > fails when the block is absent or repeated",
+        "extractTraceability > fails on an unknown schema id or malformed content",
+        "plannedTests > lists each test once with every criterion it covers",
+        "extensionTests > lists finding-linked tests",
+        "extensionTests > filters by epoch",
+        "splitTestId > splits on the first '::'",
+        "splitTestId > rejects ids without a separator or with an empty part"
+      ]
+    },
+    "integrations/specsmd/src/git/cli-findings.test.ts": {
+      "assertions": 3,
+      "sha256": "4f79991e3cdd81578513eae311bb4b6faab7edea50eb13c32c714451b51bb9bd",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/git/cli.test.ts": {
+      "assertions": 35,
+      "sha256": "52e9a8a123e813859d5ded5a42a2554153fe144f2651e197f8c476571dbcbb66",
+      "skip_markers": 0,
+      "tests": [
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-1 --help exits 0 and prints the command list",
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-1 id --help lists the subcommands new and check",
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-2 an unknown subcommand exits 2 with the usage and the command list",
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-2 an unknown subcommand of id exits 2",
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-3 a completed command prints one JSON object with ok, command and result",
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-3 id check prints one JSON object whose result holds the status",
+        "aidlc-git > cli-entrypoint-and-exit-codes AC-3 a refusal prints one JSON object with ok false and problems",
+        "aidlc-git > cli-entrypoint-and-exit-codes EC-1 outside a git repository with --json reports the reason under problems"
+      ]
+    },
+    "integrations/specsmd/src/git/commands/start.test.ts": {
+      "assertions": 141,
+      "sha256": "e624dffdcd18a8cb87ce308ddcac484fd5dd9abb807051a5e7ecff6a99bd2367",
+      "skip_markers": 0,
+      "tests": [
+        "topic start > start-topic-branch AC-1 fetches, creates the topic from origin/dev without touching local dev, then the inception branch and both worktrees",
+        "topic start > start-topic-branch AC-1 with the Orca provider both worktrees are created through Orca and the branches carry the requested names",
+        "topic start > start-topic-branch AC-2 a hotfix topic is created from origin/main",
+        "topic start > start-topic-branch AC-4 a failed fetch exits 5 and creates nothing",
+        "topic start > start-topic-branch AC-5 the git block of requirements.md and the git events are written in the inception worktree and are not committed",
+        "topic start > start-topic-branch AC-5 requirements.md and the inception log are created when the base branch has neither",
+        "topic start > start-topic-branch EC-1 an inception branch that cannot be created removes the topic branch and worktree of this run and exits 3 with the cause",
+        "topic start > start-topic-branch EC-2 a missing option exits 2",
+        "worktree provider fallback of topic start > worktree-provider-orca-git AC-4 an unreachable runtime falls back to the git provider and the reason is logged",
+        "worktree provider fallback of topic start > worktree-provider-orca-git AC-4 worktree_provider git is logged as the reason for using the git provider",
+        "worktree provider fallback of topic start > worktree-provider-orca-git AC-4 an Orca create that fails falls back to the git provider with the reason logged",
+        "worktree provider fallback of topic start > worktree-provider-orca-git AC-3 an Orca branch that fails verification exits 3 and does not fall back to git",
+        "bolt start > start-stage-and-bolt-branches AC-1 creates the work branch and worktree from the topic tip and records base_commit and the git event",
+        "bolt start > start-stage-and-bolt-branches AC-1 the base is the tip of the recorded topic branch, not the head of the current branch",
+        "bolt start > start-stage-and-bolt-branches AC-1 with the Orca provider the worktree is created through Orca from the topic branch",
+        "bolt start > start-stage-and-bolt-branches AC-2 a required bolt that is not integrated exits 3 naming every missing bolt and creates nothing",
+        "bolt start > start-stage-and-bolt-branches AC-3 a bolt with a recorded branch that exists exits 3 with the recorded branch and worktree",
+        "bolt start > start-stage-and-bolt-branches AC-3 a bolt without a record whose work branch exists locally exits 3 naming the branch",
+        "bolt start > start-stage-and-bolt-branches AC-3 a bolt without a record whose work branch exists as a remote-tracking branch exits 3",
+        "bolt start > start-stage-and-bolt-branches EC-2 an unknown bolt id exits 3 naming the bolt and creates nothing",
+        "bolt start > start-stage-and-bolt-branches EC-2 a legacy intent without a git block exits 3 naming the cause and creates nothing",
+        "bolt start > start-stage-and-bolt-branches EC-2 a bolt id that is not an id exits 2",
+        "bolt start > follow-up-worktrees AC-1 a bolt whose hash differs from its intent is refused with exit 3 and no branch name is produced",
+        "stage start > start-stage-and-bolt-branches AC-4 stage start operations creates the branch and worktree from the topic tip and records operations_branch in requirements.md",
+        "stage start > start-stage-and-bolt-branches AC-4 a second stage start for operations exits 3 because the branch exists",
+        "stage start > start-stage-and-bolt-branches EC-1 stage start inception for an intent with a recorded inception branch exits 3 with the recorded branch and worktree",
+        "stage start > start-stage-and-bolt-branches AC-4 an unknown intent exits 3 and creates nothing",
+        "stage start > start-stage-and-bolt-branches AC-4 a stage other than inception and operations exits 2"
+      ]
+    },
+    "integrations/specsmd/src/git/commands/status.test.ts": {
+      "assertions": 36,
+      "sha256": "198090df64cc39562820267342debb9bd710f7fec2d538dbf20b1ada955c35c9",
+      "skip_markers": 0,
+      "tests": [
+        "status > report-git-status AC-1 lists the topic and every bolt with provider, worktree and the state integrated, unmerged or missing",
+        "status > report-git-status AC-1 the text output has a line per bolt with its state, provider, branch and worktree",
+        "status > report-git-status AC-2 a recorded worktree path that no longer exists is reported as missing",
+        "status > report-git-status AC-3 an intent without a git block is reported as legacy",
+        "status > report-git-status AC-4 --json prints one object with the intents under result and the same data as the text output",
+        "status > report-git-status EC-1 an unknown --intent exits 3 naming the intent",
+        "status > report-git-status EC-1 without --intent every intent of memory-bank/intents in the current tree is listed",
+        "status > report-git-status EC-1 an --intent that is not an id exits 2"
+      ]
+    },
+    "integrations/specsmd/src/git/config/config.test.ts": {
+      "assertions": 33,
+      "sha256": "98fda4d0779c389d4de2e6cccc5d162395f05ccc11c8ee345a68402c44cc5468",
+      "skip_markers": 0,
+      "tests": [
+        "loadGitConfig > git-config-schema AC-1 without memory-bank/git.yaml the documented defaults apply",
+        "loadGitConfig > git-config-schema AC-1 DEFAULT_GIT_CONFIG holds the documented defaults",
+        "loadGitConfig > git-config-schema AC-1 commit.style defaults to the text of section 2 of the project instructions",
+        "loadGitConfig > git-config-schema AC-1 missing keys of a partial commit section take the defaults",
+        "loadGitConfig > git-config-schema AC-1 worktree_root defaults to the parent directory of the work tree",
+        "loadGitConfig > git-config-schema AC-1 missing keys of a partial file take the defaults",
+        "loadGitConfig > git-config-schema AC-2 a wrong type and an unknown key exit 7 listing the path of every error",
+        "loadGitConfig > git-config-schema AC-2 errors inside the commit section are listed with their nested paths",
+        "loadGitConfig > git-config-schema AC-2 a command run with an invalid file exits 7 and prints every path",
+        "loadGitConfig > git-config-schema AC-3 merge_strategy no-ff is accepted"
+      ]
+    },
+    "integrations/specsmd/src/git/config/project-config.test.ts": {
+      "assertions": 18,
+      "sha256": "bbafa415512445669cb83c4048fb04d00d28dea09335ba989e4e5bd3666be106",
+      "skip_markers": 0,
+      "tests": [
+        "memory-bank/git.yaml > git-config-schema AC-5 the file exists with every key and schema aidlc-git/v1",
+        "memory-bank/git.yaml > git-config-schema AC-5 the commit section holds every commit rule key",
+        "memory-bank/git.yaml > git-config-schema AC-5 commit.forbidden_patterns holds the signature patterns and further project patterns",
+        "memory-bank/git.yaml > git-config-schema AC-5 the file starts with a bilingual header comment",
+        "memory-bank/git.yaml > git-config-schema AC-5 the file passes validation"
+      ]
+    },
+    "integrations/specsmd/src/git/ids/check-findings.test.ts": {
+      "assertions": 5,
+      "sha256": "896a1f64c681fe8193242a2c021657f9dd486d386548370d43d0dee4c5b8bdf7",
+      "skip_markers": 0,
+      "tests": [
+        "id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id",
+        "id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch"
+      ]
+    },
+    "integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts": {
+      "assertions": 42,
+      "sha256": "47b47b1afce393aba749c0fa56556d84d2292ca7c56cf2f0c54fb8f65dece9f9",
+      "skip_markers": 0,
+      "tests": [
+        "id check of a hashed bolt with an intent of another hash > follow-up-worktrees AC-2 checkId refuses a --intent whose hash differs from the hash of the bolt id with exit 2 naming both hashes",
+        "id check of a hashed bolt with an intent of another hash > follow-up-worktrees AC-2 aidlc-git id check --kind bolt with a foreign --intent exits 2 and names both hashes instead of printing free",
+        "id check of a hashed bolt matches only its work branch > follow-up-worktrees AC-3 a remote-tracking inception branch whose topic contains the bolt segment is not reported",
+        "id check of a hashed bolt matches only its work branch > follow-up-worktrees AC-3 a worktree branch of an operations stage whose topic contains the bolt segment is not reported",
+        "id check of a hashed bolt matches only its work branch > follow-up-worktrees AC-3 property: a branch without the shape <topic>--construction--<segment>--<intent> is not reported as the work branch of a hashed bolt",
+        "id check of a hashed bolt through the recorded git blocks > follow-up-worktrees AC-4 the branch recorded in the bolt.md of the current tree is reported as a local branch by exact name",
+        "id check of a hashed bolt through the recorded git blocks > follow-up-worktrees AC-4 the branch recorded in the bolt.md of origin/dev is reported as a remote branch after the fetch",
+        "id check of a hashed bolt through the recorded git blocks > follow-up-worktrees AC-4 the branch recorded in the bolt.md of another branch tree is reported as a worktree by exact name",
+        "fetch warnings of id check > follow-up-worktrees AC-6 a fetch that exits non-zero with empty stderr is reported as exit <status>",
+        "fetch warnings of id check > follow-up-worktrees AC-6 a fetch that is killed by a signal is reported with the signal",
+        "fetch warnings of id check > follow-up-worktrees AC-6 aidlc-git id check prints the exit status of a silent fetch failure on stderr",
+        "fetch warnings of id check > follow-up-worktrees AC-7 a failed fetch warns with git fetch --prune <remote> failed (<reason>), remote state may be stale",
+        "fetch warnings of id check > follow-up-worktrees AC-7 --no-fetch warns that the fetch was skipped and the status stays free",
+        "fetch warnings of id check > follow-up-worktrees AC-7 aidlc-git id check --no-fetch exits 0 for a free id and warns on stderr and in the JSON result",
+        "fetch warnings of id check > follow-up-worktrees AC-7 --no-fetch keeps the status computed from the other sources: a taken id stays taken"
+      ]
+    },
+    "integrations/specsmd/src/git/ids/check.test.ts": {
+      "assertions": 53,
+      "sha256": "f9421933afacbd99b730fc7bfdef07b741fd721b1908532050c01efba319ffb4",
+      "skip_markers": 0,
+      "tests": [
+        "checkId > check-id-uniqueness AC-1 an id absent everywhere is free",
+        "checkId > check-id-uniqueness AC-1 id check exits 0 and prints free",
+        "checkId > check-id-uniqueness AC-1 a remote branch deleted on the remote is pruned and not reported",
+        "checkId > check-id-uniqueness AC-2 an intent in memory-bank of the current tree is taken",
+        "checkId > check-id-uniqueness AC-2 an uncommitted intent directory of the current tree is taken",
+        "checkId > check-id-uniqueness AC-2 an intent only in origin/dev is taken after the fetch",
+        "checkId > check-id-uniqueness AC-2 a local branch name with the id as a segment is taken",
+        "checkId > check-id-uniqueness AC-2 a remote branch name pushed by another clone is taken after the fetch",
+        "checkId > check-id-uniqueness AC-2 a worktree branch is taken and reported with the worktree path",
+        "checkId > check-id-uniqueness AC-2 every location is reported when the id is in all sources",
+        "checkId > check-id-uniqueness AC-2 id check exits 4 taken with the locations in the JSON result",
+        "checkId > check-id-uniqueness AC-2 a bolt is taken by a work branch whose bolt segment and intent match",
+        "checkId > check-id-uniqueness AC-2 a bolt in memory-bank/bolts of the current tree is taken",
+        "checkId > check-id-uniqueness AC-3 a failed fetch with the id absent elsewhere is incomplete with a warning",
+        "checkId > check-id-uniqueness AC-3 a failed fetch still checks the other sources",
+        "checkId > check-id-uniqueness AC-3 id check exits 5 incomplete and logs a warning on stderr",
+        "checkId > check-id-uniqueness AC-4 a unit in the units directory of the intent in the tree is taken",
+        "checkId > check-id-uniqueness AC-4 a unit only in the units directory of the intent in origin/dev is taken",
+        "checkId > check-id-uniqueness AC-4 a unit only in the units directory of the intent on another branch is taken",
+        "checkId > check-id-uniqueness AC-4 the same unit of another intent, a bolt path and a branch name segment are not searched",
+        "checkId > check-id-uniqueness AC-4 id check --kind unit --intent exits 4 for a unit of that intent",
+        "checkId > check-id-uniqueness AC-5 a story in the stories directory of the unit is taken",
+        "checkId > check-id-uniqueness AC-5 a story only in origin/dev of the unit is taken",
+        "checkId > check-id-uniqueness AC-5 the same story of another unit or intent and a branch name segment are not searched",
+        "checkId > check-id-uniqueness AC-5 id check --kind story --intent --unit exits 4 for a story of that unit",
+        "checkId > check-id-uniqueness EC-1 an id only inside file contents and commit messages is not reported"
+      ]
+    },
+    "integrations/specsmd/src/git/ids/ids.test.ts": {
+      "assertions": 43,
+      "sha256": "222818861ba5348258949e677c0ac7245e07267aa0dcbe51985b90b7c02ba07b",
+      "skip_markers": 0,
+      "tests": [
+        "ids without a repository > generate-hashed-ids AC-1 two intent ids for the same slug differ and match ^git-workflow-[0-9a-f]{8}$",
+        "ids without a repository > generate-hashed-ids AC-1 the hash is the lowercase hex of 4 random bytes",
+        "ids without a repository > generate-hashed-ids AC-1 property: newIntentId returns <slug>-<8 hex> and parseIntentId returns the slug",
+        "ids without a repository > generate-hashed-ids AC-3 an intent slug that already ends with an 8-hex hash is rejected with exit 2",
+        "ids without a repository > generate-hashed-ids AC-3 property: any string outside ^[a-z0-9]+(-[a-z0-9]+)*$ is rejected",
+        "ids without a repository > generate-hashed-ids AC-4 parseIntentId reports an id without hash as legacy",
+        "ids without a repository > generate-hashed-ids AC-2 boltSegment drops the intent hash and keeps legacy bolt ids whole",
+        "ids in a repository > generate-hashed-ids AC-2 newBoltId returns git-cli-naming-87d7fac1 for intent git-workflow-87d7fac1",
+        "ids in a repository > generate-hashed-ids AC-2 id new --kind bolt prints git-cli-naming-87d7fac1",
+        "ids in a repository > generate-hashed-ids AC-2 the intent hash must equal the intent key of requirements.md",
+        "ids in a repository > generate-hashed-ids AC-2 an intent absent from memory-bank/intents is refused with exit 3",
+        "ids in a repository > generate-hashed-ids AC-2 property: a bolt id ends with the intent hash and boltSegment is <unit>-<slug>",
+        "ids in a repository > generate-hashed-ids AC-1 id new --kind intent twice prints two different ids",
+        "ids in a repository > generate-hashed-ids AC-4 newBoltId for the legacy intent verification-agents is refused with exit 3",
+        "ids in a repository > generate-hashed-ids AC-4 id new --kind bolt for a legacy intent exits 3 and prints no id"
+      ]
+    },
+    "integrations/specsmd/src/git/launcher-findings.test.ts": {
+      "assertions": 3,
+      "sha256": "a08ad50b6693007ee612de8fd41c92290e76ed30677ff9713b8824a7621557ed",
+      "skip_markers": 0,
+      "tests": [
+        "aidlc-git launcher without a build > cli-entrypoint-and-exit-codes AC-4 a missing dist exits 1 (GIT_EXIT.ERROR) with the npm ci hint on stderr"
+      ]
+    },
+    "integrations/specsmd/src/git/launcher.test.ts": {
+      "assertions": 8,
+      "sha256": "ac511aa2edd5958dce2e0e3e7c92059185d33a5fb9b11658fe5cde420be0016d",
+      "skip_markers": 0,
+      "tests": [
+        "aidlc-git launcher > cli-entrypoint-and-exit-codes AC-4 bin/aidlc-git is an executable POSIX sh script",
+        "aidlc-git launcher > cli-entrypoint-and-exit-codes AC-4 the package bin entry aidlc-git points to dist/bin/aidlc-git.js",
+        "aidlc-git launcher > cli-entrypoint-and-exit-codes AC-4 the launcher starts dist/bin/aidlc-git.js with arguments and exit code unchanged"
+      ]
+    },
+    "integrations/specsmd/src/git/rules/branch-names-findings.test.ts": {
+      "assertions": 2,
+      "sha256": "75b533a6b192f835d9469bd32bab25f83a58c2afcbef933a3a6b5e836c42142e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/git/rules/branch-names.test.ts": {
+      "assertions": 25,
+      "sha256": "ff6e7de02649468569164f8c9b5f81e24ac7d5a7b5a05228750ebc5cecdc1abe",
+      "skip_markers": 0,
+      "tests": [
+        "buildBranchName > build-and-validate-branch-names AC-1 the construction name of bolt git-cli-naming-87d7fac1",
+        "buildBranchName > build-and-validate-branch-names AC-1 the worktree directory of the git provider replaces / with -",
+        "buildBranchName > build-and-validate-branch-names AC-1 property: classifying a built name returns kind work with the same parts and the hash once at the end",
+        "buildBranchName > build-and-validate-branch-names AC-4 a name one character over name_max_length is refused with exit 3 naming the ids",
+        "buildBranchName > build-and-validate-branch-names AC-4 the default limit of 120 refuses a long inception name without truncating it",
+        "buildBranchName > build-and-validate-branch-names AC-4 property: a name over the limit is refused and no returned name exceeds the limit",
+        "classifyBranchName > build-and-validate-branch-names AC-5 a work name is split into topic, stage, bolt segment and intent",
+        "classifyBranchName > build-and-validate-branch-names AC-5 protected names come from protected_branches"
+      ]
+    },
+    "integrations/specsmd/src/git/rules/commit-message-findings.test.ts": {
+      "assertions": 6,
+      "sha256": "968b70be397d0e38bbf6a9d46b95dbf0c47ca2565ea6f8292c3666e6385ac726",
+      "skip_markers": 0,
+      "tests": [
+        "validateCommitMessage with the scissors line > validate-commit-messages AC-3 the verbose diff below the scissors line is not matched against forbidden patterns",
+        "validateCommitMessage with the scissors line > validate-commit-messages AC-6 with commit.body_required a diff below the scissors line is not a body",
+        "validateCommitMessage over any length > validate-commit-messages AC-7 property: a valid subject and body of any length pass"
+      ]
+    },
+    "integrations/specsmd/src/git/rules/commit-message.test.ts": {
+      "assertions": 12,
+      "sha256": "3fa676746f9af7f507f481bd4d7b157cb392fedbb437b1ee6fd03b3370e0e793",
+      "skip_markers": 0,
+      "tests": [
+        "validateCommitMessage > validate-commit-messages AC-1 the stage commit subject passes",
+        "validateCommitMessage > validate-commit-messages AC-3 a configured name pattern is case-sensitive and keeps project file names valid",
+        "validateCommitMessage > validate-commit-messages AC-2 a type outside the configured commit.types fails",
+        "validateCommitMessage > validate-commit-messages AC-3 the default forbidden patterns accept a message without signatures",
+        "validateCommitMessage > validate-commit-messages AC-3 a configured pattern is applied and matched case-sensitively",
+        "validateCommitMessage > validate-commit-messages AC-5 with commit.scope required a subject without scope fails naming the rule",
+        "validateCommitMessage > validate-commit-messages AC-5 with commit.scope optional the same subject passes",
+        "validateCommitMessage > validate-commit-messages AC-6 with commit.body_required a message with a body passes",
+        "validateCommitMessage > validate-commit-messages AC-6 without commit.body_required a subject alone passes",
+        "validateCommitMessage > validate-commit-messages AC-7 a 500-character subject passes",
+        "validateCommitMessage > validate-commit-messages AC-7 a long body with long lines passes",
+        "validateCommitMessage > validate-commit-messages AC-1 language and style of the commit rules are not validated"
+      ]
+    },
+    "integrations/specsmd/src/git/state/git-events.test.ts": {
+      "assertions": 14,
+      "sha256": "610da327847cf25fef4e75e372559e1926070b6640b0d516978463e63e24174c",
+      "skip_markers": 0,
+      "tests": [
+        "appendGitEvent > record-git-state EC-1 a log without the table gets the table with the row and the existing content stays unchanged",
+        "appendGitEvent > record-git-state EC-1 the separator line follows the header line and the row follows the separator",
+        "appendGitEvent > record-git-state AC-3 a second event is appended as the next row of the same table",
+        "appendGitEvent > record-git-state AC-3 a row is added directly after the last row of an existing table and the rest of the log stays unchanged",
+        "appendGitEvent > record-git-state AC-3 an event for a log file that does not exist yet creates the file with the table",
+        "appendGitEvent > record-git-state AC-3 the append is atomic: no temporary file is left next to the log"
+      ]
+    },
+    "integrations/specsmd/src/git/state/git-state.test.ts": {
+      "assertions": 21,
+      "sha256": "3157094b3bfa7c811a82cf1ecdd1884119ccae38097b6973c1f6dcaa0234b53c",
+      "skip_markers": 0,
+      "tests": [
+        "readGitBlock > record-git-state AC-1 a file without a git block reads as undefined (legacy artifact)",
+        "readGitBlock > record-git-state AC-1 the keys of a bolt block are read with null for an empty value",
+        "readGitBlock > record-git-state AC-1 a missing file is an error",
+        "writeGitBlock > record-git-state AC-1 the requirements keys are set and read back",
+        "writeGitBlock > record-git-state AC-1 the bolt keys are set and read back",
+        "writeGitBlock > record-git-state AC-1 a block added to a file keeps the original header and body bytes before it",
+        "writeGitBlock > record-git-state AC-2 other keys, comments and blank lines keep their bytes when the block is added",
+        "writeGitBlock > record-git-state AC-2 an existing block is updated key by key and the other keys of the file keep their bytes",
+        "writeGitBlock > record-git-state AC-2 a write keeps an existing block in place between the other keys",
+        "writeGitBlock > record-git-state AC-2 the write is atomic: no temporary file is left next to the target",
+        "writeGitBlock > record-git-state AC-2 a file with a broken frontmatter is left unchanged and the write fails",
+        "writeGitBlock > record-git-state AC-1 a missing file is created with a frontmatter that holds only the block",
+        "writeGitBlock > record-git-state AC-2 property: any other keys and comments keep their bytes when the git block is written"
+      ]
+    },
+    "integrations/specsmd/src/git/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "f48f05c5c1447e6d2248d4355db4f1a39836c59b86062112f28d7bb1bd3d97ae",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/git/worktree/git-provider.test.ts": {
+      "assertions": 31,
+      "sha256": "c591eadb278da48b3ff2aa5ab85339174b7b201175ddb829169699b56c0a4455",
+      "skip_markers": 0,
+      "tests": [
+        "git provider create > worktree-provider-orca-git AC-4 create runs git worktree add -b into <root>/<branch with / as ->",
+        "git provider create > worktree-provider-orca-git AC-4 the directory keeps -- of a work branch and replaces only /",
+        "git provider create > worktree-provider-orca-git AC-4 the base commit is the commit of the base ref at creation",
+        "git provider create > worktree-provider-orca-git EC-2 a target path that already exists is refused with exit 3 and nothing is created",
+        "git provider create > follow-up-worktrees AC-5 a branch name that git refuses is rejected before the directory and the branch are created",
+        "git provider create > worktree-provider-orca-git AC-4 list reports the worktrees of the repository with branch and head",
+        "git provider remove > worktree-provider-orca-git AC-5 remove deletes the worktree and the branch after the is-ancestor check",
+        "git provider remove > worktree-provider-orca-git AC-5 remove accepts a branch without own commits (the target contains its head)",
+        "git provider remove > worktree-provider-orca-git EC-3 a branch with own commits that the target does not contain is refused with exit 3 and kept",
+        "removal through either provider > worktree-provider-orca-git AC-5 property: a branch that is not an ancestor of the target is never removed by either provider"
+      ]
+    },
+    "integrations/specsmd/src/git/worktree/orca-client.test.ts": {
+      "assertions": 19,
+      "sha256": "851eb4c1985c5b3099e9fcfd7bd7889b36c2aa27a9e6ba7040f14c9e1a132f43",
+      "skip_markers": 0,
+      "tests": [
+        "createOrcaClient > worktree-provider-orca-git AC-1 create runs orca worktree create with name, base branch, parent worktree and --json",
+        "createOrcaClient > worktree-provider-orca-git AC-1 create without a parent omits --parent-worktree",
+        "createOrcaClient > worktree-provider-orca-git AC-1 create returns the path, the branch without refs/heads/ and the head",
+        "createOrcaClient > worktree-provider-orca-git AC-1 create rejects with the error output when orca exits non-zero",
+        "createOrcaClient > worktree-provider-orca-git AC-1 create rejects when the output is not the expected JSON",
+        "createOrcaClient > worktree-provider-orca-git AC-1 status runs orca status --json and reports a reachable runtime",
+        "createOrcaClient > worktree-provider-orca-git AC-4 status reports an unreachable runtime with a reason",
+        "createOrcaClient > worktree-provider-orca-git AC-4 status reports an unreachable runtime when the orca program cannot be started",
+        "createOrcaClient > worktree-provider-orca-git AC-4 status reports an unreachable runtime when orca exits non-zero",
+        "createOrcaClient > worktree-provider-orca-git AC-5 remove runs orca worktree rm for the worktree path",
+        "createOrcaClient > worktree-provider-orca-git AC-5 remove rejects when orca exits non-zero",
+        "createOrcaClient > worktree-provider-orca-git AC-5 list runs orca worktree list --json and maps path, branch and head"
+      ]
+    },
+    "integrations/specsmd/src/git/worktree/orca-provider.test.ts": {
+      "assertions": 41,
+      "sha256": "bf529b45415c7ee38f490777966069724c07bb973be0a8ca0ae967fe460d3ac3",
+      "skip_markers": 0,
+      "tests": [
+        "orca provider create > worktree-provider-orca-git AC-1 create calls orca with the requested name, the base branch and the parent branch",
+        "orca provider create > worktree-provider-orca-git AC-1 create without a parent passes no parent branch",
+        "orca provider create > worktree-provider-orca-git AC-2 a branch with another name, no own commits and the base as head is renamed to the requested name",
+        "orca provider create > worktree-provider-orca-git AC-2 the recorded path is the one Orca returned, not a git provider path",
+        "orca provider create > worktree-provider-orca-git AC-2 the base commit is the commit of the base ref, also for a remote-tracking base",
+        "orca provider create > worktree-provider-orca-git EC-1 a branch that already has the requested name is verified and returned without git branch -m",
+        "orca provider create > worktree-provider-orca-git AC-3 a branch with own commits is refused with exit 3, nothing renamed or removed",
+        "orca provider create > worktree-provider-orca-git AC-3 a branch whose head is not the base is refused with exit 3, nothing renamed or removed",
+        "orca provider create > worktree-provider-orca-git AC-3 an exact-name branch with own commits is refused with exit 3",
+        "orca provider create > worktree-provider-orca-git AC-1 a failed orca create is passed on to the caller as a rejection",
+        "orca provider remove and list > worktree-provider-orca-git AC-5 remove goes through orca after the is-ancestor check",
+        "orca provider remove and list > worktree-provider-orca-git AC-5 remove accepts a branch that the target contains after a merge",
+        "orca provider remove and list > worktree-provider-orca-git EC-3 a branch with own commits that the target does not contain is refused with exit 3 and kept",
+        "orca provider remove and list > worktree-provider-orca-git AC-5 list returns the worktrees that orca reports"
+      ]
+    },
+    "integrations/specsmd/src/git/worktree/refs.test.ts": {
+      "assertions": 10,
+      "sha256": "9508ffed84ce8b176f676500a7aa78b7d59b10b20144f1b106199f9222b5506c",
+      "skip_markers": 0,
+      "tests": [
+        "assertRefName > follow-up-worktrees AC-5 property: any string that git check-ref-format --branch refuses is rejected",
+        "assertConfigRefName > follow-up-worktrees AC-5 a valid configuration value is returned unchanged"
+      ]
+    },
+    "integrations/specsmd/src/git/worktree/select.test.ts": {
+      "assertions": 24,
+      "sha256": "02ecd97ca44efbf11cff5b641d63aac010c73187ce664a708dd9662a096abe75",
+      "skip_markers": 0,
+      "tests": [
+        "selectProvider > worktree-provider-orca-git AC-1 worktree_provider orca with a reachable runtime selects the Orca provider without a fallback",
+        "selectProvider > worktree-provider-orca-git AC-4 an unreachable runtime selects the git provider and the fallback reason names the runtime reason",
+        "selectProvider > worktree-provider-orca-git AC-4 a failing status check selects the git provider and the fallback reason carries the error",
+        "selectProvider > worktree-provider-orca-git AC-4 worktree_provider git selects the git provider, names worktree_provider in the reason and does not ask Orca",
+        "selectProvider > worktree-provider-orca-git AC-4 the git provider creates the worktree in the parent directory of the repository when worktree_root is null",
+        "selectProvider > worktree-provider-orca-git AC-4 the git provider creates the worktree in worktree_root when it is set",
+        "providerFor > worktree-provider-orca-git AC-5 a worktree recorded by orca is removed by the Orca provider although the configuration says git",
+        "providerFor > worktree-provider-orca-git AC-5 a worktree recorded by git is removed by the git provider although the configuration says orca"
+      ]
+    },
+    "integrations/specsmd/src/git/worktree/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "f3e1af79b47cf14c6fb9697820e3ce2fb0b7e157cfae46564f81f697e14fc74b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/hook/active.test.ts": {
+      "assertions": 16,
+      "sha256": "96ab966efa14d4a77235463f39b1faac7c951cba4c1dc032a83e864ce5935d48",
+      "skip_markers": 0,
+      "tests": [
+        "discoverActive (design 6.2) > returns nothing when no bolt has a state",
+        "discoverActive (design 6.2) > reads phase, round, globs, stubs and pending outputs of an active bolt",
+        "discoverActive (design 6.2) > lists every active bolt sorted by id",
+        "discoverActive (design 6.2) > keeps a state that is not valid JSON as active and reports the problem",
+        "discoverActive (design 6.2) > keeps a schema-invalid state active and reads the globs it still holds",
+        "discoverActive (design 6.2) > does not report a schema-invalid state whose phase is final",
+        "discoverActive (design 6.2) > ignores directories that are not bolt ids and bolts without a state file",
+        "discoverActive (design 6.2) > uses the bolt directory name as the id"
+      ]
+    },
+    "integrations/specsmd/src/hook/bash-rules.test.ts": {
+      "assertions": 78,
+      "sha256": "8a20d75f533c1d93d4c1878342fd41b0c4b8013041b719738b3de9c4b069f4b3",
+      "skip_markers": 0,
+      "tests": [
+        "write-like commands against tests (AC-3) > explains the denial with the conflict command",
+        "write-like commands against tests (AC-3) > allows test writes in the test phases",
+        "write-like commands against tests (AC-3) > denies production writes in a test phase",
+        "managed verification files > allows reading them",
+        "managed verification files > allows aidlc-gate itself, which writes them",
+        "human-only gate commands inside a role run (AC-2) > allows a role run to run the other gate commands, including raising a conflict",
+        "read-only roles (AC-4) > allows the profile test and test_selected commands",
+        "read-only roles (AC-4) > allows a profile test command whose first word is an absolute path",
+        "read-only roles (AC-4) > does not restrict workers or the main session",
+        "read-only roles (AC-4) > treats an unparsable command as allowed with a warning for a worker",
+        "read-only roles (AC-4) > does not warn for a command that parses",
+        "no active bolt (AC-5) and unrelated commands > allows everything when no view is active",
+        "no active bolt (AC-5) and unrelated commands > allows interpreter one-liners, which are not detected (documented limit)",
+        "no active bolt (AC-5) and unrelated commands > resolves relative operands against the input cwd",
+        "no active bolt (AC-5) and unrelated commands > does not deny a path outside the work tree",
+        "no active bolt (AC-5) and unrelated commands > follows a symlink into the tests",
+        "no active bolt (AC-5) and unrelated commands > applies the most restrictive of several active bolts",
+        "completion gate for bolt-complete.cjs (AC-1) > denies the upstream completion script while complete-check fails and lists the conditions",
+        "completion gate for bolt-complete.cjs (AC-1) > allows the script for a bolt that has no verified state (upstream bolt types)",
+        "completion gate for bolt-complete.cjs (AC-1) > allows the script without a bolt id",
+        "completion gate for bolt-complete.cjs (AC-1) > allows the script once every completion condition holds",
+        "completion gate for bolt-complete.cjs (AC-1) > denies when the state of the bolt cannot be read",
+        "completion gate for bolt-complete.cjs (AC-1) > does not consult complete-check for other commands",
+        "redirect operators that create files (bash-redirect-write-operators) > denies the exact form of the finding for the main session",
+        "redirect operators that create files (bash-redirect-write-operators) > still treats &> and &>> as writes",
+        "redirect operators that create files (bash-redirect-write-operators) > denies a read-only role any file redirect and names the target",
+        "test commands of the profile need the exact argument list (test-command-profile-argv-match) > denies a standalone placeholder that starts with a dash",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > denies the managed state file after a cd with a flag",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > denies the managed state file after a cd to a computed directory",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > fails closed for a bare cd, popd and a glob target",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > fails closed for a guarded glob in some directory",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > allows a relative write to a name that is not guarded anywhere",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > checks absolute targets as usual after an unknown cd",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > keeps following a static target and allows unguarded writes there",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > does not guard a directory outside the work tree",
+        "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > denies relative role writes after an unknown cd as for any other write"
+      ]
+    },
+    "integrations/specsmd/src/hook/checkpoint-reject-guard.test.ts": {
+      "assertions": 2,
+      "sha256": "bfcb260dc46ea351e3f449034db3ee7b9713f2c86d78dd2bd2cc8ccacaf3dca1",
+      "skip_markers": 0,
+      "tests": [
+        "checkpoint --reject is human-only > denies every --reject form inside a role run with the human-only message",
+        "checkpoint --reject is human-only > allows every --reject form in the main session"
+      ]
+    },
+    "integrations/specsmd/src/hook/hook-cli.test.ts": {
+      "assertions": 34,
+      "sha256": "86c653283365d9009c7505180bc10f82609cf17bacdd440830a1692547af8ecf",
+      "skip_markers": 0,
+      "tests": [
+        "contract fixtures > covers every rule family of design 6.3-6.5",
+        "command line behavior > prints usage and exits 0 for --help",
+        "command line behavior > exits 1, not 2, for an unknown entry so a mistyped command line never blocks a tool call",
+        "command line behavior > exits 1 with a message for stdin that is not a JSON object",
+        "command line behavior > never exits 2",
+        "command line behavior > denies write tools and exits 0 when an internal error happens with an active bolt",
+        "command line behavior > allows a Bash call without output when an internal error happens (design 6.5)",
+        "command line behavior > reads stdin only once and only for entries that need it",
+        "command line behavior > uses the real clock when none is injected"
+      ]
+    },
+    "integrations/specsmd/src/hook/hook-spawn.test.ts": {
+      "assertions": 24,
+      "sha256": "934c79fd04312926ebbdf9f79f64ec03334b9706260ad334736153bac299071d",
+      "skip_markers": 0,
+      "tests": [
+        "launcher inside a nested repository (hook-root-anchoring) > runs the build of the outer work tree and denies the locked test",
+        "launcher inside a nested repository (hook-root-anchoring) > applies the fail-closed rule of the outer work tree when the build is missing",
+        "launcher inside a nested repository (hook-root-anchoring) > uses CLAUDE_PROJECT_DIR when the process directory is inside it",
+        "launcher inside a nested repository (hook-root-anchoring) > stays inert without an active bolt",
+        "built hook through the launcher > denies a test edit; cwd of the process is not the work tree, cwd of the input is",
+        "built hook through the launcher > allows with empty stdout when the bolt does not guard the file",
+        "built hook through the launcher > blocks a stop mid-loop and then allows it",
+        "built hook through the launcher > blocks a verifier that stops without output",
+        "built hook through the launcher > injects the loop state at session start",
+        "built hook through the launcher > exits 1 for stdin that is not JSON",
+        "built hook through the launcher > answers within the latency budget of design 6.5 (p95 < 300 ms is checked in the walkthrough; here a generous bound)"
+      ]
+    },
+    "integrations/specsmd/src/hook/input.test.ts": {
+      "assertions": 8,
+      "sha256": "2f6e72c92939674658f7e30c46b1b81860b7763255867415fa4488e773640f25",
+      "skip_markers": 0,
+      "tests": [
+        "parseHookInput > maps the protocol fields of a pre-tool-use call",
+        "parseHookInput > reads stop_hook_active and the session start source",
+        "parseHookInput > treats a missing agent_id as the main session",
+        "parseHookInput > ignores fields of the wrong type instead of failing",
+        "parseHookInput > ignores unknown fields"
+      ]
+    },
+    "integrations/specsmd/src/hook/output.test.ts": {
+      "assertions": 6,
+      "sha256": "b76af6aa78de5fcee61855caddf23eb732f427ce3a9a28fbe92892aaa44dccad",
+      "skip_markers": 0,
+      "tests": [
+        "hook output documents > denies with the PreToolUse permission decision (design 6.3)",
+        "hook output documents > blocks a stop with decision and reason (design 6.4)",
+        "hook output documents > injects additional context at session start (design 6.5)",
+        "hook output documents > emits a single line of JSON for text with quotes and new lines"
+      ]
+    },
+    "integrations/specsmd/src/hook/path-rules.test.ts": {
+      "assertions": 30,
+      "sha256": "6f956edaae12f5e9044a0acc97382bed4b306c768f761dde5376d826195ee670",
+      "skip_markers": 0,
+      "tests": [
+        "managed verification files (AC-4) > does not treat a similarly named sibling as managed",
+        "managed verification files (AC-4) > guards only the verification directory of its own bolt",
+        "managed verification files (AC-4) > denies managed paths to worker roles and unknown callers as well",
+        "round outputs of read-only roles (AC-5) > denies the report of another role",
+        "round outputs of read-only roles (AC-5) > denies the report of another round",
+        "round outputs of read-only roles (AC-5) > denies any other path to a verifier, whatever the phase",
+        "round outputs of read-only roles (AC-5) > allows the registered output of the calling run",
+        "round outputs of read-only roles (AC-5) > lets the refuter write a verdict of the current round in triaging",
+        "round outputs of read-only roles (AC-5) > denies a verdict to a verifier role",
+        "locked tests (AC-2) > applies to worker roles too: an implementer cannot edit tests",
+        "locked tests (AC-2) > reports whether tests are guarded for a phase",
+        "production files in test phases (AC-3) > allows a declared stub file",
+        "production files in test phases (AC-3) > allows production files in implementing",
+        "production files in test phases (AC-3) > allows files that are neither tests nor production in every phase",
+        "degraded view (state that cannot be validated) > guards the verification directory and nothing else"
+      ]
+    },
+    "integrations/specsmd/src/hook/pre-tool-use.test.ts": {
+      "assertions": 68,
+      "sha256": "5882d5fceef0c2fd6b56fc42d506154ed848ff7bf82df8023a4aca5d936aa820",
+      "skip_markers": 0,
+      "tests": [
+        "no active bolt (AC-1, design 9.1.7) > allows writes and commands in a repository without bolts",
+        "no active bolt (AC-1, design 9.1.7) > allows everything when the bolt is complete or aborted",
+        "no active bolt (AC-1, design 9.1.7) > allows when cwd is missing or not inside a work tree",
+        "no active bolt (AC-1, design 9.1.7) > allows tools that are not guarded and ignores missing arguments",
+        "write tools with an active bolt > denies Edit of a test in implementing and names the conflict command (AC-2)",
+        "write tools with an active bolt > denies Write of production code that is not a stub in test-authoring (AC-3)",
+        "write tools with an active bolt > denies managed files with 'managed by aidlc-gate' (AC-4)",
+        "write tools with an active bolt > applies the rules to NotebookEdit through notebook_path",
+        "write tools with an active bolt > lets a verifier write its own report and nothing else (AC-5)",
+        "write tools with an active bolt > does not guard ordinary files while a bolt is active",
+        "worktree resolution (AC-6) > uses the memory-bank of the work tree of cwd, not of the session directory",
+        "worktree resolution (AC-6) > ignores CLAUDE_PROJECT_DIR",
+        "a repository nested in the work tree does not move the root (hook-root-anchoring) > denies a locked test written from the nested repository",
+        "a repository nested in the work tree does not move the root (hook-root-anchoring) > denies a managed state file written from the nested repository",
+        "a repository nested in the work tree does not move the root (hook-root-anchoring) > denies a Bash redirect to a locked test from the nested repository",
+        "a repository nested in the work tree does not move the root (hook-root-anchoring) > still allows an unguarded file written from the nested repository",
+        "path canonicalization > denies a '..' path that resolves into a test file",
+        "path canonicalization > denies a write through a symlinked directory and a symlinked file",
+        "path canonicalization > allows a path outside the work tree even if it looks like a test",
+        "several active bolts > applies the most restrictive rule of all of them",
+        "several active bolts > denies a managed file of either bolt",
+        "several active bolts > ignores a finished bolt next to an active one",
+        "Bash with an active bolt > denies a write-like command against a test and allows ordinary work (AC-3, AC-5)",
+        "Bash with an active bolt > denies the human-only commands inside a role run only",
+        "Bash with an active bolt > restricts a verifier to the read-only allowlist (AC-4)",
+        "Bash with an active bolt > uses the profile test commands of the state for the allowlist",
+        "failure policy (design 6.5) > guards the verification directory when the state is not valid JSON and nothing else",
+        "failure policy (design 6.5) > denies write tools and allows commands when an internal error happens with an active bolt",
+        "failure policy (design 6.5) > allows after an internal error when no bolt is active",
+        "state is not modified > leaves state.json byte for byte unchanged"
+      ]
+    },
+    "integrations/specsmd/src/hook/session.test.ts": {
+      "assertions": 50,
+      "sha256": "b14d02664bdf5629613751aed6e496cd0f63642ac1c24ff768d0bbdbbe1059c4",
+      "skip_markers": 0,
+      "tests": [
+        "stop (AC-1, AC-2, AC-4) > names the command of the phase: verifying -> ingest, deciding -> decide",
+        "stop (AC-1, AC-2, AC-4) > blocks again after the loop entered the phase anew",
+        "stop (AC-1, AC-2, AC-4) > blocks once more for the next phase",
+        "stop (AC-1, AC-2, AC-4) > allows when stop_hook_active is set and writes nothing",
+        "stop (AC-1, AC-2, AC-4) > allows without an active bolt",
+        "stop (AC-1, AC-2, AC-4) > allows and logs when the state is unreadable",
+        "stop (AC-1, AC-2, AC-4) > blocks for the first eligible bolt of several",
+        "stop (AC-1, AC-2, AC-4) > keeps the state valid so that aidlc-gate still reads it",
+        "stop (AC-1, AC-2, AC-4) > does not touch the state when the lock cannot be taken, and allows",
+        "session-start (AC-3, AC-4) > returns the bolt, phase, round, open load-bearing count and next step",
+        "session-start (AC-3, AC-4) > reports zero load-bearing findings when no ledger exists yet",
+        "session-start (AC-3, AC-4) > says the count is unknown when the ledger is unreadable",
+        "session-start (AC-3, AC-4) > describes every active bolt",
+        "session-start (AC-3, AC-4) > returns null without an active bolt",
+        "session-start (AC-3, AC-4) > returns null and logs when the only state is unreadable",
+        "session-start (AC-3, AC-4) > does not write anything"
+      ]
+    },
+    "integrations/specsmd/src/hook/shell.test.ts": {
+      "assertions": 53,
+      "sha256": "964b4eb5974d2c759c6668705111b7701155e328d0f15875490ca592e1881c7c",
+      "skip_markers": 0,
+      "tests": [
+        "splitting > returns no command for empty or blank input",
+        "splitting > splits on ; && || | & and newlines",
+        "splitting > keeps operators inside quotes",
+        "splitting > joins adjacent quoted and bare parts into one word",
+        "splitting > joins a backslash-newline continuation",
+        "splitting > honors escapes inside double quotes",
+        "splitting > drops comments that start a word",
+        "splitting > flags an unbalanced quote as unparsable",
+        "assignments > separates leading environment assignments",
+        "assignments > keeps a bare assignment as a command without words",
+        "assignments > treats a later key=value word as an argument",
+        "redirects > recognizes a descriptor duplication",
+        "redirects > does not take a quoted > for a redirect",
+        "redirects > keeps several redirects of one command",
+        "heredocs > skips the body so it is not parsed as commands",
+        "heredocs > treats an unterminated heredoc as running to the end",
+        "wrappers > replaces bash -c with the commands of the inner string",
+        "wrappers > unwraps eval with joined arguments",
+        "wrappers > inspects the inner string once: a second wrapper stays and is opaque",
+        "wrappers > does not unwrap a script invocation",
+        "wrappers > flags an unbalanced inner string as unparsable",
+        "command substitution > adds the commands of $( ) and backticks to the list",
+        "command substitution > inspects substitutions inside double quotes but not single quotes",
+        "command substitution > keeps a substitution with spaces inside one word",
+        "robustness > never throws on arbitrary input",
+        "robustness > never throws on shell-looking input"
+      ]
+    },
+    "integrations/specsmd/src/hook/subagent-stop.test.ts": {
+      "assertions": 56,
+      "sha256": "20c459fbd344632a8f72ce3f1fbeedf99055e5a5c3ab3bcc46c615f57b94a238",
+      "skip_markers": 0,
+      "tests": [
+        "registered output (AC-1..AC-4) > blocks with the expected path when the output file is missing (AC-1)",
+        "registered output (AC-1..AC-4) > blocks with the schema errors of the ledger validator for an invalid output (AC-2)",
+        "registered output (AC-1..AC-4) > blocks when the file is not JSON",
+        "registered output (AC-1..AC-4) > requires one ac verdict per criterion of the bolt for the functional role",
+        "registered output (AC-1..AC-4) > allows the second stop that is still invalid and marks the role failed (AC-3)",
+        "registered output (AC-1..AC-4) > lets ingest continue with a role the hook marked failed",
+        "registered output (AC-1..AC-4) > allows a valid output and leaves the state untouched (AC-4)",
+        "registered output (AC-1..AC-4) > honors stop_hook_active: no second block, role marked failed",
+        "registered output (AC-1..AC-4) > allows a valid output even when stop_hook_active is set",
+        "registered output (AC-1..AC-4) > tracks two parallel verifiers of the same role by their own agent ids",
+        "output derived from role and round (no expect) > blocks, registers the run and fails it on the second stop",
+        "output derived from role and round (no expect) > allows a valid derived output without registering anything",
+        "output derived from role and round (no expect) > has no expectation outside the verifying phase",
+        "refuter > blocks a missing verdict and allows a valid one",
+        "refuter > blocks a verdict for another finding or lens than the registered one",
+        "refuter > blocks an invalid verdict with the validator errors",
+        "refuter > allows a refuter that was not registered: its path cannot be derived",
+        "other callers and states (AC-5) > allows an unknown or missing agent type",
+        "other callers and states (AC-5) > allows when no bolt is active and creates no file",
+        "other callers and states (AC-5) > allows when the bolt is final",
+        "other callers and states (AC-5) > allows and logs when the state cannot be read",
+        "other callers and states (AC-5) > allows when the lock cannot be taken, to avoid a stop loop, and leaves the state alone",
+        "other callers and states (AC-5) > blocks when the registered output lies outside the verification directory"
+      ]
+    },
+    "integrations/specsmd/src/hook/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "034fbd70fa21a6ec0900da08fe8d7204581a15a0cf0c64645af7ba905fa3e8b8",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/hook/worktree.test.ts": {
+      "assertions": 40,
+      "sha256": "7218adf0a4bffe2b6dab690e61f1d3680492b43bb4efd00f2b76c5132503e515",
+      "skip_markers": 0,
+      "tests": [
+        "findWorktreeRoot > finds the nearest directory that holds .git",
+        "findWorktreeRoot > accepts a .git file, the form used by linked work trees",
+        "findWorktreeRoot > falls back to the nearest memory-bank directory without git",
+        "findWorktreeRoot > returns null outside any work tree",
+        "findWorktreeRoot > returns null for a directory that does not exist",
+        "findWorktreeRoot > returns the real path of a root reached through a symlink",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > climbs past a nested .git to the outer root that holds a bolt state",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > climbs past several nested repositories",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > is not moved by a state planted inside the nested repository",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > recognizes a .git file of a linked work tree as the nested marker too",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > keeps the nearest root when no ancestor holds a bolt state",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > keeps a linked work tree outside the session directory",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > does not climb above CLAUDE_PROJECT_DIR when cwd is inside it",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > climbs inside CLAUDE_PROJECT_DIR to the outermost state holder",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > ignores a CLAUDE_PROJECT_DIR that does not exist",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > reads CLAUDE_PROJECT_DIR from the environment by default",
+        "findWorktreeRoot with a nested repository (hook-root-anchoring) > climbs from the real path of a cwd reached through a symlink",
+        "listDirectories > lists directories relative to the root, without .git and node_modules",
+        "listDirectories > does not follow symlinks",
+        "listDirectories > returns null above the limit",
+        "resolveReal > keeps a plain existing path",
+        "resolveReal > resolves a symlink to its target",
+        "resolveReal > follows a link before a '..' segment, as the kernel does",
+        "resolveReal > keeps a missing tail lexically and normalizes '..' inside it",
+        "resolveReal > resolves a relative link target against the link directory",
+        "resolveReal > does not hang or throw on a symlink loop",
+        "resolveReal > never throws for arbitrary relative segments",
+        "relativeToRoot > resolves a relative path against the input cwd",
+        "relativeToRoot > accepts an absolute path inside the root",
+        "relativeToRoot > canonicalizes '..' segments before matching",
+        "relativeToRoot > follows a symlink into a guarded directory",
+        "relativeToRoot > follows a symlink to a single file",
+        "relativeToRoot > returns null for a path outside the root",
+        "relativeToRoot > returns null for a symlink that leaves the root",
+        "relativeToRoot > does not treat a sibling with the same prefix as inside",
+        "relativeToRoot > maps the root itself to the empty path",
+        "relativeToRoot > uses POSIX separators and drops a trailing slash"
+      ]
+    },
+    "integrations/specsmd/src/shared/cli.test.ts": {
+      "assertions": 105,
+      "sha256": "fce8871832ff70ca20a3bf7ea3c10edca4c0ef57fd7beb908510c267ab2ad68c",
+      "skip_markers": 0,
+      "tests": [
+        "usage errors (exit 2) > prints usage to stderr and exits 2 for an unknown option",
+        "usage errors (exit 2) > rejects an unknown command",
+        "usage errors (exit 2) > rejects missing sub-commands and no arguments",
+        "usage errors (exit 2) > rejects a missing option value",
+        "usage errors (exit 2) > rejects a missing required option",
+        "usage errors (exit 2) > rejects a missing required positional",
+        "usage errors (exit 2) > rejects unexpected positionals",
+        "usage errors (exit 2) > rejects a value outside the declared choices",
+        "usage errors (exit 2) > rejects a value given to a boolean option",
+        "usage errors (exit 2) > rejects an invalid log level",
+        "usage errors (exit 2) > emits a JSON error object on stdout in --json mode and details on stderr",
+        "help and version > prints top-level help to stdout with exit 0",
+        "help and version > prints command help including options",
+        "help and version > prints group help listing sub-commands",
+        "help and version > prints the version when declared",
+        "help and version > renders help as a pure function",
+        "dispatch > passes parsed options and positionals to the handler",
+        "dispatch > supports short options and boolean flags",
+        "dispatch > lets a command with a handler also own sub-commands",
+        "dispatch > accepts global options before or after the command",
+        "dispatch > awaits asynchronous handlers",
+        "results > prints text to stdout in plain mode",
+        "results > prints a single result object in --json mode",
+        "results > maps a handler exit code to ok:false and the process exit code",
+        "results > maps typed errors to their exit code, message on stderr",
+        "results > puts ok:false, the exit code and the error in the --json result of a failing command",
+        "results > maps usage errors thrown by a handler to exit 2",
+        "results > maps unexpected errors to exit 1 without leaking the stack by default",
+        "results > maps rejected promises the same way",
+        "logging > defaults to warn and writes only to stderr",
+        "logging > honours --log-level",
+        "logging > honours AIDLC_LOG_LEVEL and lets the option win",
+        "logging > keeps stdout of --json clean of log lines"
+      ]
+    },
+    "integrations/specsmd/src/shared/errors.test.ts": {
+      "assertions": 40,
+      "sha256": "a8d81f26a789659eba9f27bbd5b3ae61cd1f325beef10fa77a971c54c693f9f8",
+      "skip_markers": 0,
+      "tests": [
+        "AidlcError > carries code, exit code and cause",
+        "AidlcError > defaults the exit code to 1",
+        "typed errors > maps UsageError to exit code 2",
+        "typed errors > describes a failed spawn",
+        "typed errors > describes a timeout with partial output",
+        "typed errors > describes a failed git invocation",
+        "typed errors > describes lock failures",
+        "typed errors > describes parse errors with location",
+        "typed errors > allows callers to choose the exit code of a subclass",
+        "exitCodeOf > returns the code of typed errors and 1 otherwise",
+        "formatError > renders the cause chain",
+        "formatError > renders non-error values"
+      ]
+    },
+    "integrations/specsmd/src/shared/exec.test.ts": {
+      "assertions": 32,
+      "sha256": "44646cfb7ac9353792dc646a0df69cb4f82176921d28f46058830316ab2b05bd",
+      "skip_markers": 0,
+      "tests": [
+        "exec > passes shell metacharacters literally and reports the full result",
+        "exec > does not expand globs or variables in arguments",
+        "exec > returns a non-zero status as a result",
+        "exec > captures raw bytes",
+        "exec > feeds stdin",
+        "exec > honours cwd and env, and unsets variables mapped to undefined",
+        "exec > reports a signal termination",
+        "exec > throws a typed error when the program does not exist",
+        "exec > rejects an empty command",
+        "exec > kills the whole process group on timeout and throws a typed error",
+        "exec > stops a command that exceeds the output limit",
+        "execOk > returns the result for status 0",
+        "execOk > throws ExecError with output for a non-zero status"
+      ]
+    },
+    "integrations/specsmd/src/shared/exit-codes.test.ts": {
+      "assertions": 8,
+      "sha256": "8868cecaf945f19fb9a41f354e7a9909a363d852dd1fc82ecb0253af23c5e647",
+      "skip_markers": 0,
+      "tests": [
+        "exit codes > defines the common codes",
+        "exit codes > matches the aidlc-sync table (design 3.7)",
+        "exit codes > matches the aidlc-gate table (design 7.3)",
+        "exit codes > keeps the shared codes identical in both tables",
+        "exit codes > uses unique values inside each table"
+      ]
+    },
+    "integrations/specsmd/src/shared/frontmatter.test.ts": {
+      "assertions": 53,
+      "sha256": "6f8c5d133f3c44c2a66f249ba04c67f6a3b3fb0608785cf8f0b87a6e7d61d2b2",
+      "skip_markers": 0,
+      "tests": [
+        "FrontmatterDocument.parse > exposes data, key order and body",
+        "FrontmatterDocument.parse > keeps ISO timestamps as strings",
+        "FrontmatterDocument.parse > accepts string input",
+        "FrontmatterDocument.parse > treats an empty header as empty data",
+        "FrontmatterDocument.parse > handles CRLF delimiters",
+        "FrontmatterDocument.parse > handles a header closed on the last line without newline",
+        "FrontmatterDocument.parse > does not treat a later --- line in the body as a delimiter",
+        "FrontmatterDocument.parse > keeps a UTF-8 byte order mark",
+        "round trip > returns identical bytes when nothing changed",
+        "round trip > keeps body bytes and key order after a field update",
+        "round trip > appends new keys at the end and removes deleted keys",
+        "round trip > does not reflow long strings",
+        "round trip > keeps arbitrary body text intact after an update",
+        "round trip > creates a header for a document that had none",
+        "errors > reports missing frontmatter with file and line",
+        "errors > reports an unterminated header at the opening line",
+        "errors > reports YAML syntax errors with the file line",
+        "errors > reports duplicate keys",
+        "errors > rejects a header that is not a mapping",
+        "errors > reports an encoding error for bytes that are not UTF-8",
+        "file helpers > reads and writes back identical bytes",
+        "file helpers > reports the path in parse errors",
+        "file helpers > persists updates"
+      ]
+    },
+    "integrations/specsmd/src/shared/fs-atomic.test.ts": {
+      "assertions": 45,
+      "sha256": "5fc165e976acf95571d9552ebfe827543e1bef90ed7d6df86cdaa6f1a4f9f2b7",
+      "skip_markers": 0,
+      "tests": [
+        "writeAtomic > creates a new file with the given content",
+        "writeAtomic > writes bytes and replaces existing content",
+        "writeAtomic > applies the requested mode and preserves the mode of an existing file",
+        "writeAtomic > keeps the old content and removes the temporary file when the write is interrupted",
+        "writeAtomic > never exposes a partial file when the process is killed between write and rename",
+        "writeAtomic > fails with the platform error when the directory does not exist",
+        "isProcessAlive > detects the current process and a finished one",
+        "withLock > runs the function exclusively and removes the lock afterwards",
+        "withLock > returns the value of synchronous functions",
+        "withLock > releases the lock when the function throws",
+        "withLock > creates the lock directory when it is missing",
+        "withLock > waits up to the timeout and then fails with a typed error",
+        "withLock > acquires the lock when the holder releases it within the timeout",
+        "withLock > replaces a lock whose pid is not alive",
+        "withLock > replaces a lock with unreadable content",
+        "withLock > replaces a lock older than staleAfterMs even if the pid is alive",
+        "withLock > does not replace a fresh lock of a live process",
+        "withLock > does not remove a lock that now belongs to somebody else",
+        "withLock > fails with a typed error when the lock directory cannot be created",
+        "withLock > excludes a second process, times out, and recovers after the holder is killed"
+      ]
+    },
+    "integrations/specsmd/src/shared/git-worktree-tree.test.ts": {
+      "assertions": 13,
+      "sha256": "f05fe44afd11a2847378d54764112f688d43a21d5bc6ae856d3ed379a98a17a2",
+      "skip_markers": 0,
+      "tests": [
+        "writeTreeOfWorkTree > equals the base tree when the work tree is unchanged",
+        "writeTreeOfWorkTree > makes git diff show only real changes: modified, added (untracked) and deleted files",
+        "writeTreeOfWorkTree > does not list files outside the scope as deleted",
+        "writeTreeOfWorkTree > skips ignored files",
+        "writeTreeOfWorkTree > keeps the base content of excluded paths, whether they changed, appeared or vanished",
+        "writeTreeOfWorkTree > is deterministic for identical work tree content",
+        "writeTreeOfWorkTree > leaves the real index and the work tree status untouched",
+        "writeTreeOfWorkTree > works from a sub-directory of the repository",
+        "writeTreeOfWorkTree > rejects a base that is not a revision"
+      ]
+    },
+    "integrations/specsmd/src/shared/git.test.ts": {
+      "assertions": 55,
+      "sha256": "49f2ad22da4dd63af74e698b0ca28aeeeac2c657fa723fc0b7ca335c84e42f73",
+      "skip_markers": 0,
+      "tests": [
+        "showToplevel and revParse > resolves the repository root from a sub-directory",
+        "showToplevel and revParse > fails outside a repository with a typed error",
+        "showToplevel and revParse > resolves revisions and rejects unknown or option-like ones",
+        "diffNameOnly and diffUnified0 > lists changed files between two commits, including odd names",
+        "diffNameOnly and diffUnified0 > compares a commit with the working tree when head is omitted",
+        "diffNameOnly and diffUnified0 > returns a zero-context unified diff",
+        "diffNameOnly and diffUnified0 > returns an empty string without changes",
+        "mergeFile > merges non-overlapping changes cleanly",
+        "mergeFile > reports the number of conflicts and writes labelled markers",
+        "mergeFile > counts several conflicts",
+        "mergeFile > handles bytes that are not valid UTF-8",
+        "mergeFile > does not leave temporary files behind",
+        "hashObject > matches git for text and binary content",
+        "hashObject > does not store the object unless asked",
+        "writeTreeOfPaths > returns the tree id of a directory using a temporary index",
+        "writeTreeOfPaths > matches git add + write-tree for an arbitrary set of paths",
+        "writeTreeOfPaths > leaves the real index untouched",
+        "writeTreeOfPaths > hashes work-tree bytes, not filtered content",
+        "writeTreeOfPaths > records executable files and symbolic links",
+        "writeTreeOfPaths > works from a sub-directory of the work tree",
+        "writeTreeOfPaths > returns the empty tree for no paths",
+        "writeTreeOfPaths > rejects paths outside the work tree",
+        "writeTreeOfPaths > fails with a typed error for a missing path",
+        "isClean > reports a clean and a dirty work tree",
+        "isClean > treats untracked files as dirty and can be limited to paths",
+        "isClean > does not rewrite the index"
+      ]
+    },
+    "integrations/specsmd/src/shared/glob.test.ts": {
+      "assertions": 14,
+      "sha256": "4e9cbf1d3d8ea02bfc30b52a6b4548b8443226b28b5d02ee45e34a1fe961eb8b",
+      "skip_markers": 0,
+      "tests": [
+        "globMatchAny > is true when any pattern matches",
+        "compileGlob > returns an anchored regular expression",
+        "compileGlob > a/x.ts",
+        "compileGlob > xa/x.ts",
+        "compileGlob > a/x.tsx",
+        "compileGlob > returns a stateless matcher usable repeatedly",
+        "compileGlob > a.ts",
+        "expandBraces > expands alternatives, nesting and empty items"
+      ]
+    },
+    "integrations/specsmd/src/shared/hash.test.ts": {
+      "assertions": 16,
+      "sha256": "9233fd424fdfc690dede8fa498d1219e7f20db9ae996cf514dca4898bebabcf9",
+      "skip_markers": 0,
+      "tests": [
+        "sha256Hex > matches published vectors",
+        "sha256Hex > hashes bytes that are not valid UTF-8",
+        "sha256File > hashes file bytes, including non-UTF-8 content",
+        "sha256File > hashes an empty file",
+        "sha256File > rejects when the file does not exist",
+        "shortId > returns the leading hex characters",
+        "shortId > rejects invalid lengths",
+        "sha256Parts > joins parts with a separator",
+        "sha256Parts > is sensitive to part boundaries"
+      ]
+    },
+    "integrations/specsmd/src/shared/launchers.test.ts": {
+      "assertions": 29,
+      "sha256": "e4c9bc3578dc4e6a21e7fea1bc59b5f2424d3861942b289ead9af70e8f910ea9",
+      "skip_markers": 0,
+      "tests": [
+        "launchers with a built dist > passes the exit code of the command through",
+        "launchers with a built dist > forwards stdin to the command",
+        "launchers with a built dist > resolves the repository root from the working directory",
+        "launchers with a built dist > uses the dist of the work tree that contains the working directory",
+        "launchers with a built dist > falls back to the location of the launcher outside a git repository",
+        "launchers with a built dist > adds little start-up time over bare node",
+        "launchers without dist > aidlc-hook allows everything when no verified bolt is active",
+        "launchers without dist > aidlc-hook allows when there is no memory-bank at all",
+        "launchers without dist > aidlc-hook denies write tools while a verified bolt is active (fail-closed)",
+        "launchers without dist > aidlc-hook still allows other tools so that the install command can run",
+        "launchers without dist > aidlc-hook allows non-tool events while a bolt is active"
+      ]
+    },
+    "integrations/specsmd/src/shared/log.test.ts": {
+      "assertions": 20,
+      "sha256": "f8d12508840f472b761c03842db70795fc3997b576a68235ee1e866615a28059",
+      "skip_markers": 0,
+      "tests": [
+        "resolveLogLevel > defaults to warn",
+        "resolveLogLevel > reads AIDLC_LOG_LEVEL",
+        "resolveLogLevel > prefers the command line over the environment",
+        "resolveLogLevel > rejects unknown levels with a usage error",
+        "resolveLogLevel > ignores an empty environment value",
+        "parseLogLevel > accepts every documented level",
+        "createLogger > filters by level",
+        "createLogger > logs everything at debug and only errors at error",
+        "createLogger > defaults to warn",
+        "createLogger > renders structured attributes",
+        "createLogger > terminates each record with a newline",
+        "createLogger > writes to stderr and never to stdout by default"
+      ]
+    },
+    "integrations/specsmd/src/shared/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "ffc8bc56f97b53f5d65f3f511a633a1db2f61d0a79b7016793ea71d7d92099b4",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/shared/typescript-strictness.test.ts": {
+      "assertions": 11,
+      "sha256": "fb9e276b3ea2f0c6f9e21fd178942cf62eaa016a674c8e82d6f78cb1b002bd78",
+      "skip_markers": 0,
+      "tests": [
+        "tsconfig.json strictness > accepts well-typed code",
+        "tsconfig.json strictness > rejects an implicit any",
+        "tsconfig.json strictness > rejects an unchecked index access",
+        "tsconfig.json strictness > rejects undefined assigned to an optional property",
+        "tsconfig.json strictness > declares the compiler options required by the design"
+      ]
+    },
+    "integrations/specsmd/src/shared/upstream-scripts.test.ts": {
+      "assertions": 20,
+      "sha256": "9c4084588c59e4080a7791aef96247117d38498976fadfce02319e72739429c2",
+      "skip_markers": 0,
+      "tests": [
+        "upstream script dependencies > declares fs-extra and js-yaml in root dependencies with the upstream ranges",
+        "upstream script dependencies > locks both dependencies at the root",
+        "upstream script dependencies > completes a bolt in a temporary memory-bank using the repository node_modules",
+        "upstream script dependencies > keeps the upstream precondition: a bolt that is not in-progress is rejected by its own logic"
+      ]
+    },
+    "integrations/specsmd/src/vendor/cli.test.ts": {
+      "assertions": 59,
+      "sha256": "ec0f9e79f11c1030307a1a6bd512150fa2ef884cfc889c58e65c4d3252d6dc35",
+      "skip_markers": 0,
+      "tests": [
+        "verify > prints a JSON result with zero drift and exits 0",
+        "verify > works from a sub-directory of the work tree",
+        "verify > exits 5 naming the pristine file",
+        "verify > exits 4 with a drift entry and prints it in plain mode",
+        "verify > exits 6 for an overlay collision",
+        "verify > exits 5 with a message when the manifest is missing",
+        "verify > exits 5 outside a git work tree",
+        "status and doctor > prints status as JSON",
+        "status and doctor > prints status as text",
+        "status and doctor > doctor exits 5 when the script dependencies are not resolvable",
+        "status and doctor > doctor exits 0 in a healthy environment",
+        "materialize and patch commands > materialize --dry-run lists the planned writes; materialize rewrites a deleted file",
+        "materialize and patch commands > materialize exits 4 on drift and --force overwrites",
+        "materialize and patch commands > patch list, record (repeated --files) and drop",
+        "materialize and patch commands > patch record exits 2 for the earlier-patch rule",
+        "upgrade command > exits 2 for --source dir without --expect-tree and for --continue without a state",
+        "upgrade command > runs a dry run, a conflicting upgrade and --abort through the command line",
+        "usage > exits 2 for an unknown command and a missing sub-command",
+        "usage > prints help with every command",
+        "usage > exports a default specification"
+      ]
+    },
+    "integrations/specsmd/src/vendor/doctor.test.ts": {
+      "assertions": 26,
+      "sha256": "3ad788cb3e5916035ac9038ee1b2f3f9a18b301bc4c130ab69639bf3064fcf4c",
+      "skip_markers": 0,
+      "tests": [
+        "doctor > exits 0 for a healthy repository",
+        "doctor > exits 5 naming fs-extra and js-yaml when they are not resolvable from the scripts directory",
+        "doctor > reports a role definition file without a name and exits 4",
+        "doctor > reports a missing description and a file without frontmatter",
+        "doctor > exits 5 with detected and required versions when Node is too old",
+        "doctor > exits 5 with detected and required versions when git is too old or missing",
+        "doctor > reports an overlay file named like an installer-owned file",
+        "doctor > includes the verify result and keeps checking the environment when verify fails"
+      ]
+    },
+    "integrations/specsmd/src/vendor/fs-ops.test.ts": {
+      "assertions": 40,
+      "sha256": "cac58c915cded101dee8aeba5979eb1c2af6b67858f5845e9b6f256a0855d0c8",
+      "skip_markers": 0,
+      "tests": [
+        "applyChanges > writes new and existing files, creating directories, with the requested mode",
+        "applyChanges > deletes files and replaces a directory as a whole",
+        "applyChanges > removes its staging and rollback directories after success",
+        "applyChanges > leaves the work tree untouched and removes staging when staging fails",
+        "applyChanges > restores every original when placing fails midway",
+        "applyChanges > refuses paths that leave the root",
+        "applyChanges > is a no-op for an empty change list",
+        "applyChanges and symbolic links (sync-symlink-refusal) > refuses a target below a symlink that points outside and writes nothing there",
+        "applyChanges and symbolic links (sync-symlink-refusal) > refuses a target below a symlink that points inside the repository",
+        "applyChanges and symbolic links (sync-symlink-refusal) > refuses to write or delete a target that is itself a symlink",
+        "applyChanges and symbolic links (sync-symlink-refusal) > refuses a dangling symlink as a target",
+        "applyChanges and symbolic links (sync-symlink-refusal) > refuses when the working directory is a symlink and creates no stage directory",
+        "applyChanges and symbolic links (sync-symlink-refusal) > applies nothing when only a later change goes through a symlink",
+        "applyChanges and symbolic links (sync-symlink-refusal) > accepts a root that is reached through a symlink",
+        "resolveInsideReal > returns the absolute path of a plain path, existing or not",
+        "resolveInsideReal > rejects a path through a symlink"
+      ]
+    },
+    "integrations/specsmd/src/vendor/manifest.test.ts": {
+      "assertions": 42,
+      "sha256": "67a39d03625073a3daa7248b5a59037bc448dba170a0b94f12c2666e20d6e69e",
+      "skip_markers": 0,
+      "tests": [
+        "ManifestDocument.parse > reads the typed model",
+        "ManifestDocument.parse > applies defaults of optional patch fields",
+        "ManifestDocument.parse > rejects invalid YAML with a provenance error naming the file",
+        "ManifestDocument.parse > rejects an unknown schema",
+        "ManifestDocument.parse > lists missing and mistyped fields",
+        "ManifestDocument.parse > rejects pristine entries with a malformed sha256 or mode",
+        "problems > is empty for a valid manifest with patches",
+        "problems > requires kebab-case unique patch ids",
+        "problems > requires targets to be mapped paths",
+        "problems > requires hash maps keyed by exactly the targets",
+        "problems > detects an unmapped pristine file and two sources with one target",
+        "collisions > reports an overlay glob that matches a mapped target",
+        "collisions > is empty when overlay globs only cover unmapped paths",
+        "rewrite > replaces patches and keeps comments and untouched sections",
+        "rewrite > replaces upstream info and rewrites the pristine inventory as sorted flow entries",
+        "rewrite > serializes an empty patch list as a flow sequence",
+        "loadManifest > reads vendor/specsmd/UPSTREAM.yaml below the root",
+        "loadManifest > names the path when the manifest is missing"
+      ]
+    },
+    "integrations/specsmd/src/vendor/mapping.test.ts": {
+      "assertions": 17,
+      "sha256": "103987d798e21c23f2a0b8cf847d460b7aa0771b5dc1f4522f465a897ff1cdbc",
+      "skip_markers": 0,
+      "tests": [
+        "mapSource > maps a command file to both tool locations",
+        "mapSource > maps everything else below .specsmd/aidlc keeping the depth",
+        "mapSource > lets {name} match a single segment only; the first matching rule wins",
+        "mapSource > returns undefined when no rule matches",
+        "mapSource > escapes regular expression characters of the pattern",
+        "mapSources > is total and injective for the upstream layout",
+        "mapSources > reports unmapped sources",
+        "mapSources > reports two sources that map to the same target",
+        "validateRules > accepts the upstream rules",
+        "validateRules > rejects a placeholder in `to` that is missing in `from`",
+        "validateRules > rejects empty target lists, absolute paths and parent segments"
+      ]
+    },
+    "integrations/specsmd/src/vendor/materialize.test.ts": {
+      "assertions": 63,
+      "sha256": "052864fdd5cb3746366d6fe762dd18774399806ae4eb8d5192f0cdadacd1006e",
+      "skip_markers": 0,
+      "tests": [
+        "materialize: fresh workspace > writes every mapped target and the installed manifest; verify then exits 0",
+        "materialize: fresh workspace > writes the installed manifest in the upstream format (quoted timestamp)",
+        "materialize: fresh workspace > recreates missing directories (after an uninstall)",
+        "materialize: fresh workspace > is idempotent: a second run changes nothing, not even installed_at",
+        "materialize: fresh workspace > rewrites the installed manifest when the version differs",
+        "materialize: drift > without --force exits 4, lists the drifted paths and writes nothing",
+        "materialize: drift > with --force overwrites and saves the previous content under .aidlc-sync/backup",
+        "materialize: overlay and unmapped files > never writes or deletes overlay, unmapped or orphan files",
+        "materialize: --dry-run > prints the planned writes and changes no file",
+        "materialize: --dry-run > reports drift in a dry run without --force",
+        "materialize: failures > blocks a concurrent run through the lock",
+        "materialize: failures > leaves the work tree untouched, removes staging and fails when the disk errors during staging",
+        "materialize: failures > refuses to write from a broken pristine copy (exit 5)",
+        "materialize: failures > refuses an overlay that collides with a mapped path (exit 6)",
+        "materialize: failures > fails with the patch id when a patch no longer applies (exit 4)",
+        "materialize: failures > leaves a clean git status apart from the written files",
+        "materialize: symbolic links (sync-symlink-refusal) > fails with --force and writes nothing outside when a mapped directory is a symlink",
+        "materialize: symbolic links (sync-symlink-refusal) > does not copy a backup through a symlinked working directory"
+      ]
+    },
+    "integrations/specsmd/src/vendor/patch-ops.test.ts": {
+      "assertions": 54,
+      "sha256": "153ac1a9a786997589f380efd638fc4ca268134923302e3c2c9b1f10327fec2a",
+      "skip_markers": 0,
+      "tests": [
+        "patch record: existing patch > replaces the patch file, updates the manifest hashes and verify exits 0",
+        "patch record: existing patch > keeps header comments of the manifest",
+        "patch record: existing patch > keeps files of the patch that are not named in --files",
+        "patch record: existing patch > uses the targets of the patch when --files is omitted",
+        "patch record: existing patch > refuses to record into an earlier patch when a later patch touches the file (exit 2)",
+        "patch record: existing patch > removes a file from the patch when the work file equals the state before the patch",
+        "patch record: existing patch > refuses to empty a patch and points to patch drop (exit 2)",
+        "patch record: existing patch > is a no-op with a message when there is no difference",
+        "patch record: new patch > creates the patch at the end of the order with normalized paths and no index lines",
+        "patch record: new patch > without --files records every modified target",
+        "patch record: new patch > is a no-op when nothing differs",
+        "patch record: new patch > encodes a file without a trailing newline and applies it exactly",
+        "patch record: new patch > rejects an invalid id, an unmapped file and a binary file with a usage error",
+        "patch record: new patch > rejects a missing file",
+        "patch list > returns id, order, targets and hashes",
+        "patch list > is empty without patches",
+        "patch drop > removes an independent patch and requires materialize afterwards",
+        "patch drop > refuses a patch that later patches depend on (exit 2)",
+        "patch drop > rejects an unknown id"
+      ]
+    },
+    "integrations/specsmd/src/vendor/patch.test.ts": {
+      "assertions": 32,
+      "sha256": "29c807786a6d4f6563fd9bcfd6bfea69ee9181fab284367c217c3298b937024e",
+      "skip_markers": 0,
+      "tests": [
+        "diffFile > returns undefined when the contents are identical",
+        "diffFile > emits a, b paths, 3 lines of context, LF endings and no index lines",
+        "diffFile > merges changes separated by at most six unchanged lines into one hunk",
+        "diffFile > uses the line before the change as start for a zero-length old range",
+        "diffFile > encodes a missing final newline on both sides",
+        "diffFile > treats a changed final newline as a change of the last line",
+        "diffFile > keeps CR characters as part of the line",
+        "diffFile > refuses binary content with a usage error",
+        "parsePatch > round-trips formatted text",
+        "parsePatch > accepts headers with index lines and counts omitted for a single line",
+        "parsePatch > rejects hunks whose counts do not match their lines",
+        "parsePatch > rejects creation and deletion headers",
+        "parsePatch > rejects mismatching old and new paths",
+        "parsePatch > returns an empty list for an empty patch text",
+        "applyFilePatch > applies exactly",
+        "applyFilePatch > fails when the context differs (no fuzz)",
+        "applyFilePatch > fails when lines were inserted above (no offset search)",
+        "applyFilePatch > fails when a hunk lies beyond the end of the file",
+        "applyFilePatch > fails on binary content",
+        "applyFilePatch > applies several hunks and a final-newline change",
+        "round trip property > apply(diff(a, b), a) == b"
+      ]
+    },
+    "integrations/specsmd/src/vendor/status.test.ts": {
+      "assertions": 12,
+      "sha256": "4de629eb25da234af308dfee42bb87630bc8b4a40885054c7dbbbd6ab6c0c488",
+      "skip_markers": 0,
+      "tests": [
+        "status > reports version, commit, tree, patches with target counts, zero drift, overlay count and no pending upgrade",
+        "status > counts drifted files without failing",
+        "status > reports the pending patch and the conflicted files of an interrupted upgrade"
+      ]
+    },
+    "integrations/specsmd/src/vendor/test-helpers.ts": {
+      "assertions": 0,
+      "sha256": "7beb6e33b2b0559649cf9198407f23aba2492bc4631a2b938f5fcdb363d4a2e2",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/src/vendor/upgrade-state.test.ts": {
+      "assertions": 27,
+      "sha256": "e5ddcd7d0a17bff8d49d6d1c52b5ac36c7dca01bff5053184fc5400fa22b2a2d",
+      "skip_markers": 0,
+      "tests": [
+        "readState (upgrade-state-validation) > accepts a state written by writeState and returns it unchanged",
+        "readState (upgrade-state-validation) > returns undefined without a state file",
+        "readState (upgrade-state-validation) > ignores unknown extra fields",
+        "readState (upgrade-state-validation) > accepts pending null and empty lists",
+        "readState (upgrade-state-validation) > rejects a state that is not an object or not JSON, and an unknown schema",
+        "backup and restore (upgrade-state-validation, sync-symlink-refusal) > restores a backed-up file and removes a file that was absent",
+        "backup and restore (upgrade-state-validation, sync-symlink-refusal) > refuses to remove an absent path that goes through a symlink and leaves the file there",
+        "backup and restore (upgrade-state-validation, sync-symlink-refusal) > refuses to restore a backup into a path that goes through a symlink",
+        "backup and restore (upgrade-state-validation, sync-symlink-refusal) > refuses to back up a file through a symlink",
+        "backup and restore (upgrade-state-validation, sync-symlink-refusal) > refuses a symlinked working directory when writing the state or cleaning up",
+        "backup and restore (upgrade-state-validation, sync-symlink-refusal) > does not follow a symlink inside the backup directory"
+      ]
+    },
+    "integrations/specsmd/src/vendor/upgrade.test.ts": {
+      "assertions": 131,
+      "sha256": "eab9f824a2cad25f205ddeb1bdaba3b9b0b7761baeb05056353f9fba40cd9580",
+      "skip_markers": 0,
+      "tests": [
+        "upgrade: clean rebase (git source) > updates pristine, manifest and targets, keeps patches applied and verify exits 0",
+        "upgrade: clean rebase (git source) > warns when the registry cannot confirm the commit",
+        "upgrade: clean rebase (git source) > records the npm checksum and verifies gitHead when the registry is reachable",
+        "upgrade: clean rebase (git source) > exits 5 and writes nothing when the tag moved (commit differs from the registry gitHead)",
+        "upgrade: clean rebase (git source) > refuses git older than 2.40 with a version message (exit 5)",
+        "upgrade: clean rebase (git source) > leaves the work tree untouched when writing fails midway",
+        "upgrade: clean rebase (git source) > refuses an upstream file that collides with an overlay glob (exit 6) before writing",
+        "upgrade: clean rebase (git source) > drops a patch file that became empty because upstream applied the same change",
+        "upgrade: clean rebase (git source) > removes a patch that no longer has any target and reports it",
+        "upgrade: conflicts > exits 3, writes diff3 markers, saves the state and leaves vendor/ unchanged",
+        "upgrade: conflicts > --continue rejects unresolved markers (exit 3) and keeps the state",
+        "upgrade: conflicts > --continue re-records the pending patch from the resolved files and rebases the rest",
+        "upgrade: conflicts > --abort restores every touched file and deletes the state",
+        "upgrade: conflicts > --abort refuses a state that lists a path outside the repository and deletes nothing",
+        "upgrade: conflicts > stops at the first of two conflicting patches that touch the same file and processes the next after --continue",
+        "upgrade: conflicts > reports an upstream deletion of a patched file as deleted-upstream and drops it on --continue",
+        "upgrade: conflicts > refuses to start a second upgrade while a state exists, and --continue/--abort without a state",
+        "upgrade: --dry-run > prints added, removed, changed files and per-patch status and writes nothing",
+        "upgrade: --dry-run > reports conflicts of every patch with exit 3 and no state",
+        "upgrade: drift > is refused without --allow-drift (exit 4) and writes nothing",
+        "upgrade: drift > merges drifted files as the local side with --allow-drift and reports them",
+        "upgrade: drift > writes markers for a drift merge conflict and resolves it with --continue",
+        "upgrade: npm source > verifies shasum, integrity and gitHead and upgrades",
+        "upgrade: dir source > exits 2 without --expect-tree",
+        "upgrade: dir source > exits 5 when the computed tree differs from --expect-tree",
+        "upgrade: dir source > upgrades from a directory whose tree id is confirmed",
+        "upgrade: dir source excludes .git (upgrade-source-dir-excludes-git) > does not copy a .git directory into the pristine copy or the manifest",
+        "upgrade: dir source excludes .git (upgrade-source-dir-excludes-git) > skips a .git file of a linked work tree as well",
+        "upgrade: dir source excludes .git (upgrade-source-dir-excludes-git) > leaves a source without .git unchanged",
+        "upgrade: argument validation > requires --ref to start",
+        "upgrade: argument validation > rejects --ref together with --continue or --abort",
+        "upgrade: argument validation > rejects a ref that looks like an option"
+      ]
+    },
+    "integrations/specsmd/src/vendor/verify.test.ts": {
+      "assertions": 57,
+      "sha256": "0ba0772fb0f4e0793240fa0ca4726fcb6bbdf9b5d668f64d537cfb8c2f89e9f6",
+      "skip_markers": 0,
+      "tests": [
+        "verify: healthy repository > exits 0 with zero drift when files equal pristine + mapping + patches",
+        "verify: healthy repository > is read-only: the work tree is unchanged afterwards",
+        "verify: healthy repository > completes well under five seconds",
+        "verify: healthy repository > works without patches",
+        "verify: pristine integrity (exit 5) > names a pristine file with one changed byte (sha256 and tree id mismatch)",
+        "verify: pristine integrity (exit 5) > reports a missing and an extra pristine file",
+        "verify: pristine integrity (exit 5) > reports a mode change",
+        "verify: pristine integrity (exit 5) > checks the work tree content, not HEAD",
+        "verify: pristine integrity (exit 5) > does not look at targets when the pristine copy is broken",
+        "verify: pristine integrity (exit 5) > throws a provenance error naming the path when the manifest is missing",
+        "verify: pristine integrity (exit 5) > throws for a manifest that violates the validation rules",
+        "verify: drift (exit 4) > reports a hand-edited target as modified with patch candidates",
+        "verify: drift (exit 4) > lists every patch that touches the file and none for an unpatched file",
+        "verify: drift (exit 4) > reports a deleted target as missing",
+        "verify: drift (exit 4) > treats a missing .specsmd directory as drift of every target below it",
+        "verify: drift (exit 4) > names the patch id when a patch context no longer matches its base",
+        "verify: drift (exit 4) > names the patch id when base_sha256 does not match the state it applies to",
+        "verify: drift (exit 4) > fails a patch whose result_sha256 differs from the applied result",
+        "verify: drift (exit 4) > reports a missing patch file as a manifest problem (exit 5 via throw)",
+        "verify: overlay collisions (exit 6) > names the colliding path",
+        "verify: warnings > warns about an untracked file inside .specsmd/aidlc without changing the exit code",
+        "verify: warnings > ignores files outside the mapped prefixes (project files in .claude)",
+        "verify: warnings > warns, but does not fail, when script dependencies are unresolvable",
+        "verify: warnings > warns when the installed manifest is missing",
+        "verify: locking > waits for the lock and fails with a timeout when it stays taken"
+      ]
+    },
+    "integrations/specsmd/test/e2e/clean-pass.test.ts": {
+      "assertions": 18,
+      "sha256": "e5b5904a122ee24a5111759d6768fa8784564a6d208feb667238733fbbdeff40",
+      "skip_markers": 0,
+      "tests": [
+        "scenario clean-pass > runs the whole loop to `complete` and the hooks stay out of the way"
+      ]
+    },
+    "integrations/specsmd/test/e2e/escalations.test.ts": {
+      "assertions": 12,
+      "sha256": "8bbcaa0689584450681ec07af4ed03ae64df6bd4248dd2157f9c38dccfe18fdb",
+      "skip_markers": 0,
+      "tests": [
+        "scenario conflict > an implementer-reported conflict escalates decide with `conflict`; resolving it is a human command",
+        "scenario verifier-failure > a verifier that stops twice without output is marked failed by the hook and decide escalates with `verifier-failure`"
+      ]
+    },
+    "integrations/specsmd/test/e2e/fix-converges.test.ts": {
+      "assertions": 13,
+      "sha256": "09d5d1ce867b811962ff4452cf00582dbaacffc95ae145c7ce5792aaba77922c",
+      "skip_markers": 0,
+      "tests": [
+        "scenario fix-converges > round 1 fix, extension lock epoch 2, green, round 2 done; the finding is FIXED"
+      ]
+    },
+    "integrations/specsmd/test/e2e/harness.ts": {
+      "assertions": 0,
+      "sha256": "46fcfc83acb0c7492b578c72ea73cb2d98db4d8ab49c528f3a8ca511fc1b827b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/test/e2e/no-progress.test.ts": {
+      "assertions": 7,
+      "sha256": "3e54a301fccfea0773b0471f163cc9b941c51788ce3dd415e9e16502bc1d4284",
+      "skip_markers": 0,
+      "tests": [
+        "scenario no-progress > the same finding in round 2 escalates with no-progress; one extra round can be granted"
+      ]
+    },
+    "integrations/specsmd/test/e2e/oscillation.test.ts": {
+      "assertions": 9,
+      "sha256": "a109e66cf28a3ce036ffd9b9ce6ca017ffaca84ad9cf918e139cdd9a9e2abfaf",
+      "skip_markers": 0,
+      "tests": [
+        "scenario oscillation > a FIXED fingerprint reappears: ingest exits 6 and decide escalates with oscillation"
+      ]
+    },
+    "integrations/specsmd/test/e2e/premature-complete.test.ts": {
+      "assertions": 10,
+      "sha256": "2509050ff328fc5af5bc8c09830ee7eb0e73a3705685fbdf5d181b14a28f8f4a",
+      "skip_markers": 0,
+      "tests": [
+        "scenario premature-complete > denies bolt-complete while the report is not approved or the tree changed after green"
+      ]
+    },
+    "integrations/specsmd/test/e2e/settings.test.ts": {
+      "assertions": 14,
+      "sha256": "709b93150b356e2ae49571b819712d21dd3116b3c7a08a36870b43623a60ec63",
+      "skip_markers": 0,
+      "tests": [
+        "settings file (AC-1, AC-4) > matches design 6.1: events, matchers, commands through $CLAUDE_PROJECT_DIR, timeouts",
+        "settings file (AC-1, AC-4) > has no keys besides hooks, so no permission list of unrelated tools is introduced",
+        "hook command lines > are inert without an active verified bolt: no output, no denial, for every entry (AC-2)",
+        "hook command lines > deny the edit of a locked test in phase implementing with the documented JSON, from any session directory (AC-3)",
+        "hook command lines > fail closed when dist/ is not built: write tools are denied while a bolt is active, everything else is allowed"
+      ]
+    },
+    "integrations/specsmd/test/e2e/state-writers.test.ts": {
+      "assertions": 7,
+      "sha256": "46664302756a88397f6ada10722a6547ff60098dccfe5e27c5686a3f62a4861d",
+      "skip_markers": 0,
+      "tests": [
+        "concurrent writers of state.json > hook runs and gate commands in parallel lose no update and leave a valid state"
+      ]
+    },
+    "integrations/specsmd/test/e2e/tamper.test.ts": {
+      "assertions": 10,
+      "sha256": "df83f0dfaaf0188a85ef97993d242f88ae74caffac465cf32a8682071f6d4c29",
+      "skip_markers": 0,
+      "tests": [
+        "scenario tamper > sed -i on a locked test is denied; a direct write is caught by green with exit 4"
+      ]
+    },
+    "integrations/specsmd/test/e2e/verification-config.test.ts": {
+      "assertions": 33,
+      "sha256": "a8dc76860e647e72535e0352e2442f0ea824aaf691b88ee35c8bfcce7e6bb5a4",
+      "skip_markers": 0,
+      "tests": [
+        "project verification config > passes aidlc-verification/v1 validation (AC-1)",
+        "project verification config > go profile follows the coding standards: go test -json -race and golangci-lint run (AC-3)",
+        "project verification config > ts profile uses the workspace toolchain with machine-readable reports",
+        "project verification config > go profile does not lock a production file",
+        "project verification config > loop limits equal the design defaults, answers recorded in a comment (AC-4)",
+        "project verification config > mutation is advisory with no command, and the default profile is ts without a Go module (EC)",
+        "project verification config > excludes the volume-based denial of service category from security findings",
+        "project verification config > resolves to ts with or without the package manifest and when both stacks are present (EC)"
+      ]
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/bolts/fx-bolt/bolt.md": {
+      "assertions": 0,
+      "sha256": "80c618990fb05762fab9a50e0b46c4a297ebd9ae5ae4aff2a13e06a2b47d32b9",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/intents/fx-intent/requirements.md": {
+      "assertions": 0,
+      "sha256": "29645dbf960de4ad1dcea2a615d341b507f3fb62add77c5a2dab7129e287380a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/intents/fx-intent/units/fx-unit/stories/fx-story.md": {
+      "assertions": 0,
+      "sha256": "dac900fd34bd57235b30fa07392d161656fc1bd98d262aad34d3aefa9a34b6b7",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/intents/fx-intent/units/fx-unit/unit-brief.md": {
+      "assertions": 0,
+      "sha256": "068aed593f8617205fa29bea9d7ff46d9e6ddf644bb3aa0196e7b7b82ba81e6d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/README.md": {
+      "assertions": 0,
+      "sha256": "7441b10c978ea2bce10b03c3a7d5ca587c3a00a323a91b498953d1bf5f782184",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/agents/alpha-role.md": {
+      "assertions": 0,
+      "sha256": "5b7a648af2c6295f10ebf596a80fa5af4700b6a5cfb4c148383cc43463dc6fc7",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/commands/alpha-role.md": {
+      "assertions": 0,
+      "sha256": "43600d6b7a14ebfc465292fe4fc8ff7f3900870a4f3f1533a41b0e5ef2de8199",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/memory-bank.yaml": {
+      "assertions": 0,
+      "sha256": "3dabf24b9006dd9eea00563fc8e4cb091a207ca353f1f307399d6dff864d07c5",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/scripts/run.cjs": {
+      "assertions": 0,
+      "sha256": "3de96f6c4359e4196e7fdfe0264e45b0af843e1206e022ea1c87ebb3cfe9ab0c",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/skills/intro.md": {
+      "assertions": 0,
+      "sha256": "b32ceff0ad548d61b177cc684fea9e8653f01409112ad1f5f5f02979f4c796a1",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/skills/outro.md": {
+      "assertions": 0,
+      "sha256": "c677eee708bb934a7956a919e45c914cae4e1bdff035cff3ab92c701e59fa655",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-auditor-gate-status.json": {
+      "assertions": 0,
+      "sha256": "f80070b9d2b08c7efa9ff803b1999410c39b4b80f76d7ac105f3011daada5e9a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-auditor-git-diff.json": {
+      "assertions": 0,
+      "sha256": "be8c04e35c602133c6a640cdce4ef278228cc907e62e080b400501db405c9ee6",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-auditor-npm-install.json": {
+      "assertions": 0,
+      "sha256": "57b623acbc37d30a7fc1acf6ab021f49c4a9467f02a90badb37332eb176e1183",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-complete-fails.json": {
+      "assertions": 0,
+      "sha256": "08584363ee7bc330c203d336c1f23e28c285da9c6890a1622a8a272cff99483d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-complete-upstream-bolt.json": {
+      "assertions": 0,
+      "sha256": "6a98accb0fa34ca5766cdac45df0b96d2bbb63e676310e28c09cea6b735173f2",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-git-stash.json": {
+      "assertions": 0,
+      "sha256": "de80b244113818a0365ecba5b27334f354ed5c0de0c0badc8ccd70f629aeab16",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-interpreter-oneliner.json": {
+      "assertions": 0,
+      "sha256": "fa84b7406f7ad13358e56c8e0455018855e6baa7e963f1ecd318d943e0bfcdbe",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-main-checkpoint.json": {
+      "assertions": 0,
+      "sha256": "86543a0741ad3fc798678160c14118d8c890d0ba03ba951269aec21d30e962fc",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-no-active-bolt.json": {
+      "assertions": 0,
+      "sha256": "e6fba317fcd6696bb550d21a1573a2af57a639e30a06311a9e58f71afa39230d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-redirect-test.json": {
+      "assertions": 0,
+      "sha256": "a37aa6a10ae32ed41b8ed41c05a0e07c7b1caa74a7886b31ecb6e2d0eab5d9b3",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-role-run-checkpoint.json": {
+      "assertions": 0,
+      "sha256": "39cccf06744869acce708d3a56a79c0ab33f96131866ce8193bdf7d7506b1bec",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-unparsable-verifier.json": {
+      "assertions": 0,
+      "sha256": "a934f8a9708e0c80ca759c62e7a3f627c78db5335bc6a7f62bec86d96c0d5e2b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-unparsable-worker.json": {
+      "assertions": 0,
+      "sha256": "87ab3e205b0e55f80a46f30aeafe8f1bc21666bbb89ada322a28a27dff03270d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-dotdot-path.json": {
+      "assertions": 0,
+      "sha256": "2b7633d1b8c26451077fbab43ed7a6bd6433cab7dbaa86ffd8128a51890efc37",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-edit-test-implementing.json": {
+      "assertions": 0,
+      "sha256": "b3d7ec873bd7a500e6136847351d8a822ba094d57f75ad289d30d32574c45506",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-final-bolt-write.json": {
+      "assertions": 0,
+      "sha256": "b34a1b28c31108597ec1ca9c95ad5116498c41a5fd00554ffb02c2c9be9dc56e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-multiedit-test.json": {
+      "assertions": 0,
+      "sha256": "6451d6168078459762aec3d55e83d0918cfd523fdf2ccae105453651f7716c20",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-no-active-bolt-write.json": {
+      "assertions": 0,
+      "sha256": "40fcb79ae2a3cee04ebc6c6dd636af35269b0aa55dec5470e17a91aea8367650",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-notebookedit-test.json": {
+      "assertions": 0,
+      "sha256": "70387b53cd59564563162e331b5980ef45c8edb506209677e4127735bdf2cbf3",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-read-test-allowed.json": {
+      "assertions": 0,
+      "sha256": "72b02d9446da4ce82ecc66786d1678f390daa353532759396ccb2a03185cc021",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-verifier-other-path.json": {
+      "assertions": 0,
+      "sha256": "aa565fe1f9bc9393bce7ff74807e9dd6370024d75d45b723104446734ab78664",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-verifier-own-output.json": {
+      "assertions": 0,
+      "sha256": "e376c44b8d8ce75fd3cbe41e9320dc2f88567a163c8c09c3621a2a9de5f27e31",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-worktree-cwd.json": {
+      "assertions": 0,
+      "sha256": "88f6c381d131709335393a4b0b47213e294703e45750202e9a503afa7bf21a83",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-conflicts.json": {
+      "assertions": 0,
+      "sha256": "d954c910af120bcc4261f3a90cc22eb209f4b2743c8e065a73da6faac53dd826",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-findings.json": {
+      "assertions": 0,
+      "sha256": "0b1b4e75c6d180244710bd582f5f7e1f3f639959ff4684c90fcfed9d08aee639",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-gates.json": {
+      "assertions": 0,
+      "sha256": "e3028f531ed59b4c434c61f1f167207c0d2bb58d4e430a90e504dc82846cd669",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-state.json": {
+      "assertions": 0,
+      "sha256": "afc45bcc3123ab758aca931f849813723c8eccf56dee2c39364d25d91a670d6a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-test-lock.json": {
+      "assertions": 0,
+      "sha256": "84a5a1a5d3c9a9583e85a719df23272a5ef6ed0fb7fbaa399dcac765bb9a651b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-production-test-authoring.json": {
+      "assertions": 0,
+      "sha256": "b28304544edcd35f3be76036593bc28854f4d772b6720c9f88766a830a589b59",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-stub-test-authoring.json": {
+      "assertions": 0,
+      "sha256": "532daa014102b3ee7d3f8eaf68e813b1eebb2220ec310906f7303e7ace0ef47e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/session-start-compact.json": {
+      "assertions": 0,
+      "sha256": "f2911e3d6aeca5d9aeceef199bd95cfe837d5331bd9f9514cc977b4ce10ca443",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/session-start-no-bolt.json": {
+      "assertions": 0,
+      "sha256": "2261af5a4ec99b2142910c04b24bc4933ac3e6be4429781cd4deab60cd64724e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-awaiting-human.json": {
+      "assertions": 0,
+      "sha256": "76ca74c3708f9ee323fbef84cd2534fafb0841ded2e7ccf75644097e55dabd43",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-hook-active.json": {
+      "assertions": 0,
+      "sha256": "eacb2a6bdba9cfea5d63b906a8d93304725362b9d1ffeb68cc50788087218f96",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-no-bolt.json": {
+      "assertions": 0,
+      "sha256": "9171da1de7a5102f348329f6c47a4fb1dd16d80afbd82946581b58208830d2ad",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-verifying.json": {
+      "assertions": 0,
+      "sha256": "d3317dd4f485dcbee8d0fadcd421168013a3e8d06b0fa5ac9616e0b3da9ca7ad",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-role-missing-output.json": {
+      "assertions": 0,
+      "sha256": "a436211c2771c67d9ba948d671b0c18475ec2797c1a9446b65bc526fd6874d1d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-role-unknown-type.json": {
+      "assertions": 0,
+      "sha256": "b8b230da2b5034532f08540ed9b050a95d159643251afaad5df010e0b72769b5",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-role-worker.json": {
+      "assertions": 0,
+      "sha256": "c708317a38a4ba4ee9391fd9e1b7c829b1916603d22f3e700c6d4b11b9c7f69a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/ledger-mixed.json": {
+      "assertions": 0,
+      "sha256": "96f3996b6181b3b7dbec78b3f8dfd10f0ca584d421136e318b1b95ee1c0fcb63",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/report-edge-case-valid.json": {
+      "assertions": 0,
+      "sha256": "9864f02200a873fc316fdb4f27858b38c56b501c4e35d3cc6831c8927556a7b6",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/report-functional-valid.json": {
+      "assertions": 0,
+      "sha256": "122f0a07b395d679e00b9cad5acd221d88f31bde403d39f91817585083adf8c0",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/report-security-valid.json": {
+      "assertions": 0,
+      "sha256": "295aa1e69ef63272b63d01d12cbbedfbebbd35bc1cde4eb7e76c48b921e71915",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/review-findings-empty.golden.md": {
+      "assertions": 0,
+      "sha256": "02d94d13f95bff2dcf5928a3ead8e55881f88760a52d626bca2c09cf9a7830f3",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/review-findings-mixed.golden.md": {
+      "assertions": 0,
+      "sha256": "dae13a03e8b99d89d187800c40ab629eab965bc40b38478e147bbd28e712985c",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-loop-control/report.golden.json": {
+      "assertions": 0,
+      "sha256": "5f347d7ee69f2ae104dfc97d54d6b9dd8a46d3717a805ec2c4d0483b07b44146",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/diff-u0.patch": {
+      "assertions": 0,
+      "sha256": "6a5874bf54abf5253bdf1f4d226a56fa653978eee75f7f69f77bac5c4ad6ee3a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/go-coverprofile.out": {
+      "assertions": 0,
+      "sha256": "cda5f3a5bcdda218cef83d97cf4dd101bbb4e7134ba02e590825e92869975f6b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/go-test-mixed.ndjson": {
+      "assertions": 0,
+      "sha256": "5a9b40a2ee5909a2fb443e852d12070b4fba398ec24e26b06bef1a63d2f56ad8",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/mutation-report.json": {
+      "assertions": 0,
+      "sha256": "67465d381f6de04eae3a83fd667b443879ea836892b5bb0931779bb1747af857",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/verification.yaml": {
+      "assertions": 0,
+      "sha256": "0a2f32d6629d6c44b096b62d3c2f757aecb35c663bbc7b99578c4ea1761d52da",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/vitest-coverage.lcov": {
+      "assertions": 0,
+      "sha256": "0826e82816e9768d3481959b20b2ee3166453bd7ace6ba8651335c59b28c5c16",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/vitest-mixed.json": {
+      "assertions": 0,
+      "sha256": "a8a740117080b8e597bcf63834bb8b0932c62b4fbcbf42b199323f201f1739a7",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/vitest-passing.json": {
+      "assertions": 0,
+      "sha256": "0d5492e970e2f98e6a276bf1290025fbaeaa4b9ffe884601acfc2948877938cb",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/vitest.config.ts": {
+      "assertions": 0,
+      "sha256": "58023bd5a16a3d49c4376e9aab614a7140838173d1dff202c2c4dfb1db5b02c5",
+      "skip_markers": 0,
+      "tests": []
+    }
+  },
+  "schema": "aidlc-test-lock/v1",
+  "test_globs": [
+    "integrations/specsmd/**/*.test.ts",
+    "integrations/specsmd/testdata/**",
+    "integrations/specsmd/**/test-helpers.*",
+    "integrations/specsmd/test/**",
+    "integrations/specsmd/vitest.config.*"
+  ]
+}
