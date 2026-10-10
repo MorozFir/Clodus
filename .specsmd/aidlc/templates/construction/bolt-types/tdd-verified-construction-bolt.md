@@ -147,7 +147,7 @@ preconditions of every transition. `aidlc-hook pre-tool-use` allows writes accor
 | Phase | Entered by | Allowed writes |
 |-------|------------|----------------|
 | `planning` | `aidlc-gate init` | bolt directory documents |
-| `test-authoring` | `aidlc-gate phase` after CP-A | test globs, declared stub files, bolt documents |
+| `test-authoring` | `aidlc-gate phase` after CP-A, or a CP-B reject | test globs, declared stub files, bolt documents |
 | `locking` | red gate pass | none except `aidlc-gate` |
 | `implementing` | `aidlc-gate checkpoint` (CP-B) or after an extension lock | production globs, `vc-03-implementation-notes.md` |
 | `verifying` | green gate pass | verifier output files, by verifier roles |
@@ -221,7 +221,10 @@ when the criteria refer to domain rules that the tests have to name.
 
 **Human checkpoint (CP-A)**: present the criteria list, scope, planned traceability, manual criteria and overrides,
 then offer `1 - **Approve**` and `2 - **Need changes**`. On approval run
-`aidlc-gate checkpoint --bolt <id> --name plan --approved-by <human>`.
+`aidlc-gate checkpoint --bolt <id> --name plan --approved-by <human>`. On "Need changes" run
+`aidlc-gate checkpoint --bolt <id> --name plan --reject --reason <text> --approved-by <human>`: the rejection is
+recorded in the loop history (`checkpoint-rejected`), the phase stays `planning`, and the revised plan is presented
+again.
 
 ---
 
@@ -270,7 +273,13 @@ then offer `1 - **Approve**` and `2 - **Need changes**`. On approval run
 **Human checkpoint (CP-B)**: present the test list, the red evidence per test (failure class and message excerpt),
 the traceability and the manual criteria. Approval means the human accepts these tests as the acceptance oracle.
 Offer `1 - **Approve the oracle**` and `2 - **Need changes**` (changes reopen test authoring). On approval run
-`aidlc-gate checkpoint --bolt <id> --name tests --approved-by <human>`, which sets phase `implementing`.
+`aidlc-gate checkpoint --bolt <id> --name tests --approved-by <human>`, which sets phase `implementing`. On "Need
+changes" run `aidlc-gate checkpoint --bolt <id> --name tests --reject --reason <text> --approved-by <human>` in phase
+`locking`: the phase becomes `test-authoring`, the unapproved `verification/test-lock.json` is moved to
+`verification/gates/test-lock-rejected-<round>-<n>.json` (next free `<n>`; nothing is archived when `lock` has not
+run yet), the lock epoch returns to 0, and the red run behind the rejected lock counts as a used attempt, so the next
+`red` gets a new attempt number and `loop.max_red_attempts` includes it. The test author then corrects the tests, and
+`red`, `lock` and CP-B run again.
 
 ---
 
@@ -470,7 +479,9 @@ inside subagents.
 
 **Human checkpoint (CP-C)**: present the verification report and offer the options of its "CP-C Options" section
 (approve, fix now, accept, defer). On approval run the completion commands of activity 4 in order and show the output
-of `bolt-complete.cjs`.
+of `bolt-complete.cjs`. To reject the report itself run
+`aidlc-gate checkpoint --bolt <id> --name report --reject --reason <text> --approved-by <human>`: the rejection is
+recorded, the phase stays `reporting`, and the report is revised or the findings are settled with the commands above.
 
 ---
 
