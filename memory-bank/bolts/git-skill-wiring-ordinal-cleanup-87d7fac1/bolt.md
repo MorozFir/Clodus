@@ -3,15 +3,15 @@ id: git-skill-wiring-ordinal-cleanup-87d7fac1
 unit: git-skill-wiring
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - replace-ordinal-examples
   - reject-numeric-ids-in-scripts
   - hashed-id-rules-in-project-docs
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-10T14:38:30Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
@@ -24,6 +24,15 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 executor: sonnet
+work_branch: feature/git-workflow--construction--git-skill-wiring-ordinal-cleanup--git-workflow-87d7fac1
+verification:
+  profile: ts
+  production_globs:
+    - "vendor/specsmd/patches/**"
+    - "vendor/specsmd/UPSTREAM.yaml"
+    - ".specsmd/aidlc/**"
+    - "CLAUDE.md"
+  thresholds: { changed_line_coverage: 0 }
 owned_paths:
   - vendor/specsmd/patches/**
   - vendor/specsmd/UPSTREAM.yaml

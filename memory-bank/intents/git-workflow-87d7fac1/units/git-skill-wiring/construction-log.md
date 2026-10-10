@@ -1,0 +1,43 @@
+---
+unit: git-skill-wiring
+intent: git-workflow-87d7fac1
+created: 2026-10-10T14:38:30Z
+last_updated: 2026-10-10T14:38:30Z
+---
+
+# Construction Log: git-skill-wiring
+
+## Original Plan
+
+**From Inception**: 2 bolts planned
+**Planned Date**: 2026-10-09T11:50:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| git-skill-wiring-ordinal-cleanup-87d7fac1 | replace-ordinal-examples, reject-numeric-ids-in-scripts, hashed-id-rules-in-project-docs | tdd-verified-construction-bolt |
+| git-skill-wiring-skills-87d7fac1 | wire-inception-skills, wire-construction-skills, wire-operations-and-master-skills, wire-project-init-commit-rules | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| git-skill-wiring-ordinal-cleanup-87d7fac1 | replace-ordinal-examples, reject-numeric-ids-in-scripts, hashed-id-rules-in-project-docs | ⏳ in-progress | - |
+| git-skill-wiring-skills-87d7fac1 | wire-inception-skills, wire-construction-skills, wire-operations-and-master-skills, wire-project-init-commit-rules | [ ] planned | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-10T14:38:30Z | git-skill-wiring-ordinal-cleanup-87d7fac1 | started | Stage 1: plan |
+
+## Notes
+
+Verification override of the bolt: `production_globs` cover the patch set and the materialized flow, because the
+deliverables are patches, scripts and documents outside `integrations/specsmd/src/`; `changed_line_coverage: 0`,
+because lcov covers only instrumented TypeScript and the changed files are verified by tests that read them or run the
+scripts as subprocesses.
