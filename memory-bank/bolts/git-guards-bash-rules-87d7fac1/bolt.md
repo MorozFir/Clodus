@@ -9,6 +9,7 @@ stories:
   - branch-name-and-force-push-guard
   - commit-message-guard
   - human-only-publish-guard
+  - commit-message-cleanup-modes
 created: 2026-10-09T11:50:00Z
 started: null
 completed: null
@@ -18,7 +19,7 @@ requires_bolts:
   - git-cli-foundation-87d7fac1
 enables_bolts:
   - git-guards-repo-hooks-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: true
 complexity:
   avg_complexity: 3
@@ -31,6 +32,7 @@ owned_paths:
   - integrations/specsmd/src/hook/git-rules.test.ts
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/src/hook/bash-rules.test.ts
+  - integrations/specsmd/src/git/rules/commit-message.ts
 ---
 
 # Bolt: git-guards-bash-rules-87d7fac1
@@ -51,6 +53,8 @@ that command exists; until then the work branch follows `CLAUDE.md` section 3 an
 - **branch-name-and-force-push-guard**: the Bash guard to block non-conforming branch names and force pushes (Must, FR-16)
 - **commit-message-guard**: the Bash guard to check inline commit messages (Must, FR-16)
 - **human-only-publish-guard**: `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only (Must, FR-16)
+
+- **commit-message-cleanup-modes**: commit messages validated after the cleanup git applies in the calling context (Must, FR-15, FR-16, FR-17, FR-21)
 
 ## Expected Outputs
 

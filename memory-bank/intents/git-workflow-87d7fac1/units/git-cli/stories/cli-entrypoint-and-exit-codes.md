@@ -2,11 +2,11 @@
 id: cli-entrypoint-and-exit-codes
 unit: git-cli
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T11:50:00Z
+created: 2026-10-09T11:50:00.000Z
 assigned_bolt: git-cli-foundation-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: cli-entrypoint-and-exit-codes

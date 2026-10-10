@@ -49,6 +49,7 @@ Deterministic CLI for every git operation of the AI-DLC lifecycle.
 - FR-16
 - FR-17
 - FR-19
+- FR-21
 
 ---
 
@@ -93,8 +94,8 @@ Deterministic CLI for every git operation of the AI-DLC lifecycle.
 
 ## Story Summary
 
-- **Total Stories**: 18
-- **Must Have**: 17
+- **Total Stories**: 19
+- **Must Have**: 18
 - **Should Have**: 1
 - **Could Have**: 0
 
@@ -118,3 +119,4 @@ Deterministic CLI for every git operation of the AI-DLC lifecycle.
 - [ ] **finish-intent-gate**: `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` - Must - Planned
 - [ ] **prepare-and-publish-pr**: `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must - Planned
 - [ ] **release-and-hotfix-flow**: `release start|finish` and `hotfix start|finish` - Should - Planned
+- [ ] **init-git-config**: `aidlc-git config init` to write a validated `memory-bank/git.yaml` including the `commit:` rules - Must - Planned

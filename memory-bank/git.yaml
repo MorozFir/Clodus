@@ -1,0 +1,56 @@
+# EN: Git workflow configuration read by `aidlc-git` (schema `aidlc-git/v1`). Every key is optional; absent keys take
+# EN: the defaults of the loader. `merge_strategy` supports only `no-ff`. `commit:` holds the commit and MR/PR text rules;
+# EN: `forbidden_patterns` are JavaScript regular expressions matched case-sensitively against subject and body; the first
+# EN: two are the attribution signature patterns built into the tool, the others are the project patterns.
+# RU: Конфигурация git-процесса для `aidlc-git` (схема `aidlc-git/v1`). Каждый ключ необязателен; отсутствующие ключи
+# RU: принимают значения по умолчанию загрузчика. `merge_strategy` поддерживает только `no-ff`. Секция `commit:` задает
+# RU: правила текста коммитов и MR/PR; `forbidden_patterns` - регулярные выражения JavaScript, применяемые с учетом регистра
+# RU: к заголовку и телу; первые два - встроенные шаблоны подписей авторства, остальные - шаблоны проекта.
+schema: aidlc-git/v1
+
+# EN: Integration branch and branches that accept changes only through MR/PR.
+# RU: Ветка интеграции и ветки, принимающие изменения только через MR/PR.
+base_branch: dev
+protected_branches: [main, dev]
+remote: origin
+
+# EN: Worktree provider (`orca` | `git`) and the directory of worktrees (`null`: parent of the current work tree).
+# RU: Провайдер worktree (`orca` | `git`) и каталог worktree (`null`: родитель текущего рабочего дерева).
+worktree_provider: orca
+worktree_root: null
+
+# EN: How a finished bolt reaches the topic branch (`local-merge` | `pr`), merge strategy and the MR/PR tool.
+# RU: Как завершенный болт попадает в тематическую ветку (`local-merge` | `pr`), стратегия слияния и инструмент MR/PR.
+bolt_integration: local-merge
+merge_strategy: no-ff
+pr_tool: gh
+
+# EN: Maximum length of branch names; longer names are refused, never truncated.
+# RU: Максимальная длина имен веток; более длинные имена отклоняются, а не обрезаются.
+name_max_length: 120
+
+# EN: Commit rules: `<type>(<scope>): <summary>`; no length limits. `language` and `style` guide authors only.
+# RU: Правила коммитов: `<type>(<scope>): <summary>`; ограничений длины нет. `language` и `style` лишь направляют авторов.
+commit:
+  convention: conventional-commits
+  types: [feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, merge]
+  scope: required
+  body_required: false
+  forbidden_patterns:
+    - 'Co-[Aa]uthored-[Bb]y:'
+    - '[Gg]enerated (with|by)'
+    - '\bClaude\b'
+    - '\bAnthropic\b'
+    - '\bLLM\b'
+    - '\bChatGPT\b'
+    - '\bCopilot\b'
+  language: en
+  style: |
+    Text is dry, strict and purely technical. It describes the diff between the source branch and the
+    branch being merged as precisely as possible: what changed, where, and the technical reason.
+    No emotional, promotional or conversational wording, no filler, no emojis.
+    Commit format: Conventional Commits - <type>(<scope>): <summary>; the body lists concrete changes
+    (files/modules, behavior, interfaces, migrations, breaking changes).
+    MR/PR description: summary of the diff, list of changes per module, breaking changes, verification
+    steps. Issue: observed behavior, expected behavior, reproduction, affected components.
+    Language of commits, MR/PR and issues: English.

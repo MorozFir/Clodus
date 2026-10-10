@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 117
-- **Generated**: 117
-- **Last updated**: 2026-10-10T13:00:00Z
+- **Total stories**: 120
+- **Generated**: 120
+- **Last updated**: 2026-10-10T17:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -131,6 +131,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **finish-intent-gate.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` - Must
 - [x] **prepare-and-publish-pr.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must
 - [x] **release-and-hotfix-flow.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `release start|finish` and `hotfix start|finish` - Should
+- [x] **init-git-config.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git config init` to write a validated `memory-bank/git.yaml` including the `commit:` rules - Must
 
 ### git-workflow-87d7fac1 / git-guards
 
@@ -138,6 +139,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **branch-name-and-force-push-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to block non-conforming branch names and force pushes - Must
 - [x] **commit-message-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to check inline commit messages - Must
 - [x] **human-only-publish-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only - Must
+- [x] **commit-message-cleanup-modes.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): commit messages validated after the cleanup git applies in the calling context - Must
 - [x] **repository-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): tracked `commit-msg`, `pre-commit` and `pre-push` hooks - Must
 - [x] **install-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): `aidlc-git hooks install|uninstall|status` - Must
 
@@ -149,6 +151,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **wire-inception-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in inception skills - Must
 - [x] **wire-construction-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` - Must
 - [x] **wire-operations-and-master-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in operations and master skills - Must
+- [x] **wire-project-init-commit-rules.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): `master/project-init` to ask for the commit rules and call `aidlc-git config init` - Must
 
 ### git-workflow-87d7fac1 / git-workflow-docs
 
@@ -171,11 +174,11 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 117
+- **Generated**: 120
 - **In Progress**: 0
-- **Completed**: 83
+- **Completed**: 89
 
 ## Stories by Priority
 
-- **Must**: 103
+- **Must**: 106
 - **Should**: 14

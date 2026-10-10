@@ -1,0 +1,57 @@
+---
+unit: git-cli
+intent: git-workflow-87d7fac1
+created: 2026-10-09T12:00:46Z
+last_updated: 2026-10-10T14:27:37Z
+---
+
+# Construction Log: git-cli
+
+## Original Plan
+
+**From Inception**: 4 bolts planned
+**Planned Date**: 2026-10-09T11:50:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| git-cli-foundation-87d7fac1 | cli-entrypoint-and-exit-codes, git-config-schema, generate-hashed-ids, check-id-uniqueness, build-and-validate-branch-names, validate-commit-messages | tdd-verified-construction-bolt |
+| git-cli-worktrees-87d7fac1 | worktree-provider-orca-git, start-topic-branch, start-stage-and-bolt-branches, record-git-state, gate-init-base-commit, report-git-status | tdd-verified-construction-bolt |
+| git-cli-commits-87d7fac1 | render-message-templates, commit-stage-artifacts, integrate-work-branch | tdd-verified-construction-bolt |
+| git-cli-delivery-87d7fac1 | finish-intent-gate, prepare-and-publish-pr, release-and-hotfix-flow | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+| 2026-10-10T14:26:00Z | append | `commit-message-cleanup-modes` added to git-guards-bash-rules-87d7fac1 | Findings f-82c8661c94c4, f-aa5af5a4e6de, f-1323d4ae8aa9 deferred at round 2 of git-cli-foundation-87d7fac1 | Egor Morozov |
+| 2026-10-09T12:12:56Z | append | `init-git-config` added to git-cli-delivery-87d7fac1; `validate-commit-messages`, `git-config-schema`, `render-message-templates` changed (FR-21: configurable `commit:` rules, no length limits, messages from the diff) | Developer request during test authoring of git-cli-foundation-87d7fac1 | Egor Morozov |
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| git-cli-foundation-87d7fac1 | 6 | ✅ completed | - |
+| git-cli-worktrees-87d7fac1 | 6 | [ ] planned | - |
+| git-cli-commits-87d7fac1 | 3 | [ ] planned | - |
+| git-cli-delivery-87d7fac1 | 4 | [ ] planned | +init-git-config |
+
+## Git Events
+
+| Timestamp | Event | Branch | Worktree | Commit |
+|-----------|-------|--------|----------|--------|
+| 2026-10-09T12:00:46Z | bolt branch created (Orca, branch renamed after creation) | feature/git-workflow--construction--git-cli-foundation--git-workflow-87d7fac1 | feature-git-workflow-construction-git-cli-foundation-git-workflow-87d7fac1 | 86db0b4 |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-09T12:00:46Z | git-cli-foundation-87d7fac1 | started | Stage 1: plan |
+| 2026-10-09T12:04:43Z | git-cli-foundation-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov) |
+| 2026-10-09T12:37:11Z | git-cli-foundation-87d7fac1 | paused | Phase locking after red (exit 0) and lock epoch 1; CP-B needs changes to 3 locked tests (A8 built-in defaults), aidlc-gate has no locking -> test-authoring transition; waiting for fix intent (checkpoint --reject) |
+| 2026-10-10T12:57:51Z | git-cli-foundation-87d7fac1 | cp-b-rejected | gate from feature/git-workflow (fix/gate-checkpoint-reject merged); CP-B rejected by Egor Morozov (A8 built-in defaults); vitest.config.ts cherry-picked; phase test-authoring |
+| 2026-10-10T13:02:56Z | git-cli-foundation-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 170 tests; lock epoch 1; CP-B approved by Egor Morozov) |
+| 2026-10-10T13:14:20Z | git-cli-foundation-87d7fac1 | stage-complete | implement → verify (green-0-1 exit 0, changed lines 92.96 %, changed branches 86.99 %) |
+| 2026-10-10T13:29:31Z | git-cli-foundation-87d7fac1 | round-1 | security 2 low, functional 1 high + 3 medium + 6 low, edge-case 3 medium + 6 low; 14 verdicts (11 confirm, 3 refute); decide escalate (decision-needed); f-da912d337754 accepted; extra round granted by Egor Morozov (fix: f-11b38adc5351, f-1bcc1dd15262, f-dd06abcb5e17, f-13c0dd630326, f-9d8ef442eba3, f-bc2704a9d5da, f-e09e4bf29a0d, f-c9c0c0127be3, f-df0cdd7c1f13) |
+| 2026-10-10T13:41:07Z | git-cli-foundation-87d7fac1 | fix-round-1 | repro tests epoch 2, green-1-1 exit 0; round 2 starts |
+| 2026-10-10T14:26:00Z | git-cli-foundation-87d7fac1 | round-2 | security 1 low, functional 2 low, edge-case 1 medium + 5 low; 1 verdict confirm; 3 findings deferred to commit-message-cleanup-modes; decide done (clean); stage verify → report |
+| 2026-10-10T14:27:37Z | git-cli-foundation-87d7fac1 | completed | CP-C approved by Egor Morozov (6 accepted, 9 deferred); complete-check exit 0; bolt-complete.cjs |

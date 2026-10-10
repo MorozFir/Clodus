@@ -67,8 +67,8 @@ Enforce the git rules for agent sessions and developers.
 
 ## Story Summary
 
-- **Total Stories**: 6
-- **Must Have**: 6
+- **Total Stories**: 7
+- **Must Have**: 7
 - **Should Have**: 0
 - **Could Have**: 0
 
@@ -80,3 +80,4 @@ Enforce the git rules for agent sessions and developers.
 - [ ] **human-only-publish-guard**: `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only - Must - Planned
 - [ ] **repository-git-hooks**: tracked `commit-msg`, `pre-commit` and `pre-push` hooks - Must - Planned
 - [ ] **install-git-hooks**: `aidlc-git hooks install|uninstall|status` - Must - Planned
+- [ ] **commit-message-cleanup-modes**: commit messages validated after the cleanup git applies in the calling context - Must - Planned

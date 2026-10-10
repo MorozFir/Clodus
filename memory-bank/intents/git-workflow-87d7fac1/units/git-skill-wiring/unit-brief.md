@@ -31,6 +31,7 @@ Make the vendored AI-DLC flow call `aidlc-git` and use hashed symbolic ids only.
 
 - FR-3
 - FR-18
+- FR-21
 
 ---
 
@@ -67,8 +68,8 @@ Make the vendored AI-DLC flow call `aidlc-git` and use hashed symbolic ids only.
 
 ## Story Summary
 
-- **Total Stories**: 6
-- **Must Have**: 6
+- **Total Stories**: 7
+- **Must Have**: 7
 - **Should Have**: 0
 - **Could Have**: 0
 
@@ -80,3 +81,4 @@ Make the vendored AI-DLC flow call `aidlc-git` and use hashed symbolic ids only.
 - [ ] **wire-inception-skills**: fixed `aidlc-git` calls in inception skills - Must - Planned
 - [ ] **wire-construction-skills**: fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` - Must - Planned
 - [ ] **wire-operations-and-master-skills**: fixed `aidlc-git` calls in operations and master skills - Must - Planned
+- [ ] **wire-project-init-commit-rules**: `master/project-init` to ask for the commit rules and call `aidlc-git config init` - Must - Planned

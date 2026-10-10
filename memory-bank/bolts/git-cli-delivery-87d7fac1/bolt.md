@@ -8,6 +8,7 @@ stories:
   - finish-intent-gate
   - prepare-and-publish-pr
   - release-and-hotfix-flow
+  - init-git-config
 created: 2026-10-09T11:50:00Z
 started: null
 completed: null
@@ -18,7 +19,7 @@ requires_bolts:
 enables_bolts:
   - git-guards-repo-hooks-87d7fac1
   - git-skill-wiring-skills-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: true
 complexity:
   avg_complexity: 2
@@ -33,6 +34,7 @@ owned_paths:
   - integrations/specsmd/src/git/commands/publish*.ts
   - integrations/specsmd/src/git/commands/release*.ts
   - integrations/specsmd/src/git/commands/hotfix*.ts
+  - integrations/specsmd/src/git/commands/config*.ts
   - integrations/specsmd/src/bin/aidlc-git.ts
   - integrations/specsmd/testdata/git-cli-delivery-87d7fac1/**
 ---
@@ -54,6 +56,8 @@ that command exists; until then the work branch follows `CLAUDE.md` section 3 an
 - **finish-intent-gate**: `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` (Must, FR-10)
 - **prepare-and-publish-pr**: `aidlc-git pr prepare` and `aidlc-git publish --confirm` (Must, FR-11)
 - **release-and-hotfix-flow**: `release start|finish` and `hotfix start|finish` (Should, FR-12)
+
+- **init-git-config**: `aidlc-git config init` to write a validated `memory-bank/git.yaml` including the `commit:` rules (Must, FR-21, FR-19)
 
 ## Expected Outputs
 

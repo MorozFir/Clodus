@@ -3,7 +3,7 @@ id: git-cli-foundation-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - cli-entrypoint-and-exit-codes
   - git-config-schema
@@ -11,16 +11,31 @@ stories:
   - check-id-uniqueness
   - build-and-validate-branch-names
   - validate-commit-messages
-created: 2026-10-09T11:50:00Z
-started: null
-completed: null
+created: 2026-10-09T11:50:00.000Z
+started: 2026-10-09T12:00:46.000Z
+completed: "2026-10-10T14:27:37Z"
 current_stage: null
-stages_completed: []
-requires_bolts:[]
+stages_completed:
+  - name: plan
+    completed: 2026-10-09T12:04:43.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-10T13:02:56.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-10T13:14:20.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-10T14:26:47.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-10T14:27:37Z
+    artifact: vc-04-verification-report.md
+requires_bolts: []
 enables_bolts:
   - git-cli-worktrees-87d7fac1
   - git-guards-bash-rules-87d7fac1
-requires_units:[]
+requires_units: []
 blocks: false
 complexity:
   avg_complexity: 2
@@ -28,6 +43,7 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 executor: opus
+work_branch: feature/git-workflow--construction--git-cli-foundation--git-workflow-87d7fac1
 owned_paths:
   - integrations/specsmd/src/git/cli/**
   - integrations/specsmd/src/git/config/**

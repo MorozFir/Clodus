@@ -1,0 +1,483 @@
+import { readFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { parse as parseYaml } from "yaml";
+import { AidlcError } from "../../shared/errors.js";
+import { GIT_EXIT } from "../../shared/exit-codes.js";
+
+// EN: Configuration `memory-bank/git.yaml` (schema `aidlc-git/v1`): loading, validation and defaults.
+// RU: Конфигурация `memory-bank/git.yaml` (схема `aidlc-git/v1`): загрузка, проверка и значения по умолчанию.
+
+/**
+ * EN: Commit and MR/PR text rules of the `commit:` section; `language` and `style` guide authors and are not validated.
+ * RU: Правила текста коммитов и MR/PR из секции `commit:`; `language` и `style` направляют авторов и не проверяются.
+ */
+export interface CommitRules {
+  readonly convention: "conventional-commits";
+  readonly types: readonly string[];
+  readonly scope: "required" | "optional";
+  readonly body_required: boolean;
+  /** EN: Case-sensitive JavaScript regular expressions. RU: Регулярные выражения JavaScript с учетом регистра. */
+  readonly forbidden_patterns: readonly string[];
+  readonly language: "en" | "ru" | "any";
+  readonly style: string;
+}
+
+/**
+ * EN: Effective git configuration after defaults are applied.
+ * RU: Действующая конфигурация git после применения значений по умолчанию.
+ */
+export interface GitConfig {
+  readonly base_branch: string;
+  readonly protected_branches: readonly string[];
+  readonly remote: string;
+  readonly worktree_provider: "orca" | "git";
+  /** EN: `null` in the defaults: the parent directory of the current work tree. RU: `null` в значениях по умолчанию: родительский каталог текущего рабочего дерева. */
+  readonly worktree_root: string | null;
+  readonly bolt_integration: "local-merge" | "pr";
+  readonly merge_strategy: "no-ff";
+  readonly pr_tool: string;
+  readonly name_max_length: number;
+  readonly commit: CommitRules;
+}
+
+const SCHEMA = "aidlc-git/v1";
+const CONFIG_PATH = ["memory-bank", "git.yaml"] as const;
+
+// EN: Commit style guidance: the wording of the commit rules of the project instructions, section 2.
+// RU: Рекомендации по стилю коммитов: формулировки правил коммитов из раздела 2 инструкций проекта.
+const DEFAULT_STYLE = [
+  "Text is dry, strict and purely technical. It describes the diff between the source branch and the",
+  "branch being merged as precisely as possible: what changed, where, and the technical reason.",
+  "No emotional, promotional or conversational wording, no filler, no emojis.",
+  "Commit format: Conventional Commits - <type>(<scope>): <summary>; the body lists concrete changes",
+  "(files/modules, behavior, interfaces, migrations, breaking changes).",
+  "MR/PR description: summary of the diff, list of changes per module, breaking changes, verification",
+  "steps. Issue: observed behavior, expected behavior, reproduction, affected components.",
+  "Language of commits, MR/PR and issues: English.",
+].join("\n");
+
+/**
+ * EN: Default configuration used when `memory-bank/git.yaml` or one of its keys is absent.
+ * RU: Конфигурация по умолчанию, если `memory-bank/git.yaml` или его ключ отсутствует.
+ */
+export const DEFAULT_GIT_CONFIG: GitConfig = {
+  base_branch: "dev",
+  protected_branches: ["main", "dev"],
+  remote: "origin",
+  worktree_provider: "orca",
+  worktree_root: null,
+  bolt_integration: "local-merge",
+  merge_strategy: "no-ff",
+  pr_tool: "gh",
+  name_max_length: 120,
+  commit: {
+    convention: "conventional-commits",
+    types: [
+      "feat",
+      "fix",
+      "docs",
+      "style",
+      "refactor",
+      "perf",
+      "test",
+      "build",
+      "ci",
+      "chore",
+      "revert",
+      "merge",
+    ],
+    scope: "required",
+    body_required: false,
+    forbidden_patterns: ["Co-[Aa]uthored-[Bb]y:", "[Gg]enerated (with|by)"],
+    language: "en",
+    style: DEFAULT_STYLE,
+  },
+};
+
+/**
+ * EN: Invalid configuration file; exit code 7. The message lists the JSON path of every error.
+ * RU: Некорректный файл конфигурации; код завершения 7. Сообщение перечисляет JSON-путь каждой ошибки.
+ */
+export class GitConfigError extends AidlcError {
+  readonly problems: readonly string[];
+
+  constructor(problems: readonly string[], options: { cause?: unknown } = {}) {
+    super("git-config", problems.join("; "), {
+      exitCode: GIT_EXIT.CONFIG,
+      ...options,
+    });
+    this.problems = problems;
+  }
+}
+
+type Json = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// EN: Collects errors with their JSON path so that all of them are reported at once.
+// RU: Собирает ошибки с JSON-путем, чтобы сообщить обо всех сразу.
+class Issues {
+  readonly list: string[] = [];
+  add(path: string, message: string): void {
+    this.list.push(`${path}: ${message}`);
+  }
+}
+
+function checkUnknownKeys(
+  value: Json,
+  allowed: readonly string[],
+  prefix: string,
+  issues: Issues,
+): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      issues.add(`${prefix}${key}`, "unknown key");
+    }
+  }
+}
+
+function pickString(
+  value: Json,
+  key: string,
+  prefix: string,
+  issues: Issues,
+  fallback: string,
+  pattern?: { regex: RegExp; hint: string },
+): string {
+  const item = value[key];
+  if (item === undefined) {
+    return fallback;
+  }
+  if (typeof item !== "string" || item === "") {
+    issues.add(`${prefix}${key}`, "must be a non-empty string");
+    return fallback;
+  }
+  if (pattern !== undefined && !pattern.regex.test(item)) {
+    issues.add(`${prefix}${key}`, pattern.hint);
+    return fallback;
+  }
+  return item;
+}
+
+function pickEnum<T extends string>(
+  value: Json,
+  key: string,
+  prefix: string,
+  issues: Issues,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  const item = value[key];
+  if (item === undefined) {
+    return fallback;
+  }
+  if (
+    typeof item === "string" &&
+    (allowed as readonly string[]).includes(item)
+  ) {
+    return item as T;
+  }
+  issues.add(`${prefix}${key}`, `must be one of ${allowed.join(", ")}`);
+  return fallback;
+}
+
+function pickStringList(
+  value: Json,
+  key: string,
+  prefix: string,
+  issues: Issues,
+  fallback: readonly string[],
+  check?: (item: string, path: string) => void,
+): readonly string[] {
+  const item = value[key];
+  if (item === undefined) {
+    return [...fallback];
+  }
+  if (!Array.isArray(item)) {
+    issues.add(`${prefix}${key}`, "must be an array of non-empty strings");
+    return [...fallback];
+  }
+  const result: string[] = [];
+  item.forEach((entry: unknown, index) => {
+    const path = `${prefix}${key}[${String(index)}]`;
+    if (typeof entry !== "string" || entry === "") {
+      issues.add(path, "must be a non-empty string");
+      return;
+    }
+    check?.(entry, path);
+    result.push(entry);
+  });
+  return result;
+}
+
+const REF_NAME = {
+  regex: /^[A-Za-z0-9][A-Za-z0-9._/-]*$/,
+  hint: "must be a name of letters, digits, '.', '_', '-' and '/' that does not start with '-'",
+};
+
+function validateCommit(raw: unknown, issues: Issues): CommitRules {
+  const defaults = DEFAULT_GIT_CONFIG.commit;
+  if (raw === undefined) {
+    return {
+      ...defaults,
+      types: [...defaults.types],
+      forbidden_patterns: [...defaults.forbidden_patterns],
+    };
+  }
+  if (!isRecord(raw)) {
+    issues.add("commit", "must be an object");
+    return { ...defaults };
+  }
+  checkUnknownKeys(
+    raw,
+    [
+      "convention",
+      "types",
+      "scope",
+      "body_required",
+      "forbidden_patterns",
+      "language",
+      "style",
+    ],
+    "commit.",
+    issues,
+  );
+  const convention = pickEnum(
+    raw,
+    "convention",
+    "commit.",
+    issues,
+    ["conventional-commits"] as const,
+    defaults.convention,
+  );
+  const types = pickStringList(
+    raw,
+    "types",
+    "commit.",
+    issues,
+    defaults.types,
+    (item, path) => {
+      if (!/^[A-Za-z][A-Za-z0-9-]*$/.test(item)) {
+        issues.add(path, "must be a word of letters, digits and '-'");
+      }
+    },
+  );
+  if (
+    raw["types"] !== undefined &&
+    types.length === 0 &&
+    Array.isArray(raw["types"])
+  ) {
+    issues.add("commit.types", "must not be empty");
+  }
+  const scope = pickEnum(
+    raw,
+    "scope",
+    "commit.",
+    issues,
+    ["required", "optional"] as const,
+    defaults.scope,
+  );
+  let bodyRequired = defaults.body_required;
+  if (raw["body_required"] !== undefined) {
+    if (typeof raw["body_required"] === "boolean") {
+      bodyRequired = raw["body_required"];
+    } else {
+      issues.add("commit.body_required", "must be a boolean");
+    }
+  }
+  const patterns = pickStringList(
+    raw,
+    "forbidden_patterns",
+    "commit.",
+    issues,
+    defaults.forbidden_patterns,
+    (item, path) => {
+      try {
+        new RegExp(item);
+      } catch (error) {
+        issues.add(
+          path,
+          `invalid regular expression: ${(error as Error).message}`,
+        );
+      }
+    },
+  );
+  const language = pickEnum(
+    raw,
+    "language",
+    "commit.",
+    issues,
+    ["en", "ru", "any"] as const,
+    defaults.language,
+  );
+  let style = defaults.style;
+  if (raw["style"] !== undefined) {
+    if (typeof raw["style"] === "string") {
+      style = raw["style"];
+    } else {
+      issues.add("commit.style", "must be a string");
+    }
+  }
+  return {
+    convention,
+    types,
+    scope,
+    body_required: bodyRequired,
+    forbidden_patterns: patterns,
+    language,
+    style,
+  };
+}
+
+function validate(raw: unknown, root: string): GitConfig {
+  const defaults = DEFAULT_GIT_CONFIG;
+  const issues = new Issues();
+  if (!isRecord(raw)) {
+    throw new GitConfigError([
+      `$: must be an object (${CONFIG_PATH.join("/")})`,
+    ]);
+  }
+  checkUnknownKeys(
+    raw,
+    [
+      "schema",
+      "base_branch",
+      "protected_branches",
+      "remote",
+      "worktree_provider",
+      "worktree_root",
+      "bolt_integration",
+      "merge_strategy",
+      "pr_tool",
+      "name_max_length",
+      "commit",
+    ],
+    "",
+    issues,
+  );
+  if (raw["schema"] !== undefined && raw["schema"] !== SCHEMA) {
+    issues.add("schema", `must be ${SCHEMA}`);
+  }
+  const baseBranch = pickString(
+    raw,
+    "base_branch",
+    "",
+    issues,
+    defaults.base_branch,
+    REF_NAME,
+  );
+  const protectedBranches = pickStringList(
+    raw,
+    "protected_branches",
+    "",
+    issues,
+    defaults.protected_branches,
+    (item, path) => {
+      if (!REF_NAME.regex.test(item)) {
+        issues.add(path, REF_NAME.hint);
+      }
+    },
+  );
+  const remote = pickString(
+    raw,
+    "remote",
+    "",
+    issues,
+    defaults.remote,
+    REF_NAME,
+  );
+  const provider = pickEnum(
+    raw,
+    "worktree_provider",
+    "",
+    issues,
+    ["orca", "git"] as const,
+    defaults.worktree_provider,
+  );
+  let worktreeRoot: string | null = defaults.worktree_root;
+  const rawRoot = raw["worktree_root"];
+  if (rawRoot !== undefined && rawRoot !== null) {
+    if (typeof rawRoot === "string" && rawRoot !== "") {
+      worktreeRoot = rawRoot;
+    } else {
+      issues.add("worktree_root", "must be a non-empty string or null");
+    }
+  }
+  const integration = pickEnum(
+    raw,
+    "bolt_integration",
+    "",
+    issues,
+    ["local-merge", "pr"] as const,
+    defaults.bolt_integration,
+  );
+  const mergeStrategy = pickEnum(
+    raw,
+    "merge_strategy",
+    "",
+    issues,
+    ["no-ff"] as const,
+    defaults.merge_strategy,
+  );
+  const prTool = pickString(raw, "pr_tool", "", issues, defaults.pr_tool);
+  let nameMaxLength = defaults.name_max_length;
+  if (raw["name_max_length"] !== undefined) {
+    const length = raw["name_max_length"];
+    if (typeof length === "number" && Number.isInteger(length) && length > 0) {
+      nameMaxLength = length;
+    } else {
+      issues.add("name_max_length", "must be a positive integer");
+    }
+  }
+  const commit = validateCommit(raw["commit"], issues);
+  if (issues.list.length > 0) {
+    throw new GitConfigError(issues.list);
+  }
+  const absoluteRoot =
+    worktreeRoot === null
+      ? dirname(root)
+      : isAbsolute(worktreeRoot)
+        ? worktreeRoot
+        : resolve(root, worktreeRoot);
+  return {
+    base_branch: baseBranch,
+    protected_branches: protectedBranches,
+    remote,
+    worktree_provider: provider,
+    worktree_root: absoluteRoot,
+    bolt_integration: integration,
+    merge_strategy: mergeStrategy,
+    pr_tool: prTool,
+    name_max_length: nameMaxLength,
+    commit,
+  };
+}
+
+/**
+ * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults.
+ * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию.
+ */
+export async function loadGitConfig(root: string): Promise<GitConfig> {
+  const file = join(root, ...CONFIG_PATH);
+  let text: string;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return validate({}, root);
+    }
+    throw new GitConfigError([`${file}: cannot be read`], { cause: error });
+  }
+  let document: unknown;
+  try {
+    document = parseYaml(text);
+  } catch (error) {
+    throw new GitConfigError(
+      [`${file}: invalid YAML: ${(error as Error).message}`],
+      { cause: error },
+    );
+  }
+  return validate(document ?? {}, root);
+}
