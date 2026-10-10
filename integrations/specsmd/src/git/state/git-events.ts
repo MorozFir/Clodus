@@ -1,5 +1,5 @@
 import { lstat, mkdir, readFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, sep } from "node:path";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { RefusalError } from "../errors.js";
 
@@ -51,6 +51,32 @@ async function logExists(logFile: string): Promise<boolean> {
   }
 }
 
+// EN: Refuses (exit 3) a symbolic link among the directories of the log path below `memory-bank` (or the parent
+// EN: directory when the path has no such component): the write must not leave the work tree.
+// RU: Отклоняет (код 3) символическую ссылку среди каталогов пути журнала ниже `memory-bank` (либо родительский
+// RU: каталог, если такого компонента нет): запись не должна выходить за рабочее дерево.
+async function assertDirectoriesNotLinked(logFile: string): Promise<void> {
+  const directory = dirname(logFile);
+  const parts = directory.split(sep);
+  const anchor = parts.lastIndexOf("memory-bank");
+  const from = anchor === -1 ? parts.length : anchor + 1;
+  for (let end = from; end <= parts.length; end += 1) {
+    const path = parts.slice(0, end).join(sep) || sep;
+    try {
+      if ((await lstat(path)).isSymbolicLink()) {
+        throw new RefusalError(
+          `directory ${path} on the path of git events log ${logFile} is a symbolic link; refusing to write through it`,
+        );
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return;
+      }
+      throw error;
+    }
+  }
+}
+
 /**
  * EN: Appends a row to the table `| Timestamp | Event | Branch | Worktree | Commit |`, creating the table when absent.
  * RU: Добавляет строку в таблицу `| Timestamp | Event | Branch | Worktree | Commit |`, создавая таблицу при отсутствии.
@@ -59,6 +85,7 @@ export async function appendGitEvent(
   logFile: string,
   event: GitEvent,
 ): Promise<void> {
+  await assertDirectoriesNotLinked(logFile);
   const exists = await logExists(logFile);
   const text = exists ? await readFile(logFile, "utf8") : "";
   const lines = text.split("\n");

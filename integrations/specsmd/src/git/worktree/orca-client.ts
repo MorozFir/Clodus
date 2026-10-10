@@ -121,6 +121,13 @@ export function createOrcaClient(options: OrcaClientOptions = {}): OrcaClient {
       }
       throw error;
     }
+    if (result.status === null) {
+      // EN: A process ended by a signal may have finished its work: the outcome is unknown.
+      // RU: Процесс, завершенный сигналом, мог выполнить работу: результат неизвестен.
+      throw new OrcaIndeterminateError(
+        `${argv.slice(0, 3).join(" ")}: terminated by a signal: ${failureDetail(result)}`,
+      );
+    }
     if (result.status !== 0) {
       throw new OrcaError(
         `${argv.slice(0, 3).join(" ")} exited with ${String(result.status)}: ${failureDetail(result)}`,

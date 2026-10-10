@@ -215,7 +215,7 @@ async function recordedBranches(
   id: string,
   refs: readonly Ref[],
   warnings: string[],
-): Promise<Set<string>> {
+): Promise<{ names: Set<string>; unreadable: boolean }> {
   const path = `memory-bank/bolts/${id}/bolt.md`;
   const sources: { label: string; text: string }[] = [];
   try {
@@ -239,6 +239,7 @@ async function recordedBranches(
     }
   }
   const names = new Set<string>();
+  let unreadable = false;
   for (const source of sources) {
     try {
       const block: unknown = FrontmatterDocument.parse(source.text).get("git");
@@ -250,12 +251,13 @@ async function recordedBranches(
         names.add(branch);
       }
     } catch (error) {
+      unreadable = true;
       warnings.push(
         `cannot read the git block of ${source.label}: ${formatError(error)}`,
       );
     }
   }
-  return names;
+  return { names, unreadable };
 }
 
 interface Ref {
@@ -357,12 +359,16 @@ export async function checkId(options: CheckIdOptions): Promise<CheckIdResult> {
       }
     }
   } else {
-    const matcher = matcherOf(
-      options,
+    // EN: A recorded bolt.md that cannot be parsed leaves the recorded branch names unknown: the check is incomplete.
+    // RU: Записанный bolt.md, который не разбирается, оставляет имена веток неизвестными: проверка неполная.
+    const recorded =
       kind === "bolt"
         ? await recordedBranches(root, options.id, refs, warnings)
-        : new Set<string>(),
-    );
+        : { names: new Set<string>(), unreadable: false };
+    if (recorded.unreadable) {
+      incomplete = true;
+    }
+    const matcher = matcherOf(options, recorded.names);
     for (const ref of refs) {
       if (
         matcher.matches(

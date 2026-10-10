@@ -99,18 +99,30 @@ async function readBolts(root: string): Promise<BoltRecord[]> {
   return bolts;
 }
 
-async function isAncestor(
+// EN: True when the tip of `branch` is merged into `target` by a merge commit: the tip is a parent other than the
+// EN: first one of a merge commit reachable from `target`. A fast-forward or a rebase leaves no such commit.
+// RU: Истина, если вершина `branch` влита в `target` merge-коммитом: вершина - не первый родитель merge-коммита,
+// RU: достижимого из `target`. Fast-forward и rebase такого коммита не оставляют.
+async function isMergedBy(
   root: string,
-  commit: string,
-  ref: string,
+  branch: string,
+  target: string,
 ): Promise<boolean> {
-  const result = await defaultGitRun(
-    ["merge-base", "--is-ancestor", commit, ref],
-    {
-      cwd: root,
-    },
+  const tip = await defaultGitRun(
+    ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`],
+    { cwd: root },
   );
-  return result.status === 0;
+  const merges = await defaultGitRun(
+    ["rev-list", "--merges", "--parents", target],
+    { cwd: root },
+  );
+  if (tip.status !== 0 || merges.status !== 0) {
+    return false;
+  }
+  const commit = tip.stdout.trim();
+  return merges.stdout
+    .split("\n")
+    .some((line) => line.split(" ").slice(2).includes(commit));
 }
 
 async function branchExists(root: string, branch: string): Promise<boolean> {
@@ -121,56 +133,15 @@ async function branchExists(root: string, branch: string): Promise<boolean> {
   return result.status === 0;
 }
 
-// EN: Commit at which the branch was created: the oldest reflog entry, or undefined when there is no reflog.
-// RU: Коммит, с которого создана ветка: самая старая запись reflog, либо undefined, если reflog нет.
-async function creationCommit(
-  root: string,
-  branch: string,
-): Promise<string | undefined> {
-  const result = await defaultGitRun(
-    ["reflog", "show", "--format=%H", `refs/heads/${branch}`],
-    { cwd: root },
-  );
-  if (result.status !== 0) {
-    return undefined;
-  }
-  const lines = result.stdout.split("\n").filter((line) => line !== "");
-  return lines[lines.length - 1];
-}
-
-// EN: True when the branch has commits of its own: its tip differs from the commit it was created at; without a
-// EN: reflog, when its tip is not contained in the remote base.
-// RU: Истина, если у ветки есть собственные коммиты: вершина отличается от коммита создания; без reflog - если
-// RU: вершина не содержится в удаленной базе.
-async function hasOwnCommits(
-  root: string,
-  branch: string,
-  baseRef: string,
-): Promise<boolean> {
-  const tip = `refs/heads/${branch}`;
-  const created = await creationCommit(root, branch);
-  if (created !== undefined) {
-    const head = await defaultGitRun(
-      ["rev-parse", "--verify", "--quiet", tip],
-      {
-        cwd: root,
-      },
-    );
-    return head.stdout.trim() !== created;
-  }
-  return !(await isAncestor(root, tip, baseRef));
-}
-
-// EN: `missing` when the recorded worktree or branch is gone; `integrated` when the branch has commits of its own and
-// EN: the integration `target` contains it; otherwise `unmerged`.
-// RU: `missing`, если записанный worktree или ветка исчезли; `integrated`, если у ветки есть собственные коммиты и
-// RU: целевая ветка интеграции `target` их содержит; иначе `unmerged`.
+// EN: `missing` when the recorded worktree or branch is gone; `integrated` when the integration `target` contains the
+// EN: tip through a merge commit; otherwise `unmerged`.
+// RU: `missing`, если записанный worktree или ветка исчезли; `integrated`, если целевая ветка интеграции `target`
+// RU: содержит вершину через merge-коммит; иначе `unmerged`.
 async function branchState(
   root: string,
   branch: string,
   worktree: string | null,
   target: string,
-  baseRef: string,
 ): Promise<State> {
   if (worktree !== null && !existsSync(worktree)) {
     return "missing";
@@ -178,10 +149,7 @@ async function branchState(
   if (!(await branchExists(root, branch))) {
     return "missing";
   }
-  return (await hasOwnCommits(root, branch, baseRef)) &&
-    (await isAncestor(root, `refs/heads/${branch}`, target))
-    ? "integrated"
-    : "unmerged";
+  return (await isMergedBy(root, branch, target)) ? "integrated" : "unmerged";
 }
 
 function value(block: GitBlock, key: string): string | null {
@@ -210,8 +178,12 @@ async function entryOf(
   return {
     branch,
     worktree,
-    provider: value(block, "provider"),
-    state: await branchState(root, branch, worktree, target, baseRef),
+    // EN: Each entry has its own provider key; blocks without it fall back to `provider`.
+    // RU: У каждой записи свой ключ провайдера; блоки без него используют `provider`.
+    provider:
+      (stage === "topic" ? null : value(block, `${stage}_provider`)) ??
+      value(block, "provider"),
+    state: await branchState(root, branch, worktree, target),
   };
 }
 

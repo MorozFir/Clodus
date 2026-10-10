@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { lstat, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { RefusalError } from "../errors.js";
 import {
   FrontmatterDocument,
   readFrontmatter,
@@ -46,6 +47,23 @@ export async function readGitBlock(
   return parseGitBlock((await readFrontmatter(file)).get("git"));
 }
 
+// EN: Refuses (exit 3) a target that is a symbolic link, also a dangling one: the write must not leave its directory.
+// RU: Отклоняет (код 3) цель, являющуюся символической ссылкой, в том числе висячей: запись не должна выходить за
+// RU: свой каталог.
+async function assertNotSymlink(file: string): Promise<void> {
+  try {
+    if ((await lstat(file)).isSymbolicLink()) {
+      throw new RefusalError(
+        `${file} is a symbolic link; refusing to write through it`,
+      );
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+  }
+}
+
 /**
  * EN: Sets the keys of `patch` in the `git:` block atomically; every other key and comment keeps its bytes.
  * EN: A missing file is created with a frontmatter that holds only the block.
@@ -56,6 +74,7 @@ export async function writeGitBlock(
   file: string,
   patch: GitBlock,
 ): Promise<void> {
+  await assertNotSymlink(file);
   let document: FrontmatterDocument;
   if (existsSync(file)) {
     document = await readFrontmatter(file);

@@ -144,7 +144,8 @@ async function runTopicStart(
       inception_worktree: inceptionRecord.worktree,
       operations_branch: null,
       operations_worktree: null,
-      provider: session.name,
+      provider: topicRecord.provider,
+      inception_provider: inceptionRecord.provider,
     });
     const log = join(
       intentDirectory(inceptionRecord.worktree, intent),
@@ -211,7 +212,7 @@ async function runStageStart(
       ...block,
       [`${stage}_branch`]: record.branch,
       [`${stage}_worktree`]: record.worktree,
-      provider: record.provider,
+      [`${stage}_provider`]: record.provider,
     });
     await recordCreation(
       environment,
