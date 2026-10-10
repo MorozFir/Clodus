@@ -3,7 +3,7 @@ id: git-guards-bash-rules-87d7fac1
 unit: git-guards
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - protected-branch-guard
   - branch-name-and-force-push-guard
@@ -11,9 +11,10 @@ stories:
   - human-only-publish-guard
   - commit-message-cleanup-modes
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-10T14:38:00Z
 completed: null
-current_stage: null
+current_stage: plan
+work_branch: feature/git-workflow--construction--git-guards-bash-rules--git-workflow-87d7fac1
 stages_completed: []
 requires_bolts:
   - git-cli-foundation-87d7fac1
