@@ -11,8 +11,8 @@ created: 2026-10-10T00:20:00Z
 `aidlc-gate lock` now takes test names from the runner list command (`commands.list`) when it is configured, and falls
 back per file to the static scanner, which keeps `.each` levels and counts titles it cannot resolve. The lock records
 `names_source` and `unresolved_titles` per file; the additive check compares names only between locks of the same name
-source and skips names of files whose sha256 is unchanged. All 42 tests of the bolt pass, and the full suite passes
-except one load-sensitive case described under Developer Notes.
+source and skips names of files whose sha256 is unchanged. All 44 planned tests of the bolt pass, and the full suite
+passes (green-0-3).
 
 ## Files Changed
 
@@ -59,7 +59,7 @@ None.
 
 ## Developer Notes
 
-- `src/gate/loop/lock-command-names.test.ts` (case "null, failing and timed-out list commands ...") is sensitive to machine load: it sets `timeouts.command_ms` to 300 ms before the red gate, so the red test command itself can exceed the timeout under load. It fails reproducibly with saturated CPUs and intermittently in the full parallel run, passes alone. The cause is in the test ordering, not in the production code; setting the timeout after the red gate would remove it.
+- `src/gate/loop/lock-command-names.test.ts` (case "null, failing and timed-out list commands ..."): before lock epoch 5 it set `timeouts.command_ms` to 300 ms before the red gate, so the red test command could exceed the timeout under load. Since epoch 5 (conflict c-07220bcadf36) the timeout is set after `redPassed` and limits only the list command at lock.
 - `prettier --check` reports the four schema JSON files as unformatted at the base commit as well.
 
 - Scanner ignores member calls (identifier preceded by `.` or `?.`, whitespace ignored) in `test-scan.ts` (conflict c-68ffee7eea30); phantom names were found in `select.test.ts` and `src/shared/glob.test.ts`.
@@ -75,3 +75,11 @@ outside the work tree in the session scratch directory
 - `result-green-attempt2-pre-resume.json`, `green-0-2.json`: stability fail, phantom ids from `RegExp(...).test("...")`.
 - `result-green-attempt3-pre-resume.json`, `green-0-3.json`: test step fail, 13 subprocess-heavy tests at load 41.7.
 - `result-green-attempt1-after-resume1.json`, `green-0-1.json`: test step fail, `test/e2e/oscillation.test.ts` at load 29.
+
+## Round 1 fixes
+
+- Files changed: `integrations/specsmd/src/gate/tests/test-scan.ts`, `integrations/specsmd/src/gate/tests/list-tests.ts`.
+- test-scan: the call pattern also accepts a backtick after `.each` / `.for`; the table is skipped up to the closing backtick and the title is read from the second call, so tagged tables follow the same title and suite-level rules as the call form. A backtick after a call without `.each` / `.for` is ignored.
+- test-scan: an each-call whose title is not a string literal (identifier, call expression) now increments `unresolved_titles`; calls that are not each-calls are unchanged.
+- list-tests: a helper appends the trimmed `outputTail` of the step to the failure reason for non-zero exit status, a missing output file and a null exit status (the last case has its own wording). An empty tail leaves the reason unchanged.
+- No new dependencies; no deviation from the plan.

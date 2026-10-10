@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "finding": "f-e9cf5ef82890",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:24",
+      "note": "The cited criterion AC-1 requires that for a failing list command every scanned file has names_source: scan and the lock carries a warning naming the reason."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:45",
+      "note": "Per-file fallback is required only when the runner lists some files and omits one, i.e. a successful listing."
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:10559-10568",
+      "note": "A collection error makes vitest list return before writing JSON, so the whole command fails; no partial listing exists."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:110-117",
+      "note": "Non-zero exit or missing output returns ok:false with a reason."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:246-253",
+      "note": "On a failed listing the lock warns with the reason and scans every file, exactly as AC-1 states."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a list command that fails because one module cannot be collected must still yield runner names for the other files. The vitest code ends the whole listing without output (cli-api.DVe0nWUx.js:10567), and listTestNames and createLock then fall back to scan for all files with a warning naming the reason (list-tests.ts:110-117, lock.ts:246-253). The cited criterion lock-names-source-fallback AC-1 (story line 24) asks for exactly that outcome on a failing list command, and the per-file edge case (line 45) covers only a listing that succeeds but omits a file, so the reported behavior is what the spec requires, not a defect."
+}

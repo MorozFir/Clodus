@@ -120,7 +120,11 @@ criteria:
 properties:
   - { ref: "runner-listed-lock-names#AC-4", test: "integrations/specsmd/src/gate/tests/lock-names.test.ts::snapshotTestFiles properties > sorts the listed names regardless of the listing order" }
   - { ref: "runner-listed-lock-names#EC-2", test: "integrations/specsmd/src/gate/tests/lock-names.test.ts::snapshotTestFiles properties > records the sorted set of the listed names of a file" }
-extensions: {}
+extensions:
+  "f-c73b89d4a16b": { epoch: 10, tests: ["integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts a describe.each table with placeholders and keeps its suite level", "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > keeps the suite level of a describe.each table without placeholders", "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of describe.each and a call-expression title of test.for"] }
+  "f-ebebc5343cd6": { epoch: 10, tests: ["integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts an it.each table with placeholders in the title as unresolved", "integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > resolves an it.each table without placeholders like the call form"] }
+  "f-fba4a432ed24": { epoch: 10, tests: ["integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of it.each as unresolved"] }
+  "f-b40dc8495997": { epoch: 10, tests: ["integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that exits non-zero", "integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that writes no output file", "integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command killed by a signal"] }
 ```
 
 ## Properties
@@ -135,6 +139,11 @@ None.
 ## Extensions
 
 Epoch 2 (requirement change approved by Egor Morozov, extension of additive-check-name-source#AC-1): unchanged file hash => names not compared - `integrations/specsmd/src/gate/tests/lock-names.test.ts::additive check by name source > an unchanged file whose scanned names changed is not a removal`. Pre-lock failure (assertion): `expected 'lock is not additive: a.test.ts: test…' to be undefined` (received `lock is not additive: a.test.ts: test removed "x"`).
+
+- `f-c73b89d4a16b` (epoch 10): Unresolved-title count skips .each calls without a literal title or call table - `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts a describe.each table with placeholders and keeps its suite level`, `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > keeps the suite level of a describe.each table without placeholders`, `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of describe.each and a call-expression title of test.for`
+- `f-ebebc5343cd6` (epoch 10): Tagged-template .each calls are neither named nor counted as unresolved - `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > counts an it.each table with placeholders in the title as unresolved`, `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of tagged-template each-calls > resolves an it.each table without placeholders like the call form`
+- `f-fba4a432ed24` (epoch 10): Non-literal title of an .each call is skipped without counting it - `integrations/specsmd/src/gate/tests/test-scan-each.test.ts::static scan of each-calls with a non-literal title > counts an identifier title of it.each as unresolved`
+- `f-b40dc8495997` (epoch 10): Fallback warning drops the list command output that names the cause - `integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that exits non-zero`, `integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command that writes no output file`, `integrations/specsmd/src/gate/tests/list-tests.test.ts::listTestNames fallback reason with the command output > includes the output tail of a command killed by a signal`
 
 ## Amendments
 

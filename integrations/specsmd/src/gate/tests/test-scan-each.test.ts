@@ -131,3 +131,77 @@ describe("static scan of each-calls", () => {
     expect(result.unresolved_titles).toBe(0);
   });
 });
+
+describe("static scan of tagged-template each-calls", () => {
+  it("counts an it.each table with placeholders in the title as unresolved", () => {
+    const result = scan([
+      "it.each`",
+      "  a | b",
+      "  ${1} | ${2}",
+      '`("adds $a", ({ a }) => {',
+      "  expect(a).toBe(1);",
+      "});",
+    ]);
+    expect(result.unresolved_titles).toBe(1);
+    expect(result.tests).toEqual([]);
+  });
+
+  it("resolves an it.each table without placeholders like the call form", () => {
+    const result = scan([
+      "it.each`",
+      "  a | b",
+      "  ${1} | ${2}",
+      '`("plain title", () => {});',
+    ]);
+    expect(result.unresolved_titles).toBe(0);
+    expect(result.tests).toEqual(["plain title"]);
+  });
+
+  it("counts a describe.each table with placeholders and keeps its suite level", () => {
+    const result = scan([
+      "describe.each`",
+      "  a | b",
+      "  ${1} | ${2}",
+      '`("group $a", () => {',
+      '  it("x", () => {});',
+      "});",
+    ]);
+    expect(result.unresolved_titles).toBe(1);
+    expect(result.tests).toEqual(["group $a > x"]);
+  });
+
+  it("keeps the suite level of a describe.each table without placeholders", () => {
+    const result = scan([
+      "describe.each`",
+      "  a | b",
+      "  ${1} | ${2}",
+      '`("group", () => {',
+      '  it("x", () => {});',
+      "});",
+    ]);
+    expect(result.unresolved_titles).toBe(0);
+    expect(result.tests).toEqual(["group > x"]);
+  });
+});
+
+describe("static scan of each-calls with a non-literal title", () => {
+  it("counts an identifier title of it.each as unresolved", () => {
+    const result = scan([
+      'const t = "x %i";',
+      "it.each([1])(t, (n) => {",
+      "  expect(n).toBe(1);",
+      "});",
+    ]);
+    expect(result.unresolved_titles).toBe(1);
+    expect(result.tests).toEqual([]);
+  });
+
+  it("counts an identifier title of describe.each and a call-expression title of test.for", () => {
+    const result = scan([
+      'const name = "group %s";',
+      "describe.each([1])(name, () => {});",
+      "test.for([1])(String(name), () => {});",
+    ]);
+    expect(result.unresolved_titles).toBe(2);
+  });
+});

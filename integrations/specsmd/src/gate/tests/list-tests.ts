@@ -68,6 +68,13 @@ export function parseVitestList(
   return result;
 }
 
+// EN: Failure reason with the last lines of the command output appended when there are any.
+// RU: Причина сбоя с добавленными последними строками вывода команды, если они есть.
+function withOutput(reason: string, outputTail: string): string {
+  const tail = outputTail.trim();
+  return tail === "" ? reason : `${reason}: ${tail}`;
+}
+
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -110,11 +117,22 @@ export async function listTestNames(options: {
     if (run.exitStatus !== 0) {
       return {
         ok: false,
-        reason: `commands.list exited with status ${String(run.exitStatus)}`,
+        reason: withOutput(
+          run.exitStatus === null
+            ? "commands.list was terminated without an exit status"
+            : `commands.list exited with status ${String(run.exitStatus)}`,
+          run.outputTail,
+        ),
       };
     }
     if (run.content === null) {
-      return { ok: false, reason: "commands.list wrote no output file" };
+      return {
+        ok: false,
+        reason: withOutput(
+          "commands.list wrote no output file",
+          run.outputTail,
+        ),
+      };
     }
     return { ok: true, files: parseVitestList(run.content, cwd) };
   } catch (error) {

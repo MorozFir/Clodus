@@ -252,3 +252,53 @@ describe("listTestNames", () => {
     expect([...outcome.files.keys()]).toEqual(["a.test.ts"]);
   });
 });
+
+// EN: Profile whose list command is an inline node script, the output path argument is ignored.
+// RU: Профиль, где команда перечня является встроенным скриптом node, аргумент пути вывода игнорируется.
+function inlineListProfile(script: string): ProfileConfig {
+  const base = makeProfile();
+  return makeProfile({
+    commands: {
+      ...base.commands,
+      list: [process.execPath, "-e", script, "{out}"],
+    },
+  });
+}
+
+describe("listTestNames fallback reason with the command output", () => {
+  it("includes the output tail of a command that exits non-zero", async () => {
+    const { cwd, profile } = setup("fail");
+    const outcome = await listTestNames({ cwd, profile, timeoutMs: 10_000 });
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) {
+      throw new Error("expected a failure");
+    }
+    expect(outcome.reason).toContain("list failed");
+  });
+
+  it("includes the output tail of a command that writes no output file", async () => {
+    const { cwd } = setup("nofile");
+    const profile = inlineListProfile(
+      'process.stderr.write("collect-marker-7f3a\\n")',
+    );
+    const outcome = await listTestNames({ cwd, profile, timeoutMs: 10_000 });
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) {
+      throw new Error("expected a failure");
+    }
+    expect(outcome.reason).toContain("collect-marker-7f3a");
+  });
+
+  it("includes the output tail of a command killed by a signal", async () => {
+    const { cwd } = setup("nofile");
+    const profile = inlineListProfile(
+      'process.stderr.write("kill-marker-2b9c\\n"); process.kill(process.pid, "SIGKILL")',
+    );
+    const outcome = await listTestNames({ cwd, profile, timeoutMs: 10_000 });
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) {
+      throw new Error("expected a failure");
+    }
+    expect(outcome.reason).toContain("kill-marker-2b9c");
+  });
+});

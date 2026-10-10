@@ -128,7 +128,7 @@ interface Node {
 // EN: Only calls that start an expression count: an identifier preceded by `.` or `?.` (ignoring whitespace) is a member of another expression, such as `regex.test(`; modifier chains that start with the identifier stay.
 // RU: Учитываются только вызовы, начинающие выражение: идентификатор после `.` или `?.` (без учёта пробелов) является членом другого выражения, например `regex.test(`; цепочки модификаторов, начинающиеся с идентификатора, сохраняются.
 const JS_CALL =
-  /(?<![\w$])(?<!\.\s*)(describe|suite|it|test)((?:\.(?:skip|only|todo|concurrent|sequential|fails|each|for))*)\s*\(/g;
+  /(?<![\w$])(?<!\.\s*)(describe|suite|it|test)((?:\.(?:skip|only|todo|concurrent|sequential|fails|each|for))*)\s*(\(|`)/g;
 // EN: Vitest format placeholders of an `.each` / `.for` title: `%s %d %i %f %j %o %# %$` and `$identifier`.
 // RU: Форматные подстановки vitest в названии `.each` / `.for`: `%s %d %i %f %j %o %# %$` и `$идентификатор`.
 const EACH_PLACEHOLDER = /%[sdifjo#$]|\$[A-Za-z_]/;
@@ -171,11 +171,21 @@ function jsTests(
   let unresolved = 0;
   for (const match of lexed.code.matchAll(JS_CALL)) {
     const each = /\.(?:each|for)$/.test(match[2] ?? "");
+    const tagged = match[3] === "`";
     let argsAt = match.index + match[0].length;
+    if (tagged && !each) {
+      continue;
+    }
     if (each) {
-      const table = closeParen(lexed.code, argsAt);
+      // EN: The table is either the parenthesised argument list or a tagged template; the title follows it in a second call.
+      // RU: Таблица - это список аргументов в скобках либо шаблон с тегом; название идет во втором вызове.
+      const table = tagged
+        ? lexed.code.indexOf("`", argsAt) + 1
+        : closeParen(lexed.code, argsAt);
       const call =
-        table === null ? null : /^\s*\(/.exec(lexed.code.slice(table));
+        table === null || table === 0
+          ? null
+          : /^\s*\(/.exec(lexed.code.slice(table));
       if (table === null || call === null) {
         continue;
       }
@@ -183,6 +193,11 @@ function jsTests(
     }
     const quote = titleQuote(lexed.code, argsAt);
     if (quote === null) {
+      // EN: A non-literal title of an each-call cannot be resolved statically.
+      // RU: Нелитеральное название each-вызова нельзя определить статически.
+      if (each) {
+        unresolved += 1;
+      }
       continue;
     }
     const value = lexed.strings.get(quote);

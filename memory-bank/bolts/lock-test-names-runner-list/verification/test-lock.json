@@ -78,11 +78,25 @@
         "integrations/specsmd/test/e2e/oscillation.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 10,
+      "files": [
+        "integrations/specsmd/src/gate/tests/list-tests.test.ts",
+        "integrations/specsmd/src/gate/tests/test-scan-each.test.ts"
+      ],
+      "findings": [
+        "f-b40dc8495997",
+        "f-c73b89d4a16b",
+        "f-ebebc5343cd6",
+        "f-fba4a432ed24"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "lock-test-names-runner-list",
-  "created": "2026-10-10T14:02:35.552Z",
-  "epoch": 9,
+  "created": "2026-10-10T14:27:23.245Z",
+  "epoch": 10,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -932,9 +946,9 @@
       "unresolved_titles": 2
     },
     "integrations/specsmd/src/gate/tests/list-tests.test.ts": {
-      "assertions": 34,
+      "assertions": 40,
       "names_source": "scan",
-      "sha256": "cac13cc9ecd9bc924f5d712e40b1c4b602d4783de23288f5fb65fa1bee71dfd0",
+      "sha256": "8a45b07bffebca8fd43df41b293a11760f42ddfd355ef85128c2714a5104164c",
       "skip_markers": 0,
       "tests": [
         "listTestNames > does not run the command when the report format is not vitest-json",
@@ -945,6 +959,9 @@
         "listTestNames > reports an absent list command key the same way as null",
         "listTestNames > runs the list command once as an argument array and returns the names per file",
         "listTestNames > stops a command that exceeds the timeout and reports it",
+        "listTestNames fallback reason with the command output > includes the output tail of a command killed by a signal",
+        "listTestNames fallback reason with the command output > includes the output tail of a command that exits non-zero",
+        "listTestNames fallback reason with the command output > includes the output tail of a command that writes no output file",
         "parseVitestList > deduplicates repeated names",
         "parseVitestList > drops files outside the root",
         "parseVitestList > groups names by repository-relative POSIX path for absolute and relative files",
@@ -1223,9 +1240,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/gate/tests/test-scan-each.test.ts": {
-      "assertions": 13,
+      "assertions": 24,
       "names_source": "scan",
-      "sha256": "31aedb36eadf195777afc8bc27fbd4dfb17c1c42f2e62e35dac65d5360edd7ae",
+      "sha256": "0cf93fcc931fb1e25b11b8e8968e68db25776712fd0cc571236405c2d170e2f1",
       "skip_markers": 0,
       "tests": [
         "static scan of each-calls > counts unresolved titles",
@@ -1234,7 +1251,13 @@
         "static scan of each-calls > keeps the level of describe.for, suite.each and an each-table with brackets",
         "static scan of each-calls > records a resolved each-test under its plain title with the enclosing levels",
         "static scan of each-calls > returns names sorted and without duplicates",
-        "static scan of each-calls > treats every vitest format placeholder of an each-title as unresolved"
+        "static scan of each-calls > treats every vitest format placeholder of an each-title as unresolved",
+        "static scan of each-calls with a non-literal title > counts an identifier title of describe.each and a call-expression title of test.for",
+        "static scan of each-calls with a non-literal title > counts an identifier title of it.each as unresolved",
+        "static scan of tagged-template each-calls > counts a describe.each table with placeholders and keeps its suite level",
+        "static scan of tagged-template each-calls > counts an it.each table with placeholders in the title as unresolved",
+        "static scan of tagged-template each-calls > keeps the suite level of a describe.each table without placeholders",
+        "static scan of tagged-template each-calls > resolves an it.each table without placeholders like the call form"
       ],
       "unresolved_titles": 0
     },

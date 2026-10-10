@@ -50,3 +50,15 @@ work_branch: fix/gate-test-scan-each--construction--lock-test-names-unreported-s
 - Declare `verification.stub_files` in this file before `aidlc-gate init`; the list is snapshotted at init.
 - Test ids in `vc-02-test-plan.md` are repository-relative and join titles with ` > `; property tests start with a
   plain example so that the sentinel is not wrapped by fast-check.
+
+### Carried Findings
+
+Deferred from bolt lock-test-names-runner-list, verify round 1 (approved by Egor Morozov):
+
+- `f-4a06f5de2467` (medium, security, `src/gate/tests/lock.ts` additiveViolations): when the previous epoch has
+  `names_source: runner` and the list command of the new epoch fails or times out, every file falls back to scan and the
+  name comparison is skipped, so a removed locked test passes with only a warning. Follow-up: fail closed or surface a
+  runner->scan transition on a changed locked file.
+- `f-e4234643ed2a` (low, edge-case, `src/gate/tests/lock.ts` additiveViolations): `vitest list` omits skipped tests, so a
+  runner->runner comparison of a changed file reports a removal when skipIf/runIf conditions differ between epochs.
+  Follow-up: skip-aware runner->runner name comparison (skipIf/runIf).
