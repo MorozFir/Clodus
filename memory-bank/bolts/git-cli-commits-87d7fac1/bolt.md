@@ -3,16 +3,17 @@ id: git-cli-commits-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - render-message-templates
   - commit-stage-artifacts
   - integrate-work-branch
   - status-worktree-sources
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-10T19:58:00Z
+work_branch: feature/git-workflow--construction--git-cli-commits--git-workflow-87d7fac1
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - git-cli-worktrees-87d7fac1
@@ -34,6 +35,16 @@ owned_paths:
   - integrations/specsmd/src/git/commands/status*.ts
   - integrations/specsmd/src/git/state/**
   - integrations/specsmd/testdata/git-cli-commits-87d7fac1/**
+verification:
+  stub_files:
+    - integrations/specsmd/src/git/messages/changes.ts
+    - integrations/specsmd/src/git/messages/diff.ts
+    - integrations/specsmd/src/git/messages/templates.ts
+    - integrations/specsmd/src/git/commands/commit.ts
+    - integrations/specsmd/src/git/commands/commit-paths.ts
+    - integrations/specsmd/src/git/commands/integrate.ts
+    - integrations/specsmd/src/git/commands/integrate-resolve.ts
+    - integrations/specsmd/src/git/cli.ts
 ---
 
 # Bolt: git-cli-commits-87d7fac1
