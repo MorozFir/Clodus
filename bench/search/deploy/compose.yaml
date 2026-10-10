@@ -39,6 +39,8 @@ services:
     image: unclecode/crawl4ai:latest
     shm_size: 1g
     network_mode: host
+    environment:
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN:-bench-local-only}
     logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:11235/health >/dev/null || exit 1"]

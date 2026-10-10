@@ -294,3 +294,9 @@ func TestReplay_FailsWithoutFixture(t *testing.T) {
 		t.Fatal("want error for a missing fixture")
 	}
 }
+
+func TestOpenAlexQuery_StripsWildcards(t *testing.T) {
+	if got := openAlexQuery("Which paper? Is it *new*?"); got != "Which paper Is it new" {
+		t.Errorf("openAlexQuery = %q", got)
+	}
+}

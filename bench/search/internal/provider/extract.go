@@ -20,6 +20,7 @@ const (
 	passageRunes   = 500
 	crossrefRoot   = "https://api.crossref.org/works"
 	crossrefSelect = "DOI,title,abstract,issued,URL"
+	searxPause     = 6 * time.Second
 )
 
 var (
@@ -78,6 +79,10 @@ func newLocalExtract(cfg Config) Candidate {
 	}
 }
 
+// MinInterval implements Throttled; every question issues a SearXNG query.
+// RU: Реализует Throttled; каждый вопрос выполняет запрос к SearXNG.
+func (localExtract) MinInterval() time.Duration { return searxPause }
+
 // Search takes URLs from SearXNG, fetches each page directly and keeps the best passage of its text.
 // RU: Берёт URL из SearXNG, скачивает каждую страницу напрямую и оставляет лучший фрагмент текста.
 func (l localExtract) Search(ctx context.Context, q question.Question) (Response, error) {
@@ -132,6 +137,10 @@ func newCrawl4AI(cfg Config) Candidate {
 	}
 }
 
+// MinInterval implements Throttled; every question issues a SearXNG query.
+// RU: Реализует Throttled; каждый вопрос выполняет запрос к SearXNG.
+func (crawl4ai) MinInterval() time.Duration { return searxPause }
+
 // Search takes URLs from SearXNG, extracts them through POST /crawl and keeps the best passage of the markdown.
 // RU: Берёт URL из SearXNG, извлекает их через POST /crawl и оставляет лучший фрагмент markdown.
 func (c crawl4ai) Search(ctx context.Context, q question.Question) (Response, error) {
@@ -142,16 +151,23 @@ func (c crawl4ai) Search(ctx context.Context, q question.Question) (Response, er
 	if len(found) > extractURLs {
 		found = found[:extractURLs]
 	}
+	if len(found) == 0 {
+		return response(srep, nil, ""), nil
+	}
 	urls := make([]string, len(found))
 	for i, it := range found {
 		urls[i] = it.URL
 	}
 	root := strings.TrimRight(c.key("CRAWL4AI_URL"), "/")
+	var hdr map[string]string
+	if t := c.key("CRAWL4AI_API_TOKEN"); t != "" {
+		hdr = map[string]string{"Authorization": "Bearer " + t}
+	}
 	rep, err := c.call(ctx, http.MethodPost, root+"/crawl", map[string]any{
 		"urls":           urls,
 		"browser_config": map[string]any{"type": "BrowserConfig", "params": map[string]any{"headless": true}},
 		"crawler_config": map[string]any{"type": "CrawlerRunConfig", "params": map[string]any{"cache_mode": "bypass"}},
-	}, nil)
+	}, hdr)
 	if err != nil {
 		return Response{Items: found, Raw: srep.Body}, err
 	}
@@ -212,6 +228,10 @@ type crossref struct{ base }
 func newCrossref(cfg Config) Candidate {
 	return crossref{base{id: "crossref", classes: []string{"papers"}, cfg: cfg}}
 }
+
+// MinInterval implements Throttled; the public pool answers 429 to bursts.
+// RU: Реализует Throttled; публичный пул отвечает 429 на всплески запросов.
+func (crossref) MinInterval() time.Duration { return 2 * time.Second }
 
 func (c crossref) Search(ctx context.Context, q question.Question) (Response, error) {
 	v := url.Values{

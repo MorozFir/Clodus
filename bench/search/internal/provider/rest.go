@@ -75,6 +75,10 @@ func newSearXNG(cfg Config) Candidate {
 	return searxng{base{id: "searxng", classes: allClasses, cfg: cfg}}
 }
 
+// MinInterval implements Throttled; upstream engines of SearXNG suspend themselves under bursts.
+// RU: Реализует Throttled; движки, на которые опирается SearXNG, приостанавливаются при всплесках запросов.
+func (searxng) MinInterval() time.Duration { return searxPause }
+
 func (s searxng) root() string {
 	root := strings.TrimRight(s.key("SEARXNG_URL"), "/")
 	if root == "" {
@@ -338,6 +342,10 @@ func newFirecrawl(cfg Config) Candidate {
 
 // Search calls the search endpoint of a self-hosted Firecrawl; the base URL comes from FIRECRAWL_URL.
 // RU: Вызывает поиск self-hosted Firecrawl; базовый URL берётся из FIRECRAWL_URL.
+// MinInterval implements Throttled; the self-hosted search forwards to SearXNG.
+// RU: Реализует Throttled; поиск self-hosted сервиса перенаправляется в SearXNG.
+func (firecrawl) MinInterval() time.Duration { return searxPause }
+
 func (f firecrawl) Search(ctx context.Context, q question.Question) (Response, error) {
 	root := strings.TrimRight(f.key("FIRECRAWL_URL"), "/")
 	rep, err := f.call(ctx, http.MethodPost, root+"/v1/search",
@@ -465,9 +473,15 @@ func newOpenAlex(cfg Config) Candidate {
 	return openalex{base{id: "openalex", classes: []string{"papers"}, cfg: cfg}}
 }
 
+// openAlexQuery removes wildcard characters, which the API rejects in stemmed search.
+// RU: Удаляет символы подстановки, которые API отклоняет в поиске с основами слов.
+func openAlexQuery(s string) string {
+	return strings.Join(strings.Fields(strings.NewReplacer("?", " ", "*", " ").Replace(s)), " ")
+}
+
 func (o openalex) Search(ctx context.Context, q question.Question) (Response, error) {
 	v := url.Values{
-		"search":   {q.Question},
+		"search":   {openAlexQuery(q.Question)},
 		"per-page": {fmt.Sprint(maxItems)},
 		"select":   {"id,title,doi,publication_date,abstract_inverted_index"},
 	}
