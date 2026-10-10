@@ -20,44 +20,46 @@ export interface CommitMessageOptions {
 }
 
 const HEADER = /^([A-Za-z][A-Za-z0-9-]*)(?:\(([^()]*)\))?(!)?: (.*)$/;
-const SCISSORS = /^# -{24} >8 -{24}$/;
 const DEFAULT_MERGE =
   /^Merge (?:branch|remote-tracking branch|tag|pull request)\b/;
+const DEFAULT_COMMENT_CHAR = "#";
+
+// EN: The scissors line of `git commit -v` for the comment character: text from it on is a diff, not message text.
+// RU: Линия ножниц `git commit -v` для символа комментария: текст с нее и далее - diff, а не текст сообщения.
+const scissorsLine = (commentChar: string): string =>
+  `${commentChar} ------------------------ >8 ------------------------`;
 
 /**
  * EN: Validates a commit message against the `commit:` rules: convention, types, scope, body, forbidden patterns.
+ * EN: Mode `message` (default) removes nothing; mode `strip` removes comment lines and the scissors tail as git does.
  * RU: Проверяет сообщение коммита по правилам `commit:`: соглашение, типы, scope, тело, запрещенные шаблоны.
+ * RU: Режим `message` (по умолчанию) ничего не удаляет; режим `strip` удаляет строки комментариев и хвост после ножниц, как git.
  */
 export function validateCommitMessage(
   text: string,
   config: GitConfig,
-  // EN: Stub parameter: the cleanup modes are not implemented yet.
-  // RU: Параметр заглушки: режимы очистки еще не реализованы.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _options: CommitMessageOptions = {},
+  options: CommitMessageOptions = {},
 ): CommitMessageResult {
   const rules = config.commit;
   const problems: string[] = [];
-  // EN: Everything from the scissors line of `git commit -v` on is a diff, not message text.
-  // RU: Всё, начиная с линии ножниц `git commit -v`, - это diff, а не текст сообщения.
-  const all = text.split(/\r?\n/);
-  const cut = all.findIndex((line) => SCISSORS.test(line));
-  const kept = cut === -1 ? all : all.slice(0, cut);
+  const cleanup = options.cleanup ?? "message";
+  const commentChar = options.commentChar ?? DEFAULT_COMMENT_CHAR;
+  let kept = text.split(/\r?\n/);
+  if (cleanup === "strip") {
+    const cut = kept.indexOf(scissorsLine(commentChar));
+    if (cut !== -1) {
+      kept = kept.slice(0, cut);
+    }
+    kept = kept.filter((line) => !line.startsWith(commentChar));
+  }
   // EN: Leading blank or whitespace-only lines are skipped; the first non-blank line is the subject.
   // RU: Ведущие пустые строки и строки из пробелов пропускаются; первая непустая строка - тема.
   const first = kept.findIndex((line) => line.trim() !== "");
   const lines = first === -1 ? [""] : kept.slice(first);
   const subject = lines[0] ?? "";
   const rest = lines.slice(1);
-  // EN: Comment lines are text for `git commit -m`, so they are checked against the forbidden patterns,
-  // EN: but they do not count as a body.
-  // RU: Строки с `#` для `git commit -m` являются текстом, поэтому проверяются по запрещенным шаблонам,
-  // RU: но не считаются телом.
-  const rawBody = rest.join("\n");
-  const body = rest
-    .filter((line) => !line.startsWith("#"))
-    .join("\n")
-    .trim();
+  const body = rest.join("\n").trim();
+  const whole = lines.join("\n");
 
   if (DEFAULT_MERGE.test(subject)) {
     problems.push(
@@ -95,14 +97,14 @@ export function validateCommitMessage(
   for (const pattern of rules.forbidden_patterns) {
     let expression: RegExp;
     try {
-      expression = new RegExp(pattern);
+      expression = new RegExp(pattern, "m");
     } catch (error) {
       throw new GitConfigError(
         [`commit.forbidden_patterns: invalid regular expression "${pattern}"`],
         { cause: error },
       );
     }
-    if (expression.test(subject) || expression.test(rawBody)) {
+    if (expression.test(whole)) {
       problems.push(`message matches forbidden pattern ${pattern}`);
     }
   }

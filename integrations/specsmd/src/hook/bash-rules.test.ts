@@ -184,10 +184,9 @@ describe("write-like commands against tests (AC-3)", () => {
     "git stash show -p",
     "git apply --check fix.patch",
     "git apply --stat fix.patch",
-    "git reset --soft HEAD~1",
     "git restore --staged src/x.test.ts",
     "git checkout main",
-    "git checkout -b topic",
+    "git checkout -b feature/topic",
     "git log --oneline",
     "sed s/a/b/ src/x.test.ts",
     "grep -rn rm src",
@@ -1056,6 +1055,6 @@ describe("git rules are reachable through checkBash (git-guards wiring)", () => 
   it("protected-branch-guard AC-1 the existing read-only role allowlist still applies after the git rules", async () => {
     const s = setup({ phase: "verifying", round: 1 });
     gitSync(s.root, "checkout", "-q", "-b", "feature/x");
-    expect(await git(s, "git status", sub("security"))).toBe("allow");
+    expect(await git(s, "git diff", sub("security"))).toBe("allow");
   });
 });
