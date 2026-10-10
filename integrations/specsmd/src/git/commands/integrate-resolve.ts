@@ -46,14 +46,67 @@ const filled = (value: string | null | undefined): string | undefined =>
   value === undefined || value === null || value === "" ? undefined : value;
 
 /**
+ * EN: The intent git block and topic branch. The current tree is read first; when it has no usable record (topic start
+ * EN: leaves the record only in the stage worktree), the other registered worktrees are searched, preferring one that
+ * EN: records the branch of the integrated stage. The error of the current tree is raised when no worktree has it.
+ * RU: Блок git интента и ветка topic. Сначала читается текущее дерево; если в нем нет пригодной записи (topic start
+ * RU: оставляет запись только в worktree стадии), просматриваются остальные зарегистрированные worktree, предпочитая
+ * RU: тот, где записана ветка integrated стадии. Если записи нет нигде, поднимается ошибка текущего дерева.
+ */
+export async function readIntegrationIntent(
+  environment: StartEnvironment,
+  intent: string,
+  target: IntegrationTarget,
+): Promise<{ block: GitBlock; topic: string }> {
+  try {
+    return await readIntentGit(environment, intent);
+  } catch (error) {
+    if (!(error instanceof RefusalError)) {
+      throw error;
+    }
+    const found: { block: GitBlock; topic: string }[] = [];
+    const entries = await listGitWorktrees(defaultGitRun, environment.root);
+    for (const entry of entries) {
+      if (realPath(entry.path) === realPath(environment.root)) {
+        continue;
+      }
+      try {
+        found.push(
+          await readIntentGit({ ...environment, root: entry.path }, intent),
+        );
+      } catch (inner) {
+        if (!(inner instanceof RefusalError)) {
+          throw inner;
+        }
+      }
+    }
+    const key = `${target.id}_branch`;
+    const chosen =
+      target.kind === "stage"
+        ? (found.find((item) => filled(item.block[key]) !== undefined) ??
+          found[0])
+        : found[0];
+    if (chosen === undefined) {
+      throw error;
+    }
+    return chosen;
+  }
+}
+
+/**
  * EN: The recorded topic branch and its worktree, checked against `git worktree list`; refuses (exit 3) otherwise.
  * RU: Записанная ветка topic и ее worktree, сверенные с `git worktree list`; иначе отказ (код 3).
  */
 export async function resolveTopicWorktree(
   environment: StartEnvironment,
   intent: string,
+  target: IntegrationTarget,
 ): Promise<ResolvedTopic> {
-  const { block, topic } = await readIntentGit(environment, intent);
+  const { block, topic } = await readIntegrationIntent(
+    environment,
+    intent,
+    target,
+  );
   if (environment.config.protected_branches.includes(topic)) {
     throw new RefusalError(
       `topic branch ${topic} of intent ${intent} is protected; nothing merged`,
@@ -100,7 +153,12 @@ export async function recordedIntegration(
   } else {
     const block = await readGitBlock(
       join(topic.worktree, "memory-bank", "intents", intent, "requirements.md"),
-    );
+    ).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return undefined;
+      }
+      throw error;
+    });
     commit = filled(block?.[`${target.id}_integrated_commit`]);
   }
   if (commit === undefined || !HEX_COMMIT.test(commit)) {
@@ -142,7 +200,7 @@ export async function resolveWorkBranch(
   topic: ResolvedTopic,
 ): Promise<ResolvedWork> {
   const { root, config } = environment;
-  const { block } = await readIntentGit(environment, intent);
+  const { block } = await readIntegrationIntent(environment, intent, target);
   let unit: string | undefined;
   let recordedBranch: string | undefined;
   if (target.kind === "bolt") {
@@ -200,16 +258,18 @@ export async function resolveWorkBranch(
       join(entry.path, "memory-bank", "intents", intent, "requirements.md"),
     ).catch(() => undefined);
   }
-  const stageProvider = (
-    source: GitBlock | undefined,
-  ): GitBlock | undefined => {
+  // EN: A stage provider is the `<stage>_provider` of the work worktree, then of the current tree; the generic
+  // EN: `provider` (the topic provider) is used only when no source records the stage provider.
+  // RU: Провайдер стадии - `<stage>_provider` из worktree работы, затем из текущего дерева; общий `provider`
+  // RU: (провайдер topic) используется, только если ни один источник не записал провайдера стадии.
+  const stageOnly = (source: GitBlock | undefined): GitBlock | undefined => {
     const value = filled(source?.[`${target.id}_provider`]);
-    return value === undefined ? source : { provider: value };
+    return value === undefined ? undefined : { provider: value };
   };
   const provider =
     target.kind === "bolt"
       ? providerOf(own, (await readBoltRecord(root, target.id))?.git)
-      : providerOf(stageProvider(block), stageProvider(own));
+      : providerOf(stageOnly(own), stageOnly(block), own, block);
   return {
     target,
     intent,

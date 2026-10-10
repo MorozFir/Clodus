@@ -320,7 +320,11 @@ async function integrate(
   const run = defaultGitRun;
   const environment = await openEnvironment(context, deps);
   const { config } = environment;
-  const topic = await resolveTopicWorktree(environment, options.intent);
+  const topic = await resolveTopicWorktree(
+    environment,
+    options.intent,
+    options.target,
+  );
   const work = await resolveWorkBranch(
     environment,
     options.intent,

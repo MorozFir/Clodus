@@ -65,3 +65,28 @@ None
 - `git status`, `git add` and `git commit` receive their file lists through a NUL-separated pathspec file, so the number of files is not limited by the argument length.
 - The `commit-msg` hook of the repository runs for the stage commits, the merge commit and the record commit; a refusal by a hook is an exit 3 for the merge (the started merge is aborted) and an exit 1 with rollback for the record commit.
 - `bolt start` and `stage start` (`start.ts`) are not changed; the refusal text and the start-time rollback deferred by the plan stay deferred.
+
+## Fix round 1
+
+### Files changed
+
+- `integrations/specsmd/src/git/commands/integrate-resolve.ts`
+- `integrations/specsmd/src/git/commands/integrate.ts`
+
+### Decisions
+
+- `readIntegrationIntent` (new export) reads the intent git block from the current tree first; when that raises a refusal, it searches the other registered worktrees and prefers one that records `<stage>_branch` of the integrated stage. The error of the current tree is raised when no worktree has a record. Reason: topic start leaves the record only in the stage worktree.
+- `resolveTopicWorktree` takes the integration target as a third argument and reads the intent through `readIntegrationIntent`; `resolveWorkBranch` uses the same function. `integrate` passes `options.target`.
+- `recordedIntegration` treats a missing `requirements.md` in the topic worktree (ENOENT) as no record; other read errors are still raised.
+- Stage provider order: `<stage>_provider` of the work worktree, then `<stage>_provider` of the current tree, then the generic `provider` of the work worktree, then of the current tree. Bolt targets are unchanged.
+- Two repro tests were amended after conflict c-3028e568b9a8 was resolved as test-wrong; the production behavior above follows the amended tests.
+
+### Deviations
+
+- `resolveTopicWorktree` signature gained the `target` argument, which the plan does not list; internal to `integrate`.
+
+### Verification
+
+- `npx vitest run src/git`: 42 files, 608 tests passed.
+- typecheck, lint (max-warnings 0) and build: no errors.
+- Dependencies added: none.

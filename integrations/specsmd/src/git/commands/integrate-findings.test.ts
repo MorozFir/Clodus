@@ -67,7 +67,10 @@ describe("integrate of the inception stage after topic start", () => {
     const topicTip = topicStartLayout(env);
     const result = await integrateInception(env, env.topicDir);
     expect(result.code, result.err).toBe(0);
-    const json = parseSingleJson(result.out);
+    const json = parseSingleJson(result.out)["result"] as Record<
+      string,
+      unknown
+    >;
     expect(json["branch"]).toBe(INCEPTION_BRANCH);
     const merge = String(json["merge_commit"]);
     expect(gitSync(env.topicDir, "rev-parse", `${merge}^1`)).toBe(topicTip);
@@ -84,7 +87,10 @@ describe("integrate of the inception stage after topic start", () => {
     topicStartLayout(env);
     const result = await integrateInception(env, env.topicDir);
     expect(result.code, result.err).toBe(0);
-    const json = parseSingleJson(result.out);
+    const json = parseSingleJson(result.out)["result"] as Record<
+      string,
+      unknown
+    >;
     expect(json["target"]).toEqual({ kind: "stage", id: "inception" });
     expect(
       gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
