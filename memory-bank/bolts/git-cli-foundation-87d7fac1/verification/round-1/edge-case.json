@@ -1,0 +1,331 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "754a93d3e513ca824e703d95c9b2838b59891d7f",
+  "reviewed_tree": "f267cb9a52282e87e00d04a77191fb7233bf44f7",
+  "coverage": [
+    { "file": "integrations/specsmd/bin/aidlc-git", "verdict": "reviewed", "note": "exit 5 of the launcher collides with GIT_EXIT.INCOMPLETE" },
+    { "file": "integrations/specsmd/package.json", "verdict": "reviewed", "note": "bin entry only" },
+    { "file": "integrations/specsmd/src/bin/aidlc-git.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "reviewed", "note": "outside a repository the command is refused with exit 3 (cli-entrypoint-and-exit-codes EC-1), handled at repositoryRoot" },
+    { "file": "integrations/specsmd/src/git/cli.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/config/config.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/config/project-config.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/errors.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/ids/check.ts", "verdict": "reviewed", "note": "id inside unrelated file content is not reported by design (check-id-uniqueness EC-1); taken wins over incomplete per plan interpretation 1" },
+    { "file": "integrations/specsmd/src/git/ids/check.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/ids/ids.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/ids/ids.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/launcher.test.ts", "verdict": "skipped", "note": "test file; read only to check whether exit 5 of the launcher is asserted (it is not)" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message.ts", "verdict": "reviewed", "note": "default 'Merge branch' subject rejected as required by validate-commit-messages AC-4; no length rule per AC-7" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "skipped", "note": "test helper" },
+    { "file": "integrations/specsmd/src/schema/git-config.schema.json", "verdict": "reviewed", "note": "same ref-name pattern as config.ts" },
+    { "file": "integrations/specsmd/src/shared/exit-codes.ts", "verdict": "reviewed", "note": "" },
+    { "file": "vitest.config.ts", "verdict": "skipped", "note": "out of scope per task (cherry-picked from another intent)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "check-id-uniqueness#AC-2",
+      "title": "id check --kind bolt without --intent misses the work branch of the bolt",
+      "claim": "A hashed bolt id never appears verbatim in a branch name (the hash is dropped from the bolt segment), and the matcher only applies the segment-plus-intent rule when --intent is given, so a bolt whose only trace is its work branch is reported free with exit 0.",
+      "trigger": "Repository with local branch feature/x--construction--git-cli-naming--git-workflow-87d7fac1 and no bolt directory in the work tree or origin/dev; run `aidlc-git id check --kind bolt --id git-cli-naming-87d7fac1 --no-fetch` (no --intent). Observed: exit 0 `free`. With `--intent git-workflow-87d7fac1` the same call returns exit 4 `taken` with the branch.",
+      "impact": "A construction or inception step that checks a bolt id without --intent (the option is not required and its help text only says 'Owning intent id') gets `free` for a bolt that is already being built in another work branch, and creates a colliding bolt directory and branch. Severity would rise to high if the skill steps that call `id check` are written without --intent.",
+      "location": {
+        "file": "integrations/specsmd/src/git/ids/check.ts",
+        "line_start": 166,
+        "line_end": 175,
+        "symbol": "matcherOf",
+        "snippet": "if (kind !== \"bolt\" || intent === undefined) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:163-175", "role": "missing-guard", "note": "Guard snippet: derive the hash from the id when --intent is absent: `const hashed = /^(.+)-([0-9a-f]{8})$/.exec(id); if (hashed) return segments.includes(hashed[1]) && (segments.at(-1)?.endsWith(`-${hashed[2]}`) ?? false);` or make --intent required for --kind bolt with a usage error." },
+        { "ref": "integrations/specsmd/src/git/cli.ts:197-201", "role": "source", "note": "--intent of id check is optional for kind bolt" },
+        { "ref": "integrations/specsmd/src/git/rules/branch-names.ts:71", "role": "source", "note": "construction names carry boltSegment, i.e. the bolt id without hash" },
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:298-316", "role": "sink", "note": "branch names are the only non-tree source for bolts" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "check-id-uniqueness#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('check-id-uniqueness AC-2 bolt work branch is found without --intent', async () => {\n  const repo = await makeRepoWithRemote(); // test-helpers: repo with bare origin and origin/dev\n  await git(repo, ['branch', 'feature/x--construction--git-cli-naming--git-workflow-87d7fac1']);\n  const result = await checkId({ root: repo, kind: 'bolt', id: 'git-cli-naming-87d7fac1', config: await loadGitConfig(repo), fetch: false });\n  expect(result.status).toBe('taken');\n  expect(result.locations).toContain('local branch feature/x--construction--git-cli-naming--git-workflow-87d7fac1');\n});"
+      },
+      "recommendation": "Make a hashed bolt id match its work branch without --intent (the hash in the id is enough to recognize the last segment), or require --intent for --kind bolt so the caller cannot silently skip the work-branch rule.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "cli-entrypoint-and-exit-codes#AC-4",
+      "title": "Launcher exit 5 for a missing build equals GIT_EXIT.INCOMPLETE",
+      "claim": "bin/aidlc-git exits 5 when dist/bin/aidlc-git.js is absent, and 5 is the code `id check` uses for `incomplete`, so a caller cannot tell an unbuilt tool from a check that ran without the remote.",
+      "trigger": "Run `integrations/specsmd/bin/aidlc-git id check --kind intent --id x` from a git work tree whose integrations/specsmd/dist is not built (for example a freshly created worktree before `npm ci`, or any other git repository). Observed: stderr `aidlc-git: run \"npm ci\" at the repository root`, exit 5.",
+      "impact": "A skill step that treats exit 5 of `id check` as 'checked locally, remote unreachable' and proceeds with a warning creates an id that was never checked at all. Each work tree has its own git-ignored dist, so the unbuilt state is common right after a worktree is created. Severity would drop to low if every caller also inspects stdout for the `incomplete` status line or JSON.",
+      "location": {
+        "file": "integrations/specsmd/bin/aidlc-git",
+        "line_start": 16,
+        "line_end": 19,
+        "symbol": null,
+        "snippet": "exit 5"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/bin/aidlc-git:18", "role": "missing-guard", "note": "Guard snippet: `exit 1` (GIT_EXIT.ERROR), a code with no command meaning in the aidlc-git table." },
+        { "ref": "integrations/specsmd/src/shared/exit-codes.ts:50", "role": "rule", "note": "INCOMPLETE: 5" },
+        { "ref": "integrations/specsmd/src/git/cli.ts:128-134", "role": "sink", "note": "id check maps status incomplete to GIT_EXIT.INCOMPLETE" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "cli-entrypoint-and-exit-codes#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('cli-entrypoint-and-exit-codes AC-4 missing build is not reported with a command exit code', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'nobuild-'));\n  execFileSync('git', ['init', '-q'], { cwd: dir });\n  const run = spawnSync(launcherPath, ['id', 'check', '--kind', 'intent', '--id', 'x'], { cwd: dir });\n  expect(run.status).not.toBe(GIT_EXIT.INCOMPLETE);\n  expect(run.status).toBe(GIT_EXIT.ERROR);\n});"
+      },
+      "recommendation": "Give the launcher's 'not built' condition an exit code that has no command meaning in GIT_EXIT (1), so that 5 always means a check that ran and was incomplete.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "commit-cleanup-mismatch",
+      "rule": "validate-commit-messages#AC-3",
+      "title": "Verbose commit diff below the scissors line is validated as the body",
+      "claim": "The validator drops only lines starting with '#', so the diff that `git commit -v` appends below the scissors line becomes part of the body, is matched against forbidden_patterns and satisfies body_required, although git discards it after the hook.",
+      "trigger": "Stage a file containing `// Code generated by tool. DO NOT EDIT.` and run `git commit -v`; the commit-msg hook receives `feat(x): add gen`, comment lines, `# ------------------------ >8 ------------------------` and the diff (observed in a temporary repository). validateCommitMessage of that text returns ok=false with `message matches forbidden pattern [Gg]enerated (with|by)`. With body_required: true, `feat(x): y` plus only a scissors diff returns ok=true.",
+      "impact": "Once the commit-msg hook (FR-17) and the Bash guard use this validator, every verbose commit whose diff contains a forbidden word (generated-code headers, the project patterns such as Claude in .claude/ files) is rejected although the message is valid, and body_required is bypassed by any verbose commit. Severity would rise if the hook bolt passes the raw COMMIT_EDITMSG without its own cleanup, which is the documented contract of commit-msg.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 27,
+        "line_end": 31,
+        "symbol": "validateCommitMessage",
+        "snippet": ".filter((line) => !line.startsWith(\"#\"))"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:27-31", "role": "missing-guard", "note": "Guard snippet: cut the text at the scissors line before splitting: `const cut = text.search(/^# -+ >8 -+$/m); const message = cut === -1 ? text : text.slice(0, cut);`" },
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-80", "role": "sink", "note": "forbidden patterns are tested against the body" },
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:3", "role": "spec", "note": "validator is shared with the Bash guard and the commit-msg hook" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "validate-commit-messages#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('validate-commit-messages AC-3 ignores the verbose diff below the scissors line', () => {\n  const text = 'feat(x): add gen\\n\\n# Please enter the commit message\\n# ------------------------ >8 ------------------------\\n# Do not modify or remove the line above.\\ndiff --git a/gen.go b/gen.go\\n+// Code generated by tool. DO NOT EDIT.\\n';\n  expect(validateCommitMessage(text, DEFAULT_GIT_CONFIG)).toEqual({ ok: true, problems: [] });\n  const strict = { ...DEFAULT_GIT_CONFIG, commit: { ...DEFAULT_GIT_CONFIG.commit, body_required: true } };\n  expect(validateCommitMessage('feat(x): y\\n# ------------------------ >8 ------------------------\\ndiff --git a b\\n', strict).ok).toBe(false);\n});"
+      },
+      "recommendation": "Apply git's default cleanup before validation: ignore everything from the scissors line on, then drop comment lines, so the validator sees the message git will store.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "commit-cleanup-mismatch",
+      "rule": null,
+      "title": "Subject is the raw first line, leading blank lines fail validation",
+      "claim": "The subject is taken from lines[0] before leading blank lines and comment lines are removed, so a message that git would store as a valid subject is rejected as malformed.",
+      "trigger": "validateCommitMessage(\"\\nfeat(x): y\\n\", DEFAULT_GIT_CONFIG) returns ok=false with 'subject must have the form <type>(<scope>): <summary>' (run against the compiled sources). Same for a commit template whose first line is a '#' comment, as received by commit-msg before git's cleanup.",
+      "impact": "Developers using `git commit -F file` with a leading empty line or a template that starts with a comment are blocked by the future hook with a misleading message. Limited to unusual message layouts.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 25,
+        "line_end": 26,
+        "symbol": "validateCommitMessage",
+        "snippet": "const subject = lines[0] ?? \"\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:25-26", "role": "missing-guard", "note": "Guard snippet: `const kept = lines.filter((line) => !line.startsWith('#')); while (kept[0]?.trim() === '') kept.shift(); const subject = kept[0] ?? '';`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(validateCommitMessage('\\nfeat(x): y\\n', DEFAULT_GIT_CONFIG).ok).toBe(true);\nexpect(validateCommitMessage('# template\\nfeat(x): y\\n', DEFAULT_GIT_CONFIG).ok).toBe(true);"
+      },
+      "recommendation": "Derive the subject from the first non-comment, non-blank line, as git does with its default cleanup.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "git-generated fixup!, squash! and Revert subjects are always rejected",
+      "claim": "Only the default merge subject has a dedicated branch; the other subjects git generates itself (`fixup! <subject>`, `squash! <subject>`, `amend! <subject>`, `Revert \"<subject>\"`) fall into the malformed-subject branch, with no story line deciding whether they are allowed.",
+      "trigger": "validateCommitMessage('fixup! feat(x): y\\n', DEFAULT_GIT_CONFIG) and validateCommitMessage('Revert \"feat(x): y\"\\n\\nThis reverts commit abc.\\n', DEFAULT_GIT_CONFIG) both return ok=false with the malformed-subject problem (run against the compiled sources).",
+      "impact": "Once the commit-msg hook is installed, `git commit --fixup` and `git revert` without -e fail; fixup commits are normally squashed before merge, so blocking them disrupts the local workflow only. Severity would rise to medium if the hook also runs on rebase-produced commits.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 38,
+        "line_end": 42,
+        "symbol": "validateCommitMessage",
+        "snippet": "if (header === null) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:33-37", "role": "source", "note": "only the default merge subject is recognized" },
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:38-42", "role": "missing-guard", "note": "Guard snippet (if allowed): `const autosquash = /^(fixup|squash|amend)! (.*)$/.exec(subject); if (autosquash) validate autosquash[2] as the subject;` and a decided rule for `Revert \"...\"`." }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(validateCommitMessage('fixup! feat(x): y\\n', DEFAULT_GIT_CONFIG).ok).toBe(true); // if autosquash subjects are allowed"
+      },
+      "recommendation": "Decide whether autosquash and default revert subjects are accepted (by validating the embedded subject) or rejected with a specific message, and record it in the story.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Bolt ids that exist only in another branch's tree are reported free",
+      "claim": "For kinds intent and bolt, branch trees other than the remote base are not searched, so a bolt directory committed in an inception or topic branch that has no construction branch yet is invisible to `id check`.",
+      "trigger": "Branch feature/y--inception--git-workflow-87d7fac1 contains memory-bank/bolts/git-cli-other-87d7fac1/bolt.md, the current tree and origin/dev do not; `id check --kind bolt --id git-cli-other-87d7fac1 --intent git-workflow-87d7fac1 --no-fetch` returns exit 0 `free` (observed in a temporary repository).",
+      "impact": "Two inception sessions of the same intent in different branches can plan the same bolt id; the collision surfaces only at merge. Bolt ids carry the intent hash, so only same-intent collisions are possible, which keeps the severity low.",
+      "location": {
+        "file": "integrations/specsmd/src/git/ids/check.ts",
+        "line_start": 80,
+        "line_end": 84,
+        "symbol": "targetOf",
+        "snippet": "path: `memory-bank/bolts/${id}`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:79-84", "role": "missing-guard", "note": "Guard snippet: set `inBranchTrees: true` for bolt (and keep the branch-name match), i.e. search trees and names for kind bolt." },
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:292-298", "role": "sink", "note": "branch trees are searched only when inBranchTrees is true" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "check-id-uniqueness#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// branch feature/y--inception--git-workflow-87d7fac1 holds memory-bank/bolts/git-cli-other-87d7fac1/bolt.md\nexpect((await checkId({ root, kind: 'bolt', id: 'git-cli-other-87d7fac1', intent: 'git-workflow-87d7fac1', config, fetch: false })).status).toBe('taken');"
+      },
+      "recommendation": "Decide whether bolt (and intent) checks search all branch trees like unit and story checks; AC-2 lists only the current tree, the remote base, branch names and worktrees.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "buildBranchName accepts a bolt id of another intent",
+      "claim": "When the bolt id ends with a different 8-hex hash than the intent, boltSegment returns the full bolt id and the builder returns a work name that mixes two intents instead of refusing.",
+      "trigger": "buildBranchName({ topic: 'feature/x', stage: 'construction', intent: 'foo-bbbbbbbb', bolt: 'unit-x-aaaaaaaa' }, DEFAULT_GIT_CONFIG) returns 'feature/x--construction--unit-x-aaaaaaaa--foo-bbbbbbbb', which classifyBranchName accepts as kind work (run against the compiled sources).",
+      "impact": "A caller that passes a mismatched intent creates a work branch attributed to the wrong intent; guards and id check then match the bolt against the wrong intent. Requires a caller error, so the severity stays low.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/branch-names.ts",
+        "line_start": 70,
+        "line_end": 72,
+        "symbol": "buildBranchName",
+        "snippet": "const segment = boltSegment(spec.bolt, spec.intent);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/ids/ids.ts:148-157", "role": "source", "note": "boltSegment falls back to the full id when the hash suffix differs" },
+        { "ref": "integrations/specsmd/src/git/rules/branch-names.ts:70-72", "role": "missing-guard", "note": "Guard snippet: `if (/-[0-9a-f]{8}$/.test(spec.bolt) && segment === spec.bolt) throw new UsageError(`bolt ${spec.bolt} does not belong to intent ${spec.intent}`);`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "build-and-validate-branch-names#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(() => buildBranchName({ topic: 'feature/x', stage: 'construction', intent: 'foo-bbbbbbbb', bolt: 'unit-x-aaaaaaaa' }, DEFAULT_GIT_CONFIG)).toThrow();"
+      },
+      "recommendation": "Refuse a hashed bolt id whose hash differs from the intent hash instead of using it as the segment.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "invalid-input-accepted",
+      "rule": "git-config-schema#AC-2",
+      "title": "Ref-name pattern accepts names git rejects; base branch becomes incomplete",
+      "claim": "REF_NAME allows trailing '/', '..', '//', a '.lock' suffix and a trailing '.', which git refuses as ref names, so such a base_branch or remote is loaded without exit 7 and every id check silently degrades to `incomplete`.",
+      "trigger": "memory-bank/git.yaml with `base_branch: \"dev/\"` or `base_branch: \"dev..x\"`; `id check --kind bolt --id ... --no-fetch` returns exit 5 `incomplete` with `warn: base branch origin/dev/ is not available locally` instead of exit 7 naming base_branch (observed in a temporary repository).",
+      "impact": "A typo in the configuration is reported as a transient remote problem on every check instead of a configuration error, so the base branch is never searched until someone notices. Limited to a mistyped configuration.",
+      "location": {
+        "file": "integrations/specsmd/src/git/config/config.ts",
+        "line_start": 215,
+        "line_end": 218,
+        "symbol": "REF_NAME",
+        "snippet": "regex: /^[A-Za-z0-9][A-Za-z0-9._/-]*$/,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/config/config.ts:215-218", "role": "missing-guard", "note": "Guard snippet: add `&& !/(\\.\\.|\\/\\/|\\/$|\\.$|\\.lock$|\\/\\.)/.test(item)` to the ref-name check, or validate with `git check-ref-format --branch`." },
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:280-290", "role": "sink", "note": "missing base ref becomes a warning and status incomplete" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "git-config-schema#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "for (const bad of ['dev/', 'dev..x', 'a//b', 'dev.lock', 'dev.']) {\n  await writeFile(join(root, 'memory-bank/git.yaml'), `base_branch: \"${bad}\"\\n`);\n  await expect(loadGitConfig(root)).rejects.toBeInstanceOf(GitConfigError);\n}"
+      },
+      "recommendation": "Reject base_branch, protected_branches and remote values that are not valid git ref or remote names at load time (exit 7), in the loader and the JSON schema.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Fetch failure without stderr gives an empty reason",
+      "claim": "`\"\".split(\"\\n\").at(-1)` is the empty string, not undefined, so the `?? \"unknown error\"` fallback never applies and the warning ends with an empty reason.",
+      "trigger": "git fetch exits non-zero or is killed by a signal (status null) without writing to stderr; the warning reads `git fetch --prune origin failed, remote state may be stale: `.",
+      "impact": "The developer sees an incomplete check with no cause. Rare trigger, cosmetic effect.",
+      "location": {
+        "file": "integrations/specsmd/src/git/ids/check.ts",
+        "line_start": 249,
+        "line_end": 251,
+        "symbol": "fetchRemote",
+        "snippet": ": (result.stderr.trim().split(\"\\n\").at(-1) ?? \"unknown error\");"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:249-251", "role": "missing-guard", "note": "Guard snippet: `const last = result.stderr.trim().split('\\n').at(-1); return last === undefined || last === '' ? `exit ${String(result.status ?? result.signal)}` : last;`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "check-id-uniqueness#AC-3",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Fall back to the exit status or signal when stderr is empty.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should a relative worktree_root such as `~/worktrees` be expanded? config.ts:438-443 resolves it against the repository root, giving `<root>/~/worktrees`.",
+      "why_unresolved": "The story only defines the null default; no consumer of worktree_root exists in this bolt to show the expected form."
+    },
+    {
+      "question": "Is a false `taken` acceptable when an id equals a generic branch segment (for example `id check --kind intent --id dev` matches branch `dev`, or a legacy bolt id equal to a topic name such as `feature/rag-indexer`)?",
+      "why_unresolved": "Matching is by any `/` or `--` segment (check.ts:145-147) per plan interpretation 1; the error direction is safe, so it is not reported as a defect."
+    },
+    {
+      "question": "The launcher resolves the root from $PWD (bin/aidlc-git:10); invoked from a different git repository it looks for dist there. Is aidlc-git ever run from outside the Clodus repository?",
+      "why_unresolved": "Same pattern as the existing launchers; deployment model of the tool outside this repository is not described."
+    }
+  ]
+}
