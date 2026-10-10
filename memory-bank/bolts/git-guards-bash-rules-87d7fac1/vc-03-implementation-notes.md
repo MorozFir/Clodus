@@ -50,3 +50,19 @@ None.
 ## Developer Notes
 
 Indirect invocations (`xargs git`, `env git`, scripts, aliases) are not inspected; the repository hooks are the backstop. The tests `hook-spawn` (latency bound) and `oscillation` (timeout) are sensitive to machine load.
+
+## Round 2
+
+Only `integrations/specsmd/src/hook/git-rules.ts` changed; the locked repro tests are in `hook/git-rules-findings.test.ts`.
+
+- **f-e30e1d21e294**: the denial for a protected name used as a new branch name now carries the expected branch-name patterns.
+- **f-b2ac2f0d3443, f-09876f841042**: before the rules run, the invocations of the line are walked in order and the branch each git call sees is computed, applying `checkout`, `switch` and `branch -m/-M` of earlier commands (new branch from `-b`/`-c`, an existing local branch operand, detached HEAD). Branches are keyed by the absolute git directory, so a different working directory of the same repository is covered. A switch whose target cannot be resolved (remote-tracking name, `-`, unknown directory) makes the branch unknown, and guarded subcommands are then denied. The walk runs only when the line contains a switching command.
+- **f-079dd65f82ae**: a `-F <file>` message is denied as not statically known when an earlier command of the line has a write redirect or is outside a list of harmless commands (read-only git subcommands, `echo`, `cat`, `cd`, `aidlc-gate`, ...).
+- **f-facc0cdcde70**: heredoc bodies are bound to the lexer command that owns them, and a commit command is matched to its lexer command, so `-F -` takes its own body.
+- **f-68823e7a891a**: `--trailer key=value` is normalised to `key: value` before validation.
+- **f-8bb9d9209357**: a commit whose only sources are `--trailer` is checked against the forbidden patterns (the subject comes from the editor).
+- **f-bf63893bc6d0**: `git rebase <upstream> <branch>` is denied when `<branch>` is protected, from any current branch (option values of `--onto`, `-s`, `-X`, `-x` are skipped).
+- **f-1ded85b670c9**: `gh pr new` is treated like `gh pr create`.
+- **f-c299f2cac7b2**: `--attr-source` is a git global option with a value and no longer hides the subcommand.
+
+Results: full `npx vitest run` 115 files, 2420 tests passed; lint, typecheck and build pass. Not fixed by instruction: low findings and f-a1c8daff5bc9.

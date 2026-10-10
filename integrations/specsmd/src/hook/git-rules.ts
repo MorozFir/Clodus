@@ -4,6 +4,7 @@
 // RU: Правила git защиты Bash (FR-16): защищенные ветки, имена веток, force push, сообщения коммитов, публикация только человеком.
 // RU: По возможности: проверяются только прямые вызовы (и один уровень `bash -c` / `eval` разборщика); косвенные вызовы
 // RU: (`xargs git`, скрипты, алиасы) не проверяются, страховка - хуки репозитория.
+import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { basename, isAbsolute, resolve } from "node:path";
 import { exec } from "../shared/exec.js";
@@ -78,6 +79,9 @@ interface Heredoc {
   // EN: Quoted delimiter: the body is literal text.
   // RU: Delimiter в кавычках: тело - буквальный текст.
   readonly literal: boolean;
+  // EN: Index of the lexer command that owns the heredoc.
+  // RU: Индекс команды лексера, которой принадлежит heredoc.
+  readonly command: number;
 }
 
 interface Lexed {
@@ -166,6 +170,7 @@ function readHeredocBody(
 }
 
 interface PendingDoc {
+  readonly command: number;
   readonly delimiter: string;
   readonly stripTabs: boolean;
   readonly literal: boolean;
@@ -202,6 +207,7 @@ function lex(text: string): Lexed {
           delimiter: value,
           stripTabs: pending.stripTabs,
           literal: wasQuoted,
+          command: commands.length,
         });
       }
       pending = null;
@@ -300,6 +306,7 @@ function lex(text: string): Lexed {
         delimiter: doc.delimiter,
         body: body.lines.length === 0 ? "" : `${body.lines.join("\n")}\n`,
         literal: doc.literal,
+        command: doc.command,
       });
     }
   };
@@ -440,6 +447,9 @@ interface GitCall {
 
 interface Invocation {
   readonly command: SimpleCommand;
+  // EN: Position of the command among the parsed commands of the line.
+  // RU: Позиция команды среди разобранных команд строки.
+  readonly index: number;
   readonly tool: Tool;
   readonly args: readonly string[];
   readonly cwd: string | null;
@@ -457,6 +467,7 @@ const GLOBAL_WITH_VALUE = new Set([
   "--namespace",
   "--super-prefix",
   "--config-env",
+  "--attr-source",
 ]);
 
 function parseGitCall(args: readonly string[]): GitCall {
@@ -576,7 +587,7 @@ function collect(
 ): Invocation[] {
   const found: Invocation[] = [];
   let cwd: string | null = start;
-  for (const command of commands) {
+  for (const [index, command] of commands.entries()) {
     const first = command.words[0];
     if (first === "cd" || first === "pushd" || first === "popd") {
       cwd = nextDirectory(cwd, command.words);
@@ -590,6 +601,7 @@ function collect(
       const git = parseGitCall(tool.args);
       found.push({
         command,
+        index,
         tool: "git",
         args: tool.args,
         cwd,
@@ -599,6 +611,7 @@ function collect(
     } else {
       found.push({
         command,
+        index,
         tool: tool.tool,
         args: tool.args,
         cwd,
@@ -633,6 +646,11 @@ interface Run {
   readonly branches: Map<string, Promise<Branch>>;
   readonly usedDocs: Set<number>;
   readonly usedCommands: Set<number>;
+  readonly commands: readonly SimpleCommand[];
+  readonly matched: Map<Invocation, number | null>;
+  // EN: Branch each git invocation sees once the branch switches of earlier commands of the line are applied.
+  // RU: Ветка, которую видит каждый вызов git с учетом переключений веток более ранними командами строки.
+  effective: Map<Invocation, Branch> | undefined;
 }
 
 async function loadConfig(root: string): Promise<ConfigResult> {
@@ -700,7 +718,15 @@ async function resolveBranch(dir: string): Promise<Branch> {
   }
 }
 
-function branchOf(run: Run, dir: string | null): Promise<Branch> {
+function branchOf(run: Run, inv: Invocation): Promise<Branch> {
+  const tracked = run.effective?.get(inv);
+  if (tracked !== undefined) {
+    return Promise.resolve(tracked);
+  }
+  return diskBranch(run, inv.dir);
+}
+
+function diskBranch(run: Run, dir: string | null): Promise<Branch> {
   if (dir === null) {
     return Promise.resolve({
       kind: "unknown",
@@ -713,6 +739,123 @@ function branchOf(run: Run, dir: string | null): Promise<Branch> {
     run.branches.set(dir, branch);
   }
   return branch;
+}
+
+// ---------------------------------------------------------------------------
+// EN: Branch switches inside one line: later commands run on the branch an earlier `checkout` / `switch` selects.
+// RU: Переключения веток внутри одной строки: поздние команды работают на ветке, выбранной ранним `checkout` / `switch`.
+// ---------------------------------------------------------------------------
+
+const SWITCHED: Branch = {
+  kind: "unknown",
+  why: "an earlier command of the line may switch the branch",
+};
+
+async function repositoryKey(dir: string): Promise<string> {
+  try {
+    const result = await exec(["git", "rev-parse", "--absolute-git-dir"], {
+      cwd: dir,
+      timeoutMs: GIT_TIMEOUT_MS,
+      env: { GIT_DIR: undefined, GIT_WORK_TREE: undefined, LC_ALL: "C" },
+    });
+    return result.status === 0 ? result.stdout.trim() : dir;
+  } catch {
+    return dir;
+  }
+}
+
+async function localBranchExists(dir: string, name: string): Promise<boolean> {
+  try {
+    const result = await exec(
+      ["git", "show-ref", "--verify", "--quiet", `${BRANCH_PREFIX}${name}`],
+      { cwd: dir, timeoutMs: GIT_TIMEOUT_MS },
+    );
+    return result.status === 0;
+  } catch {
+    return false;
+  }
+}
+
+function changesBranch(git: GitCall): boolean {
+  return (
+    git.sub === "checkout" ||
+    git.sub === "switch" ||
+    (git.sub === "branch" && branchForm(git.rest).mode === "move")
+  );
+}
+
+// EN: Branch after a switching command, or `null` when it does not change the branch.
+// RU: Ветка после переключающей команды либо `null`, если команда ветку не меняет.
+async function branchAfter(
+  inv: Invocation,
+  git: GitCall,
+): Promise<Branch | null> {
+  if (git.sub === "branch") {
+    return SWITCHED;
+  }
+  const names = createdNames(git);
+  const [created] = names;
+  if (created !== undefined) {
+    return { kind: "branch", name: created };
+  }
+  if (git.rest.some((arg) => arg === "--detach" || arg === "-d")) {
+    return { kind: "detached" };
+  }
+  if (
+    git.rest.includes("--") ||
+    git.rest.some((arg) => arg === "-p" || arg === "--patch")
+  ) {
+    return null;
+  }
+  const [target] = operandsOf(git.rest);
+  if (target === undefined) {
+    return null;
+  }
+  if (inv.dir === null) {
+    return SWITCHED;
+  }
+  if (await localBranchExists(inv.dir, target)) {
+    return { kind: "branch", name: target };
+  }
+  if (git.sub === "checkout" && existsSync(resolve(inv.dir, target))) {
+    return null;
+  }
+  return SWITCHED;
+}
+
+async function trackSwitches(
+  run: Run,
+  invocations: readonly Invocation[],
+): Promise<void> {
+  if (!invocations.some((inv) => inv.git !== null && changesBranch(inv.git))) {
+    return;
+  }
+  const effective = new Map<Invocation, Branch>();
+  const overrides = new Map<string, Branch>();
+  let tainted = false;
+  for (const inv of invocations) {
+    const git = inv.git;
+    if (git === null) {
+      continue;
+    }
+    const key = inv.dir === null ? null : await repositoryKey(inv.dir);
+    const known = key === null ? undefined : overrides.get(key);
+    const before = tainted
+      ? SWITCHED
+      : (known ?? (await diskBranch(run, inv.dir)));
+    effective.set(inv, before);
+    if (changesBranch(git)) {
+      const after = await branchAfter(inv, git);
+      if (after !== null) {
+        if (key === null) {
+          tainted = true;
+        } else {
+          overrides.set(key, after);
+        }
+      }
+    }
+  }
+  run.effective = effective;
 }
 
 // ---------------------------------------------------------------------------
@@ -1081,7 +1224,7 @@ async function checkBranchRefs(
     return `git branch would change the protected branch "${target}"`;
   }
   if (form.mode === "move" && form.operands.length === 1) {
-    const current = await branchOf(run, inv.dir);
+    const current = await branchOf(run, inv);
     if (current.kind === "unknown") {
       return `git branch renames the current branch and it cannot be determined (${current.why})`;
     }
@@ -1112,7 +1255,7 @@ async function checkPush(
       }
       continue;
     }
-    const current = await branchOf(run, inv.dir);
+    const current = await branchOf(run, inv);
     if (current.kind === "unknown") {
       return `git push without an explicit branch pushes the current branch and it cannot be determined (${current.why})`;
     }
@@ -1124,6 +1267,37 @@ async function checkPush(
     }
   }
   return null;
+}
+
+const REBASE_WITH_VALUE = new Set([
+  "--onto",
+  "-s",
+  "--strategy",
+  "-X",
+  "--strategy-option",
+  "-x",
+  "--exec",
+]);
+
+// EN: `git rebase <upstream> <branch>` switches to <branch> and rewrites it: the branch operand when it is protected.
+// RU: `git rebase <upstream> <branch>` переключается на <branch> и переписывает ее: операнд-ветка, если она защищена.
+function rebasedProtected(
+  rest: readonly string[],
+  config: GitConfig,
+): string | undefined {
+  const operands: string[] = [];
+  for (let position = 0; position < rest.length; position += 1) {
+    const arg = rest[position] ?? "";
+    if (REBASE_WITH_VALUE.has(arg)) {
+      position += 1;
+    } else if (!arg.startsWith("-")) {
+      operands.push(arg);
+    }
+  }
+  const branch = operands[1];
+  return branch !== undefined && config.protected_branches.includes(branch)
+    ? branch
+    : undefined;
 }
 
 async function checkProtected(
@@ -1152,8 +1326,10 @@ async function checkProtected(
     reason = await checkBranchRefs(run, inv, git, config);
   } else if (sub === "push") {
     reason = await checkPush(run, inv, git, config);
+  } else if (sub === "rebase" && rebasedProtected(rest, config) !== undefined) {
+    reason = `git rebase would rewrite the protected branch "${rebasedProtected(rest, config) ?? ""}"`;
   } else {
-    const current = await branchOf(run, inv.dir);
+    const current = await branchOf(run, inv);
     if (current.kind === "unknown") {
       const problem = protectedProblem(sub, rest, config, null);
       reason =
@@ -1204,7 +1380,7 @@ async function checkBranchName(
     if (found.kind === "protected") {
       return denial(
         "branch-name",
-        `"${name}" is a protected branch name and cannot be created: ${shown(inv.command.words)}`,
+        `"${name}" is a protected branch name and cannot be created: ${shown(inv.command.words)}; ${EXPECTED_NAMES}`,
       );
     }
     if (found.kind === "invalid") {
@@ -1238,18 +1414,17 @@ function checkForcePush(inv: Invocation): Decision | null {
 
 // EN: Words of a commit command with the dynamic flag: from the lexer when a word has `$` or a backtick, else from the parser.
 // RU: Слова команды commit с признаком динамичности: из лексера, если в слове есть `$` или обратная кавычка, иначе из разборщика.
-function wordsOf(run: Run, inv: Invocation): Word[] {
+// EN: The lexer command that corresponds to a parsed command: same words wherever the parser word has no expansion.
+// RU: Команда лексера, соответствующая разобранной команде: те же слова везде, где в слове разборщика нет подстановок.
+function matchLex(run: Run, inv: Invocation): number | null {
+  const cached = run.matched.get(inv);
+  if (cached !== undefined) {
+    return cached;
+  }
   const parsed = inv.command.words;
   const firstDynamic = parsed.findIndex((word) => DYNAMIC_TEXT.test(word));
-  const fallback = parsed.map((value) => ({
-    value,
-    dynamic: DYNAMIC_TEXT.test(value),
-  }));
-  if (firstDynamic === -1) {
-    return fallback;
-  }
-  const { commands } = lexedOf(run);
-  for (const [number, candidate] of commands.entries()) {
+  let found: number | null = null;
+  for (const [number, candidate] of lexedOf(run).commands.entries()) {
     if (run.usedCommands.has(number) || candidate.length <= firstDynamic) {
       continue;
     }
@@ -1261,10 +1436,28 @@ function wordsOf(run: Run, inv: Invocation): Word[] {
     );
     if (same) {
       run.usedCommands.add(number);
-      return [...candidate];
+      found = number;
+      break;
     }
   }
-  return fallback;
+  run.matched.set(inv, found);
+  return found;
+}
+
+// EN: Words of a commit command with the dynamic flag: from the lexer when a word has `$` or a backtick, else from the parser.
+// RU: Слова команды commit с признаком динамичности: из лексера, если в слове есть `$` или обратная кавычка, иначе из разборщика.
+function wordsOf(run: Run, inv: Invocation): Word[] {
+  const parsed = inv.command.words;
+  const fallback = parsed.map((value) => ({
+    value,
+    dynamic: DYNAMIC_TEXT.test(value),
+  }));
+  if (!parsed.some((word) => DYNAMIC_TEXT.test(word))) {
+    return fallback;
+  }
+  const number = matchLex(run, inv);
+  const candidate = number === null ? undefined : lexedOf(run).commands[number];
+  return candidate === undefined ? fallback : [...candidate];
 }
 
 interface Source {
@@ -1341,9 +1534,9 @@ function commitSources(args: readonly Word[]): Source[] {
 // RU: Стандартный ввод коммита из heredoc или here-string либо причина, по которой он недоступен.
 function standardInput(
   run: Run,
-  command: SimpleCommand,
+  inv: Invocation,
 ): { text: string } | { problem: string } {
-  const redirect = [...command.redirects]
+  const redirect = [...inv.command.redirects]
     .reverse()
     .find((item) => /^0?<{2,3}-?$/.test(item.op));
   if (redirect === undefined) {
@@ -1357,10 +1550,14 @@ function standardInput(
       ? { problem: "the here-string message is not statically known" }
       : { text: `${redirect.target}\n` };
   }
-  const { heredocs } = lexedOf(run);
-  const number = heredocs.findIndex(
-    (doc, at) => doc.delimiter === redirect.target && !run.usedDocs.has(at),
+  const owner = matchLex(run, inv);
+  const number = lexedOf(run).heredocs.findIndex(
+    (doc, at) =>
+      doc.command === owner &&
+      doc.delimiter === redirect.target &&
+      !run.usedDocs.has(at),
   );
+  const { heredocs } = lexedOf(run);
   const doc = heredocs[number];
   if (doc === undefined) {
     return { problem: "the heredoc body of the message was not found" };
@@ -1369,6 +1566,77 @@ function standardInput(
   return !doc.literal && DYNAMIC_TEXT.test(doc.body)
     ? { problem: "the heredoc message contains expansions and is not static" }
     : { text: doc.body };
+}
+
+// EN: `git commit --trailer` accepts `key=value` as well as `key: value`; both give the line `key: value`.
+// RU: `git commit --trailer` принимает `key=value` так же, как `key: value`; оба дают строку `key: value`.
+function normalizeTrailer(trailer: string): string {
+  const separator = trailer.search(/[:=]/);
+  return separator === -1
+    ? trailer
+    : `${trailer.slice(0, separator).trim()}: ${trailer.slice(separator + 1).trim()}`;
+}
+
+const HARMLESS_COMMANDS = new Set([
+  "cd",
+  "pushd",
+  "popd",
+  "ls",
+  "pwd",
+  "echo",
+  "printf",
+  "cat",
+  "head",
+  "tail",
+  "wc",
+  "grep",
+  "rg",
+  "test",
+  "[",
+  "true",
+  "false",
+  "date",
+  "stat",
+  "diff",
+  "which",
+  "sleep",
+  "aidlc-gate",
+  "gh",
+]);
+const HARMLESS_GIT = new Set([
+  "status",
+  "log",
+  "diff",
+  "show",
+  "add",
+  "rev-parse",
+  "fetch",
+  "branch",
+  "ls-files",
+  "blame",
+  "grep",
+  "remote",
+]);
+
+// EN: A command that may create or change a file: a write redirect or a command outside the harmless list.
+// RU: Команда, которая может создать или изменить файл: перенаправление на запись либо команда вне списка безвредных.
+function mayWriteFiles(command: SimpleCommand): boolean {
+  if (
+    command.redirects.some(
+      (item) => item.op.includes(">") && item.target !== "/dev/null",
+    )
+  ) {
+    return true;
+  }
+  const first = command.words[0];
+  if (first === undefined) {
+    return false;
+  }
+  const name = baseName(first);
+  if (name === "git") {
+    return !HARMLESS_GIT.has(parseGitCall(command.words.slice(1)).sub);
+  }
+  return !HARMLESS_COMMANDS.has(name) && !AIDLC_GIT_WORD.test(name);
 }
 
 async function readMessageFile(
@@ -1410,7 +1678,7 @@ async function checkCommitMessage(
   // RU: Подкоманда стоит до любых подстановок, поэтому ее индекс одинаков в словах разборщика и лексера.
   const subAt = inv.command.words.length - git.rest.length;
   const sources = commitSources(words.slice(subAt));
-  if (!sources.some((source) => source.kind !== "trailer")) {
+  if (sources.length === 0) {
     return null;
   }
   const shownCommand = shown(inv.command.words);
@@ -1425,13 +1693,21 @@ async function checkCommitMessage(
       );
     }
     if (kind === "trailer") {
-      trailers.push(word.value);
+      trailers.push(normalizeTrailer(word.value));
     } else if (kind === "text") {
       parts.push(word.value);
     } else {
+      if (
+        word.value !== "-" &&
+        run.commands.slice(0, inv.index).some(mayWriteFiles)
+      ) {
+        return fail(
+          `the message file ${word.value} may be written by an earlier command of the line and is not statically known`,
+        );
+      }
       const content =
         word.value === "-"
-          ? standardInput(run, inv.command)
+          ? standardInput(run, inv)
           : await readMessageFile(word.value, inv.dir);
       if ("problem" in content) {
         return fail(`the message cannot be validated: ${content.problem}`);
@@ -1446,6 +1722,17 @@ async function checkCommitMessage(
     );
   }
   try {
+    if (parts.length === 0) {
+      // EN: Only trailers: the subject comes from the editor, so only the forbidden patterns apply to the trailers.
+      // RU: Только trailers: тема приходит из редактора, поэтому к trailers применяются лишь запрещенные шаблоны.
+      const text = trailers.join("\n");
+      const hit = loaded.config.commit.forbidden_patterns.find((pattern) =>
+        new RegExp(pattern, "m").test(text),
+      );
+      return hit === undefined
+        ? null
+        : fail(`message matches forbidden pattern ${hit}`);
+    }
     const result = validateCommitMessage(
       [...parts, ...trailers].join("\n\n"),
       loaded.config,
@@ -1479,7 +1766,10 @@ function isGhPrCreate(args: readonly string[]): boolean {
       positional.push(arg);
     }
   }
-  return positional[0] === "pr" && positional[1] === "create";
+  return (
+    positional[0] === "pr" &&
+    (positional[1] === "create" || positional[1] === "new")
+  );
 }
 
 function publishes(inv: Invocation): boolean {
@@ -1519,7 +1809,8 @@ export async function checkGit(
   command: string,
   ctx: GitContext,
 ): Promise<Decision> {
-  const invocations = collect(parseCommandLine(command).commands, ctx.cwd);
+  const parsed = parseCommandLine(command);
+  const invocations = collect(parsed.commands, ctx.cwd);
   if (invocations.length === 0) {
     return ALLOW;
   }
@@ -1532,7 +1823,11 @@ export async function checkGit(
     branches: new Map(),
     usedDocs: new Set(),
     usedCommands: new Set(),
+    commands: parsed.commands,
+    matched: new Map(),
+    effective: undefined,
   };
+  await trackSwitches(run, invocations);
   const rules: ((
     inv: Invocation,
   ) => Decision | null | Promise<Decision | null>)[] = [
