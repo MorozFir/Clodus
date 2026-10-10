@@ -388,3 +388,8 @@ none
 ## Extensions
 
 none
+
+## Procedural Notes
+
+- `stub_files` was `[]` in the configuration snapshot of `verification/state.json` (the list of `vc-01-plan.md` did not reach the snapshot at `init`), so the write hook denied production stubs in phase `test-authoring`. The orchestrator copied the stub files prepared by the test author into `integrations/specsmd/src/git/` before the red gate; they only throw `NotImplementedError`. Approved procedurally by Egor Morozov at CP-B.
+- Residual risk for CP-C: the argv and the JSON shape of `orca worktree create --json` are assumed in unit tests with a fake `exec`; no test calls the real `orca` binary.

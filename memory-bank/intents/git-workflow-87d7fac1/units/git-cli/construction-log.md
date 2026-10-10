@@ -2,7 +2,7 @@
 unit: git-cli
 intent: git-workflow-87d7fac1
 created: 2026-10-09T12:00:46Z
-last_updated: 2026-10-10T14:58:00Z
+last_updated: 2026-10-10T17:45:00Z
 ---
 
 # Construction Log: git-cli
@@ -57,3 +57,4 @@ last_updated: 2026-10-10T14:58:00Z
 | 2026-10-10T14:27:37Z | git-cli-foundation-87d7fac1 | completed | CP-C approved by Egor Morozov (6 accepted, 9 deferred); complete-check exit 0; bolt-complete.cjs |
 | 2026-10-10T14:38:01Z | git-cli-worktrees-87d7fac1 | started | Stage 1: plan |
 | 2026-10-10T14:58:00Z | git-cli-worktrees-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov; owned_paths extended with cli.ts, test-helpers.ts, ids/check.ts and their tests; 7 follow-up criteria of git-cli-foundation-87d7fac1 added) |
+| 2026-10-10T17:45:00Z | git-cli-worktrees-87d7fac1 | stage-complete | test → implement (red-0-1 exit 0, 189 tests; lock epoch 1; stubs copied manually because stub_files was empty in the init snapshot; CP-B approved by Egor Morozov) |
