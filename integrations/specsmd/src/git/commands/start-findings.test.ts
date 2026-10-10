@@ -540,7 +540,8 @@ describe("stage start records the provider that created the stage worktree", () 
     expect(blockOf(join(path, REQUIREMENTS))).toMatchObject({
       operations_branch: OPERATIONS,
       operations_worktree: path,
-      provider: "orca",
+      operations_provider: "orca",
+      provider: "git",
     });
   });
 
@@ -559,7 +560,8 @@ describe("stage start records the provider that created the stage worktree", () 
     expect(path).toBe(join(env.root, `${TOPIC_DIR}--operations--${INTENT_ID}`));
     expect(blockOf(join(path, REQUIREMENTS))).toMatchObject({
       operations_worktree: path,
-      provider: "git",
+      operations_provider: "git",
+      provider: "orca",
     });
   });
 });

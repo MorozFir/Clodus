@@ -376,7 +376,10 @@ extensions:
     tests:
       - "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git"
       - "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca"
-    epoch: 2
+      - "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start with the git provider records provider and inception_provider git"
+      - "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start through Orca records provider and inception_provider orca"
+      - "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d stage start through Orca keeps provider and inception_provider and records operations_provider orca"
+    epoch: 3
   "f-27fae6b0f7e0":
     tests:
       - "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without head' exits 3 and the git provider creates no second worktree"
@@ -414,6 +417,44 @@ extensions:
       - "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 requires_bolts of the topic tip decide, not those of the current tree"
       - "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree"
     epoch: 2
+  "f-4881eb54dfab":
+    tests:
+      - "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-4881eb54dfab stage start by the git provider keeps provider and inception_provider orca and records operations_provider git"
+      - "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::status reports the provider of each entry > f-4881eb54dfab status reports the topic, inception and operations providers from their own keys"
+    epoch: 3
+  "f-bd6fd24f2ead":
+    tests:
+      - "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch that the topic branch only fast-forwarded to is unmerged"
+      - "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch rebased onto the topic branch and fast-forwarded is unmerged"
+      - "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch merged into the topic branch stays integrated after a fresh-clone style checkout"
+    epoch: 3
+  "f-c1b2ecf5bf77":
+    tests:
+      - "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged"
+      - "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch rebased onto the remote base and fast-forwarded is unmerged"
+      - "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch merged into the remote base stays integrated after a fresh-clone style checkout"
+    epoch: 3
+  "f-2ee1a8f3788c":
+    tests:
+      - "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named requirements.md to a file outside is refused with exit 3 and the target keeps its bytes"
+      - "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named bolt.md to a file outside is refused with exit 3 and the target keeps its bytes"
+      - "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c an absolute link to a file outside is refused with exit 3 and the target keeps its bytes"
+      - "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a dangling link is refused with exit 3 and nothing is created at its target"
+    epoch: 3
+  "f-c4b360cda1e8":
+    tests:
+      - "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 an intent directory that is a link to a directory outside is refused with exit 3 and nothing is written there"
+      - "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 a unit directory that is a link to a directory outside is refused with exit 3 and nothing is written there"
+    epoch: 3
+  "f-41d350813a9d":
+    tests:
+      - "integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d checkId reports incomplete with a warning that names the unreadable bolt.md"
+      - "integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d aidlc-git id check exits 5 with status incomplete"
+    epoch: 3
+  "f-46b5c4ed9abb":
+    tests:
+      - "integrations/specsmd/src/git/commands/start-signal-findings.test.ts::orca create terminated by a signal > f-46b5c4ed9abb topic start exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal"
+    epoch: 3
 ```
 
 ## Properties
@@ -457,6 +498,33 @@ All tests below fail on an assertion against the current code (round 1 findings)
 - `f-f46a82dc8661` (epoch 2): bolt.md read from the topic tip - `integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree`
 - `f-f48f9f3a0f70` (epoch 2): status integrated means merged into the target (second report) - `integrations/specsmd/src/git/commands/status-findings.test.ts::status integrated means merged into the integration target > f-f48f9f3a0f70 topic, inception and operations branches that start at origin/dev are not integrated`
 - `f-f48f9f3a0f70` (epoch 2): status integrated means merged into the target (second report) - `integrations/specsmd/src/git/commands/status-findings.test.ts::status integrated means merged into the integration target > f-f48f9f3a0f70 an operations branch with own commits that is merged into the topic branch is integrated while the topic branch is not`
+
+Round 2 (epoch 3): all tests below fail on an assertion against the current code. The two epoch 2 tests of `f-0acd2b19546d` expect the single `provider` key to be overwritten and are amended through the conflict channel.
+
+Amendments: f-0acd2b19546d test 1 amended, conflict c-328ddef84c2c
+
+Amendments: f-0acd2b19546d test 2 amended, conflict c-99afb0d7c393
+
+- `f-0acd2b19546d` (epoch 3): provider is recorded per entry (topic/inception/operations keys) - `integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start with the git provider records provider and inception_provider git`
+- `f-0acd2b19546d` (epoch 3): provider is recorded per entry (topic/inception/operations keys) - `integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start through Orca records provider and inception_provider orca`
+- `f-0acd2b19546d` (epoch 3): provider is recorded per entry (topic/inception/operations keys) - `integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d stage start through Orca keeps provider and inception_provider and records operations_provider orca`
+- `f-4881eb54dfab` (epoch 3): status and stage start use the provider of each entry - `integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-4881eb54dfab stage start by the git provider keeps provider and inception_provider orca and records operations_provider git`
+- `f-4881eb54dfab` (epoch 3): status and stage start use the provider of each entry - `integrations/specsmd/src/git/commands/provider-record-findings.test.ts::status reports the provider of each entry > f-4881eb54dfab status reports the topic, inception and operations providers from their own keys`
+- `f-bd6fd24f2ead` (epoch 3): stage integrated by merge-parent detection - `integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch that the topic branch only fast-forwarded to is unmerged`
+- `f-bd6fd24f2ead` (epoch 3): stage integrated by merge-parent detection - `integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch rebased onto the topic branch and fast-forwarded is unmerged`
+- `f-bd6fd24f2ead` (epoch 3): stage integrated by merge-parent detection - `integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch merged into the topic branch stays integrated after a fresh-clone style checkout`
+- `f-c1b2ecf5bf77` (epoch 3): topic integrated by merge-parent detection - `integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged`
+- `f-c1b2ecf5bf77` (epoch 3): topic integrated by merge-parent detection - `integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch rebased onto the remote base and fast-forwarded is unmerged`
+- `f-c1b2ecf5bf77` (epoch 3): topic integrated by merge-parent detection - `integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch merged into the remote base stays integrated after a fresh-clone style checkout`
+- `f-2ee1a8f3788c` (epoch 3): git block write must not follow a symlinked file - `integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named requirements.md to a file outside is refused with exit 3 and the target keeps its bytes`
+- `f-2ee1a8f3788c` (epoch 3): git block write must not follow a symlinked file - `integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named bolt.md to a file outside is refused with exit 3 and the target keeps its bytes`
+- `f-2ee1a8f3788c` (epoch 3): git block write must not follow a symlinked file - `integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c an absolute link to a file outside is refused with exit 3 and the target keeps its bytes`
+- `f-2ee1a8f3788c` (epoch 3): git block write must not follow a symlinked file - `integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a dangling link is refused with exit 3 and nothing is created at its target`
+- `f-c4b360cda1e8` (epoch 3): log write must not follow a symlinked directory - `integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 an intent directory that is a link to a directory outside is refused with exit 3 and nothing is written there`
+- `f-c4b360cda1e8` (epoch 3): log write must not follow a symlinked directory - `integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 a unit directory that is a link to a directory outside is refused with exit 3 and nothing is written there`
+- `f-41d350813a9d` (epoch 3): unreadable recorded bolt.md makes the id check incomplete - `integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d checkId reports incomplete with a warning that names the unreadable bolt.md`
+- `f-41d350813a9d` (epoch 3): unreadable recorded bolt.md makes the id check incomplete - `integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d aidlc-git id check exits 5 with status incomplete`
+- `f-46b5c4ed9abb` (epoch 3): signal-terminated orca create is an unknown outcome - `integrations/specsmd/src/git/commands/start-signal-findings.test.ts::orca create terminated by a signal > f-46b5c4ed9abb topic start exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal`
 
 ## Procedural Notes
 

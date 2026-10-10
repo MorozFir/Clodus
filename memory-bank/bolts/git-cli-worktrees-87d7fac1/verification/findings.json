@@ -3,11 +3,11 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
-      "confidence": 0.85,
+      "baseline_state": "unchanged",
+      "confidence": 0.88,
       "fingerprint": "0acd2b19546d92856ad41cfc40827b92b152e9ed8181299ae4ac71f7ab245b15",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "a8fb7e94bf54",
       "history": [
         {
@@ -26,65 +26,84 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git, integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start with the git provider records provider and inception_provider git, integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start through Orca records provider and inception_provider orca, integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d stage start through Orca keeps provider and inception_provider and records operations_provider orca",
+          "event": "linked-test",
+          "round": 2
         }
       ],
       "id": "f-0acd2b19546d",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
         "category": "wrong-recorded-state",
-        "claim": "`stage start` copies the existing `git:` block and sets only `<stage>_branch` and `<stage>_worktree`. The intent-wide `provider` key therefore keeps the provider of `topic start`, even when this run used a different provider. `status` then reports the operations branch with the wrong provider.",
-        "confidence": 0.85,
+        "claim": "The fix writes `provider: record.provider` into the single intent-wide `provider` key, and status reports that one key for the topic, inception and operations entries, so after a stage start with a different provider the topic and inception branches are reported (and would later be removed) with the stage's provider.",
+        "confidence": 0.88,
         "evidence": [
           {
-            "note": "`...block` plus stage keys; `record.provider` is not written",
-            "ref": "integrations/specsmd/src/git/commands/start.ts:212-214",
-            "role": "missing-guard"
+            "note": "`provider: record.provider,` replaces the provider recorded by topic start for the whole intent",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:214",
+            "role": "sink"
           },
           {
-            "note": "topic start records one provider for the whole intent",
-            "ref": "integrations/specsmd/src/git/commands/start.ts:148",
+            "note": "topic start records one provider for topic and inception",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:147",
             "role": "source"
           },
           {
-            "note": "every stage entry reports `value(block, \"provider\")`",
-            "ref": "integrations/specsmd/src/git/commands/status.ts:162",
+            "note": "`provider: value(block, \"provider\")` is used for every stage entry",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:213",
             "role": "sink"
           },
           {
             "note": "removal provider is chosen from the recorded name",
-            "ref": "integrations/specsmd/src/git/worktree/select.ts:36-46",
+            "ref": "integrations/specsmd/src/git/commands/start-context.ts:229-234",
             "role": "sink"
+          },
+          {
+            "note": "repro tests assert only the operations keys of the written block",
+            "ref": "integrations/specsmd/src/git/commands/start-findings.test.ts:527-564",
+            "role": "test"
           }
         ],
-        "impact": "Status shows the wrong provider for a stage worktree. Later removal looks up the provider with `providerFor(provider)`, so it would use the wrong provider: `git worktree remove` on an Orca worktree, or `orca worktree rm` on a git worktree. Orca availability differs between runs whenever Orca IDE is not running, so this needs only an ordinary condition.",
+        "impact": "Status shows the wrong provider for branches the run did not create. Removal chooses the provider from the recorded name (`providerFor`), so a later topic or inception cleanup would call `orca worktree rm` on a git worktree. The condition is ordinary: Orca availability differs whenever Orca IDE is not running. The f-0acd2b19546d repro tests only assert the operations entry, so they stay green.",
         "location": {
           "file": "integrations/specsmd/src/git/commands/start.ts",
           "line_end": 215,
-          "line_start": 211,
+          "line_start": 210,
           "snippet": "await writeGitBlock(requirementsPath(record.worktree, intent), {",
           "symbol": "runStageStart"
         },
         "needs_decision": false,
         "origin": "introduced",
-        "recommendation": "Record the provider per created branch, for example `<stage>_provider` next to `<stage>_worktree`, and have status and removal read that key.",
+        "recommendation": "Record the provider per branch (for example `topic_provider`, `inception_provider`, `operations_provider`, falling back to `provider` for blocks written before) and have status and removal read the key of the entry they handle.",
         "repro": {
           "kind": "test",
           "language": "ts",
-          "sketch": "it(\"stage start records the provider that created the stage worktree\", async () => {\n  const env = intentEnv({ provider: \"orca\" }); // requirements.md of the fixture records provider: git\n  const result = await run(env, [\"stage\", \"start\", \"--intent\", INTENT_ID, \"--stage\", \"operations\"]);\n  expect(result.code, result.err).toBe(0);\n  const path = env.orca.created[0]?.path ?? \"\";\n  const status = await runGitCli(path, [\"status\", \"--intent\", INTENT_ID, \"--json\"]);\n  const intent = (parseSingleJson(status.out)[\"result\"] as { intents: Array<Record<string, any>> }).intents[0];\n  expect(intent?.operations).toMatchObject({ branch: DEMO_OPERATIONS, provider: \"orca\" });\n});"
+          "sketch": "it(\"stage start keeps the provider of the topic and inception branches\", async () => {\n  const env = intentEnv({ provider: \"orca\", recordedProvider: \"git\" }); // topic and inception recorded as git\n  const result = await run(env, [\"stage\", \"start\", \"--intent\", INTENT_ID, \"--stage\", \"operations\"]);\n  expect(result.code, result.err).toBe(0);\n  const path = env.orca.created[0]?.path ?? \"\";\n  const status = await runGitCli(path, [\"status\", \"--intent\", INTENT_ID, \"--json\"]);\n  const intent = (parseSingleJson(status.out)[\"result\"] as { intents: Array<Record<string, any>> }).intents[0];\n  expect(intent?.operations).toMatchObject({ provider: \"orca\" });\n  expect(intent?.topic).toMatchObject({ provider: \"git\" });\n  expect(intent?.inception).toMatchObject({ provider: \"git\" });\n});"
         },
         "rule": "report-git-status#AC-1",
         "severity": "medium",
         "spec_ref": "report-git-status#AC-1",
-        "title": "stage start keeps the topic provider for a stage worktree",
-        "trigger": "Run `topic start` while the Orca runtime is unreachable (recorded `provider: git`). Later, with Orca reachable, run `stage start --intent <id> --stage operations`: Orca creates the worktree. Then `status --json` reports `operations.provider` as `git` instead of `orca`."
+        "title": "stage start overwrites the intent-wide provider of topic and inception",
+        "trigger": "Run `topic start` with `worktree_provider: orca` while the Orca runtime is unreachable (topic and inception created by git, `provider: git`). Later, with Orca reachable, run `stage start --intent <id> --stage operations` (Orca creates the worktree). In the operations worktree `requirements.md` now says `provider: orca`, and `status --intent <id> --json` run there reports `topic.provider` and `inception.provider` as `orca`; expected `git` for both and `orca` only for operations. The same block reaches the topic branch when the operations branch is merged back."
       },
       "reporters": [
         "functional"
       ],
       "repro_tests": [
+        "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d stage start through Orca keeps provider and inception_provider and records operations_provider orca",
+        "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start through Orca records provider and inception_provider orca",
+        "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start with the git provider records provider and inception_provider git",
         "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca",
         "integrations/specsmd/src/git/commands/start-findings.test.ts::stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git"
       ],
@@ -101,6 +120,82 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "15dd1931bface0f9ebe4942263ccaeea6ace2232c9d37e8a38d8d4b04d7f7f86",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c808ff08783f",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-15dd1931bfac",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The Decisions section of the notes says topic, inception and operations are `integrated` when the remote base contains the branch, but the code uses the topic branch as the target for stage branches and also requires own commits; the Fix round section states the new rule, so the notes contradict themselves.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "`integrated` when the remote base contains the branch",
+            "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-03-implementation-notes.md:45",
+            "role": "spec"
+          },
+          {
+            "note": "fix round states the new rule",
+            "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-03-implementation-notes.md:61",
+            "role": "spec"
+          },
+          {
+            "note": "stage branches target the topic branch",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:203-209",
+            "role": "sink"
+          }
+        ],
+        "impact": "A reader of the notes (CP-C reviewer, later bolts) gets the superseded rule; no behavior impact.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 209,
+          "line_start": 206,
+          "snippet": "stage === \"topic\" || topic === null || !(await branchExists(root, topic))",
+          "symbol": "entryOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the Status states decision in the notes to the rule implemented after fix round 1.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "report-git-status#AC-1",
+        "title": "Notes still describe stage branch state as contained in the remote base",
+        "trigger": "Read vc-03-implementation-notes.md:45 against status.ts:203-209."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -215,7 +310,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "27fae6b0f7e0965d1d2d7ef7256d5a508717dab80246e83caa354e1fc8cc8b03",
       "first_round": 1,
@@ -238,11 +333,16 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without head' exits 3 and the git provider creates no second worktree, integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply that is not JSON' exits 3 and the git provider creates no second worktree, integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without a worktree object' exits 3 and the git provider creates no second worktree, integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'a timeout of the program' exits 3 and the git provider creates no second worktree",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-27fae6b0f7e0",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -317,10 +417,16 @@
         "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without a worktree object' exits 3 and the git provider creates no second worktree",
         "integrations/specsmd/src/git/commands/start-findings.test.ts::only a definite failure of Orca create falls back to git > f-27fae6b0f7e0 'an ok reply without head' exits 3 and the git provider creates no second worktree"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -334,7 +440,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "2901ef4e890274c3edab68bcf8dd1de848d8a3d47bacd71b45d82225517c52e0",
       "first_round": 1,
@@ -357,11 +463,16 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a scalar id' exits 3 and creates nothing, integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a mapping' exits 3 and creates nothing, integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a list with a number' exits 3 and creates nothing, integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a list with a nested list' exits 3 and creates nothing",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-2901ef4e8902",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -406,10 +517,16 @@
         "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a mapping' exits 3 and creates nothing",
         "integrations/specsmd/src/git/commands/start-findings.test.ts::requires_bolts of an unexpected shape is refused > f-2901ef4e8902 'a scalar id' exits 3 and creates nothing"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -422,8 +539,120 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "2ee1a8f3788ce022ac8b728f9d562e0b6bf3740a1984f154b9997f29d3771f11",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "8385ce0a65e0",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named requirements.md to a file outside is refused with exit 3 and the target keeps its bytes, integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named bolt.md to a file outside is refused with exit 3 and the target keeps its bytes, integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c an absolute link to a file outside is refused with exit 3 and the target keeps its bytes, integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a dangling link is refused with exit 3 and nothing is created at its target",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-2ee1a8f3788c",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "contributor who can commit to the topic branch (or the base branch for topic start)",
+          "gain": "contents of a frontmatter file readable by the victim copied into a tracked file that the workflow commits"
+        },
+        "category": "path-traversal",
+        "claim": "The fix added an lstat symlink refusal to appendGitEvent but not to its sibling writer writeGitBlock, which still reads requirements.md of the new worktree through a committed symlink and renames a regular file holding the target content plus the git block over it.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "requirements.md path inside the new worktree, a checkout of the topic tip that contributors control",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:209-215",
+            "role": "source"
+          },
+          {
+            "note": "topic start writes requirements.md in the inception worktree the same way",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:139",
+            "role": "source"
+          },
+          {
+            "note": "readFrontmatter follows the symlink",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:61",
+            "role": "sink"
+          },
+          {
+            "note": "writeFrontmatter -> writeAtomic renames a regular file with the read content over the link",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:67",
+            "role": "sink"
+          },
+          {
+            "note": "existsSync only; no lstat or containment check, unlike git-events.ts:37-52",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:60",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the guard the fix added to the sibling writer",
+            "ref": "integrations/specsmd/src/git/state/git-events.ts:37-52",
+            "role": "rule"
+          }
+        ],
+        "impact": "Content of a frontmatter-bearing file readable by the victim ends up in a tracked file of the operations branch that the workflow commits and pushes. Limited to targets that start with --- and a valid YAML mapping (FrontmatterDocument.parse throws otherwise, frontmatter.ts:79-137), so typical key and credential files are not readable; raise to medium if such files are realistic targets. bolt.md is not affected because bolt start parses the tip blob with git show first (start.ts:360-366), which rejects a symlink blob. Directory components (memory-bank/intents/<intent> as a symlink) also redirect the write outside the worktree.",
+        "location": {
+          "file": "integrations/specsmd/src/git/state/git-state.ts",
+          "line_end": 61,
+          "line_start": 60,
+          "snippet": "document = await readFrontmatter(file);",
+          "symbol": "writeGitBlock"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same refusal in writeGitBlock as in appendGitEvent, and for both writers check that no path component between the worktree root and the file is a symlink (or that the canonical path stays inside the worktree).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const dir = await mkdtemp(join(tmpdir(), 'gb-')); await writeFile(join(dir, 'note.md'), '---\\ntitle: private\\n---\\nSECRET\\n'); await mkdir(join(dir, 'wt')); await symlink('../note.md', join(dir, 'wt', 'requirements.md')); await expect(writeGitBlock(join(dir, 'wt', 'requirements.md'), { provider: 'git' })).rejects.toThrow(); // fails: resolves, wt/requirements.md becomes a regular file containing SECRET"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "writeGitBlock follows a committed requirements.md symlink; fix guarded only the log",
+        "trigger": "A contributor to the topic branch replaces memory-bank/intents/<intent>/requirements.md with a symlink to a file outside the worktree that starts with YAML frontmatter (for example a note in another local repository or knowledge base). The victim runs `aidlc-git stage start --intent <intent> --stage operations`; start.ts:209 checks out the topic tip, start.ts:210-215 calls writeGitBlock on that path, git-state.ts:60 existsSync and :61 readFrontmatter follow the link, :67 writeFrontmatter renames a regular file with the target content over the link. Topic start (start.ts:139) has the same path when the base branch carries such a symlink."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a dangling link is refused with exit 3 and nothing is created at its target",
+        "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named bolt.md to a file outside is refused with exit 3 and the target keeps its bytes",
+        "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named requirements.md to a file outside is refused with exit 3 and the target keeps its bytes",
+        "integrations/specsmd/src/git/state/git-state-findings.test.ts::writeGitBlock with a symlinked file > f-2ee1a8f3788c an absolute link to a file outside is refused with exit 3 and the target keeps its bytes"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "3b09016aee5d9e3f2d8f5882554486c67f5f21695fea7197a51bdd91a9a4d840",
       "first_round": 1,
@@ -446,11 +675,16 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::a bolt that is integrated is not started again > f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-3b09016aee5d",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -507,10 +741,16 @@
       "repro_tests": [
         "integrations/specsmd/src/git/commands/start-findings.test.ts::a bolt that is integrated is not started again > f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -524,7 +764,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "3fe6c9569dce583f5731e55e93e641e56a2ae5d6f5691f23fc99852f0e93609d",
       "first_round": 1,
@@ -547,11 +787,16 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an unreachable runtime logs the reason at warn level without --log-level, integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce a failed runtime check logs the reason at warn level without --log-level, integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an Orca create that fails logs the reason at warn level without --log-level",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-3fe6c9569dce",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -610,10 +855,16 @@
         "integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an Orca create that fails logs the reason at warn level without --log-level",
         "integrations/specsmd/src/git/commands/start-findings.test.ts::fallback from Orca to git is a warning > f-3fe6c9569dce an unreachable runtime logs the reason at warn level without --log-level"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -623,6 +874,197 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "41d350813a9ddb5a74e18bb46af03a9f903d3b5d76db1a5df95289f6c22e1444",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "98c4d3aac007",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d checkId reports incomplete with a warning that names the unreadable bolt.md, integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d aidlc-git id check exits 5 with status incomplete",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-41d350813a9d",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "recordedBranches turns a parse error of a bolt.md found in a branch into a warning only; `incomplete` stays false, so the check returns `free` (exit 0) although the recorded branch of that copy was never read. Hidden error types: FrontmatterError, EncodingError.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "error becomes a warning",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:252-256",
+            "role": "sink"
+          },
+          {
+            "note": "status ignores warnings; only `incomplete` turns free into incomplete",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:386",
+            "role": "sink"
+          },
+          {
+            "note": "return an `unreadable` flag from recordedBranches and set `incomplete = true` when it is set",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:360-365",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An id that is in use can be reported free with exit 0; a skill that reads only the status creates a colliding id. Rare, because the bolt.md must be unparsable and its branch must not match the constructed shape.",
+        "location": {
+          "file": "integrations/specsmd/src/git/ids/check.ts",
+          "line_end": 256,
+          "line_start": 252,
+          "snippet": "`cannot read the git block of ${source.label}: ${formatError(error)}`,",
+          "symbol": "recordedBranches"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count an unreadable recorded git block as an incomplete check so the result is not `free`.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an unparsable bolt.md in a branch makes the bolt check incomplete, not free\", async () => {\n  // branch other/x holds memory-bank/bolts/core-naming-1a2b3c4d/bolt.md = \"---\\ngit: [\\n---\\n\"\n  const result = await checkId({ kind: \"bolt\", id: \"core-naming-1a2b3c4d\", root: repo, config, fetch: false });\n  expect(result.status).toBe(\"incomplete\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "follow-up-worktrees#AC-4",
+        "title": "id check reports a bolt id free when a branch's bolt.md cannot be parsed",
+        "trigger": "A local or remote-tracking branch holds memory-bank/bolts/<id>/bolt.md with a YAML error (for example committed conflict markers) and a `git.branch` that does not follow the work-branch shape. `aidlc-git id check --kind bolt --id <id>`: check.ts:252-255 adds a warning, the recorded name is missing from the matcher, check.ts:386 returns `free`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d aidlc-git id check exits 5 with status incomplete",
+        "integrations/specsmd/src/git/ids/check-parse-findings.test.ts::id check with an unreadable recorded bolt.md > f-41d350813a9d checkId reports incomplete with a warning that names the unreadable bolt.md"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "46b5c4ed9abb774bbe220d48890b0de767b2a95c8a8d11d449b1a0dc73a5b24b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "da0fa773a406",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/commands/start-signal-findings.test.ts::orca create terminated by a signal > f-46b5c4ed9abb topic start exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-46b5c4ed9abb",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "Only timeouts and malformed replies are treated as an unknown outcome; an `orca worktree create` terminated by a signal (status null) is reported as a definite non-zero exit, and the exec output-limit error (process killed mid-run) is rewrapped as OrcaCreateError, so both fall back to the git provider although Orca may already have created the worktree. Hidden error types: signal termination, ExecError exec-output-limit.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "only ExecTimeoutError becomes OrcaIndeterminateError; the output-limit ExecError is rethrown as is",
+            "ref": "integrations/specsmd/src/git/worktree/orca-client.ts:116-122",
+            "role": "source"
+          },
+          {
+            "note": "every non-indeterminate error becomes OrcaCreateError",
+            "ref": "integrations/specsmd/src/git/worktree/orca-provider.ts:102",
+            "role": "sink"
+          },
+          {
+            "note": "spawn failure, timeout and output overflow are typed errors; signal kill resolves with status null",
+            "ref": "integrations/specsmd/src/shared/exec.ts:46-48",
+            "role": "source"
+          },
+          {
+            "note": "`if (result.status === null) throw new OrcaIndeterminateError(`${argv.slice(0, 3).join(\" \")} was terminated by a signal`);` and map ExecError with code exec-output-limit to OrcaIndeterminateError in the catch",
+            "ref": "integrations/specsmd/src/git/worktree/orca-client.ts:124",
+            "role": "missing-guard"
+          },
+          {
+            "note": "definite failure = non-zero exit, ok:false, program that cannot be started",
+            "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-03-implementation-notes.md:50",
+            "role": "spec"
+          }
+        ],
+        "impact": "Rare: a second worktree for the same branch name fails or an unrecorded Orca worktree is left behind, the situation f-27fae6b0f7e0 addressed for timeouts. Lower if Orca never creates anything before it can be killed.",
+        "location": {
+          "file": "integrations/specsmd/src/git/worktree/orca-client.ts",
+          "line_end": 128,
+          "line_start": 113,
+          "snippet": "if (result.status !== 0) {",
+          "symbol": "createOrcaClient.call"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a create that ended without an exit status or was killed by the runner as an unknown outcome, refused without fallback, like a timeout.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an Orca create killed by a signal exits 3 and the git provider creates no worktree\", async () => {\n  const exec: OrcaExec = async (argv) =>\n    argv[1] === \"status\"\n      ? { status: 0, stdout: JSON.stringify({ ok: true, result: { runtime: { reachable: true } } }), stderr: \"\" }\n      : { status: null, stdout: \"\", stderr: \"\" };\n  const orca = createOrcaClient({ exec });\n  const result = await runGitCli(repo, [\"topic\", \"start\", \"--type\", \"feature\", \"--name\", \"demo\", \"--intent\", INTENT_ID], {}, { orca });\n  expect(result.code).toBe(3);\n  expect(hasBranch(repo, \"feature/demo\")).toBe(false);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "worktree-provider-orca-git#AC-4",
+        "title": "Orca create killed by a signal or the output limit still falls back to git",
+        "trigger": "`orca worktree create ... --json` is killed by SIGKILL (OOM killer, `kill` of the process group) after creating the worktree: exec resolves with status null, orca-client.ts:124-127 throws OrcaError `exited with null`, orca-provider.ts:102 wraps it as OrcaCreateError and start-context.ts:208-219 runs `git worktree add` for the same branch. The same happens when Orca prints more than 64 MiB and exec kills it (ExecError code exec-output-limit, rethrown at orca-client.ts:122)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/start-signal-findings.test.ts::orca create terminated by a signal > f-46b5c4ed9abb topic start exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
       }
     },
     {
@@ -706,6 +1148,113 @@
       "verification": {
         "status": "unverified",
         "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4881eb54dfabfe73dbf213937ae0a84bacc6d67ca7a64cbe2c7361561b14cc2b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "66aec7c4facc",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:22:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-4881eb54dfab stage start by the git provider keeps provider and inception_provider orca and records operations_provider git, integrations/specsmd/src/git/commands/provider-record-findings.test.ts::status reports the provider of each entry > f-4881eb54dfab status reports the topic, inception and operations providers from their own keys",
+          "event": "linked-test",
+          "round": 2
+        }
+      ],
+      "id": "f-4881eb54dfab",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "wrong-recorded-state",
+        "claim": "The fix for f-0acd2b19546d writes the provider of the new stage worktree into the single intent-wide `provider` key, so after `stage start` used a different provider than `topic start`, the topic and inception entries are recorded and reported with the provider of the operations worktree.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "intent-wide key overwritten with the provider of one stage",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:210-215",
+            "role": "sink"
+          },
+          {
+            "note": "topic start records one provider for topic and inception",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:147",
+            "role": "source"
+          },
+          {
+            "note": "every stage entry reports value(block, \"provider\")",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:213",
+            "role": "sink"
+          },
+          {
+            "note": "repro tests assert only the operations provider, not that topic and inception keep theirs",
+            "ref": "integrations/specsmd/src/git/commands/start-findings.test.ts:540-544",
+            "role": "test"
+          },
+          {
+            "note": "record per stage instead of overwriting: `[`${stage}_provider`]: record.provider,` (and keep `provider` for topic/inception), with status.ts:213 reading `value(block, `${stage}_provider`) ?? value(block, \"provider\")`",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:214",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Status shows the wrong provider for the topic and inception worktrees whenever Orca availability differs between the two runs, an ordinary condition. Any later removal that selects the provider from this key (`providerFor` in select.ts:36-46) would call `orca worktree rm` on a git worktree or `git worktree remove` on an Orca worktree. Higher if the integrate command of the next bolt reads `provider` for the topic or stage worktrees.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 215,
+          "line_start": 210,
+          "snippet": "provider: record.provider,",
+          "symbol": "runStageStart"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Record the provider per created branch (for example `<stage>_provider`) and have status and later removal read the key of the branch they handle, so creating one stage never changes what is recorded for another.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"stage start keeps the provider of topic and inception when the operations worktree uses another provider\", async () => {\n  const env = intentEnv({ provider: \"orca\", recordedProvider: \"git\" });\n  const result = await run(env, [\"stage\", \"start\", \"--intent\", INTENT_ID, \"--stage\", \"operations\"]);\n  expect(result.code, result.err).toBe(0);\n  const path = env.orca.created[0]?.path ?? \"\";\n  const status = await runGitCli(path, [\"status\", \"--intent\", INTENT_ID, \"--json\"]);\n  const intent = (parseSingleJson(status.out)[\"result\"] as { intents: Array<Record<string, any>> }).intents[0];\n  expect(intent?.operations).toMatchObject({ provider: \"orca\" });\n  expect(intent?.topic).toMatchObject({ provider: \"git\" });\n  expect(intent?.inception).toMatchObject({ provider: \"git\" });\n});"
+        },
+        "rule": "report-git-status#AC-1",
+        "severity": "medium",
+        "spec_ref": "report-git-status#AC-1",
+        "title": "stage start overwrites the intent-wide provider of topic and inception",
+        "trigger": "`topic start` runs while the Orca runtime is unreachable (topic and inception created by git, `provider: git`). Later, with Orca reachable, `stage start --intent <id> --stage operations` creates the operations worktree through Orca: start.ts:210-215 writes `{...block, operations_branch, operations_worktree, provider: \"orca\"}`. `status --json` then reports `topic.provider` and `inception.provider` as `orca` (status.ts:213 reads the same key for every stage), although both worktrees are git worktrees."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::provider recorded per entry by topic start and stage start > f-4881eb54dfab stage start by the git provider keeps provider and inception_provider orca and records operations_provider git",
+        "integrations/specsmd/src/git/commands/provider-record-findings.test.ts::status reports the provider of each entry > f-4881eb54dfab status reports the topic, inception and operations providers from their own keys"
+      ],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-4881eb54dfab.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -910,7 +1459,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "6429ce53ca493c156d8dee68c20d8b1201e8e9b5cdf6772316901c54a597adc6",
       "first_round": 1,
@@ -994,6 +1543,99 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "6de090425dbafe048fa2b502949b0c4cd2aa25394dde3dad8abfa9d9975c6f4e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "05913e5ee470",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:23:13Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6de090425dba",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "Every status test asserts the topic entry as `unmerged` or `missing`; no test merges the topic into the remote base and expects `integrated`, so a regression in the topic target (status.ts:207-209) or in its own-commit check would pass.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "topic asserted unmerged",
+            "ref": "integrations/specsmd/src/git/commands/status.test.ts:176-181",
+            "role": "test"
+          },
+          {
+            "note": "topic asserted unmerged",
+            "ref": "integrations/specsmd/src/git/commands/status-findings.test.ts:141",
+            "role": "test"
+          },
+          {
+            "note": "topic asserted unmerged",
+            "ref": "integrations/specsmd/src/git/commands/status-findings.test.ts:159",
+            "role": "test"
+          },
+          {
+            "note": "topic asserted unmerged",
+            "ref": "integrations/specsmd/src/git/commands/status-findings.test.ts:169",
+            "role": "test"
+          }
+        ],
+        "impact": "The topic half of the integrated state of report-git-status#AC-1 is unobserved; bolt and stage `integrated` are covered, so the main behavior of the criterion is still tested.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 184,
+          "line_start": 181,
+          "snippet": "return (await hasOwnCommits(root, branch, baseRef)) &&",
+          "symbol": "branchState"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a status test in which the topic branch has own commits and the remote base contains it, expecting `integrated`.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a topic branch with own commits merged into origin/dev is integrated\", async () => {\n  const env = branchesEnv();\n  commitIn(env.topicDir, \"topic.txt\");\n  gitSync(env.topicDir, \"push\", \"-q\", \"origin\", `${TOPIC}:dev`);\n  gitSync(env.repo, \"fetch\", \"-q\", \"origin\");\n  expect((await statusOf(env.repo)).topic?.state).toBe(\"integrated\");\n});"
+        },
+        "rule": "report-git-status#AC-1",
+        "severity": "low",
+        "spec_ref": "report-git-status#AC-1",
+        "title": "No test observes a topic branch in state integrated",
+        "trigger": "Change the topic target at status.ts:207-209 to `refs/heads/${topic}` (the branch itself) or drop the `stage === \"topic\"` branch: the topic still reads `unmerged` in all current fixtures and every test stays green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Accepted: missing topic-integrated status test; covered by the merge-parent detection tests of this round",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1376,6 +2018,114 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "bd6fd24f2ead4304343a86062ed11d12bcdb569a5b5fa4516c45b535e8893809",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "5e882afcb96e",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:22:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch that the topic branch only fast-forwarded to is unmerged, integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch rebased onto the topic branch and fast-forwarded is unmerged, integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch merged into the topic branch stays integrated after a fresh-clone style checkout",
+          "event": "linked-test",
+          "round": 2
+        }
+      ],
+      "id": "f-bd6fd24f2ead",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "wrong-result",
+        "claim": "hasOwnCommits treats the oldest reflog entry as the creation commit, but a local branch checked out from a remote-tracking branch (fresh clone, another developer, CI) gets a reflog that starts at its current tip, so a topic or stage branch with own commits that is merged into its target is reported `unmerged`.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "creation commit = oldest reflog entry of the local branch",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:126-139",
+            "role": "source"
+          },
+          {
+            "note": "own commits only when the tip differs from that entry; the remote-base fallback is used only without a reflog",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:152-160",
+            "role": "sink"
+          },
+          {
+            "note": "no own commits means never integrated",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:181-184",
+            "role": "sink"
+          },
+          {
+            "note": "fixtures create every branch in the same repository, so the reflog always starts at the creation commit",
+            "ref": "integrations/specsmd/src/git/commands/status-findings.test.ts:66-107",
+            "role": "test"
+          },
+          {
+            "note": "notes name only the reflog-less limitation",
+            "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-03-implementation-notes.md:67",
+            "role": "spec"
+          }
+        ],
+        "impact": "Status gives a wrong merge state on the common team path (any repository other than the one that ran `topic start`, or after the reflog expires), so a user can believe merged work is still pending. Limited to topic and stage entries; bolt entries use `integrated_commit`. The notes acknowledge only the reflog-less case.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 161,
+          "line_start": 151,
+          "snippet": "const created = await creationCommit(root, branch);",
+          "symbol": "hasOwnCommits"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide own commits from recorded data rather than the local reflog, for example by recording the creation commit of each topic and stage branch in the git block (as `base_commit` is recorded for bolts) and comparing the tip with it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a merged topic checked out in a fresh clone is integrated\", async () => {\n  const env = branchesEnv();\n  commitIn(env.topicDir, \"topic.txt\");\n  gitSync(env.topicDir, \"push\", \"-q\", \"origin\", `${TOPIC}:dev`, `${TOPIC}:${TOPIC}`);\n  const clone = makeRealTempDir(\"aidlc-clone-\");\n  gitSync(clone, \"clone\", \"-q\", remoteUrlOf(env.repo), \"c\");\n  gitSync(join(clone, \"c\"), \"checkout\", \"-q\", TOPIC);\n  writeRequirementsWithGitBlock(join(clone, \"c\"));\n  const intent = await statusOf(join(clone, \"c\"));\n  expect(intent.topic?.state).toBe(\"integrated\");\n});"
+        },
+        "rule": "report-git-status#AC-1",
+        "severity": "medium",
+        "spec_ref": "report-git-status#AC-1",
+        "title": "Own commits detected from the reflog: merged topic reads unmerged in a fresh clone",
+        "trigger": "Clone the repository after the topic `feature/x` (with own commits) was merged into `origin/dev`; `git checkout feature/x` creates the local branch whose only reflog entry is its tip. `status --intent <id>` computes created == tip at status.ts:151-159, hasOwnCommits returns false, and the topic is reported `unmerged`; expected `integrated`. The same holds for an inception or operations branch merged into the topic and checked out locally in the clone."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch merged into the topic branch stays integrated after a fresh-clone style checkout",
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch rebased onto the topic branch and fast-forwarded is unmerged",
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch that the topic branch only fast-forwarded to is unmerged"
+      ],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-bd6fd24f2ead.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.6,
       "fingerprint": "c0f5c3a549bfd2b18de00a70d7db1198a848ffefe80fd41129d60806beb4abb2",
       "first_round": 1,
@@ -1398,11 +2148,16 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::log path that is a symlink > f-c0f5c3a549bf bolt start refuses with exit 3 when the construction log is a committed symlink and writes nothing outside the worktree, integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a relative link to a file outside the directory is refused with exit 3 and nothing changes, integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf an absolute link to a file outside the directory is refused with exit 3 and nothing changes, integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a dangling link is refused with exit 3 and no file is created at its target",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-c0f5c3a549bf",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1476,6 +2231,120 @@
         "integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf a relative link to a file outside the directory is refused with exit 3 and nothing changes",
         "integrations/specsmd/src/git/state/git-events-findings.test.ts::appendGitEvent with a symlinked log path > f-c0f5c3a549bf an absolute link to a file outside the directory is refused with exit 3 and nothing changes"
       ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c0f5c3a549bf.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c1b2ecf5bf7719334d4810fc5dee9821df0d3d31bb6fc70b38e184e647502ba8",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "085fe1360f3a",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:22:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged, integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch rebased onto the remote base and fast-forwarded is unmerged, integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch merged into the remote base stays integrated after a fresh-clone style checkout",
+          "event": "linked-test",
+          "round": 2
+        }
+      ],
+      "id": "f-c1b2ecf5bf77",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "wrong-derived-state",
+        "claim": "hasOwnCommits treats a tip that differs from the oldest reflog entry as 'own commits', so a topic or stage branch that was only fast-forwarded or rebased onto its integration target (no own work) is reported `integrated`; without a reflog it falls back to the remote base, which reports a fresh operations branch at a topic tip ahead of the base as `integrated`.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "creation commit = oldest reflog entry; reflog movement includes fast-forward, rebase and reset",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:126-139",
+            "role": "source"
+          },
+          {
+            "note": "a tip that moved only along the target's history is not own work: e.g. `return created !== tip && !(await isAncestor(root, tip, target-at-creation))` or compare against a recorded `<stage>_base_commit` instead of the reflog",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:159",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fallback compares stage branches with the remote base again",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:161",
+            "role": "sink"
+          },
+          {
+            "note": "own commits && contained in target -> integrated",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:181-184",
+            "role": "sink"
+          },
+          {
+            "note": "tests cover fresh branches and --no-ff merges only, never a fast-forwarded or reflog-less branch",
+            "ref": "integrations/specsmd/src/git/commands/status-findings.test.ts:145-171",
+            "role": "test"
+          }
+        ],
+        "impact": "The developer or the master skill reads a stage or topic branch with no own work as already merged, which is the case the human decision on f-1e46c1866d1e / f-f48f9f3a0f70 (reading (b): a branch with no own work is never integrated) excludes. Path (1) needs only an ordinary sync of a work branch with its target. Higher if a cleanup or intent finish flow trusts `integrated` to remove branches; lower if the skills never update work branches from the topic.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 162,
+          "line_start": 145,
+          "snippet": "return head.stdout.trim() !== created;",
+          "symbol": "hasOwnCommits"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide 'own work' from recorded start state (the commit the branch was created at, recorded at start like bolt base_commit) rather than from reflog movement, so a fast-forward or rebase onto the target is not own work, and keep the stage-branch comparison against the topic when no reflog is available.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an operations branch fast-forwarded to the topic tip without own commits is not integrated\", async () => {\n  const env = branchesEnv();\n  commitIn(env.topicDir, \"topic.txt\");\n  gitSync(env.operationsDir, \"merge\", \"-q\", \"--ff-only\", TOPIC);\n  const intent = await statusOf(env.repo);\n  expect(intent.operations?.state).toBe(\"unmerged\");\n});\n\nit(\"a fresh operations branch without a reflog is not integrated\", async () => {\n  const env = branchesEnv();\n  commitIn(env.topicDir, \"topic.txt\");\n  gitSync(env.repo, \"branch\", \"-f\", OPERATIONS, TOPIC); // worktree of OPERATIONS must be removed first, or create it after the commit\n  gitSync(env.repo, \"reflog\", \"expire\", \"--expire=now\", \"--all\");\n  const intent = await statusOf(env.repo);\n  expect(intent.operations?.state).toBe(\"unmerged\");\n});"
+        },
+        "rule": "report-git-status#AC-1",
+        "severity": "medium",
+        "spec_ref": "report-git-status#AC-1",
+        "title": "status counts any reflog movement as own commits, so a fast-forwarded branch reads integrated",
+        "trigger": "(1) After `topic start` and a commit on the topic branch, the developer refreshes the fresh operations branch with `git merge --ff-only feature/demo` in its worktree. The operations reflog now ends at the topic tip, status.ts:159 returns true because head != creation commit, status.ts:182 `merge-base --is-ancestor refs/heads/<operations> refs/heads/feature/demo` exits 0, and the branch reads `integrated`. Same for the topic branch fast-forwarded to an advanced origin/dev. (2) With no reflog for the branch (`git reflog expire --expire=now --all`, or core.logAllRefUpdates=false), status.ts:161 compares a fresh operations branch with origin/dev; the topic has commits not in origin/dev, so it is 'own commits' and contained in the topic: `integrated`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch merged into the remote base stays integrated after a fresh-clone style checkout",
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch rebased onto the remote base and fast-forwarded is unmerged",
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts::status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged"
+      ],
       "resolution": null,
       "severity": "medium",
       "severity_reported": "medium",
@@ -1485,7 +2354,7 @@
         "votes": [
           {
             "lens": "independent",
-            "ref": "round-1/triage/f-c0f5c3a549bf.independent.json",
+            "ref": "round-2/triage/f-c1b2ecf5bf77.independent.json",
             "verdict": "confirm"
           }
         ]
@@ -1581,6 +2450,106 @@
       "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "c4b360cda1e8e96fd7fa79b2ea2ba0fb6aa8099be77d73e4cbdc890ee60a3767",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c646132d855b",
+      "history": [
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 an intent directory that is a link to a directory outside is refused with exit 3 and nothing is written there, integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 a unit directory that is a link to a directory outside is refused with exit 3 and nothing is written there",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-10T19:27:23Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-c4b360cda1e8",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "contributor who can commit to the topic branch",
+          "gain": "creation or modification of a fixed-name markdown file in a directory of their choice outside the worktree"
+        },
+        "category": "path-traversal",
+        "claim": "logExists lstats only the last path component, so a committed directory symlink on the log path (intents/<intent> or units/<unit>) makes appendGitEvent read and write construction-log.md or <stage>-log.md in a directory outside the worktree.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "log path built from intent and unit segments inside the new worktree; only bolt.md is read from the tip as a real tree path",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:422-434",
+            "role": "source"
+          },
+          {
+            "note": "stage start log path through memory-bank/intents/<intent>",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:216-220",
+            "role": "source"
+          },
+          {
+            "note": "lstat checks only the final component",
+            "ref": "integrations/specsmd/src/git/state/git-events.ts:39-40",
+            "role": "missing-guard"
+          },
+          {
+            "note": "writeAtomic writes in dirname(logFile), resolved through the directory link",
+            "ref": "integrations/specsmd/src/git/state/git-events.ts:84",
+            "role": "sink"
+          }
+        ],
+        "impact": "A file with the fixed name construction-log.md, inception-log.md or operations-log.md is created or appended to outside the worktree, with tool-generated content (branch, worktree path, commit). No content is disclosed because git tracks only the directory link. Low because name and content are fixed; raise if a directory exists where a file of that name is executed or loaded.",
+        "location": {
+          "file": "integrations/specsmd/src/git/state/git-events.ts",
+          "line_end": 84,
+          "line_start": 83,
+          "snippet": "await writeAtomic(logFile, next);",
+          "symbol": "appendGitEvent"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse when any component between the worktree root and the log file is a symlink, or compare realpath of the parent directory with the canonical worktree root before writing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const dir = await mkdtemp(join(tmpdir(), 'ev-')); await mkdir(join(dir, 'outside')); await mkdir(join(dir, 'wt')); await symlink('../outside', join(dir, 'wt', 'unit')); await expect(appendGitEvent(join(dir, 'wt', 'unit', 'construction-log.md'), { timestamp: '2026-01-01T00:00:00Z', event: 'branch-created', branch: 'b', worktree: 'w', commit: 'c' })).rejects.toThrow(); // fails: outside/construction-log.md is created"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Git events log written through a symlinked parent directory",
+        "trigger": "The topic tip contains memory-bank/intents/<intent>/units/<unit> as a symlink to an existing directory outside the worktree (absolute, for example another checkout's memory-bank/intents/x/units/y, or any directory of the victim). The victim runs `aidlc-git bolt start <bolt-id>`; start.ts:422-434 builds the log path through the link, git-events.ts:39 lstat resolves the parents and sees a regular file or ENOENT, git-events.ts:83-84 creates or rewrites construction-log.md in the target directory."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 a unit directory that is a link to a directory outside is refused with exit 3 and nothing is written there",
+        "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts::appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 an intent directory that is a link to a directory outside is refused with exit 3 and nothing is written there"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
         "votes": []
       }
     },
@@ -1771,7 +2740,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "f46a82dc86611b079384a179648d5cdd80ea1c067e8c39492523ac01259491b7",
       "first_round": 1,
@@ -1794,11 +2763,16 @@
           "detail": "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 a bolt planned only on the inception branch is refused with exit 3 and no stub bolt.md or branch is created, integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 requires_bolts of the topic tip decide, not those of the current tree, integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T19:21:43Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-f46a82dc8661",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1862,10 +2836,16 @@
         "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 requires_bolts of the topic tip decide, not those of the current tree",
         "integrations/specsmd/src/git/commands/start-findings.test.ts::bolt.md is read from the topic tip > f-f46a82dc8661 the recorded git block of the topic tip decides, not that of the current tree"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2001,6 +2981,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "no-progress"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

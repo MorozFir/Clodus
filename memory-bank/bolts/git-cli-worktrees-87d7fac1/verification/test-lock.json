@@ -18,11 +18,51 @@
         "f-f46a82dc8661"
       ],
       "kind": "extension"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/git/commands/provider-record-findings.test.ts",
+        "integrations/specsmd/src/git/commands/start-signal-findings.test.ts",
+        "integrations/specsmd/src/git/commands/status-merge-findings.test.ts",
+        "integrations/specsmd/src/git/ids/check-parse-findings.test.ts",
+        "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts",
+        "integrations/specsmd/src/git/state/git-state-findings.test.ts"
+      ],
+      "findings": [
+        "f-0acd2b19546d",
+        "f-2ee1a8f3788c",
+        "f-41d350813a9d",
+        "f-46b5c4ed9abb",
+        "f-4881eb54dfab",
+        "f-bd6fd24f2ead",
+        "f-c1b2ecf5bf77",
+        "f-c4b360cda1e8"
+      ],
+      "kind": "extension"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "conflict": "c-328ddef84c2c",
+      "epoch": 4,
+      "files": [
+        "integrations/specsmd/src/git/commands/start-findings.test.ts"
+      ],
+      "kind": "amendment"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "conflict": "c-99afb0d7c393",
+      "epoch": 5,
+      "files": [
+        "integrations/specsmd/src/git/commands/start-findings.test.ts"
+      ],
+      "kind": "amendment"
     }
   ],
   "bolt": "git-cli-worktrees-87d7fac1",
-  "created": "2026-10-10T18:25:24.181Z",
-  "epoch": 2,
+  "created": "2026-10-10T19:28:24.929Z",
+  "epoch": 5,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -1116,9 +1156,21 @@
         "aidlc-git > cli-entrypoint-and-exit-codes EC-1 outside a git repository with --json reports the reason under problems"
       ]
     },
+    "integrations/specsmd/src/git/commands/provider-record-findings.test.ts": {
+      "assertions": 17,
+      "sha256": "2185499002eb08d16e2d9390bc44d1b4cd7bd19044911acb75a963675da4d960",
+      "skip_markers": 0,
+      "tests": [
+        "provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start with the git provider records provider and inception_provider git",
+        "provider recorded per entry by topic start and stage start > f-0acd2b19546d topic start through Orca records provider and inception_provider orca",
+        "provider recorded per entry by topic start and stage start > f-0acd2b19546d stage start through Orca keeps provider and inception_provider and records operations_provider orca",
+        "provider recorded per entry by topic start and stage start > f-4881eb54dfab stage start by the git provider keeps provider and inception_provider orca and records operations_provider git",
+        "status reports the provider of each entry > f-4881eb54dfab status reports the topic, inception and operations providers from their own keys"
+      ]
+    },
     "integrations/specsmd/src/git/commands/start-findings.test.ts": {
       "assertions": 41,
-      "sha256": "7d23b8f9180ce31c1490920d2f1030a91c38f35676bf9990332f3729d5257d9f",
+      "sha256": "ce1944af06bc016959f27cd539a0cb168af7d2961a9fe87e736b64745f123285",
       "skip_markers": 0,
       "tests": [
         "fallback from Orca to git is a warning > f-3fe6c9569dce an unreachable runtime logs the reason at warn level without --log-level",
@@ -1131,6 +1183,14 @@
         "a bolt that is integrated is not started again > f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing",
         "stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git",
         "stage start records the provider that created the stage worktree > f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca"
+      ]
+    },
+    "integrations/specsmd/src/git/commands/start-signal-findings.test.ts": {
+      "assertions": 5,
+      "sha256": "f3f8f5230812bac52ca14adcac816ce5fb03dbfdb0575415e6904a512523d82d",
+      "skip_markers": 0,
+      "tests": [
+        "orca create terminated by a signal > f-46b5c4ed9abb topic start exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal"
       ]
     },
     "integrations/specsmd/src/git/commands/start.test.ts": {
@@ -1177,6 +1237,19 @@
         "status integrated means merged into the integration target > f-f48f9f3a0f70 topic, inception and operations branches that start at origin/dev are not integrated",
         "status integrated means merged into the integration target > f-1e46c1866d1e an inception branch with own commits that is merged into the topic branch is integrated while the topic branch is not",
         "status integrated means merged into the integration target > f-f48f9f3a0f70 an operations branch with own commits that is merged into the topic branch is integrated while the topic branch is not"
+      ]
+    },
+    "integrations/specsmd/src/git/commands/status-merge-findings.test.ts": {
+      "assertions": 7,
+      "sha256": "a3d70208bfeffadd7592ee7420169e76b873e4641749ac356910f68eea61e11b",
+      "skip_markers": 0,
+      "tests": [
+        "status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch that the topic branch only fast-forwarded to is unmerged",
+        "status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch rebased onto the topic branch and fast-forwarded is unmerged",
+        "status integrated is decided by merge commits > f-bd6fd24f2ead an inception branch merged into the topic branch stays integrated after a fresh-clone style checkout",
+        "status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged",
+        "status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch rebased onto the remote base and fast-forwarded is unmerged",
+        "status integrated is decided by merge commits > f-c1b2ecf5bf77 a topic branch merged into the remote base stays integrated after a fresh-clone style checkout"
       ]
     },
     "integrations/specsmd/src/git/commands/status.test.ts": {
@@ -1230,6 +1303,15 @@
       "tests": [
         "id check of a hashed bolt without --intent > check-id-uniqueness AC-2 checkId finds the work branch of a hashed bolt from the hash of the bolt id",
         "id check of a hashed bolt without --intent > check-id-uniqueness AC-2 aidlc-git id check --kind bolt without --intent exits 4 with the work branch"
+      ]
+    },
+    "integrations/specsmd/src/git/ids/check-parse-findings.test.ts": {
+      "assertions": 5,
+      "sha256": "6326522b4e9960c772579748199937421955cee1a3a3dfc344459b76464d8243",
+      "skip_markers": 0,
+      "tests": [
+        "id check with an unreadable recorded bolt.md > f-41d350813a9d checkId reports incomplete with a warning that names the unreadable bolt.md",
+        "id check with an unreadable recorded bolt.md > f-41d350813a9d aidlc-git id check exits 5 with status incomplete"
       ]
     },
     "integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts": {
@@ -1377,6 +1459,15 @@
         "validateCommitMessage > validate-commit-messages AC-1 language and style of the commit rules are not validated"
       ]
     },
+    "integrations/specsmd/src/git/state/git-events-dirlink-findings.test.ts": {
+      "assertions": 6,
+      "sha256": "66d5881dd2684438f806f718b51857ffb9006fa0f81ce175e48e47d2f0ff95c0",
+      "skip_markers": 0,
+      "tests": [
+        "appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 an intent directory that is a link to a directory outside is refused with exit 3 and nothing is written there",
+        "appendGitEvent with a symlinked directory on the log path > f-c4b360cda1e8 a unit directory that is a link to a directory outside is refused with exit 3 and nothing is written there"
+      ]
+    },
     "integrations/specsmd/src/git/state/git-events-findings.test.ts": {
       "assertions": 12,
       "sha256": "a5a708f3ea3dfce5ca70729f633de3679b25e383ea03fd983d9a1dac52920ea0",
@@ -1398,6 +1489,17 @@
         "appendGitEvent > record-git-state AC-3 a row is added directly after the last row of an existing table and the rest of the log stays unchanged",
         "appendGitEvent > record-git-state AC-3 an event for a log file that does not exist yet creates the file with the table",
         "appendGitEvent > record-git-state AC-3 the append is atomic: no temporary file is left next to the log"
+      ]
+    },
+    "integrations/specsmd/src/git/state/git-state-findings.test.ts": {
+      "assertions": 12,
+      "sha256": "573bf00765104d871095ab906e7db4ca5762860c245e2ef8b50cf330dc118afe",
+      "skip_markers": 0,
+      "tests": [
+        "writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named requirements.md to a file outside is refused with exit 3 and the target keeps its bytes",
+        "writeGitBlock with a symlinked file > f-2ee1a8f3788c a link named bolt.md to a file outside is refused with exit 3 and the target keeps its bytes",
+        "writeGitBlock with a symlinked file > f-2ee1a8f3788c an absolute link to a file outside is refused with exit 3 and the target keeps its bytes",
+        "writeGitBlock with a symlinked file > f-2ee1a8f3788c a dangling link is refused with exit 3 and nothing is created at its target"
       ]
     },
     "integrations/specsmd/src/git/state/git-state.test.ts": {
