@@ -96,6 +96,10 @@ function closingBrace(code: string, open: number): number {
 // EN: A test function: `func TestX(<name> *testing.T)`; `TestMain` with `*testing.M` does not match.
 // RU: Тестовая функция: `func TestX(<name> *testing.T)`; `TestMain` с `*testing.M` не подходит.
 const TEST_FUNCTION = /^func\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/gm;
+const IGNORED_FUNCTION = /^func\s+(?:Benchmark|Fuzz|Example)\w*\s*\(/gm;
+const IMPORT_SINGLE = /^import\s+(?:[\w.]+\s+)?"([^"\n]+)"/gm;
+const IMPORT_BLOCK = /^import\s*\(([^)]*)\)/gm;
+const QUOTED = /"([^"\n]+)"/g;
 const RUN_CALL = /\b[A-Za-z_]\w*\s*\.\s*Run\s*\(/g;
 const LONE_LITERAL = /^\s*(?:"\s*"|`\s*`)\s*$/;
 
@@ -144,69 +148,138 @@ function isDynamicCall(code: string, open: number): boolean {
 }
 
 /**
+ * EN: Same detection as `findDynamicRuns` plus the test function names and the helper flag of one Go file. Dynamic
+ * EN: calls inside `Benchmark*`, `Fuzz*` and `Example*` functions are ignored: `go test -run <Test regex>` never runs them.
+ * RU: Тот же поиск, что и в `findDynamicRuns`, плюс имена тестовых функций и признак вспомогательной функции файла Go.
+ * RU: Динамические вызовы внутри `Benchmark*`, `Fuzz*` и `Example*` игнорируются: `go test -run <Test regex>` их не запускает.
+ */
+export function scanGoRuns(content: string): GoFileRuns {
+  const code = blankGo(content);
+  const ranges: { name: string | null; from: number; to: number }[] = [];
+  for (const [pattern, named] of [
+    [TEST_FUNCTION, true],
+    [IGNORED_FUNCTION, false],
+  ] as const) {
+    for (const match of code.matchAll(pattern)) {
+      const open = code.indexOf("{", match.index);
+      if (open !== -1) {
+        ranges.push({
+          name: named ? (match[1] ?? "") : null,
+          from: match.index,
+          to: closingBrace(code, open),
+        });
+      }
+    }
+  }
+  const tests = [
+    ...new Set(
+      ranges.flatMap((range) => (range.name === null ? [] : [range.name])),
+    ),
+  ].sort();
+  const functions = new Set<string>();
+  let calls = 0;
+  let helper = false;
+  for (const call of code.matchAll(RUN_CALL)) {
+    if (!isDynamicCall(code, call.index + call[0].length - 1)) {
+      continue;
+    }
+    const owner = ranges.find(
+      (range) => call.index >= range.from && call.index <= range.to,
+    );
+    if (owner === undefined) {
+      helper = true;
+    } else if (owner.name === null) {
+      continue;
+    } else {
+      functions.add(owner.name);
+    }
+    calls += 1;
+  }
+  if (helper) {
+    for (const name of tests) {
+      functions.add(name);
+    }
+  }
+  return { functions: [...functions].sort(), calls, tests, helper };
+}
+
+/**
  * EN: Test functions with a dynamic `t.Run` and the number of dynamic calls of a Go test file; a dynamic call
  * EN: outside every test function (a helper) makes every test function of the file dynamic.
  * RU: Тестовые функции с динамическим `t.Run` и число динамических вызовов в файле Go-тестов; динамический вызов
  * RU: вне тестовых функций (во вспомогательной) делает динамической каждую тестовую функцию файла.
  */
 export function findDynamicRuns(content: string): GoDynamicRuns {
-  const code = blankGo(content);
-  const ranges: { name: string; from: number; to: number }[] = [];
-  for (const match of code.matchAll(TEST_FUNCTION)) {
-    const open = code.indexOf("{", match.index);
-    if (open !== -1) {
-      ranges.push({
-        name: match[1] ?? "",
-        from: match.index,
-        to: closingBrace(code, open),
-      });
+  const { functions, calls } = scanGoRuns(content);
+  return { functions, calls };
+}
+
+// EN: Import paths of a Go file, from single and grouped import declarations.
+// RU: Пути импорта файла Go из одиночных и сгруппированных деклараций импорта.
+function importPaths(content: string): string[] {
+  const paths: string[] = [];
+  for (const match of content.matchAll(IMPORT_SINGLE)) {
+    paths.push(match[1] ?? "");
+  }
+  for (const block of content.matchAll(IMPORT_BLOCK)) {
+    for (const item of (block[1] ?? "").matchAll(QUOTED)) {
+      paths.push(item[1] ?? "");
     }
   }
-  const functions = new Set<string>();
-  let calls = 0;
-  let outside = false;
-  for (const call of code.matchAll(RUN_CALL)) {
-    if (!isDynamicCall(code, call.index + call[0].length - 1)) {
-      continue;
-    }
-    calls += 1;
-    const owner = ranges.find(
-      (range) => call.index >= range.from && call.index <= range.to,
-    );
-    if (owner === undefined) {
-      outside = true;
-    } else {
-      functions.add(owner.name);
-    }
-  }
-  if (outside) {
-    for (const range of ranges) {
-      functions.add(range.name);
-    }
-  }
-  return { functions: [...functions].sort(), calls };
+  return paths;
 }
 
 /**
- * EN: Same detection as `findDynamicRuns` plus the test function names and the helper flag of one Go file.
- * RU: Тот же поиск, что и в `findDynamicRuns`, плюс имена тестовых функций и признак вспомогательной функции файла Go.
- */
-export function scanGoRuns(content: string): GoFileRuns {
-  throw new NotImplementedError(
-    `scanGoRuns is not implemented (${String(content.length)} characters)`,
-  );
-}
-
-/**
- * EN: Dynamic test functions of every `_test.go` file of the given Go files, resolved per package directory.
- * RU: Динамические тестовые функции каждого `_test.go` файла из заданных файлов Go с учетом каталога пакета.
+ * EN: Dynamic test functions of every `_test.go` file of the given Go files, resolved per package directory: a helper
+ * EN: call in any `_test.go` file makes every test function of the directory dynamic, and a test file that imports a
+ * EN: package directory holding a dynamic helper (matched by the last path element) is dynamic as a whole.
+ * RU: Динамические тестовые функции каждого `_test.go` файла из заданных файлов Go с учетом каталога пакета: вызов
+ * RU: во вспомогательной функции любого `_test.go` файла делает динамической каждую тестовую функцию каталога, а
+ * RU: тестовый файл, импортирующий каталог с динамической вспомогательной функцией (по последнему элементу пути),
+ * RU: динамичен целиком.
  */
 export function packageDynamicRuns(
   files: ReadonlyMap<string, string>,
 ): Map<string, GoFileRuns> {
-  throw new NotImplementedError(
-    `packageDynamicRuns is not implemented (${String(files.size)} files)`,
-  );
+  const scans = new Map<string, GoFileRuns>();
+  const helperDirectories = new Set<string>();
+  const utilityNames = new Set<string>();
+  for (const [file, content] of files) {
+    const scan = scanGoRuns(content);
+    scans.set(file, scan);
+    if (!scan.helper) {
+      continue;
+    }
+    const directory = posix.dirname(file);
+    if (file.endsWith("_test.go")) {
+      helperDirectories.add(directory);
+    } else {
+      utilityNames.add(posix.basename(directory));
+    }
+  }
+  const result = new Map<string, GoFileRuns>();
+  for (const [file, scan] of scans) {
+    if (!file.endsWith("_test.go")) {
+      continue;
+    }
+    const imported = importPaths(files.get(file) ?? "").some((path) =>
+      [...utilityNames].some(
+        (name) => path === name || path.endsWith(`/${name}`),
+      ),
+    );
+    const widened = imported || helperDirectories.has(posix.dirname(file));
+    const functions = widened ? scan.tests : scan.functions;
+    if (functions.length === 0) {
+      continue;
+    }
+    const extra = functions.filter((name) => !scan.functions.includes(name));
+    result.set(file, {
+      ...scan,
+      functions,
+      calls: scan.calls + extra.length,
+    });
+  }
+  return result;
 }
 
 function describeError(error: unknown): string {
@@ -226,7 +299,10 @@ async function runDirectory(options: {
   functions: readonly string[];
   timeoutMs: number | undefined;
 }): Promise<
-  | { readonly ok: true; readonly names: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly tests: readonly { name: string; status: string }[];
+    }
   | { readonly ok: false; readonly reason: string }
 > {
   const command = options.profile.commands.test_selected ?? null;
@@ -282,7 +358,13 @@ async function runDirectory(options: {
         reason: `go test aborted while running ${aborted.name}`,
       };
     }
-    return { ok: true, names: run.report.tests.map((test) => test.name) };
+    return {
+      ok: true,
+      tests: run.report.tests.map((test) => ({
+        name: test.name,
+        status: test.status,
+      })),
+    };
   } catch (error) {
     return { ok: false, reason: describeError(error) };
   }
@@ -302,14 +384,10 @@ export async function goSubtestNames(options: {
     string,
     { file: string; functions: readonly string[] }[]
   >();
-  for (const [file, content] of options.files) {
-    const { functions } = findDynamicRuns(content);
-    if (functions.length === 0) {
-      continue;
-    }
+  for (const [file, runs] of packageDynamicRuns(options.files)) {
     const directory = posix.dirname(file);
     const group = byDirectory.get(directory) ?? [];
-    group.push({ file, functions });
+    group.push({ file, functions: runs.functions });
     byDirectory.set(directory, group);
   }
   const result = new Map<string, GoSubtestOutcome>();
@@ -327,11 +405,10 @@ export async function goSubtestNames(options: {
         result.set(file, outcome);
         continue;
       }
+      const belongs = (reported: string, name: string): boolean =>
+        reported === name || reported.startsWith(`${name}/`);
       const missing = own.find(
-        (name) =>
-          !outcome.names.some(
-            (reported) => reported === name || reported.startsWith(`${name}/`),
-          ),
+        (name) => !outcome.tests.some((test) => belongs(test.name, name)),
       );
       if (missing !== undefined) {
         result.set(file, {
@@ -340,11 +417,25 @@ export async function goSubtestNames(options: {
         });
         continue;
       }
-      const names = outcome.names.filter((reported) =>
-        own.some(
-          (name) => reported === name || reported.startsWith(`${name}/`),
-        ),
-      );
+      // EN: A failed or skipped function without a subtest stopped before its table loop: its names are unknown.
+      // RU: Упавшая или пропущенная функция без подтестов остановилась до цикла по таблице: ее имена неизвестны.
+      const empty = own.find((name) => {
+        const top = outcome.tests.find((test) => test.name === name);
+        return (
+          (top?.status === "failed" || top?.status === "skipped") &&
+          !outcome.tests.some((test) => test.name.startsWith(`${name}/`))
+        );
+      });
+      if (empty !== undefined) {
+        result.set(file, {
+          ok: false,
+          reason: `${empty} reported no subtests`,
+        });
+        continue;
+      }
+      const names = outcome.tests
+        .map((test) => test.name)
+        .filter((reported) => own.some((name) => belongs(reported, name)));
       result.set(file, { ok: true, names: [...new Set(names)].sort() });
     }
   }
