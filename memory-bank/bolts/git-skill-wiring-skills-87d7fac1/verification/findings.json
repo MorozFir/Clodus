@@ -1,0 +1,1192 @@
+{
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "27b9620de452a8cce9bb703fcffa22275072aa3ac68bf72a7042c48b79f129ee",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3d48d0a8fa6b",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:59:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-27b9620de452",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "bolt-plan step 10 stages `memory-bank/bolts` and then calls `aidlc-git commit --stage inception`, whose stage paths are only `memory-bank/intents/<intent>`; the bolt files stay staged but uncommitted (only a warning), and the later `integrate --stage inception` refuses the dirty inception worktree.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "stage paths of an intent stage are only the intent directory",
+            "ref": "integrations/specsmd/src/git/commands/commit-paths.ts:25-27",
+            "role": "rule"
+          },
+          {
+            "note": "files outside the stage paths are left out with a warning",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:284-298",
+            "role": "sink"
+          },
+          {
+            "note": "integrate refuses a work worktree with staged or modified files",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:361",
+            "role": "sink"
+          },
+          {
+            "note": "the later integrate of the inception stage",
+            "ref": ".specsmd/aidlc/skills/inception/review.md:205",
+            "role": "spec"
+          },
+          {
+            "note": "either extend the CLI stage paths of the inception stage with the bolt directories of the intent, or state a commit path that covers memory-bank/bolts/<bolt-id> for each planned bolt",
+            "ref": ".specsmd/aidlc/skills/inception/bolt-plan.md:319",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Planned bolts never reach the topic branch through the documented flow, so `aidlc-git bolt start` in construction cannot find them, and the inception stage cannot be integrated without manual git work.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/inception/bolt-plan.md",
+          "line_end": 323,
+          "line_start": 319,
+          "snippet": "Stage the artifacts with `git add memory-bank/bolts memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the documented bolt-plan commit include the bolt directories it creates, so the inception worktree is clean after step 10; the fix is either a CLI stage-path change (outside this bolt's owned paths) or a different commit instruction.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"inception commit of bolt-plan leaves no staged bolt files\", async () => {\n  const repo = await startTopicRepo({ intent: INTENT }); // real CLI: topic start\n  const tree = repo.inceptionWorktree;\n  put(tree, `memory-bank/bolts/${BOLT}/bolt.md`, boltText);\n  git(tree, [\"add\", \"memory-bank/bolts\", `memory-bank/intents/${INTENT}`]);\n  expect(aidlcGit(tree, [\"commit\", \"--intent\", INTENT, \"--stage\", \"inception\", \"--summary\", \"plan bolts\"]).status).toBe(0);\n  expect(git(tree, [\"status\", \"--porcelain\"]).stdout).toBe(\"\");\n});"
+        },
+        "rule": "wire-inception-skills#AC-2",
+        "severity": "high",
+        "spec_ref": "wire-inception-skills#AC-2",
+        "title": "bolt-plan stages memory-bank/bolts, but the inception commit never commits it",
+        "trigger": "Inception of a new intent: bolt-plan creates `memory-bank/bolts/<bolt-id>/bolt.md`, runs `git add memory-bank/bolts memory-bank/intents/<intent-id>` and `aidlc-git commit --intent <intent-id> --stage inception --summary ...`; output warns `changes outside the stage paths were not committed: memory-bank/bolts/...`; review step 2 `aidlc-git integrate --stage inception` exits 3 with `work worktree ... has uncommitted changes`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "git-cli-hardening: include memory-bank/bolts/<bolt-id> of the intent in the stage paths of 'aidlc-git commit --stage inception'; then drop the plain git commit from bolt-plan step 10",
+        "kind": "deferred",
+        "rationale": "Stage paths of an inception commit are fixed by the CLI (src/git, owned by another bolt); the bolt-plan step commits the bolt directories with a plain Conventional Commit until the CLI covers them",
+        "round": 1
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-27b9620de452.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "28143bc2e40a87ca8be36ea50487b150176d67c13508882368751245bf1c750f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5972f43045dd",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-28143bc2e40a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "bolt-complete.cjs runs `aidlc-git commit --stage complete` and `aidlc-git integrate --bolt` with the same inherited working directory, but the real CLI requires commit to run in the bolt worktree (checked-out branch equals git.branch) and refuses integrate there (`the current tree ... is the worktree of ...; run the command from another worktree`, exit 3), so on every real bolt one of the two calls fails and the bolt branch is never integrated by the script; the same cwd gap exists in inception/review (wire-inception-skills#AC-3), where commit and `integrate --stage inception` follow each other with no instruction to move to the topic worktree.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "spawnSync without a cwd option: both calls inherit the cwd of the script",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:550",
+            "role": "sink"
+          },
+          {
+            "note": "memory-bank paths are relative to cwd, so the git block is read from the cwd tree",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:164-165",
+            "role": "source"
+          },
+          {
+            "note": "integrate refuses when the current tree is the work worktree",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:356-360",
+            "role": "missing-guard"
+          },
+          {
+            "note": "commit refuses unless the checked-out branch is the recorded bolt branch",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:273-277",
+            "role": "missing-guard"
+          },
+          {
+            "note": "bolt start writes the git block only into the bolt worktree copy of bolt.md",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:413-422",
+            "role": "source"
+          },
+          {
+            "note": "FR-9: integrate runs in the topic worktree (also A9 at line 39)",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:152-153",
+            "role": "spec"
+          },
+          {
+            "note": "same sequence in the review skill without a worktree change; the inception worktree is where intent-create says all inception work happens",
+            "ref": ".specsmd/aidlc/skills/inception/review.md:196-205",
+            "role": "spec"
+          },
+          {
+            "note": "the fake aidlc-git records argv and exits 0 regardless of cwd, so the tests cannot observe the refusal",
+            "ref": "integrations/specsmd/test/vendored-git-wiring-construction.test.ts:137-154",
+            "role": "test"
+          }
+        ],
+        "impact": "Every bolt that has a recorded branch ends bolt-complete with `aidlc-git integrate exit 3` and script exit 1; the bolt branch is not merged into the topic branch, `integrated_commit` is never written, and dependent bolts are refused by `bolt start` (requires_bolts not integrated) until someone runs integrate by hand from the topic worktree, which neither the script nor bolt-start step 10 says. The FR-9 / A9 contract (`integrate` runs in the topic worktree) is not followed. Severity would be critical if no manual recovery existed; it exists via a manual `aidlc-git integrate` from the topic worktree.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 581,
+          "line_start": 579,
+          "snippet": "'integrate', '--intent', String(intent), '--bolt', boltId, '--summary', summary",
+          "symbol": "gitCompletion"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Run each call where the CLI expects it: commit in the bolt worktree, integrate with cwd set to the topic worktree (read `topic_worktree` from the intent git block or from `aidlc-git status --json`) and pass that cwd to spawnSync; state the same in bolt-start step 10 and in inception/review (integrate from the topic worktree). Cover it with one test that uses the real CLI instead of the argv-recording fake.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test('bolt-complete integrates a started bolt with the real aidlc-git', () => {\n  // temp repo with remote origin/dev and memory-bank/git.yaml (worktree_provider: git)\n  const repo = makeRepoWithRemote();\n  run(repo, ['aidlc-git', 'topic', 'start', '--type', 'feature', '--name', 'x', '--intent', INTENT]);\n  // plan the bolt on the topic branch, commit it there, then:\n  const out = run(topicWorktree, ['aidlc-git', 'bolt', 'start', BOLT, '--json']);\n  const boltWorktree = JSON.parse(out).result.worktree;\n  writeStory(boltWorktree); commitStage(boltWorktree);\n  const result = spawnSync('node', [SCRIPT, BOLT], { cwd: boltWorktree, env: { ...process.env, AIDLC_GIT_BIN: REAL_AIDLC_GIT } });\n  expect(result.stdout).toContain('aidlc-git commit exit 0');\n  expect(result.stdout).toContain('aidlc-git integrate exit 0'); // today: exit 3, 'run the command from another worktree'\n  expect(result.status).toBe(0);\n  expect(readFileSync(join(topicWorktree, 'memory-bank/bolts', BOLT, 'bolt.md'), 'utf8')).toMatch(/integrated_commit: [0-9a-f]{40}/);\n});"
+        },
+        "rule": "wire-construction-skills#AC-2",
+        "severity": "high",
+        "spec_ref": "wire-construction-skills#AC-2",
+        "title": "bolt-complete runs commit and integrate in one cwd; integrate can never succeed",
+        "trigger": "A bolt started with `aidlc-git bolt start <id>` (git block with branch written only into the bolt worktree copy of bolt.md, start.ts:413-414). bolt-complete.cjs reads memory-bank/ relative to cwd (bolt-complete.cjs:164-165), so it sees the git block only when run in the bolt worktree; there `commit` succeeds and `integrate` reaches integrate.ts:356 where samePath(environment.root, work.worktree) is true and refuses with exit 3. Run from the topic worktree instead, bolt.md has no git block and both calls are skipped."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-28143bc2e40a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "61f8c3ab31ca531f43bbb5629e1546cde3d9abe25175a6373c0625d98fc22762",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2c17b253bc2d",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-61f8c3ab31ca",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "review.md calls `aidlc-git integrate --stage inception` right after the inception commit without naming another tree, but intent-create puts all inception work in the inception worktree and integrate refuses when the current tree is the work worktree.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "artifacts are created in the inception worktree",
+            "ref": ".specsmd/aidlc/skills/inception/intent-create.md:162-164",
+            "role": "spec"
+          },
+          {
+            "note": "same-worktree refusal",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:356-360",
+            "role": "sink"
+          },
+          {
+            "note": "\"2. From the topic worktree recorded in `topic_worktree` of the `git:` block (not the inception worktree), merge the inception branch:\"",
+            "ref": ".specsmd/aidlc/skills/inception/review.md:202",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The inception stage is not integrated as written; an agent can recover from the error text, so the harm is a failed step rather than lost data. Raised if the flow is scripted without an agent.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/inception/review.md",
+          "line_end": 205,
+          "line_start": 205,
+          "snippet": "aidlc-git integrate --intent <intent-id> --stage inception --summary \"<summary>\"",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "State in which worktree each call runs: the commit in the inception worktree, the integrate from the topic worktree recorded in requirements.md. The same applies to operations integration if added later.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"review integrates from the topic worktree\", () => {\n  const text = readFlow(\"skills/inception/review.md\");\n  const step = text.slice(text.indexOf(\"2. Merge the inception branch\"));\n  expect(step).toMatch(/topic worktree|topic_worktree/);\n});"
+        },
+        "rule": "wire-inception-skills#AC-3",
+        "severity": "medium",
+        "spec_ref": "wire-inception-skills#AC-3",
+        "title": "review integrates the inception stage from the inception worktree",
+        "trigger": "The agent follows intent-create step 3.0 (work in the inception worktree), approves Checkpoint 4, runs review step 1 (commit, must run in the inception worktree) and step 2 in the same tree; integrate exits 3 with `run the command from another worktree`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-61f8c3ab31ca.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "758a5306fc8e73afcc4077c9a03da572d447e1029e7f9721eca8dfcfb674cbf5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3bf3e9ea5a4e",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-758a5306fc8e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Step 9 calls `aidlc-git commit --bolt` unconditionally, but step 6 creates the git block only for planned bolts, so an in-progress legacy bolt (no git block) gets exit 3 `has no recorded git.branch` at every stage, and step 9 does not say to skip; the inception commit steps have the same gap for legacy intents without a git block in requirements.md.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "bolt start for planned bolts only",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:111",
+            "role": "spec"
+          },
+          {
+            "note": "refusal without git.branch",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:99-103",
+            "role": "sink"
+          },
+          {
+            "note": "in-progress bolt without a git block",
+            "ref": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/bolt.md:5",
+            "role": "source"
+          },
+          {
+            "note": "\"For a bolt without a `git:` block with `branch` (legacy), commit with plain git following CLAUDE.md section 2 and skip `aidlc-git commit`.\"",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:232",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Every stage of a legacy bolt reports a failed commit and the stage artifacts stay uncommitted unless the agent improvises; step 10 handles the same case (skip) while step 9 does not, so behavior is inconsistent.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/construction/bolt-start.md",
+          "line_end": 236,
+          "line_start": 232,
+          "snippet": "**Commit the stage**: stage the artifacts of the stage with `git add <paths of the stage artifacts and the changed files>`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give step 9 (and the inception commit steps) the same explicit branch for artifacts without a git block that step 10 and the master skills already have.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"bolt-start step 9 handles a bolt without a git block\", () => {\n  const text = readFlow(\"skills/construction/bolt-start.md\");\n  const step9 = between(text, \"### 9. \", \"### 10. \");\n  expect(step9).toMatch(/without a `?git:`? block/i);\n});"
+        },
+        "rule": "wire-construction-skills#AC-1",
+        "severity": "medium",
+        "spec_ref": "wire-construction-skills#AC-1",
+        "title": "Stage commit of bolt-start has no branch for bolts without a git block",
+        "trigger": "Resuming a bolt that was started before `aidlc-git bolt start` existed, such as this bolt (bolt.md has no `git:` block): step 6 is skipped (not planned), step 9 runs `aidlc-git commit --intent git-workflow-87d7fac1 --bolt git-skill-wiring-skills-87d7fac1 --stage verify ...` and is refused."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-758a5306fc8e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "7cc1606960d0b4cbc98da397272dbed25ad06e260634aa1d473edac2f9c32aba",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7f6ebf31fe01",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:59:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-7cc1606960d0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "The git step runs after bolt.md is written as complete, and a rerun of bolt-complete is refused with `Bolt is already complete`, so a failed commit or integrate cannot be retried through the script and step 10 of bolt-start gives no recovery instruction.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "status written before the git step",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:645",
+            "role": "source"
+          },
+          {
+            "note": "rerun refused for status complete",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:596-598",
+            "role": "sink"
+          },
+          {
+            "note": "says to show exit codes and not repeat status updates; no retry instruction",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:273",
+            "role": "spec"
+          },
+          {
+            "note": "`if (status === 'complete' && bolt.frontmatter.git?.branch && !bolt.frontmatter.git?.integrated_commit) { return retryGitStep(bolt, summary); }` or print the exact retry commands on failure",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:596",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Bolt branch stays unmerged while memory-bank says complete; the operator must reconstruct the two aidlc-git calls by hand. Raised to high while the cwd mismatch above makes the failure happen on every bolt with a git block.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 671,
+          "line_start": 669,
+          "snippet": "const gitFailed = gitCodes !== null && (gitCodes.commit !== 0 || gitCodes.integrate !== 0);",
+          "symbol": "boltMarkComplete"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the git step retryable: either let a rerun on a complete bolt with git.branch and without integrated_commit run only the git step, or print the exact commands to retry and document them in bolt-start step 10.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"a failed integrate can be retried\", () => {\n  const { root } = makeProject({ git: GIT_BLOCK });\n  const fake = installFakeGit(root);\n  expect(runComplete(root, fake, [BOLT], { FAKE_EXIT_INTEGRATE: \"4\" }).status).toBe(1);\n  const second = runComplete(root, fake, [BOLT]);\n  expect(second.status).toBe(0);\n  expect(recordedCalls(fake.log).filter((c) => c[0] === \"integrate\").length).toBe(2);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "wire-construction-skills#AC-2",
+        "title": "Failed git step leaves the bolt complete with no rerun path",
+        "trigger": "`aidlc-git` not on PATH (spawn error, exit -1), a merge conflict (integrate exit 4), a commit rejected by forbidden_patterns in the --summary text, or the cwd refusal of the previous finding; the script exits 1, the operator reruns `bolt-complete.cjs <bolt-id>` and gets `Error: Bolt is already complete`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "optional: let bolt-complete rerun only the git step for a complete bolt without integrated_commit",
+        "kind": "deferred",
+        "rationale": "bolt-complete prints the exact retry commands and bolt-start step 10 documents them; a rerun mode of the script is not added",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7cc1606960d0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "962fe48e535825cea9a7a4478c4d4792603f89280e6ab56cb2a8373101c74eab",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6dd419d28910",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-962fe48e5358",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-instruction",
+        "claim": "The Commit rules step tells the agent to pass the chosen options and to omit an option to keep its default, but `config init` replaces the whole default list as soon as one `--forbidden-pattern` (or `--commit-type`) is given, so adding a project pattern silently drops the attribution defaults `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "patterns.length === 0 ? defaults.forbidden_patterns : patterns",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:80",
+            "role": "sink"
+          },
+          {
+            "note": "same replacement for types",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:77",
+            "role": "sink"
+          },
+          {
+            "note": "A8: product-name patterns are set in this project's git.yaml by config init from project-init",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:38",
+            "role": "spec"
+          },
+          {
+            "note": "the default is shown but the replacement semantics are not",
+            "ref": ".specsmd/aidlc/skills/master/project-init.md:126",
+            "role": "spec"
+          }
+        ],
+        "impact": "Commit messages with attribution trailers pass the commit-msg validation of FR-15/FR-17 in a project that meant to forbid them (CLAUDE.md section 1). Same effect on `--commit-type`: naming one extra type drops the other eleven. Needs the developer to add a value rather than replace one, which A8 explicitly plans for this project.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/master/project-init.md",
+          "line_end": 130,
+          "line_start": 130,
+          "snippet": "Then call the command with the chosen options; omit an option to keep its default:",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "State in the step that `--commit-type` and `--forbidden-pattern` replace the default list, and instruct to repeat the defaults the user keeps (for example always pass the two attribution patterns when any pattern is added).",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "cd \"$(mktemp -d)\" && git init -q && node <repo>/integrations/specsmd/dist/bin/aidlc-git.js config init --forbidden-pattern '\\bClaude\\b' && grep -c 'Co-\\[Aa\\]uthored' memory-bank/git.yaml   # prints 0: the attribution default is gone"
+        },
+        "rule": "wire-project-init-commit-rules#AC-2",
+        "severity": "medium",
+        "spec_ref": "wire-project-init-commit-rules#AC-2",
+        "title": "project-init does not say that a repeated option replaces the default list",
+        "trigger": "Following A8, the developer adds the product-name patterns at project init: `aidlc-git config init --forbidden-pattern '\\bClaude\\b' --forbidden-pattern '\\bAnthropic\\b'`; the written git.yaml has only those two patterns."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-962fe48e5358.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "968662b450a3afac1606454d634527564d5632f6be33b82abde1fcff4efd639e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8d7a41aba3c6",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-968662b450a3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "option-parsing",
+        "claim": "optionValue returns argv[at + 1] without checking that it is a value, so `--summary --last-stage verify` sets the summary to `--last-stage` and still sets lastStage to `verify`, and `--last-stage --summary x` records a stage named `--summary`.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "both options read through optionValue",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:706-707",
+            "role": "source"
+          },
+          {
+            "note": "`const value = process.argv[at + 1]; if (value === undefined || value.startsWith('--')) { usage error, exit 1 }`",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:687",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "bolt.md gets a stages_completed entry named `--summary` with artifact `completion-stage---summary.md`, or the commit summary becomes a flag name; no crash.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 688,
+          "line_start": 685,
+          "snippet": "return at < 0 ? null : (process.argv[at + 1] ?? null);",
+          "symbol": "optionValue"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject an option whose value is missing or starts with `--` with a usage error before any write.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Option without a value consumes the next flag as its value",
+        "trigger": "`node bolt-complete.cjs <bolt-id> --last-stage --summary \"done\"` (stage name forgotten)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9a64e1265e2a7ef84c73c93fb0cd126198983635fb80f922f55a3bdef0ee300f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ca3c61f4e710",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-9a64e1265e2a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-instruction",
+        "claim": "operations/build states that `aidlc-git release finish` applies the merge, while the command tags the release and writes the MR/PR files to main and the base branch; merging happens through the MR/PR after `publish --confirm`.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "summary: Tag the release and write the MR/PR files to main and the base branch",
+            "ref": "integrations/specsmd/src/git/commands/release.ts:27-29",
+            "role": "spec"
+          },
+          {
+            "note": "FR-12: release finish prepares MR/PRs and the tag; published only through publish --confirm",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:181-185",
+            "role": "spec"
+          }
+        ],
+        "impact": "The agent may report a release as merged or skip the MR/PR publication step; no data is lost, the MR/PR files remain.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/operations/build.md",
+          "line_end": 91,
+          "line_start": 91,
+          "snippet": "When the build and the deploy are verified, finish the release (merge, tag and MR/PR rules are applied by the command):",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Describe release finish as creating the tag and the MR/PR files, and name `aidlc-git publish --confirm` (human-only) as the step that opens the MR/PRs.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "wire-operations-and-master-skills#AC-1",
+        "severity": "low",
+        "spec_ref": "wire-operations-and-master-skills#AC-1",
+        "title": "build.md says release finish merges; the command only tags and writes MR/PR files",
+        "trigger": "An operations agent reads step 3 and treats the release as merged into main and dev after `release finish`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "a9e84869e47d83ea0b1ad9c0f45f9e527279191188ea59b2100add7e0230077a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "86f4e8b17dc9",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-a9e84869e47d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "review step 1 always calls `aidlc-git commit --stage inception`; when bolt-plan step 10 already committed everything and review changed nothing, the commit exits 3 `nothing to commit in the stage paths` and the skill does not say whether to continue to integrate.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "refusal when the stage paths have no changes",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:279-282",
+            "role": "sink"
+          },
+          {
+            "note": "\"Skip the commit when `git status --porcelain memory-bank/intents/{intent-id}` is empty.\"",
+            "ref": ".specsmd/aidlc/skills/inception/review.md:196",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An agent may stop the flow on an expected refusal; no data is lost.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/inception/review.md",
+          "line_end": 199,
+          "line_start": 199,
+          "snippet": "aidlc-git commit --intent <intent-id> --stage inception --summary \"<summary>\"",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Tell the skill to skip the commit when the intent directory has no changes and continue with the integrate step.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "wire-inception-skills#AC-3",
+        "title": "review commit step has no branch for nothing to commit",
+        "trigger": "User approves Checkpoint 4 without edits after bolt-plan committed the intent directory."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b375b2b8f305b29eab3b265840b9f19482bd2d7deb493757b3a9518ccbd78541",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "38e54d98a15b",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-b375b2b8f305",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "boltMarkComplete runs gitCompletion regardless of storyResults.errors, so a story with unparsable frontmatter (found after bolt.md was written) is committed and merged into the topic branch in its inconsistent state, and on success integrate removes the bolt worktree.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "invalid frontmatter detected only after the bolt write",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:364-369",
+            "role": "source"
+          },
+          {
+            "note": "pre-write resolution only checks existence, not parseability",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:633-642",
+            "role": "spec"
+          },
+          {
+            "note": "`const gitCodes = storyResults.errors > 0 ? null : gitCompletion(bolt, summary);` and parse each story frontmatter in step 1.6 before any write",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:668",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Topic branch receives a completed bolt whose story is not marked implemented; the rerun is refused because the bolt is complete. Medium because it needs a malformed story file.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 668,
+          "line_start": 668,
+          "snippet": "const gitCodes = gitCompletion(bolt, summary);",
+          "symbol": "boltMarkComplete"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Parse every story frontmatter before the first write and skip the git step when any story update failed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"no git calls when a story cannot be updated\", () => {\n  const { root, bolt } = makeProject({ git: GIT_BLOCK });\n  put(root, `memory-bank/intents/${INTENT}/units/${UNIT}/stories/${STORY}.md`, \"---\\nid: [unclosed\\n---\\n\");\n  const before = readFileSync(bolt, \"utf8\");\n  const fake = installFakeGit(root);\n  expect(runComplete(root, fake, [BOLT]).status).toBe(1);\n  expect(recordedCalls(fake.log)).toEqual([]);\n  expect(readFileSync(bolt, \"utf8\")).toBe(before);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "carry-over-findings#AC-5",
+        "title": "Git step commits and integrates even when story updates failed",
+        "trigger": "A story file listed in bolt.md exists but its frontmatter is invalid YAML (e.g. `title: a: b`); resolveStoryFiles finds the file, bolt.md is written complete, updateStories reports `Invalid frontmatter`, then commit and integrate run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b375b2b8f305.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "bb2cc428cc016c672d288aa5df12a32b127e3b20dfe704ff548af0e89da8c642",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ed591b2d9ef6",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-bb2cc428cc01",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "gitCompletion spawns both aidlc-git calls with the inherited cwd; commit only succeeds in the bolt worktree (checked-out branch must equal git.branch), while integrate refuses whenever the current tree is the worktree of the bolt branch, so for every bolt with a git block one of the two calls always fails and the bolt is never integrated by the script.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "spawnSync without cwd: both calls run in the script's cwd",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:550",
+            "role": "source"
+          },
+          {
+            "note": "refuses when environment.root is the work worktree",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:356-360",
+            "role": "sink"
+          },
+          {
+            "note": "commit refuses unless the checked-out branch is the recorded bolt branch",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:273-276",
+            "role": "rule"
+          },
+          {
+            "note": "all further work of the bolt continues in the bolt worktree",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:117",
+            "role": "spec"
+          },
+          {
+            "note": "fake aidlc-git records argv only; cwd is never checked",
+            "ref": "integrations/specsmd/test/vendored-git-wiring-construction.test.ts:137-154",
+            "role": "test"
+          },
+          {
+            "note": "run integrate from the topic worktree: `const topic = readIntentGitBlock(intent).topic_worktree; runGit('integrate', [...], { cwd: topic })` (runGit gains an optional cwd passed to spawnSync)",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:579",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The main completion flow of every bolt with a git block ends with exit 1 after bolt.md is already marked complete; the bolt branch is never merged into the topic branch by the script. The fake aidlc-git in the tests ignores cwd, so the suite stays green.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 581,
+          "line_start": 579,
+          "snippet": "const integrate = runGit('integrate', [",
+          "symbol": "gitCompletion"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Run the completion commit in the bolt worktree and the integrate call from the topic worktree recorded in the intent's git block (or from any tree other than the bolt worktree), and cover the cwd contract in the test fake.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"bolt-complete runs integrate outside the bolt worktree\", () => {\n  const { root } = makeProject({ git: GIT_BLOCK });\n  // fake aidlc-git that logs process.cwd() with argv\n  const fake = installCwdLoggingFakeGit(root);\n  const result = runComplete(root, fake, [BOLT]);\n  const [commit, integrate] = recordedCallsWithCwd(fake.log);\n  expect(realpathSync(commit.cwd)).toBe(realpathSync(root));\n  expect(realpathSync(integrate.cwd)).not.toBe(realpathSync(root));\n  expect(result.status).toBe(0);\n});"
+        },
+        "rule": "wire-construction-skills#AC-2",
+        "severity": "high",
+        "spec_ref": "wire-construction-skills#AC-2",
+        "title": "bolt-complete runs integrate in the bolt worktree, which integrate always refuses",
+        "trigger": "A bolt started with `aidlc-git bolt start` (git.branch and git.worktree recorded); the agent follows bolt-start step 6 and runs `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>` in the printed bolt worktree. commit exits 0, integrate exits 3 with `the current tree ... is the worktree of <branch>; run the command from another worktree`. Run from the topic worktree instead, commit exits 3 (branch is not the recorded branch) and integrate exits 3 (topic worktree has the uncommitted status writes)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-bb2cc428cc01.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "d9d077f6ab672780f1edd26d0df2789094649782f388c57c9b3b11a4ff701154",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ed591b2d9ef6",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:58:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d9d077f6ab67",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unguarded-sequence",
+        "claim": "gitCompletion starts `aidlc-git integrate` unconditionally after `aidlc-git commit`, so a failed completion commit is followed by an integration attempt of a branch that lacks the completion state; today the CLI refuses it only because the uncommitted completion edits leave the work worktree dirty (integrate.ts:361).",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the commit exit code is not consulted before integrate",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:575-582",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the only thing that stops the merge today is assertClean on the work worktree",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:361",
+            "role": "missing-guard"
+          },
+          {
+            "note": "stated rationale: both results must be shown; a skipped call can be shown as skipped instead",
+            "ref": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/vc-03-implementation-notes.md:39",
+            "role": "spec"
+          }
+        ],
+        "impact": "With the current CLI the second call is refused (dirty work worktree) and adds a second, misleading error to the report; safety depends on an unrelated guard of integrate, and any change that lets integrate proceed on a clean tree (or a commit failure that leaves the tree clean) would merge a bolt branch whose bolt.md and stories are not committed as complete. Severity rises to medium if such a path appears.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 579,
+          "line_start": 579,
+          "snippet": "const integrate = runGit('integrate', [",
+          "symbol": "gitCompletion"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Skip integrate when the completion commit exits non-zero, print an explicit `aidlc-git integrate skipped (commit failed)` line so both outcomes stay visible, and keep exit 1.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const { root } = makeProject({ git: GIT_BLOCK });\nconst fake = installFakeGit(root);\nconst result = runComplete(root, fake, [BOLT], { FAKE_EXIT_COMMIT: '3' });\nexpect(result.status).toBe(1);\nexpect(recordedCalls(fake.log).map((c) => c[0])).toEqual(['commit']); // today: ['commit', 'integrate']\nexpect(result.output).toContain('aidlc-git integrate skipped');"
+        },
+        "rule": "wire-construction-skills#AC-2",
+        "severity": "low",
+        "spec_ref": "wire-construction-skills#AC-2",
+        "title": "bolt-complete runs integrate even when the completion commit failed",
+        "trigger": "Completion commit refused, for example because the `--summary` text matches a commit.forbidden_patterns entry (`--summary \"Generated by tool\"`) or the checked-out branch is not the recorded branch; the script then calls integrate with the same arguments."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d9d077f6ab67.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "e465ef5b8f128c4a68d6ade7c560b253feabbb255257b2fcd0e590fba6c1b930",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7bc6255b1748",
+      "history": [
+        {
+          "at": "2026-10-11T01:55:46Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-e465ef5b8f12",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "gitCompletion passes `bolt.id` (frontmatter `id`, unvalidated) as `--bolt`, while commit and integrate look up `memory-bank/bolts/<bolt>/bolt.md`; a frontmatter id that differs from the folder makes both calls fail after the status writes.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "id comes from frontmatter before the folder name",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:231",
+            "role": "source"
+          },
+          {
+            "note": "bolt record read by folder",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:88-92",
+            "role": "sink"
+          },
+          {
+            "note": "`const boltId = bolt.dir;` (the CLI argument validated by SLUG)",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:574",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Completion fails after bolt.md is marked complete; rare because the validator reports the mismatch.",
+        "location": {
+          "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+          "line_end": 574,
+          "line_start": 574,
+          "snippet": "const boltId = bolt.id;",
+          "symbol": "gitCompletion"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pass the validated folder id to aidlc-git, or refuse before any write when frontmatter id and folder differ.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Git step passes frontmatter id instead of the validated folder id",
+        "trigger": "bolt.md in folder `x-flows-87d7fac1` whose frontmatter still says `id: x-hardening-87d7fac1` after a replan rename (artifact-validator rule bolt.id-matches-folder); commit exits 3 `bolt ... not found`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 2,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
