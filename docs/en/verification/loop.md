@@ -210,6 +210,10 @@ On a pass the round counter advances and the phase becomes `verifying` (or `awai
 `checkpoints.implement: human`). On a failure the implementer gets the report and retries; the attempt that reaches
 `loop.max_green_attempts` (default 3) escalates with exit code `6`.
 
+The attempt number in a report file name is the next number after the highest existing report of the same gate in
+the round, also when `aidlc-gate resume` has reset the attempt counter, so an earlier report is never overwritten.
+`aidlc-gate report` lists every red and green attempt of every round.
+
 ## 9. Verify round
 
 Round `r` starts at 1.
