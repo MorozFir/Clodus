@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 130
-- **Generated**: 130
+- **Total stories**: 131
+- **Generated**: 131
 - **Last updated**: 2026-10-10T17:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -180,6 +180,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 - [x] **guard-parsing-deferred-findings.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): every deferred finding of the Bash guard and repository hooks closed or accepted with a test - Must
 - [x] **hook-mode-umask.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): the hook file mode test passes with any checkout umask - Must
+- [x] **ambiguous-paren-fail-closed.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-ambiguous-parens-ba4ddd98`): git commands hidden in ambiguous `((` constructs are denied - Must
 
 ### git-workflow-followups-ba4ddd98 / gate-report-history
 
@@ -201,5 +202,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 116
+- **Must**: 117
 - **Should**: 14

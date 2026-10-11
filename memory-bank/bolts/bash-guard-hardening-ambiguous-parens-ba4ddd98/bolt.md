@@ -1,0 +1,42 @@
+---
+id: bash-guard-hardening-ambiguous-parens-ba4ddd98
+unit: bash-guard-hardening
+intent: git-workflow-followups-ba4ddd98
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - ambiguous-paren-fail-closed
+created: 2026-10-12T10:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - bash-guard-hardening-parsing-ba4ddd98
+enables_bolts: []
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 1
+  testing_scope: 2
+executor: sonnet
+owned_paths:
+  - integrations/specsmd/src/hook/shell.ts
+  - integrations/specsmd/src/hook/shell*.test.ts
+  - integrations/specsmd/src/hook/git-rules.ts
+  - integrations/specsmd/src/hook/git-rules*.test.ts
+  - integrations/specsmd/src/hook/guard-*.test.ts
+---
+
+# Bolt: bash-guard-hardening-ambiguous-parens-ba4ddd98
+
+## Overview
+
+Fail-closed handling of ambiguous `((` constructs in the Bash guard shell parser; closes the regression and the parser
+gaps deferred at the round 4 budget escalation of bolt bash-guard-hardening-parsing-ba4ddd98.
+
+## Stories Included
+
+- **ambiguous-paren-fail-closed**: git commands hidden in ambiguous `((`, `${ }` or arithmetic constructs are denied
