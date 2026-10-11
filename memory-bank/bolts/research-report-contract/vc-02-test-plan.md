@@ -61,122 +61,122 @@ needs the same kind of amendment as the two files above.
 ```yaml aidlc-traceability
 schema: aidlc-traceability/v1
 criteria:
-  "report-schema-and-validation#AC-1": { tests: [
-    "internal/research/schema/schema_test.go::TestReportSchema_IsJSONSchema2020",
-    "internal/research/schema/schema_test.go::TestReportSchema_DefinesTheReportFields",
-    "internal/research/schema/schema_test.go::TestReportSchema_CitationIsExternalOrInternal",
-    "internal/research/schema/schema_test.go::TestReportSchema_AcceptsAndRejectsDocuments",
-    "internal/research/report/validate_test.go::TestValidate_AcceptsValidReport",
-    "internal/research/report/validate_test.go::TestValidate_RejectsUnknownAndMissingFields",
-    "internal/research/report/validate_test.go::TestValidate_ConfidenceIsLowMediumOrHigh"
-  ] }
-  "report-schema-and-validation#AC-2": { tests: [
-    "internal/research/report/validate_test.go::TestValidate_UncitedFindingIsNamed",
-    "internal/research/report/validate_test.go::TestValidate_ReportsEveryViolation",
-    "internal/research/report/validate_test.go::TestValidate_UnverifiedFindingWithoutCitationsIsAccepted",
-    "internal/research/report/validate_test.go::TestValidate_UnverifiedFindingMayKeepCitations",
-    "internal/research/report/validate_test.go::TestValidate_RejectsMalformedInput",
-    "internal/research/tools/report_tools_test.go::TestReportTools_ListedWithStrictSchemas",
-    "internal/research/tools/report_tools_test.go::TestReportTools_ValidateAcceptsValidReport",
-    "internal/research/tools/report_tools_test.go::TestReportTools_ValidateNamesUncitedFinding",
-    "internal/research/tools/report_tools_test.go::TestReportTools_ValidateReportsSchemaViolationsAsResult",
-    "internal/research/tools/report_tools_test.go::TestReportTools_ValidateRejectsMalformedArguments",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateReadsFileAndStdin",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateNamesUncitedFindingAndExitsWithCode1",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateReportsMalformedJSONAsInvalidReport",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateJSONEqualsMCPResult",
-    "internal/research/tools/tools_test.go::TestTools_AvailableInReadOnlyMode",
-    "internal/research/tools/commands_test.go::TestCLI_CommandGroupAndSubcommands"
-  ] }
-  "report-schema-and-validation#AC-3": { tests: [
-    "internal/research/report/validate_test.go::TestValidate_CitationIsExternalOrInternal",
-    "internal/research/report/validate_test.go::TestValidate_InternalLocationIsPathAndLine",
-    "internal/research/schema/schema_test.go::TestReportSchema_CitationIsExternalOrInternal",
-    "internal/research/schema/schema_test.go::TestReportSchema_AcceptsAndRejectsDocuments"
-  ] }
-  "report-schema-and-validation#AC-4": { tests: [
-    "internal/research/report/markdown_test.go::TestRender_IsDeterministic",
-    "internal/research/report/markdown_test.go::TestRender_ShowsTheReportContentInOrder",
-    "internal/research/report/markdown_test.go::TestRender_DiffersWhenTheReportDiffers",
-    "internal/research/report/markdown_test.go::TestRender_RefusesInvalidReport",
-    "internal/research/report/markdown_test.go::TestParse_RoundTripYieldsTheSameJSON",
-    "internal/research/report/markdown_test.go::TestParse_AcceptsLeadingFrontmatter",
-    "internal/research/report/markdown_test.go::TestParse_RejectsDocumentsThatAreNotReports",
-    "internal/research/report/property_test.go::TestRender_PropertyParseOfRenderEqualsReport"
-  ] }
-  "citation-verification#AC-1": { tests: [
-    "internal/research/report/verify_test.go::TestVerify_FetchedUrlWithQuotePasses",
-    "internal/research/report/verify_test.go::TestVerify_UrlMissingFromFetchLogFailsAsNotFetched",
-    "internal/research/report/verify_test.go::TestVerify_NotFetchedWinsOverQuoteCheck",
-    "internal/research/report/verify_test.go::TestVerify_SourceErrorIsReturned",
-    "internal/research/report/verify_test.go::TestVerify_FailuresAreListedInReportOrder",
-    "internal/research/report/source_test.go::TestFetchLogSource_FindsPageOfTheSession",
-    "internal/research/report/source_test.go::TestFetchLogSource_MatchesFinalURL",
-    "internal/research/report/source_test.go::TestFetchLogSource_IgnoresOtherSessionsAndUnknownURLs",
-    "internal/research/report/source_test.go::TestFetchLogSource_ReportsStorageFailure",
-    "internal/research/report/source_test.go::TestFetchLogSource_FeedsVerification",
-    "internal/research/tools/report_tools_test.go::TestReportTools_VerifyChecksCitationsAgainstTheFetchLog",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_VerifyFailuresExitWithCode1AndFixRepairs"
-  ] }
-  "citation-verification#AC-2": { tests: [
-    "internal/research/report/verify_test.go::TestVerify_QuoteMatchesAfterWhitespaceAndCaseNormalization",
-    "internal/research/report/verify_test.go::TestVerify_QuoteAbsentFromFetchedPageFails",
-    "internal/research/report/verify_test.go::TestVerify_TruncatedPageHasItsOwnReason",
-    "internal/research/report/source_test.go::TestFetchLogSource_UnsupportedContentEntryHasNoText",
-    "internal/research/report/source_test.go::TestFetchLogSource_PrefersTheLatestPageWithText",
-    "internal/research/report/property_test.go::TestVerify_PropertyNormalizedSubstringIsFound"
-  ] }
-  "citation-verification#AC-3": { tests: [
-    "internal/research/report/verify_test.go::TestVerify_InternalQuoteMustBeWithinThreeLinesOfTheCitedLine",
-    "internal/research/report/verify_test.go::TestVerify_InternalLocationWithUnusableFormIsInvalid",
-    "internal/research/report/verify_test.go::TestVerify_InternalFileMissingFails",
-    "internal/research/report/verify_test.go::TestVerify_InternalCitationDoesNotUseTheFetchLog",
-    "internal/research/report/verify_test.go::TestVerify_ExternalCitationDoesNotReadFiles",
-    "internal/research/tools/report_tools_test.go::TestReportTools_VerifyChecksInternalCitationsInTheWorkingDirectory"
-  ] }
-  "citation-verification#AC-4": { tests: [
-    "internal/research/report/verify_test.go::TestVerify_WithoutFixKeepsFailedCitations",
-    "internal/research/report/verify_test.go::TestVerify_FixRemovesFailedCitationsAndMarksUncitedFindings",
-    "internal/research/report/verify_test.go::TestVerify_FixLeavesNoFailingCitation",
-    "internal/research/report/verify_test.go::TestVerify_FixDoesNotMutateTheInput",
-    "internal/research/report/verify_test.go::TestVerify_FixOnCleanReportChangesNothing",
-    "internal/research/report/verify_test.go::TestVerify_FixKeepsAnAlreadyUnverifiedFinding",
-    "internal/research/report/verify_test.go::TestVerify_FixRepairsInternalCitations",
-    "internal/research/report/property_test.go::TestVerify_PropertyFixLeavesAValidReportWithoutFailingCitations",
-    "internal/research/tools/report_tools_test.go::TestReportTools_FixRemovesFailedCitations",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_VerifyFailuresExitWithCode1AndFixRepairs"
-  ] }
-  "report-persistence#AC-1": { tests: [
-    "internal/research/report/persist_test.go::TestSave_WritesFrontmatterAndMarkdownBody",
-    "internal/research/report/persist_test.go::TestSave_CreatesMissingDirectories",
-    "internal/research/report/persist_test.go::TestSave_FrontmatterKeepsHostileQuestionIntact",
-    "internal/research/report/persist_test.go::TestSave_UsesExplicitSlug",
-    "internal/research/report/persist_test.go::TestSave_DerivesSlugFromQuestion",
-    "internal/research/report/persist_test.go::TestSave_RejectsInvalidExplicitSlug",
-    "internal/research/tools/report_tools_test.go::TestReportTools_SaveWritesTheReportUnderMemoryBank",
-    "internal/research/tools/report_tools_test.go::TestReportTools_SaveRejectsMalformedArguments",
-    "internal/research/tools/report_tools_test.go::TestReportTools_SaveRefusesInvalidReport",
-    "internal/research/tools/report_tools_test.go::TestReportTools_SaveReportsUnwritableMemoryBank",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_SaveWritesTheReport",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_SaveJSONEqualsMCPResult",
-    "internal/research/tools/report_commands_test.go::TestReportCLI_SaveRefusesInvalidReport"
-  ] }
-  "report-persistence#AC-2": { tests: [
-    "internal/research/report/persist_test.go::TestSave_ExistingFileGetsNumericSuffix",
-    "internal/research/report/persist_test.go::TestSave_SuffixAlsoAppliesToDerivedSlug",
-    "internal/research/report/persist_test.go::TestSave_SuffixSkipsNamesThatAreTaken",
-    "internal/research/report/persist_test.go::TestSave_OverwriteReplacesTheFile",
-    "internal/research/report/persist_test.go::TestSave_OverwriteCreatesTheFileWhenAbsent",
-    "internal/research/report/persist_test.go::TestSave_ConcurrentSavesGetDistinctFiles",
-    "internal/research/report/persist_test.go::TestSave_ReportsUnwritableDirectory"
-  ] }
-  "report-persistence#AC-3": { tests: [
-    "internal/research/report/persist_test.go::TestSave_SavedFileValidatesLikeTheJSONReport",
-    "internal/research/report/persist_test.go::TestSave_SavedFileKeepsUnverifiedFinding",
-    "internal/research/report/persist_test.go::TestSave_HostileReportSurvivesTheFile",
-    "internal/research/report/persist_test.go::TestSave_RefusesInvalidReport",
-    "internal/research/report/persist_test.go::TestLoad_ReportsUnreadableFiles"
-  ] }
+  "report-schema-and-validation#AC-1":
+    tests:
+      - "internal/research/schema/schema_test.go::TestReportSchema_IsJSONSchema2020"
+      - "internal/research/schema/schema_test.go::TestReportSchema_DefinesTheReportFields"
+      - "internal/research/schema/schema_test.go::TestReportSchema_CitationIsExternalOrInternal"
+      - "internal/research/schema/schema_test.go::TestReportSchema_AcceptsAndRejectsDocuments"
+      - "internal/research/report/validate_test.go::TestValidate_AcceptsValidReport"
+      - "internal/research/report/validate_test.go::TestValidate_RejectsUnknownAndMissingFields"
+      - "internal/research/report/validate_test.go::TestValidate_ConfidenceIsLowMediumOrHigh"
+  "report-schema-and-validation#AC-2":
+    tests:
+      - "internal/research/report/validate_test.go::TestValidate_UncitedFindingIsNamed"
+      - "internal/research/report/validate_test.go::TestValidate_ReportsEveryViolation"
+      - "internal/research/report/validate_test.go::TestValidate_UnverifiedFindingWithoutCitationsIsAccepted"
+      - "internal/research/report/validate_test.go::TestValidate_UnverifiedFindingMayKeepCitations"
+      - "internal/research/report/validate_test.go::TestValidate_RejectsMalformedInput"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_ListedWithStrictSchemas"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_ValidateAcceptsValidReport"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_ValidateNamesUncitedFinding"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_ValidateReportsSchemaViolationsAsResult"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_ValidateRejectsMalformedArguments"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateReadsFileAndStdin"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateNamesUncitedFindingAndExitsWithCode1"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateReportsMalformedJSONAsInvalidReport"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateJSONEqualsMCPResult"
+      - "internal/research/tools/tools_test.go::TestTools_AvailableInReadOnlyMode"
+      - "internal/research/tools/commands_test.go::TestCLI_CommandGroupAndSubcommands"
+  "report-schema-and-validation#AC-3":
+    tests:
+      - "internal/research/report/validate_test.go::TestValidate_CitationIsExternalOrInternal"
+      - "internal/research/report/validate_test.go::TestValidate_InternalLocationIsPathAndLine"
+      - "internal/research/schema/schema_test.go::TestReportSchema_CitationIsExternalOrInternal"
+      - "internal/research/schema/schema_test.go::TestReportSchema_AcceptsAndRejectsDocuments"
+  "report-schema-and-validation#AC-4":
+    tests:
+      - "internal/research/report/markdown_test.go::TestRender_IsDeterministic"
+      - "internal/research/report/markdown_test.go::TestRender_ShowsTheReportContentInOrder"
+      - "internal/research/report/markdown_test.go::TestRender_DiffersWhenTheReportDiffers"
+      - "internal/research/report/markdown_test.go::TestRender_RefusesInvalidReport"
+      - "internal/research/report/markdown_test.go::TestParse_RoundTripYieldsTheSameJSON"
+      - "internal/research/report/markdown_test.go::TestParse_AcceptsLeadingFrontmatter"
+      - "internal/research/report/markdown_test.go::TestParse_RejectsDocumentsThatAreNotReports"
+      - "internal/research/report/property_test.go::TestRender_PropertyParseOfRenderEqualsReport"
+  "citation-verification#AC-1":
+    tests:
+      - "internal/research/report/verify_test.go::TestVerify_FetchedUrlWithQuotePasses"
+      - "internal/research/report/verify_test.go::TestVerify_UrlMissingFromFetchLogFailsAsNotFetched"
+      - "internal/research/report/verify_test.go::TestVerify_NotFetchedWinsOverQuoteCheck"
+      - "internal/research/report/verify_test.go::TestVerify_SourceErrorIsReturned"
+      - "internal/research/report/verify_test.go::TestVerify_FailuresAreListedInReportOrder"
+      - "internal/research/report/source_test.go::TestFetchLogSource_FindsPageOfTheSession"
+      - "internal/research/report/source_test.go::TestFetchLogSource_MatchesFinalURL"
+      - "internal/research/report/source_test.go::TestFetchLogSource_IgnoresOtherSessionsAndUnknownURLs"
+      - "internal/research/report/source_test.go::TestFetchLogSource_ReportsStorageFailure"
+      - "internal/research/report/source_test.go::TestFetchLogSource_FeedsVerification"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_VerifyChecksCitationsAgainstTheFetchLog"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_VerifyFailuresExitWithCode1AndFixRepairs"
+  "citation-verification#AC-2":
+    tests:
+      - "internal/research/report/verify_test.go::TestVerify_QuoteMatchesAfterWhitespaceAndCaseNormalization"
+      - "internal/research/report/verify_test.go::TestVerify_QuoteAbsentFromFetchedPageFails"
+      - "internal/research/report/verify_test.go::TestVerify_TruncatedPageHasItsOwnReason"
+      - "internal/research/report/source_test.go::TestFetchLogSource_UnsupportedContentEntryHasNoText"
+      - "internal/research/report/source_test.go::TestFetchLogSource_PrefersTheLatestPageWithText"
+      - "internal/research/report/property_test.go::TestVerify_PropertyNormalizedSubstringIsFound"
+  "citation-verification#AC-3":
+    tests:
+      - "internal/research/report/verify_test.go::TestVerify_InternalQuoteMustBeWithinThreeLinesOfTheCitedLine"
+      - "internal/research/report/verify_test.go::TestVerify_InternalLocationWithUnusableFormIsInvalid"
+      - "internal/research/report/verify_test.go::TestVerify_InternalFileMissingFails"
+      - "internal/research/report/verify_test.go::TestVerify_InternalCitationDoesNotUseTheFetchLog"
+      - "internal/research/report/verify_test.go::TestVerify_ExternalCitationDoesNotReadFiles"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_VerifyChecksInternalCitationsInTheWorkingDirectory"
+  "citation-verification#AC-4":
+    tests:
+      - "internal/research/report/verify_test.go::TestVerify_WithoutFixKeepsFailedCitations"
+      - "internal/research/report/verify_test.go::TestVerify_FixRemovesFailedCitationsAndMarksUncitedFindings"
+      - "internal/research/report/verify_test.go::TestVerify_FixLeavesNoFailingCitation"
+      - "internal/research/report/verify_test.go::TestVerify_FixDoesNotMutateTheInput"
+      - "internal/research/report/verify_test.go::TestVerify_FixOnCleanReportChangesNothing"
+      - "internal/research/report/verify_test.go::TestVerify_FixKeepsAnAlreadyUnverifiedFinding"
+      - "internal/research/report/verify_test.go::TestVerify_FixRepairsInternalCitations"
+      - "internal/research/report/property_test.go::TestVerify_PropertyFixLeavesAValidReportWithoutFailingCitations"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_FixRemovesFailedCitations"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_VerifyFailuresExitWithCode1AndFixRepairs"
+  "report-persistence#AC-1":
+    tests:
+      - "internal/research/report/persist_test.go::TestSave_WritesFrontmatterAndMarkdownBody"
+      - "internal/research/report/persist_test.go::TestSave_CreatesMissingDirectories"
+      - "internal/research/report/persist_test.go::TestSave_FrontmatterKeepsHostileQuestionIntact"
+      - "internal/research/report/persist_test.go::TestSave_UsesExplicitSlug"
+      - "internal/research/report/persist_test.go::TestSave_DerivesSlugFromQuestion"
+      - "internal/research/report/persist_test.go::TestSave_RejectsInvalidExplicitSlug"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_SaveWritesTheReportUnderMemoryBank"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_SaveRejectsMalformedArguments"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_SaveRefusesInvalidReport"
+      - "internal/research/tools/report_tools_test.go::TestReportTools_SaveReportsUnwritableMemoryBank"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_SaveWritesTheReport"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_SaveJSONEqualsMCPResult"
+      - "internal/research/tools/report_commands_test.go::TestReportCLI_SaveRefusesInvalidReport"
+  "report-persistence#AC-2":
+    tests:
+      - "internal/research/report/persist_test.go::TestSave_ExistingFileGetsNumericSuffix"
+      - "internal/research/report/persist_test.go::TestSave_SuffixAlsoAppliesToDerivedSlug"
+      - "internal/research/report/persist_test.go::TestSave_SuffixSkipsNamesThatAreTaken"
+      - "internal/research/report/persist_test.go::TestSave_OverwriteReplacesTheFile"
+      - "internal/research/report/persist_test.go::TestSave_OverwriteCreatesTheFileWhenAbsent"
+      - "internal/research/report/persist_test.go::TestSave_ConcurrentSavesGetDistinctFiles"
+      - "internal/research/report/persist_test.go::TestSave_ReportsUnwritableDirectory"
+  "report-persistence#AC-3":
+    tests:
+      - "internal/research/report/persist_test.go::TestSave_SavedFileValidatesLikeTheJSONReport"
+      - "internal/research/report/persist_test.go::TestSave_SavedFileKeepsUnverifiedFinding"
+      - "internal/research/report/persist_test.go::TestSave_HostileReportSurvivesTheFile"
+      - "internal/research/report/persist_test.go::TestSave_RefusesInvalidReport"
+      - "internal/research/report/persist_test.go::TestLoad_ReportsUnreadableFiles"
 properties:
   - { ref: "report-schema-and-validation#AC-4", test: "internal/research/report/property_test.go::TestRender_PropertyParseOfRenderEqualsReport" }
   - { ref: "citation-verification#AC-2", test: "internal/research/report/property_test.go::TestVerify_PropertyNormalizedSubstringIsFound" }
