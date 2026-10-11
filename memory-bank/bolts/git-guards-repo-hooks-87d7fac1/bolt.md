@@ -3,14 +3,15 @@ id: git-guards-repo-hooks-87d7fac1
 unit: git-guards
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - repository-git-hooks
   - install-git-hooks
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-11T01:18:00Z
+work_branch: feature/git-workflow--construction--git-guards-repo-hooks--git-workflow-87d7fac1
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - git-guards-bash-rules-87d7fac1
@@ -31,6 +32,9 @@ owned_paths:
   - integrations/specsmd/src/bin/aidlc-hook.ts
   - integrations/specsmd/src/git/commands/hooks*.ts
   - integrations/specsmd/src/bin/aidlc-git.ts
+  - integrations/specsmd/src/hook/git-rules.ts
+  - integrations/specsmd/src/hook/git-rules*.test.ts
+  - integrations/specsmd/src/git/cli.ts
 ---
 
 # Bolt: git-guards-repo-hooks-87d7fac1

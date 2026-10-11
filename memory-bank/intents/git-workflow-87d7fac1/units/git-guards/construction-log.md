@@ -28,7 +28,7 @@ last_updated: 2026-10-10T14:38:00Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | git-guards-bash-rules-87d7fac1 | 5 | ⏳ in-progress | +commit-message-cleanup-modes |
-| git-guards-repo-hooks-87d7fac1 | 2 | [ ] planned | - |
+| git-guards-repo-hooks-87d7fac1 | 2 | ⏳ in-progress | +owned paths git-rules.ts, git-rules*.test.ts, git/cli.ts (finding f-462c435791aa) |
 
 ## Execution History
 
@@ -40,6 +40,7 @@ last_updated: 2026-10-10T14:38:00Z
 | 2026-10-10T17:10:00Z | git-guards-bash-rules-87d7fac1 | stage-complete | implement -> verify; conflict c-a183dd0cd921 resolved test-wrong (git status in read-only role test), two stale fixture entries amended, lock epoch 2; green gate passed |
 | 2026-10-10T19:05:00Z | git-guards-bash-rules-87d7fac1 | stage-complete | verify -> report; 3 rounds, 1 extra round; decision done (clean); 42 findings: 10 fixed, 1 refuted, 31 accepted or deferred |
 | 2026-10-10T19:25:00Z | git-guards-bash-rules-87d7fac1 | completed | All 5 stages done; CP-C approved by Egor Morozov; complete-check exit 0; bolt-complete.cjs ran |
+| 2026-10-11T01:18:00Z | git-guards-repo-hooks-87d7fac1 | started | Stage 1: plan |
 
 ## Notes
 
