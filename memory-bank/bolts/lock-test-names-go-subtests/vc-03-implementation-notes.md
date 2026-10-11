@@ -17,7 +17,7 @@ warning. The locked tests of the bolt, the lock tests and the name tests pass.
 
 - [x] `integrations/specsmd/src/gate/tests/go-subtests.ts` - stub replaced; `findDynamicRuns` (own Go lexer that
   blanks comments and string/rune contents, finds top-level `Test*` functions by brace matching, counts `<ident>.Run(`
-  calls whose first argument does not start with `"` or a backtick) and `goSubtestNames` (groups files by package
+  calls with at least two arguments whose first argument is not one string literal; see Round 1 fixes) and `goSubtestNames` (groups files by package
   directory, one `commands.test_selected` run per directory through `runTestCommand`, never throws). The local
   `NotImplementedError` class is removed.
 - [x] `integrations/specsmd/src/gate/tests/lock.ts` - new private function `applyGoSubtestNames`, called in
@@ -39,13 +39,31 @@ warning. The locked tests of the bolt, the lock tests and the name tests pass.
 - **Config for the runner**: `runTestCommand` reads only the report format of the profile, so a config object with
   `profile_config` alone is passed.
 
+## Round 1 fixes
+
+Only `integrations/specsmd/src/gate/tests/go-subtests.ts` changed; `lock.ts` is unchanged in this round.
+
+- **Dynamic call**: a `<ident>.Run(` call is dynamic when its argument list has at least two top-level arguments
+  (commas at bracket depth 1; a trailing comma without a second argument does not count) and the first argument is
+  not exactly one string literal. `"case "+tc.name` and `fmt.Sprintf(...)` are dynamic; `"name"`, `cmd.Run()` and
+  `srv.Run(ctx)` are not.
+- **Test functions**: only `func TestX(<name> *testing.T)`; `TestMain(m *testing.M)` is excluded.
+- **Helpers**: a dynamic call outside every test function makes every test function of the file a dynamic function;
+  `calls` still counts the call once.
+- **Aborted runs**: `ok: false` with a reason when a package scope is flagged `panicked` or `timedOut`, or when a
+  test is `unfinished`, or when the output of any reported test contains a line starting with `panic: `. The last
+  check is extra to the scope check: `go test -json` attributes the panic text to the running test, not to the
+  package scope, so scope flags alone miss a panic inside a subtest. The file then falls back to the scan with
+  `unresolved_titles` equal to its dynamic call count.
+
 ## Deviations
 
 None.
 
 ## Conflicts Raised
 
-None.
+- `c-f9119d01157d` (round 1): warning assertions versus the retained `commands.list` warning; resolved as
+  `test-wrong`.
 
 ## Green Gate
 
@@ -55,6 +73,11 @@ None.
 ## Delegated Decisions
 
 - CP-A and CP-B approved by Egor Morozov under delegated full automation (recommended option).
+- Round 1 escalation `decision-needed` resolved by Egor Morozov with one extra round.
+- Finding `f-df57836e4436` (low) deferred.
+- Conflict `c-f9119d01157d` resolved as `test-wrong` by Egor Morozov: five warning assertions of
+  `lock-go-subtests-round1.test.ts` now only require the absence of the Go subtest scan warning; the existing
+  `commands.list is not configured` warning stays; locked in epoch 3.
 - red-0-1 passed 21/21 (16 not-implemented, 5 assertion); lock epoch 1.
 
 ## Dependencies Added

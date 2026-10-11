@@ -204,7 +204,11 @@ describe("createLock with composite Go subtest names", () => {
       ]);
       expect(entry?.names_source).toBe("runner");
       expect(entry?.unresolved_titles).toBe(0);
-      expect(warnings).toEqual([]);
+      expect(
+        warnings.filter((message) =>
+          message.includes("Go subtest names come from the static scan"),
+        ),
+      ).toEqual([]);
     },
     180_000,
   );
@@ -237,7 +241,11 @@ describe("createLock with calls that are not t.Run", () => {
     expect(entry?.tests).toEqual(["TestCLI", "TestCLI/help"]);
     expect(entry?.names_source).toBe("scan");
     expect(entry?.unresolved_titles).toBe(0);
-    expect(warnings).toEqual([]);
+    expect(
+      warnings.filter((message) =>
+        message.includes("Go subtest names come from the static scan"),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -250,7 +258,11 @@ describe("createLock with TestMain", () => {
     ];
     expect(entry?.names_source).toBe("scan");
     expect(entry?.unresolved_titles).toBe(0);
-    expect(warnings).toEqual([]);
+    expect(
+      warnings.filter((message) =>
+        message.includes("Go subtest names come from the static scan"),
+      ),
+    ).toEqual([]);
   });
 
   goIt(
@@ -265,7 +277,11 @@ describe("createLock with TestMain", () => {
       expect(entry?.unresolved_titles).toBe(0);
       expect(entry?.tests).toContain("TestTable/case_one");
       expect(entry?.tests).toContain("TestTable/case_two");
-      expect(warnings).toEqual([]);
+      expect(
+        warnings.filter((message) =>
+          message.includes("Go subtest names come from the static scan"),
+        ),
+      ).toEqual([]);
     },
     180_000,
   );
@@ -287,7 +303,11 @@ describe("createLock with a dynamic t.Run in a helper", () => {
       ]);
       expect(entry?.names_source).toBe("runner");
       expect(entry?.unresolved_titles).toBe(0);
-      expect(warnings).toEqual([]);
+      expect(
+        warnings.filter((message) =>
+          message.includes("Go subtest names come from the static scan"),
+        ),
+      ).toEqual([]);
     },
     180_000,
   );

@@ -77,14 +77,61 @@ function closingBrace(code: string, open: number): number {
   return code.length;
 }
 
-const TEST_FUNCTION = /^func\s+(Test\w*)\s*\(/gm;
-// EN: A `<ident>.Run(` call whose first argument is not a string literal.
-// RU: Вызов `<ident>.Run(`, первый аргумент которого не строковый литерал.
-const DYNAMIC_RUN = /\b[A-Za-z_]\w*\s*\.\s*Run\s*\(\s*(?!["`])(?=\S)/g;
+// EN: A test function: `func TestX(<name> *testing.T)`; `TestMain` with `*testing.M` does not match.
+// RU: Тестовая функция: `func TestX(<name> *testing.T)`; `TestMain` с `*testing.M` не подходит.
+const TEST_FUNCTION = /^func\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/gm;
+const RUN_CALL = /\b[A-Za-z_]\w*\s*\.\s*Run\s*\(/g;
+const LONE_LITERAL = /^\s*(?:"\s*"|`\s*`)\s*$/;
+
+// EN: Whether the argument list opened at `open` has two or more arguments and its first one is not a lone string literal.
+// RU: Есть ли в списке аргументов, открытом в `open`, два и более аргумента и первый не одиночный строковый литерал.
+function isDynamicCall(code: string, open: number): boolean {
+  let depth = 0;
+  let firstEnd = -1;
+  let secondStart = -1;
+  for (let k = open; k < code.length; k += 1) {
+    const c = code.charAt(k);
+    if (c === "(" || c === "[" || c === "{") {
+      depth += 1;
+    } else if (c === ")" || c === "]" || c === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        break;
+      }
+    } else if (c === "," && depth === 1 && firstEnd === -1) {
+      firstEnd = k;
+      secondStart = k + 1;
+    }
+  }
+  if (firstEnd === -1) {
+    return false;
+  }
+  // EN: A trailing comma without a second argument does not make the call dynamic.
+  // RU: Завершающая запятая без второго аргумента не делает вызов динамическим.
+  let end = secondStart;
+  let level = 0;
+  for (; end < code.length; end += 1) {
+    const c = code.charAt(end);
+    if (c === "(" || c === "[" || c === "{") {
+      level += 1;
+    } else if (c === ")" || c === "]" || c === "}") {
+      if (level === 0) {
+        break;
+      }
+      level -= 1;
+    }
+  }
+  if (code.slice(secondStart, end).trim() === "") {
+    return false;
+  }
+  return !LONE_LITERAL.test(code.slice(open + 1, firstEnd));
+}
 
 /**
- * EN: Top-level test functions with a dynamic `t.Run` and the number of dynamic calls of a Go test file.
- * RU: Функции верхнего уровня с динамическим `t.Run` и число динамических вызовов в файле Go-тестов.
+ * EN: Test functions with a dynamic `t.Run` and the number of dynamic calls of a Go test file; a dynamic call
+ * EN: outside every test function (a helper) makes every test function of the file dynamic.
+ * RU: Тестовые функции с динамическим `t.Run` и число динамических вызовов в файле Go-тестов; динамический вызов
+ * RU: вне тестовых функций (во вспомогательной) делает динамической каждую тестовую функцию файла.
  */
 export function findDynamicRuns(content: string): GoDynamicRuns {
   const code = blankGo(content);
@@ -101,13 +148,24 @@ export function findDynamicRuns(content: string): GoDynamicRuns {
   }
   const functions = new Set<string>();
   let calls = 0;
-  for (const call of code.matchAll(DYNAMIC_RUN)) {
+  let outside = false;
+  for (const call of code.matchAll(RUN_CALL)) {
+    if (!isDynamicCall(code, call.index + call[0].length - 1)) {
+      continue;
+    }
     calls += 1;
     const owner = ranges.find(
       (range) => call.index >= range.from && call.index <= range.to,
     );
-    if (owner !== undefined) {
+    if (owner === undefined) {
+      outside = true;
+    } else {
       functions.add(owner.name);
+    }
+  }
+  if (outside) {
+    for (const range of ranges) {
+      functions.add(range.name);
     }
   }
   return { functions: [...functions].sort(), calls };
@@ -160,6 +218,12 @@ async function runDirectory(options: {
       };
     }
     for (const scope of run.report.scopes) {
+      if (scope.timedOut || scope.panicked) {
+        return {
+          ok: false,
+          reason: `package ${scope.scope} ${scope.timedOut ? "timed out" : "panicked"} before all subtests were reported`,
+        };
+      }
       if (scope.setupFailure !== null) {
         const detail = firstLine(scope.setupFailure.message);
         return {
@@ -167,6 +231,18 @@ async function runDirectory(options: {
           reason: `package ${scope.scope} failed to ${scope.setupFailure.kind === "import" ? "resolve imports" : "build"}${detail === "" ? "" : `: ${detail}`}`,
         };
       }
+    }
+    // EN: A panic is attributed to the running test, so the test outputs are checked as well as the scopes.
+    // RU: Паника относится к выполняющемуся тесту, поэтому проверяются и выводы тестов, и области.
+    const aborted = run.report.tests.find(
+      (test) =>
+        test.status === "unfinished" || /(^|\n)panic: /.test(test.output),
+    );
+    if (aborted !== undefined) {
+      return {
+        ok: false,
+        reason: `go test aborted while running ${aborted.name}`,
+      };
     }
     return { ok: true, names: run.report.tests.map((test) => test.name) };
   } catch (error) {
