@@ -37,6 +37,7 @@ import { workSets } from "./decide.js";
 import {
   ConditionError,
   escalated,
+  highestNumbered,
   loadState,
   locked,
   nowOf,
@@ -85,7 +86,7 @@ function failAttempt(
     state: escalated(counted, now, {
       kind: "attempts",
       reasons: [`${gate}-attempts-exhausted`],
-      summary: `${gate} gate failed ${String(attempts)} times (limit ${String(limit)})`,
+      summary: `${gate} gate failed on attempt ${String(attempts)} (limit ${String(limit)} attempts)`,
       counter: key,
     }),
     escalated: true,
@@ -209,7 +210,13 @@ export async function runRed(
     );
     const round = state.round;
     const key = `red-${String(round)}`;
-    const attempt = (state.attempts[key] ?? 0) + 1;
+    // EN: The report number follows the files on disk, so a counter reset never reuses a number.
+    // RU: Номер отчета следует за файлами на диске, поэтому сброс счетчика не переиспользует номер.
+    const attempt =
+      Math.max(
+        state.attempts[key] ?? 0,
+        await highestNumbered(ctx.paths.gatesDir, `${key}-`),
+      ) + 1;
     const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runRedGate({
       cwd: ctx.root,
@@ -439,7 +446,13 @@ export async function runGreen(
     }
     const round = state.round;
     const key = `green-${String(round)}`;
-    const attempt = (state.attempts[key] ?? 0) + 1;
+    // EN: The report number follows the files on disk, so a counter reset never reuses a number.
+    // RU: Номер отчета следует за файлами на диске, поэтому сброс счетчика не переиспользует номер.
+    const attempt =
+      Math.max(
+        state.attempts[key] ?? 0,
+        await highestNumbered(ctx.paths.gatesDir, `${key}-`),
+      ) + 1;
     const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runGreenGate({
       cwd: ctx.root,
