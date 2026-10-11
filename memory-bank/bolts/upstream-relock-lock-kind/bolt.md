@@ -9,7 +9,7 @@ stories:
 created: 2026-10-11T19:43:09Z
 started: 2026-10-11T19:46:15Z
 completed: null
-current_stage: implement
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-10-11T19:55:00Z
@@ -17,6 +17,9 @@ stages_completed:
   - name: test
     completed: 2026-10-11T20:05:00Z
     artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-11T21:22:00Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts: []
 enables_bolts: [upstream-relock-docs]
 requires_units: []

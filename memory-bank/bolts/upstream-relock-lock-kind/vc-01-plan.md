@@ -174,3 +174,31 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
 - CP-B: approved by Egor Morozov (delegated policy, recommended option "Approve the oracle"); red-0-1 exit 0, 32 of 32
   planned tests failed with accepted classes (18 assertion, 14 not-implemented); lock epoch 1 (311 files, 215 runner,
   96 scan).
+- Conflict c-bbaa74d1dba8 (implementing, round 0): `lock-upstream.test.ts` "refuses a hand-merged modified file with
+  fewer assertions" used a merged file with the same total assertion count (2 tests x 1 = 2) as the locked file, and
+  "an extension after an upstream epoch compares against the upstream snapshot" omitted the assertion violation that the
+  unchanged extension rules correctly report; resolved `test-wrong` by Egor Morozov (delegated policy: fixture errors,
+  the criteria and implementation agree); the file-level amendment covers both tests.
+- Accepted deviation: the locked command test compares `state.json` except `lock_epoch` and `history`, so the
+  upstream branch keeps `state.updated` unchanged when it logs the event. `updated` is validated but read nowhere;
+  fixing the test would need a second conflict cycle, judged not worth it (decision of Egor Morozov under the
+  delegated policy).
+- Green attempts: green-0-1 failed only on `git-hook-wrappers.test.ts` (file mode 0775 of `integrations/specsmd/githooks/*`
+  in this worktree, created with umask 002; the index records 100755). The work tree modes were set to 0755 (no tracked
+  change) and green was re-run.
+- green-0-2: tamper, build, typecheck, lint, test and stability (3 runs, 32 tests) passed; the coverage run failed with 4
+  of 3585 tests under load average 14-24 (the same suite passed uninstrumented in the test step). Attempt 3 started once
+  the load average fell below 10.
+- The waiter for attempt 3 was killed by memory pressure before green started; the coordinator (Egor Morozov) chose
+  option 2: start attempt 3 only when no other vitest/green run is active, load < 10 and MemAvailable > 1.5 GB.
+- green-0-3 (started on an idle machine, load rose to 21 during the run when other sessions started suites): test step
+  failed on 3 long-running tests (`test/e2e/clean-pass.test.ts`, `test/e2e/oscillation.test.ts`,
+  `commands-rounds.test.ts` ingest exits 7); all 3 pass in isolation (30/30, about 20 s per e2e scenario), so the
+  failures are timeouts under load. Escalation `green-attempts-exhausted` resumed by Egor Morozov (delegated policy,
+  recommended option: resume; the code is unchanged and the cause is environmental).
+- After resume, green-0-1 (new attempt budget; report file reused) passed tamper/build/typecheck/lint/test and failed
+  stability: the property test of AC-3 was flaky. A stress run of 300 random sets against the build showed every
+  refusal correct (one message per file); the oracle counted messages with a substring match (`t-new.test.ts` inside
+  `dht-new.test.ts`). Conflict c-dc92de1ba293 raised in implementing and resolved `test-wrong` by Egor Morozov (delegated
+  policy: oracle defect, implementation and criterion agree); the test author makes the per-file match exact.
+- Lock epoch 3 (amendment, c-dc92de1ba293); green-0-2 (started on an idle machine) exit 0; reviewed tree a2385ceb2459.

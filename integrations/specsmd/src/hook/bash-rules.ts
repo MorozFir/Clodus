@@ -144,6 +144,14 @@ function humanOnlyCommand(args: readonly string[]): string | null {
       return name;
     }
   }
+  // EN: The upstream form of `lock` records a human approval; plain `lock` does not.
+  // RU: Форма `lock` с `--upstream` фиксирует решение человека; обычный `lock` - нет.
+  if (
+    args.includes("lock") &&
+    args.some((word) => word === "--upstream" || word.startsWith("--upstream="))
+  ) {
+    return "lock --upstream";
+  }
   for (const [first, second] of [
     ["finding", "accept"],
     ["conflict", "resolve"],

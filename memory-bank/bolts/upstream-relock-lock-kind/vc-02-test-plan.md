@@ -94,3 +94,12 @@ None.
 ## Extensions
 
 None.
+
+## Amendments
+
+Conflict `c-bbaa74d1dba8` (resolved test-wrong): two fixture errors corrected in `integrations/specsmd/src/gate/tests/lock-upstream.test.ts`. Test titles and ids are unchanged.
+
+- `createUpstreamLock > refuses a hand-merged modified file with fewer assertions`: the merged file is now `source(["one"], 1)` (1 assertion against the locked 2) and the ref content is `source(["one", "two"], 2)`. Expected violations: `["a.test.ts: assertions decreased from 2 to 1"]`.
+- `upstream entry in the lock > an extension after an upstream epoch compares against the upstream snapshot`: the removal of `merged` also lowers the count from 4 (upstream snapshot) to 2, so the expected violations are the exact array `['a.test.ts: test removed "merged"', "a.test.ts: assertions decreased from 4 to 2"]`.
+
+Conflict `c-dc92de1ba293` (resolved test-wrong, substring oracle): in `integrations/specsmd/src/gate/tests/lock-upstream.test.ts` the per-file message count used `v.includes(path)`, so a generated name such as `t-new.test.ts` matched inside `dht-new.test.ts` and a correct refusal was counted twice. The oracle now matches the file exactly with `v.startsWith(`${path}: `)`. The same exact match is applied in `createUpstreamLock > refuses with exactly one message per refused file when several files are refused` and in the property test `createUpstreamLock > refuses with one violation per file for any non-empty set of added files absent from the ref`. Test titles, ids and the strength of every assertion are unchanged.

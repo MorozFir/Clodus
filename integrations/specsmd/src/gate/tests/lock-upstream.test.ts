@@ -265,7 +265,7 @@ describe("createUpstreamLock", () => {
   it("refuses a hand-merged modified file with fewer assertions", async () => {
     const fixture = await mergeFixture(
       { "a.test.ts": source(["one", "two"], 2) },
-      { "a.test.ts": source(["one", "two"], 1) },
+      { "a.test.ts": source(["one"], 1) },
     );
     expect(await violationsOf(fixture)).toEqual([
       "a.test.ts: assertions decreased from 2 to 1",
@@ -333,9 +333,15 @@ describe("createUpstreamLock", () => {
     );
     const violations = await violationsOf(fixture);
     expect(violations).toHaveLength(3);
-    expect(violations.filter((v) => v.includes("d.test.ts"))).toHaveLength(1);
-    expect(violations.filter((v) => v.includes("e.test.ts"))).toHaveLength(1);
-    expect(violations.filter((v) => v.includes("b.test.ts"))).toHaveLength(1);
+    expect(violations.filter((v) => v.startsWith("d.test.ts: "))).toHaveLength(
+      1,
+    );
+    expect(violations.filter((v) => v.startsWith("e.test.ts: "))).toHaveLength(
+      1,
+    );
+    expect(violations.filter((v) => v.startsWith("b.test.ts: "))).toHaveLength(
+      1,
+    );
   });
 
   it("refuses an empty change set with a nothing to re-lock message", async () => {
@@ -355,7 +361,9 @@ describe("createUpstreamLock", () => {
         const violations = await violationsOf(fixture);
         expect(violations).toHaveLength(paths.length);
         for (const path of paths) {
-          expect(violations.filter((v) => v.includes(path))).toHaveLength(1);
+          expect(
+            violations.filter((v) => v.startsWith(`${path}: `)),
+          ).toHaveLength(1);
         }
       } finally {
         apply(cwd, Object.fromEntries(paths.map((p) => [p, null])));
@@ -483,7 +491,10 @@ describe("upstream entry in the lock", () => {
       });
     };
     await expect(attempt(["one"])).rejects.toMatchObject({
-      violations: ['a.test.ts: test removed "merged"'],
+      violations: [
+        'a.test.ts: test removed "merged"',
+        "a.test.ts: assertions decreased from 4 to 2",
+      ],
     });
     const extended = await attempt(["one", "merged", "later"]);
     expect(extended.epoch).toBe(3);
