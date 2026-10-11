@@ -8,11 +8,28 @@
         "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/hook/guard-hardening-round1.test.ts"
+      ],
+      "findings": [
+        "f-14056386fa69",
+        "f-32db5d9f828e",
+        "f-4623f4a55c9b",
+        "f-55aa048f53a0",
+        "f-63a279829456",
+        "f-785358f1125f",
+        "f-b7e5d72f49bb",
+        "f-d8ed68ef6cc8"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "bash-guard-hardening-parsing-ba4ddd98",
-  "created": "2026-10-11T15:13:04.094Z",
-  "epoch": 2,
+  "created": "2026-10-11T16:28:35.916Z",
+  "epoch": 3,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -2656,6 +2673,30 @@
         "EC-9 heredoc owner > f-f2d32769c7db the commit reads its own heredoc when an earlier command is only a prefix of it",
         "EC-9 heredoc owner > f-f2d32769c7db a commit with -F - and no heredoc of its own is denied even after a heredoc line",
         "EC-9 heredoc owner > f-f2d32769c7db a commit with its own valid heredoc stays allowed"
+      ]
+    },
+    "integrations/specsmd/src/hook/guard-hardening-round1.test.ts": {
+      "assertions": 19,
+      "sha256": "99946930d1cc7d5113d0f8d9181320fa098561d873772a94a321f87ee22f3c43",
+      "skip_markers": 0,
+      "tests": [
+        "round 1 repro tests > f-14056386fa69 a heredoc body with an apostrophe stays an allowed commit message",
+        "round 1 repro tests > f-14056386fa69 a heredoc body with a closing parenthesis and quotes stays an allowed commit message",
+        "round 1 repro tests > f-14056386fa69 a forbidden trailer in a heredoc body with an apostrophe is denied by the commit-message rule",
+        "round 1 repro tests > f-32db5d9f828e a cd followed by a commit in a background list moves the commit to the new directory",
+        "round 1 repro tests > f-32db5d9f828e a cd to a topic branch repository before a background commit stays allowed",
+        "round 1 repro tests > f-d8ed68ef6cc8 a dynamic branch operand of rebase, branch or push is denied with a git guard reason",
+        "round 1 repro tests > f-d8ed68ef6cc8 the literal topic branch counterparts of rebase, branch and push stay allowed",
+        "round 1 repro tests > f-785358f1125f a dynamic branch operand of branch -m and rebase with an upstream is denied with a git guard reason",
+        "round 1 repro tests > f-785358f1125f literal topic names for branch -m and rebase with an upstream stay allowed",
+        "round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with -m validates the text after a scissors line",
+        "round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with the editor still cuts the message at the scissors line",
+        "round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m validates the text after a scissors line",
+        "round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m still drops comment lines only and keeps a valid message allowed",
+        "round 1 repro tests > f-b7e5d72f49bb a scissors line in a message file read with -F is validated as a whole without the editor",
+        "round 1 repro tests > f-4623f4a55c9b git pull with a protected refspec destination is denied from a topic branch",
+        "round 1 repro tests > f-4623f4a55c9b git pull without a protected destination stays allowed on a topic branch",
+        "round 1 repro tests > f-63a279829456 git pull from the local repository into dev is denied like fetch"
       ]
     },
     "integrations/specsmd/src/hook/guard-hardening-unresolvable.test.ts": {

@@ -203,7 +203,48 @@ properties:
   - { ref: "guard-parsing-deferred-findings#EC-1", test: "integrations/specsmd/src/hook/guard-hardening-options.test.ts::EC-1 property: an unambiguous abbreviation decides like the full option > guard-parsing-deferred-findings EC-1 for any option of the parsed subcommands and any unambiguous abbreviation the decision equals the decision of the full spelling" }
   - { ref: "guard-parsing-deferred-findings#EC-8", test: "integrations/specsmd/src/hook/guard-hardening-order.test.ts::EC-8 command substitution order > guard-parsing-deferred-findings EC-8 for any line A $(B) where B changes the current branch the commands later in the line are judged on the branch after B" }
   - { ref: "guard-parsing-deferred-findings#AC-2", test: "integrations/specsmd/src/hook/guard-hardening-unresolvable.test.ts::AC-2 lines that cannot be resolved statically > guard-parsing-deferred-findings AC-2 for any git line whose subcommand, branch operand or message source is produced by an expansion the guard denies with a git guard reason" }
-extensions: {}
+extensions:
+  "f-14056386fa69":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with an apostrophe stays an allowed commit message"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with a closing parenthesis and quotes stays an allowed commit message"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a forbidden trailer in a heredoc body with an apostrophe is denied by the commit-message rule"
+    epoch: 3
+  "f-32db5d9f828e":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd followed by a commit in a background list moves the commit to the new directory"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd to a topic branch repository before a background commit stays allowed"
+    epoch: 3
+  "f-d8ed68ef6cc8":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-d8ed68ef6cc8 a dynamic branch operand of rebase, branch or push is denied with a git guard reason"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-d8ed68ef6cc8 the literal topic branch counterparts of rebase, branch and push stay allowed"
+    epoch: 3
+  "f-785358f1125f":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-785358f1125f a dynamic branch operand of branch -m and rebase with an upstream is denied with a git guard reason"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-785358f1125f literal topic names for branch -m and rebase with an upstream stay allowed"
+    epoch: 3
+  "f-55aa048f53a0":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with -m validates the text after a scissors line"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with the editor still cuts the message at the scissors line"
+    epoch: 3
+  "f-b7e5d72f49bb":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m validates the text after a scissors line"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m still drops comment lines only and keeps a valid message allowed"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb a scissors line in a message file read with -F is validated as a whole without the editor"
+    epoch: 3
+  "f-4623f4a55c9b":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-4623f4a55c9b git pull with a protected refspec destination is denied from a topic branch"
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-4623f4a55c9b git pull without a protected destination stays allowed on a topic branch"
+    epoch: 3
+  "f-63a279829456":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-63a279829456 git pull from the local repository into dev is denied like fetch"
+    epoch: 3
 ```
 
 ## Properties
@@ -223,7 +264,34 @@ extensions: {}
 
 ## Extensions
 
-Tests added in the verify loop, one entry per load-bearing finding. None yet.
+Tests added in the verify loop, one entry per load-bearing finding (round 1, lock epoch 3). Counterpart tests that stay allowed are listed with
+their finding and pass at red.
+
+- `f-14056386fa69` (epoch 3): heredoc body in a command substitution made the line unparsable
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with an apostrophe stays an allowed commit message`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with a closing parenthesis and quotes stays an allowed commit message`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a forbidden trailer in a heredoc body with an apostrophe is denied by the commit-message rule`
+- `f-32db5d9f828e` (epoch 3): cd in a background list judged in the original directory
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd followed by a commit in a background list moves the commit to the new directory`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd to a topic branch repository before a background commit stays allowed`
+- `f-d8ed68ef6cc8` (epoch 3): dynamic branch operand of rebase, branch and push allowed
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-d8ed68ef6cc8 a dynamic branch operand of rebase, branch or push is denied with a git guard reason`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-d8ed68ef6cc8 the literal topic branch counterparts of rebase, branch and push stay allowed`
+- `f-785358f1125f` (epoch 3): dynamic branch operand of branch -m/-D/-f and rebase allowed
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-785358f1125f a dynamic branch operand of branch -m and rebase with an upstream is denied with a git guard reason`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-785358f1125f literal topic names for branch -m and rebase with an upstream stay allowed`
+- `f-55aa048f53a0` (epoch 3): scissors cleanup truncates a -m message without an editor
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with -m validates the text after a scissors line`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with the editor still cuts the message at the scissors line`
+- `f-b7e5d72f49bb` (epoch 3): scissors and strip cleanup hide text of a -m/-F message
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m validates the text after a scissors line`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m still drops comment lines only and keeps a valid message allowed`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb a scissors line in a message file read with -F is validated as a whole without the editor`
+- `f-4623f4a55c9b` (epoch 3): git pull with a protected refspec destination allowed
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-4623f4a55c9b git pull with a protected refspec destination is denied from a topic branch`
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-4623f4a55c9b git pull without a protected destination stays allowed on a topic branch`
+- `f-63a279829456` (epoch 3): git pull skips the fetch refspec guard
+  - `integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-63a279829456 git pull from the local repository into dev is denied like fetch`
 
 ## Unplanned regression tests
 
