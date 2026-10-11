@@ -46,7 +46,7 @@ func say(out io.Writer, format string, args ...any) {
 
 func run(ctx context.Context, args []string, out io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: bench <validate|run|export|citations|import|sheet|agree|summary> [flags]")
+		return errors.New("usage: bench <validate|run|export|citations|import|sheet|agree|summary|audit> [flags]")
 	}
 	cmd, rest := args[0], args[1:]
 	switch cmd {
@@ -66,6 +66,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return cmdAgree(rest, out)
 	case "summary":
 		return cmdSummary(rest, out)
+	case "audit":
+		return cmdAudit(rest, out)
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -115,8 +117,11 @@ func cmdRun(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	cfg := provider.Config{CaptureDir: *captures}
+	reqLog := &provider.RequestLog{}
 	if *fixtures != "" {
 		cfg.HTTP = &http.Client{Transport: provider.ReplayTransport{Dir: *fixtures}}
+	} else {
+		cfg.HTTP = &http.Client{Timeout: 90 * time.Second, Transport: provider.GuardTransport{Log: reqLog}}
 	}
 	cs, err := selectCandidates(provider.All(cfg), *cands)
 	if err != nil {
@@ -128,6 +133,13 @@ func cmdRun(ctx context.Context, args []string, out io.Writer) error {
 	}
 	man, err := harness.Run(ctx, harness.Options{
 		OutDir: *outDir, Questions: qs, Classes: cl, Candidates: cs, Replay: *fixtures != "", BudgetUSD: *budget,
+		Eligible: provider.Eligible,
+		Finalize: func(dir string) error {
+			if *fixtures != "" {
+				return nil
+			}
+			return reqLog.WriteFile(filepath.Join(dir, provider.RequestsFile))
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("run: %w", err)
@@ -298,5 +310,29 @@ func cmdSummary(args []string, out io.Writer) error {
 		return fmt.Errorf("summary: %w", err)
 	}
 	say(out, "summary: %d rows\n", len(rows))
+	return nil
+}
+
+func cmdAudit(args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("audit", flag.ContinueOnError)
+	runDir := fs.String("run", "", "run directory")
+	if err := fs.Parse(args); err != nil {
+		return fmt.Errorf("parse flags: %w", err)
+	}
+	rows, err := record.ReadAll[provider.Request](filepath.Join(*runDir, provider.RequestsFile))
+	if err != nil {
+		return fmt.Errorf("read request log: %w", err)
+	}
+	a := provider.AuditRequests(rows)
+	if err := record.WriteJSON(filepath.Join(*runDir, "audit.json"), a); err != nil {
+		return fmt.Errorf("write audit: %w", err)
+	}
+	say(out, "audit: %d requests, %d paid calls, %d blocked, %d violations\n", a.Requests, a.Paid, a.Blocked, len(a.Violations))
+	for _, v := range a.Violations {
+		say(out, "violation: %s\n", v)
+	}
+	if !a.OK() {
+		return fmt.Errorf("audit failed: %d violations", len(a.Violations))
+	}
 	return nil
 }

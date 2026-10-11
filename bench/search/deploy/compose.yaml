@@ -1,0 +1,154 @@
+# EN: Self-hosted free search services for the benchmark. All services use the host network namespace (network_mode: host)
+# EN: because the host firewall drops forwarded container traffic, so bridge networks have no outbound access.
+# EN: Service ports are chosen to avoid common ports and bound to 127.0.0.1 where the service allows it.
+# EN: Firecrawl (AGPL-3.0) runs only as separate containers built from a pinned upstream tag; none of its code is vendored.
+# RU: Бесплатные self-hosted сервисы поиска для бенчмарка. Все сервисы работают в сетевом пространстве хоста (network_mode: host),
+# RU: так как файрвол хоста отбрасывает пересылаемый трафик контейнеров и у bridge-сетей нет выхода наружу.
+# RU: Порты выбраны вне типовых и привязаны к 127.0.0.1, где сервис это позволяет.
+# RU: Firecrawl (AGPL-3.0) работает только отдельными контейнерами, собранными из зафиксированного тега; его код не копируется.
+#
+#   docker compose -f bench/search/deploy/compose.yaml up -d --build --wait
+#   export SEARXNG_URL=http://127.0.0.1:18080 CRAWL4AI_URL=http://127.0.0.1:11235 FIRECRAWL_URL=http://127.0.0.1:13002
+name: clodus-bench-search
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+
+
+services:
+  searxng:
+    image: searxng/searxng:latest
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    network_mode: host
+    environment:
+      SEARXNG_PORT: "18080"
+      SEARXNG_BIND_ADDRESS: 127.0.0.1
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:18080/search?q=healthcheck\\&format=json >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 15s
+
+  crawl4ai:
+    image: unclecode/crawl4ai:latest
+    shm_size: 1g
+    network_mode: host
+    environment:
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN:-bench-local-only}
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:11235/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  firecrawl-redis:
+    image: redis:alpine
+    command: redis-server --bind 127.0.0.1 --port 16379
+    network_mode: host
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "16379", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  firecrawl-rabbitmq:
+    image: rabbitmq:3
+    command: rabbitmq-server
+    network_mode: host
+    environment:
+      RABBITMQ_NODE_IP_ADDRESS: 127.0.0.1
+      RABBITMQ_NODE_PORT: "15673"
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  firecrawl-postgres:
+    build:
+      network: host
+      context: "https://github.com/firecrawl/firecrawl.git#v2.11.0:apps/nuq-postgres"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      PGPORT: "15432"
+    network_mode: host
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 15432 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  firecrawl-playwright:
+    build:
+      network: host
+      context: "https://github.com/firecrawl/firecrawl.git#v2.11.0:apps/playwright-service-ts"
+    environment:
+      PORT: "13000"
+      MAX_CONCURRENT_PAGES: "5"
+    network_mode: host
+    logging: *logging
+    mem_limit: 4g
+    tmpfs:
+      - /tmp/.cache:noexec,nosuid,size=1g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:13000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  firecrawl-api:
+    build:
+      network: host
+      context: "https://github.com/firecrawl/firecrawl.git#v2.11.0:apps/api"
+    command: node dist/src/harness.js --start-docker
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "13002"
+      EXTRACT_WORKER_PORT: "13004"
+      WORKER_PORT: "13005"
+      ENV: local
+      REDIS_URL: redis://127.0.0.1:16379
+      REDIS_RATE_LIMIT_URL: redis://127.0.0.1:16379
+      PLAYWRIGHT_MICROSERVICE_URL: http://127.0.0.1:13000/scrape
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "15432"
+      NUQ_RABBITMQ_URL: amqp://127.0.0.1:15673
+      USE_DB_AUTHENTICATION: "false"
+      SEARXNG_ENDPOINT: http://127.0.0.1:18080
+      HARNESS_STARTUP_TIMEOUT_MS: "120000"
+    depends_on:
+      firecrawl-redis: {condition: service_healthy}
+      firecrawl-rabbitmq: {condition: service_healthy}
+      firecrawl-postgres: {condition: service_healthy}
+      firecrawl-playwright: {condition: service_healthy}
+      searxng: {condition: service_healthy}
+    network_mode: host
+    logging: *logging
+    ulimits:
+      nofile: {soft: 65535, hard: 65535}
+    mem_limit: 8g
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:13002/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s

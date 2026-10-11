@@ -42,3 +42,37 @@ time_box: 8h
 - **Provider API drift or rate limits (Semantic Scholar, arXiv)**: Likelihood: M - Impact: M - Mitigation: throttling per candidate, one retry on 429, errors recorded.
 - **Citation check fails on script-rendered pages**: Likelihood: M - Impact: M - Mitigation: raw GitHub rewrite, spot-check review.
 - **Cost estimates differ from invoices**: Likelihood: M - Impact: L - Mitigation: provider-reported cost where available, budget guard in the run, reconciliation in the decision bolt.
+
+
+---
+stage: explore
+bolt: search-benchmark-decision
+created: 2026-10-11T00:00:00Z
+time_box: 16h
+---
+
+## Spike Exploration: free search candidates, benchmark runs
+
+### Research Questions
+1. Which free candidate gives the best accuracy, citation correctness and freshness per class?
+2. Does any public API beat the best self-hosted candidate of its class by at least 10 pp?
+3. Which extraction backend is justified?
+
+### Options Investigated
+
+- **SearXNG, Crawl4AI, Firecrawl self-hosted, local extraction**: run from `bench/search/deploy/compose.yaml` (host network namespace, offset ports). Pros: no cost, no external limits. Cons: Firecrawl needs six containers and up to 12 GB memory limits; the benchmark host (7.4 GB) hit critical memory pressure with all services up.
+- **arXiv, OpenAlex, Crossref, GitHub API, DeepWiki, Context7**: public APIs, free keys for Context7 and OpenAlex, token for GitHub from the process environment.
+
+### Prototype Notes
+Run `20261010T173330Z-dac3ad`: 175 results (4 errors), 130 exclusions, 373 requests, 0 paid calls. Synthesis by sonnet and judging by opus through the export/import interface; 171 scores. Spot-check 35 items, 94 % exact agreement. A first interrupted run was discarded; live fixtures were re-recorded and parsers fixed in earlier commits (Context7 output, OpenAlex wildcard, Crawl4AI response limit).
+
+### Assumptions Tested
+
+- **Harness and services run without any paid endpoint**: Valid: yes - Evidence: `audit.json`, 0 paid calls.
+- **Self-hosted extraction improves accuracy over local extraction**: Valid: no - Evidence: summary.md, docs and web.
+- **Mechanical keyword queries are adequate for paper search**: Valid: no - Evidence: papers best 33 pp; Crossref ranks figures and unrelated preprints.
+
+### Risks Identified
+
+- **Small question set (9-10 per class)**: Likelihood: H - Impact: M - Mitigation: ignore differences under 10 pp.
+- **Citation check does not verify DeepWiki-style results**: Likelihood: H - Impact: M - Mitigation: read citation values within tool type only.

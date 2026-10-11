@@ -3,12 +3,12 @@ id: research-gateway-fetch-charset
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - fetch-charset-and-truncation
-created: 2026-10-10T14:31:23Z
-started: null
-completed: null
+created: 2026-10-10T14:31:23.000Z
+started: 2026-10-10T19:40:00.000Z
+completed: "2026-10-11T15:01:54Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -28,8 +28,12 @@ work_branch: feature/researcher-agent--construction--research-gateway-fetch-char
 owned_paths:
   - internal/research/fetch/*.go
   - internal/research/fetch/testdata/**
+  - internal/research/tools/service.go
+  - internal/research/tools/fetch_truncated_log_test.go
 verification:
   profile: go
+  stub_files:
+    - internal/research/fetch/log.go
 ---
 
 # Bolt: research-gateway-fetch-charset

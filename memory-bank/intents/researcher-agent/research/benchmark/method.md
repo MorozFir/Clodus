@@ -58,6 +58,8 @@ answer on the rubric below. One synthesis model and one judge model are used for
 - 1: partly correct or vague.
 - 0: wrong, contradictory, missing, or states that the answer is unknown.
 
+Rubric clarification (from the spot-check of run `20261010T173330Z-dac3ad`, applies to later runs): score only what the question asks. A detail of the reference answer that the question does not ask for must not lower the score. The run above was judged without this clause; the two resulting disagreements were resolved by the developer.
+
 A rationale per item is stored in `scores.jsonl`. A result with no items and no answer is scored 0 without judging
 (`no-results`) and is not exported.
 

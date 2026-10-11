@@ -30,7 +30,6 @@ flowchart LR
   router -->|HTTP| searx[[SearXNG<br/>self-hosted, optional]]
   router -->|HTTP| free[[Keyless providers<br/>GitHub, arXiv, OpenAlex, ...]]
   router -->|HTTP, optional free key| keyed[[Free keyed APIs<br/>Context7, GitHub token]]
-  clodus -->|HTTP| crawl[[Crawl4AI / Firecrawl<br/>self-hosted, optional]]
   router -->|MCP client| mcpx[[Third-party MCP<br/>docs servers]]
   clodus -->|read/write| state[(.clodus/state.db<br/>spend, fetch log)]
   clodus -->|append| audit[(.clodus/audit.log)]
@@ -39,7 +38,7 @@ flowchart LR
   inst -->|stores| kc[(OS keychain)]
   inst -->|registers| client
   inst -->|docker compose| searx
-  bench[search benchmark harness] -->|direct calls| searx & free & keyed & mcpx & crawl
+  bench[search benchmark harness] -->|direct calls| searx & free & keyed & mcpx
   bench -->|results| results[(intent research/)]
 ```
 
@@ -56,12 +55,12 @@ flowchart LR
   outbound HTTP or MCP.
 - **Free keyed APIs**: Context7 free tier, GitHub (token from `gh`); outbound HTTP or MCP with a free
   key; enabled only when selected in setup and when the key resolves.
-- **Crawl4AI, Firecrawl self-hosted** (optional): page fetch and extraction services started by `deploy/compose.yaml`.
+- **Crawl4AI, Firecrawl self-hosted**: benchmarked, not in the first release (decision report 2026-10-11).
 - **Out of scope**: paid search APIs, trials and hosted free tiers other than Context7 (scope change 2026-10-10).
 - **LLM judge** (benchmark only): scores answers against reference answers through the `Provider` abstraction or
   the developer's client session.
 - **OS keychain**: credential storage.
-- **Docker / docker compose**: runs SearXNG, Crawl4AI and Firecrawl when selected.
+- **Docker / docker compose**: runs SearXNG when selected.
 
 ## Data Flows
 
