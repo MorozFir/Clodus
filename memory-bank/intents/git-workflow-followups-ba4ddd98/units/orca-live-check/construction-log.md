@@ -36,6 +36,8 @@ last_updated: 2026-10-11T14:15:00Z
 | 2026-10-11T14:10:00Z | orca-live-check-smoke-ba4ddd98 | stage-complete | plan -> test |
 | 2026-10-11T15:30:00Z | orca-live-check-smoke-ba4ddd98 | checkpoint | CP-B approved by Egor Morozov (recommended option, standing delegation); red attempt 3 of 3 passed (15 assertion failures; attempts 1-2 failed on ids without the repository prefix), lock epoch 1 |
 | 2026-10-11T15:30:00Z | orca-live-check-smoke-ba4ddd98 | stage-complete | test -> implement |
+| 2026-10-11T19:10:00Z | orca-live-check-smoke-ba4ddd98 | conflict | Lint error (redundant cast) in a locked test: conflict c-3f9fea16cac8 resolved test-wrong by Egor Morozov (procedural), lock epoch 2 |
+| 2026-10-11T19:10:00Z | orca-live-check-smoke-ba4ddd98 | stage-complete | implement -> verify; green attempt 2 passed (attempt 1 failed on a file-mode assertion of the hook wrapper test caused by umask 002, fixed in the work tree, no diff) |
 
 ## Git events
 

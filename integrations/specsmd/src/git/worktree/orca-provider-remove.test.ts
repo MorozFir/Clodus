@@ -49,15 +49,18 @@ async function setup(options: Partial<FakeOrcaOptions>): Promise<Setup> {
   const orcaRoot = makeRealTempDir("aidlc-orca-");
   const fake = new FakeOrca({ repo, root: orcaRoot, ...options });
   const { run, calls } = recordingGit();
-  // EN: `removal` is a new option; the object is built loosely so that the type of the present code does not matter.
-  // RU: `removal` - новая опция; объект собирается свободно, чтобы тип текущего кода не имел значения.
-  const make = (bounds: object): ReturnType<typeof createOrcaProvider> =>
+  // EN: `removal` is the typed option of the provider that bounds the wait for the removal.
+  // RU: `removal` - типизированная опция провайдера, ограничивающая ожидание удаления.
+  const make = (bounds: {
+    timeoutMs?: number;
+    intervalMs?: number;
+  }): ReturnType<typeof createOrcaProvider> =>
     createOrcaProvider({
       root: repo,
       orca: fake,
       git: run,
       removal: bounds,
-    } as Parameters<typeof createOrcaProvider>[0]);
+    });
   const record = await make(REMOVAL).create({ branch: BRANCH, base: "main" });
   calls.length = 0;
   return {
