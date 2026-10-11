@@ -50,7 +50,7 @@ git:
   branch: fix/git-workflow-followups--construction--bash-guard-hardening-arith-substitution--git-workflow-followups-ba4ddd98
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-bash-guard-hardening-arith-substitution-git-workflow-followups-ba4ddd98
   base_commit: 135c83985587bca2a89dd65dc7e782841c0e08df
-  integrated_commit: null
+  integrated_commit: 86186fbc10c69e601650ca1d45f3c1009618516b
 ---
 
 # Bolt: bash-guard-hardening-arith-substitution-ba4ddd98
