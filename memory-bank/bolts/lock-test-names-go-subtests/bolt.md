@@ -9,8 +9,14 @@ stories:
 created: 2026-10-09T20:09:24Z
 started: 2026-10-11T12:59:48Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T13:01:34Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-11T13:06:12Z
+    artifact: vc-02-test-plan.md
 requires_bolts: [lock-test-names-runner-list]
 enables_bolts: [lock-test-names-docs]
 requires_units: []
