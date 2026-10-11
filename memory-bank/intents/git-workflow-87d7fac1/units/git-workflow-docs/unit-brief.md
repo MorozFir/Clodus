@@ -2,7 +2,7 @@
 unit: git-workflow-docs
 intent: git-workflow-87d7fac1
 phase: inception
-status: complete
+status: in-progress
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-09T11:50:00.000Z
@@ -62,8 +62,8 @@ Bilingual documentation of the git workflow.
 
 ## Story Summary
 
-- **Total Stories**: 4
-- **Must Have**: 4
+- **Total Stories**: 5
+- **Must Have**: 5
 - **Should Have**: 0
 - **Could Have**: 0
 
@@ -73,3 +73,4 @@ Bilingual documentation of the git workflow.
 - [ ] **git-cli-reference**: a reference of every `aidlc-git` command and `git.yaml` key - Must - Planned
 - [ ] **git-hooks-installation-guide**: a guide for the guard rules and repository hooks - Must - Planned
 - [ ] **readme-git-workflow**: README sections for the git workflow and id format - Must - Planned
+- [ ] **intent-finish-clean**: `aidlc-git intent finish` passes for this intent - Must - Planned
