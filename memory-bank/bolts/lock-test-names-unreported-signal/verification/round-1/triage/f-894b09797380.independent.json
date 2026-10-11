@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 1,
+  "finding": "f-894b09797380",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:215-224",
+      "note": "for runner->runner on a changed file, any name still in the static scan of the new content is exempt from the removal violation, with no check that the runner reports it as skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:130-131",
+      "note": "JS_CALL matches it()/test() by text, so a call inside if (false) { ... } or an uncalled helper is still recorded; it.skipIf(...)( is not matched at all"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:100-103",
+      "note": "scan names of every file are collected into scanNames and fed to the additive check"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:225-236",
+      "note": "assertion and skip-marker counts are textual and unchanged when the it() call is only made unreachable"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:367-398",
+      "note": "in extending-tests the lock is written and the phase moves to implementing without a checkpoint"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30-31",
+      "note": "the exemption is specified for a skipIf/runIf test skipped in the new epoch; a test that is effectively removed must still be a violation"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a locked runner name that the runner stops reporting because its it() call became unreachable is still counted as removed in an extension re-lock. lock.ts:215-218 exempts any name the static scan still records, and the scan regex at test-scan.ts:130-131 matches it() by text regardless of reachability, while assertion and skip counts (lock.ts:225-236) stay unchanged, so no violation is raised and commands-gates.ts:397-398 moves on to implementing. The plan scopes the exemption to skipIf/runIf tests skipped in the new epoch (vc-01-plan.md:30) and requires removed tests to stay violations (vc-01-plan.md:31), and this check was added in this bolt (absent from lock.ts at base_commit), so the bypass is real and medium fits a deliberate edit during extending-tests."
+}

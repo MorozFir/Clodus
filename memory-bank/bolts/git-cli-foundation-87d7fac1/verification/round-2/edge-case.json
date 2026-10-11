@@ -1,0 +1,504 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "754a93d3e513ca824e703d95c9b2838b59891d7f",
+  "reviewed_tree": "01327acc9a2a759a7610fa12e3cb3f89165a216c",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/bin/aidlc-git",
+      "verdict": "reviewed",
+      "note": "missing build exits 1 with the npm ci hint (developer decision of round 1)"
+    },
+    {
+      "file": "integrations/specsmd/package.json",
+      "verdict": "reviewed",
+      "note": "bin entry only"
+    },
+    {
+      "file": "integrations/specsmd/src/bin/aidlc-git.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli-findings.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.ts",
+      "verdict": "reviewed",
+      "note": "every command resolves the repository before acting (exit 3); runCheck maps free/taken/incomplete to 0/4/5"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/project-config.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/errors.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check-findings.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check.ts",
+      "verdict": "reviewed",
+      "note": "fetch failure handled as incomplete per check-id-uniqueness AC-3"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/ids.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/ids.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/git/launcher-findings.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/launcher.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names-findings.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names.ts",
+      "verdict": "reviewed",
+      "note": "construction segment carrying the intent hash is now invalid (developer decision)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts",
+      "verdict": "reviewed",
+      "note": "read for the AC-7 property and repro context"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.test.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+      "verdict": "reviewed",
+      "note": "scissors cut, # lines matched against forbidden patterns, leading blank lines skipped (developer decisions); no length rule per validate-commit-messages AC-7"
+    },
+    {
+      "file": "integrations/specsmd/src/git/test-helpers.ts",
+      "verdict": "skipped",
+      "note": "test code; read only at the lines cited by previous findings; test quality belongs to the functional role"
+    },
+    {
+      "file": "integrations/specsmd/src/schema/git-config.schema.json",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/shared/exit-codes.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "vitest.config.ts",
+      "verdict": "skipped",
+      "note": "out of scope: cherry-picked from another intent"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-11b38adc5351",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/ids/check.ts:170-181 hashed bolt matched by bolt segment and trailing hash without --intent; checkId of git-cli-foundation-87d7fac1 without intent returned taken in a scratch repository"
+    },
+    {
+      "id": "f-13c0dd630326",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/ids/check.ts:170-181 same fix as f-11b38adc5351"
+    },
+    {
+      "id": "f-1bcc1dd15262",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/rules/branch-names.ts:139-148 segment ending with the intent hash is classified invalid"
+    },
+    {
+      "id": "f-21447edfd989",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/cli.ts:207 \"no-fetch\" option still declared"
+    },
+    {
+      "id": "f-245c4c9264ae",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/ids/ids.ts:12 ORDINAL_PREFIX still requires a trailing '-', so '123' passes validateSlug"
+    },
+    {
+      "id": "f-317b69814cc9",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/rules/branch-names.ts:71 boltSegment still returns the full id when the bolt hash differs from the intent hash; builder does not refuse"
+    },
+    {
+      "id": "f-33f6f57c2b4c",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/cli.ts:59 only RefusalError is mapped to problems; usage and config errors still emit error objects (finding was refuted)"
+    },
+    {
+      "id": "f-563890b0aed0",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/config/config.test.ts:96 still toContain(fragment)"
+    },
+    {
+      "id": "f-66f67a7e840e",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/ids/ids.test.ts:117 still toMatch(/slug/i)"
+    },
+    {
+      "id": "f-9048adf5a360",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/ids/check.ts:80-85 bolt target still inBranchTrees: false (finding was refuted)"
+    },
+    {
+      "id": "f-92f282e81176",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/config/config.ts:216 REF_NAME regex unchanged"
+    },
+    {
+      "id": "f-9d8ef442eba3",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:28-30 text from the scissors line on is dropped"
+    },
+    {
+      "id": "f-a429cb554a27",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/config/project-config.test.ts:77 still toBeGreaterThanOrEqual(1)"
+    },
+    {
+      "id": "f-bc2704a9d5da",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts:148-178 fast-check property over subject and body length"
+    },
+    {
+      "id": "f-c9c0c0127be3",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:41 and 90 rawBody including # lines is matched against forbidden patterns"
+    },
+    {
+      "id": "f-ca1ab151fcf2",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/ids/check.ts:264 \"\".split(\"\\n\").at(-1) is still \"\", so ?? \"unknown error\" never applies"
+    },
+    {
+      "id": "f-da912d337754",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/bin/aidlc-git:23 exec node \"$entry\" \"$@\" with root from git rev-parse of the working directory (finding was accepted)"
+    },
+    {
+      "id": "f-dd06abcb5e17",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/cli.ts:96-100 intent, unit and story kinds now call repositoryRoot inside refusing"
+    },
+    {
+      "id": "f-df0cdd7c1f13",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:33-35 leading blank lines are skipped before the subject"
+    },
+    {
+      "id": "f-e09e4bf29a0d",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/bin/aidlc-git:20 missing build exits 1"
+    },
+    {
+      "id": "f-ff0c63e2be83",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:53 fixup!/squash!/Revert subjects still fall into the malformed branch (finding was refuted)"
+    }
+  ],
+  "findings": [
+    {
+      "category": "pattern-anchor-mismatch",
+      "rule": "validate-commit-messages#AC-3",
+      "title": "Line-anchored forbidden pattern never matches a body line",
+      "claim": "The body is joined into one string and tested with a RegExp built without the m flag, so a configured pattern anchored with ^ (for example '^Co-[Aa]uthored-[Bb]y:') only sees the start of the first body line, which is the blank separator line, and a trailer on any body line passes.",
+      "trigger": "memory-bank/git.yaml sets commit.forbidden_patterns: ['^Co-[Aa]uthored-[Bb]y:'] and the message is 'feat(x): y\\n\\nbody\\nCo-Authored-By: X <x@y>\\n'; validateCommitMessage returns {ok: true, problems: []} (run against dist built from the reviewed tree).",
+      "impact": "A project that writes its attribution or trailer rules as line-anchored patterns, the natural form for trailers, gets no enforcement at all from the commit-msg hook and the Bash guard, and forbidden attribution lines land in commits. The default patterns are unanchored and unaffected; would rise if the defaults or the project git.yaml used ^ or $.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 80,
+        "line_end": 93,
+        "symbol": "validateCommitMessage",
+        "snippet": "if (expression.test(subject) || expression.test(rawBody)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:41",
+          "role": "source",
+          "note": "rawBody = rest.join(\"\\n\"): all body lines in one string, first element is the blank separator"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:83",
+          "role": "missing-guard",
+          "note": "guard: test each line separately, e.g. `const hit = expression.test(subject) || rest.some((line) => expression.test(line));` (or build the RegExp with the 'm' flag)"
+        },
+        {
+          "ref": "memory-bank/git.yaml:1-8",
+          "role": "spec",
+          "note": "forbidden_patterns are JavaScript regular expressions matched case-sensitively against subject and body"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/config/config.ts:296-305",
+          "role": "source",
+          "note": "config accepts any valid RegExp, anchored ones included"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "validate-commit-messages#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"validate-commit-messages AC-3 an anchored forbidden pattern matches a body line\", () => {\n  const config = { ...DEFAULT_GIT_CONFIG, commit: { ...DEFAULT_GIT_CONFIG.commit, forbidden_patterns: [\"^Co-[Aa]uthored-[Bb]y:\"] } };\n  const result = validateCommitMessage(\"feat(x): y\\n\\nbody\\nCo-Authored-By: X <x@y>\\n\", config);\n  expect(result.ok).toBe(false);\n  expect(result.problems.join(\"\\n\")).toContain(\"^Co-[Aa]uthored-[Bb]y:\");\n});"
+      },
+      "recommendation": "Match each forbidden pattern against the subject and against every body line (or with multiline semantics), and document the matching unit in git.yaml.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "commit-cleanup-mismatch",
+      "rule": "validate-commit-messages#AC-1",
+      "title": "Comment lines before the subject are taken as the subject",
+      "claim": "Only blank lines are skipped before the subject, so a message file whose first non-blank line is a '#' comment (editor flow with a commit template that starts with comments) is rejected as malformed although git strips the comment and stores a valid subject.",
+      "trigger": "commit.template starts with '# Write <type>(<scope>): <summary> below' and the author writes 'feat(x): y' under it; the commit-msg hook receives '# Please enter\\nfeat(x): y\\n' and validateCommitMessage returns the 'subject must have the form' problem (run against dist).",
+      "impact": "Authors using a commented commit template are blocked by the hook with a misleading message; no bad commit is stored. Would drop to info if commit-msg receives the message after git's cleanup.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 33,
+        "line_end": 35,
+        "symbol": "validateCommitMessage",
+        "snippet": "const first = kept.findIndex((line) => line.trim() !== \"\");"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:33",
+          "role": "missing-guard",
+          "note": "guard for the editor flow: skip lines that are blank or start with the comment char when locating the subject"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:37-40",
+          "role": "source",
+          "note": "the comment-line handling is applied only to body lines"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "validate-commit-messages#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(validateCommitMessage(\"# Please enter the message\\nfeat(x): y\\n\", CONFIG).ok).toBe(true);"
+      },
+      "recommendation": "Decide whether the validator models the editor (strip) or -m (whitespace) cleanup for lines before the subject and apply it consistently to subject detection.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "body-detection-mismatch",
+      "rule": "validate-commit-messages#AC-6",
+      "title": "Body of '#' lines from git commit -m does not satisfy body_required",
+      "claim": "Body lines starting with '#' are excluded from the body check while the round-1 decision treats them as stored text for git commit -m, so a -m body such as '#123 closes the issue' is rejected under body_required: true although git stores it.",
+      "trigger": "commit.body_required: true and git commit -m 'feat(x): y' -m '#123 closes the issue'; validateCommitMessage returns 'body is required by commit.body_required: true' (run against dist).",
+      "impact": "Projects with body_required and issue references at the start of a line get false rejections from the hook; only a cost of rewording. The two rules on '#' lines (forbidden patterns: text; body: not text) are inconsistent for the same cleanup mode.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 42,
+        "line_end": 45,
+        "symbol": "validateCommitMessage",
+        "snippet": "const body = rest"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:37-45",
+          "role": "source",
+          "note": "comment says # lines are text for git commit -m but do not count as a body"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76",
+          "role": "sink",
+          "note": "body_required check uses the filtered body"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "validate-commit-messages#AC-6",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const config = { ...CONFIG, commit: { ...CONFIG.commit, body_required: true } };\nexpect(validateCommitMessage(\"feat(x): y\\n\\n#123 closes the issue\\n\", config).ok).toBe(true);"
+      },
+      "recommendation": "Treat '#' lines the same way in the body check and the forbidden-pattern check, or record the chosen cleanup model as a decision.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "commit-cleanup-mismatch",
+      "rule": null,
+      "title": "Scissors line recognized only with the '#' comment character",
+      "claim": "SCISSORS is hard-wired to '#', so with core.commentChar set (for example ';' or 'auto') the diff below the scissors line of git commit -v is matched against forbidden patterns and counts as body.",
+      "trigger": "git config core.commentChar ';' and git commit -v on a diff that adds 'Co-Authored-By:' text; the message 'feat(x): y\\n\\n; ------------------------ >8 ------------------------\\ndiff\\n+Co-Authored-By: a\\n' is rejected for the forbidden pattern (run against dist).",
+      "impact": "Only repositories with a non-default comment character; the hook rejects valid commits whose diff contains forbidden text, and body_required is satisfied by the diff.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 12,
+        "line_end": 12,
+        "symbol": null,
+        "snippet": "const SCISSORS = /^# -{24} >8 -{24}$/;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:29",
+          "role": "missing-guard",
+          "note": "guard: accept any single non-space comment character before the scissors, e.g. /^\\S -{24} >8 -{24}$/, or read core.commentChar"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(validateCommitMessage(\"feat(x): y\\n\\n; ------------------------ >8 ------------------------\\n+Co-Authored-By: a\\n\", CONFIG).ok).toBe(true);"
+      },
+      "recommendation": "Recognize the scissors line independent of the configured comment character.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "overbroad-match",
+      "rule": "check-id-uniqueness#AC-2",
+      "title": "Hashed bolt matched against topic and stage segments",
+      "claim": "The bolt-segment match accepts the bolt id without hash at any segment of the branch name, including the topic name, so a new bolt whose unit-slug equals a topic name is reported taken by an unrelated inception or topic branch.",
+      "trigger": "Branch feature/git-cli--inception--git-workflow-87d7fac1 exists; checkId({kind: 'bolt', id: 'git-cli-87d7fac1'}) with or without --intent git-workflow-87d7fac1 returns taken with that branch (run in a scratch repository against dist).",
+      "impact": "False exit 4 forces a different bolt slug; conservative, no duplicate is created.",
+      "location": {
+        "file": "integrations/specsmd/src/git/ids/check.ts",
+        "line_start": 173,
+        "line_end": 188,
+        "symbol": "matcherOf",
+        "snippet": "segments.includes(hashed[1]) &&"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/ids/check.ts:146-148",
+          "role": "source",
+          "note": "segmentsOf flattens topic, stage, bolt and intent parts"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/ids/check.ts:178",
+          "role": "missing-guard",
+          "note": "guard: require the construction shape, e.g. `const i = segments.indexOf(\"construction\"); return i >= 0 && segments[i + 1] === hashed[1] && i + 2 === segments.length - 1 && last.endsWith(`-${hashed[2]}`);`"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/ids/check.ts:187",
+          "role": "source",
+          "note": "--intent path has the same includes() match"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "check-id-uniqueness#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// repo with branch feature/git-cli--inception--git-workflow-87d7fac1 only\nconst r = await checkId({ root, kind: \"bolt\", id: \"git-cli-87d7fac1\", config, fetch: false });\nexpect(r.locations).toEqual([]);"
+      },
+      "recommendation": "Match the bolt segment only at the bolt position of a construction name.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "check-id-uniqueness#AC-2",
+      "title": "--intent inconsistent with the bolt hash disables the branch match",
+      "claim": "When --intent is given, the matcher uses only that intent and never checks it against the hash the bolt id carries, so a mistyped or wrong --intent makes the work branch of the bolt invisible and the result free instead of a usage error or a hash-based match.",
+      "trigger": "Branch feature/git-workflow--construction--git-cli-foundation--git-workflow-87d7fac1 exists; checkId({kind: 'bolt', id: 'git-cli-foundation-87d7fac1', intent: 'other-aaaaaaaa'}) finds no location (scratch repository: incomplete only because no remote base exists; free with exit 0 when the base ref is present).",
+      "impact": "A caller passing the wrong owning intent gets a false free and may reuse a bolt id that has a work branch; requires a caller error, hence low.",
+      "location": {
+        "file": "integrations/specsmd/src/git/ids/check.ts",
+        "line_start": 182,
+        "line_end": 188,
+        "symbol": "matcherOf",
+        "snippet": "segments.at(-1) === intent && segments.includes(boltSegment(id, intent))"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/ids/check.ts:182",
+          "role": "missing-guard",
+          "note": "guard: in targetOf for kind bolt, refuse with UsageError when the bolt id ends with an 8-hex hash that differs from the hash of --intent, or fall back to the hash-based match"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "check-id-uniqueness#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "await expect(checkId({ root, kind: \"bolt\", id: \"git-cli-foundation-87d7fac1\", intent: \"other-aaaaaaaa\", config, fetch: false })).rejects.toThrow(/intent/);"
+      },
+      "recommendation": "Validate that a hashed bolt id and --intent agree, or always apply the hash-based match.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the commit-msg hook receive the message before git's cleanup (comments and scissors still present)?",
+      "why_unresolved": "Not confirmed by running git commit with a hook in this review; it decides whether the comment-first finding is real."
+    },
+    {
+      "question": "Which cleanup model (editor strip vs -m whitespace) should the validator follow for '#' lines?",
+      "why_unresolved": "The round-1 decision covers forbidden patterns only; body detection and subject detection are not decided."
+    }
+  ]
+}

@@ -20,11 +20,13 @@ import { validateGateReport } from "../tests/gate-report.js";
 import {
   createLock,
   LockInvalidError,
+  namesSourceOf,
   readLock,
   writeLock,
 } from "../tests/lock.js";
 import { runGreenGate } from "../tests/green.js";
 import { runRedGate } from "../tests/red.js";
+import { resolveCommandTimeout } from "../tests/command-timeout.js";
 import type { GateOutcome, GateReport } from "../tests/types.js";
 import {
   consumeAmendments,
@@ -178,6 +180,21 @@ function applyFindingTests(
   return result;
 }
 
+/**
+ * EN: Command timeout for this gate run (environment, bolt, project, default; never snapshotted).
+ * RU: Таймаут команд для этого запуска ворот (окружение, болт, проект, по умолчанию; не входит в снимок).
+ */
+async function commandTimeout(
+  ctx: Awaited<ReturnType<typeof openContext>>,
+  cmd: CommandContext,
+): Promise<number> {
+  return resolveCommandTimeout({
+    root: ctx.root,
+    boltFile: ctx.paths.boltFile,
+    env: cmd.env,
+  });
+}
+
 export async function runRed(
   cmd: CommandContext,
   clock: Clock,
@@ -194,8 +211,10 @@ export async function runRed(
     const round = state.round;
     const key = `red-${String(round)}`;
     const attempt = (state.attempts[key] ?? 0) + 1;
+    const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runRedGate({
       cwd: ctx.root,
+      timeoutMs,
       bolt: ctx.bolt,
       round,
       attempt,
@@ -344,6 +363,7 @@ export async function runLock(
     if (extension) {
       previous = await readLock(ctx.paths.lockPath);
     }
+    const warnings: string[] = [];
     const lock = await createLock({
       cwd: ctx.root,
       bolt: ctx.bolt,
@@ -352,8 +372,14 @@ export async function runLock(
       ...(previous === undefined ? {} : { previous }),
       ...(amendment === null ? {} : { amendment }),
       now: ctx.clock,
+      timeoutMs: await commandTimeout(ctx, cmd),
+      onWarning: (message) => warnings.push(message),
     });
     await writeLock(ctx.paths.lockPath, lock);
+    const namesSources = { runner: 0, scan: 0 };
+    for (const file of Object.values(lock.files)) {
+      namesSources[namesSourceOf(file)] += 1;
+    }
     const now = nowOf(ctx);
     const artifacts = [repoPath(ctx, ctx.paths.lockPath)];
     let next: LoopState = {
@@ -378,9 +404,12 @@ export async function runLock(
         epoch: lock.epoch,
         files: Object.keys(lock.files).length,
         amendment: amendment !== null,
+        warnings,
+        names_sources: namesSources,
       },
       lines: [
         `lock epoch ${String(lock.epoch)}, ${String(Object.keys(lock.files).length)} test file(s)`,
+        ...warnings.map((message) => `warning: ${message}`),
       ],
     });
   });
@@ -422,8 +451,10 @@ export async function runGreen(
     const round = state.round;
     const key = `green-${String(round)}`;
     const attempt = (state.attempts[key] ?? 0) + 1;
+    const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runGreenGate({
       cwd: ctx.root,
+      timeoutMs,
       bolt: ctx.bolt,
       round,
       attempt,

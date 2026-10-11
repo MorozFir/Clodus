@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 2,
+  "finding": "f-4881eb54dfab",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:210-215",
+      "note": "stage start spreads the existing block and overwrites the single intent-wide provider key with the provider of the new stage worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:139-148",
+      "note": "topic start records one provider for both topic and inception worktrees"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/select.ts:52-71",
+      "note": "provider is chosen per run by Orca reachability, so two runs can select different providers"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:198-215",
+      "note": "every stage entry (topic, inception, operations) reports value(block, \"provider\")"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:22",
+      "note": "status must list each branch with its provider"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a stage start that selects a different provider than topic start changes the provider reported for topic and inception. start.ts:210-215 writes provider: record.provider into the one intent-wide key, select.ts:52-71 selects git or orca per run by Orca reachability, and status.ts:213 reports that same key for every stage entry. After topic start falls back to git and stage start uses Orca, status reports orca for the git topic and inception worktrees, which violates report-git-status AC-1; the file does not exist at base_commit, so the defect is introduced by the bolt."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-ba7a5817d4a5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1707",
+      "note": "any earlier command for which mayWriteFiles is true denies a -F file before it is read"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1623-1640",
+      "note": "mayWriteFiles returns true for every command not in HARMLESS_COMMANDS / HARMLESS_GIT, without looking at the -F path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1580-1619",
+      "note": "npm, mkdir and git checkout are absent from the harmless lists"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:25",
+      "note": "a valid message is allowed"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:121-123",
+      "note": "plan denies a -F file only when it cannot be read as a regular file of at most 1 MiB"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a valid -F message file is denied only because an unrelated command precedes the commit in the same line. checkCommitMessage at git-rules.ts:1700-1707 denies whenever run.commands.slice(0, inv.index).some(mayWriteFiles) holds, and mayWriteFiles (1623-1640) is true for any command outside the harmless lists, so `npm test && git commit -F msg.txt` is denied with the file never read. That contradicts the story criterion that a valid message is allowed and goes beyond the plan's denial cases at vc-01-plan.md:121-123, while staying fail-closed, so medium fits."
+}

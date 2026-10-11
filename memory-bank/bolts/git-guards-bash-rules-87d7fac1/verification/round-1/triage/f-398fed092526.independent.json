@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-398fed092526",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:24",
+      "note": "AC-3 is quantified over any current branch, an invariant criterion"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.test.ts:353-389",
+      "note": "explicit protected-destination pushes use makeProject(\"feature/x\") only; main is tested only with a bare push"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.test.ts:594-595",
+      "note": "the only fc.assert property in the file belongs to branch-name-and-force-push-guard AC-2"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-02-test-plan.md:195-198",
+      "note": "properties list has no entry for protected-branch-guard#AC-3"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the 'Given any branch' criterion protected-branch-guard AC-3 has a property test or at least explicit-destination cases from more than one current branch. The AC-3 tests at git-rules.test.ts:353-389 run explicit pushes to main/dev only from feature/x (main only for a bare push), the only property in the file (line 594) covers branch-name AC-2, and the test plan properties list at vc-02-test-plan.md:195-198 omits AC-3. A missing property test for an invariant criterion is medium under the coverage rubric, so the finding stands at its reported level."
+}

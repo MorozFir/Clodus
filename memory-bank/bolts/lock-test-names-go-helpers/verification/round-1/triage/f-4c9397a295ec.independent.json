@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 1,
+  "finding": "f-4c9397a295ec",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:253-258",
+      "note": "a non-_test.go helper file only adds its directory basename to utilityNames, never its directory to helperDirectories"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:265-274",
+      "note": "a same-package _test.go importing only \"testing\" is not widened, has no own dynamic .Run call, and is skipped by the empty-functions continue"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:103",
+      "note": "RUN_CALL needs a receiver before .Run, so a direct RunCases(t, ...) call is not counted in the caller"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:267-270",
+      "note": "a file absent from the dynamic map keeps its scanned names with no fallback marking or unresolved_titles"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:28",
+      "note": "go test_globs lock **/testutil/** and **/testhelpers/**, so both files are in the lock"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-subtest-owner-ranges.md:24",
+      "note": "AC-1 forbids silently locking a test whose dynamic t.Run lives in a test utility package helper"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a _test.go file in the same directory as a non-_test.go dynamic helper is marked dynamic when it calls the helper without an import. packageDynamicRuns records such a helper only as a basename in utilityNames (lines 256-257), the same-package test imports only \"testing\" so the import match at 265-269 fails, its directory is not in helperDirectories, and its own scan has no dynamic call, so line 272 skips it and lock.ts:267-270 keeps the scanned names with unresolved_titles unset. That locks TestSelf without its cases and without a scan fallback count, which AC-1 rules out for helpers of a test utility package matched by the go test_globs."
+}

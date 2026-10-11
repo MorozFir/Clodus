@@ -1,7 +1,11 @@
 import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanupTempDirs } from "../shared/test-helpers.js";
+import {
+  cleanupTempDirs,
+  gitSync,
+  writeFiles,
+} from "../shared/test-helpers.js";
 import { Project } from "../gate/loop/test-helpers.js";
 import { discoverActive } from "./active.js";
 import { checkBash, type BashContext } from "./bash-rules.js";
@@ -16,6 +20,10 @@ import {
   view,
   type StateOptions,
 } from "./test-helpers.js";
+
+// EN: Signature text is built at run time so this file holds no literal attribution text.
+// RU: Текст подписи собирается во время выполнения, поэтому файл не содержит буквального текста атрибуции.
+const TRAILER_UC = ["Co", "Authored", "By"].join("-");
 
 afterEach(cleanupTempDirs);
 
@@ -180,10 +188,9 @@ describe("write-like commands against tests (AC-3)", () => {
     "git stash show -p",
     "git apply --check fix.patch",
     "git apply --stat fix.patch",
-    "git reset --soft HEAD~1",
     "git restore --staged src/x.test.ts",
     "git checkout main",
-    "git checkout -b topic",
+    "git checkout -b feature/topic",
     "git log --oneline",
     "sed s/a/b/ src/x.test.ts",
     "grep -rn rm src",
@@ -953,5 +960,105 @@ describe("cd with options and with a target that is not static (cd-tracking-unkn
         options,
       ),
     ).toMatch(/^deny/);
+  });
+});
+
+describe("git rules are reachable through checkBash (git-guards wiring)", () => {
+  const CHEAP = 'git commit -m "docs(x): y"';
+
+  async function git(
+    s: Setup,
+    command: string,
+    caller: Caller = MAIN,
+    views: boolean = true,
+  ): Promise<string> {
+    const ctx = s.ctx(caller);
+    const result = await checkBash(
+      command,
+      views ? ctx : { ...ctx, views: [] },
+    );
+    return result.kind === "allow" ? "allow" : `deny: ${result.reason}`;
+  }
+
+  it("protected-branch-guard AC-1 a commit on a protected branch is denied through checkBash", async () => {
+    const s = setup();
+    expect(await git(s, CHEAP)).toMatch(
+      /^deny: git guard \[protected-branch\]/,
+    );
+  });
+
+  it("protected-branch-guard AC-1 the git rules apply with an empty list of views", async () => {
+    const s = setup();
+    expect(await git(s, CHEAP, MAIN, false)).toMatch(
+      /^deny: git guard \[protected-branch\]/,
+    );
+    expect(await git(s, "git push origin dev", MAIN, false)).toMatch(
+      /^deny: git guard \[protected-branch\]/,
+    );
+  });
+
+  it("commit-message-guard AC-1 a non-conventional message is denied through checkBash with and without views", async () => {
+    const s = setup();
+    gitSync(s.root, "checkout", "-q", "-b", "feature/x");
+    expect(await git(s, 'git commit -m "fix stuff"')).toMatch(
+      /^deny: git guard \[commit-message\]/,
+    );
+    expect(await git(s, 'git commit -m "fix stuff"', MAIN, false)).toMatch(
+      /^deny: git guard \[commit-message\]/,
+    );
+    expect(await git(s, CHEAP, MAIN, false)).toBe("allow");
+  });
+
+  it("human-only-publish-guard AC-1 a role run cannot push through checkBash", async () => {
+    const s = setup();
+    gitSync(s.root, "checkout", "-q", "-b", "feature/x");
+    expect(
+      await git(s, "git push origin feature/x", sub("implementer"), false),
+    ).toMatch(/^deny: git guard \[human-only\]/);
+  });
+
+  it("human-only-publish-guard AC-2 the main session is told to run the command itself", async () => {
+    const s = setup();
+    gitSync(s.root, "checkout", "-q", "-b", "feature/x");
+    expect(await git(s, "gh pr create --title x")).toContain(
+      "! gh pr create --title x",
+    );
+  });
+
+  it("protected-branch-guard AC-4 regression: aidlc-git and aidlc-gate calls are not blocked on a protected branch", async () => {
+    const s = setup();
+    const commands = [
+      "aidlc-git integrate --bolt some-bolt-87d7fac1",
+      "node dist/bin/aidlc-git.js integrate --bolt some-bolt-87d7fac1",
+      "aidlc-gate status --bolt some-bolt-87d7fac1",
+    ];
+    for (const command of commands) {
+      expect(await git(s, command)).toBe("allow");
+      expect(await git(s, command, MAIN, false)).toBe("allow");
+    }
+  });
+
+  it("commit-message-cleanup-modes AC-1 the guard keeps # body lines as body text end to end", async () => {
+    const s = setup();
+    gitSync(s.root, "checkout", "-q", "-b", "feature/x");
+    writeFiles(s.root, {
+      "memory-bank/git.yaml":
+        "schema: aidlc-git/v1\ncommit:\n  body_required: true\n",
+      "note.txt": "docs(x): y\n\n# detail\n",
+      "trailer.txt": "docs(x): y\n\n# " + TRAILER_UC + ": Bot\n",
+    });
+    expect(
+      await git(s, 'git commit -m "docs(x): y" -m "# detail"', MAIN, false),
+    ).toBe("allow");
+    expect(await git(s, "git commit -F note.txt", MAIN, false)).toBe("allow");
+    expect(await git(s, "git commit -F trailer.txt", MAIN, false)).toMatch(
+      /^deny: git guard \[commit-message\]/,
+    );
+  });
+
+  it("protected-branch-guard AC-1 the existing read-only role allowlist still applies after the git rules", async () => {
+    const s = setup({ phase: "verifying", round: 1 });
+    gitSync(s.root, "checkout", "-q", "-b", "feature/x");
+    expect(await git(s, "git diff", sub("security"))).toBe("allow");
   });
 });

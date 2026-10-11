@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 2,
+  "finding": "f-8f0912731756",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1830",
+      "note": "PROTECTED_SECTIONS holds only core and aidlc; include and includeif are absent"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1964-1978",
+      "note": "rename-section names ['foo','include'] or ['foo','includeif.onbranch:x'] match neither PROTECTED_SECTIONS nor DYNAMIC_TEXT, so configProblem returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:40",
+      "note": "DYNAMIC_TEXT is /[$`]/ and does not match plain section names"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1893-1901",
+      "note": "the rule already treats include.path and includeIf.*.path as protected keys, so foo.path is allowed by the key check at 1990 while the include target is denied only in direct form"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2071-2081",
+      "note": "checkHooksConfig is the only check of git config subcommands; no other rule handles sub config"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47",
+      "note": "EC-4 requires denying git config forms that write core.hooksPath, including section renames"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether renaming an unprotected section that holds path into include or includeIf.<cond> passes the hooks-config rule while the equivalent include.path write is denied. The section branch of configProblem (git-rules.ts:1964-1978) checks only PROTECTED_SECTIONS (core, aidlc at line 1830) and DYNAMIC_TEXT, so `git config foo.path x` passes the key check (1990, isProtectedKey 1895-1901) and `git config rename-section foo include` returns null. This yields the include.path entry that the rule denies in direct form, an indirect core.hooksPath write that EC-4 in vc-01-plan.md:47 requires to be denied, and medium fits because push stays human-only."
+}

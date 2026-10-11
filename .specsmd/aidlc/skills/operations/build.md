@@ -40,6 +40,16 @@ Create deployable packages (containers, functions, bundles) for a Unit and docum
 
 ## Process
 
+### 0. Start the Operations Stage
+
+Create the branch and worktree of the operations stage once per intent (skip when the `git:` block of `requirements.md` already records an operations branch):
+
+```text
+aidlc-git stage start --intent <intent-id> --stage operations
+```
+
+Run the build and write the build documentation in the operations worktree that the command prints.
+
 ### 1. Verify Prerequisites
 
 Check construction completion:
@@ -60,16 +70,28 @@ Analyze unit structure to determine build strategy:
 
 ### 3. Determine Version
 
-Generate semantic version:
+Generate semantic version `MAJOR.MINOR.PATCH`:
 
 ```markdown
 ## Version Calculation
 
 Base: {major}.{minor}.{patch}
-Commit: {short-sha}
-Tag: v{version}-{commit}
+Version: {version}
+Tag: created by `aidlc-git release finish` for {version}
 
-Example: v1.2.0-abc123
+Example: 1.2.0
+```
+
+The version tag comes from the release flow, not from the commit hash. Start the release branch for the version with:
+
+```text
+aidlc-git release start --version <semver>
+```
+
+When the build and the deploy are verified, finish the release. The command only creates the version tag and writes the MR/PR files; it does not merge, the merge into `main` and `dev` goes through the MR/PR:
+
+```text
+aidlc-git release finish --version <semver> --summary "<summary>"
 ```
 
 ### 4. Execute Build
@@ -80,7 +102,7 @@ Run appropriate build commands:
 2. **Build**: Compile/bundle
 3. **Test**: Run final verification
 4. **Package**: Create deployable artifact
-5. **Tag**: Apply version tag
+5. **Tag**: The version tag is applied by `aidlc-git release finish`, do not create tags by hand
 
 ### 5. Push to Registry
 

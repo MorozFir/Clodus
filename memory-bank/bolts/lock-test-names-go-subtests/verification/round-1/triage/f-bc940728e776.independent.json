@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "finding": "f-bc940728e776",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+      "note": "The negative lookahead (?![\"`]) rejects any first argument that starts with a quote, so t.Run(\"case \"+tc.name, ...) is not counted as dynamic."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:235-244",
+      "note": "Hunk @@ -217 +218 in the bolt diff: applyGoSubtestNames sends only files whose findDynamicRuns().functions is non-empty to the go run; any other Go file keeps the scanned names unchanged."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:163",
+      "note": "GO_RUN matches any <ident>.Run(\" call, including one whose first argument only begins with a literal."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:260-279",
+      "note": "The scanner takes the literal at the quote (\"case \") as the whole title and records it as TestX/case_, a name go test never reports for TestX/case_<name>."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:17",
+      "note": "The story asks for runner names for subtests created with a non-literal t.Run name, and \"case \"+tc.name is non-literal."
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:44-45",
+      "note": "Plan decision 5 defines a dynamic call as one whose first argument does not start with a string literal, which is the narrower rule the code implements."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a t.Run name that starts with a literal and then concatenates a variable is treated as dynamic. DYNAMIC_RUN at go-subtests.ts:83 rejects any first argument that starts with a quote, so a file with such a call never reaches the go run at lock.ts, and the scanner at test-scan.ts:260-279 locks the literal prefix alone as TestX/case_. The lock therefore holds a phantom name and is missing the real subtest ids, which falls short of the story's non-literal-name requirement; the code follows plan decision 5, so the gap lies between the plan and the story, and medium severity fits."
+}

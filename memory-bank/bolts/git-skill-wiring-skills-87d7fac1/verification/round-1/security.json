@@ -1,0 +1,56 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "d5adaa8a49e58b649029708a33c499724501def1",
+  "reviewed_tree": "8e431da2b46165fd7957a1a0d534467f620f7e8b",
+  "coverage": [
+    { "file": ".specsmd/aidlc/scripts/artifact-validator.cjs", "verdict": "no-sink", "note": "Change narrows the --fix writes: result.expected (derived from folder/file names) must pass the story/bolt pattern and not be ordinal before it is written into frontmatter (isAcceptedName); exit code now non-zero while an unfixed error remains. Hardening only, no new sink." },
+    { "file": ".specsmd/aidlc/scripts/bolt-complete.cjs", "verdict": "no-sink", "note": "Traced: bolt id from argv now must match ^[a-z0-9]+(?:-[a-z0-9]+)*$ before path building (stricter than base). spawnSync(AIDLC_GIT_BIN||'aidlc-git', argv array, shell:false): no shell metacharacter path. intent (bolt.md frontmatter) and summary (argv) are passed as values of --intent/--summary; aidlc-git parses with node:util parseArgs strict:true (integrations/specsmd/src/shared/cli.ts:397), so a dash-prefixed value is rejected as ambiguous rather than read as an option, and commit/integrate re-validate intent and bolt with assertIdentifier (commands/commit.ts:240,251; commands/integrate.ts:524,539) and the message with assertValidMessage. AIDLC_GIT_BIN is an environment variable (precedent G3); it gives no capability beyond running the chosen binary directly, which the role could already do, and the fixed argv cannot form 'publish --confirm'. Hook parity checked: completionTarget (src/hook/bash-rules.ts:62-84) takes the first non-dash word after the script, which equals argv[2] whenever argv[2] passes the new SLUG check. Story path traversal through frontmatter stories ids in findStoryFile is pre-existing and not widened (code only moved into resolveStoryFiles); no boundary since the script is repository code itself." },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-replan.md", "verdict": "no-sink", "note": "Instruction text: example ids and aidlc-git id new/check and integrate calls; no instruction-like text aimed at reviewers." },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-start.md", "verdict": "no-sink", "note": "Instruction text adding aidlc-git bolt start/commit calls and the --summary option of bolt-complete. Summary is model-authored from the staged diff and shown in double quotes in a text block; precedent G11 (no untrusted input path demonstrated), see unknowns." },
+    { "file": ".specsmd/aidlc/skills/inception/bolt-plan.md", "verdict": "no-sink", "note": "Instruction text: id generation/check and inception commit call." },
+    { "file": ".specsmd/aidlc/skills/inception/intent-create.md", "verdict": "no-sink", "note": "Instruction text: aidlc-git id new/check and topic start." },
+    { "file": ".specsmd/aidlc/skills/inception/requirements.md", "verdict": "no-sink", "note": "Instruction text: inception commit call." },
+    { "file": ".specsmd/aidlc/skills/inception/review.md", "verdict": "no-sink", "note": "Instruction text: inception commit and integrate after user approval." },
+    { "file": ".specsmd/aidlc/skills/inception/story-create.md", "verdict": "no-sink", "note": "Instruction text: story id check and commit call." },
+    { "file": ".specsmd/aidlc/skills/inception/units.md", "verdict": "no-sink", "note": "Instruction text: unit id check and commit call." },
+    { "file": ".specsmd/aidlc/skills/master/analyze-context.md", "verdict": "no-sink", "note": "Instruction text: read git: blocks or aidlc-git status --json (read-only)." },
+    { "file": ".specsmd/aidlc/skills/master/project-init.md", "verdict": "no-sink", "note": "Instruction text: aidlc-git config init with user-chosen options; existing git.yaml is kept. Default forbidden_patterns preserve the attribution rule." },
+    { "file": ".specsmd/aidlc/skills/master/route-request.md", "verdict": "no-sink", "note": "Instruction text: read-only status lookup." },
+    { "file": ".specsmd/aidlc/skills/operations/build.md", "verdict": "no-sink", "note": "Instruction text: stage start, release start/finish through aidlc-git; no manual tagging. No push/publish instruction added." },
+    { "file": ".specsmd/aidlc/templates/construction/bolt-template.md", "verdict": "no-sink", "note": "Template example ids only." },
+    { "file": "CLAUDE.md", "verdict": "no-sink", "note": "Branch naming and id check wording; no capability or permission change, no reviewer-addressed instructions." },
+    { "file": "integrations/specsmd/test/vendored-git-wiring-carry-over.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/test/vendored-git-wiring-construction.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests); uses a fake AIDLC_GIT_BIN in a temporary project." },
+    { "file": "integrations/specsmd/test/vendored-git-wiring-inception.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/test/vendored-git-wiring-ops-master.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/test/vendored-git-wiring-project-init.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/bolt.md", "verdict": "no-sink", "note": "Bolt state document; scanned added lines for reviewer-addressed instructions, none found." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/vc-01-plan.md", "verdict": "no-sink", "note": "Plan document; Security Surface used as starting point." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/vc-02-test-plan.md", "verdict": "no-sink", "note": "Plan document." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "Notes document." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "Gate report data." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "Gate report data." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/verification/gates/red-0-2.json", "verdict": "no-sink", "note": "Gate report data." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/verification/state.json", "verdict": "no-sink", "note": "Loop state data." },
+    { "file": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/verification/test-lock.json", "verdict": "no-sink", "note": "Test lock data." },
+    { "file": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/construction-log.md", "verdict": "no-sink", "note": "Log document." },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "Vendoring manifest; not loaded at runtime." },
+    { "file": "vendor/specsmd/patches/git-workflow-wiring.patch", "verdict": "no-sink", "note": "Patch mirroring the .specsmd changes reviewed above (same AIDLC_GIT_BIN/spawnSync code)." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "bolt-complete.cjs passes bolt.id (frontmatter id, falling back to the folder name; readBolt at .specsmd/aidlc/scripts/bolt-complete.cjs:231) to aidlc-git commit/integrate, while the completion hook gates on the argv folder id. A bolt.md whose frontmatter id names another bolt would integrate that other bolt.",
+      "why_unresolved": "Not reported because aidlc-git integrate --bolt <id> is already allowed directly by the hook (git-rules tests 'aidlc-git integrate on dev is allowed') and integrate.ts does not check completion state, so no capability is gained; whether integrate should itself enforce the completion gate for verified bolts is a design question outside this bolt."
+    },
+    {
+      "question": "Skills tell the session to write a commit summary from git diff --cached and run aidlc-git commit ... --summary \"<summary>\" with double quotes; text copied from diff content containing $(...) or backticks would be expanded by the shell.",
+      "why_unresolved": "No path from untrusted repository content into the summary was demonstrated (the diff is the session's own staged change; precedent G11), and whether the PreToolUse hook flags command substitution inside double-quoted arguments was not traced."
+    }
+  ]
+}

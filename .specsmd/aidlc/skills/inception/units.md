@@ -70,7 +70,7 @@ Break the Intent into independently deployable Units of Work based on project ty
        enabled: true
        decomposition: feature-based
        default_bolt_type: simple-construction-bolt
-       naming_pattern: "{intent}-ui"
+       naming_pattern: "web-ui"
    ```
 
 3. **Determine which unit types to create**:
@@ -130,7 +130,7 @@ This mapping ensures:
 When `frontend.enabled: true` in the project type configuration, create a frontend unit:
 
 ```markdown
-### Unit N: {intent}-ui
+### Unit N: web-ui
 
 - **Purpose**: Frontend application (pages, components, state management)
 - **Responsibility**: User interface and client-side logic
@@ -143,7 +143,7 @@ When `frontend.enabled: true` in the project type configuration, create a fronte
 
 **Frontend unit characteristics**:
 
-- Named using `naming_pattern` from catalog (default: `{intent}-ui`)
+- Named using `naming_pattern` from catalog (default: `web-ui`)
 - Depends on ALL backend service units
 - Uses `simple-construction-bolt` (not DDD)
 - Assigned all user-facing requirements (UI, UX, interactions)
@@ -152,7 +152,7 @@ When `frontend.enabled: true` in the project type configuration, create a fronte
 
 ```yaml
 ---
-unit: {intent}-ui
+unit: web-ui
 unit_type: frontend
 default_bolt_type: simple-construction-bolt
 ---
@@ -180,7 +180,7 @@ Present proposed decomposition with their assigned requirements:
 - **Assigned Requirements**: FR-3, FR-4
 ...
 
-### Unit N: {intent}-ui (if frontend enabled)
+### Unit N: web-ui (if frontend enabled)
 - **Purpose**: Frontend application
 - **Unit Type**: frontend
 - **Dependencies**: All backend units
@@ -195,6 +195,7 @@ Present proposed decomposition with their assigned requirements:
    Update `units.md` with all units for this intent
 
 3. **Create Unit Directories**:
+   Before creating a unit, check that its slug is free: `aidlc-git id check --kind unit --id <unit-slug> --intent <intent-id>`
    For each unit: `{schema.units}/{unit-slug}/`
 
 4. **Create Unit Brief** (CRITICAL):
@@ -220,7 +221,7 @@ Present proposed decomposition with their assigned requirements:
 
    **Note**: The `unit` field uses the full folder name, a symbolic slug without a numeric prefix. This matches the folder structure and enables direct path construction in scripts.
 
-   Story naming uses the story title (e.g., `user-signup.md`). No prefix field needed.
+   Unit folders are slug-only `{unit-slug}` (no hash; only the intent id carries the hash created with `aidlc-git id new`). Story naming uses the story title (e.g., `user-signup.md`). No prefix field needed.
 
    **For frontend units**, also include:
 
@@ -228,6 +229,14 @@ Present proposed decomposition with their assigned requirements:
    unit_type: frontend
    default_bolt_type: simple-construction-bolt
    ```
+
+5. **Commit the Units**: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+   ```text
+   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
 
 ### 8. Validate Independence
 

@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "finding": "f-bb2cc428cc01",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:548-550", "note": "runGit spawns aidlc-git without a cwd option, so both calls inherit the script's working directory" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:575-581", "note": "gitCompletion runs commit and then integrate back to back through the same runGit" },
+    { "ref": "integrations/specsmd/src/git/commands/common.ts:13-16", "note": "repositoryRoot is git rev-parse --show-toplevel of the cwd, i.e. the worktree the script runs in" },
+    { "ref": "integrations/specsmd/src/git/commands/commit.ts:260-276", "note": "commit refuses unless the branch checked out at root is the bolt's recorded git.branch, so it succeeds only from the bolt worktree" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:298-299", "note": "work.worktree is the worktree that has the bolt branch checked out" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:356-360", "note": "integrate refuses when root equals the bolt branch worktree" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/wire-construction-skills.md:23", "note": "AC-2 requires bolt-complete.cjs to call the completion commit and integrate --bolt on a bolt with a git block" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether one inherited cwd can satisfy both aidlc-git commit and aidlc-git integrate for the same bolt. commit.ts:273-276 requires the cwd's checked-out branch to equal the bolt's git.branch (only possible in the bolt worktree, since git checks a branch out in one worktree at a time), while integrate.ts:356-360 refuses exactly when the cwd root is that bolt worktree, and bolt-complete.cjs:550 passes no cwd to either spawn. So for every bolt with a git block one of the two calls is refused, the bolt branch is never integrated by the script and AC-2's completion flow fails on its main path, which fits high."
+}

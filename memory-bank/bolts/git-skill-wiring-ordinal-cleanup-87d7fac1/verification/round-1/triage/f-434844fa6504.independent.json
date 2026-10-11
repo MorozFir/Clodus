@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-ordinal-cleanup-87d7fac1",
+  "round": 1,
+  "finding": "f-434844fa6504",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:256-260",
+      "note": "reviewed tree: findStoryFile still returns the first readdir entry whose base name starts with '<storyId>-', so story id '001' resolves to '001-name.md' and a missing exact file resolves to a prefix-sharing story"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:315-316",
+      "note": "story ids come straight from bolt.md frontmatter into findStoryFile with no ordinal check; the only ordinal guard (line 586) tests the bolt id argument"
+    },
+    {
+      "ref": "e9a74df:.specsmd/aidlc/scripts/bolt-complete.cjs:266-270",
+      "note": "base_commit: identical prefix-match loop with the same condition baseName.startsWith(`${storyId}-`)"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:84-92",
+      "note": "FR-3 asks to remove legacy numeric id handling from bolt-complete.cjs; AC tests only the bolt id argument"
+    }
+  ],
+  "rationale": "The claim turns on whether findStoryFile still resolves a story id by '<storyId>-' prefix, which makes ordinal story ids such as '001' and prefix-sharing ids resolve to other files. Lines 256-260 of the reviewed tree keep that loop unchanged, and story ids from frontmatter reach it at lines 315-316 without any ordinal check, so the claim holds as stated. The same loop exists in the same form at base_commit e9a74df lines 266-270; the bolt left it in place rather than introducing it, even though FR-3 asks for legacy numeric handling to be removed."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 2,
+  "finding": "f-1323d4ae8aa9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:35-41",
+      "note": "rest = lines after the subject, starting with the blank separator line; rawBody = rest.join(\"\\n\") therefore always begins with \"\\n\" when a separator is present"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:83",
+      "note": "expression = new RegExp(pattern) without the m flag, so ^ anchors only at the start of the whole string"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:90",
+      "note": "pattern tested against subject and the joined rawBody only; no per-line test"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/config/config.ts:296-305",
+      "note": "loader accepts any compilable RegExp, anchored patterns included"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-foundation-87d7fac1/vc-01-plan.md:70",
+      "note": "validate-commit-messages#AC-3: a body matching any commit.forbidden_patterns entry must fail naming the pattern"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a ^-anchored forbidden pattern can match a body line when rawBody is tested as one string without the m flag. Line 41 joins the lines after the subject starting with the blank separator and line 83 compiles the pattern without flags, so ^ can only match before that leading newline; replaying lines 28-41 and 90 in node for 'feat(x): y\\n\\nCo-Authored-By: X' and for the finding's trigger both return no match. Even under the literal string reading of AC-3 a body whose text is exactly the trailer passes, so the criterion is not met for anchored patterns, while the unanchored defaults are unaffected, which keeps medium."
+}

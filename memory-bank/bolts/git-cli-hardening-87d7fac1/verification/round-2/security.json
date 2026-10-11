@@ -1,0 +1,73 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 2,
+  "role": "security",
+  "base_commit": "136854384280be5a693359f99ea917cbc4b60666",
+  "reviewed_tree": "77001a5c867a8df1f091833679b4d94704ded450",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/commit.ts", "verdict": "no-sink", "note": "commit pathspec list built from stagedChanges paths (subset of the staged pathspecs), written as literal pathspecs to a private 0600 file; argv-only git, committed scope not widened" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.ts", "verdict": "no-sink", "note": "createExclusive only exported; static warning string; write path unchanged" },
+    { "file": "integrations/specsmd/src/git/commands/delivery-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "no-sink", "note": "target set deduplicated; git tag -d result checked and reported; tag from a validated version; argv-only exec" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-commit.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-config.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-flow.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-publish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-record-type.test.ts", "verdict": "no-sink", "note": "test-only file added in round 2 (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-status.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-extra-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "no-sink", "note": "half-done-removal state returned only when recordedIntegration is non-null; unreadable worktree records are skipped and named, not trusted; work record read errors refuse (fail closed). All worktrees belong to the same local user, no principal boundary" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "no-sink", "note": "round 2: withDocsType (line 54-61, used at 258) relaxes only the type rule for the tool-generated docs(<unit>) record subject; forbidden patterns stay applied to the whole message including change paths. git branch -D only after merge-base --is-ancestor into the topic; branch name from buildBranchName; reset --hard rollback limited to commits of this run; argv-only git" },
+    { "file": "integrations/specsmd/src/git/commands/pr.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/publish.test.ts", "verdict": "no-sink", "note": "body passed as one argv value after --body/--description via spawn without shell; cobra/pflag take the next element as the value even when it starts with '-', so no option injection; size refusal before any push; tag containment check on a v<semver>-validated tag" },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "no-sink", "note": "body passed as one argv value via spawn without shell, no option injection; oversize refusal before any push; MR body is published content, its presence in argv is not an exposure; pr_tool path refusal unchanged (predates)" },
+    { "file": "integrations/specsmd/src/git/commands/release.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/status-findings-sources.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/status-sources.ts", "verdict": "no-sink", "note": "read-only git show/cat-file on refs listed by for-each-ref; warnings only (exclusion log-spoofing for stderr echo)" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "no-sink", "note": "read-only lookup of the record on local branch tips for display" },
+    { "file": "integrations/specsmd/src/git/finish/checks.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "no-sink", "note": "round 2: trimAfterClosingQuote (404-414) skips the character after each backslash and cuts at the first unescaped quote; git always escapes a quote inside a C-quoted name, so the cut point is the real closing quote and no crafted file name can make the decoded path differ from the real one (no parser differential into ALLOWED_PATHS); a header without a closing quote still fails closed at 443-448. The scan enforces a commit-text policy, not a capability gate between principals (G4 list)" },
+    { "file": "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts", "verdict": "no-sink", "note": "test-only file added in round 2 (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.ts", "verdict": "no-sink", "note": "argv built as array; formatCommand quotes for display only; findOversizedStep checks every merge-request argv element by UTF-8 byte length" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "no-sink", "note": "only adds the subject label passed to assertValidMessage" },
+    { "file": "integrations/specsmd/src/git/hardening-literals.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/messages/templates.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/messages/templates.ts", "verdict": "no-sink", "note": "only the refusal message subject is parameterized; validation unchanged" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "no-sink", "note": "test helper constants imported only by tests (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-0e13eb3f24f7", "state": "resolved", "evidence": "integrations/specsmd/src/git/commands/integrate.ts:258 validates the record message with withDocsType(environment.config)" },
+    { "id": "f-3dc034ae5e1a", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/integrate.ts:542 (accepted behavior, unchanged)" },
+    { "id": "f-46d0ba74c562", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/status-sources.ts:219 still probes only refs/heads/<b>^{commit}" },
+    { "id": "f-492e5dc60baf", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/integrate-resolve.ts:338 unchanged; a non-mapping git: value still yields undefined" },
+    { "id": "f-57a9a81a9067", "state": "resolved", "evidence": "integrations/specsmd/src/git/finish/checks.ts:442 decodes trimAfterClosingQuote(header), cutting the trailing TAB" },
+    { "id": "f-62b963bfe791", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/integrate.ts:553 headOf after the merge still runs before the try block" },
+    { "id": "f-80a5fd091fbc", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/checks.ts:125 unchanged (accepted)" },
+    { "id": "f-9dcf7bc54e1e", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/publish.ts:225 treats any non-zero merge-base status as not an ancestor" },
+    { "id": "f-a095da03edfb", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/integrate-resolve.ts:352 refusal; no test file changed in round 2 covers the stage requirements.md branch" },
+    { "id": "f-acb747b0dd3b", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:231 unchanged since round 1" },
+    { "id": "f-b1558a6d4ca9", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/integrate.ts:463 calls assertGeneratedMergeRequest without the MR/PR text subject in pr mode" },
+    { "id": "f-c94be90a99d0", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/publish-plan.ts:49 passes request.body as argv; no NUL check was added before the pushes" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the forbidden-pattern scan of intent finish (checks.ts scanForbiddenPatterns) need to cover files that git renders as binary (for example through a repository .gitattributes '-diff' entry), whose added lines never appear as '+' lines?",
+      "why_unresolved": "Behavior predates this change and the scan enforces a commit-text policy rather than a security boundary between principals; whether it is meant to guard against the session itself is a design decision not stated in the plan or standards."
+    },
+    {
+      "question": "The reviewed tree id 77001a5c867a8df1f091833679b4d94704ded450 given in the task does not equal git rev-parse HEAD^{tree} (933cd8cc...) or HEAD:integrations (f2066884...); is it a tree of production files only?",
+      "why_unresolved": "The review was done on the work tree at HEAD 22a4fdb; how the gate computes reviewed_tree is not visible to this role."
+    }
+  ]
+}

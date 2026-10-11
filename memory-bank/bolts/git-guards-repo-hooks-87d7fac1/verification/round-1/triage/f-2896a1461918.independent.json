@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-2896a1461918",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.test.ts:800-804",
+      "note": "The missing-message-file test asserts code 2 and only result.err.length > 0; it never checks the usage text, unlike the unknown-hook test at line 797."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:314-317",
+      "note": "The implementation writes USAGE plus a reason to stderr and returns EXIT_USAGE, but the test does not observe the USAGE part."
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:36",
+      "note": "EC-7 requires exit 2 with usage on stderr for a missing message-file argument."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the test for commit-msg without a message file observes the usage text that EC-7 requires. The test at git-hook.test.ts:800-804 checks the exit code 2 and only that stderr is non-empty, so any stderr output passes, while git-hook.ts:315 prints USAGE that goes unobserved. The main behavior (exit 2) is asserted and only the usage clause is untested, so the reported low severity fits the coverage rule."
+}

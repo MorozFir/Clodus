@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 4,
+  "finding": "f-47e8296872f5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:221-235",
+      "note": "the work branch is git.branch of bolt.md or <stage>_branch of requirements.md, used as written whenever it is filled"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:236-240",
+      "note": "the only refusal is equality with topic.topic or membership in protected_branches; no check that the branch is a work branch of this topic, stage, bolt and intent"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:241-256",
+      "note": "the remaining checks only require that the branch exists and has a registered worktree, which another topic's branch satisfies"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:154-166",
+      "note": "after the merge, containment and registration pass, so the worktree is removed and the branch deleted"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/integrate-work-branch.md:22",
+      "note": "AC-1 merges, records and removes the work branch of the target, not an arbitrary branch"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resolveWorkBranch refuses a recorded branch that is not a work branch of this target, for example another intent's topic named in bolt.md git.branch. The branch is read verbatim from the record at integrate-resolve.ts:221-235, and the guard at 236-240 refuses only the topic itself and protected branches; the existence and worktree checks at 241-256 and the provider removal at git-provider.ts:154-166 then accept, merge, remove and delete such a branch. AC-1 promises to integrate and delete the target's own work branch, so a wrong record makes integrate merge, record and delete a foreign branch, and the medium level fits the plausible but specific trigger of a wrong record."
+}

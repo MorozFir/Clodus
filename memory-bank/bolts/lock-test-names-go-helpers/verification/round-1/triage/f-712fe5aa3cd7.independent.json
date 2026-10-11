@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 1,
+  "finding": "f-712fe5aa3cd7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:253-258",
+      "note": "a dynamic helper in a non-_test.go file only adds the directory basename to utilityNames; its own directory never enters helperDirectories"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:265-274",
+      "note": "an in-package test importing only \"testing\" has imported false and its directory is not in helperDirectories, so widened is false, functions is [] and the file is skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:103",
+      "note": "RUN_CALL needs `<ident>.Run(`, so a direct `RunCases(t, ...)` call gives the test file no dynamic function of its own"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:267-270",
+      "note": "a file absent from packageDynamicRuns keeps its scanned entry with no runner names and no unresolved_titles; when nothing else is dynamic the function returns early"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-subtest-owner-ranges.md:24",
+      "note": "AC-1 covers a helper in a test utility package and forbids silent locking without its cases"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a _test.go file in the same directory as a non-_test.go dynamic helper, which calls the helper without a package qualifier, gets widened by packageDynamicRuns. Lines 253-258 add only the basename of a non-test helper's directory to utilityNames, and line 270 widens a test file only when it imports that name or when its directory is in helperDirectories, which only _test.go helpers populate; so the in-package test file is left out and lock.ts:267-305 never assigns it runner names or unresolved_titles. This is the silent lock without cases that AC-1 forbids for test utility packages, and medium fits a plausible but narrower layout."
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-ordinal-cleanup-87d7fac1",
+  "round": 1,
+  "finding": "f-85ed2a883f6a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/test/vendored-ids-docs.test.ts:48-49",
+      "note": "both example regexes search the whole naming block; the trailing \\/? in line 49 is optional, so a slash-less hashed example satisfies it"
+    },
+    {
+      "ref": ".specsmd/aidlc/memory-bank.yaml:50",
+      "note": "example: \"rag-indexing-87d7fac1\" matches both line 48 and line 49"
+    },
+    {
+      "ref": ".specsmd/aidlc/memory-bank.yaml:66",
+      "note": "bolt example is the only one the line 49 assertion is meant to observe, yet reverting it leaves line 49 green"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/hashed-id-rules-in-project-docs.md:23",
+      "note": "AC-2 requires the same formats and examples in memory-bank.yaml naming"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the line 49 assertion can pass without the bolt example being hashed. Line 49 makes the trailing slash optional and searches the whole naming block, so the intent example at memory-bank.yaml:50 satisfies it, and reverting bolts.example at line 66 to an unhashed id leaves the test green. AC-2 asks for the examples, but the bolt format string at line 45 is still asserted, so only one clause of the criterion goes unobserved and low is the right severity."
+}

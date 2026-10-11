@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-e30e1d21e294",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1204-1208",
+      "note": "protected kind returns a denial whose reason ends at the command words, without EXPECTED_NAMES"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1210-1214",
+      "note": "only the invalid kind appends EXPECTED_NAMES to the reason"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:41-43",
+      "note": "EXPECTED_NAMES is the FR-4 pattern text"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:112-113",
+      "note": "plan: kinds invalid and protected are denied, the reason carries the expected patterns of FR-4"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/branch-name-and-force-push-guard.md:22",
+      "note": "AC-1: a non-conforming name is denied with the expected pattern"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a creation of a protected-name branch such as `git switch -c dev` is denied with the FR-4 expected pattern in the reason. In checkBranchName the protected kind returns a reason ending at the shown command (git-rules.ts:1205-1208), while only the invalid kind appends EXPECTED_NAMES (git-rules.ts:1211-1214). The plan at vc-01-plan.md:112-113 requires the expected patterns for both kinds and AC-1 requires the expected pattern for a non-conforming name, so the criterion is not met for protected names; the denial itself still happens, so low severity fits."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "finding": "f-758a5306fc8e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:111",
+      "note": "step 6 runs bolt start only for planned bolts and skips bolts that already have or lack a git block when resumed in-progress"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:232-236",
+      "note": "step 9 calls aidlc-git commit --bolt with no condition and no branch for a bolt without a git: block"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:273",
+      "note": "step 10 states that a bolt without a git: block skips both calls, so only step 9 lacks the branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:99-103",
+      "note": "commit throws RefusalError 'has no recorded git.branch' when bolt.md has no git.branch"
+    },
+    {
+      "ref": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/bolt.md:1-40",
+      "note": "an in-progress bolt whose front matter has no git: block (only work_branch at line 40)"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:41",
+      "note": "A11: no backfill of git: blocks, so legacy artifacts without git state are an expected input"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether bolt-start step 9 tells the agent what to do for a bolt with no git: block, since aidlc-git commit refuses such a bolt. Step 9 (bolt-start.md:232-236) calls aidlc-git commit --bolt with no condition, while step 10 (line 273) explicitly skips legacy bolts, and commit.ts:99-103 refuses a bolt without git.branch; this bolt's bolt.md has no git: block, and requirements A11 says legacy artifacts are not backfilled. The gap is real and introduced by this bolt (the base version of bolt-start.md has no aidlc-git call), but the failure is a loud, recoverable exit-3 refusal on a secondary legacy path that AC-1 does not name explicitly, so low fits better than medium."
+}

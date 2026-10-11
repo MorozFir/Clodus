@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-1e46c1866d1e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:138-140",
+      "note": "branchState returns `integrated` whenever `merge-base --is-ancestor refs/heads/<branch> <baseRef>` succeeds, with no check that the branch has own commits"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:226-239",
+      "note": "baseRef is `<remote>/<base_branch>` and is passed unchanged for topic, inception and operations; stage branches are never compared with the topic branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:117-124",
+      "note": "topic is created at `<remote>/<base>` and inception at the topic tip, so right after `topic start` both heads equal the remote base and read `integrated`"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:18-22",
+      "note": "AC-1 names the states and the purpose 'what is merged' but does not define `integrated` for topic or stage branches"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:188-191",
+      "note": "FR-13 lists merge state unmerged / integrated / missing without saying against which branch it is computed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether topic and stage branch state is computed only against the remote base, so that a fresh branch without own commits and a stage branch merged only into its topic are misreported. status.ts:226-239 passes the same `<remote>/<base_branch>` ref to all three stage entries and status.ts:138-140 marks a branch `integrated` on a bare is-ancestor check, while start.ts:117-124 creates topic and inception at that very commit, so both read `integrated` immediately after `topic start`. AC-1 and FR-13 name the states without defining the integration target, so reading (a) is what is implemented and reading (b) is equally plausible from the story's purpose; the ambiguity is real and needs an owner decision."
+}
