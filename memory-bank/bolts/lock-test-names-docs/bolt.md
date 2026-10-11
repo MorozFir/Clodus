@@ -3,15 +3,32 @@ id: lock-test-names-docs
 unit: lock-test-names
 intent: gate-test-scan-each
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - document-lock-test-names
-created: 2026-10-09T20:09:24Z
-started: null
-completed: null
+created: 2026-10-09T20:09:24.000Z
+started: 2026-10-11T18:51:38.000Z
+completed: "2026-10-11T18:59:01Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [lock-test-names-runner-list, lock-test-names-go-subtests, lock-test-names-unreported-signal, lock-test-names-skip-markers, lock-test-names-go-helpers]
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T18:53:44.000Z
+    artifact: implementation-plan.md
+    approved_by: Egor Morozov
+  - name: implement
+    completed: 2026-10-11T18:58:09.000Z
+    artifact: implementation-walkthrough.md
+    approved_by: Egor Morozov
+  - name: test
+    completed: 2026-10-11T18:59:01.000Z
+    artifact: test-walkthrough.md
+    approved_by: Egor Morozov
+requires_bolts:
+  - lock-test-names-runner-list
+  - lock-test-names-go-subtests
+  - lock-test-names-unreported-signal
+  - lock-test-names-skip-markers
+  - lock-test-names-go-helpers
 enables_bolts: []
 requires_units: []
 blocks: true

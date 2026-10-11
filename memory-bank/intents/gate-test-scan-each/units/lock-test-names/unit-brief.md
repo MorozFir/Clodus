@@ -2,7 +2,7 @@
 unit: lock-test-names
 intent: gate-test-scan-each
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
 created: 2026-10-09T20:09:24Z
