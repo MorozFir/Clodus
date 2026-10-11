@@ -2032,9 +2032,17 @@ function dynamicBranchOperand(git: GitCall): string | undefined {
   }
   if (git.sub === "branch") {
     const form = branchForm(git.rest);
-    return form.mode === "list"
-      ? undefined
-      : form.operands.find((name) => DYNAMIC_TEXT.test(name));
+    // EN: Only the operands that name a branch git changes are tested, not a start point or a copy source.
+    // RU: Проверяются только операнды, называющие изменяемую git ветку, но не начальная точка и не источник копии.
+    const changed =
+      form.mode === "list"
+        ? []
+        : form.mode === "create"
+          ? form.operands.slice(0, 1)
+          : form.mode === "copy"
+            ? form.operands.slice(-1)
+            : form.operands;
+    return changed.find((name) => DYNAMIC_TEXT.test(name));
   }
   return undefined;
 }
@@ -2249,7 +2257,7 @@ function commitSources(args: readonly Word[]): CommitSources {
       const { name, value: attached } = longOption(arg, COMMIT_OPTIONS);
       if (name === "--edit") {
         edit = true;
-      } else if (arg === "--no-edit") {
+      } else if (name === "--no-edit") {
         edit = false;
       }
       const kind =

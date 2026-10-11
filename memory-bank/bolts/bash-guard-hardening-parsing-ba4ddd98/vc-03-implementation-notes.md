@@ -114,3 +114,18 @@ Decisions:
   current-branch check; the deny reason text is the one of fetch.
 
 Deviations from the plan: none. Conflicts raised: none.
+
+## Fix round 2
+
+Files changed:
+- `integrations/specsmd/src/hook/shell.ts`
+- `integrations/specsmd/src/hook/git-rules.ts`
+
+Decisions:
+- f-07b9d07ec77c: `closeParen` no longer recognises a heredoc operator inside an arithmetic expansion `$(( ))` or a parameter expansion `${ }`; both are skipped as a whole by two new helpers (`closeArithmetic`, `closeBrace`). When the text of a `$(` substitution itself starts with `(` and closes as an adjacent `))` pair, it is treated as arithmetic (this covers a newline inside the arithmetic text on re-scan). `scan` counts the nesting depth of `${ }` and reads `<` and `>` inside it as plain characters, so the top-level form cannot open a heredoc there. A bare `((` arithmetic command at the start of a command is not handled separately and keeps its previous behavior.
+- f-db956c5568fc: `closeParen` skips a `<<<` operator as a whole (three characters), so neither `<` can start a heredoc.
+- f-1c334d8f774a: `dynamicBranchOperand` tests only the operands naming a changed branch: the first operand for create, the last for copy, all for delete and move; a start point or copy source is not tested. List mode is unchanged.
+- f-6354f9f2b6c5, f-0e0c10db2cad: `commitSources` compares the resolved option name with `--no-edit`, so every accepted abbreviation resets the edit flag.
+- f-cb13b5fcda39: test-only, no production change.
+
+No dependency added. Checks: affected test files (18 files, 662 tests) pass; typecheck, lint and build are clean.

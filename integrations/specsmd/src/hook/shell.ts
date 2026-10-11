@@ -112,11 +112,77 @@ const baseName = (word: string): string =>
 const HEREDOC_OPERATOR =
   /<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([A-Za-z0-9_][\w-]*))/y;
 
+// EN: Index just after the closing `))` of an arithmetic expansion whose text starts at `start` (just after `$((`), or -1
+// EN: when the parentheses do not close as an adjacent pair, which means the text is a substitution of a subshell.
+// RU: Индекс сразу после закрывающих `))` арифметической подстановки, текст которой начинается с `start` (после `$((`),
+// RU: либо -1, если скобки не закрываются подряд идущей парой, то есть это подстановка с подоболочкой.
+function closeArithmetic(text: string, start: number): number {
+  let depth = 2;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      const end = text.indexOf(char, index + 1);
+      index = end === -1 ? text.length : end + 1;
+      continue;
+    }
+    if (char === "(") {
+      depth += 1;
+    } else if (char === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return text[index - 1] === ")" ? index + 1 : -1;
+      }
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+// EN: Index just after the `}` that closes a parameter expansion whose text starts at `start` (just after `${`), or -1.
+// RU: Индекс сразу после `}`, закрывающей подстановку параметра, текст которой начинается с `start` (после `${`), либо -1.
+function closeBrace(text: string, start: number): number {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      const end = text.indexOf(char, index + 1);
+      index = end === -1 ? text.length : end + 1;
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return index + 1;
+      }
+    }
+    index += 1;
+  }
+  return -1;
+}
+
 // EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
 // EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.
 // RU: Индекс сразу после скобки, закрывающей `$(`; текст с позиции `start` находится внутри подстановки. Тела heredoc,
 // RU: объявленные внутри, пропускаются целиком, поэтому кавычки и скобки в теле не учитываются.
 function closeParen(text: string, start: number): number {
+  if (text[start] === "(") {
+    const arithmetic = closeArithmetic(text, start + 1);
+    if (arithmetic !== -1) {
+      return arithmetic;
+    }
+  }
   let depth = 1;
   let index = start;
   const heredocs: { delimiter: string; stripTabs: boolean }[] = [];
@@ -139,7 +205,29 @@ function closeParen(text: string, start: number): number {
       index += 1;
       continue;
     }
-    if (char === "<" && text[index + 1] === "<" && text[index + 2] !== "<") {
+    // EN: Arithmetic and parameter expansions are not command context: `<<` there is a shift or pattern text.
+    // RU: Арифметическая подстановка и подстановка параметра не являются контекстом команды: `<<` там это сдвиг или текст шаблона.
+    if (char === "$" && text.startsWith("((", index + 1)) {
+      const end = closeArithmetic(text, index + 3);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    if (char === "$" && text[index + 1] === "{") {
+      const end = closeBrace(text, index + 2);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    // EN: A here-string `<<<` has no body; it is skipped as a whole.
+    // RU: Here-string `<<<` не имеет тела; оператор пропускается целиком.
+    if (char === "<" && text.startsWith("<<<", index)) {
+      index += 3;
+      continue;
+    }
+    if (char === "<" && text[index + 1] === "<") {
       HEREDOC_OPERATOR.lastIndex = index;
       const operator = HEREDOC_OPERATOR.exec(text);
       if (operator !== null) {
@@ -204,6 +292,9 @@ function scan(text: string): Scan {
   let redirects: Redirect[] = [];
   let pending: Pending | null = null;
   const heredocs: Heredoc[] = [];
+  // EN: Nesting depth of `${ }` parameter expansions at the current position.
+  // RU: Глубина вложенности подстановок параметров `${ }` в текущей позиции.
+  let braceDepth = 0;
   let buffer = "";
   let inWord = false;
   // EN: The word consists only of unquoted digits so far: a descriptor prefix if `>` or `<` follows at once.
@@ -440,6 +531,22 @@ function scan(text: string): Scan {
       if (!closed) {
         unparsable = true;
       }
+      continue;
+    }
+    if (char === "$" && next === "{") {
+      braceDepth += 1;
+      append("${", true);
+      index += 2;
+      continue;
+    }
+    if (char === "}" && braceDepth > 0) {
+      braceDepth -= 1;
+    }
+    if (braceDepth > 0 && (char === "<" || char === ">")) {
+      // EN: Inside `${ }` the characters are pattern text, not redirection operators.
+      // RU: Внутри `${ }` символы являются текстом шаблона, а не операторами перенаправления.
+      append(char, true);
+      index += 1;
       continue;
     }
     if (char === "$" && next === "(") {
