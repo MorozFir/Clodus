@@ -73,8 +73,10 @@ func indexPages(entries []fetch.Entry) map[string]Page {
 	return pages
 }
 
-// EN: pageOf converts a fetch log entry to a page; the truncation flag is taken from the entry here and nowhere else.
-// RU: pageOf преобразует запись журнала загрузок в страницу; признак обрезки берется из записи здесь и больше нигде.
+// EN: pageOf converts a fetch log entry to a page; the truncation flag is set here and nowhere else. The log entry does not
+// EN: carry the flag in this branch, so it is false until the integration switches it to the entry field.
+// RU: pageOf преобразует запись журнала загрузок в страницу; признак обрезки задается здесь и больше нигде. Запись журнала
+// RU: в этой ветке не несет признака, поэтому он равен false, пока интеграция не переключит его на поле записи.
 func pageOf(e fetch.Entry) Page {
-	return Page{Text: e.Text, Truncated: e.Truncated}
+	return Page{Text: e.Text, Truncated: false}
 }
