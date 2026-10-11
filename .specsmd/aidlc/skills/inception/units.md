@@ -195,6 +195,7 @@ Present proposed decomposition with their assigned requirements:
    Update `units.md` with all units for this intent
 
 3. **Create Unit Directories**:
+   Before creating a unit, check that its slug is free: `aidlc-git id check --kind unit --id <unit-slug> --intent <intent-id>`
    For each unit: `{schema.units}/{unit-slug}/`
 
 4. **Create Unit Brief** (CRITICAL):
@@ -228,6 +229,14 @@ Present proposed decomposition with their assigned requirements:
    unit_type: frontend
    default_bolt_type: simple-construction-bolt
    ```
+
+5. **Commit the Units**: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+   ```text
+   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
 
 ### 8. Validate Independence
 

@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "finding": "f-28143bc2e40a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:548-550", "note": "runGit calls spawnSync with no cwd option, so both CLI calls run in the script's inherited working directory" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:567-583", "note": "gitCompletion runs commit --stage complete and then integrate --bolt one after the other through the same runGit" },
+    { "ref": "integrations/specsmd/src/git/commands/common.ts:13-16", "note": "repositoryRoot is git rev-parse --show-toplevel of context.cwd, so environment.root is the tree the script runs in" },
+    { "ref": "integrations/specsmd/src/git/commands/commit.ts:260-277", "note": "commit refuses unless the branch checked out in root is the recorded bolt branch, so it has to run in the bolt worktree" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:298-305", "note": "work.worktree is the git worktree list entry whose branch is the bolt branch" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:356-360", "note": "integrate refuses when root is that same worktree" },
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:413-422", "note": "bolt start writes the git block only into the bolt worktree copy of bolt.md, so from the topic worktree gitCompletion returns null and nothing is integrated" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:151-155", "note": "FR-9: integrate runs in the topic worktree" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/wire-construction-skills.md:17-23", "note": "the story's goal is that bolts commit and integrate through the CLI; AC-2 has the script call both" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether the completion commit and integrate --bolt can both succeed when run from the one working directory that bolt-complete.cjs passes to them. commit.ts:273-277 requires the root tree to have the bolt branch checked out, and integrate.ts:356-360 refuses when the root is the worktree of that branch (integrate-resolve.ts:298-305); runGit (bolt-complete.cjs:550) passes no cwd, and from the topic worktree the git block is missing (start.ts:413-422), so gitCompletion returns null. So the script never integrates a started bolt, against FR-9 and the story's purpose; integrate exits non-zero and the script reports that, which matches the reported high severity for a main flow that needs a manual fix."
+}

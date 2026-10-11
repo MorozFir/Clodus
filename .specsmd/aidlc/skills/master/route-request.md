@@ -36,6 +36,16 @@ Based on project state:
 - **Ready for deployment** → Operations Agent → `/specsmd-operations-agent --unit="{name}"`
 - **In production, needs monitoring** → Operations Agent → `/specsmd-operations-agent --unit="{name}"`
 
+### 1a. Locate the Work
+
+Before the handoff, find where the work lives. Read the `git:` block of `requirements.md` (topic branch, stage branches, worktrees) and of `bolt.md` (bolt branch, worktree) of the matched intent or bolt, or run:
+
+```text
+aidlc-git status --json
+```
+
+Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, stage branches, bolt branches, worktrees and merge state in the recommendation, and tell the user to continue in the worktree of the matched stage or bolt. An artifact without a `git:` block is legacy: route it without branch information.
+
 ### 2. Handle Special Cases
 
 **User asks about something different than current state**:
@@ -80,6 +90,10 @@ Based on your current state ({phase}) and request ({what user wants}):
 ### What Happens Next
 
 {Description of what the agent will guide them through}
+
+### Where the Work Lives
+
+{topic branch, stage or bolt branch, worktree and merge state, or "legacy (no git block)"}
 
 ### Actions
 

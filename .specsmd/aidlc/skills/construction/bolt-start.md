@@ -108,6 +108,14 @@ Based on bolt state:
 
 **⚠️ BEFORE any stage work begins, update the bolt file IMMEDIATELY.**
 
+First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
+
+```text
+aidlc-git bolt start <bolt-id>
+```
+
+The command prints the bolt branch and its worktree and records them in the `git:` block of `bolt.md`. Continue all further work of this bolt (bolt file updates, stage artifacts, code) in the worktree that the command prints.
+
 When transitioning from `planned` to `in-progress`:
 
 ```yaml
@@ -221,6 +229,14 @@ stages_completed:
 ---
 ```
 
+**Commit the stage**: stage the artifacts of the stage with `git add <paths of the stage artifacts and the changed files>`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+```text
+aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage <stage-name> --summary "<summary>"
+```
+
+For a bolt without a `git:` block in `bolt.md` (legacy, no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
+
 **If this is the FINAL stage**, proceed to **Step 10** (bolt completion).
 
 **If this is NOT the final stage**, update bolt file and proceed to next stage. Stop here.
@@ -248,12 +264,18 @@ Do NOT manually edit story files - the script handles everything.
 node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
 ```
 
+Optionally pass the summary text of the git commit and the merge: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
+
 **What this command does (deterministically):**
 
 1. Updates bolt file to `status: complete`
 2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
 3. Updates unit status if all bolts for unit are complete
 4. Updates intent status if all units for intent are complete
+5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` and then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`, and prints `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A non-zero exit code of either call makes the script exit 1 after the status updates; show both exit codes to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips both calls.
+6. Where the calls run: `commit` runs in the bolt worktree (the directory where the script was started), `integrate` runs in the topic worktree recorded in `git.topic_worktree` of the intent's `requirements.md`. If that key is missing or is not a directory, `integrate` is not called and the script exits 1; if the completion commit fails, `integrate` is skipped and reported as skipped. The script does not run the git step when story updates had errors.
+
+**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry commands that the script prints: the failed `aidlc-git commit` call from the bolt worktree, then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"` from the topic worktree.
 
 **Example output:**
 

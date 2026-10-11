@@ -84,6 +84,14 @@ const patterns = {
     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
 };
 
+/**
+ * Check that a name passes the naming rules and is not an ordinal name
+ * Проверяет, что имя проходит правила именования и не является порядковым
+ */
+function isAcceptedName(pattern, name) {
+    return typeof name === 'string' && pattern.test(name) && !patterns.ordinal.test(name);
+}
+
 class ArtifactValidator {
     constructor(memoryBankPath = 'memory-bank') {
         this.memoryBankPath = memoryBankPath;
@@ -460,7 +468,7 @@ class ArtifactValidator {
         for (const result of this.results) {
             if (!result.fixable) continue;
 
-            if (result.rule === 'story.id-matches-filename') {
+            if (result.rule === 'story.id-matches-filename' && isAcceptedName(patterns.story, result.expected)) {
                 const content = await fs.readFile(result.file, 'utf8');
                 const frontmatter = extractFrontmatter(content);
                 if (frontmatter) {
@@ -469,12 +477,13 @@ class ArtifactValidator {
                     if (newContent) {
                         await fs.writeFile(result.file, newContent, 'utf8');
                         console.log(`  ${colors.green}✓${colors.reset} Fixed story ID: ${result.file}`);
+                        result.fixed = true;
                         fixed++;
                     }
                 }
             }
 
-            if (result.rule === 'bolt.id-matches-folder') {
+            if (result.rule === 'bolt.id-matches-folder' && isAcceptedName(patterns.bolt, result.expected)) {
                 const content = await fs.readFile(result.file, 'utf8');
                 const frontmatter = extractFrontmatter(content);
                 if (frontmatter) {
@@ -483,6 +492,7 @@ class ArtifactValidator {
                     if (newContent) {
                         await fs.writeFile(result.file, newContent, 'utf8');
                         console.log(`  ${colors.green}✓${colors.reset} Fixed bolt ID: ${result.file}`);
+                        result.fixed = true;
                         fixed++;
                     }
                 }
@@ -497,6 +507,7 @@ class ArtifactValidator {
                     if (newContent) {
                         await fs.writeFile(result.file, newContent, 'utf8');
                         console.log(`  ${colors.green}✓${colors.reset} Fixed timestamp: ${result.file}`);
+                        result.fixed = true;
                         fixed++;
                     }
                 }
@@ -585,8 +596,10 @@ async function main() {
         validator.toConsole();
     }
 
-    const hasErrors = validator.results.some(r => r.severity === 'error');
-    process.exit(hasErrors && !shouldFix ? 1 : 0);
+    // EN: An error counts as resolved only when --fix repaired it; the exit code is non-zero while any error remains.
+    // RU: Ошибка считается устраненной, только если ее исправил --fix; код выхода ненулевой, пока осталась ошибка.
+    const hasErrors = validator.results.some(r => r.severity === 'error' && r.fixed !== true);
+    process.exit(hasErrors ? 1 : 0);
 }
 
 if (require.main === module) {
