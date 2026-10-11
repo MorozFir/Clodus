@@ -2,11 +2,11 @@
 id: document-upstream-relock
 unit: upstream-relock
 intent: gate-upstream-relock
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T19:43:09Z
+created: 2026-10-11T19:43:09.000Z
 assigned_bolt: upstream-relock-docs
-implemented: false
+implemented: true
 ---
 
 # Story: document-upstream-relock
@@ -21,7 +21,7 @@ Requirement: FR-4
 
 ## Acceptance Criteria
 
-- [ ] **Given** `docs/en/verification/loop.md` and `docs/ru/verification/loop.md`, **When** this bolt completes, **Then** both describe the procedure, the acceptance rules and the human-only form, with identical content
+- [x] **Given** `docs/en/verification/loop.md` and `docs/ru/verification/loop.md`, **When** this bolt completes, **Then** both describe the procedure, the acceptance rules and the human-only form, with identical content
 
 ## Dependencies
 
