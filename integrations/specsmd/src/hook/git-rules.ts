@@ -3058,6 +3058,14 @@ export async function checkGit(
   ctx: GitContext,
 ): Promise<Decision> {
   const parsed = parseCommandLineOrdered(command);
+  if (parsed.ambiguous === true) {
+    // EN: Arithmetic text or an open parameter expansion with a git or gh word hides what runs, found or not.
+    // RU: Арифметический текст или открытая подстановка параметра со словом git или gh скрывает выполняемое, найден вызов или нет.
+    return denial(
+      "unresolvable",
+      "arithmetic text or an open parameter expansion holding a git or gh word hides what runs and cannot be judged",
+    );
+  }
   const invocations = collect(parsed.commands, ctx.cwd);
   if (invocations.length === 0) {
     return ALLOW;
