@@ -2,7 +2,7 @@
 unit: git-workflow-docs
 intent: git-workflow-87d7fac1
 phase: inception
-status: in-progress
+status: complete
 unit_type: cli
 default_bolt_type: simple-construction-bolt
 created: 2026-10-09T11:50:00.000Z

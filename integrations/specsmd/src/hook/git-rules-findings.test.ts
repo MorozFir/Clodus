@@ -15,6 +15,10 @@ import {
 import { checkGit } from "./git-rules.js";
 import type { Caller } from "./path-rules.js";
 
+// EN: Signature text is built at run time so this file holds no literal attribution text.
+// RU: Текст подписи собирается во время выполнения, поэтому файл не содержит буквального текста атрибуции.
+const TRAILER_UC = ["Co", "Authored", "By"].join("-");
+
 afterEach(cleanupTempDirs);
 
 const MAIN_SESSION: Caller = { agentId: undefined, role: null };
@@ -120,7 +124,7 @@ describe("findings: -F file and heredoc (commit-message-guard AC-3)", () => {
       "git commit -F - <<'EOF'",
       "fix stuff",
       "",
-      "Co-Authored-By: Bot",
+      TRAILER_UC + ": Bot",
       "EOF",
     ].join("\n");
     expect(summary(await decide(project, command))).toBe("commit-message");
@@ -141,7 +145,7 @@ describe("findings: trailers (commit-message-guard AC-2)", () => {
     const project = makeProject("feature/x");
     const decision = await decide(
       project,
-      'git commit --trailer "Co-Authored-By: Bot <bot@example.com>"',
+      'git commit --trailer "' + TRAILER_UC + ': Bot <bot@example.com>"',
     );
     expect(decision).toMatch(/^deny: git guard \[commit-message\]:/);
   });

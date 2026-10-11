@@ -2,11 +2,11 @@
 id: intent-finish-clean
 unit: git-workflow-docs
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T16:30:00Z
+created: 2026-10-11T16:30:00.000Z
 assigned_bolt: git-workflow-finish-fixes-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: intent-finish-clean

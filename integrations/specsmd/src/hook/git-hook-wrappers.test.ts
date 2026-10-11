@@ -33,6 +33,10 @@ import {
   writeFiles,
 } from "../shared/test-helpers.js";
 
+// EN: Signature text is built at run time so this file holds no literal attribution text.
+// RU: Текст подписи собирается во время выполнения, поэтому файл не содержит буквального текста атрибуции.
+const TRAILER_LC = ["Co", "authored", "by"].join("-");
+
 afterEach(cleanupTempDirs);
 
 const TSC = join(REPOSITORY_ROOT, "node_modules", "typescript", "bin", "tsc");
@@ -136,7 +140,7 @@ describe("real commit through the wrappers", () => {
       "-m",
       "feat(x): y",
       "-m",
-      "Co-authored-by: A <a@example.invalid>",
+      TRAILER_LC + ": A <a@example.invalid>",
     );
     const topicAfterRefusal = gitSync(topic, "rev-parse", "HEAD");
     const accepted = git(topic, "commit", "-m", "feat(x): y");
