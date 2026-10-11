@@ -10,6 +10,7 @@ import { refusing, repositoryRoot } from "./commands/common.js";
 import { createCommitCommand } from "./commands/commit.js";
 import { createConfigCommand } from "./commands/config-init.js";
 import { createFinishCommand } from "./commands/finish.js";
+import { createHooksCommand } from "./commands/hooks.js";
 import { createHotfixCommand } from "./commands/hotfix.js";
 import { createIntegrateCommand } from "./commands/integrate.js";
 import { createPrCommand } from "./commands/pr.js";
@@ -196,6 +197,7 @@ export function createGitCli(deps: GitCliDeps = {}): CliSpec {
       createReleaseCommand(deps),
       createHotfixCommand(deps),
       createConfigCommand(),
+      createHooksCommand(),
     ],
   };
 }
