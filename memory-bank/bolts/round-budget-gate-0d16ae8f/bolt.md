@@ -10,8 +10,11 @@ stories:
 created: 2026-10-11T13:29:00Z
 started: 2026-10-11T13:32:14Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T13:34:55Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts:
   - round-budget-docs-0d16ae8f
@@ -29,6 +32,7 @@ owned_paths:
   - integrations/specsmd/src/schema/loop-state.schema.json
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/src/hook/bash-rules.test.ts
+  - integrations/specsmd/src/hook/bash-rules-budget.test.ts
   - integrations/specsmd/testdata/round-budget-gate-0d16ae8f/**
 verification:
   profile: ts
