@@ -3,25 +3,33 @@ id: lock-test-names-go-helpers
 unit: lock-test-names
 intent: gate-test-scan-each
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - go-subtest-owner-ranges
-created: 2026-10-11T14:39:30Z
-started: 2026-10-11T14:42:20Z
-completed: null
-current_stage: verify
+created: 2026-10-11T14:39:30.000Z
+started: 2026-10-11T14:42:20.000Z
+completed: "2026-10-11T18:38:55Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T14:43:40Z
+    completed: 2026-10-11T14:43:40.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T14:55:47Z
+    completed: 2026-10-11T14:55:47.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T16:17:06Z
+    completed: 2026-10-11T16:17:06.000Z
     artifact: vc-03-implementation-notes.md
-requires_bolts: [lock-test-names-go-subtests]
-enables_bolts: [lock-test-names-docs]
+  - name: verify
+    completed: 2026-10-11T18:38:54.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T18:38:54.000Z
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - lock-test-names-go-subtests
+enables_bolts:
+  - lock-test-names-docs
 requires_units: []
 blocks: true
 complexity:

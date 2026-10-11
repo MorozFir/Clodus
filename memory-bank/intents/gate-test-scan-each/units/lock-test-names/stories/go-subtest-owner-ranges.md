@@ -2,11 +2,11 @@
 id: go-subtest-owner-ranges
 unit: lock-test-names
 intent: gate-test-scan-each
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T14:39:30Z
+created: 2026-10-11T14:39:30.000Z
 assigned_bolt: lock-test-names-go-helpers
-implemented: false
+implemented: true
 ---
 
 # Story: go-subtest-owner-ranges
