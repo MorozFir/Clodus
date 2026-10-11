@@ -9,6 +9,22 @@ export interface GoDynamicRuns {
   readonly calls: number;
 }
 
+export interface GoFileRuns extends GoDynamicRuns {
+  readonly tests: readonly string[];
+  readonly helper: boolean;
+}
+
+/**
+ * EN: Raised by a body that is not implemented yet.
+ * RU: Выбрасывается телом, которое еще не реализовано.
+ */
+export class NotImplementedError extends Error {
+  constructor(message = "not implemented") {
+    super(message);
+    this.name = "NotImplementedError";
+  }
+}
+
 export type GoSubtestOutcome =
   | { readonly ok: true; readonly names: readonly string[] }
   | { readonly ok: false; readonly reason: string };
@@ -169,6 +185,28 @@ export function findDynamicRuns(content: string): GoDynamicRuns {
     }
   }
   return { functions: [...functions].sort(), calls };
+}
+
+/**
+ * EN: Same detection as `findDynamicRuns` plus the test function names and the helper flag of one Go file.
+ * RU: Тот же поиск, что и в `findDynamicRuns`, плюс имена тестовых функций и признак вспомогательной функции файла Go.
+ */
+export function scanGoRuns(content: string): GoFileRuns {
+  throw new NotImplementedError(
+    `scanGoRuns is not implemented (${String(content.length)} characters)`,
+  );
+}
+
+/**
+ * EN: Dynamic test functions of every `_test.go` file of the given Go files, resolved per package directory.
+ * RU: Динамические тестовые функции каждого `_test.go` файла из заданных файлов Go с учетом каталога пакета.
+ */
+export function packageDynamicRuns(
+  files: ReadonlyMap<string, string>,
+): Map<string, GoFileRuns> {
+  throw new NotImplementedError(
+    `packageDynamicRuns is not implemented (${String(files.size)} files)`,
+  );
 }
 
 function describeError(error: unknown): string {
