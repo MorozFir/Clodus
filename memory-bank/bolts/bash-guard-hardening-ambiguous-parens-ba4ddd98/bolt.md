@@ -48,7 +48,7 @@ git:
   branch: fix/git-workflow-followups--construction--bash-guard-hardening-ambiguous-parens--git-workflow-followups-ba4ddd98
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-bash-guard-hardening-ambiguous-parens-git-workflow-followups-ba4ddd98
   base_commit: ba2e22a6398ef931d3156c0c1a885dec8a619e3e
-  integrated_commit: null
+  integrated_commit: 5ebbb2247bbdd70d3da701a97cbf1ce5843aa8c1
 ---
 
 # Bolt: bash-guard-hardening-ambiguous-parens-ba4ddd98
