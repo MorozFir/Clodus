@@ -40,6 +40,7 @@ last_updated: 2026-10-09T20:23:17Z
 | 2026-10-09T20:23:17Z | lock-test-names-runner-list | started | Stage 1: plan |
 | 2026-10-09T20:27:38Z | lock-test-names-runner-list | stage-complete | plan → test (CP-A approved by Egor Morozov) |
 | 2026-10-09T20:40:11Z | lock-test-names-runner-list | stage-complete | test → implement (red 41/41 accepted, lock epoch 1, CP-B approved by Egor Morozov) |
+| 2026-10-11T12:59:48Z | lock-test-names-go-subtests | started | Stage 1: plan |
 
 ## Notes
 
