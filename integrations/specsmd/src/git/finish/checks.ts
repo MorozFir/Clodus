@@ -396,6 +396,24 @@ const isAllowed = (path: string): boolean =>
   );
 
 /**
+ * EN: Cuts what follows the closing quote of a C-quoted header (git appends a TAB when the name has a space); a
+ * EN: header without a closing quote is returned unchanged and fails to decode.
+ * RU: Отрезает все после закрывающей кавычки заголовка в C-кавычках (git добавляет TAB, если в имени есть пробел);
+ * RU: заголовок без закрывающей кавычки возвращается без изменений и не декодируется.
+ */
+function trimAfterClosingQuote(header: string): string {
+  for (let index = 1; index < header.length; index += 1) {
+    const char = header[index];
+    if (char === "\\") {
+      index += 1;
+    } else if (char === '"') {
+      return header.slice(0, index + 1);
+    }
+  }
+  return header;
+}
+
+/**
  * EN: Lines added by a `git diff -U0` text that match a pattern, outside `ALLOWED_PATHS`.
  * RU: Строки, добавленные текстом `git diff -U0`, которые совпадают с шаблоном, вне `ALLOWED_PATHS`.
  */
@@ -421,7 +439,7 @@ export function scanForbiddenPatterns(
         const header = text.slice(4);
         let target: string | undefined;
         if (header.startsWith('"')) {
-          target = decodeQuoted(header);
+          target = decodeQuoted(trimAfterClosingQuote(header));
           if (target === undefined) {
             failures.push({
               check: "pattern",

@@ -9,6 +9,7 @@ import type {
 import { AidlcError, UsageError, formatError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
 import { RefusalError } from "../errors.js";
+import type { GitConfig } from "../config/config.js";
 import { assertGeneratedMergeRequest } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
 import { oneLine, type Change } from "../messages/changes.js";
@@ -45,6 +46,19 @@ import {
   type GitCliDeps,
   type StartEnvironment,
 } from "./start-context.js";
+
+// EN: Returns the config whose commit types include `docs`: the tool-generated record subject `docs(<unit>): ...` is
+// EN: exempt from the types rule; forbidden patterns and the other rules stay.
+// RU: Возвращает конфигурацию, где типы коммитов включают `docs`: создаваемый инструментом заголовок записи
+// RU: `docs(<unit>): ...` не проверяется по списку типов; запрещенные шаблоны и остальные правила действуют.
+function withDocsType(config: GitConfig): GitConfig {
+  return config.commit.types.includes("docs")
+    ? config
+    : {
+        ...config,
+        commit: { ...config.commit, types: [...config.commit.types, "docs"] },
+      };
+}
 
 // EN: Command `integrate`: merges a work branch into the topic branch and removes it.
 // RU: Команда `integrate`: сливает рабочую ветку в ветку topic и удаляет ее.
@@ -241,7 +255,7 @@ async function recordIntegration(
       target: options.target,
       changes,
     }),
-    environment.config,
+    withDocsType(environment.config),
   );
   const committed = await withPrivateFiles(
     { "message.txt": message },

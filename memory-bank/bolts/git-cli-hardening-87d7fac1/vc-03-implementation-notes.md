@@ -59,3 +59,10 @@ None
 ## Developer Notes
 
 The `localBranches` stderr scan and the tip probe overlap for a missing tip object; the probe covers the case where the branch is listed, the scan the case where git drops it from the listing.
+
+## Fix round 1
+
+- f-57a9a81a9067: `integrations/specsmd/src/git/finish/checks.ts` gains `trimAfterClosingQuote`; `scanForbiddenPatterns` cuts a quoted `+++` header after its closing (unescaped) quote before decoding, so the TAB git appends for names with a space is ignored. A quoted header without a closing quote is unchanged and still produces the fail-closed "cannot be parsed" failure.
+- f-0e13eb3f24f7: `integrations/specsmd/src/git/commands/integrate.ts` gains `withDocsType`; the record commit message (`docs(<unit>): record integration of ...`) is validated with `docs` appended to `commit.types` for that validation only. Forbidden patterns, scope and body rules are unchanged; user text (summary, MR/PR text) is validated with the unmodified config.
+- Deviation: config init and its warning text are unchanged, because the exemption is applied at validation time.
+- No dependencies added; no test files changed.
