@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-3bab68838981",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:804-809",
+      "note": "any `--` in checkout args returns null (no switch), even `git checkout dev --` with no pathspec, which git treats as a branch switch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:779-785",
+      "note": "changesBranch covers only checkout, switch and branch -m; `git symbolic-ref HEAD refs/heads/dev` is not tracked and no other rule handles symbolic-ref"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:847-855",
+      "note": "override set only when branchAfter is non-null, so later commands keep the disk branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1332-1345",
+      "note": "commit/merge judged by branchOf (effective or disk branch feature/x), so protected dev is not detected"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:22",
+      "note": "AC-1: commit/merge on current branch dev must be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the switch tracker recognizes `git checkout <branch> --` and `git symbolic-ref HEAD` as moving HEAD before a later commit or merge in the same command. branchAfter returns null whenever `--` appears in the args (git-rules.ts:804-809) and changesBranch omits symbolic-ref (git-rules.ts:779-785), so no override is recorded and checkProtected judges the later commit or merge by the disk branch feature/x (git-rules.ts:1332-1345). Both commands land the commit or merge on dev, against AC-1 of protected-branch-guard, and push stays separately guarded, so medium fits."
+}

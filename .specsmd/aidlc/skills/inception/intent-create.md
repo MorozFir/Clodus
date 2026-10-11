@@ -131,8 +131,10 @@ Ask clarifying questions to understand the intent:
 
 **IMPORTANT**: Intent names MUST be symbolic kebab-case slugs without a numeric prefix:
 
-- Format: `{intent-slug}` (e.g., `user-authentication`, `payment-processing`)
-- Check that the slug is not used in `memory-bank/intents/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/intents/`)
+- Format: `{intent-slug}-{intent-hash}` (e.g., `user-authentication-87d7fac1`); `{intent-hash}` is 8 lowercase hex characters created with `aidlc-git id new`
+- Generate the id: `aidlc-git id new --kind intent --slug <intent-slug>`
+- Check uniqueness of the id: `aidlc-git id check --kind intent --id <intent-id>`
+- Legacy ids without a hash stay valid
 - Implementation order is expressed through bolt dependencies, not through numbering
 
 Note: All naming (units, stories) is derived from folder names. No prefix fields needed in frontmatter.
@@ -149,7 +151,17 @@ Determine the intent category:
 
 ### 3. Initialize Artifacts
 
-Once confirmed, perform these file operations:
+Once confirmed, perform these operations:
+
+0. **Create the Topic Branch**: with the checked intent id, create the topic branch, its worktree and the inception branch and worktree:
+
+   ```text
+   aidlc-git topic start --type <feature|fix|hotfix> --name <topic-name> --intent <intent-id>
+   ```
+
+   The command prints the paths of the branches and worktrees. Create all artifacts of the inception stage in the
+   inception worktree that `topic start` prints, not in the current checkout. The command records the branches and
+   worktrees in the `git:` block of the intent's `requirements.md`; keep that block unchanged when the file is edited.
 
 1. **Read Schema**: Check `.specsmd/aidlc/memory-bank.yaml` for `intents` path
    *(Default: `memory-bank/intents/{intent-name}/`)*

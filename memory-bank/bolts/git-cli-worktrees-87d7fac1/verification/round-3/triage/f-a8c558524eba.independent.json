@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 3,
+  "finding": "f-a8c558524eba",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:146-152",
+      "note": "a stage entry whose recorded worktree or branch is gone is reported missing before the merge check; the mechanics the finding describes are accurate"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:22-23",
+      "note": "AC-1 names topic, integrated bolts and unmerged bolts, not integrated stage entries; AC-2 requires a recorded worktree path that no longer exists to be reported as missing"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:191",
+      "note": "FR-13 acceptance: a recorded branch or worktree missing on disk is reported"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:195-197",
+      "note": "FR-14 defines no requirements.md key that records the integration of a stage, unlike integrated_commit in bolt.md"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:200-206",
+      "note": "bolts, which AC-1 covers as integrated, use the recorded integrated_commit before the missing rule"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the spec requires an inception or operations entry to be reported integrated after its worktree and branch were removed by FR-9. status.ts:146-152 does return missing in that case, but report-git-status AC-2 and FR-13 explicitly require a recorded worktree or branch that is gone to be reported as missing, AC-1 names integrated bolts only (handled through integrated_commit at status.ts:200-206), and FR-14 defines no stage key that would record a stage integration. The cited criterion therefore does not ask for the expected integrated state, and the gap is an open spec contract between this bolt and the integrate bolt rather than a defect of this code against its criteria."
+}

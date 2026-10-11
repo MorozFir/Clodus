@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "finding": "f-962fe48e5358",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/config-init.ts:77-80",
+      "note": "types: types.length === 0 ? defaults.types : types / patterns: patterns.length === 0 ? defaults.forbidden_patterns : patterns - any given value replaces the whole default list"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/master/project-init.md:126",
+      "note": "forbidden_patterns shown with default `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/master/project-init.md:130-133",
+      "note": "Then call the command with the chosen options; omit an option to keep its default - no statement that a repeated option replaces the default list"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:38",
+      "note": "A8: product-name patterns are set in this project's git.yaml by config init from project-init, so adding patterns through this step is the planned flow"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether the project-init step leads an agent that adds product-name patterns to drop the attribution defaults. config-init.ts:77-80 replaces the default types and forbidden_patterns lists as soon as one value is given, while project-init.md:126-133 shows the defaults and says only to pass the chosen options and omit an option to keep its default, never that given values replace the list. The gap is real on the flow A8 plans for this project, but AC-2 is met literally and the loss needs the agent to read the user's answer as an addition and is visible in the written git.yaml, so medium overstates it."
+}

@@ -3,22 +3,22 @@ id: checkpoint-reject-vitest-root-eaffd9bd
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - root-vitest-config
-created: 2026-10-09T20:02:08Z
-started: 2026-10-09T20:02:08Z
-completed: null
+created: 2026-10-09T20:02:08.000Z
+started: 2026-10-09T20:02:08.000Z
+completed: "2026-10-09T20:23:38Z"
 current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-09T20:07:30Z
+    completed: 2026-10-09T20:07:30.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-09T20:07:30Z
+    completed: 2026-10-09T20:07:30.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-10-09T20:15:25Z
+    completed: 2026-10-09T20:15:25.000Z
     artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts:

@@ -70,6 +70,16 @@ Based on evidence found:
 - **All bolts completed** → Ready for Operations → Deploy unit
 - **Deployed to production** → Operations → Monitor and maintain
 
+### 5a. Locate the Git Branches and Worktrees
+
+Report where the work of each active intent lives. Read the `git:` block in the frontmatter of `requirements.md` (intent level: topic branch, stage branches and worktrees) and of `bolt.md` (bolt branch and worktree), or run:
+
+```text
+aidlc-git status --json
+```
+
+Add `--intent <intent-id>` to limit the report to one intent. Report the topic branch, the stage branches, the bolt branches, the worktrees and the merge state (merged into the topic branch or not) of each. An intent or a bolt without a `git:` block is reported as legacy: it has no recorded branch, and its work is in the current checkout.
+
 ### 6. Validate Status Integrity
 
 Check for status inconsistencies across the artifact hierarchy. Status must cascade correctly:
@@ -184,6 +194,9 @@ Provide a structured analysis:
 - **Active Intent**: {name or "None"}
 - **Active Unit**: {name or "None"}
 - **Active Bolt**: {id or "None"}
+
+### Git Locations
+- Topic branch, stage branches, bolt branches, worktrees and merge state per intent ({legacy} for artifacts without a `git:` block)
 
 ### Evidence
 - Intents found: {count} ({list names})

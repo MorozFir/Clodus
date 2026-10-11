@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 2,
+  "finding": "f-9b6930192be6",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/wire-construction-skills.md:23",
+      "note": "AC-2 asks only that bolt-complete.cjs calls the completion commit and integrate --bolt and reports their exit codes"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:626-649",
+      "note": "both calls are made, exit codes are reported and the retry commands printed, as AC-2 requires"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:157-158",
+      "note": "FR-9: on a conflict integrate aborts, leaves the topic clean and reports the conflicting files, no automatic resolution; this is the stop the finding describes"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:514-516",
+      "note": "automatic conflict resolution is out of scope of the intent"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:453-460",
+      "note": "conflict outcome: merge aborted, files reported, exit CONFLICT, as FR-9 specifies (file unchanged by this bolt)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:423-435",
+      "note": "the CLI itself appends a branch-created row to the unit construction-log.md in the bolt worktree; present at base_commit, not touched by this bolt"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether parallel bolts of one unit must integrate without a conflict on construction-log.md and whether the bolt's wiring must handle it. AC-2 (story line 23) asks only for the completion commit and integrate calls with reported exit codes, which bolt-complete.cjs:626-649 does, and FR-9 (requirements.md:157-158, 514-516) specifies that a conflict stops the merge, is reported and is never resolved automatically, which is exactly what integrate.ts:453-460 does. The append-only log rows that collide come from the pre-existing log instructions and from start.ts:423-435 (unchanged since base_commit), so the conflict is the specified behavior of code outside this bolt, not an unmet criterion of the story."
+}

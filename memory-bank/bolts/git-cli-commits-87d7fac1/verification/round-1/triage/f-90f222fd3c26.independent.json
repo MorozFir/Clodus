@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 1,
+  "finding": "f-90f222fd3c26",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-73",
+      "note": "status --porcelain entries keep every code, so an `AD` path is returned with the others"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:279-283",
+      "note": "every status path, `AD` included, goes into the file list without filtering by code"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:179-217",
+      "note": "the same literal pathspec list is passed to `git add --all` and then to `git commit --pathspec-from-file`; a non-zero commit exit becomes a refusal"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `git commit --pathspec-from-file` rejects a literal pathspec of a path that `git add --all` has just removed from the index and that HEAD never had. The repository code confirms that an `AD` status path is listed unfiltered and handed to both git calls (commit.ts:179-217, 279-283), but no repository code or test settles how git itself treats such a pathspec, and running git was not possible under the read-only allowlist. The finding therefore holds only if git reports the unmatched pathspec as an error, which is external dependency behavior. Repro: stage a new file under the bolt directory, delete it from the work tree, add another stage file, run `commit --stage implement` and expect exit 0 with the other file committed."
+}

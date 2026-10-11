@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 1,
+  "finding": "f-46d0ba74c562",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-sources.ts:207-213",
+      "note": "any non-zero exit of `git show refs/heads/<b>:<path>` falls through, regardless of the stderr cause"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-sources.ts:218-229",
+      "note": "the only warning condition is a failed `cat-file -e refs/heads/<b>^{commit}`; with an intact commit object the function returns undefined silently"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:53",
+      "note": "EC-24 requires a warning when a tip cannot be read for a reason other than the path not being in the tip"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a `git show` failure caused by an unreadable tree or blob, with the tip commit intact, produces a warning. Lines 218-227 warn only when `cat-file -e refs/heads/<b>^{commit}` fails, and line 229 returns undefined otherwise, without looking at `result.stderr` to tell an absent path from a missing or corrupt object. A missing blob or tree under a readable commit is therefore reported as an absent path, which EC-24 in vc-01-plan.md:53 says should produce a warning; severity low fits because it needs repository damage or a partial clone."
+}

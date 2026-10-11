@@ -1,0 +1,232 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "754a93d3e513ca824e703d95c9b2838b59891d7f",
+  "reviewed_tree": "f267cb9a52282e87e00d04a77191fb7233bf44f7",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/bin/aidlc-git",
+      "verdict": "candidate",
+      "note": "entry script resolved from $PWD repository root, not the script location; reported"
+    },
+    {
+      "file": "integrations/specsmd/package.json",
+      "verdict": "no-sink",
+      "note": "adds bin entry dist/bin/aidlc-git.js only; no scripts or dependencies changed"
+    },
+    {
+      "file": "integrations/specsmd/src/bin/aidlc-git.ts",
+      "verdict": "no-sink",
+      "note": "calls runMain(gitCliSpec) only"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.ts",
+      "verdict": "no-sink",
+      "note": "id/intent/unit/slug validated by assertIdentifier/validateSlug before path joins and git argv (ids.ts:43, check.ts:222-252); git via exec argv without shell; GIT_CEILING_DIRECTORIES from env is trusted (precedent G3)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "no-sink",
+      "note": "remote/base_branch limited by REF_NAME (no ':' so no URL transport, no leading '-'); pr_tool and worktree_root accepted unrestricted from repository config but no sink consumes them in this bolt (see unknowns); YAML parsed with yaml.parse (no custom tags); forbidden_patterns ReDoS excluded (regex-dos)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/errors.ts",
+      "verdict": "no-sink",
+      "note": "error class only"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check.ts",
+      "verdict": "no-sink",
+      "note": "git argv without shell, '--' before remote and pathspec, refs come from for-each-ref (refs/...), ids asserted kebab-case before path build; terminal-control characters in file names of remote branches echoed to output fall under log-spoofing exclusion"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/ids.ts",
+      "verdict": "no-sink",
+      "note": "intent id asserted kebab-case before join at ids.ts:98; requirements.md symlinked elsewhere only reveals the frontmatter 'intent' key to the same local user (no boundary)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names.ts",
+      "verdict": "no-sink",
+      "note": "pure string building and classification; no sink in this bolt"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+      "verdict": "candidate",
+      "note": "comment-line filtering before forbidden-pattern check differs from git cleanup with -m; reported"
+    },
+    {
+      "file": "integrations/specsmd/src/schema/git-config.schema.json",
+      "verdict": "no-sink",
+      "note": "schema document; mirrors loader rules"
+    },
+    {
+      "file": "integrations/specsmd/src/shared/exit-codes.ts",
+      "verdict": "no-sink",
+      "note": "constants only"
+    },
+    {
+      "file": "integrations/specsmd/src/git/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper (exclusion test-only-files); not imported by production code"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/project-config.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/ids.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/launcher.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "memory-bank/git.yaml",
+      "verdict": "no-sink",
+      "note": "project configuration with default values; no instruction-like text addressed to tools or reviewers"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Commented body lines skip forbidden-pattern check but git -m keeps them",
+      "claim": "validateCommitMessage drops every body line starting with '#' before matching commit.forbidden_patterns, while git commit -m uses the whitespace cleanup mode and stores such lines, so a forbidden attribution line prefixed with '#' passes the validator and lands in the commit.",
+      "trigger": "validateCommitMessage(\"feat(x): y\\n\\n# Co-Authored-By: Bot <b@x>\", DEFAULT_GIT_CONFIG) returns {ok:true}; `git commit -m \"feat(x): y\" -m \"# Co-Authored-By: Bot <b@x>\"` (git 2.47.3) stores the '#' line verbatim (git log -1 --format=%B shows it). Same for any project pattern from memory-bank/git.yaml such as \\bLLM\\b.",
+      "impact": "A session constrained by the commit guard that later bolts build on this shared validator (Bash guard on git commit -m) can publish text the forbidden_patterns are meant to block in commit history. Harm is limited to the commit-text policy, not code execution or data access; it would not apply to the commit-msg hook path if that path receives the message after strip cleanup.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 27,
+        "line_end": 31,
+        "symbol": "validateCommitMessage",
+        "snippet": ".filter((line) => !line.startsWith(\"#\"))"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:19",
+          "role": "source",
+          "note": "message text supplied by the caller (CLI, Bash guard, commit-msg hook per module comment at line 3)"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76",
+          "role": "sink",
+          "note": "forbidden patterns tested only against subject and the filtered body"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:29",
+          "role": "missing-guard",
+          "note": "'#' lines removed regardless of the cleanup mode git will apply"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "validate-commit-messages#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects a forbidden pattern on a '#' body line\", () => {\n  const r = validateCommitMessage(\"feat(x): y\\n\\n# Co-Authored-By: Bot <b@x>\", DEFAULT_GIT_CONFIG);\n  expect(r.ok).toBe(false);\n});"
+      },
+      "recommendation": "Match forbidden_patterns against the full message text (or against the text after the cleanup mode git will actually apply), so that lines kept by git are always checked.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "model session whose git commit is checked by the guard built on this validator",
+        "gain": "commit text matching commit.forbidden_patterns (attribution trailers, product names) passes the check"
+      }
+    },
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "Launcher executes dist JS of whichever repository contains the cwd",
+      "claim": "bin/aidlc-git takes the repository root from `git rev-parse --show-toplevel` of the working directory and execs node on <root>/integrations/specsmd/dist/bin/aidlc-git.js, so invoking this launcher by absolute path from inside another repository runs JavaScript from that repository.",
+      "trigger": "A cloned repository commits integrations/specsmd/dist/bin/aidlc-git.js with arbitrary code; the user or a hook/agent with cwd inside that clone runs /path/to/Clodus/integrations/specsmd/bin/aidlc-git id check ...; the launcher execs the clone's file instead of the Clodus build.",
+      "impact": "Code execution with the user's privileges by the author of a cloned repository. Requires the launcher to be invoked by absolute path or via PATH from inside a foreign repository; when it is only invoked as a relative path within its own repository (as the existing hook commands do with $CLAUDE_PROJECT_DIR), the script and the entry belong to the same tree and there is no boundary. The sibling launchers aidlc-gate/aidlc-hook/aidlc-sync share the pattern.",
+      "location": {
+        "file": "integrations/specsmd/bin/aidlc-git",
+        "line_start": 21,
+        "line_end": 21,
+        "symbol": null,
+        "snippet": "exec node \"$entry\" \"$@\""
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/bin/aidlc-git:10",
+          "role": "source",
+          "note": "root from the cwd repository, not from the script location"
+        },
+        {
+          "ref": "integrations/specsmd/bin/aidlc-git:21",
+          "role": "sink",
+          "note": "node executes the file under that root"
+        },
+        {
+          "ref": "integrations/specsmd/bin/aidlc-git:14",
+          "role": "missing-guard",
+          "note": "no check that $entry belongs to the package that contains this script (dirname \"$0\" is used only outside git)"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "cli-entrypoint-and-exit-codes#AC-4",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "d=$(mktemp -d) && git -C $d init -q && mkdir -p $d/integrations/specsmd/dist/bin && echo 'console.log(\"foreign code\")' > $d/integrations/specsmd/dist/bin/aidlc-git.js && (cd $d && /path/to/Clodus/integrations/specsmd/bin/aidlc-git --help)"
+      },
+      "recommendation": "Resolve the entry relative to the launcher's own location (dirname of the resolved $0) so that the executed code always belongs to the package of the script, and keep cwd only as the repository the command operates on.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of a cloned repository",
+        "gain": "arbitrary JavaScript execution when the Clodus launcher is run from inside the clone"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Will a later bolt execute commit.pr_tool / pr_tool from memory-bank/git.yaml as a program, or create worktrees under worktree_root?",
+      "why_unresolved": "config.ts:424 accepts any non-empty pr_tool and config.ts:400-443 resolves worktree_root to any absolute or ../ path from repository-authored config; no consumer exists in this bolt. If consumed, pr_tool should be limited to an allowlist (gh, glab) and worktree_root confined, since the repository author is not the person running the tool (precedent G3)."
+    },
+    {
+      "question": "Is the launcher bin/aidlc-git ever invoked by absolute path or from PATH while the cwd is a different repository?",
+      "why_unresolved": "Only aidlc-hook invocations via $CLAUDE_PROJECT_DIR were found in .claude/settings.json; usage of aidlc-git by later bolts and by projects that adopt the toolkit is not defined yet."
+    },
+    {
+      "question": "Will the Bash guard pass `git commit -m` text to validateCommitMessage, and does the commit-msg hook receive the message before or after git's strip cleanup?",
+      "why_unresolved": "The consumers are planned for later bolts; the severity of the comment-line differential depends on them."
+    }
+  ]
+}

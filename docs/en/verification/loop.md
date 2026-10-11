@@ -100,6 +100,7 @@ stateDiagram-v2
   planning --> test_authoring: CP-A, phase
   test_authoring --> locking: red pass
   locking --> implementing: lock, CP-B
+  locking --> test_authoring: checkpoint --reject (CP-B)
   implementing --> verifying: green pass
   verifying --> triaging: ingest
   triaging --> deciding: tally
@@ -119,7 +120,7 @@ stateDiagram-v2
 | Phase | Entered by | Allowed writes |
 |-------|------------|----------------|
 | `planning` | `aidlc-gate init` | bolt documents |
-| `test-authoring` | `aidlc-gate phase --set test-authoring` after CP-A | test globs, `stub_files`, bolt documents |
+| `test-authoring` | `aidlc-gate phase --set test-authoring` after CP-A, or `aidlc-gate checkpoint --name tests --reject` (CP-B) | test globs, `stub_files`, bolt documents |
 | `locking` | red gate pass | none; `aidlc-gate lock` only |
 | `implementing` | `aidlc-gate checkpoint --name tests` (CP-B), or `aidlc-gate lock` of an extension | production globs, `vc-03-implementation-notes.md` |
 | `verifying` | green gate pass | the round output of each verifier role |
@@ -437,6 +438,20 @@ Human decisions are recorded with `--approved-by <name>` by the main session; `a
 | CP-A | Plan | criteria list, scope globs, planned traceability, manual criteria, overrides | `aidlc-gate checkpoint --bolt <id> --name plan --approved-by <name>` |
 | CP-B | Test | test list, red evidence per test, traceability, manual criteria: the tests become the acceptance oracle | `aidlc-gate checkpoint --bolt <id> --name tests --approved-by <name>` |
 | CP-C | Report | verification report, dispositions of remaining findings | `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>` |
+
+"Need changes" at a checkpoint is recorded with
+`aidlc-gate checkpoint --bolt <id> --name plan|tests|report --reject --reason <text> --approved-by <name>`; `--reason`
+is required. Every rejection appends a history entry `checkpoint-rejected` with
+`detail: "<name> rejected by <approver>: <reason>"`, and the checkpoint stays unrecorded, so a later approval is
+possible.
+
+| Checkpoint | Phase required | Effect of the reject |
+|------------|----------------|----------------------|
+| CP-A | `planning` | phase stays `planning` |
+| CP-B | `locking`, CP-B not recorded | phase `test-authoring`; `verification/test-lock.json` moved to `verification/gates/test-lock-rejected-<round>-<n>.json` (next free `<n>`; no archive when `lock` has not run); lock epoch 0; the red run behind the rejected lock counts as a used attempt, so the next `red` gets a new attempt number, no red report is rewritten, and `loop.max_red_attempts` includes it |
+| CP-C | `reporting` | phase stays `reporting` |
+
+In any other phase the reject exits `2` naming the required phase and changes nothing.
 
 Escalation options (phase `awaiting-human`; the checkpoint summary comes from `aidlc-gate decide --bolt <id> --json`):
 

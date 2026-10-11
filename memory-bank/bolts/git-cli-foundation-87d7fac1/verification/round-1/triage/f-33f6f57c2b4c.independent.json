@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "finding": "f-33f6f57c2b4c",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/cli-entrypoint-and-exit-codes.md:24",
+      "note": "AC-3 covers a command that completes or refuses"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-foundation-87d7fac1/vc-01-plan.md:98-101",
+      "note": "plan fixes REFUSED 3 as distinct from USAGE 2 and CONFIG 7 and puts refusals under `problems`"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:313",
+      "note": "constraint: same --json conventions as aidlc-gate / aidlc-sync"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/cli.ts:352-354",
+      "note": "shared CLI framework, unchanged since base_commit, emits `error` for thrown errors of every CLI"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/cli.ts:52-68",
+      "note": "refusals (RefusalError, exit 3) are returned with `problems`"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding turns on whether usage errors (exit 2) and configuration errors (exit 7) are refusals under AC-3, which would require `problems` instead of `error` in their --json output. The plan defines the exit table with REFUSED 3 separate from USAGE 2 and CONFIG 7 and assigns `problems` to refusals only (vc-01-plan.md:98-101), the requirements bind the CLI to the shared --json conventions (requirements.md:313), and the shared framework, unchanged since base_commit, emits `error` for thrown errors (shared/cli.ts:352-354) while exit-3 refusals carry `problems` (git/cli.ts:52-68). The spec as refined by the plan therefore does not require `problems` for exit 2 or 7, the code matches that reading, and no owner decision is needed."
+}

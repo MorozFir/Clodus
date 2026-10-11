@@ -115,6 +115,28 @@ Based on your project type, this standard is recommended but not required:
 Would you like to define this now, or skip for later?
 ```
 
+### 7. Commit rules
+
+Ask for the commit rules of the project and write them to `memory-bank/git.yaml`. Show each rule with its default and accept an empty answer as "use the default":
+
+- `convention`: `conventional-commits` (the only supported value, no question is asked)
+- `types`: allowed commit types; default: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, `merge`
+- `scope`: `required` or `optional`; default: `required`
+- `body_required`: whether a commit body is mandatory; default: false (no body requirement)
+- `forbidden_patterns`: regular expressions that a message must not match; default: `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`
+- `language`: `en`, `ru` or `any`; default: `en`
+- `style`: free-text guidance for commit authors; default: "Text is dry, strict and purely technical. It describes the diff between the source branch and the branch being merged as precisely as possible: what changed, where, and the technical reason. No emotional, promotional or conversational wording, no filler, no emojis." (followed by the commit format and MR/PR rules of the project instructions, section 2)
+
+Then call the command with the chosen options; omit an option to keep its default:
+
+```text
+aidlc-git config init [--commit-type <type>]... [--scope required|optional] [--body-required] [--forbidden-pattern <regex>]... [--language en|ru|any] [--style "<text>"]
+```
+
+A repeated `--commit-type` or `--forbidden-pattern` option replaces the whole default list, so pass the default values too when you only want to add one.
+
+An existing `memory-bank/git.yaml` is kept: when the file exists, the command exits 3 and changes nothing, so report that the current rules stay in force and edit the file by hand to change them. The commit steps of the inception and construction skills follow `commit.style` and `commit.language` of this file.
+
 ---
 
 ## Facilitation Principles

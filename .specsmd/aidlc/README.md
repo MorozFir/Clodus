@@ -154,8 +154,8 @@ memory-bank/
 │           └── {unit-name}/
 │               ├── unit-brief.md     # Unit scope and details
 │               └── stories/
-│                   ├── 001-{title}.md
-│                   └── 002-{title}.md
+│                   ├── {story-slug}.md
+│                   └── {story-slug}.md
 ├── bolts/                            # Bolt execution records
 │   └── {bolt-id}/
 │       ├── bolt.md                   # Bolt instance metadata

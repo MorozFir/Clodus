@@ -2,11 +2,11 @@
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-10-09T12:42:17Z
-updated: 2026-10-09T12:42:17Z
+created: 2026-10-09T12:42:17.000Z
+updated: 2026-10-09T12:42:17.000Z
 ---
 
 # Unit Brief: checkpoint-reject

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-f48f9f3a0f70",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:138-140",
+      "note": "state is integrated whenever the branch tip is an ancestor of baseRef, with no own-commit check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:226",
+      "note": "baseRef is <remote>/<base_branch> for the whole intent"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:237-239",
+      "note": "topic, inception and operations all use the same remote baseRef, not the topic branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:117-122",
+      "note": "topic is created at baseRef and inception at the topic tip, so both are ancestors of the remote base right after topic start"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:22",
+      "note": "AC-1 requires each branch to be listed with a correct integrated/unmerged/missing state"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on which ref branchState compares each stage branch with and whether a branch without own commits can be classified as integrated. status.ts:226 builds one baseRef <remote>/<base_branch> that lines 237-239 pass for topic, inception and operations, and line 138 returns integrated for any ancestor of it, while start.ts:117-122 creates the topic at that baseRef and inception at the topic tip. A freshly started intent therefore reports topic and inception as integrated, and an inception merged only into the topic is not an ancestor of the remote base, which contradicts the merge states AC-1 of report-git-status asks for."
+}

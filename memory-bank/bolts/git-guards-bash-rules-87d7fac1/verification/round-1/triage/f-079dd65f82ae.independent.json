@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-079dd65f82ae",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1432-1439", "note": "-F <file> content comes from readMessageFile with no check of earlier commands in the line that write the same path" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1381-1392", "note": "the file is resolved and read from disk at hook time, before the command line runs" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:579-588", "note": "collect keeps only git and tool invocations; printf/echo with a redirect produce no invocation and are not inspected" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1518-1553", "note": "checkGit runs the rules on each invocation alone; no rule relates a redirect target to the -F path" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-820", "note": "with no active bolt only checkGit applies, so no other guard sees the redirect" },
+    { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:24", "note": "AC-3: the -F file is validated the same way as an inline message" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the guard validates the content that git commit -F will actually read when an earlier command of the same line writes that file. checkCommitMessage reads the file from disk at hook time (git-rules.ts:1392, 1435) and nothing in collect or checkGit inspects the redirect of a preceding printf/echo, so `printf 'fix stuff\\n' > msg.txt && git commit -F msg.txt` with a valid pre-existing msg.txt is validated against the stale content and allowed. This lets a non-conventional or attributed message pass AC-3 under a plausible precondition, which fits medium."
+}

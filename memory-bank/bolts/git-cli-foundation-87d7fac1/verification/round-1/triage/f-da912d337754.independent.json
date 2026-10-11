@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "finding": "f-da912d337754",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-14",
+      "note": "root comes from git rev-parse --show-toplevel of the cwd; dirname \"$0\" is used only when that is empty, and entry is built from that root"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:21",
+      "note": "exec node \"$entry\" \"$@\" runs whichever file exists under the cwd repository"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/cli-entrypoint-and-exit-codes.md:25",
+      "note": "AC-4 asks the launcher to start dist/bin/aidlc-git.js like the existing launchers, which explains but does not remove the weakness"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the launcher picks the JS entry from the cwd repository rather than from its own location. Lines 10-14 take the root from git rev-parse --show-toplevel of the working directory and fall back to dirname \"$0\" only outside git, and line 21 execs node on that entry, so invoking this launcher by absolute path inside a foreign clone that ships integrations/specsmd/dist/bin/aidlc-git.js runs that clone's code. The file is new in this bolt (absent at base_commit, while sibling launchers such as aidlc-gate already carry the same pattern), and the reported low severity fits the precondition of invoking the launcher from inside an untrusted repository."
+}

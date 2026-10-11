@@ -25,7 +25,7 @@ const DIRECT: Partial<Record<Phase, Partial<Record<Phase, TransitionOwner>>>> =
   {
     planning: { "test-authoring": "phase" },
     "test-authoring": { locking: "red" },
-    locking: { implementing: "checkpoint" },
+    locking: { implementing: "checkpoint", "test-authoring": "checkpoint" },
     implementing: { verifying: "green" },
     verifying: { triaging: "ingest" },
     triaging: { deciding: "tally" },

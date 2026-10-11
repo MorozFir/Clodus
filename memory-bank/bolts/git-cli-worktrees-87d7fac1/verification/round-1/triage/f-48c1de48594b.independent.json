@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-48c1de48594b",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:112-117",
+      "note": "topic start checks refs/remotes/<remote>/<base> but passes the short name baseRef to session.create"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:201-210",
+      "note": "stage start checks refs/heads/<topic> but creates with base: topic (same pattern in bolt start at 324-360)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:135-152",
+      "note": "git provider resolves request.base unqualified and records the result as base_commit"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:64-71",
+      "note": "commitOf runs rev-parse --verify --quiet <ref>^{commit} without qualifying the ref"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/orca-provider.ts:80-90",
+      "note": "orca provider resolves the same short name and passes it as baseBranch"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the short names passed as base (start.ts:117, :210, :360) resolve to a different commit than the qualified refs that the existence checks verified (start.ts:112, :202, :325). The code confirms the mismatch: git-provider.ts:135 and orca-provider.ts:80 call commitOf, which runs rev-parse on the unqualified name (git-run.ts:64-65), so the result depends entirely on git's ref disambiguation order, which lives in the git binary outside the repository and could not be read here (no ambiguous ref exists in this repository; rev-parse --symbolic-full-name origin/dev gives refs/remotes/origin/dev). If git prefers refs/tags and refs/heads over refs/remotes as claimed, the branch starts from and records the wrong base_commit while the command reports success. Repro: in a temp repo with remote origin, create a local tag or branch named origin/dev at a commit different from refs/remotes/origin/dev (and a tag named after the topic branch for stage/bolt start), run topic start, and assert that the returned base_commit equals rev-parse refs/remotes/origin/dev."
+}

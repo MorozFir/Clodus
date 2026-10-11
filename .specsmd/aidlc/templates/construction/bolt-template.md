@@ -26,9 +26,9 @@ memory-bank/bolts/{bolt-id}/
 
 ```yaml
 ---
-id: {unit-slug}-{bolt-slug}
+id: {unit-slug}-{bolt-slug}-{intent-hash}
 unit: {unit-slug}
-intent: {intent-slug}
+intent: {intent-slug}-{intent-hash}
 type: ddd-construction-bolt
 status: planned
 stories:
@@ -63,7 +63,7 @@ Before creating a bolt, verify ALL required fields are present:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}`) |
+| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}-{intent-hash}`) |
 | `unit` | **YES** | Parent unit ID |
 | `intent` | **YES** | Parent intent ID |
 | `type` | **YES** | Bolt type (`ddd-construction-bolt` or `simple-construction-bolt`) |
@@ -152,9 +152,9 @@ Before creating a bolt, verify ALL required fields are present:
 
 ```yaml
 ---
-id: auth-service-foundation
+id: auth-service-foundation-87d7fac1
 unit: auth-service
-intent: user-authentication
+intent: user-authentication-87d7fac1
 type: ddd-construction-bolt
 status: in-progress
 stories:
@@ -171,7 +171,7 @@ stages_completed:
 
 requires_bolts: []
 enables_bolts:
-  - auth-service-flows
+  - auth-service-flows-87d7fac1
 requires_units: []
 blocks: false
 
@@ -182,7 +182,7 @@ complexity:
   testing_scope: 2
 ---
 
-# Bolt: auth-service-foundation
+# Bolt: auth-service-foundation-87d7fac1
 
 ## Overview
 
@@ -215,7 +215,7 @@ Implement core authentication functionality including user registration with ema
 - None (first bolt)
 
 ### Enables
-- bolt-auth-service-2 (MFA implementation)
+- auth-service-flows-87d7fac1 (MFA implementation)
 
 ## Success Criteria
 

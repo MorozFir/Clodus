@@ -1,0 +1,16 @@
+#!/bin/sh
+# EN: Repository git hook `pre-push`: runs `aidlc-hook git-hook pre-push` from the built package; refuses when the build is missing.
+# RU: Хук git репозитория `pre-push`: запускает `aidlc-hook git-hook pre-push` из собранного пакета; отказывает, если сборки нет.
+set -u
+
+# EN: The package directory is the parent of the directory of this file, so the hook works in every linked worktree.
+# RU: Каталог пакета - родитель каталога этого файла, поэтому хук работает в каждом связанном worktree.
+here=$(dirname -- "$0")
+entry="$here/../dist/bin/aidlc-hook.js"
+
+if [ ! -f "$entry" ]; then
+  echo "git hook [pre-push]: $entry is missing; run \"npm ci\" and \"npm run build -w integrations/specsmd\" in the repository, or run \"aidlc-git hooks uninstall\"" >&2
+  exit 1
+fi
+
+exec node "$entry" git-hook pre-push "$@"

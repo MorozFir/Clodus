@@ -426,3 +426,172 @@ describe("every command with --json returns a result with a next hint (AC-5)", (
     expect(result.json).toMatchObject({ ok: false, exit_code: 2 });
   });
 });
+
+// EN: Tests of story gate-init-base-commit (AC-1..AC-3, EC-1): `init` takes the base commit from the `git:` block of
+// EN: `bolt.md` and refuses when HEAD does not belong to the recorded work.
+// RU: Тесты истории gate-init-base-commit (AC-1..AC-3, EC-1): `init` берет базовый коммит из блока `git:` файла
+// RU: `bolt.md` и отказывает, если HEAD не принадлежит записанной работе.
+
+const OTHER_BOLT = "other-bolt";
+const MISSING_OBJECT = "0123456789abcdef0123456789abcdef01234567";
+
+function boltFile(bolt: string, git?: Record<string, string>): string {
+  const lines = [
+    "---",
+    `id: ${bolt}`,
+    "status: in-progress",
+    "type: tdd-verified-construction-bolt",
+  ];
+  if (git !== undefined) {
+    lines.push("git:");
+    for (const [key, value] of Object.entries(git)) {
+      lines.push(`  ${key}: ${value}`);
+    }
+  }
+  lines.push("---", "", "# Bolt", "");
+  return lines.join("\n");
+}
+
+function otherState(project: Project): { base_commit: string } {
+  return JSON.parse(
+    project.read(`memory-bank/bolts/${OTHER_BOLT}/verification/state.json`),
+  ) as { base_commit: string };
+}
+
+describe("init with the git block of bolt.md (gate-init-base-commit)", () => {
+  it("gate-init-base-commit AC-1 the loop base_commit equals git.base_commit when HEAD descends from it on git.branch", async () => {
+    const project = new Project();
+    const first = project.git("rev-parse", "HEAD");
+    project.write({ "notes/one.md": "one\n" });
+    project.commitAll("second commit");
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltFile(BOLT, {
+        provider: "git",
+        branch: "main",
+        base_commit: first,
+      }),
+    });
+    project.commitAll("record the git block");
+    const head = project.git("rev-parse", "HEAD");
+    expect(head).not.toBe(first);
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code, result.stderr).toBe(0);
+    expect(project.state().base_commit).toBe(first);
+    expect(result.json).toMatchObject({ base_commit: first });
+  });
+
+  it("gate-init-base-commit AC-2 init refuses with exit 3 when HEAD does not descend from git.base_commit", async () => {
+    const project = new Project();
+    project.git("checkout", "-q", "-b", "side");
+    project.write({ "notes/side.md": "side\n" });
+    project.commitAll("side work");
+    const side = project.git("rev-parse", "HEAD");
+    project.git("checkout", "-q", "main");
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltFile(BOLT, {
+        provider: "git",
+        branch: "main",
+        base_commit: side,
+      }),
+    });
+    project.commitAll("record the git block");
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(result.stderr).toMatch(/descend/i);
+    expect(result.stderr).toContain(side.slice(0, 7));
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(false);
+  });
+
+  it("gate-init-base-commit AC-2 init refuses with exit 3 naming both branches when the current branch differs from git.branch", async () => {
+    const project = new Project();
+    const first = project.git("rev-parse", "HEAD");
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltFile(BOLT, {
+        provider: "git",
+        branch: "feature/other",
+        base_commit: first,
+      }),
+    });
+    project.commitAll("record the git block");
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(result.stderr).toContain("feature/other");
+    expect(result.stderr).toContain("main");
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(false);
+  });
+
+  it("gate-init-base-commit AC-3 a bolt.md without a git block keeps HEAD as the base while a recorded bolt of the same repository takes its git.base_commit", async () => {
+    const project = new Project();
+    const first = project.git("rev-parse", "HEAD");
+    project.write({
+      [`memory-bank/bolts/${OTHER_BOLT}/bolt.md`]: boltFile(OTHER_BOLT, {
+        provider: "git",
+        branch: "main",
+        base_commit: first,
+      }),
+    });
+    project.commitAll("second bolt with a git block");
+    const head = project.git("rev-parse", "HEAD");
+    expect((await project.run("init", "--bolt", BOLT)).code).toBe(0);
+    expect(project.state().base_commit).toBe(head);
+    const recorded = await project.run("init", "--bolt", OTHER_BOLT);
+    expect(recorded.code, recorded.stderr).toBe(0);
+    expect(otherState(project).base_commit).toBe(first);
+  });
+
+  it("gate-init-base-commit EC-1 a git.base_commit that is not an object of the repository is refused with exit 3", async () => {
+    const project = new Project();
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltFile(BOLT, {
+        provider: "git",
+        branch: "main",
+        base_commit: MISSING_OBJECT,
+      }),
+    });
+    project.commitAll("record the git block");
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(result.stderr).toContain(MISSING_OBJECT.slice(0, 7));
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(false);
+  });
+
+  it("gate-init-base-commit EC-1 a detached HEAD is refused with exit 3 when git.base_commit and git.branch are recorded", async () => {
+    const project = new Project();
+    const first = project.git("rev-parse", "HEAD");
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltFile(BOLT, {
+        provider: "git",
+        branch: "main",
+        base_commit: first,
+      }),
+    });
+    project.commitAll("record the git block");
+    project.git("checkout", "-q", "--detach");
+    const result = await project.run("init", "--bolt", BOLT);
+    expect(result.code).toBe(3);
+    expect(project.exists(`${VERIFICATION}/state.json`)).toBe(false);
+  });
+
+  it("gate-init-base-commit EC-1 a git block without base_commit keeps HEAD whatever branch it names, next to a recorded bolt that takes git.base_commit", async () => {
+    const project = new Project();
+    const first = project.git("rev-parse", "HEAD");
+    project.write({
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltFile(BOLT, {
+        provider: "git",
+        branch: "feature/other",
+      }),
+      [`memory-bank/bolts/${OTHER_BOLT}/bolt.md`]: boltFile(OTHER_BOLT, {
+        provider: "git",
+        branch: "main",
+        base_commit: first,
+      }),
+    });
+    project.commitAll("partial and complete git blocks");
+    const head = project.git("rev-parse", "HEAD");
+    const partial = await project.run("init", "--bolt", BOLT);
+    expect(partial.code, partial.stderr).toBe(0);
+    expect(project.state().base_commit).toBe(head);
+    expect((await project.run("init", "--bolt", OTHER_BOLT)).code).toBe(0);
+    expect(otherState(project).base_commit).toBe(first);
+  });
+});

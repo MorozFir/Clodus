@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-d4effd77dc0e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:205-210",
+      "note": "preCommit runs `git symbolic-ref --quiet HEAD` and returns EXIT_ACCEPTED for any status other than 0, so 128 or null is treated the same as the detached-HEAD status 1"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:47-60",
+      "note": "the git runner returns the raw process status typed `number | null` (timeout or signal gives null), with no throw that the outer catch could turn into a refusal"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:320-348",
+      "note": "runGitHook refuses when rev-parse fails, when the config is invalid and when an exception is thrown; the branch-lookup failure in preCommit is the one path that accepts"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether preCommit tells the detached-HEAD status of `git symbolic-ref --quiet` apart from other failures. Lines 205-210 accept on `head.status !== 0` with no check for status 1, and the runner at lines 47-60 passes through null and other non-zero statuses without throwing, so the fail-closed catch at lines 340-347 never runs. A git error or a killed git process during the branch lookup therefore accepts a commit that AC-2 would refuse on main or dev; the first evidence note describes a status-1 guard that is not in the code, but the claim and the snippet match line 206, and low severity fits because pre-push still guards the push."
+}

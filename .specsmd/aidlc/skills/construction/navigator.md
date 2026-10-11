@@ -161,8 +161,8 @@ When user selects an option:
 
 All {n} bolts have been completed:
 
-- ✅ `001-{unit-name}` - Completed 2024-12-05 (3h)
-- ✅ `005-{unit-name}` - Completed 2024-12-06 (4h)
+- ✅ `{unit-name}-{bolt-slug}-{intent-hash}` - Completed 2024-12-05 (3h)
+- ✅ `{unit-name}-{other-bolt-slug}-{intent-hash}` - Completed 2024-12-06 (4h)
 
 ### Summary
 - Stories delivered: {n}

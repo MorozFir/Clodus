@@ -2,11 +2,11 @@
 id: root-vitest-config
 unit: checkpoint-reject
 intent: gate-checkpoint-reject-eaffd9bd
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T20:02:08Z
+created: 2026-10-09T20:02:08.000Z
 assigned_bolt: checkpoint-reject-vitest-root-eaffd9bd
-implemented: false
+implemented: true
 ---
 
 # Story: root-vitest-config
