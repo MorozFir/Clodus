@@ -132,14 +132,16 @@
  *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` and then
  *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, prints
  *       `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`, and exits 1 if either call failed.
- *       The executable is taken from AIDLC_GIT_BIN (default `aidlc-git`); arguments are passed as an argv
- *       array without a shell. A bolt without a `git:` block or without `branch` skips both calls.
+ *       The executable is AIDLC_GIT_BIN, else the work tree launcher integrations/specsmd/bin/aidlc-git, else
+ *       `aidlc-git` on PATH; arguments are passed as an argv array without a shell. A bolt without a `git:` block
+ *       or without `branch` skips both calls.
  *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
  *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>`, затем
  *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, печатает
  *       `aidlc-git commit exit <n>` и `aidlc-git integrate exit <n>` и завершается с кодом 1, если любой вызов
- *       не удался. Исполняемый файл берется из AIDLC_GIT_BIN (по умолчанию `aidlc-git`); аргументы передаются
- *       массивом argv без оболочки. Болт без блока `git:` или без `branch` пропускает оба вызова.
+ *       не удался. Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
+ *       дерева, иначе `aidlc-git` из PATH; аргументы передаются массивом argv без оболочки. Болт без блока `git:`
+ *       или без `branch` пропускает оба вызова.
  *
  * ═══════════════════════════════════════════════════════════════════════════════
  */
@@ -546,16 +548,39 @@ function shellQuote(value) {
 }
 
 /**
+ * Choose the `aidlc-git` executable for a directory
+ * Выбирает исполняемый файл `aidlc-git` для каталога
+ *
+ * EN: AIDLC_GIT_BIN first, then the launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`,
+ *     then `aidlc-git` on PATH.
+ * RU: Сначала AIDLC_GIT_BIN, затем launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`,
+ *     затем `aidlc-git` из PATH.
+ */
+function gitExecutable(cwd) {
+    if (process.env.AIDLC_GIT_BIN) {
+        return process.env.AIDLC_GIT_BIN;
+    }
+    const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', shell: false });
+    if (top.status === 0) {
+        const launcher = path.join(top.stdout.trim(), 'integrations', 'specsmd', 'bin', 'aidlc-git');
+        if (fs.existsSync(launcher)) {
+            return launcher;
+        }
+    }
+    return 'aidlc-git';
+}
+
+/**
  * Run one `aidlc-git` call in a directory and report its exit code
  * Запускает один вызов `aidlc-git` в каталоге и сообщает его код выхода
  *
- * EN: The executable comes from AIDLC_GIT_BIN; arguments are an argv array, no shell is involved.
+ * EN: The executable comes from gitExecutable; arguments are an argv array, no shell is involved.
  *     A call that cannot start counts as a failure.
- * RU: Исполняемый файл берется из AIDLC_GIT_BIN; аргументы - массив argv, оболочка не используется.
+ * RU: Исполняемый файл выбирает gitExecutable; аргументы - массив argv, оболочка не используется.
  *     Вызов, который не удалось запустить, считается неудачным.
  */
 function runGit(label, args, cwd) {
-    const executable = process.env.AIDLC_GIT_BIN || 'aidlc-git';
+    const executable = gitExecutable(cwd || process.cwd());
     const result = spawnSync(executable, args, { stdio: 'inherit', shell: false, cwd });
     const code = typeof result.status === 'number' ? result.status : -1;
     if (result.error) {
