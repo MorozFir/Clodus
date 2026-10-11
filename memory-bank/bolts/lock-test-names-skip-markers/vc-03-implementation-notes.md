@@ -84,3 +84,9 @@ Changed files: `integrations/specsmd/src/gate/tests/test-scan.ts`, `integrations
 - f-d608fb54c989: boolean names introduced by this bolt are renamed with the `is` prefix: the `regex` parameter of `lex`
   is `isRegex`, `allConditional` in `snapshotTestFiles` is `isAllConditional`.
 - f-425d5c2abd52: the Green Gate section no longer claims that the green gate was not run.
+
+### Fix round 1 green attempts
+
+- green-1-1: exit 3, coverage step only (5 failures, 2 errors under load 27-30 from worktrees outside the shared gate
+  lock); build, typecheck, lint, test and stability passed.
+- green-1-2: exit 0 on a quiet machine, run under the shared gate lock (/tmp/claude-1000/gate-test-scan-each.lock).
