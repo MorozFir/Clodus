@@ -2,6 +2,7 @@
 // RU: Описание команд `aidlc-gate` для общего каркаса командной строки (дизайн 7.1).
 import type { CliSpec, CommandSpec, OptionSpec } from "../../shared/cli.js";
 import { LENSES, ROLES } from "../ledger/types.js";
+import { runBudget } from "./commands-budget.js";
 import { runConflict, runConflictResolve } from "./commands-conflict.js";
 import {
   runAbort,
@@ -246,6 +247,31 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
       command("tally", "Count the verdicts and update the ledger", runTally, {
         round,
       }),
+      command(
+        "budget",
+        "Raise the round limits of a running bolt (human only)",
+        runBudget,
+        {
+          "add-rounds": {
+            type: "string",
+            description: "Rounds to add to loop.max_rounds (positive integer)",
+            valueName: "n",
+          },
+          "add-extra-rounds": {
+            type: "string",
+            description:
+              "Rounds to add to loop.max_extra_rounds (positive integer)",
+            valueName: "n",
+          },
+          reason: {
+            type: "string",
+            description: "Why the limits are raised",
+            valueName: "text",
+            required: true,
+          },
+          "approved-by": approvedBy,
+        },
+      ),
       command("decide", "Decide: done, fix or escalate", runDecide),
       command("escalate", "Hand the loop to a human", runEscalate, {
         reason: {
@@ -261,6 +287,12 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           type: "boolean",
           description:
             "Grant one more round (bounded by loop.max_extra_rounds)",
+        },
+        fix: {
+          type: "string",
+          description:
+            "Open finding ids (comma-separated) to fix in the extra round (with --extra-round)",
+          valueName: "f-ids",
         },
       }),
       {

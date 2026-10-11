@@ -19,8 +19,14 @@ import { extractTraceability } from "../tests/traceability.js";
 import type { GateReport, LockAmendment, TestLock } from "../tests/types.js";
 import { readConflicts } from "./conflicts.js";
 import type { BoltPaths } from "./paths.js";
-import { readLoopState, StateInvalidError } from "./state.js";
-import type { Approval, ConflictsFile, LoopState } from "./types.js";
+import { limitsOf, readLoopState, StateInvalidError } from "./state.js";
+import type {
+  Approval,
+  BudgetChange,
+  ConflictsFile,
+  FixSelection,
+  LoopState,
+} from "./types.js";
 
 export interface ReportInput {
   state: LoopState;
@@ -37,6 +43,9 @@ export interface ReportDocument {
   round: number;
   base_commit: string;
   extra_rounds_used: number;
+  limits: ReturnType<typeof limitsOf>;
+  budget_history: BudgetChange[];
+  selected_for_fix: FixSelection[];
   checkpoints: Record<"plan" | "tests" | "report", Approval | null>;
   rounds: {
     round: number;
@@ -133,6 +142,9 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
     round: state.round,
     base_commit: state.base_commit,
     extra_rounds_used: state.extra_rounds_used,
+    limits: limitsOf(state),
+    budget_history: state.budget_history ?? [],
+    selected_for_fix: state.selected_for_fix ?? [],
     checkpoints: {
       plan: state.checkpoints.plan ?? null,
       tests: state.checkpoints.tests ?? null,

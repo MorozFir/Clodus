@@ -139,7 +139,7 @@ function gateArguments(words: readonly string[]): string[] | null {
 }
 
 function humanOnlyCommand(args: readonly string[]): string | null {
-  for (const name of ["checkpoint", "resume", "abort"]) {
+  for (const name of ["checkpoint", "resume", "abort", "budget"]) {
     if (args.includes(name)) {
       return name;
     }
