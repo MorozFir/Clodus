@@ -47,7 +47,7 @@ git:
   branch: fix/git-workflow-followups--construction--orca-live-check-smoke--git-workflow-followups-ba4ddd98
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-orca-live-check-smoke-git-workflow-followups-ba4ddd98
   base_commit: a6fea6f37979e28621c5a2d02a13498e81271ac0
-  integrated_commit: null
+  integrated_commit: 836bfc0ff0a3cee647c064c3523856349a3ae505
 ---
 
 # Bolt: orca-live-check-smoke-ba4ddd98
