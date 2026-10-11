@@ -35,6 +35,19 @@ owned_paths:
   - integrations/specsmd/src/hook/git-rules.ts
   - integrations/specsmd/src/hook/git-rules*.test.ts
   - integrations/specsmd/src/git/cli.ts
+verification:
+  profiles:
+    ts:
+      production_globs:
+        - "integrations/specsmd/src/**/*.ts"
+        - "integrations/specsmd/githooks/*"
+  stub_files:
+    - integrations/specsmd/src/hook/git-hook.ts
+    - integrations/specsmd/src/git/commands/hooks.ts
+    - integrations/specsmd/src/git/cli.ts
+    - integrations/specsmd/githooks/commit-msg
+    - integrations/specsmd/githooks/pre-commit
+    - integrations/specsmd/githooks/pre-push
 ---
 
 # Bolt: git-guards-repo-hooks-87d7fac1
