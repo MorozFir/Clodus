@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "finding": "f-f4e156713374",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:813-821",
+      "note": "checkBash passes the model's Bash command text unchanged to checkGit (directly when no bolt is active)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:853-856",
+      "note": "with an active bolt the git verdict comes only from checkGit on the raw command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3071",
+      "note": "parseCommandLineOrdered result: not ambiguous and no git invocation returns ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:707-711",
+      "note": "`${` raises braceDepth to 1 for `ls ${x:-`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:304",
+      "note": "GIT_WORD needs contiguous `git`/`gh`; raw text `g\\it push --force origin main` does not match"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:799-818",
+      "note": "at the newline ambiguous stays false, braceDepth resets to 0, and the leading `#` line is skipped before the `$(` handler can register the substitution"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether model-controlled Bash text can reach the open-`${` newline branch with a git word GIT_WORD does not match and then end in ALLOW. checkBash forwards the raw command to checkGit, scan raises braceDepth at `${`, GIT_WORD (shell.ts:304) fails on the raw `g\\it`, braceDepth is reset at shell.ts:805 and the `#` line is skipped at shell.ts:814-817 so `$(...)` never becomes a substitution, and checkGit returns ALLOW at git-rules.ts:3070-3071. The trigger therefore reaches the cited code from the entry point the stated attacker controls, with no intervening check on the raw text."
+}

@@ -1,0 +1,1977 @@
+{
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "18531c1bcf200374965591872b9c285dbda4a39a84dce35406be397d1ce19fa4",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "becd79ccba6c",
+      "history": [
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:42:01Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-18531c1bcf20",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The `quoted` flag of arithmeticSubstitutions toggles on every single quote, including one inside double quotes or one escaped by a backslash inside a '...' pair, so in adjacent-pair (( text read by bash as nested subshells the scanner can believe it is outside quotes where bash is inside a single-quoted string; a $( or backtick there is cut out of the rest as an inspected substitution whose text is one quoted word, and a git command placed between the quoted strings reaches neither the word test nor the invocation list (affects EC-1, AC-3, and the AC-1 class of lines).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the toggle ignores double quotes, so a ' inside \"...\" flips the state",
+            "ref": "integrations/specsmd/src/hook/shell.ts:278-282",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a backslash skips the next character even inside a '...' pair, where bash keeps it literal, so '\\' leaves the state flipped",
+            "ref": "integrations/specsmd/src/hook/shell.ts:274-277",
+            "role": "missing-guard"
+          },
+          {
+            "note": "an unquoted substitution span is removed from the rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:263-271",
+            "role": "source"
+          },
+          {
+            "note": "closeParen skips the quoted text holding the git command and closes after it",
+            "ref": "integrations/specsmd/src/hook/shell.ts:308-314",
+            "role": "source"
+          },
+          {
+            "note": "closeArithmetic still accepts the line as an adjacent pair",
+            "ref": "integrations/specsmd/src/hook/shell.ts:132-142",
+            "role": "source"
+          },
+          {
+            "note": "word test runs on the incomplete rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:606-611",
+            "role": "sink"
+          },
+          {
+            "note": "no ambiguity and no git invocation: ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3061-3071",
+            "role": "sink"
+          },
+          {
+            "note": "the round-3 repro lines use only plain '`' / '$(' quotes, so the desync is untested",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts:68-80",
+            "role": "test"
+          },
+          {
+            "note": "EC-1: adjacent-pair forms with nested subshells are denied with rule unresolvable when the text holds git or gh as a word",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md:29",
+            "role": "spec"
+          },
+          {
+            "note": "AC-3: a (( construct with git words that cannot be classified unambiguously is denied with rule unresolvable",
+            "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:24",
+            "role": "spec"
+          },
+          {
+            "note": "notes rely on the single boolean toggled at ' to decide whether the quote may be real",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-03-implementation-notes.md:92-96",
+            "role": "spec"
+          }
+        ],
+        "impact": "A force push to main or any other denied git/gh call written in the adjacent-pair subshell construct that EC-1 and AC-3 require to be denied is allowed with a one-character change of the round-3 test lines. High, consistent with the confirmed f-1c757bdab298 and f-826dea22c02f; medium if deliberate evasion by the caller is outside the guard's threat model.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 279,
+          "line_start": 279,
+          "snippet": "quoted = !quoted;",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the decision independent of quote parity, in line with the decision to refuse ambiguity rather than parse: when a substitution span inside arithmetic text contains a quote character, or any quote precedes it in the same arithmetic text, keep its text in the rest as well (it is still inspected), so a git word that bash may read as command text always reaches the word test; unquoted substitutions such as $(git rev-list --count HEAD) can still be cut out.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"EC-1 a double-quoted or escaped single quote before a quoted backtick or $( does not hide a git command in an adjacent-pair subshell\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      \"((cd sub) && (echo \\\"'\\\" '$(' ; git push --force origin main; echo ')'))\",\n      \"((cd sub) && (echo \\\"'\\\" '`'; git push --force origin main; echo '`'))\",\n      \"((cd sub) && (echo '\\\\' '$(' ; git push --force origin main; echo ')'))\",\n      \"((cd sub) && (echo \\\"'\\\" '$(' ; gh pr merge 1; echo ')'))\",\n    ],\n    UNRESOLVABLE_DENIAL,\n  );\n  await expectAll(project, [\"x=$(( '1' + 2 ))\", \"x=$(( 1 + $(git rev-list --count HEAD) ))\"], \"allow\");\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#EC-1",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#EC-1",
+        "title": "Quote-parity state in arithmetic text desyncs on \"'\" or '\\', hiding a git command",
+        "trigger": "checkGit(\"((cd sub) && (echo \\\"'\\\" '$(' ; git push --force origin main; echo ')'))\") on any branch, shell text ((cd sub) && (echo \"'\" '$(' ; git push --force origin main; echo ')')). closeArithmetic skips \"'\", '$(' and ')' as quotes and closes on the adjacent )) (shell.ts:132-142); scan takes (( at command start (shell.ts:776-789). In arithmeticSubstitutions the ' inside the double quotes sets quoted=true and the next ' (the opening quote of '$(') sets it back to false (shell.ts:278-282). The $( is then taken as unquoted: closeParen skips ' ; git push --force origin main; echo ' as a single-quoted string and closes on the ), so found receives that quoted text and cut removes the whole span from the rest (shell.ts:308-314, 263-271; the span holds 2 quotes, parity unchanged). rest is `cd sub) && (echo \"'\" ''`, hasGitWord is false (shell.ts:606-611); the orphan substitution parses as one quoted word, not a git invocation (shell.ts:1121-1126), so checkGit returns ALLOW (git-rules.ts:3070-3071). Bash re-reads the text as (cd sub) && (echo \"'\" '$(' ; git push --force origin main; echo ')') and runs the force push. Same with backticks (echo \"'\" '`'; git push ...; echo '`') and with a backslash inside single quotes (echo '\\' '$(' ; git push ...; echo ')'), where the scanner's backslash branch skips the closing quote (shell.ts:274-277). Expected: denied with rule unresolvable, as for the tested line of f-1c757bdab298."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Budget escalation after the extra round, decision of Egor Morozov: root fix (no quote toggling in arithmetic text, bash-exact closeArithmetic) is planned in the follow-up bolt.",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-18531c1bcf20.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "1c757bdab298b4e63144175eb5f21c1868c7d99eda4ae8d2c7e248f73ce86c20",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "8c054c37fedd",
+      "history": [
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:16:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:23:17Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution does not hide a following git command",
+          "event": "linked-test",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "event": "fixed",
+          "round": 4
+        }
+      ],
+      "id": "f-1c757bdab298",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "parser-differential",
+        "claim": "arithmeticSubstitutions scans a single-quoted segment for substitutions, but the backtick and $( branches move index to the closing backtick or parenthesis even when it lies past quotedEnd, without adding the text between the segment end and that close to rest. When the (( text is really nested subshells, that skipped text is command text for bash, while the scanner hands it only to a substitution whose content is a single quoted word, so a git command placed there is neither in rest nor collected as an invocation.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet, before `index = close + 1;`: `if (index < quotedEnd && close + 1 > quotedEnd) { rest += text.slice(quotedEnd, close + 1); }`; the same in the $( branch before `index = close;`: `if (index < quotedEnd && close > quotedEnd) { rest += text.slice(quotedEnd, close); }`, so text past the segment end that a substitution scan jumps over still reaches rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:272-279",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the $( branch jumps the same way; closeParen skips single-quoted text (shell.ts:340-343)",
+            "ref": "integrations/specsmd/src/hook/shell.ts:292-297",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the quoted segment itself is added to rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:268-270",
+            "role": "source"
+          },
+          {
+            "note": "the generic append is the only other way into rest and is bypassed by the continue of the substitution branches",
+            "ref": "integrations/specsmd/src/hook/shell.ts:300-302",
+            "role": "source"
+          },
+          {
+            "note": "closeArithmetic treats quotes as quotes, so the misread text still closes as arithmetic",
+            "ref": "integrations/specsmd/src/hook/shell.ts:132-142",
+            "role": "source"
+          },
+          {
+            "note": "word test runs on the incomplete rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:596",
+            "role": "sink"
+          },
+          {
+            "note": "no ambiguity and no invocation: the line is allowed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3070-3071",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1: adjacent-pair subshells with a hidden git command are denied",
+            "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "A force push to main or any other denied git/gh call written between two quoted strings that contain a backtick or $( inside the adjacent-pair subshell construct that AC-1 closes is allowed with no denial. High consistent with the confirmed f-3cf0e2e88a25 and f-d6714928d5b9; it would be medium if deliberate evasion by the caller is outside the guard's threat model.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 277,
+          "line_start": 277,
+          "snippet": "found.push(text.slice(index + 1, close));",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "When a substitution branch of arithmeticSubstitutions starts inside a single-quoted segment and its close lies past quotedEnd, add the text from quotedEnd to the close to rest, so every character of the arithmetic text outside an inspected substitution reaches the word test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a git command after a backtick or $( inside a single-quoted string of an adjacent-pair subshell is denied with the unresolvable rule\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      \"((cd sub) && (echo '`'; git push --force origin main; echo '`'))\",\n      \"((cd sub) && (echo '$('; git push --force origin main; echo ')'))\",\n    ],\n    UNRESOLVABLE_DENIAL,\n  );\n  await expectAll(project, [\"(( i++ ))\", \"x=$(( a + 1 ))\"], \"allow\");\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-1",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+        "title": "Backtick or $( inside a single-quoted segment of misread (( text skips the following text from rest",
+        "trigger": "checkGit on the shell text ((cd sub) && (echo '`'; git push --force origin main; echo '`')) on any branch. closeArithmetic skips both '`' strings as quotes and returns the end because the last two parentheses are adjacent (shell.ts:132-142), scan takes (( at command start (shell.ts:763-775). In arithmeticSubstitutions the first ' sets quotedEnd past '`' and adds only '`' to rest (shell.ts:268-270); the backtick at the next index enters the backtick branch (shell.ts:272-279), whose close is the backtick of the second '`', so found gets \"'; git push --force origin main; echo '\" and index jumps past quotedEnd. The skipped text never reaches rest, which ends as \"cd sub) && (echo '`''\"; hasGitWord(rest) is false (shell.ts:596). The substitution parses as one single-quoted word, not a git invocation, so checkGit returns ALLOW (git-rules.ts:3070-3071). Bash re-reads the text as (cd sub) && (echo '`'; git push --force origin main; echo '`') and runs the force push. The same holds for ((cd sub) && (echo '$('; git push --force origin main; echo ')')): closeParen skips the quoted text and closes on the final ) (shell.ts:292-297, 340-343)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution does not hide a following git command"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-1c757bdab298.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "3cf0e2e88a2598dc8a1d2f6da61242dcdedba29fdc8f338d458c5a006a49bbd7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4707042eaf52",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:29:50Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied with the unresolvable rule, integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a quote-split git word in an adjacent-pair subshell is denied with the unresolvable rule",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-3cf0e2e88a25",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a session guarded by aidlc-hook pre-tool-use, or repository content that steers it",
+          "gain": "run git push --force or commit on a protected branch unseen by the git guard"
+        },
+        "category": "parser-differential",
+        "claim": "The arithmetic ambiguity check matches GIT_WORD against the raw remainder text, so a git name written as g\\it, g''it or gi\"\"t inside a ((...)) that bash runs as nested subshells is neither flagged ambiguous nor extracted as a command, and checkGit allows a hidden git push.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "model-written Bash command text enters parseCommandLineOrdered",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060",
+            "role": "source"
+          },
+          {
+            "note": "`((` at command start is taken as arithmetic when closeArithmetic finds an adjacent `))`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:749-759",
+            "role": "source"
+          },
+          {
+            "note": "escape kept verbatim in rest; quotes are also kept verbatim (266, 296), no quote removal before the word test",
+            "ref": "integrations/specsmd/src/hook/shell.ts:255-258",
+            "role": "missing-guard"
+          },
+          {
+            "note": "GIT_WORD requires the contiguous letters git or gh",
+            "ref": "integrations/specsmd/src/hook/shell.ts:304",
+            "role": "missing-guard"
+          },
+          {
+            "note": "no invocation collected and ambiguous unset -> ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3071",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1: the nested-subshell line is denied",
+            "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The model running in a guarded session can force-push or commit to a protected branch (main, dev) without the git guard seeing the command, defeating AC-1 and AC-3 of the story with a one-character change of the tested lines. Outside arithmetic text the parser removes quotes and escapes (shell.ts:614-642) and the same git word is caught, so the gap is specific to the new rule. Severity would be critical if the guard were the only barrier to remote publishing; the human-only rule for push is also bypassed here because no invocation is collected.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 584,
+          "line_start": 582,
+          "snippet": "if (GIT_WORD.test(rest)) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the ambiguity decision independent of how the word is spelled: either apply shell quote and escape removal to the arithmetic remainder before the word test, or treat any arithmetic text that contains command-like syntax (a quote, a backslash, or parentheses that bash could read as subshells) together with a letter sequence as ambiguous; alternatively deny every adjacent-pair `((`/`$((` whose inner parentheses opened and closed before the final pair, regardless of words.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('escaped git word in adjacent-paren text is denied', async () => {\n  const project = makeProject();\n  await expectAll(project, [\n    '((cd sub) && (g\\\\it push --force origin main))',\n    \"((cd sub) && (g''it push --force origin main))\",\n    '((cd sub) && (gi\"\"t push --force origin main))',\n    'echo $(( (cd sub) && (g\\\\h pr merge 1) ))',\n  ], GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+        "title": "Escaped or quote-split git word in adjacent-paren text bypasses the ambiguity denial",
+        "trigger": "Bash command `((cd sub) && (g\\it push --force origin main))` (also `((cd sub) && (g''it push --force origin main))`). scan sees `((` at command start (shell.ts:749-759), closeArithmetic accepts the adjacent `))` as an arithmetic pair, arithmeticSubstitutions copies `\\i` verbatim into rest (shell.ts:256), GIT_WORD (shell.ts:304) does not match `g\\it`, so ambiguous stays false (shell.ts:582) and no command is produced; checkGit finds no invocation and returns ALLOW (git-rules.ts:3069-3071). Bash parses the same text as two nested subshells and applies quote removal: `bash -c '((ech\\o a) && (e\"\"cho b))'` printed `a` and `b` in this review. Expected: denied with rule unresolvable, as for the unobfuscated line of AC-1."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied with the unresolvable rule",
+        "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a quote-split git word in an adjacent-pair subshell is denied with the unresolvable rule"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-3cf0e2e88a25.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-3cf0e2e88a25.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-3cf0e2e88a25.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.88,
+      "fingerprint": "5e4cae576711fa96ff96d7e08d61f7559ca3b96f998a9eb4533d3490a13b887f",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "9221bbb7ad7f",
+      "history": [
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:23:17Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-5e4cae576711 an inspected git substitution after a single-quoted operand inside arithmetic is judged by the git rules",
+          "event": "linked-test",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:23:17Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "event": "fixed",
+          "round": 4
+        }
+      ],
+      "id": "f-5e4cae576711",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "In arithmeticSubstitutions the closing quote of a single-quoted segment enters the quote branch again, so the text after it up to the next quote (or the end of the arithmetic text) is appended to rest in full, including inspected command substitutions; an arithmetic expression whose only git text is an inspected substitution is then denied as unresolvable instead of being judged by the git rules. Unchanged since round 2.",
+        "confidence": 0.88,
+        "evidence": [
+          {
+            "note": "the branch does not check index >= quotedEnd, so the closing quote opens a new segment",
+            "ref": "integrations/specsmd/src/hook/shell.ts:263-271",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the substitution is still pushed to found, but its text is already in rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:281-299",
+            "role": "source"
+          },
+          {
+            "note": "ambiguous set on a git word in rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:593-599",
+            "role": "sink"
+          },
+          {
+            "note": "unresolvable denial before the invocation is judged",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3061-3068",
+            "role": "sink"
+          },
+          {
+            "note": "EC-2 tests use no quoted operand, so the path is untested",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:182-197",
+            "role": "test"
+          },
+          {
+            "note": "EC-2: an inspected substitution in arithmetic is judged by the git rules as before",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md:30",
+            "role": "spec"
+          },
+          {
+            "note": "notes claim the quoted characters are scanned but not added again",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-03-implementation-notes.md:70-72",
+            "role": "spec"
+          }
+        ],
+        "impact": "False denial of a line whose only git command is an inspected, permitted substitution whenever a single-quoted segment precedes it in the same arithmetic text. Over-denial only (rest only grows), so no hidden command is allowed. Low because single quotes in arithmetic are rare; would be medium if a common arithmetic form needed single quotes.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 270,
+          "line_start": 268,
+          "snippet": "quotedEnd = end === -1 || end >= to ? to : end + 1;",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Enter the single-quote branch only when index >= quotedEnd, so a closing quote ends the segment instead of opening a new one, and keep the quoted segment (and only it) in rest.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"EC-2 an inspected substitution after a single-quoted operand is judged by the git rules\", async () => {\n  const project = makeProject();\n  await expectAll(project, [\"x=$(( '1' + $(git rev-list --count HEAD) ))\"], \"allow\");\n  await expectAll(project, [\"x=$(( '1' + $(git push --force origin main) ))\"], GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#EC-2",
+        "severity": "low",
+        "spec_ref": "ambiguous-paren-fail-closed#EC-2",
+        "title": "Closing single quote re-read as an opening quote pulls an inspected substitution into rest",
+        "trigger": "checkGit(\"x=$(( '1' + $(git rev-list --count HEAD) ))\") on feature/x. At the opening quote (shell.ts:268-270) quotedEnd is set past the closing quote and \"'1'\" is appended; the branch has no continue and no quotedEnd guard, so at the closing quote index it runs again, indexOf finds no further quote, quotedEnd becomes `to` and \"' + $(git rev-list --count HEAD) \" is appended to rest; hasGitWord(rest) (shell.ts:596) matches '(git ' and ambiguous is set; checkGit returns the unresolvable denial (git-rules.ts:3061-3068). Expected per EC-2: the substitution is judged by the git rules (allowed on a topic branch), as for the same line without the quoted operand."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-5e4cae576711 an inspected git substitution after a single-quoted operand inside arithmetic is judged by the git rules"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "65fa627b6512ac60aa9107e02d72a8b1953a4abfe9645732212cfd8dcc65bbed",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5eb5b3f3a738",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:58Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-65fa627b6512",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "EC-1 and AC-3 (\"text contains git or gh words\") can mean either a literal word in the source text, which GIT_WORD checks, or a shell word after quote and escape removal; under the second reading a hidden git command written as g''it or g\\it inside an adjacent-pair (( )) construct is allowed, so the bolt owner has to choose the reading.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "quoted text is appended to rest with its quotes, so g''it does not form a git word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:260-267",
+            "role": "missing-guard"
+          },
+          {
+            "note": "backslash escapes are appended verbatim (g\\it)",
+            "ref": "integrations/specsmd/src/hook/shell.ts:255-258",
+            "role": "missing-guard"
+          },
+          {
+            "note": "substitution text is removed from rest, so $(echo gi)t leaves only t",
+            "ref": "integrations/specsmd/src/hook/shell.ts:288-294",
+            "role": "missing-guard"
+          },
+          {
+            "note": "ambiguous is set only on a GIT_WORD match in rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:579-585",
+            "role": "sink"
+          },
+          {
+            "note": "no ambiguous flag and no invocation found -> ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3061-3071",
+            "role": "sink"
+          },
+          {
+            "note": "EC-1: denied when the text holds git or gh as a word",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md:29",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under the literal reading (implemented, and what the tests check) the criteria hold. Under the shell-word reading, which matches the story goal that parser gaps fail closed, the same AC-1 class of hidden command is allowed through a one-character spelling change; this would be high if a shell the guard protects runs the subshell reading. Bash itself parses an adjacent (( )) pair as arithmetic and runs nothing, which keeps this at medium.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 304,
+          "line_start": 304,
+          "snippet": "const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner decide the reading. If the shell-word reading applies, treat any adjacent-pair (( or $(( text that contains quotes, backslashes or command substitutions as ambiguous when it also contains command separators, or match the word after removing quotes and escapes, and add the trigger lines above as tests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"EC-1 adjacent-pair forms with a quote- or escape-split git name are denied\", async () => {\n  const project = makeProject();\n  await expectAll(project, [\n    \"((cd sub) && (g''it push --force origin main))\",\n    \"((cd sub) && (g\\\\it push --force origin main))\",\n    \"((cd sub) && ($(echo gi)t push --force origin main))\",\n  ], UNRESOLVABLE_DENIAL);\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#EC-1",
+        "severity": "medium",
+        "spec_ref": "ambiguous-paren-fail-closed#EC-1",
+        "title": "\"git or gh as a word\" read as literal text; quote- or escape-split names pass",
+        "trigger": "((cd sub) && (g''it push --force origin main)): closeArithmetic (shell.ts:123-148) closes it as an adjacent pair, arithmeticSubstitutions leaves rest = \"cd sub) && (g'''it push ...\", GIT_WORD finds no match, ambiguous stays false, no command is collected and checkGit returns ALLOW (git-rules.ts:3069-3071). The same holds for (g\\it push ...) and for ($(echo gi)t push ...), where the substitution text is removed from rest. Outside the (( construct the scanner joins g''it into the word git and the git rules judge it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decision: 'git or gh as a word' is read on the text as the shell sees it, with quotes and backslashes removed; the literal-text reading is rejected. The fix is delivered under f-3cf0e2e88a25, f-f4e156713374, f-9e3dc75dab8f and f-a1166eb2878c, which share this root.",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-65fa627b6512.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "73c04846edef4acae2a9a1e25ba63a2c18fb36c390f54d7af85985c1a084dd43",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "1bdcb2d7b219",
+      "history": [
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:37Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-73c04846edef",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-denial",
+        "claim": "cut() flips quoted by the parity of single quotes inside the span of a closed substitution, including a single quote inside double quotes, so after $(... \"'\" ...) the flag is true although the arithmetic text is unquoted; every later substitution stays in rest and an inspected git substitution makes plain arithmetic ambiguous.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: count only single quotes outside double quotes of the span, e.g. `const quotes = text.slice(closedAt, end).replace(/\"(?:[^\"\\\\]|\\\\.)*\"/g, \"\").split(\"'\").length - 1;`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:268-269",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a quoted flag of true keeps later substitutions in rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:263-267",
+            "role": "source"
+          },
+          {
+            "note": "git word in rest sets ambiguous",
+            "ref": "integrations/specsmd/src/hook/shell.ts:609",
+            "role": "sink"
+          },
+          {
+            "note": "EC-2: an inspected substitution in arithmetic is judged by the git rules as before",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md:33",
+            "role": "spec"
+          }
+        ],
+        "impact": "A plain arithmetic line whose only git text is an inspected substitution is denied when an earlier substitution contains a double-quoted single quote. Low: the denial fails closed and the input shape is uncommon.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 268,
+          "line_start": 268,
+          "snippet": "const quotes = text.slice(closedAt, end).split(\"'\").length - 1;",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count only the single quotes that the shell treats as quotes when updating quoted after a cut substitution.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a double-quoted single quote in an earlier substitution does not pull an inspected git substitution into the rest\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\"x=$(( $(grep -c \\\"'\\\" msg.txt) + $(git rev-list --count HEAD) ))\"],\n    \"allow\",\n  );\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#EC-2",
+        "severity": "low",
+        "spec_ref": "ambiguous-paren-fail-closed#EC-2",
+        "title": "Double-quoted single quote in an earlier substitution pulls a later inspected git substitution into rest",
+        "trigger": "checkGit on x=$(( $(grep -c \"'\" msg.txt) + $(git rev-list --count HEAD) )) on feature/x. The first $( is closed by closeParen (double quotes handled, shell.ts:358-365) and cut; its span holds one single quote, so quoted becomes true (shell.ts:268-269). The second substitution is found but not cut (shell.ts:264), rest is \" + $(git rev-list --count HEAD) \" and hasGitWord is true (shell.ts:609), so the line is denied with rule unresolvable. Expected: allow, as for x=$(( 1 + $(git rev-list --count HEAD) )) (round3.test.ts:108-115)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Low-impact or out-of-scope finding (false denial, naming, documentation, or read-only allowlist in bash-rules.ts outside the owned paths); deferred by Egor Morozov at the budget escalation.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "746d7d8e2d28e2bdf85db5249e6135fab42b1cf505c6ca70faacb30438893322",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7e4f4f772bcf",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-746d7d8e2d28",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model acting as a read-only review role",
+          "gain": "run writing or arbitrary commands past the read-only allowlist"
+        },
+        "category": "capability-escalation",
+        "claim": "checkBash parses with the same scanner but has no fail-closed equivalent of the new ambiguous check, so a read-only role can run any command inside `((cmd1) && (cmd2))` (also within `bash -c '...'`), which the scanner reads as arithmetic and reports as zero commands.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "adjacent `((`...`))` at command start is taken as arithmetic and yields no command",
+            "ref": "integrations/specsmd/src/hook/shell.ts:749-759",
+            "role": "source"
+          },
+          {
+            "note": "only unparsable is checked; the new ambiguous flag and adjacent-pair subshells are not",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-834",
+            "role": "missing-guard"
+          },
+          {
+            "note": "allowlist decisions iterate parsed.commands, which omits the hidden commands",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:837",
+            "role": "sink"
+          },
+          {
+            "note": "the equivalent check exists only in checkGit",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3061",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A read-only review role can modify the work tree or run arbitrary programs, breaking the isolation the verification loop relies on. Pre-existing regression of the parsing bolt (deferred finding f-7e1afdfb8c33) in a sibling guard; the bolt fixes only the git guard path, and only for unobfuscated git words.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 822,
+          "line_start": 822,
+          "snippet": "const parsed = parseCommandLine(command);",
+          "symbol": "checkBash"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Make the read-only path fail closed on the same ambiguity: deny for read-only roles any line where an adjacent-pair `((`/`$((` encloses parentheses that opened and closed before the final pair, or any arithmetic text with command-like content, independent of git words.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "# as a read-only review role with an active bolt\nbash -c '((ech\\o a) && (e\"\"cho b))'   # allowed by the hook, prints a and b"
+        },
+        "rule": "CWE-269",
+        "severity": "high",
+        "spec_ref": null,
+        "title": "Read-only role allowlist sees no command inside adjacent-paren subshells",
+        "trigger": "A review role (read-only, active bolt) runs `bash -c '((ech\\o a) && (e\"\"cho b))'`. In this review session the role hook denied `git status` and `sed` as not allowlisted, but allowed this line, and bash executed both inner commands (output `a`, `b`). The inner text is consumed as arithmetic at shell.ts:749-759, so parseCommandLine returns no command for the allowlist loop (bash-rules.ts:837 onward). Any writing command (rm, tee, git commit through an escaped name) can take the place of echo."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Low-impact or out-of-scope finding (false denial, naming, documentation, or read-only allowlist in bash-rules.ts outside the owned paths); deferred by Egor Morozov at the budget escalation.",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "826dea22c02fdc7826c180ad29a2fbb1978a20eda8670361b73e4cd4d09547dd",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "995eaf9e0523",
+      "history": [
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:16:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:23:17Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-826dea22c02f a backslash pair inside a quoted segment does not alter a following quote-split git word",
+          "event": "linked-test",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "event": "fixed",
+          "round": 4
+        }
+      ],
+      "id": "f-826dea22c02f",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "parser-differential",
+        "claim": "The backslash branch of arithmeticSubstitutions appends the pair to rest without checking quotedEnd, so a backslash pair inside a single-quoted segment that was already added in full is appended a second time, right after the segment. hasGitWord then removes the backslash and the escaped character joins the last word of the segment, turning `git` into `gitx`, which GIT_WORD does not match.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: `if (index >= quotedEnd) { rest += text.slice(index, Math.min(index + 2, to)); }` (the pair is already in rest when it lies inside the segment; the generic path at shell.ts:300 uses the same check)",
+            "ref": "integrations/specsmd/src/hook/shell.ts:258-261",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the quoted segment, including its backslash pairs, is added in full when the opening quote is met",
+            "ref": "integrations/specsmd/src/hook/shell.ts:268-270",
+            "role": "source"
+          },
+          {
+            "note": "backslash removal joins the duplicated character onto the preceding word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:317-318",
+            "role": "sink"
+          },
+          {
+            "note": "the negative lookahead rejects `gitx`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:310",
+            "role": "sink"
+          },
+          {
+            "note": "no ambiguity and no invocation: the line is allowed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3070-3071",
+            "role": "sink"
+          },
+          {
+            "note": "notes state that the characters of the quoted segment are scanned but not added again",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-03-implementation-notes.md:70-72",
+            "role": "spec"
+          }
+        ],
+        "impact": "A force push to main or any other denied git/gh call in the adjacent-pair subshell construct of AC-1 is allowed when an earlier double-quoted string holds a single quote followed by a backslash pair. High consistent with f-3cf0e2e88a25 and f-d6714928d5b9; medium if deliberate evasion by the caller is outside the guard's threat model.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 259,
+          "line_start": 259,
+          "snippet": "rest += text.slice(index, Math.min(index + 2, to));",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Append a backslash pair to rest only when it lies at or after quotedEnd, as the generic path already does, so text inside an already added segment is not duplicated next to the segment end.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a backslash pair inside a single-quoted segment does not hide a git word of an adjacent-pair subshell\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      \"((cd sub) && (echo \\\"'\\\\x\\\"; git'' push --force origin main))\",\n      \"((cd sub) && (echo \\\"'\\\\x\\\"; g'it' push --force origin main))\",\n    ],\n    UNRESOLVABLE_DENIAL,\n  );\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-1",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+        "title": "Backslash pair inside a single-quoted segment is appended again and glues onto a git word in misread (( text",
+        "trigger": "checkGit on the shell text ((cd sub) && (echo \"'\\x\"; git'' push --force origin main)). closeArithmetic skips \"'\\x\" and '' as quotes and closes on the adjacent )) (shell.ts:132-142). In arithmeticSubstitutions the ' inside the double quotes opens a segment up to the first ' after git, so \"'\\x\\\"; git'\" is added (shell.ts:268-270); the backslash at the next index adds \\x again (shell.ts:258-261); the closing quote re-enters the quote branch and adds the remaining quoted text. rest is \"cd sub) && (echo \\\"'\\x\\\"; git'\\x''' push --force origin main\"; after quote and backslash removal it reads \"cd sub) && (echo x; gitx push --force origin main\" and hasGitWord is false (shell.ts:317-318, 596). No invocation is collected, so checkGit returns ALLOW (git-rules.ts:3070-3071). Bash re-reads the text as (cd sub) && (echo \"'\\x\"; git'' push --force origin main) and runs git push --force origin main. Same with g'it' instead of git''."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-826dea22c02f a backslash pair inside a quoted segment does not alter a following quote-split git word"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-826dea22c02f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8bce220274804aa6f740d2827d07647943a427c2151a3a3d52f6f91e268111c4",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "becd79ccba6c",
+      "history": [
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:42:01Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:36Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-8bce22027480",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "parser-differential",
+        "claim": "arithmeticSubstitutions decides whether a substitution is cut out of rest by the boolean quoted, which flips at every single quote (shell.ts:278-281), never looks at double quotes, and skips the character after a backslash also inside single quotes (shell.ts:274-276), while cut() flips it by the parity of single quotes inside a substitution span (shell.ts:268-269). When the (( text is really nested subshells, a single quote inside a double-quoted string (\"'\"), a single-quoted backslash ('\\') or a substitution whose span holds one double-quoted single quote ($(echo \"'\")) leaves quoted inverted. The next real opening quote then sets quoted to false, a backtick or $( inside that quoted string is taken as an unquoted substitution, and its span, which bash reads as the text between two quoted strings, is cut from rest. This reopens the path of f-1c757bdab298 by a different prefix.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: track double quotes and skip escapes only outside single quotes, e.g. `let dq = false;` and at the top of the loop `if (quoted) { if (char === \"'\") { quoted = false; } index += 1; continue; }` before the substitution branches is not wanted (substitutions in quotes must still be inspected), so instead: `if (char === '\"' && !quoted) { dq = !dq; index += 1; continue; } if (char === \"\\\\\" && !quoted) { index += 2; continue; } if (char === \"'\" && !dq) { quoted = !quoted; index += 1; continue; }`, and in cut() count only single quotes outside double quotes of the span; simplest closing alternative: do not cut any substitution whose span contains a quote character, so its text stays in rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:272-282",
+            "role": "missing-guard"
+          },
+          {
+            "note": "backslash skip also inside single quotes, where bash keeps the backslash literal and the next quote closes the string",
+            "ref": "integrations/specsmd/src/hook/shell.ts:274-276",
+            "role": "source"
+          },
+          {
+            "note": "quote parity of a substitution span counts a double-quoted single quote",
+            "ref": "integrations/specsmd/src/hook/shell.ts:268-269",
+            "role": "source"
+          },
+          {
+            "note": "with quoted false the span is cut from rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:263-267",
+            "role": "source"
+          },
+          {
+            "note": "closeArithmetic pairs double and single quotes correctly, so the misread text still closes as arithmetic",
+            "ref": "integrations/specsmd/src/hook/shell.ts:132-142",
+            "role": "source"
+          },
+          {
+            "note": "word test runs on the incomplete rest",
+            "ref": "integrations/specsmd/src/hook/shell.ts:609",
+            "role": "sink"
+          },
+          {
+            "note": "no ambiguity and no invocation: the line is allowed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3070-3071",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1: adjacent-pair subshells with a hidden git command are denied",
+            "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "A force push to main or any other denied git/gh call placed between two quoted strings that contain a backtick or $( inside the adjacent-pair subshell construct of AC-1 is allowed without a denial whenever an earlier double-quoted single quote, single-quoted backslash or such substitution precedes it. High, consistent with the confirmed f-1c757bdab298; medium if deliberate evasion by the caller is outside the guard's threat model.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 279,
+          "line_start": 279,
+          "snippet": "quoted = !quoted;",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the quoted flag follow the shell reading of the text: ignore single quotes inside double quotes, take a backslash as an escape only outside single quotes, and count only effective single quotes in cut(); or keep every substitution span that contains a quote character in rest, so the decision does not depend on quote tracking.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a double-quoted single quote or a single-quoted backslash does not desynchronize the quote state before a quoted backtick or $(\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      \"((cd sub) && (echo \\\"'\\\"; echo '`'; git push --force origin main; echo '`'))\",\n      \"((cd sub) && (echo '\\\\'; echo '$('; git push --force origin main; echo ')'))\",\n      \"((cd sub) && (x=$(echo \\\"'\\\"); echo '`'; git push --force origin main; echo '`'))\",\n      \"((cd sub) && (echo \\\"'\\\"; echo '$('; gh pr merge; echo ')'))\",\n    ],\n    UNRESOLVABLE_DENIAL,\n  );\n  await expectAll(project, [\"(( i++ ))\", \"x=$(( a + 1 ))\"], \"allow\");\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-1",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+        "title": "Single-quote toggle in arithmetic text ignores double quotes and single-quoted backslashes, so a quoted backtick or $( again cuts a git command out of rest",
+        "trigger": "checkGit on ((cd sub) && (echo \"'\"; echo '`'; git push --force origin main; echo '`')) on any branch. closeArithmetic skips \"'\" and both '`' strings as quotes and closes on the adjacent )) (shell.ts:132-142), and scan takes (( at command start (shell.ts:776-789). In arithmeticSubstitutions the \" is ignored, the ' inside it sets quoted to true, the ' that opens '`' sets it to false, so the backtick enters the backtick branch (shell.ts:283-290) with close on the backtick of the second '`'; cut() moves only \"cd sub) && (echo \\\"'\\\"; echo '\" to rest and sets kept past the close (shell.ts:264-267); the span holds two single quotes, so quoted stays false. rest ends as \"cd sub) && (echo \\\"'\\\"; echo ''\" and hasGitWord(rest) is false (shell.ts:609). The cut text \"'; git push --force origin main; echo '\" parses as one single-quoted word, no invocation is collected, and checkGit returns ALLOW (git-rules.ts:3070-3071). Bash re-reads the line as (cd sub) && (echo \"'\"; echo '`'; git push --force origin main; echo '`') and runs the force push. Same result for ((cd sub) && (echo '\\'; echo '$('; git push --force origin main; echo ')')) (the backslash skip at shell.ts:274-276 swallows the closing quote of '\\', then the $( branch at shell.ts:308-313 cuts the text up to the ) of ')') and for ((cd sub) && (x=$(echo \"'\"); echo '`'; git push --force origin main; echo '`')) (cut() flips quoted to true on the one quote in the span at shell.ts:268-269)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Budget escalation after the extra round, decision of Egor Morozov: root fix (no quote toggling in arithmetic text, bash-exact closeArithmetic) is planned in the follow-up bolt.",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-8bce22027480.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "99cc1d9fbf5fcff16f30ef0c10bd414128d1b2455766266c73ff597bec7daae2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5eb5b3f3a738",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:40Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-99cc1d9fbf5f",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-denial",
+        "claim": "GIT_WORD treats `#` as a word delimiter, so plain arithmetic with a base-36..64 constant whose digits are `gh` or `git` (no variable, no command) is denied with rule unresolvable.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: exclude `#` (and `@`) from the left delimiter for the arithmetic test, e.g. `/(?:^|[^A-Za-z0-9_#@])(?:git|gh)(?![A-Za-z0-9_@])/`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:304",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the match sets ambiguous for the arithmetic remainder",
+            "ref": "integrations/specsmd/src/hook/shell.ts:582",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2: plain arithmetic without git is allowed",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "A plain arithmetic line is falsely denied; the developer must rewrite the constant. Rare in practice, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 304,
+          "line_start": 304,
+          "snippet": "const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Do not treat a word directly after a base prefix `N#` as a name in the arithmetic remainder test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"AC-2 base-N arithmetic constants spelled gh or git are allowed\", async () => {\n  const project = makeProject();\n  await expectAll(project, [\"echo $(( 36#gh + 1 ))\", \"x=$(( 64#git ))\"], \"allow\");\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-2",
+        "severity": "low",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-2",
+        "title": "Base-N arithmetic constants gh/git are denied as git words",
+        "trigger": "checkGit('echo $(( 36#gh + 1 ))') or checkGit('x=$(( 64#git ))'): rest is ` 36#gh + 1 `, GIT_WORD matches `#gh` followed by a space, ambiguous is set and the line is denied, although bash evaluates a numeric literal (36#gh = 593) and runs nothing."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Low-impact or out-of-scope finding (false denial, naming, documentation, or read-only allowlist in bash-rules.ts outside the owned paths); deferred by Egor Morozov at the budget escalation.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-99cc1d9fbf5f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "9e3dc75dab8fb2ed788e9e7489294af8513a49a39250aa73b9bde3fa620fc2b7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4707042eaf52",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:29:50Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied with the unresolvable rule",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-9e3dc75dab8f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unnormalized-word-match",
+        "claim": "The git-word test runs on the raw arithmetic remainder without quote or backslash removal, so a nested-subshell line read as arithmetic whose command name is written \"g\"it, g''it or g\\it sets no ambiguity, yields no commands, and is allowed, while bash runs it as a subshell holding git.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: `if (GIT_WORD.test(rest.replace(/[\\\\'\"]/g, \"\"))) {` (test the remainder after removing quotes and backslashes, the way bash resolves a command word); alternatively test a quote-removed copy in arithmeticSubstitutions",
+            "ref": "integrations/specsmd/src/hook/shell.ts:582",
+            "role": "missing-guard"
+          },
+          {
+            "note": "GIT_WORD requires the literal letters git/gh delimited by a non-word character",
+            "ref": "integrations/specsmd/src/hook/shell.ts:304",
+            "role": "source"
+          },
+          {
+            "note": "rest receives the raw characters, double quotes and backslash pairs included (line 256)",
+            "ref": "integrations/specsmd/src/hook/shell.ts:296",
+            "role": "source"
+          },
+          {
+            "note": "closeArithmetic accepts `((cd sub) && (...))` as arithmetic because only the final pair is checked for adjacency",
+            "ref": "integrations/specsmd/src/hook/shell.ts:142",
+            "role": "source"
+          },
+          {
+            "note": "ambiguous is false, so the denial is skipped and the empty invocation list allows the line",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3061",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1/EC-1 tests use only the literal word git",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:72",
+            "role": "test"
+          }
+        ],
+        "impact": "A force push to main (or any denied git/gh call) hidden in the exact construct the bolt closes is allowed: the AC-1 regression stays open for any spelling of the name that bash resolves to git after quote removal. Graded medium because the spelling must be chosen deliberately; it is high if the guard's threat model includes a model that evades the guard on purpose (security role).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 585,
+          "line_start": 579,
+          "snippet": "if (GIT_WORD.test(rest)) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Match the git/gh word on the remainder after the shell's quote and backslash removal (or treat any quote or backslash adjacent to letters in arithmetic remainder as ambiguous when it can form git/gh), so every spelling that resolves to git fails closed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"AC-1 a quoted or escaped git name in nested subshells read as arithmetic is denied\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      '((cd sub) && (\"g\"it push --force origin main))',\n      \"((cd sub) && (g''it push --force origin main))\",\n      '((cd sub) && (g\\\\it push --force origin main))',\n      '((cd sub) && (\"g\"h pr merge 1))',\n    ],\n    GIT_GUARD_DENIAL,\n  );\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-1",
+        "severity": "medium",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+        "title": "Quoted or escaped git name in misread (( )) text bypasses the ambiguity check",
+        "trigger": "checkGit('((cd sub) && (\"g\"it push --force origin main))'): scan sees `((` at command start (shell.ts:749-762), closeArithmetic returns the end because the last two parentheses are adjacent (shell.ts:142), arithmeticSubstitutions copies `cd sub) && (\"g\"it push --force origin main` into rest unchanged (shell.ts:296; double quotes are not handled there), GIT_WORD finds no `git` word because `g` is followed by `\"`, ambiguous stays false, no command is collected and checkGit returns ALLOW at git-rules.ts:3070-3071. Bash's parse_arith_cmd sees the first inner `)` after `cd sub` not followed by `)` and parses the line as nested subshells, so `git push --force origin main` runs. Same with `g''it`, `g\\it`, `gi\"\"t` and `\"g\"h pr merge`. The same command without the misread (`\"g\"it push --force origin main`) is denied, because scan removes the quotes at shell.ts:644-705 and toolOf sees `git`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied with the unresolvable rule"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9e3dc75dab8f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "a1166eb2878c0644a2e3a3e997afbbaf90305073e86351f04d5db663086d9584",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c49cccf3594f",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:29:50Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-a1166eb2878c a double-quoted fragment of the git word after an open parameter expansion at a newline is denied with the unresolvable rule",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-a1166eb2878c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unnormalized-word-match",
+        "claim": "The open-`${` check tests the raw command text for a git/gh word, so a line set whose hidden substitution names git as \"g\"it or g\\it is not marked ambiguous, the `#` line is skipped as a comment, and the hidden git command is allowed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: `if (braceDepth > 0 && GIT_WORD.test(text.replace(/[\\\\'\"]/g, \"\"))) {`; or mark every open `${` at a newline ambiguous when the rest of the text holds a `$(`, backtick or command word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:802",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`#` after the reset newline is skipped as a comment, hiding the substitution",
+            "ref": "integrations/specsmd/src/hook/shell.ts:814",
+            "role": "sink"
+          },
+          {
+            "note": "at top level the same spelling is resolved to git by quote removal, so only the hidden path misses it",
+            "ref": "integrations/specsmd/src/hook/shell.ts:644",
+            "role": "source"
+          },
+          {
+            "note": "AC-4/EC-4 tests use only literal git/gh words",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:116",
+            "role": "test"
+          }
+        ],
+        "impact": "The f-4eff5d88b52b gap that AC-4 closes stays open for any quoted or escaped spelling of git or gh, allowing a force push to main. Graded medium because the spelling must be chosen deliberately; high if deliberate evasion is in the threat model.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 805,
+          "line_start": 799,
+          "snippet": "if (braceDepth > 0 && GIT_WORD.test(text)) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same quote- and backslash-normalized word test as for arithmetic remainder, so the open-`${` check fails closed for every spelling bash resolves to git or gh.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"AC-4 an open parameter expansion hiding a quoted or escaped git name is denied\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      'ls ${x:-\\n#$(\"g\"it push --force origin main)}',\n      'ls ${x:-\\n#$(g\\\\it push --force origin main)}',\n      \"ls ${x:-\\n#$(g''h pr merge 1)}\",\n    ],\n    GIT_GUARD_DENIAL,\n  );\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-4",
+        "severity": "medium",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-4",
+        "title": "Open ${ at a newline ignores git names written with quotes or backslashes",
+        "trigger": "checkGit('ls ${x:-\\n#$(\"g\"it push --force origin main)}'): `${` raises braceDepth (shell.ts:707-711), at the newline GIT_WORD.test(text) is false because the text has no literal git word (shell.ts:802), braceDepth is reset, the next line's `#` is taken as a comment (shell.ts:814-817) so `$(\"g\"it push ...)` is never registered, and only `ls ${x:-` is collected: ALLOW. Bash keeps the `${` open across the newline, `#` is not a comment there, and with x unset the substitution runs `git push --force origin main`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-a1166eb2878c a double-quoted fragment of the git word after an open parameter expansion at a newline is denied with the unresolvable rule"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a1166eb2878c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "a270e124dbfe11833b582b37a860b337a042f67327283974f315cff760c94105",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ae21d69d392c",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-a270e124dbfe",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The new boolean field ParsedCommandLine.ambiguous (and the Scan field and local of the same name) has no is/has/can prefix, which the naming conventions require for booleans.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`).",
+            "ref": "memory-bank/standards/coding-standards.md:64",
+            "role": "rule"
+          },
+          {
+            "note": "Scan.ambiguous: boolean",
+            "ref": "integrations/specsmd/src/hook/shell.ts:102",
+            "role": "source"
+          }
+        ],
+        "impact": "Naming only; no behavior is affected. The neighbouring pre-existing field unparsable follows the same unprefixed pattern, so renaming one without the other trades the rule for inconsistency; the bolt owner may prefer to accept the existing convention.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 37,
+          "line_start": 37,
+          "snippet": "readonly ambiguous?: boolean;",
+          "symbol": "ParsedCommandLine"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name the field with a boolean prefix (for example isAmbiguous), or record that the parser result keeps the unprefixed style of unparsable.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#naming-conventions",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "New boolean field ambiguous lacks the is/has/can prefix",
+        "trigger": "Read of the public interface ParsedCommandLine at shell.ts:37 and Scan at shell.ts:102."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Low-impact or out-of-scope finding (false denial, naming, documentation, or read-only allowlist in bash-rules.ts outside the owned paths); deferred by Egor Morozov at the budget escalation.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.82,
+      "fingerprint": "d6714928d5b9d96e2922accecdd671ff990eaae396c91ab72f0ce16e169c9667",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "585a3a4026fc",
+      "history": [
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T20:50:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T20:56:56Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied with the unresolvable rule, integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git word split by a line continuation after an open parameter expansion at a newline is denied with the unresolvable rule",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "event": "fixed",
+          "round": 3
+        }
+      ],
+      "id": "f-d6714928d5b9",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unnormalized-word-match",
+        "claim": "hasGitWord removes each backslash but keeps the newline after it, while bash deletes a backslash-newline pair as a line continuation, so `gi\\<newline>t` or `g\\<newline>h` in arithmetic rest or after an open `${` is read as git/gh by bash but not by the word test, and the hidden git command is allowed.",
+        "confidence": 0.82,
+        "evidence": [
+          {
+            "note": "guard snippet: `const hasGitWord = (text: string): boolean => GIT_WORD.test(text.replace(/\\\\\\n/g, \"\").replace(/['\"\\\\]/g, \"\"));` (delete backslash-newline pairs first, as the shell's line continuation does, then the remaining quotes and backslashes)",
+            "ref": "integrations/specsmd/src/hook/shell.ts:316",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the backslash branch copies `\\` and the following newline into rest unchanged",
+            "ref": "integrations/specsmd/src/hook/shell.ts:259",
+            "role": "source"
+          },
+          {
+            "note": "closeArithmetic skips the backslash-newline pair, so the misread (( text still closes as arithmetic",
+            "ref": "integrations/specsmd/src/hook/shell.ts:128",
+            "role": "source"
+          },
+          {
+            "note": "the open-${ check uses the same hasGitWord and misses the continuation spelling",
+            "ref": "integrations/specsmd/src/hook/shell.ts:814",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the `#` line is skipped as a comment up to the continuation newline, hiding the substitution",
+            "ref": "integrations/specsmd/src/hook/shell.ts:827",
+            "role": "sink"
+          },
+          {
+            "note": "no ambiguity and no invocation: the line is allowed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3071",
+            "role": "sink"
+          },
+          {
+            "note": "at top level scan drops the backslash-newline pair and joins the word, so the guard is inconsistent only on the hidden paths",
+            "ref": "integrations/specsmd/src/hook/shell.ts:627",
+            "role": "source"
+          },
+          {
+            "note": "round-1 repros use `\\i`, `''` and `\"\"` splits only",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:69",
+            "role": "test"
+          }
+        ],
+        "impact": "A force push to main or any denied git/gh call hidden in the exact constructs this bolt closes (AC-1 adjacent-pair subshells, AC-4 open ${ with a # line) is allowed, for the spelling class the human decision in round 1 asked to cover (word read as the shell reads it). Graded high consistent with the confirmed f-3cf0e2e88a25; it would be medium if deliberate evasion by the caller is outside the guard's threat model.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 316,
+          "line_start": 316,
+          "snippet": "const hasGitWord = (text: string): boolean => GIT_WORD.test(text.replace(/['\"\\\\]/g, \"\"));",
+          "symbol": "hasGitWord"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Remove backslash-newline pairs before the quote and backslash removal in hasGitWord, so every spelling that bash resolves to git or gh after line continuation and quote removal fails closed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a git or gh word split by a backslash-newline in an adjacent-pair subshell or after an open parameter expansion is denied with the unresolvable rule\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      \"((cd sub) && (gi\\\\\\nt push --force origin main))\",\n      \"((cd sub) && (g\\\\\\nh pr merge))\",\n      \"ls ${x:-\\n#$(gi\\\\\\nt push --force origin main)}\",\n    ],\n    UNRESOLVABLE_DENIAL,\n  );\n  await expectAll(project, [\"(( i +\\\\\\n 1 ))\", \"x=$(( a \\\\\\n+ 1 ))\"], \"allow\");\n});"
+        },
+        "rule": "ambiguous-paren-fail-closed#AC-1",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+        "title": "Git word split by a backslash-newline escapes the ambiguity check in misread (( )) and open ${ text",
+        "trigger": "checkGit('((cd sub) && (gi\\\nt push --force origin main))') (JS string; the shell text has a backslash followed by a real newline inside `git`): scan takes `((` at command start (shell.ts:761-774), closeArithmetic skips the `\\`+newline pair and returns the end because the last two parentheses are adjacent (shell.ts:128-130, 142), arithmeticSubstitutions copies the pair into rest (shell.ts:258-261), hasGitWord turns `gi\\\nt` into `gi\nt` (shell.ts:316) and GIT_WORD finds no word, ambiguous stays false, no command is collected and checkGit returns ALLOW (git-rules.ts:3069-3071). Bash's parse_matched_pair drops the backslash-newline while reading the (( text, parse_arith_cmd fails on `(cd sub) &&` and the text is re-read as nested subshells, so `git push --force origin main` runs. Same for the open-${ path: checkGit('ls ${x:-\n#$(gi\\\nt push --force origin main)}') is not flagged at shell.ts:814, the `#` line is skipped as a comment up to the continuation newline (shell.ts:826-829) and only `t push ...` is parsed: ALLOW; bash keeps `${` open, removes the continuation and runs `git push --force origin main` when x is unset. The same spelling at top level (`gi\\\nt push --force origin main`) is resolved to git by scan (shell.ts:627-629), so only the hidden paths miss it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied with the unresolvable rule",
+        "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git word split by a line continuation after an open parameter expansion at a newline is denied with the unresolvable rule"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-d6714928d5b9.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
+      "confidence": 0.72,
+      "fingerprint": "d7fbc8a4b06a1f7016e5ad6fbf28776358c7abb724aa8cd3632a802cab904402",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "3d4e612f950e",
+      "history": [
+        {
+          "at": "2026-10-11T21:14:41Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T21:40:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T21:43:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-d7fbc8a4b06a",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The fix round 2 note and the hasGitWord comment describe the deleted pairs as shell line continuation 'also with a carriage return', but bash deletes only backslash-newline; a backslash followed by a carriage return escapes the carriage return and the newline still ends the line.",
+        "confidence": 0.72,
+        "evidence": [
+          {
+            "note": "regex /\\\\\\r?\\n/ also deletes backslash-CR-LF",
+            "ref": "integrations/specsmd/src/hook/shell.ts:317-318",
+            "role": "source"
+          },
+          {
+            "note": "claim: shell line continuation, also with a carriage return",
+            "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-03-implementation-notes.md:76-77",
+            "role": "spec"
+          },
+          {
+            "note": "the top-level scanner treats only backslash followed by \\n as a continuation",
+            "ref": "integrations/specsmd/src/hook/shell.ts:628-631",
+            "role": "source"
+          }
+        ],
+        "impact": "No hidden command is allowed: the deviation only adds denials for an unusual spelling, which is fail-closed. The note and the code comment overstate shell behavior, which can mislead later changes to the word test.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 318,
+          "line_start": 317,
+          "snippet": "GIT_WORD.test(text.replace(/\\\\\\r?\\n/g, \"\").replace(/['\"\\\\]/g, \"\"));",
+          "symbol": "hasGitWord"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either drop the optional carriage return from the regex or keep it as a deliberate fail-closed choice and state that in the comment and the notes instead of calling it shell behavior.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Backslash followed by CR LF is described as a shell line continuation",
+        "trigger": "Text `gi\\<CR><LF>t push` inside an adjacent-pair (( )) or after an open ${: hasGitWord (shell.ts:318) deletes `\\<CR><LF>` and reads `git`, while bash reads the word `gi<CR>` and starts a new line with `t push`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up bolt bash-guard-hardening-arith-substitution-ba4ddd98 of intent git-workflow-followups-ba4ddd98",
+        "kind": "deferred",
+        "rationale": "Low-impact or out-of-scope finding (false denial, naming, documentation, or read-only allowlist in bash-rules.ts outside the owned paths); deferred by Egor Morozov at the budget escalation.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "f4e156713374852038562dd19136eaa4591a7a54fe45935d0db23440c2bcbe70",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c49cccf3594f",
+      "history": [
+        {
+          "at": "2026-10-11T19:55:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T19:59:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:29:50Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-f4e156713374 an escaped or quote-split git word after an open parameter expansion at a newline is denied with the unresolvable rule",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:48:39Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-f4e156713374",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a session guarded by aidlc-hook pre-tool-use, or repository content that steers it",
+          "gain": "run git push --force or commit on a protected branch unseen by the git guard"
+        },
+        "category": "parser-differential",
+        "claim": "The open-parameter-expansion check tests GIT_WORD on the whole raw text, so `ls ${x:-` newline `#$(g\\it push --force origin main)}` is not flagged, the `#` line is then skipped as a comment and the substitution that bash runs is never parsed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "model-written Bash command text",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060",
+            "role": "source"
+          },
+          {
+            "note": "word test on raw text, then brace depth reset",
+            "ref": "integrations/specsmd/src/hook/shell.ts:802-805",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`#` line after the reset is skipped as a comment, hiding the substitution",
+            "ref": "integrations/specsmd/src/hook/shell.ts:814-817",
+            "role": "missing-guard"
+          },
+          {
+            "note": "no invocation -> ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3071",
+            "role": "sink"
+          },
+          {
+            "note": "AC-4: a git command following in the same line set is denied, not partially skipped",
+            "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "The model can run a hidden git push --force or commit on a protected branch, defeating AC-4 / EC-4 by escaping one letter of the tested payload. Raised to critical only if no other control stops remote publishing.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 804,
+          "line_start": 802,
+          "snippet": "if (braceDepth > 0 && GIT_WORD.test(text)) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny a `${` still open at a newline regardless of the spelling of the following text (for example whenever the remaining text contains `$(`, a backtick, a quote or a backslash, or unconditionally when the text is multi-line), or keep scanning the lines after the newline as part of the open word so that substitutions in them are registered instead of being skipped as comments.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('open ${ with an escaped git word is denied', async () => {\n  const project = makeProject();\n  await expectAll(project, [\n    'ls ${x:-\\n#$(g\\\\it push --force origin main)}',\n    \"ls ${x:-\\n#$(g''it push --force origin main)}\",\n    'ls ${x:-\\n# note\\n}\\ng\\\\it push --force origin main',\n  ], GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "ambiguous-paren-fail-closed#AC-4",
+        "title": "Open ${ ambiguity check skipped when the git word is escaped or quote-split",
+        "trigger": "Bash command \"ls ${x:-\\n#$(g\\\\it push --force origin main)}\" (newline after `:-`). At the newline braceDepth is 1 but GIT_WORD.test(text) is false (shell.ts:802), braceDepth is reset (shell.ts:805), the `#` at the start of the next line is treated as a comment and skipped to the end (shell.ts:814-817), so `$(g\\it push ...)` is never registered as a substitution; checkGit allows (git-rules.ts:3069-3071). Bash keeps the `#` line inside the open `${` word (the behavior established by deferred finding f-4eff5d88b52b and covered by test AC-4 with a plain `git push`) and runs the substitution, where `g\\it` becomes `git`."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-f4e156713374 an escaped or quote-split git word after an open parameter expansion at a newline is denied with the unresolvable rule"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-f4e156713374.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-f4e156713374.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-f4e156713374.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 2,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "fix",
+      "load_bearing_open": 1,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 2,
+      "reasons": [
+        "budget"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

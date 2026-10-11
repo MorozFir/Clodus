@@ -32,6 +32,9 @@ export interface SimpleCommand {
 export interface ParsedCommandLine {
   readonly commands: readonly SimpleCommand[];
   readonly unparsable: boolean;
+  // EN: Arithmetic text or an open `${` holds a `git` or `gh` word, so what runs is hidden. Present only when true.
+  // RU: Арифметический текст или открытая `${` содержит слово `git` или `gh`, поэтому выполняемое скрыто. Только если true.
+  readonly ambiguous?: boolean;
 }
 
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
@@ -96,6 +99,7 @@ interface Scan {
   orphans: string[];
   isolated: ReadonlySet<number>;
   unparsable: boolean;
+  ambiguous: boolean;
 }
 
 let frameCounter = 0;
@@ -232,17 +236,39 @@ function atCommandStart(text: string, index: number): boolean {
   return word !== null && COMMAND_INTRODUCERS.has(word[1] ?? "");
 }
 
-// EN: Texts of the command substitutions inside arithmetic text `text[from, to)`: bash runs them before evaluating the
-// EN: expression, while the rest of the text (shifts, `#` bases, `<` and `>`) is not command syntax.
-// RU: Тексты подстановок команд внутри арифметического текста `text[from, to)`: bash выполняет их до вычисления
-// RU: выражения, а остальной текст (сдвиги, основания через `#`, `<` и `>`) не является синтаксисом команд.
+// EN: Texts of the command substitutions inside arithmetic text `text[from, to)` and the rest of that text. Bash runs the
+// EN: substitutions before evaluating the expression; the rest (shifts, `#` bases, `<` and `>`, quoted text, text left
+// EN: after a substitution that does not close) is not command syntax but cannot be told apart from a hidden command.
+// RU: Тексты подстановок команд внутри арифметического текста `text[from, to)` и остаток этого текста. Bash выполняет
+// RU: подстановки до вычисления выражения; остаток (сдвиги, основания через `#`, `<` и `>`, текст в кавычках, текст после
+// RU: незакрывающейся подстановки) не является синтаксисом команд, но неотличим от скрытой команды.
 function arithmeticSubstitutions(
   text: string,
   from: number,
   to: number,
-): string[] {
+): { readonly found: string[]; readonly rest: string } {
   const found: string[] = [];
+  let rest = "";
+  // EN: Start of the text not yet moved to the rest; only closed substitutions are cut out of it.
+  // RU: Начало текста, ещё не перенесённого в остаток; из него вырезаются только закрытые подстановки.
+  let kept = from;
   let index = from;
+  // EN: Whether `index` is inside a `'...'` pair. Bash runs a substitution there, so it is inspected, but the quote may be a
+  // EN: real one for the reading of the text as commands: such a substitution stays in the rest, and a git word in it
+  // EN: makes the text ambiguous.
+  // RU: Находится ли `index` внутри пары `'...'`. Bash выполняет подстановку и там, поэтому она проверяется, но при
+  // RU: чтении текста как команд кавычка может быть настоящей: такая подстановка остаётся в остатке, а слово git в ней
+  // RU: делает текст неоднозначным.
+  let quoted = false;
+  const cut = (end: number, closedAt: number): void => {
+    if (!quoted) {
+      rest += text.slice(kept, closedAt);
+      kept = end;
+    }
+    const quotes = text.slice(closedAt, end).split("'").length - 1;
+    quoted = quoted !== (quotes % 2 === 1);
+    index = end;
+  };
   while (index < to) {
     const char = text[index];
     if (char === "\\") {
@@ -250,8 +276,8 @@ function arithmeticSubstitutions(
       continue;
     }
     if (char === "'") {
-      const end = text.indexOf("'", index + 1);
-      index = end === -1 ? to : end + 1;
+      quoted = !quoted;
+      index += 1;
       continue;
     }
     if (char === "`") {
@@ -260,15 +286,22 @@ function arithmeticSubstitutions(
         break;
       }
       found.push(text.slice(index + 1, close));
-      index = close + 1;
+      cut(close + 1, index);
       continue;
     }
     if (char === "$" && text[index + 1] === "(") {
       if (text[index + 2] === "(") {
         const end = closeArithmetic(text, index + 3);
         if (end !== -1 && end <= to) {
-          found.push(...arithmeticSubstitutions(text, index + 3, end - 2));
-          index = end;
+          const nested = arithmeticSubstitutions(text, index + 3, end - 2);
+          found.push(...nested.found);
+          if (quoted) {
+            cut(end, index);
+          } else {
+            rest += `${text.slice(kept, index)} ${nested.rest} `;
+            kept = end;
+            cut(end, end);
+          }
           continue;
         }
       }
@@ -277,13 +310,25 @@ function arithmeticSubstitutions(
         break;
       }
       found.push(text.slice(index + 2, close - 1));
-      index = close;
+      cut(close, index);
       continue;
     }
     index += 1;
   }
-  return found;
+  return { found, rest: rest + text.slice(kept, to) };
 }
+
+// EN: A `git` or `gh` word: the names whose invocation the git rules judge.
+// RU: Слово `git` или `gh`: имена, вызовы которых оценивают правила git.
+const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;
+
+// EN: Whether the text holds a `git` or `gh` word as the shell reads it: backslash-newline pairs (line continuation)
+// EN: are deleted first, then quotes and backslashes are removed, so `g"i"t`, `g\it` and `g\<newline>it` count as `git`.
+// RU: Содержит ли текст слово `git` или `gh` в том виде, как его читает оболочка: сначала удаляются пары
+// RU: обратная косая черта + перевод строки (продолжение строки), затем убираются кавычки и обратные косые черты,
+// RU: поэтому `g"i"t`, `g\it` и `g\<перевод строки>it` считаются `git`.
+const hasGitWord = (text: string): boolean =>
+  GIT_WORD.test(text.replace(/\\\r?\n/g, "").replace(/['"\\]/g, ""));
 
 // EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
 // EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.
@@ -420,6 +465,7 @@ function scan(text: string): Scan {
     all: [],
   };
   let unparsable = false;
+  let ambiguous = false;
   let assignments: string[] = [];
   let words: string[] = [];
   let redirects: Redirect[] = [];
@@ -558,7 +604,11 @@ function scan(text: string): Scan {
   // EN: Registers the substitutions found in the arithmetic text `text[from, to)`.
   // RU: Регистрирует подстановки, найденные в арифметическом тексте `text[from, to)`.
   const arithmetic = (from: number, to: number): void => {
-    substitutions.push(...arithmeticSubstitutions(text, from, to));
+    const { found, rest } = arithmeticSubstitutions(text, from, to);
+    substitutions.push(...found);
+    if (hasGitWord(rest)) {
+      ambiguous = true;
+    }
   };
 
   // EN: Skips the bodies of the heredocs announced on the line that just ended.
@@ -774,6 +824,11 @@ function scan(text: string): Scan {
       continue;
     }
     if (char === "\n") {
+      // EN: A `${` still open at a newline: whether the lines below are comments or commands is not decidable.
+      // RU: `${`, все еще открытая на переводе строки: нельзя решить, комментарии ли строки ниже или команды.
+      if (braceDepth > 0 && hasGitWord(text)) {
+        ambiguous = true;
+      }
       braceDepth = 0;
       endCommand();
       breakList();
@@ -896,7 +951,7 @@ function scan(text: string): Scan {
     index += 1;
   }
   endCommand();
-  return { commands, orphans: substitutions, isolated, unparsable };
+  return { commands, orphans: substitutions, isolated, unparsable, ambiguous };
 }
 
 // EN: Result of reading a shell invocation: the inner string, an invocation whose options cannot be read, or no wrapper.
@@ -1002,6 +1057,7 @@ function parseAt(
 ): ParsedCommandLine {
   const scanned = scan(text);
   let unparsable = scanned.unparsable;
+  let ambiguous = scanned.ambiguous;
   const commands: SimpleCommand[] = [];
   // EN: Commands of substitutions that follow the main commands when the order of execution is not requested.
   // RU: Команды подстановок, идущие после основных команд, если порядок выполнения не запрошен.
@@ -1009,6 +1065,7 @@ function parseAt(
   const expand = (inner: string, outer: SimpleCommand): void => {
     const nested = parseAt(inner, depth + 1, ordered);
     unparsable = unparsable || nested.unparsable;
+    ambiguous = ambiguous || nested.ambiguous === true;
     (ordered ? commands : later).push(
       ...nestedIn(outer, nested.commands, true),
     );
@@ -1041,6 +1098,7 @@ function parseAt(
     }
     const unwrapped = parseAt(wrapper.inner, depth + 1, ordered);
     unparsable = unparsable || unwrapped.unparsable;
+    ambiguous = ambiguous || unwrapped.ambiguous === true;
     // EN: `eval` runs in the current shell; a shell wrapper runs in a child process with its own working directory.
     // RU: `eval` выполняется в текущей оболочке; обертка оболочки выполняется в дочернем процессе со своим каталогом.
     commands.push(
@@ -1063,10 +1121,11 @@ function parseAt(
     for (const inner of scanned.orphans) {
       const nested = parseAt(inner, depth + 1, ordered);
       unparsable = unparsable || nested.unparsable;
+      ambiguous = ambiguous || nested.ambiguous === true;
       commands.push(...nested.commands);
     }
   }
-  return { commands, unparsable };
+  return { commands, unparsable, ...(ambiguous ? { ambiguous } : {}) };
 }
 
 /**

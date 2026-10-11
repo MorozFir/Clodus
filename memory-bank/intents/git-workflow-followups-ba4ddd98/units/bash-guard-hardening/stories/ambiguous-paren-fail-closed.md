@@ -2,11 +2,11 @@
 id: ambiguous-paren-fail-closed
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
-status: draft
+status: complete
 priority: must
-created: 2026-10-12T10:00:00Z
+created: 2026-10-12T10:00:00.000Z
 assigned_bolt: bash-guard-hardening-ambiguous-parens-ba4ddd98
-implemented: false
+implemented: true
 ---
 
 # Story: ambiguous-paren-fail-closed

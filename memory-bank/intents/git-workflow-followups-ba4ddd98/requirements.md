@@ -1,9 +1,9 @@
 ---
 intent: git-workflow-followups-ba4ddd98
 phase: inception
-status: inception-complete
-created: 2026-10-11T13:30:00Z
-updated: 2026-10-11T13:30:00Z
+status: complete
+created: 2026-10-11T13:30:00.000Z
+updated: 2026-10-11T13:30:00.000Z
 git:
   topic_branch: fix/git-workflow-followups
   base_branch: dev
