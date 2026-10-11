@@ -3,14 +3,17 @@ id: bash-guard-hardening-arith-substitution-ba4ddd98
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - arith-substitution-scan
 created: 2026-10-12T12:00:00Z
-started: null
+started: 2026-10-12T12:05:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-12T12:25:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - bash-guard-hardening-ambiguous-parens-ba4ddd98
 enables_bolts: []
