@@ -2,11 +2,11 @@
 id: deferred-findings-git-cli
 unit: git-cli
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T12:00:00Z
+created: 2026-10-11T12:00:00.000Z
 assigned_bolt: git-cli-hardening-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: deferred-findings-git-cli

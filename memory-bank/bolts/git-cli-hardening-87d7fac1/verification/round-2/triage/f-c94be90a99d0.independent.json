@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 2,
+  "finding": "f-c94be90a99d0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:171-176",
+      "note": "body is taken verbatim from the file; NUL is valid UTF-8 and passes the fatal decoder (frontmatter.test.ts:159 keeps a NUL body)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:187-192",
+      "note": "prepare passes the body into the request unchanged, with no NUL check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-64",
+      "note": "the body becomes an argv element after --body (and after --description for glab at lines 47-49)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:306-313",
+      "note": "the only pre-push guard is findOversizedStep, which checks byte size only (publish-plan.ts:107-122)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:242-268",
+      "note": "steps run in order; push-branch and push-tag finish before the merge-request step, whose rejection becomes PublishStepError"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:67-74",
+      "note": "spawn is called inside the Promise executor, so a synchronous throw from spawn rejects the promise"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a NUL byte in the MR/PR body gets past every check before the pushes and only fails when spawn runs at the merge-request step. The body comes verbatim from readMergeRequestFile (pull-request-file.ts:171-176), goes into argv at publish-plan.ts:62-63, and the only pre-push guard at publish.ts:306 checks size; Node's normalizeSpawnArguments, read from the installed libnode.so.115, calls validateArgumentsNullCheck(args, 'args'), which throws ERR_INVALID_ARG_VALUE for a string containing '\\u0000'. That throw comes after the push-branch and push-tag steps in runSteps (publish.ts:242-268), so publish stops half way as described, and severity low fits a rare input."
+}

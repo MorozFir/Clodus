@@ -79,3 +79,5 @@ last_updated: 2026-10-10T18:10:00Z
 | 2026-10-11T01:30:00Z | git-cli-hardening-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov under standing delegation) |
 | 2026-10-11T02:00:00Z | git-cli-hardening-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 54 planned tests; lock epoch 1; CP-B approved by Egor Morozov under standing delegation; test ids prefixed with integrations/specsmd/ in the plan after red-0-1) |
 | 2026-10-11T03:20:00Z | git-cli-hardening-87d7fac1 | stage-complete | implement → verify (green-0-1 exit 0; first green run killed by memory pressure, rerun under the gate lock) |
+| 2026-10-11T04:00:00Z | git-cli-hardening-87d7fac1 | verify | 2 rounds (1 extra); 2 fixed, 14 accepted (13 deferred); decisions-needed resolved by Egor Morozov under standing delegation; decide done (clean) |
+| 2026-10-11T04:15:00Z | git-cli-hardening-87d7fac1 | completed | CP-C approved by Egor Morozov under standing delegation; complete-check exit 0; bolt-complete.cjs |

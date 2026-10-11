@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "0e13eb3f24f7f8da75e4f66c0394361bc39a89e8545454549a9b776b28a06f30",
       "first_round": 1,
@@ -26,6 +26,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-0e13eb3f24f7",
@@ -102,12 +107,126 @@
       "repro_tests": [
         "integrations/specsmd/src/git/commands/hardening-record-type.test.ts::record commit of integrate under a commit.types list without docs > deferred-findings-git-cli#AC-2 f-0e13eb3f24f7 local-merge integrate exits 0 and keeps the merge and the generated record commit"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3d0cb919d2d678fe0bdd73f0a0ee55dea57c5f3630206fd0439ae206f9a52331",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f62017b5e5e2",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-3d0cb919d2d6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The fix exempts the tool-generated `docs(...)` record subject of integrate from commit.types, but `aidlc-git commit` validates its equally tool-generated `docs(<unit>): record stage ...`, `docs(<unit>): complete bolt ...` and `docs(<intent>): record stage ...` subjects with the unmodified config, so a type list without docs makes every stage commit refuse while integration of the same work succeeds.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "renderBoltStageMessage subject `docs(${input.unit}): record stage ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:102",
+            "role": "source"
+          },
+          {
+            "note": "renderBoltCompletionMessage subject `docs(${input.unit}): complete bolt ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:116",
+            "role": "source"
+          },
+          {
+            "note": "renderIntentStageMessage subject `docs(${input.intent}): record stage ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:128",
+            "role": "source"
+          },
+          {
+            "note": "validated with environment.config, no type exemption",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:201",
+            "role": "sink"
+          },
+          {
+            "note": "type not in rules.types is a problem",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-80",
+            "role": "sink"
+          },
+          {
+            "note": "guard: reuse the exemption for generated subjects, e.g. move withDocsType next to assertValidMessage as `assertGeneratedMessage(text, config, \"docs\")` and call it at commit.ts:201 as `assertGeneratedMessage(render(changes), environment.config, \"docs\")`; alternatively extend the config init warning to docs",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:54-61",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the fix establishes that the tool-generated docs record subject is exempt from commit.types",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:258",
+            "role": "rule"
+          }
+        ],
+        "impact": "Developers with a restricted type list cannot record any stage or completion commit through the CLI, and nothing warns them in advance; the tool now treats its own docs subject as exempt in integrate and as user text in commit, so the same configuration works for one command and not the other. No data is lost (the index is restored, exit 3). Would be medium if restricted type lists were a supported default; lower if the policy is that commit.types must contain every type the templates generate, in which case config init should say so.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit.ts",
+          "line_end": 201,
+          "line_start": 201,
+          "snippet": "const message = assertValidMessage(render(changes), environment.config);",
+          "symbol": "stageAndCommit"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Apply one rule to every subject the templates generate: exempt the generated type (docs, merge) from commit.types in commit as in integrate, or, if commit.types is meant to bind generated commits, warn in config init about every generated type that is missing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"commit --stage records a generated docs subject under commit.types without docs\", async () => {\n  const env = makeWorkEnv({ configExtra: [\"commit:\", \"  types: [feat, fix]\"] });\n  writeFileSync(join(env.workDir, BOLT_DIR, \"vc-01-plan.md\"), \"plan\\n\");\n  const run = await runGitCli(env.workDir, [\"commit\", \"--intent\", INTENT_ID, \"--bolt\", BOLT_ID, \"--stage\", \"plan\", \"--summary\", \"plan\"], {}, env.deps);\n  expect(run.code, run.err).toBe(0);\n  expect(commitMessage(env.workDir).split(\"\\n\")[0]).toMatch(/^docs\\(.+\\): record stage plan of bolt /);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#AC-2",
+        "title": "Generated docs(...) stage commits of aidlc-git commit are refused when commit.types lacks docs",
+        "trigger": "`git.yaml` with `commit: { types: [feat, fix] }` (the configuration used by hardening-record-type.test.ts:25 and written by `config init --commit-type feat --commit-type fix`, which warns only about merge), then `aidlc-git commit --intent <id> --bolt <bolt> --stage implement --summary x` on the recorded work branch: the template renders `docs(<unit>): record stage implement of bolt <bolt>`, `assertValidMessage(render(changes), environment.config)` at commit.ts:201 throws `type \"docs\" is not in commit.types (feat, fix)`, the index is restored and the run exits 3. The user cannot choose another type, because the subject comes from the template."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: exempt the generated docs stage commit subjects of aidlc-git commit from commit.types, as done for merge and record subjects in this bolt, and name docs in the config init warning",
+        "kind": "deferred",
+        "rationale": "Same class as f-0e13eb3f24f7 for commit --stage; not load-bearing, default config unaffected; no extra round left",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
         "votes": []
       }
     },
@@ -196,7 +315,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "46d0ba74c56246a4350fdd73d9be7878a6b46f80952c2728cddb891fc7a38309",
       "first_round": 1,
@@ -213,10 +332,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-46d0ba74c562",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -267,10 +398,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: probe tree and blob of a branch tip in status-sources",
+        "kind": "deferred",
+        "rationale": "Low, silent omission only for a corrupt tip; commit object case is covered",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -284,7 +421,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "492e5dc60bafc78d90735b53243c50d18b25b04d39f23c3f2b4724597da7afc1",
       "first_round": 1,
@@ -301,10 +438,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-492e5dc60baf",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -365,10 +514,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: refuse integrate on a malformed git: block of the work bolt.md",
+        "kind": "deferred",
+        "rationale": "Low, narrow case after the unreadable-file refusal of EC-21",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -381,8 +536,101 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "4b3740765c092bbb016b80127598111dde04f3ffc777bad8280352569530606d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "0e920140ddac",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-4b3740765c09",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-decision",
+        "claim": "AC-3 is met for the tests of src/git, but test files under src/hook added by the git-guards bolts of the same intent still contain lines matching the default forbidden patterns, so `aidlc-git intent finish git-workflow-87d7fac1` will still report attribution literals until the bolt the plan assigns them to rewrites them.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "attribution literal in a test of the same intent",
+            "ref": "integrations/specsmd/src/hook/git-rules.test.ts:762",
+            "role": "source"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/bash-rules.test.ts:1044",
+            "role": "source"
+          },
+          {
+            "note": "src/hook tests belong to git-guards-repo-hooks and are not changed here",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:34",
+            "role": "spec"
+          },
+          {
+            "note": "so that intent finish and publish work on this intent",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/deferred-findings-git-cli.md:18",
+            "role": "spec"
+          }
+        ],
+        "impact": "The story goal ('intent finish works on this intent') is not reached by this bolt alone; whether that is acceptable depends on the git-guards-repo-hooks bolt, to which EC-5 assigns the src/hook tests. No behavior of this bolt is wrong.",
+        "location": {
+          "file": "integrations/specsmd/src/git/hardening-literals.test.ts",
+          "line_end": 12,
+          "line_start": 12,
+          "snippet": "const ROOT = dirname(fileURLToPath(import.meta.url));",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Have the bolt owner confirm that git-guards-repo-hooks rewrites the src/hook literals before intent finish, or widen the scanner and the rewrite to src/hook in a follow-up.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "rg -n 'Co-[Aa]uthored-[Bb]y:|[Gg]enerated (with|by)' integrations/specsmd/src/hook"
+        },
+        "rule": "deferred-findings-git-cli#AC-3",
+        "severity": "info",
+        "spec_ref": "deferred-findings-git-cli#AC-3",
+        "title": "Hook tests of this intent still hold attribution literals for intent finish",
+        "trigger": "`aidlc-git intent finish git-workflow-87d7fac1` on the topic branch: the diff against dev adds, for example, src/hook/git-rules.test.ts:762 `'git commit -am \"docs(x): y\" -m \"Generated with a tool\"',` (commits 144804c, 541be31 of git-guards bolts), outside ALLOWED_PATHS; the scanner of this bolt (hardening-literals.test.ts) covers only src/git."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt git-guards-repo-hooks-87d7fac1: rewrite the attribution literals in src/hook tests from neutral parts before intent finish",
+        "kind": "deferred",
+        "rationale": "Hook tests belong to the parallel bolt git-guards-repo-hooks; out of scope of this bolt",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "57a9a81a906706faea8e91089e70443ba49bf5579244aef91a54fdd314eacfff",
       "first_round": 1,
@@ -405,11 +653,16 @@
           "detail": "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path with a space and a trailing tab is scanned under the decoded path, integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path without a space and with a trailing tab is scanned under the decoded path",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-57a9a81a9067",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -467,10 +720,16 @@
         "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path with a space and a trailing tab is scanned under the decoded path",
         "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path without a space and with a trailing tab is scanned under the decoded path"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -484,7 +743,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.6,
       "fingerprint": "62b963bfe7914499ce7eed953b8e8264263fff90f33ca72780fba85a06a88eb3",
       "first_round": 1,
@@ -495,10 +754,22 @@
           "at": "2026-10-11T03:31:04Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-62b963bfe791",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -549,10 +820,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: widen the rollback scope of integrate between the merge and the record",
+        "kind": "deferred",
+        "rationale": "Low, requires a failure inside a narrow window",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -643,7 +920,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "9dcf7bc54e1e61d1e9d5ae67acdc9990bad4fb3dea503a96ec7cd986713357a7",
       "first_round": 1,
@@ -654,10 +931,22 @@
           "at": "2026-10-11T03:31:04Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-9dcf7bc54e1e",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -703,10 +992,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: distinguish merge-base errors from not-ancestor in publish",
+        "kind": "deferred",
+        "rationale": "Info, wording only; exit code 3 and no push are correct",
+        "round": 2
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -714,7 +1009,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "a095da03edfbdd7d69564511e1e72868c16ffcd6d9f90888d3fad1df8965b72d",
       "first_round": 1,
@@ -731,10 +1026,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-a095da03edfb",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -785,10 +1092,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: test for an unreadable work requirements.md",
+        "kind": "deferred",
+        "rationale": "Low, missing test; behavior implemented in integrate-resolve.ts",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -802,7 +1115,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "acb747b0dd3bc08fdd13bea334ca1d63b0f17949f43552e07a29098e06c5cd16",
       "first_round": 1,
@@ -819,10 +1132,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-acb747b0dd3b",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -878,10 +1203,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: reach the no-record refusal branch in the EC-20 test",
+        "kind": "deferred",
+        "rationale": "Low, test strength; skipped-worktree behavior is covered by the other EC-20 test",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -895,7 +1226,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "b1558a6d4ca9385dff2081cd74cc5afba8177bbaa363253ae07c9e9a3d84adc3",
       "first_round": 1,
@@ -912,10 +1243,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-b1558a6d4ca9",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -971,10 +1314,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: label the summary refusal of pr mode as MR/PR text",
+        "kind": "deferred",
+        "rationale": "Low, wording of a refusal that still exits 3",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -988,7 +1337,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "c94be90a99d0f8c394d81c8d533391a21da481e3517ad44fecce8608dea4b0eb",
       "first_round": 1,
@@ -1005,10 +1354,28 @@
           "detail": "unverified",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-c94be90a99d0",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1059,19 +1426,211 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: refuse NUL bytes in publish argv before any push",
+        "kind": "deferred",
+        "rationale": "Low, requires a NUL byte in a prepared MR/PR file",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
-        "status": "unverified",
+        "status": "confirmed",
         "votes": [
           {
             "lens": "independent",
-            "ref": "round-1/triage/f-c94be90a99d0.independent.json",
-            "verdict": "unverified"
+            "ref": "round-2/triage/f-c94be90a99d0.independent.json",
+            "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e58745d0a53a5f93063f06c47c4692be086ec751e1626aaa00f984926c2edf28",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "8f1c9fd9c283",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-e58745d0a53a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The EC-2 tests use bodies of 200000, 140000 and 130072 bytes only, so neither the exact limit (an element of 131072 bytes is refused, 131071 passes) nor the title clause of EC-2 is observed by an assertion.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "every argv element of a merge-request step is checked with >=",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:114-118",
+            "role": "source"
+          },
+          {
+            "note": "200000-byte body",
+            "ref": "integrations/specsmd/src/git/commands/hardening-publish.test.ts:224",
+            "role": "test"
+          },
+          {
+            "note": "below-limit case is LIMIT - 1000, far from the boundary",
+            "ref": "integrations/specsmd/src/git/commands/hardening-publish.test.ts:259",
+            "role": "test"
+          },
+          {
+            "note": "one argv element (title or body) of 131072 bytes or longer is refused",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:31",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression at the boundary or for the title would pass the gate; the main behavior (a clearly oversized body is refused before any push, in dry run and confirm, for gh and glab) is observed. Low because only the edge of the criterion is unobserved.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 118,
+          "line_start": 114,
+          "snippet": "if (bytes >= MAX_ARGV_ELEMENT_BYTES) {",
+          "symbol": "findOversizedStep"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Observe the exact boundary on both sides and an oversized title, so that the comparison and the set of checked elements cannot drift unnoticed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"deferred-findings-git-cli#EC-2 an element of exactly 131072 bytes is refused and 131071 is accepted\", () => {\n  const plan = (body: string, title = \"merge(x): t\") => buildPublishPlan({ prTool: \"gh\", remote: \"origin\", source: \"feature/x\", mergeRequests: [{ target: \"dev\", title, body, file: \"/f\" }] });\n  expect(findOversizedStep(plan(\"a\".repeat(131072)))?.bytes).toBe(131072);\n  expect(findOversizedStep(plan(\"a\".repeat(131071)))).toBeUndefined();\n  expect(findOversizedStep(plan(\"ok\", \"t\".repeat(200000)))?.bytes).toBe(200000);\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-2",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-2",
+        "title": "EC-2 boundary 131072 and the oversized title clause are untested",
+        "trigger": "Change the comparison at publish-plan.ts:116 to `bytes > MAX_ARGV_ELEMENT_BYTES`, or restrict the loop to the body element: every EC-2 test still passes, while a body of exactly 131072 bytes, or a title of 200000 bytes, is no longer refused before the push."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: boundary and title tests of the 131072-byte guard",
+        "kind": "deferred",
+        "rationale": "Low, missing boundary test; guard implemented and tested for oversized bodies",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "ea2e5158224ee8b696a08c0bf7c0d615c7abbee2926dea85b956a09dd96b8c85",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "2339365e1346",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ea2e5158224e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "EC-11 requires the 'still present' report also when the tag deletion itself throws, but only the non-zero-exit and the successful deletion paths are tested; the catch branch at flow.ts:253-254 is not reached by any test.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "catch branch of the deletion",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:253-254",
+            "role": "source"
+          },
+          {
+            "note": "hook makes git tag -d exit non-zero; it does not throw",
+            "ref": "integrations/specsmd/src/git/commands/hardening-flow.test.ts:135-148",
+            "role": "test"
+          },
+          {
+            "note": "flow.ts changed lines covered 12 of 14",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/verification/gates/green-1-1.json:31-34",
+            "role": "test"
+          },
+          {
+            "note": "also when the delete itself fails or throws",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:40",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression of the throw case would claim a removal that did not happen, the behavior EC-11 removes; the main case (git tag -d exits non-zero) is observed. Low because a rejected spawn of git is rare.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/flow.ts",
+          "line_end": 254,
+          "line_start": 253,
+          "snippet": "tagState = `tag ${tag} was not deleted and is still present (${formatError(removalError)})`;",
+          "symbol": "finishFlow"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a case in which the deletion call rejects (for example by removing the git executable from PATH for the deletion only, or by a unit-level seam) and assert the 'still present' wording with the original write error.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "deferred-findings-git-cli#EC-11",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-11",
+        "title": "EC-11 report when git tag -d throws is untested",
+        "trigger": "Replace the message at flow.ts:254 with `tag ${tag} was deleted again` (or rethrow the removal error and lose the original write error): both EC-11 tests still pass, because neither makes defaultGitRun reject."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: test for git tag -d throwing",
+        "kind": "deferred",
+        "rationale": "Low, missing test; the non-zero status path is tested",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     }
   ],
@@ -1088,6 +1647,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
