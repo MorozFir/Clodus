@@ -94,6 +94,7 @@ export async function snapshotTestFiles(
   config: EffectiveConfig,
   listed?: ReadonlyMap<string, readonly string[]>,
   conditionalNames?: Map<string, readonly string[]>,
+  previous?: TestLock,
 ): Promise<Record<string, LockedFile>> {
   const profile = config.profile_config;
   const result: Record<string, LockedFile> = {};
@@ -102,13 +103,24 @@ export async function snapshotTestFiles(
     const scan = isScanned(path)
       ? scanTestFile(path, bytes.toString("utf8"), profile)
       : { tests: [], assertions: 0, skip_markers: 0, unresolved_titles: 0 };
+    const conditional = isScanned(path)
+      ? conditionalTestNames(path, bytes.toString("utf8"))
+      : [];
     if (conditionalNames !== undefined && isScanned(path)) {
-      conditionalNames.set(
-        path,
-        conditionalTestNames(path, bytes.toString("utf8")),
-      );
+      conditionalNames.set(path, conditional);
     }
-    const runnerNames = listed?.get(path);
+    // EN: A file absent from a successful runner listing whose scanned tests are all conditionally skipped is a runner-listed file with no listed tests.
+    // RU: Файл, отсутствующий в успешном списке средства запуска, все найденные тесты которого пропускаются условно, - это файл из списка без перечисленных тестов.
+    // EN: A file the previous epoch locked as `scan` stays scanned, so the additive check compares names.
+    // RU: Файл, записанный в предыдущей эпохе как `scan`, остается разобранным, чтобы проверка добавления сравнивала имена.
+    const before = previous?.files[path];
+    const isAllConditional =
+      listed !== undefined &&
+      !listed.has(path) &&
+      (before === undefined || namesSourceOf(before) !== "scan") &&
+      scan.tests.length > 0 &&
+      scan.tests.every((name) => conditional.includes(name));
+    const runnerNames = isAllConditional ? [] : listed?.get(path);
     result[path] =
       runnerNames === undefined
         ? {
@@ -340,6 +352,7 @@ export async function createLock(
     options.config,
     listing.ok ? listing.files : undefined,
     conditionalNames,
+    previous,
   );
   if (options.config.profile_config.report_format === "go-test-json") {
     await applyGoSubtestNames(options, files, warn);

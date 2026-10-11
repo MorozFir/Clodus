@@ -1,5 +1,7 @@
 // EN: Tests of finding f-b2ff9320ab87: a lock warning is one line in the JSON result and in the text output.
 // RU: Тесты замечания f-b2ff9320ab87: предупреждение блокировки занимает одну строку в JSON-результате и в текстовом выводе.
+// EN: The text lines `warning: <message>` are compared with the JSON warnings message by message (finding f-a47582b08ad0).
+// RU: Текстовые строки `warning: <сообщение>` сравниваются с предупреждениями JSON сообщение за сообщением (замечание f-a47582b08ad0).
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanupTempDirs, PACKAGE_ROOT } from "../../shared/test-helpers.js";
@@ -65,7 +67,9 @@ describe("lock command warnings", () => {
     expect(text.code).toBe(0);
     const lines = text.stdout.split("\n").filter((line) => line !== "");
     const warningLines = lines.filter((line) => line.startsWith("warning: "));
-    expect(warningLines).toHaveLength(warnings.length);
+    expect(warningLines).toEqual(
+      warnings.map((message) => `warning: ${message}`),
+    );
     expect(lines.filter((line) => line.includes("tail-line-"))).toEqual(
       lines.filter(
         (line) => line.includes("tail-line-") && line.startsWith("warning: "),

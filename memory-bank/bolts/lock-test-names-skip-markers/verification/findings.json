@@ -1,0 +1,1691 @@
+{
+  "bolt": "lock-test-names-skip-markers",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "1cf8b0bc692be70d98555e47f0e9065482a63790b796a11dc05be9078e3d1203",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "403a29fef045",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-1cf8b0bc692b",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The all-conditional branch requires at least one statically resolved test name, so a file whose conditionally skipped tests have placeholder titles (`it.each(...)(\"case %i\")`) or use an alias (`const itDb = it.runIf(env)`) falls back to `scan` and is refused as a runner-to-scan change.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: let the scanner report whether every test head (resolved or unresolved) is conditional, e.g. `const allConditional = listed !== undefined && !listed.has(path) && scanned.heads > 0 && scanned.heads === scanned.conditionalHeads;` and count heads of conditional suites/calls including unresolved titles.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-117",
+            "role": "missing-guard"
+          },
+          {
+            "note": "A test call with an unresolved title increments `unresolved` and is not pushed to `tests`, so it never reaches scan.tests or the conditional names.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:392-411",
+            "role": "source"
+          },
+          {
+            "note": "runner -> scan on a changed file is a violation.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:216-225",
+            "role": "sink"
+          }
+        ],
+        "impact": "The bolt owner gets the false refusal AC-3 was meant to remove and needs an amendment. Limited to all-conditional files whose tests are parameterized with placeholders or declared through an alias of a conditional `it`.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 117,
+          "line_start": 112,
+          "snippet": "scan.tests.length > 0 &&",
+          "symbol": "snapshotTestFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide all-conditional on every test head the scanner sees, including unresolved titles, so the AC-3 exemption covers parameterized conditional tests; aliased conditional `it` can stay out of scope if documented.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an all-conditional file with placeholder titles absent from the runner list keeps names_source runner\", async () => {\n  const content =\n    'describe.runIf(false)(\"db\", () => {\\n' +\n    '  it.each([1, 2])(\"case %i\", (n) => { expect(n).toBeGreaterThan(0); });\\n' +\n    '});\\n';\n  const outcome = await extend(content, { tests: [\"db > case 1\", \"db > case 2\"], skip_markers: 1 }, []);\n  expect(outcome.violations).toEqual([]);\n  expect(outcome.lock?.files[\"a.test.ts\"]?.names_source).toBe(\"runner\");\n});"
+        },
+        "rule": "conditional-skip-lock-markers#AC-3",
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#AC-3",
+        "title": "All-conditional file with unresolved or aliased tests is still refused as runner-to-scan",
+        "trigger": "Epoch 1 locked with DB_URL set: runner lists `db > case 1`, `db > case 2` for `describe.runIf(process.env.DB_URL)(\"db\", () => { it.each([1, 2])(\"case %i\", ...) })`. Epoch 2 runs without DB_URL and the file changed: the listing omits the file, scan.tests is [] (title unresolved), allConditional is false, names_source becomes scan and the lock is refused with `names source changed from runner to scan on a changed file`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: report whether every test call, including unresolved titles, is conditionally skipped, and use it for the all-conditional runner rule.",
+        "kind": "deferred",
+        "rationale": "Fail-closed: the lock is refused and an amendment conflict covers the file; extra rounds are exhausted.",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1cf8b0bc692b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "20bcab5ff5fa3cf8e9d92e40fff88b915e4e7678d63d5cb4bd6c9ed4c151cdba",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "707866262112",
+      "history": [
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-20bcab5ff5fa",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The boolean local `inClass` introduced in regexEnd has no `is`/`has`/`can` prefix, and the fix-round notes state that the booleans introduced by this bolt were renamed.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`).",
+            "ref": "memory-bank/standards/coding-standards.md:64",
+            "role": "rule"
+          },
+          {
+            "note": "notes claim the booleans introduced by this bolt are renamed; only `isRegex` and `isAllConditional` were",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:84-85",
+            "role": "source"
+          }
+        ],
+        "impact": "Naming rule not met for one identifier; no behavior impact.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 78,
+          "line_start": 78,
+          "snippet": "let inClass = false;",
+          "symbol": "regexEnd"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Rename the local to a prefixed boolean name such as `isInClass`.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#naming-conventions",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Boolean `inClass` in regexEnd lacks the is/has/can prefix",
+        "trigger": "Read test-scan.ts:78: `let inClass = false;` is a boolean declared by this bolt."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: rename inClass to isInClass.",
+        "kind": "deferred",
+        "rationale": "Low naming: inClass in regexEnd; extra rounds are exhausted.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "2e79b9c58157a4d26c6d4efd4e55bf824e675868c811349d53fa8f927d186e20",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ffc812d1cfc0",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:39:18Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-2e79b9c58157",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "Neither the EC-1 example test, the EC-1 property nor the round-1 extension test in test-scan-division.test.ts hides a `(` or a brace between two slashes on one line, so a startsRegex that returns true after identifiers and `)` still yields the expected names.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "division forms whose slash pairs enclose no parenthesis or brace",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:81-85",
+            "role": "test"
+          },
+          {
+            "note": "property generator uses the same structure-free division forms",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:97",
+            "role": "test"
+          },
+          {
+            "note": "hides a `)`: only extends the call limit, names unchanged",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan-division.test.ts:17",
+            "role": "test"
+          },
+          {
+            "note": "limit from closeParen on the structure view truncates `bounded` only when a `(` is hidden",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:350-351",
+            "role": "sink"
+          },
+          {
+            "note": "bodyRange counts braces only",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:188-205",
+            "role": "sink"
+          },
+          {
+            "note": "previous-character rule that no test exercises with a bound-changing division",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:53-73",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EC-1: division not taken for a regex literal; bound unchanged",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:47",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main behavior of EC-1 can regress unnoticed: a body line such as `const r = x / (y + z / 2);` would close the describe call early in the structure view and strip the suite prefix of every later locked test. The current implementation is correct, so harm is limited to future regressions; it would be lower if another test file covered such a case (none found).",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts",
+          "line_end": 92,
+          "line_start": 79,
+          "snippet": "expect(result.tests).toEqual([\"outer > a\", \"outer > b\", \"tail > c\"]);",
+          "symbol": "static scan with division operators > division inside a suite body is not a regex literal and a later regex literal still works"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a division case where the text between two slashes on one line contains an unbalanced `(` (or a `{`/`}`), after an identifier, `)` and `]`, in the example test and in the property generator, so that treating the division as a regex changes the scanned names.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a division after an identifier whose next slash would hide an opening parenthesis keeps the suite bound\", () => {\n  const result = scan([\n    'describe(\"outer\", () => {',\n    \"  const r = x / (y + z / 2);\",\n    '  it(\"a\", () => { expect(1).toBe(1); });',\n    \"});\",\n  ]);\n  // a regex `/ (y + z /` would hide `(`, close the describe call at `2)` and drop the prefix\n  expect(result.tests).toEqual([\"outer > a\"]);\n});\n// and add \"x / (y + z / 2)\" to DIVISIONS of the EC-1 property"
+        },
+        "rule": "conditional-skip-lock-markers#EC-1",
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#EC-1",
+        "title": "Division tests pass even when every slash after an operand starts a regex",
+        "trigger": "Replace the body of startsRegex (test-scan.ts:53-73) with `return true`. test-scan-regex.test.ts: `(total) / 2 / 3` blanks ' 2 ', `a / b;` and `arr[0] / 4;` have no second slash on the line, the property adds only `n / m / k`. test-scan-division.test.ts: `g(h(1) / 2) + k / 3` blanks `) + k`, which only moves the closeParen limit of the outer describe past the tail describe; bodyRange counts braces, so the names stay [\"outer > a\", \"tail > c\"]. All three tests stay green while EC-1 is broken."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Not reproduced: the repro test in test-scan-division.test.ts passes; residual test weakness is advisory.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2e79b9c58157.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "30af7c3ef78d105e7c1e54822c577512472e1936e1594cca56c530b6126e0688",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "85c546761051",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:39:18Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-30af7c3ef78d",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The `every` guard that restricts the runner-with-no-tests record to files whose scanned tests are all conditionally skipped is not exercised by any test with a file that mixes plain and conditional tests and is absent from the runner listing.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard without a test of the negative case",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-117",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the all-conditional case",
+            "ref": "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:234-248",
+            "role": "test"
+          },
+          {
+            "note": "plan interface item 3: any other file absent from the listing is recorded from the static scan",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:57-60",
+            "role": "spec"
+          }
+        ],
+        "impact": "A plain test of such a file would drop out of the locked names; the plan's security note relies on this guard. Only the main AC-3 case is observed, so this is an untested clause; it would be medium if the guard were the only barrier for test removal.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 116,
+          "line_start": 112,
+          "snippet": "scan.tests.every((name) => conditional.includes(name));",
+          "symbol": "snapshotTestFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a test where a file absent from a successful listing mixes a plain and a conditional test and assert it is recorded with names_source scan and its scanned names.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a file absent from the runner list with plain and conditional tests stays on the static scan\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nit.skipIf(true)(\"two\", () => { expect(2).toBe(2); });\\n';\n  const outcome = await extend(content, { tests: [\"one\"], skip_markers: 1, names_source: \"scan\" }, []);\n  expect(outcome.lock?.files[\"a.test.ts\"]?.names_source).toBe(\"scan\");\n  expect(outcome.lock?.files[\"a.test.ts\"]?.tests).toEqual([\"one\", \"two\"]);\n});"
+        },
+        "rule": "conditional-skip-lock-markers#AC-3",
+        "severity": "low",
+        "spec_ref": "conditional-skip-lock-markers#AC-3",
+        "title": "No test keeps a mixed plain/conditional file absent from the runner list on scan",
+        "trigger": "Change `scan.tests.every(...)` at lock.ts:116 to `scan.tests.some(...)`: a file absent from the listing with `it(\"one\")` and `it.skipIf(true)(\"two\")` would be recorded as names_source runner with tests [], and no test fails (lock-skip-markers.test.ts:234-248 uses an all-conditional file, lock-names.test.ts:425 a file without conditional tests)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Not reproduced: the added test in lock-skip-markers-fixes.test.ts covers the mixed file and passes.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-30af7c3ef78d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "4202eb086bc6a810768a437246ad57d7ddb2982c58e8806bfa5649943b1b7fdf",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "26b523d0e8f3",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-4202eb086bc6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "A file absent from the runner listing with only conditional tests was previously locked from the static scan with its names, and removing one of them was a `test removed` violation; it is now locked as runner with `tests: []`, so later removals are not detected by name, and a scan-to-runner transition on a changed file skips the name comparison.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: keep the scanned conditional names, e.g. `const runnerNames = allConditional ? scan.tests : listed?.get(path);`, so the next epoch compares them (they stay exempt only while still conditional).",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:117",
+            "role": "missing-guard"
+          },
+          {
+            "note": "comparable is false when the source changes, so scan -> runner skips the name check.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:211-213",
+            "role": "sink"
+          },
+          {
+            "note": "Plan interface 3 prescribes `tests: []` for this case.",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:57-60",
+            "role": "spec"
+          }
+        ],
+        "impact": "A locked test inside an environment-gated suite can be deleted with only the assertion count as a guard, which a compensating assertion defeats. Before the change the scan path detected it. Lower if such files are rare in the project; the plan prescribes `tests: []`, so the fix needs a decision.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 117,
+          "line_start": 117,
+          "snippet": "const runnerNames = allConditional ? [] : listed?.get(path);",
+          "symbol": "snapshotTestFiles"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep the names of an all-conditional file comparable across epochs (record the scanned names or keep the file on the scan source when the previous epoch was scan), so deleting a gated test stays a violation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"removing a scanned test of an all-conditional file is a violation\", async () => {\n  const content =\n    'describe.runIf(false)(\"db\", () => {\\n' +\n    '  it(\"a\", () => { expect(1).toBe(1); expect(2).toBe(2); });\\n' +\n    '});\\n';\n  const outcome = await extend(content, { tests: [\"db > a\", \"db > b\"], skip_markers: 1, names_source: \"scan\" }, []);\n  expect(outcome.violations).toContain('a.test.ts: test removed \"db > b\"');\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#AC-3",
+        "title": "All-conditional files are locked with no test names, so removed tests go unnoticed",
+        "trigger": "Lock epoch with scanned names [db > a, db > b] (names_source scan, e.g. epoch 1 had no list command or it failed) for `describe.runIf(process.env.DB_URL)(\"db\", ...)`. Next epoch: delete `it(\"b\")` and add one `expect` to a; the listing succeeds without the file, allConditional is true, the file becomes runner with tests [], the transition skips names, assertion count is unchanged: no violation. Same for two consecutive runner-[] epochs."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4202eb086bc6.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.95,
+      "fingerprint": "425d5c2abd522569444b0adecf6c8762a18c2927558fc37c5f6558767ca857ea",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5572642f7d45",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-425d5c2abd52",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The Green Gate section of the implementation notes states that no green report exists and zero attempts were made, and the Conflicts Raised section states none were raised, while the same file and the gate reports record green-0-3 with exit 0 and conflict c-148602de1766.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "- Last green report: not run in this phase. / - Attempts in this round: 0",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:48-49",
+            "role": "spec"
+          },
+          {
+            "note": "green-0-3: exit 0, all steps pass",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:67",
+            "role": "spec"
+          },
+          {
+            "note": "conflict c-148602de1766 resolved test-wrong",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:71-72",
+            "role": "spec"
+          }
+        ],
+        "impact": "Misleading record for the human reviewer; no behavior impact.",
+        "location": {
+          "file": "memory-bank/bolts/lock-test-names-skip-markers/verification/gates/green-0-3.json",
+          "line_end": 40,
+          "line_start": 40,
+          "snippet": "\"exit_code\": 0,",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the Green Gate and Conflicts Raised sections of the notes to the final state (green-0-3, three attempts, conflict c-148602de1766).",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Notes say the green gate was not run while green-0-3 passed",
+        "trigger": "Compare vc-03-implementation-notes.md:46-49 and 40-44 with green-0-3.json:40 and vc-03-implementation-notes.md:59-72."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Fixed in fix round 1: implementation notes record green-0-3 and later attempts.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "58b495357c21f75f48ea51c76db7f4450aba959d6654a22d52d5f8be6b0e41e2",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "340af298e7b0",
+      "history": [
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-58b495357c21",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "startsRegex treats `<` before `/` as a regex context, so in a .tsx/.jsx test file the `/` of a closing tag starts a 'regex' that runs to the next `/` on the line, and an unbalanced bracket between two closing tags is blanked in the structure view only, ending the enclosing describe body early; the code view used before the bolt bounded such lines correctly.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "`<` is in REGEX_PREVIOUS, which also matches the `<` of a JSX closing tag.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:49",
+            "role": "source"
+          },
+          {
+            "note": "Guard: a `/` directly after `<` (no whitespace) is a JSX closing tag, not a regex: `if (previous === \"<\" && k === at - 1) { return false; }` before the REGEX_PREVIOUS check.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:61-64",
+            "role": "missing-guard"
+          },
+          {
+            "note": "regexEnd runs to the next unescaped `/` on the same line, here the second closing tag.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:77-101",
+            "role": "source"
+          },
+          {
+            "note": "the 'regex' contents, including brackets, are blanked in the structure pass.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:138-146",
+            "role": "source"
+          },
+          {
+            "note": "limit and bounded come from the structure view, so the extra closers end the describe call and body early.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:350-351",
+            "role": "sink"
+          },
+          {
+            "note": "suite prefix and the conditional flag come from the truncated node range.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:415-428",
+            "role": "sink"
+          },
+          {
+            "note": "tsx and jsx test files are scanned.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:77",
+            "role": "source"
+          },
+          {
+            "note": "AC-4: later tests keep the full suite prefix and the ancestor suite is not dropped.",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:27",
+            "role": "spec"
+          }
+        ],
+        "impact": "Bolt owners of projects with .tsx/.jsx tests (SCANNED in lock.ts:77 covers them) get wrong scanned names after such a line: with `describe.skipIf(...)` the later tests are not recorded as conditional (conditionalTestNames uses the same bounds), so a runner listing that omits them reports `test removed` or, for an all-conditional file, the AC-3 runner-to-scan refusal; with a failed listing the scan-sourced names lose their suite prefix. Fails closed (false refusals needing an amendment); would be higher if a hidden closing `)`/`}` can extend a describe.skipIf body over later plain tests (see unknowns). Limited to JSX lines with two closing tags and an unbalanced bracket between them.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 64,
+          "line_start": 61,
+          "snippet": "if (REGEX_PREVIOUS.includes(previous)) {",
+          "symbol": "startsRegex"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Do not take the `/` of a JSX closing tag (`</` with nothing between) for a regex start, so the structure view keeps every bracket of JSX lines, and add a .tsx case with two closing tags on one line to the AC-4 tests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a JSX closing tag before an unbalanced map callback keeps the suite prefix\", () => {\n  const content = [\n    'describe(\"list\", () => {',\n    '  it(\"renders\", () => {',\n    '    render(<ul><li>a</li>{items.map((i) => (<li key={i}>{i}</li>))}</ul>);',\n    '    expect(1).toBe(1);',\n    '  });',\n    '  it(\"second\", () => { expect(2).toBe(2); });',\n    '});',\n    '',\n  ].join(\"\\n\");\n  const result = scanTestFile(\"src/list.test.tsx\", content, {\n    assertion_patterns: [\"expect(\"],\n    skip_patterns: [\".skip(\"],\n  });\n  expect(result.tests).toEqual([\"list > renders\", \"list > second\"]);\n});\n// and the conditional variant: describe.skipIf(true)(\"list\", ...) with the same body gives\n// conditionalTestNames(...) === [\"list > renders\", \"list > second\"]"
+        },
+        "rule": "conditional-skip-lock-markers#AC-4",
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#AC-4",
+        "title": "JSX closing tag `</` is lexed as a regex start and breaks suite bounds",
+        "trigger": "scanTestFile(\"src/list.test.tsx\", ...) with `describe(\"list\", () => {` / `it(\"renders\", () => {` / `render(<ul><li>a</li>{items.map((i) => (<li key={i}>{i}</li>))}</ul>);` / `expect(1).toBe(1); });` / `it(\"second\", ...)` / `});`. The `/` of the first `</li>` follows `<` (REGEX_PREVIOUS), regexEnd stops at the `/` of the second `</li>`, and `li>{items.map((i) => (<li key={i}>{i}<` is blanked: two `(` and one `{` disappear. closeParen(structure) of the describe call returns at the `)` of `</ul>)`, the bounded slice ends there and bodyRange returns that line as the end of the describe body. Observed tests: [\"list > renders\", \"second\"]. Expected: [\"list > renders\", \"list > second\"] (the result before the bolt)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: treat '</' and JSX contexts as non-regex in the scanner lexer for .tsx/.jsx files.",
+        "kind": "deferred",
+        "rationale": "No .tsx/.jsx test file exists in the repository; extra rounds are exhausted.",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-58b495357c21.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "71678f89efe6a16e4b324bec4fd3ee656680885d62325519b6fdce81b7b09eae",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b2cd0ebc0c9a",
+      "history": [
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-71678f89efe6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "compactCode normalises the code but not the configured patterns, so a project `skip_patterns` entry with whitespace before `(`/`.` or after `.` (for example `\"describe.skip (\"`) can no longer match anything and counts 0.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: compact the patterns the same way: `countOccurrences(compactCode(lexed.code), profile.skip_patterns.map(compactCode))`.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:515",
+            "role": "missing-guard"
+          },
+          {
+            "note": "project skip_patterns replace the defaults verbatim.",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:280-283",
+            "role": "source"
+          }
+        ],
+        "impact": "A project override pattern silently stops counting, so the skip check is fail-open for that pattern. Requires an unusual pattern spelling; no such pattern exists in this repository.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 495,
+          "line_start": 495,
+          "snippet": "return code.replace(/\\s+(?=[.(])/g, \"\").replace(/\\.\\s+/g, \".\");",
+          "symbol": "compactCode"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Normalise configured skip patterns with the same compaction as the code, so every pattern spelling keeps matching.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a configured pattern with a blank before ( still counts\", () => {\n  const scan = scanTestFile(\"a.test.ts\", 'xtest (\"a\", () => {});\\n', { assertion_patterns: [], skip_patterns: [\"xtest (\"] });\n  expect(scan.skip_markers).toBe(1);\n});"
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Project skip patterns containing a blank before `(` or around `.` never match",
+        "trigger": "Profile with `skip_patterns: [\"xtest (\"]` and a test file containing `xtest (\"a\", ...)`: compactCode turns the code into `xtest(\"a\"...`, the pattern `xtest (` is not found, skip_markers is 0. Before the round-1 fix it was 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Info: project skip patterns are literal markers; a pattern with a blank is not a supported form after the compact count. Documented by the docs bolt lock-test-names-docs.",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.75,
+      "fingerprint": "89dbcccab566998ffc2f5707c0be5ab196bb49d5a48a1364fdf4caef34d045a1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "26b523d0e8f3",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "predates",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:39:18Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock names of a scan-locked file with only conditional tests > a scan-locked file replaced by one it.skipIf test absent from the runner list is refused with the removed names",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-89dbcccab566",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model authoring tests in a later lock epoch (extending-tests or amendment)",
+          "gain": "removal of all locked tests of a scan-locked file without a lock violation"
+        },
+        "category": "control-regression",
+        "claim": "The new allConditional branch records a file that is absent from the runner listing as names_source runner with no names; when the previous epoch locked that file with names_source scan, the source change sets comparable to false and no removed test of that file is reported.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "allConditional is decided from the static scan of the new content and the absence of the file from the listing",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-116",
+            "role": "source"
+          },
+          {
+            "note": "comparable is false whenever the names source differs, so the removal loop at 232-239 runs over []",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:211-213",
+            "role": "sink"
+          },
+          {
+            "note": "only the runner-to-scan direction of a changed file is refused; scan-to-runner is not",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:216-225",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a failed listing only warns and locks all files with names_source scan, producing the scan-locked previous entry",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:282-284",
+            "role": "source"
+          }
+        ],
+        "impact": "Lets the test author drop every locked test of a scan-locked file in a later epoch. Needs a scan-locked previous entry and the skip-count differential of the other finding (with a contiguous `.skipIf(` the skip-marker violation still fires), hence medium; it would be high if scan-locked entries are common, for example after a listing timeout at epoch 1.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 117,
+          "line_start": 112,
+          "snippet": "const runnerNames = allConditional ? [] : listed?.get(path);",
+          "symbol": "snapshotTestFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the all-conditional runner promotion only when the previous epoch already recorded the file as runner (the case AC-3 names), or refuse a scan-to-runner transition on a changed file unless every previously locked name is still present in the scan of the new content.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// previous lock: files['a.test.ts'] = { names_source: 'scan', tests: ['a','b','c'], assertions: 3, skip_markers: 0, sha256: <old> }; current content: 'it.skipIf (true)(\"z\", () => { expect(1).toBe(1); expect(1).toBe(1); expect(1).toBe(1); });\\n'; listing ok with no entry for a.test.ts; expect createLock to reject with 'test removed \"a\"'. Currently it resolves with a scan->runner source transition."
+        },
+        "rule": "CWE-693",
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#AC-3",
+        "title": "All-conditional unlisted file switches scan lock to runner and skips name check",
+        "trigger": "Epoch N locked `a.test.ts` with names_source scan (the list command failed or timed out at that epoch, or the file is outside the vitest include) and names [\"a\", \"b\", \"c\"]. In epoch N+1 the test author replaces the file with a single `it.skipIf (true)(\"z\", () => { expect(1).toBe(1); expect(1).toBe(1); expect(1).toBe(1); });` (blank before '(' so skip_markers does not grow, assertion count kept). The listing succeeds and lists nothing for the file, every scanned test is conditional, so lock.ts:112-117 writes runner names []. additiveViolations: before scan, after runner, so comparable is false (lines 211-213), only runner-to-scan is refused (lines 216-225), and tests a, b, c are deleted with only a recorded source transition. Before this change the file stayed names_source scan and the three removals were violations."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock names of a scan-locked file with only conditional tests > a scan-locked file replaced by one it.skipIf test absent from the runner list is refused with the removed names"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "predates",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-89dbcccab566.independent.json",
+            "verdict": "predates"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "99926fafba8ccde089baa5a25eba8380e62776f2e7692e91917166c17d62fbea",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "56b92a4b10d7",
+      "history": [
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-99926fafba8c",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The implementation notes state that skip counts keep the old view and that `it.skipIf (` with a space is not counted, but scanTestFile now counts skip patterns on the compact view, which counts exactly that form.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "Skip patterns remain literal substrings; `it.skipIf (` with a space is not counted.",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:57",
+            "role": "source"
+          },
+          {
+            "note": "Heads, titles, assertion and skip counts ... keep the old views.",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:25",
+            "role": "source"
+          },
+          {
+            "note": "compactCode removes whitespace before `.`/`(` and after `.`",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:494-496",
+            "role": "sink"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts:197",
+            "role": "test"
+          }
+        ],
+        "impact": "Misleading notes for the bolt owner and later bolts on how skip markers are counted; no behavior impact.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 515,
+          "line_start": 515,
+          "snippet": "skip_markers: countOccurrences(compactCode(lexed.code), profile.skip_patterns),",
+          "symbol": "scanTestFile"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the Summary/Files Changed and Developer Notes sections so they describe the compact skip-count view of fix round 1.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Notes say skip counts keep the old view and `it.skipIf (` is not counted",
+        "trigger": "scanTestFile('a.test.ts', 'test.runIf (cond)(\"y\", ...)', defaults) returns skip_markers 1 (asserted by lock-skip-markers-fixes.test.ts:197), contradicting notes lines 25 and 57."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Fixed in the report stage: implementation notes corrected to describe the compact skip count.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "9e40de56ce731f0153e1417a230e5caa8611f1069fb0729f92d4b98e400fe6b4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6f9f11217807",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:39:18Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a space before the argument list is a skip-marker violation, integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a comment before the argument list is a skip-marker violation, integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it . skipIf with spaces around the dot is a skip-marker violation, integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > scanTestFile with the default skip patterns counts test.runIf with a space before the argument list",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:39:18Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-9e40de56ce73",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model authoring tests in a later lock epoch (extending-tests or amendment)",
+          "gain": "a locked acceptance test silently stops running while the lock epoch is accepted as additive"
+        },
+        "category": "parser-differential",
+        "claim": "The scanner records `it.skipIf (cond)(\"x\")` as a conditionally skipped test, which exempts \"x\" from the removal check, while the skip-marker count uses the literal substring `.skipIf(` and does not count it, so a locked test can be disabled with no lock violation.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "JS_CONDITION = /^\\.(?:skipIf|runIf)\\s*\\(/ accepts blanks (and blanked comments) between the modifier and '('; the test is marked conditional at line 316 and returned as skipped at lines 423-428",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:237",
+            "role": "source"
+          },
+          {
+            "note": "names returned by conditionalTestNames are exempt from the 'test removed' violation when the runner omits them",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:228-233",
+            "role": "sink"
+          },
+          {
+            "note": "default skip patterns are the contiguous substrings '.skipIf(' and '.runIf(', counted by plain indexOf at test-scan.ts:208-221",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:54-55",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the only check that catches a newly added conditional skip compares these substring counts",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:246",
+            "role": "missing-guard"
+          },
+          {
+            "note": "block comments are blanked to spaces in code, so `.skipIf/**/(` becomes `.skipIf    (`",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:132-137",
+            "role": "source"
+          }
+        ],
+        "impact": "The model writing tests in a later epoch can disable any locked acceptance test so the implementation passes the green gate without meeting it, defeating the guard this bolt adds (story AC-1 goal: a locked test cannot be disabled through skipIf/runIf without a lock violation). Kept at medium because the additive check is a heuristic that already allows rewriting a test body while keeping its name and assertion count; it would be high if the lock were relied on as the only control on test weakening.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 509,
+          "line_start": 509,
+          "snippet": "skip_markers: countOccurrences(lexed.code, profile.skip_patterns),",
+          "symbol": "scanTestFile"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Count skip markers from the same parse that decides exemption (for example, one marker per conditional modifier found by jsTests), or normalize whitespace and comments between a modifier and '(' before counting, so every form accepted by JS_CONDITION also raises skip_markers.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in lock-skip-markers.test.ts style: lock epoch 1 with 'it(\"x\", () => { expect(1).toBe(1); });\\n' (runner lists x), then rewrite the file to 'it.skipIf (true)(\"x\", () => { expect(1).toBe(1); });\\n' with the runner listing no names for it, extend the lock, and expect createLock to reject with 'skip markers increased'. Currently it resolves."
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#AC-1",
+        "title": "Conditional skip with blank or comment before '(' is exempt but not counted",
+        "trigger": "In a later lock epoch (extending-tests or amendment), the test author rewrites a locked runner-listed `it(\"x\", () => { expect(f()).toBe(1); })` as `it.skipIf (true)(\"x\", () => { expect(f()).toBe(1); })` (or `it.skipIf/**/(true)(...)`, or `describe.runIf (false)(...)` around the tests). eslint has no spacing rule (integrations/specsmd/eslint.config.js has no prettier plugin), so lint passes. vitest omits \"x\" from the listing; additiveViolations finds \"x\" in the exempt list from conditionalTestNames (JS_CONDITION matches `.skipIf\\s*(`); assertions are unchanged; countOccurrences on lexed.code finds no `.skipIf(` because the blank or the blanked comment sits between `skipIf` and `(`. Observed: lock epoch accepted. Expected: skip-marker violation, as for `it.skipIf(true)(\"x\")`."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it . skipIf with spaces around the dot is a skip-marker violation",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a comment before the argument list is a skip-marker violation",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a space before the argument list is a skip-marker violation",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > scanTestFile with the default skip patterns counts test.runIf with a space before the argument list"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "a5240ebf8a6a6067268e7410f949a35bd21958314bafc456219d5fdfbc74f4c7",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ceb4eb8a0bef",
+      "history": [
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-a5240ebf8a6a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "`+` and `-` are in REGEX_PREVIOUS without a check for a postfix `++`/`--`, so in `g(a++ / h(b / 2))` the text between the two divisions is blanked in the structure view and the hidden `(` closes the enclosing describe call early.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: `if ((previous === \"+\" || previous === \"-\") && code[k - 1] === previous) { return false; }` before the REGEX_PREVIOUS check (a postfix operator ends an operand).",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:61-64",
+            "role": "missing-guard"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:350-351",
+            "role": "sink"
+          },
+          {
+            "note": "",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:47",
+            "role": "spec"
+          }
+        ],
+        "impact": "Same name and conditional-flag errors as for any wrong suite bound, for test files that divide a postfix-incremented value and divide again on the same line inside a call. Rare in test code; fails closed.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 49,
+          "line_start": 49,
+          "snippet": "const REGEX_PREVIOUS = \"(,=:[!&|?{};+-*%<>~^\";",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a `/` after a postfix `++`/`--` as division, and add this form to the EC-1 example test and property generator.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a division after a postfix increment keeps the suite bound\", () => {\n  const content = [\n    'describe(\"outer\", () => {',\n    '  const v = g(a++ / h(b / 2));',\n    '  it(\"b\", () => { expect(1).toBe(1); });',\n    '});',\n    '',\n  ].join(\"\\n\");\n  expect(scanTestFile(\"src/x.test.ts\", content, { assertion_patterns: [\"expect(\"], skip_patterns: [] }).tests).toEqual([\"outer > b\"]);\n});"
+        },
+        "rule": "conditional-skip-lock-markers#EC-1",
+        "severity": "low",
+        "spec_ref": "conditional-skip-lock-markers#EC-1",
+        "title": "Division after postfix `++`/`--` is taken for a regex start",
+        "trigger": "A suite body line `  const v = g(a++ / h(b / 2));` followed by `it(\"b\", ...)` inside `describe(\"outer\", ...)`: startsRegex sees `+` and returns true, regexEnd ends at the `/` before `2`, ` h(b ` is blanked, and closeParen(structure) of the describe call returns at the second `)` of `2));`. Observed later name: \"b\". Expected: \"outer > b\" (EC-1: division not taken for a regex literal; bound unchanged)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: treat a '/' after postfix ++/-- as division in startsRegex.",
+        "kind": "deferred",
+        "rationale": "Low: postfix ++/-- before division is rare in test files; bounds only affect statically scanned names.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ada403c4b7b213d2e594d2ad2e99075b169d7f53a89ac01526a1526c89ae0d3f",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "56b92a4b10d7",
+      "history": [
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:43Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ada403c4b7b2",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "The round-1 fix counts skip patterns on compactCode, which is not snapshotted with the bolt, so a byte-identical file locked by the previous scanner with `it.skip (\"x\")`, `xit (` or `.only/* c */(` gets a higher count, and the skip check (applied to unchanged files too) refuses the next lock; plan interface 4 states that counts of existing locked files do not change.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "compact view removes whitespace before '(' and '.', and after '.'.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:494-496",
+            "role": "source"
+          },
+          {
+            "note": "skip markers compared for every previous file, changed or not.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:251-256",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: compare skip markers of byte-identical files only when changed, as the name check does: `if (changed && after.skip_markers > before.skip_markers) {`; an unchanged file cannot have gained a marker.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:216-218",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"Test heads, assertion counts, skip marker counts ... keep today's view, so counts of existing locked files do not change.\"",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:66-67",
+            "role": "spec"
+          }
+        ],
+        "impact": "A running bolt is refused an epoch for a file it did not touch and needs an amendment. Only files with whitespace or a comment inside a skip pattern, which formatted code rarely has; the skip patterns themselves are snapshotted in state.json, the counting rule is not.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 515,
+          "line_start": 515,
+          "snippet": "skip_markers: countOccurrences(compactCode(lexed.code), profile.skip_patterns),",
+          "symbol": "scanTestFile"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep counts of unchanged locked files stable across scanner versions, for example by applying the skip-marker comparison to changed files only, or record in the plan that the compact counting is a deliberate count change for running bolts.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an unchanged file locked with the old literal skip count is not refused\", async () => {\n  // previous entry: sha256 of the same content, skip_markers 0, names_source runner, tests [\"slow\"]\n  const content = 'it.skip (\"slow\", () => { expect(1).toBe(1); });\\n';\n  const outcome = await extendUnchanged(content, { tests: [\"slow\"], skip_markers: 0 }, []);\n  expect(outcome.violations).toEqual([]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Compact skip count changes counts of files locked by the previous scanner",
+        "trigger": "A bolt in flight locked `a.test.ts` containing `it.skip (\"slow\", () => { expect(1).toBe(1); });` with skip_markers 0 (old literal count). After the toolkit update lands, the next `aidlc-gate lock` on the unchanged file computes skip_markers 1 and additiveViolations reports `a.test.ts: skip markers increased from 0 to 1` (lock.ts:251-256 has no `changed` condition)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Fail-closed: a file of a running bolt that contains a spaced skip form (it.skip ( ...) gets a higher count and the lock reports a skip-marker violation, recoverable through an amendment conflict; counting spaced forms is the intended fix of f-9e40de56ce73. Decided by the delegated policy, recommended option.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "b2f61e539d538f7a2ba3ce73631f210182d88cc5f539d0b7085ef90cb9f4affa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2957f5e582d9",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-b2f61e539d53",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "skip-marker-relocation",
+        "claim": "The skip-marker check compares only per-file counts, and the removal check exempts every name the new content marks as conditional, so a locked runner-listed test can be rewritten to skipIf/runIf without a violation when another skip marker is removed in the same epoch.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "exempt covers any name conditional in the new content, including a name that was runner-listed (so not skipped) in the locked epoch. Guard: record the conditional names in the lock and exempt only names conditional in both epochs, e.g. `const exempt = namesSourceOf(after) === \"runner\" ? (conditionalNames.get(path) ?? []).filter((n) => (before.conditional_tests ?? []).includes(n)) : [];` with a skip-marker violation per newly conditional locked name.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:228-233",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Only the per-file count is compared: one marker removed and one added leaves the count equal.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:246",
+            "role": "sink"
+          },
+          {
+            "note": "skip_markers is a substring count over the whole file.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:509",
+            "role": "source"
+          },
+          {
+            "note": "So that a locked test cannot be disabled through skipIf/runIf without a lock violation.",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:18",
+            "role": "spec"
+          }
+        ],
+        "impact": "A locked test of the oracle is disabled without a lock violation, which is the fail-open path AC-1 closes for the single-marker case. Requires an existing skip marker in the file; files with no markers are protected by the count. Would be high if files with conditional tests are common in the project.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 250,
+          "line_start": 228,
+          "snippet": "if (!after.tests.includes(test) && !exempt.includes(test)) {",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Track conditional skips per test name rather than only per file count, so a locked runner-listed name that becomes conditional is a violation regardless of other markers in the file.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a locked test made conditional while another marker is removed is a violation\", async () => {\n  const content =\n    'it(\"a\", () => { expect(1).toBe(1); });\\n' +\n    'it.skipIf(true)(\"b\", () => { expect(2).toBe(2); });\\n' +\n    'it(\"c\", () => { expect(3).toBe(3); });\\n';\n  const outcome = await extend(content, { tests: [\"a\", \"b\"], skip_markers: 1 }, [\"a\", \"c\"]);\n  expect(outcome.violations).not.toEqual([]);\n  expect(outcome.violations.join(\"\\n\")).toContain(\"b\");\n});"
+        },
+        "rule": "conditional-skip-lock-markers#AC-1",
+        "severity": "medium",
+        "spec_ref": "conditional-skip-lock-markers#AC-1",
+        "title": "Moving a skipIf marker from one test to a locked test disables it silently",
+        "trigger": "Locked epoch (runner): `it(\"a\")`, `it(\"b\")`, `it.skipIf(cond)(\"c\")` with c not listed, skip_markers 1, tests [a, b]. New epoch: `it(\"a\")`, `it.skipIf(true)(\"b\")`, `it(\"c\")`; runner lists [a, c]. Same applies to replacing an existing `it.skip(\"c\")` and to moving a test-level skipIf to `describe.skipIf` that encloses more tests."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: per-test skip markers in the lock so that moving a marker between tests is a violation.",
+        "kind": "deferred",
+        "rationale": "Inherent to count-based skip markers (also for .skip relocation, before this bolt).",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b2f61e539d53.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "b5fef4ae318dd35d4af53ea3e3fb31374836086830a596171a31b41fe73705c6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6f9f11217807",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:34:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:39:18Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a space before the argument list is a skip-marker violation, integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a comment before the argument list is a skip-marker violation, integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it . skipIf with spaces around the dot is a skip-marker violation, integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > scanTestFile with the default skip patterns counts test.runIf with a space before the argument list",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-b5fef4ae318d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The scanner treats `.skipIf\\s*(` / `.runIf\\s*(` as a conditional skip and exempts the test from the removal check, while skip markers are counted as the literal substrings `.skipIf(` / `.runIf(`, so `it.skipIf (true)(\"x\")` disables a locked test without any violation.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "JS_CONDITION = /^\\.(?:skipIf|runIf)\\s*\\(/ accepts whitespace (and blanked comments) before `(`.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:237",
+            "role": "source"
+          },
+          {
+            "note": "Guard: count on a view with whitespace before `(` collapsed, e.g. `countOccurrences(lexed.code.replace(/\\s+\\(/g, \"(\"), profile.skip_patterns)`, or count conditional heads found by jsTests.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:509",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Residual risk accepted in the plan.",
+            "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:113-114",
+            "role": "spec"
+          }
+        ],
+        "impact": "Fail-open path of AC-1 for unformatted test files. The plan records it as residual risk because formatted code never contains it; raise to medium if the target project's green gate does not run a formatter check over test files.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 509,
+          "line_start": 509,
+          "snippet": "skip_markers: countOccurrences(lexed.code, profile.skip_patterns),",
+          "symbol": "scanTestFile"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the skip-marker count and the conditional detection agree on the same token rule.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"it.skipIf with a space before the parenthesis is a skip-marker violation\", async () => {\n  const outcome = await extend('it.skipIf (true)(\"x\", () => { expect(1).toBe(1); });\\n', { tests: [\"x\"], skip_markers: 0 }, []);\n  expect(outcome.violations).not.toEqual([]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "conditional-skip-lock-markers#AC-1",
+        "title": "skipIf with whitespace or a comment before `(` is conditional but not counted",
+        "trigger": "Locked runner file with `it(\"x\")`, skip_markers 0; new content `it.skipIf (true)(\"x\", ...)` or `it.skipIf/**/(true)(\"x\", ...)`; runner omits x; x is in conditionalNames, so not reported as removed; count stays 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it . skipIf with spaces around the dot is a skip-marker violation",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a comment before the argument list is a skip-marker violation",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > a locked plain it rewritten as it.skipIf with a space before the argument list is a skip-marker violation",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts::lock skip markers hidden by formatting > scanTestFile with the default skip patterns counts test.runIf with a space before the argument list"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b5fef4ae318d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "d608fb54c98953564cfe3a9604e929adf4428c6e66dee1ff0553bd539d4a79e7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1d972893ae68",
+      "history": [
+        {
+          "at": "2026-10-11T16:25:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T18:45:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T18:47:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-d608fb54c989",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The diff introduces the booleans `regex` (lex parameter), `inClass` (regexEnd) and `allConditional` (snapshotTestFiles) without the `is` / `has` / `can` prefix required for booleans.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Common: Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`).",
+            "ref": "memory-bank/standards/coding-standards.md:63-64",
+            "role": "rule"
+          },
+          {
+            "note": "let inClass = false;",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:78",
+            "role": "source"
+          },
+          {
+            "note": "const allConditional =",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:112",
+            "role": "source"
+          }
+        ],
+        "impact": "Naming only; no behavior impact. The surrounding pre-existing code (`go`, `each`, `tagged`, `changed`) follows the same unprefixed pattern, which the bolt owner may prefer to keep consistent.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 104,
+          "line_start": 104,
+          "snippet": "function lex(content: string, go: boolean, regex = false): Lexed {",
+          "symbol": "lex"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name the new booleans with an is/has/can prefix (for example `isRegexMode`, `isInClass`, `isAllConditional`), or record a decision that the gate package keeps its existing unprefixed style.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#naming-conventions",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "New boolean names lack the is/has/can prefix",
+        "trigger": "Read test-scan.ts:104, test-scan.ts:78 and lock.ts:112."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Fixed in fix round 1: lex parameter isRegex, isAllConditional in lock.ts.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

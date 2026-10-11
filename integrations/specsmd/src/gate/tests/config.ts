@@ -45,7 +45,15 @@ const DEFAULT_ASSERTION_PATTERNS = [
   "t.Fatal",
   "expect(",
 ];
-const DEFAULT_SKIP_PATTERNS = ["t.Skip", ".skip(", ".only(", ".todo(", "xit("];
+const DEFAULT_SKIP_PATTERNS = [
+  "t.Skip",
+  ".skip(",
+  ".only(",
+  ".todo(",
+  "xit(",
+  ".skipIf(",
+  ".runIf(",
+];
 const DEFAULT_THRESHOLDS = {
   changed_line_coverage: 0.8,
   changed_branch_coverage: 0.75,

@@ -95,6 +95,8 @@ describe("parseVerificationConfig (AC-1)", () => {
       ".only(",
       ".todo(",
       "xit(",
+      ".skipIf(",
+      ".runIf(",
     ]);
   });
 

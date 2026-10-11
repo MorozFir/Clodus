@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "finding": "f-89dbcccab566",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-117",
+      "note": "Reviewed tree: an unlisted file whose scanned tests are all skipIf/runIf gets runner names [], so a scan-locked previous entry turns into a scan-to-runner transition."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:211-239",
+      "note": "Reviewed tree: comparable is false on any source change and only runner-to-scan on a changed file is refused, so no removed name is reported after scan-to-runner."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:282-291",
+      "note": "A failed listing passes listed undefined, so every file of that epoch is locked with names_source scan."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:204-232",
+      "note": "At base_commit a37d057: the same comparable rule (205-206), the same runner-to-scan-only refusal (209-218) and the same removal loop over [] (225) exist."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:110-128",
+      "note": "At base_commit a37d057: any file present in a successful listing is locked as runner, so a scan-locked file rewritten to a plain listed it(\"z\") already went scan-to-runner with no name check."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:26",
+      "note": "AC-3 names only the runner-listed previous case; it does not require or forbid the scan-to-runner case."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on a scan-locked file switching to runner on a changed epoch, which makes comparable false so the removed locked names a, b, c are never checked. The reviewed tree does produce that transition through the new allConditional branch (lock.ts:112-117), but the defect that drops the names is the unguarded scan-to-runner transition at lock.ts:211-225, present in the same form at base_commit lines 205-218 and 225. At base_commit the same scan-locked file rewritten to a plain it(\"z\") that the runner lists already reaches runner names via lines 110-126 and loses every locked name without a violation, so the bolt adds one more route to an existing gap rather than a new capability."
+}
