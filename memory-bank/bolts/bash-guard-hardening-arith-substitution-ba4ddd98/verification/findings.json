@@ -126,10 +126,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T23:54:40Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
         }
       ],
       "id": "f-443de50c472a",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -190,10 +202,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Verify bash parity of parenthesis counting inside ${ } and $[ ] in arithmetic text in a later guard-hardening bolt.",
+        "kind": "deferred",
+        "rationale": "Not reproduced against bash 5.2; the fail-closed direction holds (a git word in such text is never allowed).",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -207,7 +225,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "44b345e0fabb1b25bc9e87303b30bdb6d99ff0d8e7ad958a9b77efae848132ee",
       "first_round": 2,
@@ -218,10 +236,16 @@
           "at": "2026-10-11T23:31:49Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-44b345e0fabb",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -478,6 +502,104 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "66f91b0a9488ee474e414834a9a094f591539c7df67eea21e5a1162fa477f423",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "5a50c3c782a2",
+      "history": [
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T23:54:40Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-66f91b0a9488",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The scan double-quote branch handles $(( )), $( ) and backticks inside the string but not a legacy $[ ] expansion, so the first \" inside \"$[ ... ]\" ends the string for the guard while bash reads $[ ] as one unit there (the rule the bolt just added to closeDoubleQuote at shell.ts:161-162 for f-698502b35b4e). Text inside the expansion is then read as unquoted command text; a quoted ` #` there starts a comment and hides the rest of the line, so a git command after the arithmetic text is neither inspected nor denied (arith-substitution-scan#AC-2: quote characters in arithmetic text must not decide what is skipped; the same shape in the nested-subshell form of arith-substitution-scan#AC-3).",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: before the $( check, `if (inner === \"$\" && text[index + 1] === \"[\") { const end = closeBracket(text, index + 2); if (end !== -1) { arithmetic(index + 2, end - 1); buffer += text.slice(index, end); index = end; continue; } }`, mirroring the unquoted branch at 855-865.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:781-818",
+            "role": "missing-guard"
+          },
+          {
+            "note": "A # at word start outside ${ } comments out the rest of the line.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:933-937",
+            "role": "sink"
+          },
+          {
+            "note": "No invocation found: ALLOW before the unparsable check.",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3072",
+            "role": "sink"
+          },
+          {
+            "note": "closeDoubleQuote now skips $[ ] as a unit inside a double-quoted string, as bash does; scan does not.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:161-162",
+            "role": "spec"
+          },
+          {
+            "note": "AC-2: quote characters in arithmetic text followed by a git command: inspected or denied, no quote-parity toggling decides what is skipped.",
+            "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:33",
+            "role": "spec"
+          }
+        ],
+        "impact": "A forced push to a protected branch, or any git or gh command, passes the git guard for the main session and writer roles; the write guard and the read-only allowlist likewise never see a non-git command after the comment (with allowlisted commands before it, a read-only role is allowed when the line is not unparsable, as in the first trigger). The scan double-quote branch is unchanged since base_commit, so the gap predates the bolt; it is reported because it is the scan-side half of the root cause the bolt fixed in closeDoubleQuote in fix round 2. Lower to medium if bash is shown not to read $[ ] as a unit inside double quotes (bash not executed by this role).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 790,
+          "line_start": 790,
+          "snippet": "if (inner === \"$\" && text[index + 1] === \"(\") {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Skip $[ ] inside double-quoted strings in scan as a unit through closeBracket and register it with arithmetic(), as the unquoted branch at shell.ts:855-865 does, so string boundaries in scan agree with closeDoubleQuote; add the two triggers to the AC-2 tests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in guard-hardening-arith-round2.test.ts style (makeProject, decide, hasWords, PUSH, PUSH_WORDS)\nit(\"a quoted comment character inside a double-quoted legacy arithmetic expansion does not hide a push\", async () => {\n  const root = makeProject();\n  for (const command of [\n    `false && echo \"$[ \" #\" ]\" ; ${PUSH}`,\n    `(( \"$[ \" #\" ]\" ) ; ${PUSH} )`,\n  ]) {\n    expect(hasWords(command, PUSH_WORDS), command).toBe(true);\n    expect(await decide(root, command), command).toMatch(/^deny: git guard \\[[a-z-]+\\]/);\n  }\n});"
+        },
+        "rule": "arith-substitution-scan#AC-2",
+        "severity": "high",
+        "spec_ref": "arith-substitution-scan#AC-2",
+        "title": "scan ends a double-quoted string at a quote inside $[ ], so a quoted # inside it comments out a following git push",
+        "trigger": "Main session checkGit on `false && echo \"$[ \" #\" ]\" ; git push --force origin main`. Trace: the double-quote branch (shell.ts:768-818) sees `$` followed by `[`, which matches neither the $(( check at 781 nor the $( check at 790 nor the backtick at 803, appends `$[ ` and closes the string at the next \" (770-773); the following space ends the word (913-916); `#` with inWord false and braceDepth 0 starts a comment to the end of the text (933-937). Commands: [false], [echo, \"$[ \"]; no git invocation, so checkGit returns ALLOW (git-rules.ts:3069-3072). Bash: inside the double quotes $[ \" #\" ] is one unit, the string ends after ], `;` separates, echo is skipped by `false &&`, and git push --force origin main runs. The nested-subshell form `(( \"$[ \" #\" ]\" ) ; git push --force origin main )` gives the same: closeArithmetic correctly returns -1 (shell.ts:221), scan opens two levels and the comment swallows the rest; the open levels make the line unparsable (1048-1052), but checkGit allows it before the unparsable check. Expected: denied (push rule or unresolvable). Observed by trace: allowed."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Make the scan double-quote branch skip a legacy arithmetic expansion as closeDoubleQuote does, together with the escaped-backtick and ANSI-C quote findings, in a dedicated scan quote-state bolt.",
+        "kind": "deferred",
+        "rationale": "Confirmed on bash 5.2 (a quoted hash inside a double-quoted legacy arithmetic expansion comments out the rest in the scan). The scan double-quote branch is unchanged since the base commit, so the gap predates this bolt; same class as the open scan quote-state findings of the previous bolt (backtick and ANSI-C quote).",
+        "round": 3
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.95,
@@ -496,10 +618,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-67846d1b6d54",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -556,7 +684,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "698502b35b4e2cc2a295b4dd9ad47ff894cd52f7067f37b807195feebcd803ad",
       "first_round": 2,
@@ -579,11 +707,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts::round2 f-698502b35b4e legacy arithmetic expansion inside a double-quoted string > a double-quoted legacy arithmetic expansion holding a quoted closing pair does not end the string, so the rm is scanned, integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts::round2 f-698502b35b4e legacy arithmetic expansion inside a double-quoted string > the same shape with a push is nested subshells whose push is among the scanned commands, integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts::round2 f-698502b35b4e legacy arithmetic expansion inside a double-quoted string > the same shape with a push is denied by the protected-branch rule",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-698502b35b4e",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -642,10 +775,16 @@
         "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts::round2 f-698502b35b4e legacy arithmetic expansion inside a double-quoted string > the same shape with a push is denied by the protected-branch rule",
         "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts::round2 f-698502b35b4e legacy arithmetic expansion inside a double-quoted string > the same shape with a push is nested subshells whose push is among the scanned commands"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -789,7 +928,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "8b22b3413b0bc15827588cdb8e4fb4a82c5faa988f52f4ab3dc57b791a6bd4b4",
       "first_round": 2,
@@ -800,10 +939,16 @@
           "at": "2026-10-11T23:31:49Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-8b22b3413b0b",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -884,7 +1029,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "bdab274eb1bffc368e04bc5ab65eafc86a75e1c50e01ac93e1467cb64302e38f",
       "first_round": 2,
@@ -895,10 +1040,16 @@
           "at": "2026-10-11T23:31:49Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T23:54:12Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-bdab274eb1bf",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1097,6 +1248,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
