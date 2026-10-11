@@ -45,6 +45,9 @@ extensions:
   "f-f4e156713374": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-f4e156713374 an escaped or quote-split git word after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 2 }
   "f-a1166eb2878c": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-a1166eb2878c a double-quoted fragment of the git word after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 2 }
   "f-d6714928d5b9": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied with the unresolvable rule", "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git word split by a line continuation after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 3 }
+  "f-1c757bdab298": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution does not hide a following git command"], epoch: 4 }
+  "f-826dea22c02f": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-826dea22c02f a backslash pair inside a quoted segment does not alter a following quote-split git word"], epoch: 4 }
+  "f-5e4cae576711": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-5e4cae576711 an inspected git substitution after a single-quoted operand inside arithmetic is judged by the git rules"], epoch: 4 }
 ```
 
 ## Properties
@@ -88,3 +91,13 @@ Verify-loop extensions (round 2, epoch 3), finding -> tests, file `integrations/
 
 Unplanned regression test in the same file (passes now, guards against over-denial; not linked to a finding):
 `f-d6714928d5b9 regression: arithmetic text with a line continuation and no git word stays allowed`.
+
+Verify-loop extensions (round 3, epoch 4), finding -> tests, file `integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts`:
+
+- `f-1c757bdab298` (epoch 4): single-quoted segment holding a backtick or `$(` hides a following git or gh command - `integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution does not hide a following git command`
+- `f-826dea22c02f` (epoch 4): backslash pair inside a quoted segment alters a following quote-split git word - `integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-826dea22c02f a backslash pair inside a quoted segment does not alter a following quote-split git word`
+- `f-5e4cae576711` (epoch 4): inspected git substitution after a single-quoted operand inside `$(( ))` is falsely denied - `integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-5e4cae576711 an inspected git substitution after a single-quoted operand inside arithmetic is judged by the git rules` (planned failing test for a known false denial)
+
+Unplanned regression tests in the same file (not linked to a finding):
+`f-1c757bdab298 regression: quotes in arithmetic text without a git word stay allowed`,
+`f-1c757bdab298 regression: an inspected git substitution inside arithmetic is judged by the git rules`.
