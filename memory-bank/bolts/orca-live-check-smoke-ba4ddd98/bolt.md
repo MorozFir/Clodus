@@ -3,29 +3,29 @@ id: orca-live-check-smoke-ba4ddd98
 unit: orca-live-check
 intent: git-workflow-followups-ba4ddd98
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - orca-provider-live-smoke
   - inception-commit-paths
-created: 2026-10-11T13:30:00Z
-started: 2026-10-11T13:50:00Z
-completed: null
-current_stage: report
+created: 2026-10-11T13:30:00.000Z
+started: 2026-10-11T13:50:00.000Z
+completed: "2026-10-11T16:12:32Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T14:10:00Z
+    completed: 2026-10-11T14:10:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T15:30:00Z
+    completed: 2026-10-11T15:30:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T19:10:00Z
+    completed: 2026-10-11T19:10:00.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-11T19:25:00Z
+    completed: 2026-10-11T19:25:00.000Z
     artifact: review-findings.md
   - name: report
-    completed: 2026-10-11T19:35:00Z
+    completed: 2026-10-11T19:35:00.000Z
     artifact: vc-04-verification-report.md
 requires_bolts: []
 enables_bolts: []
