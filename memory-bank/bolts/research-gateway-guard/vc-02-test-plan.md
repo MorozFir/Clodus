@@ -112,6 +112,7 @@ properties:
   - { ref: "local-only-and-audit#AC-1", test: "internal/research/guard/property_test.go::TestRouter_PropertyLocalOnlyCallsNoExternalProvider" }
   - { ref: "local-default#AC-1", test: "internal/research/guard/property_test.go::TestPolicy_PropertyLiteralAddressIsLocalIffLoopbackPrivateOrLinkLocal" }
   - { ref: "local-default#AC-2", test: "internal/research/guard/property_test.go::TestPolicy_PropertyLiteralAddressIsLocalIffLoopbackPrivateOrLinkLocal" }
+  - { ref: "outbound-code-fragment-guard#AC-1", test: "internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic" }
 extensions:
   "f-f622643304ed": { tests: ["internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithQuotedValuesAreFlagged", "internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithShortQuotedValuesAreClean"], epoch: 3 }
   "f-58b0530bd6eb": { tests: ["internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanIsBounded", "internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanHonoursContext", "internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryStillFindsVerbatimFragment"], epoch: 3 }
@@ -121,6 +122,9 @@ extensions:
   "f-5b260c2cd92f": { tests: ["internal/research/guard/fragments_extension_test.go::TestIndex_NulAfterSniffWindowKeepsFileIndexed", "internal/research/guard/fragments_extension_test.go::TestIndex_NulInsideSniffWindowSkipsFile"], epoch: 3 }
   "f-9678bf567bf4": { tests: ["internal/research/router/observer_cancel_test.go::TestRoute_ObserverSeesCancelledCall", "internal/research/router/observer_cancel_test.go::TestRoute_ObserverErrorIsJoinedWithCancellation"], epoch: 3 }
   "f-7683cae65bd3": { tests: ["internal/research/module_doc_test.go::TestModule_PackageCommentNamesGuardInBothLanguages"], epoch: 3 }
+  "f-60c0cef7708d": { tests: ["internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/latin1_tail_byte", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/cp1251_tail_byte", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/two_invalid_tail_bytes", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/replacement_character_tail", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/invalid_byte_before_ascii_tail", "internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic"], epoch: 5 }
+  "f-b32944c7ee5b": { tests: ["internal/research/guard/fragments_round3_test.go::TestCheckQuery_NotARepositoryWarnsOnce"], epoch: 5 }
+  "f-9fe1407d50c1": { tests: [], manual: "documentation, checked at CP-C", epoch: 5 }
 ```
 
 ## Properties
@@ -151,6 +155,12 @@ Fix round 2 (epoch 3): tests for the human-approved fixes of verification round 
 - `f-9678bf567bf4` (epoch 3): observation of a cancelled provider attempt untested - `internal/research/router/observer_cancel_test.go::TestRoute_ObserverSeesCancelledCall`, `internal/research/router/observer_cancel_test.go::TestRoute_ObserverErrorIsJoinedWithCancellation` (not-reproduced: passes against the current code)
 - `f-7683cae65bd3` (epoch 3): Russian package comment of internal/research not updated - `internal/research/module_doc_test.go::TestModule_PackageCommentNamesGuardInBothLanguages`
 - `f-ba616226b4a7` (human-decided fixes, ledger entry deferred; tests linked under `criteria`): guard settings from a cloned repository: bounds, broad allow-list, startup warn and audit - `internal/research/config/guard_bounds_test.go::TestLoad_MaxCodeFragmentTooLargeFails`, `internal/research/config/guard_bounds_test.go::TestLoad_BroadAllowlistPatternFails`, `internal/research/config/guard_bounds_test.go::TestLoad_NarrowAllowlistPatternsLoad`, `internal/research/guard/module_settings_audit_test.go::TestModule_DefaultSettingsStartSilently`, `internal/research/guard/module_settings_audit_test.go::TestModule_NonDefaultSettingsWarnAndAuditAtStartup`, `internal/research/guard/module_settings_audit_test.go::TestModule_SettingsAuditHashCoversSettings`
+
+Fix round 3 (epoch 5): additive tests for the open findings of verification round 2.
+
+- `f-60c0cef7708d` (epoch 5): invalid UTF-8 at the end of a tracked file makes the fragment scan panic - `internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic`, `internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic` (property, fixed seed, 200 iterations)
+- `f-b32944c7ee5b` (epoch 5): fragment guard is a silent no-op outside a repository - `internal/research/guard/fragments_round3_test.go::TestCheckQuery_NotARepositoryWarnsOnce`
+- `f-9fe1407d50c1` (epoch 5): implementation notes state outdated behavior - manual: documentation, checked at CP-C (no test)
 
 ## Amendments
 
