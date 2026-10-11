@@ -50,7 +50,19 @@ criteria:
   "fix-round-on-selected-findings#AC-5": { tests: ["integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts::fix-round-on-selected-findings AC-5"] }
   "fix-round-on-selected-findings#AC-6": { tests: ["integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts::fix-round-on-selected-findings AC-6"] }
 properties: []
-extensions: {}
+extensions:
+  "f-fd48d5a8226d":
+    tests:
+      - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding"
+      - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding"
+      - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked"
+    epoch: 5
+  "f-75e2002d0700":
+    tests:
+      - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding"
+      - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding"
+      - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked"
+    epoch: 5
 ```
 
 ## Properties
@@ -64,4 +76,5 @@ behaviour and fails at red on the new `status.selected_for_fix` field, which mus
 
 ## Extensions
 
-none
+- `f-fd48d5a8226d` (epoch 5): `red --findings` does not require a repro test for a selected finding - `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked`
+- `f-75e2002d0700` (epoch 5): `red --findings` does not require a repro test for a selected finding - `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked`
