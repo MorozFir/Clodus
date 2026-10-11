@@ -114,8 +114,8 @@ describe("buildPublishPlan", () => {
         "feature/demo",
         "--title",
         "merge(x): merge feature/demo into dev",
-        "--body-file",
-        "/w/memory-bank/intents/x/merge-request.md",
+        "--body",
+        "## Summary\n",
       ],
     ]);
     expect(plan.map((step) => step.kind)).toEqual([

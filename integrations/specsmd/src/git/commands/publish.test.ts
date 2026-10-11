@@ -158,7 +158,7 @@ function expectedCommands(published: Published): string[][] {
     ...(tag === undefined
       ? []
       : [["git", "push", "origin", `refs/tags/${tag}`]]),
-    ...files.map(({ target, title, file }) =>
+    ...files.map(({ target, title }) =>
       glab
         ? [
             tool.path,
@@ -183,8 +183,8 @@ function expectedCommands(published: Published): string[][] {
             source,
             "--title",
             title,
-            "--body-file",
-            file,
+            "--body",
+            BODY,
           ],
     ),
   ];
@@ -219,11 +219,14 @@ describe("publish without --confirm", () => {
     const published = prepareTopic();
     const run = await runPublish(published);
     expect(run.code, run.err).toBe(0);
-    const file = published.files[0]?.file ?? "";
-    expect(run.out.trimEnd().split("\n")).toEqual([
-      `git push origin ${TOPIC_PUSH}`,
-      `${published.tool.path} pr create --base dev --head ${TOPIC} --title 'merge(${INTENT_ID}): merge ${TOPIC} into dev' --body-file ${file}`,
-    ]);
+    // EN: The body is one single-quoted element, so it spans several lines of the output.
+    // RU: Тело - один элемент в одинарных кавычках, поэтому оно занимает несколько строк вывода.
+    expect(run.out.trimEnd()).toBe(
+      [
+        `git push origin ${TOPIC_PUSH}`,
+        `${published.tool.path} pr create --base dev --head ${TOPIC} --title 'merge(${INTENT_ID}): merge ${TOPIC} into dev' --body '${BODY}'`,
+      ].join("\n"),
+    );
   });
 
   it("prepare-and-publish-pr AC-2 the JSON result lists the commands as argv arrays, the source and the MR/PR", async () => {
@@ -270,7 +273,7 @@ describe("publish without --confirm", () => {
     );
     const run = await runPublish(published);
     expect(run.code, run.err).toBe(0);
-    expect(run.out).toContain("--title 'merge(x): it'\\''s $HOME' --body-file");
+    expect(run.out).toContain("--title 'merge(x): it'\\''s $HOME' --body");
   });
 
   it("release-and-hotfix-flow EC-5 a release dry run prints the push of the branch, the push of the tag and the MR/PR to main and to dev", async () => {
@@ -380,8 +383,8 @@ describe("publish --confirm", () => {
       TOPIC,
       "--title",
       title,
-      "--body-file",
-      file,
+      "--body",
+      BODY,
     ]);
   });
 

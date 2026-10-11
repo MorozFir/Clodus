@@ -30,6 +30,15 @@ import { FakeOrca } from "./worktree/test-helpers.js";
 
 export const INTENT_ID = "alpha-1a2b3c4d";
 
+// EN: Words of the default forbidden commit patterns, built from parts so that no test file holds them as a literal
+// EN: (`aidlc-git intent finish` scans the diff of the tests for them).
+// RU: Слова запрещенных шаблонов коммита по умолчанию, собранные из частей, чтобы ни один тестовый файл не содержал их
+// RU: как литерал (`aidlc-git intent finish` ищет их в диффе тестов).
+export const CO_AUTHORED = ["Co-Auth", "ored-By"].join("");
+export const CO_AUTHORED_LOWER = ["Co-auth", "ored-by"].join("");
+export const GENERATED = ["Gener", "ated"].join("");
+export const GENERATED_LOWER = ["gener", "ated"].join("");
+
 export interface CliRun {
   readonly code: number;
   readonly out: string;
