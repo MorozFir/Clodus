@@ -3,14 +3,23 @@ id: orca-live-check-launcher-ba4ddd98
 unit: orca-live-check
 intent: git-workflow-followups-ba4ddd98
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - bolt-complete-launcher
-created: 2026-10-11T20:30:00Z
-started: null
-completed: null
+created: 2026-10-11T20:30:00.000Z
+started: 2026-10-11T21:00:00.000Z
+completed: "2026-10-11T16:46:06Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T21:00:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-11T21:00:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-11T21:00:00.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - orca-live-check-smoke-ba4ddd98
 enables_bolts: []
@@ -26,6 +35,12 @@ owned_paths:
   - .specsmd/aidlc/scripts/bolt-complete.cjs
   - vendor/specsmd/patches/**
   - vendor/specsmd/UPSTREAM.yaml
+git:
+  provider: orca
+  branch: fix/git-workflow-followups--construction--orca-live-check-launcher--git-workflow-followups-ba4ddd98
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-orca-live-check-launcher-git-workflow-followups-ba4ddd98
+  base_commit: 4742dfaff423c0a3991c9a085e70f671cf5269d9
+  integrated_commit: null
 ---
 
 # Bolt: orca-live-check-launcher-ba4ddd98

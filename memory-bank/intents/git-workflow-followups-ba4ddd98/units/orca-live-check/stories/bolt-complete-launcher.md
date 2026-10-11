@@ -2,11 +2,11 @@
 id: bolt-complete-launcher
 unit: orca-live-check
 intent: git-workflow-followups-ba4ddd98
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T20:30:00Z
+created: 2026-10-11T20:30:00.000Z
 assigned_bolt: orca-live-check-launcher-ba4ddd98
-implemented: false
+implemented: true
 ---
 
 # Story: bolt-complete-launcher
