@@ -23,6 +23,7 @@ last_updated: 2026-10-10T18:10:00Z
 
 | Date | Action | Change | Reason | Approved |
 |------|--------|--------|--------|----------|
+| 2026-10-11T12:00:00Z | append | bolt `git-cli-hardening-87d7fac1` with story `deferred-findings-git-cli` | Findings deferred by git-cli-commits and git-cli-delivery, some required before intent finish | Egor Morozov |
 | 2026-10-10T14:26:00Z | append | `commit-message-cleanup-modes` added to git-guards-bash-rules-87d7fac1 | Findings f-82c8661c94c4, f-aa5af5a4e6de, f-1323d4ae8aa9 deferred at round 2 of git-cli-foundation-87d7fac1 | Egor Morozov |
 | 2026-10-09T12:12:56Z | append | `init-git-config` added to git-cli-delivery-87d7fac1; `validate-commit-messages`, `git-config-schema`, `render-message-templates` changed (FR-21: configurable `commit:` rules, no length limits, messages from the diff) | Developer request during test authoring of git-cli-foundation-87d7fac1 | Egor Morozov |
 
@@ -74,3 +75,9 @@ last_updated: 2026-10-10T18:10:00Z
 | 2026-10-11T01:10:00Z | git-cli-delivery-87d7fac1 | stage-complete | implement → verify (green-0-1 exit 0) |
 | 2026-10-11T03:10:00Z | git-cli-delivery-87d7fac1 | verify | 2 rounds (1 extra); round 1: 14 findings, fix round for f-f66088d62c97 and f-414842fc2ef0 (repro tests epoch 3, green-1-1 exit 0); round 2: 3 new findings, no extra round left; 17 findings dispositioned (2 accepted, 15 deferred); decide done (clean) |
 | 2026-10-11T03:25:00Z | git-cli-delivery-87d7fac1 | completed | CP-C approved by Egor Morozov; complete-check exit 0; bolt-complete.cjs |
+| 2026-10-11T01:20:00Z | git-cli-hardening-87d7fac1 | started | Stage 1: plan |
+| 2026-10-11T01:30:00Z | git-cli-hardening-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov under standing delegation) |
+| 2026-10-11T02:00:00Z | git-cli-hardening-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 54 planned tests; lock epoch 1; CP-B approved by Egor Morozov under standing delegation; test ids prefixed with integrations/specsmd/ in the plan after red-0-1) |
+| 2026-10-11T03:20:00Z | git-cli-hardening-87d7fac1 | stage-complete | implement → verify (green-0-1 exit 0; first green run killed by memory pressure, rerun under the gate lock) |
+| 2026-10-11T04:00:00Z | git-cli-hardening-87d7fac1 | verify | 2 rounds (1 extra); 2 fixed, 14 accepted (13 deferred); decisions-needed resolved by Egor Morozov under standing delegation; decide done (clean) |
+| 2026-10-11T04:15:00Z | git-cli-hardening-87d7fac1 | completed | CP-C approved by Egor Morozov under standing delegation; complete-check exit 0; bolt-complete.cjs |

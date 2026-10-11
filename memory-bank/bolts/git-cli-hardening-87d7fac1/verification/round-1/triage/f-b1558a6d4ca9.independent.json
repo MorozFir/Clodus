@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 1,
+  "finding": "f-b1558a6d4ca9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:449-456",
+      "note": "pr mode validates the merge message carrying options.summary with no subject argument, before the MR/PR text check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/messages/templates.ts:138-143",
+      "note": "renderIntegrationMessage puts input.summary into the body, so a forbidden --summary fails here first"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:187-202",
+      "note": "subject is forwarded as undefined, so assertValidMessage uses its default"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/messages/templates.ts:203-212",
+      "note": "default subject `commit message` produces `commit message is refused by the commit rules:`"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:464",
+      "note": "only the second check passes `MR/PR text`, and it is never reached for a forbidden summary"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:97",
+      "note": "forbidden patterns are checked for every message, including the merge message body"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:47",
+      "note": "EC-18: a refusal of the pr-mode MR/PR title or body names the MR/PR text and does not say a commit message was refused"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on which check fires first in pr mode when --summary, which ends up in the MR/PR body, matches a forbidden pattern. integrate.ts:449-456 validates renderIntegrationMessage (which includes the summary, templates.ts:141) with no subject, so assertValidMessage throws with the default `commit message` (templates.ts:206-211) before the `MR/PR text` check at integrate.ts:464 runs. The pr-mode refusal therefore still says a commit message was refused, so EC-18 (vc-01-plan.md:47) is not met for the summary case; base_commit had the same wording at both checks, but this bolt's criterion requires the fix, and low severity fits because only the wording is wrong."
+}

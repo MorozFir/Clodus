@@ -9,6 +9,8 @@ import type {
 import { AidlcError, UsageError, formatError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
 import { RefusalError } from "../errors.js";
+import type { GitConfig } from "../config/config.js";
+import { assertGeneratedMergeRequest } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
 import { oneLine, type Change } from "../messages/changes.js";
 import { branchChanges, stagedChanges } from "../messages/diff.js";
@@ -44,6 +46,19 @@ import {
   type GitCliDeps,
   type StartEnvironment,
 } from "./start-context.js";
+
+// EN: Returns the config whose commit types include `docs`: the tool-generated record subject `docs(<unit>): ...` is
+// EN: exempt from the types rule; forbidden patterns and the other rules stay.
+// RU: Возвращает конфигурацию, где типы коммитов включают `docs`: создаваемый инструментом заголовок записи
+// RU: `docs(<unit>): ...` не проверяется по списку типов; запрещенные шаблоны и остальные правила действуют.
+function withDocsType(config: GitConfig): GitConfig {
+  return config.commit.types.includes("docs")
+    ? config
+    : {
+        ...config,
+        commit: { ...config.commit, types: [...config.commit.types, "docs"] },
+      };
+}
 
 // EN: Command `integrate`: merges a work branch into the topic branch and removes it.
 // RU: Команда `integrate`: сливает рабочую ветку в ветку topic и удаляет ее.
@@ -196,7 +211,7 @@ const recordFiles = (
 async function recordIntegration(
   environment: StartEnvironment,
   options: Options,
-  work: ResolvedWork,
+  work: ResolvedWork & { readonly worktree: string },
   topic: ResolvedTopic,
   mergeCommit: string,
   ours: string[],
@@ -240,7 +255,7 @@ async function recordIntegration(
       target: options.target,
       changes,
     }),
-    environment.config,
+    withDocsType(environment.config),
   );
   const committed = await withPrivateFiles(
     { "message.txt": message },
@@ -314,9 +329,39 @@ async function assertRecordCommitted(
   }
 }
 
+// EN: Refuses (exit 3) before the merge when the file that holds the integration record is in neither the topic
+// EN: worktree nor the work branch: the merge could not be recorded. Worktrees skipped by the search are named.
+// RU: Отказывает (код 3) до слияния, если файла записи интеграции нет ни в worktree topic, ни в рабочей ветке:
+// RU: слияние нельзя было бы записать. Пропущенные поиском worktree называются.
+async function assertRecordReachable(
+  run: GitRun,
+  options: Options,
+  work: ResolvedWork,
+  topic: ResolvedTopic,
+): Promise<void> {
+  const state = recordFiles(options, work.unit).state;
+  if (existsSync(join(topic.worktree, state))) {
+    return;
+  }
+  const inBranch = await run(
+    ["cat-file", "-e", `refs/heads/${work.branch}:${state}`],
+    { cwd: topic.worktree },
+  );
+  if (inBranch.status === 0) {
+    return;
+  }
+  const skipped =
+    topic.skipped.length === 0
+      ? ""
+      : `; worktrees skipped because their record is unreadable: ${topic.skipped.join("; ")}`;
+  throw new RefusalError(
+    `${state} exists neither in the topic worktree ${topic.worktree} nor in ${work.branch}; the integration cannot be recorded, nothing merged${skipped}`,
+  );
+}
+
 async function removeWork(
   environment: StartEnvironment,
-  work: ResolvedWork,
+  work: ResolvedWork & { readonly worktree: string },
   topic: ResolvedTopic,
 ): Promise<void> {
   await providerFor(work.provider, {
@@ -332,6 +377,37 @@ async function removeWork(
     },
     { target: `refs/heads/${topic.topic}` },
   );
+}
+
+// EN: Finishes a removal that stopped half way: the record is committed and the branch has no worktree, so the merged
+// EN: branch is deleted; a branch that holds commits the topic does not contain is refused.
+// RU: Завершает остановленное на половине удаление: запись закоммичена, у ветки нет worktree, поэтому слитая ветка
+// RU: удаляется; ветка с коммитами, которых нет в topic, отклоняется.
+async function deleteMergedBranch(
+  run: GitRun,
+  topic: ResolvedTopic,
+  branch: string,
+): Promise<void> {
+  const contained = await run(
+    [
+      "merge-base",
+      "--is-ancestor",
+      `refs/heads/${branch}`,
+      `refs/heads/${topic.topic}`,
+    ],
+    { cwd: topic.worktree },
+  );
+  if (contained.status !== 0) {
+    throw new RefusalError(
+      `branch ${branch} has commits that ${topic.topic} does not contain; it is not deleted`,
+    );
+  }
+  const deleted = await run(["branch", "-D", branch], { cwd: topic.worktree });
+  if (deleted.status !== 0) {
+    throw new RefusalError(
+      `git branch -D ${branch} refused: ${gitOutput(deleted)}`,
+    );
+  }
 }
 
 async function integrate(
@@ -353,12 +429,18 @@ async function integrate(
     options.target,
     topic,
   );
-  if (samePath(environment.root, work.worktree)) {
+  if (work.worktree !== undefined) {
+    if (samePath(environment.root, work.worktree)) {
+      throw new RefusalError(
+        `the current tree ${work.worktree} is the worktree of ${work.branch}; run the command from another worktree`,
+      );
+    }
+    await assertClean(run, work.worktree, "work worktree");
+  } else if (config.bolt_integration === "pr") {
     throw new RefusalError(
-      `the current tree ${work.worktree} is the worktree of ${work.branch}; run the command from another worktree`,
+      `work branch ${work.branch} has no worktree in git worktree list; nothing merged`,
     );
   }
-  await assertClean(run, work.worktree, "work worktree");
   const common = {
     intent: options.intent,
     target: options.target,
@@ -378,7 +460,7 @@ async function integrate(
         `nothing to integrate: branch ${work.branch} has no changes against ${topic.topic}`,
       );
     }
-    assertValidMessage(
+    assertGeneratedMergeRequest(
       renderIntegrationMessage({
         ...common,
         ...(options.summary === undefined ? {} : { summary: options.summary }),
@@ -393,7 +475,7 @@ async function integrate(
       verification: options.verification,
       changes,
     });
-    assertValidMessage(`${title}\n\n${body}`, config);
+    assertGeneratedMergeRequest(`${title}\n\n${body}`, config, "MR/PR text");
     return {
       result: {
         result: {
@@ -413,7 +495,15 @@ async function integrate(
   );
   if (integrated !== null) {
     await assertRecordCommitted(run, topic, options, work);
-    await removeWork(environment, work, topic);
+    if (work.worktree === undefined) {
+      await deleteMergedBranch(run, topic, work.branch);
+    } else {
+      await removeWork(
+        environment,
+        { ...work, worktree: work.worktree },
+        topic,
+      );
+    }
     return {
       result: {
         result: {
@@ -426,7 +516,7 @@ async function integrate(
           paths: [],
         },
       },
-      text: `${options.target.kind} ${options.target.id} was already merged by ${integrated}; removed ${work.branch} and ${work.worktree}`,
+      text: `${options.target.kind} ${options.target.id} was already merged by ${integrated}; removed ${work.branch}${work.worktree === undefined ? "" : ` and ${work.worktree}`}`,
     };
   }
   await assertClean(run, topic.worktree, "topic worktree");
@@ -441,7 +531,7 @@ async function integrate(
       `nothing to integrate: branch ${work.branch} has no changes against ${topic.topic}`,
     );
   }
-  const message = assertValidMessage(
+  const message = assertGeneratedMergeRequest(
     renderIntegrationMessage({
       ...common,
       ...(options.summary === undefined ? {} : { summary: options.summary }),
@@ -449,6 +539,7 @@ async function integrate(
     }),
     config,
   );
+  await assertRecordReachable(run, options, work, topic);
   const preMerge = await headOf(run, topic.worktree);
   const merge = await mergeBranch(run, topic, work.branch, message);
   if (merge.kind === "conflict") {
@@ -460,29 +551,36 @@ async function integrate(
     };
   }
   const mergeCommit = await headOf(run, topic.worktree);
-  const contained = await run(
-    [
-      "merge-base",
-      "--is-ancestor",
-      `refs/heads/${work.branch}`,
-      `refs/heads/${topic.topic}`,
-    ],
-    { cwd: topic.worktree },
-  );
-  if (contained.status !== 0) {
+  const workTree = work.worktree;
+  if (workTree === undefined) {
     throw new AidlcError(
-      "integrate-not-contained",
-      `branch ${work.branch} is not an ancestor of ${topic.topic} after the merge; nothing is removed or deleted`,
+      "integrate-state",
+      `work branch ${work.branch} lost its worktree during the merge`,
     );
   }
   const ours = [mergeCommit];
   const created: string[] = [];
   let record: { commit: string; changes: Change[] };
   try {
+    const contained = await run(
+      [
+        "merge-base",
+        "--is-ancestor",
+        `refs/heads/${work.branch}`,
+        `refs/heads/${topic.topic}`,
+      ],
+      { cwd: topic.worktree },
+    );
+    if (contained.status !== 0) {
+      throw new AidlcError(
+        "integrate-not-contained",
+        `branch ${work.branch} is not an ancestor of ${topic.topic} after the merge`,
+      );
+    }
     record = await recordIntegration(
       environment,
       options,
-      work,
+      { ...work, worktree: workTree },
       topic,
       mergeCommit,
       ours,
@@ -492,11 +590,18 @@ async function integrate(
     const outcome = await rollback(run, topic, preMerge, ours, created);
     throw new AidlcError(
       "integrate-record",
-      `cannot record the integration of ${work.branch}: ${formatError(error)}; ${outcome}; branch ${work.branch} and worktree ${work.worktree} are kept`,
+      `cannot record the integration of ${work.branch}: ${formatError(error)}; ${outcome}; branch ${work.branch} and worktree ${workTree} are kept`,
       { cause: error },
     );
   }
-  await removeWork(environment, work, topic);
+  try {
+    await removeWork(environment, { ...work, worktree: workTree }, topic);
+  } catch (error) {
+    const text = `the merge ${mergeCommit} and the record ${record.commit} are committed in ${topic.topic}; only the removal remains: ${formatError(error)}; remove branch ${work.branch} and worktree ${workTree} by hand or run the command again`;
+    throw error instanceof RefusalError
+      ? new RefusalError(text, { cause: error })
+      : new AidlcError("integrate-remove", text, { cause: error });
+  }
   return {
     result: {
       result: {
@@ -515,7 +620,7 @@ async function integrate(
     text: [
       `merge ${mergeCommit} of ${work.branch} into ${topic.topic}`,
       `record ${record.commit}`,
-      `removed ${work.branch} and ${work.worktree}`,
+      `removed ${work.branch} and ${workTree}`,
     ].join("\n"),
   };
 }

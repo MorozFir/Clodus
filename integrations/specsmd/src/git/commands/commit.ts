@@ -179,7 +179,7 @@ async function stageAndCommit(
   const list = files.map((file) => `${literalPathspec(file)}\0`).join("");
   try {
     return await withPrivateFiles(
-      { "paths.list": list, "message.txt": "" },
+      { "paths.list": list, "commit.list": "", "message.txt": "" },
       async (paths) => {
         const listFile = paths["paths.list"] ?? "";
         const added = await defaultGitRun(
@@ -200,6 +200,18 @@ async function stageAndCommit(
         }
         const message = assertValidMessage(render(changes), environment.config);
         await writeAtomic(paths["message.txt"] ?? "", message, { mode: 0o600 });
+        // EN: Only paths that differ from HEAD after staging are committed: a path added and deleted again (`AD`)
+        // EN: has no entry in the index or in HEAD and would make the pathspec of the commit match nothing.
+        // RU: Коммитятся только пути, отличающиеся от HEAD после индексации: путь, добавленный и снова удаленный
+        // RU: (`AD`), не имеет записи ни в индексе, ни в HEAD, и pathspec коммита не нашел бы ничего.
+        const commitList = paths["commit.list"] ?? "";
+        await writeAtomic(
+          commitList,
+          [...new Set(changes.map((change) => change.path))]
+            .map((file) => `${literalPathspec(file)}\0`)
+            .join(""),
+          { mode: 0o600 },
+        );
         const committed = await defaultGitRun(
           [
             "commit",
@@ -207,7 +219,7 @@ async function stageAndCommit(
             "--no-edit",
             "-F",
             paths["message.txt"] ?? "",
-            `--pathspec-from-file=${listFile}`,
+            `--pathspec-from-file=${commitList}`,
             "--pathspec-file-nul",
           ],
           { cwd: root },
