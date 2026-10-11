@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 122
-- **Generated**: 122
+- **Total stories**: 123
+- **Generated**: 123
 - **Last updated**: 2026-10-10T17:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -161,6 +161,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **git-cli-reference.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a reference of every `aidlc-git` command and `git.yaml` key - Must
 - [x] **git-hooks-installation-guide.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a guide for the guard rules and repository hooks - Must
 - [x] **readme-git-workflow.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): README sections for the git workflow and id format - Must
+- [x] **intent-finish-clean.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-finish-fixes-87d7fac1`): `aidlc-git intent finish` passes for this intent - Must
 ## gate-checkpoint-reject-eaffd9bd
 
 ### gate-checkpoint-reject-eaffd9bd / checkpoint-reject
@@ -182,5 +183,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 108
+- **Must**: 109
 - **Should**: 14

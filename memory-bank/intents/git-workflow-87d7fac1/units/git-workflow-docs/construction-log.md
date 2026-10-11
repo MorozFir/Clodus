@@ -15,6 +15,7 @@ last_updated: 2026-10-11T12:33:00Z
 | Bolt ID | Stories | Type |
 |---------|---------|------|
 | git-workflow-docs-guides-87d7fac1 | git-workflow-guide, git-cli-reference, git-hooks-installation-guide, readme-git-workflow | simple-construction-bolt |
+| git-workflow-finish-fixes-87d7fac1 | intent-finish-clean | simple-construction-bolt |
 
 ## Replanning History
 
@@ -26,6 +27,7 @@ last_updated: 2026-10-11T12:33:00Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | git-workflow-docs-guides-87d7fac1 | git-workflow-guide, git-cli-reference, git-hooks-installation-guide, readme-git-workflow | ✅ completed | - |
+| git-workflow-finish-fixes-87d7fac1 | intent-finish-clean | ✅ completed | - |
 
 ## Execution History
 
@@ -36,6 +38,11 @@ last_updated: 2026-10-11T12:33:00Z
 | 2026-10-11 | git-workflow-docs-guides-87d7fac1 | stage-complete | Implement → Test; checkpoint approved by Egor Morozov (delegated) |
 | 2026-10-11 | git-workflow-docs-guides-87d7fac1 | stage-complete | Test; checkpoint approved by Egor Morozov (delegated) |
 | 2026-10-11 | git-workflow-docs-guides-87d7fac1 | completed | All 3 stages done |
+| 2026-10-11 | git-workflow-finish-fixes-87d7fac1 | started | Stage 1: Plan |
+| 2026-10-11 | git-workflow-finish-fixes-87d7fac1 | stage-complete | Plan → Implement; checkpoint approved by Egor Morozov (delegated) |
+| 2026-10-11 | git-workflow-finish-fixes-87d7fac1 | stage-complete | Implement → Test; checkpoint approved by Egor Morozov (delegated) |
+| 2026-10-11 | git-workflow-finish-fixes-87d7fac1 | stage-complete | Test; checkpoint approved by Egor Morozov (delegated) |
+| 2026-10-11 | git-workflow-finish-fixes-87d7fac1 | completed | All 3 stages done |
 
 ## Execution Summary
 

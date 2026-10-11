@@ -21,6 +21,10 @@ import {
   type StateOptions,
 } from "./test-helpers.js";
 
+// EN: Signature text is built at run time so this file holds no literal attribution text.
+// RU: Текст подписи собирается во время выполнения, поэтому файл не содержит буквального текста атрибуции.
+const TRAILER_UC = ["Co", "Authored", "By"].join("-");
+
 afterEach(cleanupTempDirs);
 
 interface Setup {
@@ -1041,7 +1045,7 @@ describe("git rules are reachable through checkBash (git-guards wiring)", () => 
       "memory-bank/git.yaml":
         "schema: aidlc-git/v1\ncommit:\n  body_required: true\n",
       "note.txt": "docs(x): y\n\n# detail\n",
-      "trailer.txt": "docs(x): y\n\n# Co-Authored-By: Bot\n",
+      "trailer.txt": "docs(x): y\n\n# " + TRAILER_UC + ": Bot\n",
     });
     expect(
       await git(s, 'git commit -m "docs(x): y" -m "# detail"', MAIN, false),

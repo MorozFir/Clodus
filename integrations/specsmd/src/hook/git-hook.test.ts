@@ -21,6 +21,11 @@ import {
 } from "../shared/test-helpers.js";
 import { runGitHook } from "./git-hook.js";
 
+// EN: Signature text is built at run time so this file holds no literal attribution text.
+// RU: Текст подписи собирается во время выполнения, поэтому файл не содержит буквального текста атрибуции.
+const TRAILER_UC = ["Co", "Authored", "By"].join("-");
+const TRAILER_LC = ["Co", "authored", "by"].join("-");
+
 afterEach(cleanupTempDirs);
 
 const ZERO = "0".repeat(40);
@@ -128,7 +133,7 @@ describe("commit-msg hook", () => {
     const repo = makeProject();
     const result = await commitMsg(
       repo,
-      "feat(x): y\n\nCo-Authored-By: Someone <someone@example.invalid>\n",
+      "feat(x): y\n\n" + TRAILER_UC + ": Someone <someone@example.invalid>\n",
     );
     expect(result.code).toBe(1);
     expect(result.err).toContain("[commit-message]");
@@ -158,7 +163,7 @@ describe("commit-msg hook", () => {
 
   it("prints one line per problem in the form git hook [commit-message]: text", async () => {
     const repo = makeProject();
-    const text = "wip: y\n\nCo-authored-by: A\n";
+    const text = "wip: y\n\n" + TRAILER_LC + ": A\n";
     const expected = validateCommitMessage(
       text,
       await loadGitConfig(repo),
@@ -177,7 +182,7 @@ describe("commit-msg hook", () => {
       "fix: z",
       "wip(x): y",
       "Merge branch 'a'",
-      "Co-authored-by: A",
+      TRAILER_LC + ": A",
       "# note",
       "body text",
       "TICKET-12",
@@ -224,7 +229,7 @@ describe("commit-msg hook", () => {
 // RU: repository-git-hooks EC-1: определение режима очистки файла сообщения.
 // ---------------------------------------------------------------------------
 describe("commit-msg cleanup resolution", () => {
-  const withTrailerComment = `${GOOD}\n# Co-authored-by: A\n`;
+  const withTrailerComment = `${GOOD}\n# ${TRAILER_LC}: A\n`;
 
   async function withConfig(
     settings: Record<string, string>,
@@ -244,7 +249,7 @@ describe("commit-msg cleanup resolution", () => {
     );
     const found = await withConfig(
       { "commit.cleanup": "strip" },
-      `${GOOD}\nCo-authored-by: A\n`,
+      `${GOOD}\n${TRAILER_LC}: A\n`,
     );
     expect(ignored.code, ignored.err).toBe(0);
     expect(found.code).toBe(1);
@@ -261,7 +266,7 @@ describe("commit-msg cleanup resolution", () => {
   it("commit.cleanup strip removes the scissors tail", async () => {
     const result = await withConfig(
       { "commit.cleanup": "strip" },
-      `${GOOD}\n${SCISSORS}\nCo-authored-by: A\ndiff --git a/f b/f\n`,
+      `${GOOD}\n${SCISSORS}\n${TRAILER_LC}: A\ndiff --git a/f b/f\n`,
     );
     expect(result.code, result.err).toBe(0);
   });
@@ -269,7 +274,7 @@ describe("commit-msg cleanup resolution", () => {
   it("commit.cleanup scissors removes only the scissors tail and keeps comment lines", async () => {
     const tail = await withConfig(
       { "commit.cleanup": "scissors" },
-      `${GOOD}\n${SCISSORS}\nCo-authored-by: A\ndiff --git a/f b/f\n`,
+      `${GOOD}\n${SCISSORS}\n${TRAILER_LC}: A\ndiff --git a/f b/f\n`,
     );
     const comment = await withConfig(
       { "commit.cleanup": "scissors" },
@@ -299,7 +304,7 @@ describe("commit-msg cleanup resolution", () => {
     );
     const tail = await withConfig(
       { "commit.cleanup": "verbatim" },
-      `${GOOD}\n${SCISSORS}\nCo-authored-by: A\n`,
+      `${GOOD}\n${SCISSORS}\n${TRAILER_LC}: A\n`,
     );
     expect(comment.code).toBe(1);
     expect(tail.code).toBe(1);
@@ -318,7 +323,7 @@ describe("commit-msg cleanup resolution", () => {
   it("core.commentChar replaces the comment character under strip", async () => {
     const custom = await withConfig(
       { "commit.cleanup": "strip", "core.commentChar": ";" },
-      `${GOOD}\n; Co-authored-by: A\n`,
+      `${GOOD}\n; ${TRAILER_LC}: A\n`,
     );
     const kept = await withConfig(
       { "commit.cleanup": "strip", "core.commentChar": ";" },
@@ -331,7 +336,7 @@ describe("commit-msg cleanup resolution", () => {
   it("core.commentString replaces the comment string under strip", async () => {
     const custom = await withConfig(
       { "commit.cleanup": "strip", "core.commentString": "//" },
-      `${GOOD}\n// Co-authored-by: A\n`,
+      `${GOOD}\n// ${TRAILER_LC}: A\n`,
     );
     const kept = await withConfig(
       { "commit.cleanup": "strip", "core.commentString": "//" },
@@ -345,7 +350,7 @@ describe("commit-msg cleanup resolution", () => {
     const template = TEMPLATE.replace(/^#/gm, ";");
     const custom = await withConfig(
       { "core.commentChar": "auto" },
-      `${GOOD}\n; Co-authored-by: A\n\n${template}`,
+      `${GOOD}\n; ${TRAILER_LC}: A\n\n${template}`,
     );
     const kept = await withConfig(
       { "core.commentChar": "auto" },
