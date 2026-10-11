@@ -485,7 +485,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "2637582556d38117d4ef4ccfdf22bf6d83661939ce9652ce57f812215484378a",
       "first_round": 3,
@@ -508,11 +508,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a commit after a shift in an arithmetic command, loop header or $[ ] is judged on the protected branch, integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a push after a shift in an arithmetic command is not hidden from the guard",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-2637582556d3",
       "last_seen_round": 3,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -584,10 +589,16 @@
         "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a commit after a shift in an arithmetic command, loop header or $[ ] is judged on the protected branch",
         "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a push after a shift in an arithmetic command is not hidden from the guard"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -937,6 +948,104 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "4eff5d88b52b57a3cc46b4e31dd18db7093afaac2acdd33eba11dca5799fd974",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "a3c1ac9676ef",
+      "history": [
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:29:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-4eff5d88b52b",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "run git commands the Bash guard denies, or a writing command from a read-only role, without the guard seeing them"
+        },
+        "category": "parser-differential",
+        "claim": "Fix round 3 suppresses comments while braceDepth > 0 but resets braceDepth at every newline, so a `#` at the start of a line that is still inside an open `${ }` is read as a comment and the command substitution after it, which bash runs while expanding the default word, is never parsed.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "${ opens braceDepth",
+            "ref": "integrations/specsmd/src/hook/shell.ts:684-689",
+            "role": "source"
+          },
+          {
+            "note": "braceDepth dropped at the newline although the expansion is still open",
+            "ref": "integrations/specsmd/src/hook/shell.ts:776-783",
+            "role": "missing-guard"
+          },
+          {
+            "note": "comment skip hides the rest of the line",
+            "ref": "integrations/specsmd/src/hook/shell.ts:786-790",
+            "role": "sink"
+          },
+          {
+            "note": "no git invocation parsed -> ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+            "role": "sink"
+          }
+        ],
+        "impact": "Same capability as f-ff0eb924e952 (deny-listed git commands, writing commands from a read-only role). The comment handling predates the bolt and the variant was hidden at base_commit as well, so it is recorded as pre-existing; the round 3 fix narrows the class to the multi-line form.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 790,
+          "line_start": 776,
+          "snippet": "braceDepth = 0;",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Keep braceDepth across newlines (ending the line only when the expansion closes) or mark the line unparsable when a newline is reached with braceDepth > 0.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"# on a continuation line of ${ } is not a comment\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, 'ls ${x:-\\n#$(git push --force origin main)}')).toMatch(GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "braceDepth reset at a newline lets # inside a multi-line ${ } hide a substitution",
+        "trigger": "`ls ${x:-` newline `#$(git push --force origin main)}`. scan raises braceDepth at `${` (shell.ts:684-689), the newline sets it to 0 (shell.ts:777), and `#` with inWord false and braceDepth 0 skips to the end of the text (shell.ts:786-790). bash reads `${ }` across the newline, expands the default word for an unset x, and runs the push."
+      },
+      "reporters": [
+        "security",
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "fail-closed handling of ambiguous (( constructs in the Bash guard shell parser",
+        "kind": "deferred",
+        "rationale": "Best-effort guard; the repository hooks (pre-commit, pre-push) reject the commits on protected branches and the pushes to protected refs that these parser differentials could hide; budget of the verification loop exhausted.",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1550,6 +1659,135 @@
       }
     },
     {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "7e1afdfb8c337697bf87800fcefb05516328cec81c0c0eb3039c09d4b008c6b3",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "534150ea7e13",
+      "history": [
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:29:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-7e1afdfb8c33",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "run git commands the Bash guard denies, or a writing command from a read-only role, without the guard seeing them"
+        },
+        "category": "parser-differential",
+        "claim": "closeArithmetic lets the depth fall back to 1 and rise again before the final `))`, so text that bash parses as nested subshells or as a command substitution (the first inner `)` is not followed by `)`) is classified as arithmetic, and the scan branches added in fix round 3 skip it without registering the commands inside.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "depth may drop to 1 mid-text; bash requires the pair opened after (( to close with an adjacent ))",
+            "ref": "integrations/specsmd/src/hook/shell.ts:133-139",
+            "role": "missing-guard"
+          },
+          {
+            "note": "bare (( )) skipped as a whole, added in fix round 3",
+            "ref": "integrations/specsmd/src/hook/shell.ts:726-740",
+            "role": "sink"
+          },
+          {
+            "note": "$(( )) skipped as a whole, added in fix round 3",
+            "ref": "integrations/specsmd/src/hook/shell.ts:704-714",
+            "role": "sink"
+          },
+          {
+            "note": "same skip inside double quotes",
+            "ref": "integrations/specsmd/src/hook/shell.ts:641-649",
+            "role": "sink"
+          },
+          {
+            "note": "arithmeticSubstitutions keeps only $( ) and backquote texts; plain commands are dropped",
+            "ref": "integrations/specsmd/src/hook/shell.ts:239-286",
+            "role": "source"
+          },
+          {
+            "note": "no git invocation parsed -> ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+            "role": "sink"
+          }
+        ],
+        "impact": "A session steered by repository or retrieved content runs a git command the Bash guard denies (force push, protected-branch writes), and a read-only review role can run a writing command next to allowlisted ones, since bash-rules.ts:822-850 only check the parsed commands. Before fix round 3 the same text was parsed as subshells or as a substitution and the git command was visible, so the gap is introduced by this round. Remote branch protection is a backstop for git pushes only.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 139,
+          "line_start": 133,
+          "snippet": "return text[index - 1] === \")\" ? index + 1 : -1;",
+          "symbol": "closeArithmetic"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Classify text as arithmetic only when the parentheses after `((` stay above depth 1 until the closing `))` (the bash chk_arithsub / parse_arith_cmd rule); otherwise fall back to the subshell or command-substitution parse, or mark the line unparsable.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a nested-subshell (( ... )) line is not hidden as arithmetic\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, '(( echo a ) ; git push --force origin main ; ( echo b ))')).toMatch(GIT_GUARD_DENIAL);\n  expect(await decide(project, 'echo $(( echo a ) ; git push --force origin main ; ( echo b ))')).toMatch(GIT_GUARD_DENIAL);\n  expect(await decide(project, 'echo \"$(( echo a ) ; git push --force origin main ; ( echo b ))\"')).toMatch(GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "closeArithmetic takes a ((...) ... (...)) nested-subshell line for arithmetic and hides it",
+        "trigger": "Bare form: `(( echo a ) ; git push --force origin main ; ( echo b ))`. scan reaches `((` with no words (shell.ts:726-733), closeArithmetic (shell.ts:119-144) counts depth 2 -> 1 at `echo a )`, 2 -> 1 at `( echo b )`, and 0 at the last `)` with `)` before it, so line 138 returns the end; line 736 extracts only `$( )` substitutions (none) and line 737 jumps past the whole text. parseCommandLineOrdered returns no command, checkGit (git-rules.ts:3060-3064) sees no git invocation and allows. bash parse_arith_cmd reads the matched pair up to the first `)`, finds a blank instead of `)` and reparses as `( ( echo a ) ; git push --force origin main ; ( echo b ) )`, running the push. Expansion form: `echo $(( echo a ) ; git push --force origin main ; ( echo b ))` goes through shell.ts:704-714 the same way; bash's chk_arithsub rejects the unbalanced text and runs it as a command substitution. The same holds inside double quotes (shell.ts:641-649)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "fail-closed handling of ambiguous (( constructs in the Bash guard shell parser",
+        "kind": "deferred",
+        "rationale": "Best-effort guard; the repository hooks (pre-commit, pre-push) reject the commits on protected branches and the pushes to protected refs that these parser differentials could hide; budget of the verification loop exhausted.",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-4/triage/f-7e1afdfb8c33.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-4/triage/f-7e1afdfb8c33.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-4/triage/f-7e1afdfb8c33.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
       "advisory": true,
       "baseline_state": "new",
       "confidence": 0.7,
@@ -1734,7 +1972,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "a9d368c972d2052570fdd64868761b5ae4ba19d136156a96684c71a19dac0286",
       "first_round": 3,
@@ -1757,6 +1995,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-a9d368c972d2",
@@ -1828,10 +2071,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-a9d368c972d2 a push after a shift in a bare arithmetic command, loop header or $[ ] is denied"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1932,6 +2181,131 @@
       "verification": {
         "status": "unverified",
         "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "b34ad7680d8738ded2867516f88b28ec6c41a93d88e07d3149829615795c023a",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "7ee607d82f47",
+      "history": [
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:23:21Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:29:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-b34ad7680d87",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "parser-differential",
+        "claim": "Fix round 3 treats any `((` at command position whose parentheses end in an adjacent `))` as an arithmetic command, but closeArithmetic lets the depth drop to 1 and rise again, so nested subshells such as `((cd sub) && (git push --force origin main))` are skipped whole and none of their commands reach checkGit or the write guard; at base_commit and through fix round 2 the two `(` opened subshell levels and the commands were parsed.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "a (( at command position is consumed whole when closeArithmetic finds an adjacent ))",
+            "ref": "integrations/specsmd/src/hook/shell.ts:726-740",
+            "role": "source"
+          },
+          {
+            "note": "depth starts at 2 and may fall to 1 and rise again; only the final pair is checked for adjacency",
+            "ref": "integrations/specsmd/src/hook/shell.ts:119-144",
+            "role": "source"
+          },
+          {
+            "note": "guard snippet (bash parse_arith_cmd rule, used for the (( command in scan and closeParen): function closeArithmeticCommand(text, start) { let depth = 1; for (let i = start; i < text.length; i += 1) { /* skip quotes and backslashes as in closeArithmetic */ if (text[i] === \"(\") depth += 1; else if (text[i] === \")\") { depth -= 1; if (depth === 0) return text[i + 1] === \")\" ? i + 2 : -1; } } return -1; } - the matching ) of the second ( must be followed directly by )",
+            "ref": "integrations/specsmd/src/hook/shell.ts:138",
+            "role": "missing-guard"
+          },
+          {
+            "note": "closeParen uses the same test for a (( at command start inside a substitution",
+            "ref": "integrations/specsmd/src/hook/shell.ts:346-356",
+            "role": "source"
+          },
+          {
+            "note": "the $(( branch added in round 3 also skips the text instead of re-scanning it as a substitution; in round 2 a $((a) ; (b)) text went through closeParen and was re-scanned as commands",
+            "ref": "integrations/specsmd/src/hook/shell.ts:704-714",
+            "role": "source"
+          },
+          {
+            "note": "no invocation found, ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+            "role": "sink"
+          },
+          {
+            "note": "write guard and read-only allowlist iterate only the parsed commands",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:861-869",
+            "role": "sink"
+          },
+          {
+            "note": "When the double parentheses do not close as an adjacent pair, the previous subshell handling applies",
+            "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md:139",
+            "role": "spec"
+          }
+        ],
+        "impact": "Any git command the guard denies (push to a protected branch, force push, commit on dev/main, hook configuration) and, for read-only roles, any write or non-allowlisted command is allowed when it is written inside nested subshells without a blank between the opening parentheses. It is a regression of the round 3 fix: the same line was denied before. Kept at high because the form is ordinary shell (nested subshells with a closing `))`) rather than deliberate obfuscation; lower to medium if the developer considers `((` without a blank unrealistic for the sessions. The repository hooks and remote protection remain as backstops for git, the read-only allowlist has none.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 740,
+          "line_start": 726,
+          "snippet": "words.every((word) => word === \"for\" || RESERVED.has(word))",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Classify `((` as an arithmetic command only under the bash rule: the `)` matching the second `(` must be directly followed by `)`; otherwise fall back to the subshell parse (or mark the line unparsable). Apply the same rule in closeParen and in the scan branches added in round 3, and decide the `$((` form by the bash expansion rule rather than by closeArithmetic alone.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"nested subshells written as ((a) && (b)) are parsed as subshells\", async () => {\n  const project = makeProject(\"feature/x\");\n  const commands = [\n    \"((cd .) && (git push --force origin main))\",\n    \"((echo a); (git push --force origin main))\",\n    \"x=$( ((cd .) && (git push --force origin main)) )\",\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"protected-branch\"));\n});\n\nit(\"a real arithmetic command with inner parentheses stays arithmetic\", async () => {\n  const project = makeProject(\"feature/x\");\n  const commands = [\"(( (1 + 2) * 3 ))\\ngit status\", \"(( x = (1 << 2) ))\"];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"allow\"));\n});\n\nit(\"parseCommandLineOrdered keeps the commands of ((a) && (b))\", () => {\n  const parsed = parseCommandLineOrdered(\"((cd sub) && (git push origin main))\");\n  expect(parsed.commands.some((c) => c.words[0] === \"git\")).toBe(true);\n});"
+        },
+        "rule": "guard-parsing-deferred-findings#AC-2",
+        "severity": "high",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "Nested subshells written as ((a) && (b)) are taken as arithmetic and their commands vanish",
+        "trigger": "On branch feature/x the session runs `((cd sub) && (git push --force origin main))`. scan reaches `(` `(` with no words (shell.ts:726-733); closeArithmetic(text, 2) (shell.ts:119-144) starts at depth 2, goes 2->1 at `sub)`, 1->2 at `(git`, 2->1 and 1->0 at the final `))` with `)` before it, so line 138 returns the end of the text; line 736 registers only `$( )`/backtick substitutions (none) and line 737 jumps past everything. parseCommandLineOrdered returns no command, checkGit allows at git-rules.ts:3062-3063. bash (parse_arith_cmd) reads the matched pair only up to the `)` that closes the second `(`, sees a blank instead of `)` and parses the text as nested subshells, running the push. The same text inside a substitution, `x=$( ((cd sub) && (git push --force origin main)) )`, is skipped by closeParen (shell.ts:346-356) and again by the inner scan. The write guard of checkBash (bash-rules.ts:861-869) iterates the same empty command list, so `((cd x) && (echo y > locked.test.ts))` is also unseen."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "fail-closed handling of ambiguous (( constructs in the Bash guard shell parser",
+        "kind": "deferred",
+        "rationale": "Best-effort guard; the repository hooks (pre-commit, pre-push) reject the commits on protected branches and the pushes to protected refs that these parser differentials could hide; budget of the verification loop exhausted.",
+        "round": 4
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-b34ad7680d87.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -2654,6 +3028,99 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "e8cb40b4329c6e1078002462358f099755a7bc943e0034d006aa627e46249d02",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "1fe973e78fa4",
+      "history": [
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:29:46Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-e8cb40b4329c",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "run git commands the Bash guard denies without the guard seeing them"
+        },
+        "category": "parser-differential",
+        "claim": "arithmeticSubstitutions skips single-quoted text, but bash treats arithmetic text like double-quoted text, where a single quote is literal and `$( )` inside it is still expanded.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "single quotes skipped inside arithmetic text",
+            "ref": "integrations/specsmd/src/hook/shell.ts:252-256",
+            "role": "missing-guard"
+          },
+          {
+            "note": "$(( )) text handed to arithmeticSubstitutions",
+            "ref": "integrations/specsmd/src/hook/shell.ts:704-714",
+            "role": "source"
+          },
+          {
+            "note": "no git invocation parsed -> ALLOW",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+            "role": "sink"
+          }
+        ],
+        "impact": "Same capability as the other parser differentials. At base_commit and before fix round 3 the substitution text was re-scanned and the quote hid the push there too, so it is pre-existing. Confidence is limited by the bash version behaviour noted in unknowns.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 256,
+          "line_start": 252,
+          "snippet": "if (char === \"'\") {",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Inside arithmetic text treat single quotes as literal characters (do not skip them) when collecting command substitutions, or mark such text unparsable.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"$( ) in single quotes inside $(( )) is inspected\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"echo $(( '$(git push --force origin main)' ))\")).toMatch(GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Command substitution inside single quotes in arithmetic text is skipped",
+        "trigger": "`echo $(( '$(git push --force origin main)' ))`: scan takes the arithmetic branch (shell.ts:704-714), arithmeticSubstitutions jumps over the quoted text at shell.ts:252-256 and registers nothing; bash expands the command substitution before evaluating the expression and fails only afterwards on the quotes."
+      },
+      "reporters": [
+        "security",
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "fail-closed handling of ambiguous (( constructs in the Bash guard shell parser",
+        "kind": "deferred",
+        "rationale": "Best-effort guard; the repository hooks (pre-commit, pre-push) reject the commits on protected branches and the pushes to protected refs that these parser differentials could hide; budget of the verification loop exhausted.",
+        "round": 4
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "ff0eb924e95297651f5ae164bed9192606a9376c0c5002f10df756e9af2e7b8c",
       "first_round": 3,
@@ -2676,10 +3143,22 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T19:21:46Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T19:29:46Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-ff0eb924e952",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2748,10 +3227,16 @@
         "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a hash inside arithmetic text does not hide a command substitution",
         "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a push after a hash in a parameter expansion is not hidden from the guard"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "fail-closed handling of ambiguous (( constructs in the Bash guard shell parser",
+        "kind": "deferred",
+        "rationale": "Best-effort guard; the repository hooks (pre-commit, pre-push) reject the commits on protected branches and the pushes to protected refs that these parser differentials could hide; budget of the verification loop exhausted.",
+        "round": 4
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -2798,6 +3283,19 @@
         "security": "ok"
       },
       "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
