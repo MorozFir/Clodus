@@ -34,7 +34,7 @@ None.
 
 ## Conflicts Raised
 
-None.
+Conflict `c-3f9fea16cac8` (procedural): the lint rule `no-unnecessary-type-assertion` flagged the type assertion at line 55 of the locked file `orca-provider-remove.test.ts` once `removal` became a declared option. Raised by the orchestrator, resolved `test-wrong` by Egor Morozov; the assertion was removed and the lock moved to epoch 2 (amendment).
 
 ## Green Gate
 
@@ -47,4 +47,4 @@ None.
 
 ## Developer Notes
 
-`npm run lint` reports one error in the locked file `orca-provider-remove.test.ts` (line 55, unnecessary type assertion): it appears because `removal` is now a declared option. Typecheck is clean.
+Lint and typecheck are clean after the amendment of conflict `c-3f9fea16cac8` (see Conflicts Raised).
