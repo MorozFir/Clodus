@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 129
-- **Generated**: 129
+- **Total stories**: 130
+- **Generated**: 130
 - **Last updated**: 2026-10-10T17:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -190,6 +190,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 - [x] **orca-provider-live-smoke.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): the Orca provider checked against a live runtime - Must
 - [x] **inception-commit-paths.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): inception stage commit includes the planned bolts and the story index - Must
+- [x] **bolt-complete-launcher.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-launcher-ba4ddd98`): `bolt-complete.cjs` finds `aidlc-git` of this repository without PATH setup - Must
 
 ## Stories by Status
 
@@ -200,5 +201,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 115
+- **Must**: 116
 - **Should**: 14
