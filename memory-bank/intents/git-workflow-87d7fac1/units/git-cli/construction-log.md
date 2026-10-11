@@ -23,6 +23,7 @@ last_updated: 2026-10-10T18:10:00Z
 
 | Date | Action | Change | Reason | Approved |
 |------|--------|--------|--------|----------|
+| 2026-10-11T12:00:00Z | append | bolt `git-cli-hardening-87d7fac1` with story `deferred-findings-git-cli` | Findings deferred by git-cli-commits and git-cli-delivery, some required before intent finish | Egor Morozov |
 | 2026-10-10T14:26:00Z | append | `commit-message-cleanup-modes` added to git-guards-bash-rules-87d7fac1 | Findings f-82c8661c94c4, f-aa5af5a4e6de, f-1323d4ae8aa9 deferred at round 2 of git-cli-foundation-87d7fac1 | Egor Morozov |
 | 2026-10-09T12:12:56Z | append | `init-git-config` added to git-cli-delivery-87d7fac1; `validate-commit-messages`, `git-config-schema`, `render-message-templates` changed (FR-21: configurable `commit:` rules, no length limits, messages from the diff) | Developer request during test authoring of git-cli-foundation-87d7fac1 | Egor Morozov |
 
