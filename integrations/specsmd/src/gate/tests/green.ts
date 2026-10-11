@@ -1,7 +1,7 @@
 // EN: Green gate (design 4.14).
 // RU: Зеленые ворота (п. 4.14 дизайна).
 import { readFile } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, posix } from "node:path";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { hashObject, revParse, showFileAt } from "../../shared/git.js";
 import { analyzeChangedLines, readLines } from "./changed-lines.js";
@@ -22,6 +22,7 @@ import { runStep } from "./run-step.js";
 import { runTestCommand } from "./run-tests.js";
 import { selectionFor } from "./select.js";
 import type { ParsedTestReport } from "./test-report.js";
+import { splitTestId } from "./traceability.js";
 import type {
   CommandName,
   CoverageSummary,
@@ -107,6 +108,48 @@ async function changedLockedTests(
     }
   }
   return ids;
+}
+
+// EN: True when the report holds an entry for the locked test id, in any status (passed, failed, skipped, unfinished).
+// RU: True, если в отчете есть запись для идентификатора закрепленного теста в любом статусе (пройден, упал, пропущен, не завершен).
+function isReported(id: string, report: ParsedTestReport): boolean {
+  const { file, name: rawName } = splitTestId(id);
+  if (report.format === "vitest-json") {
+    const wanted = posix.normalize(file);
+    return report.tests.some(
+      (item) =>
+        item.name === rawName &&
+        report.scopes.some(
+          (scope) => scope.scope === wanted && scope.scope === item.scope,
+        ),
+    );
+  }
+  const name = rawName.replace(/ /g, "_");
+  const dir = posix.dirname(file);
+  const scopes = report.scopes.filter((scope) =>
+    dir === "."
+      ? report.scopes.length === 1
+      : scope.scope === dir || scope.scope.endsWith(`/${dir}`),
+  );
+  return report.tests.some(
+    (item) =>
+      item.name === name && scopes.some((scope) => scope.scope === item.scope),
+  );
+}
+
+// EN: Test id on one line: control characters and line separators become visible escapes (`\n`, `\u0085`).
+// RU: Идентификатор теста в одну строку: управляющие символы и разделители строк заменяются видимыми escape-последовательностями (`\n`, `\u0085`).
+function singleLine(id: string): string {
+  // eslint-disable-next-line no-control-regex
+  return id.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (char) => {
+    if (char === "\n") {
+      return "\\n";
+    }
+    if (char === "\r") {
+      return "\\r";
+    }
+    return `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`;
+  });
 }
 
 /**
@@ -324,7 +367,11 @@ export async function runGreenGate(
             rerun.report,
             profile.sentinel,
           )) {
-            seen.get(item.test)?.add(item.class);
+            // EN: An entry in the report (even skipped or unfinished) is presence; only a missing entry is absence.
+            // RU: Запись в отчете (даже пропущенная или незавершенная) означает присутствие; отсутствием считается только нет записи.
+            const absent =
+              item.class === "missing" && !isReported(item.test, rerun.report);
+            seen.get(item.test)?.add(absent ? "absent" : item.class);
           }
         }
       }
@@ -332,7 +379,7 @@ export async function runGreenGate(
       const flakyIds = new Set<string>();
       for (const { id } of locked) {
         const classes = seen.get(id) ?? new Set<string>();
-        if (reported > 0 && [...classes].every((name) => name === "missing")) {
+        if (reported > 0 && [...classes].every((name) => name === "absent")) {
           unreportedIds.add(id);
         } else if (noReport || [...classes].some((name) => name !== "passed")) {
           flakyIds.add(id);
@@ -349,7 +396,7 @@ export async function runGreenGate(
         .sort((a, b) => (a.test < b.test ? -1 : a.test > b.test ? 1 : 0));
       if (unreported.length > 0) {
         problems.push(
-          `stability: locked tests not reported by the runner: ${unreported.map((item) => item.test).join(", ")}; re-lock the test names or amend them through aidlc-gate conflict`,
+          `stability: locked tests not reported by the runner: ${unreported.map((item) => singleLine(item.test)).join(", ")}; re-lock the test names or amend them through aidlc-gate conflict`,
         );
       }
       const stable = flaky.length === 0 && unreported.length === 0;

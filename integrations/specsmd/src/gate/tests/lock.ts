@@ -13,6 +13,7 @@ import {
   countCatchAllHandlers,
   extractLiterals,
   maxTolerance,
+  conditionalTestNames,
   scanTestFile,
 } from "./test-scan.js";
 import type {
@@ -84,14 +85,14 @@ function isScanned(path: string): boolean {
  * EN: present in `listed` come from the runner; any other file is scanned statically.
  * RU: Хеш, имена тестов, число утверждений и пропусков каждого файла рабочего дерева, подходящего под `test_globs`.
  * RU: Имена файла из `listed` взяты у средства запуска; остальные файлы разбираются статически.
- * EN: When `scanNames` is given it receives the static-scan names of every scanned file (not written to the lock).
- * RU: Если задан `scanNames`, он получает имена статического разбора каждого разбираемого файла (в блокировку не пишутся).
+ * EN: When `conditionalNames` is given it receives the names of conditionally skipped tests (`skipIf`/`runIf`) found by the static scan of every scanned file (not written to the lock).
+ * RU: Если задан `conditionalNames`, он получает имена условно пропускаемых тестов (`skipIf`/`runIf`), найденные статическим разбором каждого разбираемого файла (в блокировку не пишутся).
  */
 export async function snapshotTestFiles(
   cwd: string,
   config: EffectiveConfig,
   listed?: ReadonlyMap<string, readonly string[]>,
-  scanNames?: Map<string, readonly string[]>,
+  conditionalNames?: Map<string, readonly string[]>,
 ): Promise<Record<string, LockedFile>> {
   const profile = config.profile_config;
   const result: Record<string, LockedFile> = {};
@@ -100,7 +101,12 @@ export async function snapshotTestFiles(
     const scan = isScanned(path)
       ? scanTestFile(path, bytes.toString("utf8"), profile)
       : { tests: [], assertions: 0, skip_markers: 0, unresolved_titles: 0 };
-    scanNames?.set(path, scan.tests);
+    if (conditionalNames !== undefined && isScanned(path)) {
+      conditionalNames.set(
+        path,
+        conditionalTestNames(path, bytes.toString("utf8")),
+      );
+    }
     const runnerNames = listed?.get(path);
     result[path] =
       runnerNames === undefined
@@ -182,7 +188,7 @@ function unchangedNameChanges(
 function additiveViolations(
   previous: TestLock,
   files: Record<string, LockedFile>,
-  scanNames: ReadonlyMap<string, readonly string[]>,
+  conditionalNames: ReadonlyMap<string, readonly string[]>,
 ): { file: string; message: string }[] {
   const violations: { file: string; message: string }[] = [];
   for (const [path, before] of Object.entries(previous.files)) {
@@ -210,12 +216,14 @@ function additiveViolations(
         message: `${path}: names source changed from runner to scan on a changed file; test names cannot be compared`,
       });
     }
-    // EN: A runner list omits skipped tests: a name counts as removed only when the static scan of the new content lacks it too.
-    // RU: Список средства запуска не содержит пропущенные тесты: имя удалено, только если его нет и в статическом разборе нового содержимого.
-    const stillScanned =
-      namesSourceOf(after) === "runner" ? (scanNames.get(path) ?? []) : [];
+    // EN: A runner list omits conditionally skipped tests: an omitted name is exempt only when the static scan of the new content records it as `skipIf`/`runIf`; any other omission is a removal.
+    // RU: Список средства запуска не содержит условно пропущенные тесты: пропущенное имя допустимо, только если статический разбор нового содержимого относит его к `skipIf`/`runIf`; любое другое пропавшее имя считается удалением.
+    const exempt =
+      namesSourceOf(after) === "runner"
+        ? (conditionalNames.get(path) ?? [])
+        : [];
     for (const test of comparable ? before.tests : []) {
-      if (!after.tests.includes(test) && !stillScanned.includes(test)) {
+      if (!after.tests.includes(test) && !exempt.includes(test)) {
         violations.push({
           file: path,
           message: `${path}: test removed "${test}"`,
@@ -267,12 +275,12 @@ export async function createLock(
   if (!listing.ok) {
     warn(`test names come from the static scan: ${listing.reason}`);
   }
-  const scanNames = new Map<string, readonly string[]>();
+  const conditionalNames = new Map<string, readonly string[]>();
   const files = await snapshotTestFiles(
     options.cwd,
     options.config,
     listing.ok ? listing.files : undefined,
-    scanNames,
+    conditionalNames,
   );
   const created = (options.now ?? (() => new Date()))().toISOString();
   const base = {
@@ -302,7 +310,7 @@ export async function createLock(
   const nameChangeEntry =
     nameChanges.length === 0 ? {} : { unchanged_name_changes: nameChanges };
   const covered = new Set(options.amendment?.files ?? []);
-  const violations = additiveViolations(previous, files, scanNames)
+  const violations = additiveViolations(previous, files, conditionalNames)
     .filter((violation) => !covered.has(violation.file))
     .map((violation) => violation.message);
   if (violations.length > 0) {

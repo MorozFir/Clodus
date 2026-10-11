@@ -51,3 +51,16 @@ None.
 ## Developer Notes
 
 - Checks run: the five new test files (15 tests), the existing tests of the touched files (green, green-diff, gate-report, schema, lock, lock-names, test-scan, test-scan-each, list-tests, lock-command-names), `npm run typecheck`, `npm run lint`, `npm run build` in `integrations/specsmd`.
+
+## Round 1 fixes
+
+Files changed:
+
+- `integrations/specsmd/src/gate/tests/test-scan.ts` - the call head is matched separately from its modifier chain; the chain accepts `skipIf(<expr>)` / `runIf(<expr>)` with a balanced condition for `it`, `test`, `describe` and `suite`. Nodes and tests carry a conditional flag (own call or any enclosing suite). New export `conditionalTestNames(file, content)` returns the conditionally skipped names (empty for Go); `scanTestFile` output is unchanged in shape. The callback of a suite is searched only inside the arguments of the same call (no borrowing of a later block). The title expression of an each-suite with a non-literal title is taken from the comment-free text and its whitespace runs are collapsed to one space.
+- `integrations/specsmd/src/gate/tests/lock.ts` - `snapshotTestFiles` fills a map of conditionally skipped names (not written to the lock; lock format unchanged); in the additive check, for runner->runner on a changed file a previous name missing from the new runner list is exempt only when that map holds it, every other omission is "test removed". The go branch is untouched.
+- `integrations/specsmd/src/gate/tests/green.ts` - local (non-exported) `isReported(id, report)` is true when the report has an entry for the id in any status; `classify.ts` is unchanged. A rerun class is recorded as absent only when the classification is `missing` and the report has no entry for the id; skipped, pending, todo and unfinished entries stay non-passed (flaky) and are not unreported. The unreported problem text escapes control characters and line separators of each id (`\n`, `\u0085`), so it is one line and still names the ids.
+- `integrations/specsmd/src/gate/tests/list-tests.ts` - warning text removes ANSI escape sequences (CSI, OSC, two-character) and turns runs of C0, DEL, C1, U+2028 and U+2029 into a single space; the result is one line.
+
+Decisions: presence is read from the report entries (not from the class alone); the exemption map is separate from the lock entries; no dependency added; no conflict raised.
+
+Checks: the new and existing tests of the touched files pass (run one file at a time); `npm run typecheck`, `npm run lint`, `npm run build` clean. The green gate was not run.
