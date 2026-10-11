@@ -3,17 +3,22 @@ id: git-workflow-docs-guides-87d7fac1
 unit: git-workflow-docs
 intent: git-workflow-87d7fac1
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - git-workflow-guide
   - git-cli-reference
   - git-hooks-installation-guide
   - readme-git-workflow
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-11T12:23:00Z
+work_branch: feature/git-workflow--construction--git-workflow-docs-guides--git-workflow-87d7fac1
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T12:27:00Z
+    artifact: implementation-plan.md
+    approved_by: Egor Morozov (delegated)
 requires_bolts:
   - git-guards-repo-hooks-87d7fac1
   - git-skill-wiring-skills-87d7fac1
