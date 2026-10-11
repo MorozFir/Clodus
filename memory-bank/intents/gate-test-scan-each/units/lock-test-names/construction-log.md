@@ -46,6 +46,7 @@ last_updated: 2026-10-09T20:23:17Z
 | 2026-10-11T13:37:46Z | lock-test-names-go-subtests | stage-complete | implement → verify (green-0-2 pass) |
 | 2026-10-11T14:37:46Z | lock-test-names-go-subtests | stage-complete | verify → report (round 1 escalate decision-needed, extra round; round 2 done clean) |
 | 2026-10-11T14:38:04Z | lock-test-names-go-subtests | completed | All 5 stages done (CP-C approved by Egor Morozov, complete-check pass) |
+| 2026-10-11T14:42:20Z | lock-test-names-go-helpers | started | Stage 1: plan |
 
 ## Notes
 

@@ -3,13 +3,13 @@ id: lock-test-names-go-helpers
 unit: lock-test-names
 intent: gate-test-scan-each
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - go-subtest-owner-ranges
 created: 2026-10-11T14:39:30Z
-started: null
+started: 2026-10-11T14:42:20Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: [lock-test-names-go-subtests]
 enables_bolts: [lock-test-names-docs]
@@ -21,6 +21,10 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 work_branch: fix/gate-test-scan-each--construction--lock-test-names-go-helpers--gate-test-scan-each
+verification:
+  profile: ts
+  stub_files:
+    - integrations/specsmd/src/gate/tests/go-subtests.ts
 ---
 
 ## Bolt: lock-test-names-go-helpers
