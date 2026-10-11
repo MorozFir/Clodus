@@ -14,19 +14,20 @@ implemented: false
 ## User Story
 
 **As a** researcher agent
-**I want** page fetch to use the extraction backend chosen by the decision report: local readability, Crawl4AI or Firecrawl self-hosted
-**So that** pages that need JavaScript rendering are read correctly without paid services
+**I want** the self-hosted SearXNG provider and local page extraction selected by the decision report
+**So that** web, docs and papers search work without any key and page text is extracted without extra services
 
 ## Acceptance Criteria
 
-- [ ] **Given** config `research.fetch.backend` = local | crawl4ai | firecrawl with a base URL, **When** `research_fetch` runs, **Then** the selected backend extracts the main content and the result keeps the same schema and fetch-log entry
-- [ ] **Given** the selected self-hosted backend is unreachable, **When** a fetch runs, **Then** it falls back to local extraction and the result records the fallback reason
-- [ ] **Given** any backend, **When** a URL fails the SSRF policy of page-fetch-and-fetch-log, **Then** it is rejected before reaching the backend
-- [ ] **Given** the decision report, **When** this bolt completes, **Then** only the backends it selects are implemented, each with recorded-response contract tests
+- [ ] **Given** a configured SearXNG base URL with JSON output enabled, **When** web, docs or papers search routes to `searxng`, **Then** results carry URL, title, snippet and provider id; recorded-response contract tests cover success, empty result and HTTP errors
+- [ ] **Given** SearXNG returns HTTP 429 or is unreachable, **When** called, **Then** the router fallback rules apply and the failure reason is recorded
+- [ ] **Given** `clodus setup --check` or a health probe, **When** SearXNG lacks the JSON format, **Then** the provider is reported as misconfigured with an actionable message
+- [ ] **Given** default config, **When** generated, **Then** the per-class order equals the decision report (web: searxng; docs: deepwiki, context7, searxng; code: deepwiki, github-search; papers: arxiv, searxng) and page extraction is local
 
 ## Technical Notes
 
-- Crawl4AI (Apache-2.0) and Firecrawl self-hosted (AGPL-3.0, separate service, never linked) via their HTTP APIs.
+- Decision report: `memory-bank/intents/researcher-agent/research/search-tool-decision.md` sections 4, 5, 9.
+- Crawl4AI and Firecrawl are not implemented in the first release.
 
 ## Dependencies
 
