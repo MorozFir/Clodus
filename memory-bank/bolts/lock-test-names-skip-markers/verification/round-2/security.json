@@ -1,0 +1,119 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 2,
+  "role": "security",
+  "base_commit": "a37d0573efd39a00061777655ab352afd1ed79a4",
+  "reviewed_tree": "755740ba4b93a89c879ac572f64171a1a198f79b",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and docs read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/config.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and docs read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/config.ts",
+      "verdict": "no-sink",
+      "note": "only adds '.skipIf(' and '.runIf(' to DEFAULT_SKIP_PATTERNS; profile override replaces defaults (config.ts:280-283) and the loop uses the snapshot in state.config (commands-gates.ts:370), both documented in vc-01-plan.md:50-53; no new sink"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and docs read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and docs read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "candidate",
+      "note": "candidate re-checked: all-conditional promotion to runner now requires a previous entry that is absent or not scan-locked (lock.ts:115-121), so the scan-to-runner bypass of round 1 is closed; a runner-to-runner promotion still compares names with the conditional exemption only, and every exempt name needs a counted .skipIf(/.runIf( token. Remaining marker-swap/padding path is already tracked as f-b2f61e539d53; no new finding"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-scan-division.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and docs read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and docs read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+      "verdict": "candidate",
+      "note": "candidates checked: (1) JS_CONDITION /^\\.(?:skipIf|runIf)\\s*\\(/ vs skip count is closed, compactCode (test-scan.ts:494-496) removes whitespace and blanked comments before '(' and after '.', so every form JS_CONDITION accepts is counted at test-scan.ts:515; compaction only removes whitespace, so it can raise but never lower a count; (2) regex contents stay in lexed.code, so a regex literal holding '.skipIf(' pads the count; same class as f-b2f61e539d53, not reported again; (3) quadratic backtracking of /\\s+(?=[.(])/ on long blank runs is excluded (dos-volume) and fails closed"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-1cf8b0bc692b",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:120-121 (OPEN, 'All-conditional file with unresolved or aliased tests is still refused as runner-to-scan', snapshotTestFiles): the decision still uses resolved scan.tests only; unresolved titles are not considered"
+    },
+    {
+      "id": "f-2e79b9c58157",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/test-scan-division.test.ts:15-26 (OPEN, 'Division tests pass even when every slash after an operand starts a regex', test-scan-regex.test.ts:79-92): new test with 'g(h(1) / 2) + k / 3' fails if a slash after ')' or an identifier starts a regex"
+    },
+    {
+      "id": "f-30af7c3ef78d",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock-skip-markers-fixes.test.ts:212-220 (OPEN, 'No test keeps a mixed plain/conditional file absent from the runner list on scan', lock.ts:112-116): a mixed file absent from the listing is asserted to stay names_source scan"
+    },
+    {
+      "id": "f-4202eb086bc6",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:122 (REFUTED, 'All-conditional files are locked with no test names, so removed tests go unnoticed', lock.ts:117): an all-conditional file is still recorded with tests [] (variable renamed to isAllConditional); removals stay checked against the conditional exemption at lock.ts:233-243"
+    },
+    {
+      "id": "f-425d5c2abd52",
+      "state": "resolved",
+      "evidence": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:48 (OPEN, 'Notes say the green gate was not run while green-0-3 passed', green-0-3.json:40): notes now record green-0-3 exit 0"
+    },
+    {
+      "id": "f-89dbcccab566",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:119 (OPEN, 'All-conditional unlisted file switches scan lock to runner and skips name check', lock.ts:112-117): '(before === undefined || namesSourceOf(before) !== \"scan\") &&' keeps a scan-locked file on scan, so removed names are compared; covered by lock-skip-markers-fixes.test.ts:202"
+    },
+    {
+      "id": "f-9e40de56ce73",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:515 (OPEN, 'Conditional skip with blank or comment before '(' is exempt but not counted', test-scan.ts:509): skip markers are counted on compactCode(lexed.code); tests at lock-skip-markers-fixes.test.ts:170-197 cover space, comment and spaced dot"
+    },
+    {
+      "id": "f-b2f61e539d53",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:238 (OPEN, 'Moving a skipIf marker from one test to a locked test disables it silently', additiveViolations): skip markers are still compared as a per-file count (lock.ts:251), so removing one marker and adding .skipIf( to a locked test keeps the count; a regex literal containing '.skipIf(' (counted, test-scan.ts:139-146 blanks it only in the structure view) can also pad the count"
+    },
+    {
+      "id": "f-b5fef4ae318d",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:515 (OPEN, 'skipIf with whitespace or a comment before `(` is conditional but not counted', test-scan.ts:509): same fix as f-9e40de56ce73"
+    },
+    {
+      "id": "f-d608fb54c989",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:104 (OPEN, 'New boolean names lack the is/has/can prefix', lex): parameter renamed to isRegex; lock.ts:116 uses isAllConditional"
+    }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the targeted test file lock-skip-markers-fixes.test.ts pass on the reviewed tree?",
+      "why_unresolved": "The read-only hook blocks npx, so the file was not run here; green-1-2.json reports ok: true, which is the only evidence used."
+    },
+    {
+      "question": "Is the conditional removal exemption meant to stay independent of the configured skip_patterns? A bolt whose snapshotted state.config predates the new defaults (this bolt's state.json lists no '.skipIf(') or a profile that sets skip_patterns without '.skipIf(' still exempts conditionally skipped names while not counting the marker.",
+      "why_unresolved": "vc-01-plan.md:50-53 documents the snapshot and the override as intended; whether a hard-coded exemption should require the matching pattern in the profile is a design decision, not settled by the story."
+    }
+  ]
+}
