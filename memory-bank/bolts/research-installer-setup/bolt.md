@@ -56,7 +56,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 ## Stories Included
 
 - **install-script-bootstrap**: `scripts/install.sh` that installs the `clodus` binary and starts `clodus setup` (Must)
-- **self-hosted-services-selection**: choose and start self-hosted SearXNG (Must)
+- **self-hosted-services-selection**: choose and start SearXNG, Crawl4AI, Firecrawl self-hosted (Must)
 - **free-provider-selection**: choose free public APIs and optional free keys (Must)
 - **client-registration**: clodus and the researcher registered in Claude Code and Codex CLI (Must)
 - **non-interactive-setup**: setup driven by flags or an answers file, rerunnable, with `--check` (Must)

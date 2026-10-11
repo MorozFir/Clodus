@@ -2,11 +2,11 @@
 id: fetch-charset-and-truncation
 unit: research-gateway
 intent: researcher-agent
-status: complete
+status: draft
 priority: must
-created: 2026-10-10T14:31:23.000Z
+created: 2026-10-10T14:31:23Z
 assigned_bolt: research-gateway-fetch-charset
-implemented: true
+implemented: false
 ---
 
 # Story: fetch-charset-and-truncation

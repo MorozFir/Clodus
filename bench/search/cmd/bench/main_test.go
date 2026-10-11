@@ -26,7 +26,7 @@ func TestValidate_RealSet(t *testing.T) {
 func TestRun_DryRunFromCLI(t *testing.T) {
 	for _, k := range []string{
 		"TAVILY_API_KEY", "EXA_API_KEY", "BRAVE_API_KEY", "PERPLEXITY_API_KEY", "SERPER_API_KEY",
-		"JINA_API_KEY", "FIRECRAWL_URL", "CRAWL4AI_URL", "SEARXNG_URL", "GITHUB_TOKEN",
+		"JINA_API_KEY", "FIRECRAWL_API_KEY", "GITHUB_TOKEN",
 	} {
 		t.Setenv(k, "")
 	}
@@ -44,9 +44,8 @@ func TestRun_DryRunFromCLI(t *testing.T) {
 		t.Fatalf("manifests = %v", runs)
 	}
 	ex, err := os.ReadFile(filepath.Join(filepath.Dir(runs[0]), "exclusions.jsonl"))
-	if err != nil || !strings.Contains(string(ex), `"candidate":"tavily"`) || !strings.Contains(string(ex), "out-of-scope-paid") ||
-		!strings.Contains(string(ex), "excluded-by-developer") || !strings.Contains(string(ex), "missing credentials: CRAWL4AI_URL") {
-		t.Errorf("exclusions lack the scope and credential records: %v", err)
+	if err != nil || !strings.Contains(string(ex), "missing credentials: TAVILY_API_KEY") {
+		t.Errorf("exclusions lack the Tavily record: %v", err)
 	}
 }
 

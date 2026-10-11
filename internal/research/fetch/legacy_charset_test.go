@@ -150,13 +150,12 @@ func TestFetch_UTF8PageWithInvalidBytesKeepsValidText(t *testing.T) {
 	assert.True(t, strings.ToValidUTF8(page.Text, "") == page.Text, "the text is valid UTF-8")
 }
 
-// EN: A body within the limit whose decoded text is longer than the limit (single-byte letters become two-byte runes)
-// EN: is cut on a rune boundary and reported as truncated: the flag is true whenever the returned text is incomplete.
-// RU: Тело в пределах лимита, чей декодированный текст длиннее лимита (однобайтовые буквы становятся двухбайтовыми
-// RU: рунами), обрезается по границе руны и помечается усеченным: флаг истинен, когда возвращенный текст неполон.
-func TestFetch_DecodedGrowthOverLimitIsTruncated(t *testing.T) {
-	full := strings.Repeat("Очередь ", 8)
-	body := encodeAs(t, charmap.Windows1251, full)
+// EN: A body within the limit whose decoded text is longer than the body (single-byte letters become two-byte runes)
+// EN: is not reported as truncated and the text stays within the limit.
+// RU: Тело в пределах лимита, чей декодированный текст длиннее тела (однобайтовые буквы становятся двухбайтовыми
+// RU: рунами), не помечается усеченным, а текст остается в пределах лимита.
+func TestFetch_DecodedGrowthWithinLimitIsNotTruncated(t *testing.T) {
+	body := encodeAs(t, charmap.Windows1251, strings.Repeat("Очередь ", 8))
 	srv := newServer(t, staticHandler("text/plain; charset=windows-1251", body))
 	settings := limits()
 	settings.MaxBytes = len(body)
@@ -164,9 +163,8 @@ func TestFetch_DecodedGrowthOverLimitIsTruncated(t *testing.T) {
 	page, err := fetcherFor(settings, srv).Fetch(fetchCtx(t), srv.URL)
 
 	require.NoError(t, err)
-	assert.True(t, page.Truncated, "the decoded text was cut, so it is incomplete")
+	assert.False(t, page.Truncated, "the body is exactly at the limit")
 	assert.LessOrEqual(t, len(page.Text), settings.MaxBytes)
-	assert.True(t, strings.HasPrefix(full, page.Text), "the text is a prefix of the whole decoded text: %q", page.Text)
 	assert.True(t, strings.HasPrefix(page.Text, "Очередь"), "the text starts with the decoded words: %q", page.Text)
 	assert.Equal(t, hashOf(page.Text), page.ContentHash)
 }

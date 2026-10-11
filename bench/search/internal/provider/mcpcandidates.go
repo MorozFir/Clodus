@@ -20,8 +20,6 @@ var (
 	bareIDRe    = regexp.MustCompile(`(?m)^\s*[-*]?\s*(/[\w.\-]+/[\w.\-]+)\s*$`)
 	sourceRe    = regexp.MustCompile(`(?im)^\s*source:\s*(\S+)`)
 	titleRe     = regexp.MustCompile(`(?im)^\s*title:\s*(.+)$`)
-	headingRe   = regexp.MustCompile(`(?m)^#{1,6}\s+(.+)$`)
-	separatorRe = regexp.MustCompile(`\n\s*-{20,}\s*\n`)
 )
 
 // --- Context7 (MCP) ---
@@ -68,7 +66,7 @@ func parseLibraryID(s string) string {
 // RU: Разбивает текст документации на элементы-сниппеты.
 func parseContext7Docs(libraryID, text string) []record.Item {
 	var items []record.Item
-	for _, block := range separatorRe.Split(text, -1) {
+	for _, block := range strings.Split(text, "----------------------------------------") {
 		block = strings.TrimSpace(block)
 		if block == "" {
 			continue
@@ -78,8 +76,6 @@ func parseContext7Docs(libraryID, text string) []record.Item {
 			it.URL = m[1]
 		}
 		if m := titleRe.FindStringSubmatch(block); m != nil {
-			it.Title = clip(m[1], 200)
-		} else if m := headingRe.FindStringSubmatch(block); m != nil {
 			it.Title = clip(m[1], 200)
 		}
 		items = append(items, it)

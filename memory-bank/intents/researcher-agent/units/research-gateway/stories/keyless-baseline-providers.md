@@ -25,7 +25,7 @@ implemented: false
 
 ## Technical Notes
 
-- Set from the approved decision report: arXiv (papers primary), DeepWiki (docs and code primary, repository-scoped, MCP client), Context7 (docs second, free key; 'no documentation matched' is an empty result), GitHub search (code fallback; token from env; 503 retryable). SearXNG is implemented by research-gateway-self-hosted-backends.
+- Expected set (subject to the report): SearXNG, GitHub Search, arXiv, OpenAlex, Crossref, DeepWiki (MCP client).
 - Contract tests use recorded fixtures; no network in tests.
 
 ## Dependencies

@@ -103,8 +103,7 @@ func All(cfg Config) []Candidate {
 	return []Candidate{
 		newSearXNG(cfg), newTavily(cfg), newExa(cfg), newBrave(cfg), newPerplexity(cfg), newSerper(cfg),
 		newJina(cfg), newFirecrawl(cfg), newContext7(cfg), newDeepWiki(cfg), newGitHub(cfg),
-		newArXiv(cfg), newOpenAlex(cfg), newCrossref(cfg), newSemanticScholar(cfg),
-		newCrawl4AI(cfg), newLocalExtract(cfg),
+		newArXiv(cfg), newOpenAlex(cfg), newSemanticScholar(cfg),
 		newCapture(cfg, "builtin-websearch"), newCapture(cfg, "builtin-webfetch"),
 	}
 }

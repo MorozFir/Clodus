@@ -38,7 +38,7 @@ verification:
 
 ## Overview
 
-SearXNG provider and local extraction as selected by the approved decision report; Crawl4AI and Firecrawl are not in the first release.
+Page extraction backends selected by the decision report: local readability, Crawl4AI or Firecrawl self-hosted.
 
 ## Objective
 

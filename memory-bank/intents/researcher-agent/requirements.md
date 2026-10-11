@@ -52,12 +52,8 @@ Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they me
     hosted Firecrawl) are out of scope.
 13. Semantic Scholar is excluded (developer decision 2026-10-10).
 14. Cost accounting and budgets are replaced by client-side rate-limit accounting for free public APIs.
-15. The installation script selects self-hosted services and free public providers
+15. The installation script selects self-hosted services (SearXNG, Crawl4AI, Firecrawl) and free public providers
     (with optional free keys).
-16. Decision report approved (2026-10-11, `research/search-tool-decision.md`): web SearXNG + local extraction; docs
-    DeepWiki, Context7, SearXNG; code DeepWiki, GitHub search; papers arXiv, SearXNG (papers is a documented gap:
-    best 33 pp, the agent queries papers by title or identifier and reports unanswered questions as unknown).
-    Crawl4AI, Firecrawl, OpenAlex and Crossref are not in the first release.
 
 ## Business Goals
 
@@ -112,7 +108,7 @@ Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they me
   registration, without changes to tools or routing.
 - **Acceptance Criteria**: providers selected by FR-2 are implemented; a keyed provider is inactive until both its
   config entry and credential are present; with no credentials at all every tool returns results from keyless and
-  self-hosted providers; page extraction is local in the first release (decision report, 2026-10-11);
+  self-hosted providers; page extraction backends (local, Crawl4AI, Firecrawl self-hosted) are selectable per config;
   a test adapter registered in tests is routed without changes outside the adapter package.
 - **Priority**: Must
 - **Related Stories**: provider-port-and-registry, keyless-baseline-providers, self-hosted-extraction-backends
@@ -193,7 +189,7 @@ Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they me
 
 ### FR-13: Installation script with tool selection
 - **Description**: An installation script installs `clodus`, lets the developer select self-hosted services
-  (SearXNG in the first release, started via `deploy/compose.yaml`) and the free public providers to
+  (SearXNG, Crawl4AI, Firecrawl self-hosted, started via `deploy/compose.yaml`) and the free public providers to
   connect, writes the provider configuration, stores optional free keys in the OS keychain or prints the env
   variables to set, and registers the MCP server and the researcher agent in Claude Code and Codex CLI. A non-interactive mode
   takes the same choices from flags or an answers file.
@@ -258,7 +254,7 @@ Scope change (2026-10-10, supersedes clarifications 3, 4, 8 and 11 where they me
 - Built-in `WebSearch`/`WebFetch` are Claude Code specific: benchmarked as a reference, not used as the portable
   baseline.
 - Benchmark runs use only self-hosted services (started locally with docker compose) and free public APIs.
-- Firecrawl self-hosted (AGPL-3.0) was benchmarked only as a separate service; it is not part of the first release.
+- Firecrawl self-hosted is AGPL-3.0: it runs as a separate service and is never linked into `clodus`.
 
 ### Business Constraints
 - No paid services, trials or paid tiers (scope change 2026-10-10).

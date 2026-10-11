@@ -2,11 +2,11 @@
 id: tool-decision-report
 unit: search-benchmark
 intent: researcher-agent
-status: complete
+status: draft
 priority: must
 created: 2026-10-09T12:40:00Z
 assigned_bolt: search-benchmark-decision
-implemented: true
+implemented: false
 ---
 
 # Story: tool-decision-report
@@ -19,10 +19,10 @@ implemented: true
 
 ## Acceptance Criteria
 
-- [x] **Given** the summary, **When** the report is written, **Then** it contains per class a decision matrix with all metrics, the scoring method and the agreement rate
-- [x] **Given** a public API, **When** selected over the best self-hosted candidate of its class, **Then** it exceeds it by at least 10 percentage points on accuracy or citation correctness, shown in the matrix; operational weight of self-hosted services is listed
-- [x] **Given** each rejected candidate, **When** listed, **Then** a written reason is given
-- [x] **Given** the report, **When** finished, **Then** it states the default provider order per class and the list of adapters to implement, consumed by provider bolts
+- [ ] **Given** the summary, **When** the report is written, **Then** it contains per class a decision matrix with all metrics, the scoring method and the agreement rate
+- [ ] **Given** a public API, **When** selected over the best self-hosted candidate of its class, **Then** it exceeds it by at least 10 percentage points on accuracy or citation correctness, shown in the matrix; operational weight of self-hosted services is listed
+- [ ] **Given** each rejected candidate, **When** listed, **Then** a written reason is given
+- [ ] **Given** the report, **When** finished, **Then** it states the default provider order per class and the list of adapters to implement, consumed by provider bolts
 
 ## Technical Notes
 

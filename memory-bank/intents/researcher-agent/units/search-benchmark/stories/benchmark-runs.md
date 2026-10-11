@@ -2,11 +2,11 @@
 id: benchmark-runs
 unit: search-benchmark
 intent: researcher-agent
-status: complete
+status: draft
 priority: must
 created: 2026-10-09T12:40:00Z
 assigned_bolt: search-benchmark-decision
-implemented: true
+implemented: false
 ---
 
 # Story: benchmark-runs
@@ -19,9 +19,9 @@ implemented: true
 
 ## Acceptance Criteria
 
-- [x] **Given** the harness and question set, **When** runs execute, **Then** every candidate is run or excluded with reason for each applicable class, in parallel per class
-- [x] **Given** finished runs, **When** committed, **Then** raw results, scores, spot-check sheet with human verdicts and summary are under `research/benchmark/results/<run-id>/`
-- [x] **Given** the free candidate set, **When** run, **Then** no paid endpoint is called (asserted from the run log) and per-provider request counts stay within published rate limits
+- [ ] **Given** the harness and question set, **When** runs execute, **Then** every candidate is run or excluded with reason for each applicable class, in parallel per class
+- [ ] **Given** finished runs, **When** committed, **Then** raw results, scores, spot-check sheet with human verdicts and summary are under `research/benchmark/results/<run-id>/`
+- [ ] **Given** the free candidate set, **When** run, **Then** no paid endpoint is called (asserted from the run log) and per-provider request counts stay within published rate limits
 
 ## Technical Notes
 

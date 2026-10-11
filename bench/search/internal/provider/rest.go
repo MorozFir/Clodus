@@ -75,49 +75,31 @@ func newSearXNG(cfg Config) Candidate {
 	return searxng{base{id: "searxng", classes: allClasses, cfg: cfg}}
 }
 
-// MinInterval implements Throttled; upstream engines of SearXNG suspend themselves under bursts.
-// RU: Реализует Throttled; движки, на которые опирается SearXNG, приостанавливаются при всплесках запросов.
-func (searxng) MinInterval() time.Duration { return searxPause }
-
-func (s searxng) root() string {
+func (s searxng) Search(ctx context.Context, q question.Question) (Response, error) {
 	root := strings.TrimRight(s.key("SEARXNG_URL"), "/")
 	if root == "" {
 		root = "http://localhost:8080"
 	}
-	return root
-}
-
-func (s searxng) Search(ctx context.Context, q question.Question) (Response, error) {
-	items, rep, err := s.query(ctx, q)
-	if err != nil {
-		return Response{}, err
-	}
-	return response(rep, items, ""), nil
-}
-
-// query runs the SearXNG JSON search for a question.
-// RU: Выполняет JSON-поиск SearXNG для вопроса.
-func (s searxng) query(ctx context.Context, q question.Question) ([]record.Item, Reply, error) {
 	cat := map[string]string{question.ClassCode: "it", question.ClassPapers: "science"}[q.Class]
 	if cat == "" {
 		cat = "general"
 	}
 	v := url.Values{"q": {q.Question}, "format": {"json"}, "categories": {cat}}
-	rep, err := s.call(ctx, http.MethodGet, s.root()+"/search?"+v.Encode(), nil, nil)
+	rep, err := s.call(ctx, http.MethodGet, root+"/search?"+v.Encode(), nil, nil)
 	if err != nil {
-		return nil, rep, err
+		return Response{}, err
 	}
 	var out struct {
 		Results []struct{ URL, Title, Content string } `json:"results"`
 	}
 	if err := decode(s.id, rep, &out); err != nil {
-		return nil, rep, err
+		return Response{}, err
 	}
 	var items []record.Item
 	for _, r := range out.Results {
 		items = append(items, record.Item{URL: r.URL, Title: r.Title, Snippet: clip(r.Content, 500)})
 	}
-	return items, rep, nil
+	return response(rep, items, ""), nil
 }
 
 // --- Tavily ---
@@ -337,44 +319,24 @@ func (j jina) Search(ctx context.Context, q question.Question) (Response, error)
 type firecrawl struct{ base }
 
 func newFirecrawl(cfg Config) Candidate {
-	return firecrawl{base{id: "firecrawl", classes: []string{"web", "docs"}, env: []string{"FIRECRAWL_URL"}, cfg: cfg}}
+	return firecrawl{base{id: "firecrawl", classes: []string{"web", "docs"}, env: []string{"FIRECRAWL_API_KEY"}, cost: 0.001, cfg: cfg}}
 }
 
-// Search calls the search endpoint of a self-hosted Firecrawl; the base URL comes from FIRECRAWL_URL.
-// RU: Вызывает поиск self-hosted Firecrawl; базовый URL берётся из FIRECRAWL_URL.
-// MinInterval implements Throttled; the self-hosted search forwards to SearXNG.
-// RU: Реализует Throttled; поиск self-hosted сервиса перенаправляется в SearXNG.
-func (firecrawl) MinInterval() time.Duration { return searxPause }
-
 func (f firecrawl) Search(ctx context.Context, q question.Question) (Response, error) {
-	root := strings.TrimRight(f.key("FIRECRAWL_URL"), "/")
-	rep, err := f.call(ctx, http.MethodPost, root+"/v1/search",
-		map[string]any{
-			"query": q.Question, "limit": 5, "timeout": 60000,
-			"scrapeOptions": map[string]any{"formats": []string{"markdown"}, "onlyMainContent": true},
-		}, nil)
+	rep, err := f.call(ctx, http.MethodPost, "https://api.firecrawl.dev/v1/search",
+		map[string]any{"query": q.Question, "limit": maxItems}, bearer(f.key("FIRECRAWL_API_KEY")))
 	if err != nil {
 		return Response{}, err
 	}
 	var out struct {
-		Data []struct {
-			URL         string `json:"url"`
-			Title       string `json:"title"`
-			Description string `json:"description"`
-			Markdown    string `json:"markdown"`
-		} `json:"data"`
+		Data []struct{ URL, Title, Description string } `json:"data"`
 	}
 	if err := decode(f.id, rep, &out); err != nil {
 		return Response{}, err
 	}
-	kw := Keywords(q.Question, 12)
 	var items []record.Item
 	for _, r := range out.Data {
-		snippet := r.Description
-		if r.Markdown != "" {
-			snippet = bestPassage(r.Markdown, kw, 500)
-		}
-		items = append(items, record.Item{URL: r.URL, Title: r.Title, Snippet: clip(snippet, 500)})
+		items = append(items, record.Item{URL: r.URL, Title: r.Title, Snippet: clip(r.Description, 500)})
 	}
 	return response(rep, items, ""), nil
 }
@@ -386,10 +348,6 @@ type github struct{ base }
 func newGitHub(cfg Config) Candidate {
 	return github{base{id: "github-search", classes: []string{"docs", "code"}, env: []string{"GITHUB_TOKEN"}, cfg: cfg}}
 }
-
-// MinInterval implements Throttled; code search allows 10 requests per minute.
-// RU: Реализует Throttled; поиск по коду допускает 10 запросов в минуту.
-func (github) MinInterval() time.Duration { return 7 * time.Second }
 
 func (g github) Search(ctx context.Context, q question.Question) (Response, error) {
 	h := bearer(g.key("GITHUB_TOKEN"))
@@ -473,15 +431,9 @@ func newOpenAlex(cfg Config) Candidate {
 	return openalex{base{id: "openalex", classes: []string{"papers"}, cfg: cfg}}
 }
 
-// openAlexQuery removes wildcard characters, which the API rejects in stemmed search.
-// RU: Удаляет символы подстановки, которые API отклоняет в поиске с основами слов.
-func openAlexQuery(s string) string {
-	return strings.Join(strings.Fields(strings.NewReplacer("?", " ", "*", " ").Replace(s)), " ")
-}
-
 func (o openalex) Search(ctx context.Context, q question.Question) (Response, error) {
 	v := url.Values{
-		"search":   {openAlexQuery(q.Question)},
+		"search":   {q.Question},
 		"per-page": {fmt.Sprint(maxItems)},
 		"select":   {"id,title,doi,publication_date,abstract_inverted_index"},
 	}

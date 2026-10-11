@@ -27,7 +27,7 @@ last_updated: 2026-10-09T12:31:27Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | search-benchmark-harness | benchmark-question-set, benchmark-harness, benchmark-scoring | ✅ completed | - |
-| search-benchmark-decision | free-candidate-set, benchmark-runs, tool-decision-report | ✅ completed | - |
+| search-benchmark-decision | benchmark-runs, tool-decision-report | [ ] planned | - |
 
 ## Execution History
 
@@ -36,9 +36,6 @@ last_updated: 2026-10-09T12:31:27Z
 | 2026-10-09T12:31:27Z | search-benchmark-harness | started | Stage 1: explore |
 | 2026-10-09T12:57:41Z | search-benchmark-harness | stage-complete | explore → document |
 | 2026-10-09T12:57:41Z | search-benchmark-harness | completed | All 2 stages done |
-| 2026-10-10T13:30:00Z | search-benchmark-decision | started | Stage 1: explore |
-| 2026-10-11T00:00:00Z | search-benchmark-decision | stage-complete | explore → document |
-| 2026-10-11T00:00:00Z | search-benchmark-decision | completed | All 2 stages done |
 
 ## Execution Summary
 
@@ -46,9 +43,9 @@ last_updated: 2026-10-09T12:31:27Z
 |--------|-------|
 | Original bolts planned | 2 |
 | Current bolt count | 2 |
-| Bolts completed | 2 |
+| Bolts completed | 1 |
 | Bolts in progress | 0 |
-| Bolts remaining | 0 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes

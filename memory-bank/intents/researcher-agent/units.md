@@ -102,7 +102,7 @@ Depended by: researcher-docs.
 ### Unit 6: research-installer
 
 **Description**: Installation script and `clodus setup`: binary installation, selection of self-hosted services
-(SearXNG), free public provider selection, credential storage, client registration for Claude
+(SearXNG, Crawl4AI, Firecrawl), free public provider selection, credential storage, client registration for Claude
 Code and Codex CLI, non-interactive mode and `--check`.
 
 **Assigned Requirements**: FR-13
