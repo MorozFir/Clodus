@@ -2,11 +2,11 @@
 id: document-lock-test-names
 unit: lock-test-names
 intent: gate-test-scan-each
-status: draft
+status: complete
 priority: must
 created: 2026-10-09T20:09:24Z
 assigned_bolt: lock-test-names-docs
-implemented: false
+implemented: true
 ---
 
 # Story: document-lock-test-names

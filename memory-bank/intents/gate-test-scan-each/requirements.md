@@ -1,7 +1,7 @@
 ---
 intent: gate-test-scan-each
 phase: inception
-status: approved
+status: complete
 created: 2026-10-09T20:03:24Z
 updated: 2026-10-09T20:13:03Z
 ---
