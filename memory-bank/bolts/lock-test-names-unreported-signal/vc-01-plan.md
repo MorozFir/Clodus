@@ -27,8 +27,9 @@ Deviations").
 ### Carried findings (from bolt lock-test-names-runner-list)
 
 - `carried-f-4a06f5de2467#AC-1`: **Given** a previous epoch with `names_source: runner` for a locked file whose content changed, and a new lock in which that file falls back to `scan` (list command failed or timed out), **When** `lock` runs the additive check, **Then** the lock is refused with a violation naming the file and the runner->scan transition, unless an approved amendment covers the file; an unchanged file keeps today's warning only
-- `carried-f-e4234643ed2a#AC-1`: **Given** both epochs with `names_source: runner` for a changed file and a locked name that the new runner list omits (a `skipIf`/`runIf` test skipped in the new epoch) while the static scan of the new file content still records that name, **When** the additive check runs, **Then** no "test removed" violation is reported for that name
+- `carried-f-e4234643ed2a#AC-1`: **Given** both epochs with `names_source: runner` for a changed file and a locked name that the new runner list omits while the static scan of the new content records that name on a conditionally skipped call (`it|test.skipIf(cond)(title, ...)` / `.runIf(cond)(...)`, or inside a `describe|suite.skipIf/runIf` block), **When** the additive check runs, **Then** no "test removed" violation is reported for that name (refined 2026-10-11, decision on f-acb392c9069d / f-894b09797380, see "Checkpoint Decisions")
 - `carried-f-e4234643ed2a#AC-2`: **Given** both epochs with `names_source: runner` for a changed file and a locked test deleted from the file (absent from both the runner list and the static scan), **When** the additive check runs, **Then** the "test removed" violation is reported as today
+- `carried-f-e4234643ed2a#AC-3`: **Given** both epochs with `names_source: runner` for a changed file and a locked name that the new runner list omits while its call stays in the new content without a conditional skip (moved into dead code or an uncalled function), **When** the additive check runs, **Then** the "test removed" violation is reported (added 2026-10-11, finding f-894b09797380)
 - `carried-f-295197454861#AC-1`: **Given** a statically scanned file with `describe.each(table)(titleExpr, () => { it("a", ...) })` (or `suite.each`) whose title is not a literal, **When** it is scanned, **Then** the nested test is recorded as `titleExpr > a` (the title expression as written), and `unresolved_titles` still counts the call once
 - `carried-f-b2ff9320ab87#AC-1`: **Given** a lock whose list command failed with a multi-line output tail, **When** `aidlc-gate lock` prints its text result, **Then** every warning is exactly one text line starting with `warning: `, and the `warnings` array of the JSON result holds the same messages as single lines
 
@@ -158,3 +159,13 @@ Property tests start with a plain example check before `fc.assert`.
 - CP-A: approved by Egor Morozov (delegated full-automation policy, recommended option "Approve").
 - CP-B: approved by Egor Morozov (delegated policy, recommended option "Approve the oracle"); red-0-1 exit 0, 14 of 14
   planned tests class `assertion`, accepted; lock epoch 1 (182 files, 105 runner, 77 scan).
+- Round 1 escalation `decision-needed` (f-894b09797380, f-acb392c9069d, f-2962a53c96cf): decided by Egor Morozov
+  (delegated policy, recommended option): the criterion of f-e4234643ed2a requires skipIf/runIf coverage; the
+  removal exemption applies only to names whose call (or enclosing suite) is conditionally skipped (`skipIf`/`runIf`),
+  the static scan recognises these calls; any other runner-omitted name is a removal. `carried-f-e4234643ed2a#AC-1`
+  refined, `#AC-3` added. The locked test `lock-carried.test.ts::... > a runner-omitted name still present in the scan
+  is not removed` contradicts the refined criterion and is amended through a test-wrong conflict.
+- Extra round 1 granted by Egor Morozov (delegated policy, prefer fixing over deferring) to fix the confirmed findings
+  f-4be7d4ca751d, f-894b09797380, f-acb392c9069d (medium/low, skipIf/runIf), f-5b04e9cf04e8 (skipped vs absent),
+  f-730feadafd4a and f-7f6001277672 (each-suite callback bound and name normalisation), f-1ff5c5ba34e6 and
+  f-3f4f0914f0d2 (single-line, control-free messages).

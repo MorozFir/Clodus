@@ -1,7 +1,8 @@
 {
   "abort": null,
   "attempts": {
-    "green-0": 1
+    "green-0": 1,
+    "red-1": 1
   },
   "base_commit": "84cfdca83d70323c12487108865217c4bf34d9dc",
   "bolt": "lock-test-names-unreported-signal",
@@ -148,7 +149,7 @@
   },
   "created": "2026-10-11T13:00:47Z",
   "escalation": null,
-  "extra_rounds_used": 0,
+  "extra_rounds_used": 1,
   "history": [
     {
       "at": "2026-10-11T13:00:47Z",
@@ -200,6 +201,61 @@
       "event": "green",
       "from": "implementing",
       "to": "verifying"
+    },
+    {
+      "at": "2026-10-11T13:28:57Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T13:39:50Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-11T13:40:20Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T13:46:10Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-11T13:46:10Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-11T13:46:51Z",
+      "detail": "extra round 1 granted by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-11T13:47:42Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T13:53:32Z",
+      "detail": "linked f-1ff5c5ba34e6, f-3f4f0914f0d2, f-4be7d4ca751d, f-5b04e9cf04e8, f-730feadafd4a, f-7f6001277672, f-894b09797380, f-acb392c9069d; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-11T13:54:33Z",
+      "detail": "epoch 2",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
     }
   ],
   "last_green": {
@@ -212,29 +268,39 @@
     "round": 0
   },
   "last_red": {
-    "attempt": 1,
-    "created": "2026-10-11T13:06:26.568Z",
+    "attempt": 2,
+    "created": "2026-10-11T13:53:32.602Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/red-0-1.json",
+    "path": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/red-1-2.json",
     "reviewed_tree": null,
-    "round": 0
+    "round": 1
   },
   "last_red_pass": {
-    "attempt": 1,
-    "created": "2026-10-11T13:06:26.568Z",
+    "attempt": 2,
+    "created": "2026-10-11T13:53:32.602Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/red-0-1.json",
+    "path": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/red-1-2.json",
     "reviewed_tree": null,
-    "round": 0
+    "round": 1
   },
-  "lock_epoch": 1,
+  "lock_epoch": 2,
   "lock_pending": false,
   "pending_outputs": {},
-  "phase": "verifying",
+  "phase": "implementing",
   "round": 1,
-  "round_stats": [],
+  "round_stats": [
+    {
+      "decision": "escalate",
+      "load_bearing": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
   "schema": "aidlc-loop-state/v1",
-  "updated": "2026-10-11T13:28:34Z"
+  "updated": "2026-10-11T13:54:33Z"
 }
