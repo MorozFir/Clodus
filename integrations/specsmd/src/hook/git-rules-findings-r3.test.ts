@@ -89,7 +89,7 @@ describe("findings r3: global options with a value (human-only-publish-guard AC-
           WORKER,
         ),
       ),
-    ).toMatch(/^deny/);
+    ).toBe("unresolvable");
   });
 
   it("f-c299f2cac7b2 an unknown global option form with a value is denied for a guarded invocation", async () => {

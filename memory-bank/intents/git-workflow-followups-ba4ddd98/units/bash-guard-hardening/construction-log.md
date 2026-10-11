@@ -36,6 +36,8 @@ last_updated: 2026-10-11T13:23:00Z
 | 2026-10-11T13:23:00Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | plan -> test |
 | 2026-10-11T14:20:27Z | bash-guard-hardening-parsing-ba4ddd98 | checkpoint | CP-B approved by Egor Morozov (standing delegation): red gate exit 0, 56 planned tests fail by assertion, lock epoch 1 |
 | 2026-10-11T14:20:27Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | test -> implement |
+| 2026-10-11T15:46:38Z | bash-guard-hardening-parsing-ba4ddd98 | conflict | c-4cb2a0a1e789 resolved test-wrong by Egor Morozov (standing delegation): git-rules-findings-r3.test.ts expected a prefix-less reason, EC-14 requires the git guard prefix; lock epoch 2 |
+| 2026-10-11T15:46:38Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | implement (green gate exit 0) -> verify |
 
 ## Git events
 

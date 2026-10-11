@@ -19,6 +19,14 @@ export interface SimpleCommand {
   // EN: A shell wrapper left after the single unwrap level: its inner string was not inspected.
   // RU: Обертка оболочки, оставшаяся после единственного уровня раскрытия: ее внутренняя строка не проверялась.
   readonly opaque: boolean;
+  // EN: The command runs in the background (its list ends with a single `&`): later commands may run before it finishes.
+  // RU: Команда выполняется в фоне (ее список заканчивается одиночным `&`): последующие команды могут выполниться раньше ее завершения.
+  readonly background?: boolean;
+  // EN: Ids of the subshell scopes that hold the command, outermost first (a subshell, a pipeline element, a background
+  // EN: list, a command substitution): a `cd` inside a scope does not outlive it. Absent when the command has no scope.
+  // RU: Идентификаторы областей подоболочек, содержащих команду, от внешней к внутренней (подоболочка, элемент конвейера,
+  // RU: фоновый список, подстановка команд): `cd` внутри области не переживает ее. Отсутствует, если областей нет.
+  readonly frames?: readonly number[];
 }
 
 export interface ParsedCommandLine {
@@ -57,11 +65,44 @@ interface Heredoc {
   stripTabs: boolean;
 }
 
+// EN: A command under construction with the texts of the command substitutions found inside it.
+// RU: Строящаяся команда с текстами подстановок команд, найденных внутри нее.
+interface Built {
+  assignments: string[];
+  words: string[];
+  redirects: Redirect[];
+  background: boolean;
+  frames: number[];
+  subs: string[];
+}
+
+// EN: A group `{ ...; }` or a subshell `( ... )` open at the moment; `list` holds the units of the current list, so a
+// EN: following `|` or `&` can mark them as run in a subshell.
+// RU: Открытая сейчас группа `{ ...; }` или подоболочка `( ... )`; `list` хранит единицы текущего списка, чтобы
+// RU: следующий `|` или `&` мог пометить их как выполняемые в подоболочке.
+interface Level {
+  readonly parent: Level | null;
+  readonly frame: number;
+  readonly group: boolean;
+  afterPipe: boolean;
+  lastFrame: number | null;
+  listFrames: number[];
+  listCommands: Built[];
+  readonly all: Built[];
+}
+
 interface Scan {
-  commands: SimpleCommand[];
-  substitutions: string[];
+  commands: Built[];
+  orphans: string[];
+  isolated: ReadonlySet<number>;
   unparsable: boolean;
 }
+
+let frameCounter = 0;
+const newFrame = (): number => {
+  frameCounter += 1;
+  return frameCounter;
+};
 
 const baseName = (word: string): string =>
   word.slice(word.lastIndexOf("/") + 1);
@@ -104,8 +145,19 @@ function closeParen(text: string, start: number): number {
 }
 
 function scan(text: string): Scan {
-  const commands: SimpleCommand[] = [];
-  const substitutions: string[] = [];
+  const commands: Built[] = [];
+  let substitutions: string[] = [];
+  const isolated = new Set<number>();
+  let level: Level = {
+    parent: null,
+    frame: 0,
+    group: false,
+    afterPipe: false,
+    lastFrame: null,
+    listFrames: [],
+    listCommands: [],
+    all: [],
+  };
   let unparsable = false;
   let assignments: string[] = [];
   let words: string[] = [];
@@ -142,14 +194,82 @@ function scan(text: string): Scan {
     words.push(value);
   };
 
+  // EN: Opens a group or a subshell; a subshell, and a group that follows a pipe, runs in its own scope.
+  // RU: Открывает группу или подоболочку; подоболочка и группа после конвейера выполняются в собственной области.
+  const openLevel = (subshell: boolean): void => {
+    const frame = newFrame();
+    if (subshell || level.afterPipe) {
+      isolated.add(frame);
+    }
+    level.afterPipe = false;
+    level = {
+      parent: level,
+      frame,
+      group: !subshell,
+      afterPipe: false,
+      lastFrame: null,
+      listFrames: [],
+      listCommands: [],
+      all: [],
+    };
+  };
+
+  const closeLevel = (subshell: boolean): void => {
+    const closed = level;
+    if (closed.parent === null || closed.group === subshell) {
+      return;
+    }
+    level = closed.parent;
+    level.lastFrame = closed.frame;
+    level.listFrames.push(closed.frame);
+    level.listCommands.push(...closed.all);
+    level.all.push(...closed.all);
+  };
+
+  const breakList = (): void => {
+    level.listFrames = [];
+    level.listCommands = [];
+    level.lastFrame = null;
+  };
+
   const endCommand = (): void => {
     endWord();
     pending = null;
     while (words.length > 0 && RESERVED.has(words[0] ?? "")) {
+      if (words[0] === "{") {
+        openLevel(false);
+      } else if (words[0] === "}") {
+        closeLevel(false);
+      }
       words = words.slice(1);
     }
     if (assignments.length > 0 || words.length > 0 || redirects.length > 0) {
-      commands.push({ assignments, words, redirects, opaque: false });
+      const own = newFrame();
+      if (level.afterPipe) {
+        isolated.add(own);
+      }
+      const frames: number[] = [];
+      for (let at: Level | null = level; at !== null; at = at.parent) {
+        if (at.parent !== null) {
+          frames.unshift(at.frame);
+        }
+      }
+      frames.push(own);
+      const built: Built = {
+        assignments,
+        words,
+        redirects,
+        background: false,
+        frames,
+        subs: substitutions,
+      };
+      substitutions = [];
+      commands.push(built);
+      level.afterPipe = false;
+      level.lastFrame = own;
+      level.listFrames.push(own);
+      level.listCommands.push(built);
+      level.all.push(built);
     }
     assignments = [];
     words = [];
@@ -319,6 +439,7 @@ function scan(text: string): Scan {
     }
     if (char === "\n") {
       endCommand();
+      breakList();
       index += 1;
       skipHeredocs();
       continue;
@@ -328,9 +449,36 @@ function scan(text: string): Scan {
       index = end === -1 ? text.length : end;
       continue;
     }
-    if (char === ";" || char === "(" || char === ")" || char === "|") {
+    if (char === ";") {
       endCommand();
+      breakList();
       index += 1;
+      continue;
+    }
+    if (char === "(" || char === ")") {
+      endCommand();
+      if (char === "(") {
+        openLevel(true);
+      } else {
+        closeLevel(true);
+      }
+      index += 1;
+      continue;
+    }
+    if (char === "|") {
+      endCommand();
+      if (next === "|") {
+        index += 2;
+        continue;
+      }
+      // EN: A pipeline element runs in a subshell: the element before the pipe and the one after it.
+      // RU: Элемент конвейера выполняется в подоболочке: элемент перед `|` и элемент после него.
+      if (level.lastFrame !== null) {
+        isolated.add(level.lastFrame);
+      }
+      level.lastFrame = null;
+      level.afterPipe = true;
+      index += next === "&" ? 2 : 1;
       continue;
     }
     if (char === "&") {
@@ -342,6 +490,19 @@ function scan(text: string): Scan {
         continue;
       }
       endCommand();
+      if (next === "&") {
+        index += 2;
+        continue;
+      }
+      // EN: A single `&` runs the whole list in the background, in a subshell.
+      // RU: Одиночный `&` запускает весь список в фоне, в подоболочке.
+      for (const frame of level.listFrames) {
+        isolated.add(frame);
+      }
+      for (const command of level.listCommands) {
+        command.background = true;
+      }
+      breakList();
       index += 1;
       continue;
     }
@@ -388,7 +549,7 @@ function scan(text: string): Scan {
     index += 1;
   }
   endCommand();
-  return { commands, substitutions, unparsable };
+  return { commands, orphans: substitutions, isolated, unparsable };
 }
 
 // EN: Result of reading a shell invocation: the inner string, an invocation whose options cannot be read, or no wrapper.
@@ -469,11 +630,59 @@ function wrapperOf(words: readonly string[]): Wrapper {
   return inner === undefined ? null : { inner };
 }
 
-function parseAt(text: string, depth: number): ParsedCommandLine {
+// EN: Copy of the nested commands placed in a new scope inside the frames of the command that holds them.
+// RU: Копия вложенных команд, помещенных в новую область внутри областей содержащей их команды.
+function nestedIn(
+  outer: SimpleCommand,
+  nested: readonly SimpleCommand[],
+  scoped: boolean,
+): SimpleCommand[] {
+  const frames = [...(outer.frames ?? []), ...(scoped ? [newFrame()] : [])];
+  return nested.map((command) => {
+    const merged = [...frames, ...(command.frames ?? [])];
+    return {
+      ...command,
+      ...(merged.length > 0 ? { frames: merged } : {}),
+      ...(outer.background === true ? { background: true } : {}),
+    };
+  });
+}
+
+function parseAt(
+  text: string,
+  depth: number,
+  ordered: boolean,
+): ParsedCommandLine {
   const scanned = scan(text);
   let unparsable = scanned.unparsable;
   const commands: SimpleCommand[] = [];
-  for (const command of scanned.commands) {
+  // EN: Commands of substitutions that follow the main commands when the order of execution is not requested.
+  // RU: Команды подстановок, идущие после основных команд, если порядок выполнения не запрошен.
+  const later: SimpleCommand[] = [];
+  const expand = (inner: string, outer: SimpleCommand): void => {
+    const nested = parseAt(inner, depth + 1, ordered);
+    unparsable = unparsable || nested.unparsable;
+    (ordered ? commands : later).push(
+      ...nestedIn(outer, nested.commands, true),
+    );
+  };
+  for (const built of scanned.commands) {
+    const frames = built.frames.filter((id) => scanned.isolated.has(id));
+    const command: SimpleCommand = {
+      assignments: built.assignments,
+      words: built.words,
+      redirects: built.redirects,
+      opaque: false,
+      ...(built.background ? { background: true } : {}),
+      ...(frames.length > 0 ? { frames } : {}),
+    };
+    // EN: The commands of a substitution run before the command that holds it.
+    // RU: Команды подстановки выполняются раньше команды, которая ее содержит.
+    if (depth < MAX_DEPTH) {
+      for (const inner of built.subs) {
+        expand(inner, command);
+      }
+    }
     const wrapper = wrapperOf(command.words);
     if (wrapper === null) {
       commands.push(command);
@@ -483,21 +692,29 @@ function parseAt(text: string, depth: number): ParsedCommandLine {
       commands.push({ ...command, opaque: true });
       continue;
     }
-    const unwrapped = parseAt(wrapper.inner, depth + 1);
+    const unwrapped = parseAt(wrapper.inner, depth + 1, ordered);
     unparsable = unparsable || unwrapped.unparsable;
-    commands.push(...unwrapped.commands);
+    // EN: `eval` runs in the current shell; a shell wrapper runs in a child process with its own working directory.
+    // RU: `eval` выполняется в текущей оболочке; обертка оболочки выполняется в дочернем процессе со своим каталогом.
+    commands.push(
+      ...nestedIn(
+        command,
+        unwrapped.commands,
+        baseName(command.words[0] ?? "") !== "eval",
+      ),
+    );
     if (command.redirects.length > 0 || command.assignments.length > 0) {
       commands.push({
-        assignments: command.assignments,
+        ...command,
         words: [],
-        redirects: command.redirects,
         opaque: false,
       });
     }
   }
+  commands.push(...later);
   if (depth < MAX_DEPTH) {
-    for (const inner of scanned.substitutions) {
-      const nested = parseAt(inner, depth + 1);
+    for (const inner of scanned.orphans) {
+      const nested = parseAt(inner, depth + 1, ordered);
       unparsable = unparsable || nested.unparsable;
       commands.push(...nested.commands);
     }
@@ -510,5 +727,15 @@ function parseAt(text: string, depth: number): ParsedCommandLine {
  * RU: Разбирает командную строку на простые команды. Не бросает исключений: незакрытые кавычки выставляют `unparsable`.
  */
 export function parseCommandLine(text: string): ParsedCommandLine {
-  return parseAt(text, 0);
+  return parseAt(text, 0, false);
+}
+
+/**
+ * EN: Like `parseCommandLine`, but the commands of a command substitution stand before the command that holds it, the
+ * EN: order in which the shell runs them.
+ * RU: Как `parseCommandLine`, но команды подстановки команд стоят перед содержащей их командой - в порядке, в котором
+ * RU: их выполняет оболочка.
+ */
+export function parseCommandLineOrdered(text: string): ParsedCommandLine {
+  return parseAt(text, 0, true);
 }
