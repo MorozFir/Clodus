@@ -23,7 +23,7 @@ The repository currently provides:
 |------|---------|
 | `.specsmd/aidlc/` | Materialized AI-DLC flow (never edited in place) and the project bolt type overlay |
 | `vendor/specsmd/` | Pristine upstream copy, manifest `UPSTREAM.yaml` and the recorded patches |
-| `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate` and `aidlc-hook` commands |
+| `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate`, `aidlc-hook` and `aidlc-git` commands |
 | `.claude/` | Role definition files, shared knowledge files and hook wiring of the verified construction loop |
 | `memory-bank/` | Project state of the methodology and `memory-bank/verification.yaml` |
 | `docs/en/`, `docs/ru/` | Documentation in English and Russian with identical content |
@@ -66,6 +66,14 @@ AI-DLC base:
 - [Vendoring and upgrade](docs/en/aidlc/vendoring.md): pinned upstream copy, patch set, `aidlc-sync` commands, upgrade
   procedure.
 
+Git workflow:
+
+- [Git workflow](docs/en/git/workflow.md): lifecycle of an intent, ids and branch names, worktree providers, integration,
+  release, hotfix, publish.
+- [Command reference](docs/en/git/cli.md): `aidlc-git` commands, options and exit codes.
+- [Configuration](docs/en/git/configuration.md): `memory-bank/git.yaml`, commit rules, `config init`.
+- [Guard rules and repository hooks](docs/en/git/hooks.md): Bash guard, git hooks, installation, troubleshooting, conflicts.
+
 Verified construction loop:
 
 - [Verified construction loop](docs/en/verification/loop.md): stages, loop phases, gates, test lock, findings ledger,
@@ -75,10 +83,33 @@ Verified construction loop:
 - [Configuration reference](docs/en/verification/configuration.md): `memory-bank/verification.yaml`, bolt overrides,
   `aidlc-gate` commands and exit codes, hooks, troubleshooting.
 
+## Git workflow
+
+Every git operation of the AI-DLC lifecycle runs through the `aidlc-git` command and stays within the Gitflow rules of the
+project: `main` and `dev` change only through an MR/PR, topic branches `<type>/<name>` start from `dev`, and each stage and
+bolt works in its own branch and worktree. Push and MR/PR creation happen only with `aidlc-git publish --confirm`.
+
+Id format: an intent id is `<intent-slug>-<hash>` with 8 lowercase hex characters (`rag-indexing-87d7fac1`), a bolt id is
+`<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories are plain slugs. Work branches are named
+`<topic>--<stage>[--<bolt-segment>]--<intent-id>`; the hash appears once, at the end.
+
+Worktrees are created through Orca when its runtime is reachable (the branch is renamed to the required name after the create)
+and through `git worktree add` otherwise. Repository git hooks that apply the same rules are installed explicitly with
+`aidlc-git hooks install`.
+
+```sh
+integrations/specsmd/bin/aidlc-git id new --kind intent --slug rag-indexing
+integrations/specsmd/bin/aidlc-git topic start --type feature --name rag-indexer --intent rag-indexing-87d7fac1
+integrations/specsmd/bin/aidlc-git status --intent rag-indexing-87d7fac1
+```
+
+Guides: [Git workflow](docs/en/git/workflow.md), [Command reference](docs/en/git/cli.md),
+[Configuration](docs/en/git/configuration.md), [Guard rules and repository hooks](docs/en/git/hooks.md).
+
 ## Contributing
 
 - Git workflow: Gitflow with topic branches from `dev` and work branches per AI-DLC stage, as described in
-  [AI-DLC methodology](docs/en/aidlc/methodology.md).
+  [Git workflow](docs/en/git/workflow.md) and [AI-DLC methodology](docs/en/aidlc/methodology.md).
 - Commits follow Conventional Commits in English.
 - Documentation is bilingual: every page under `docs/en/` has a page with the same name and content under `docs/ru/`.
 - Code comments are bilingual, English line first and Russian line second.
