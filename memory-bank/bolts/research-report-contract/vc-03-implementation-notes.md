@@ -1,0 +1,68 @@
+---
+stage: implement
+bolt: research-report-contract
+created: 2026-10-11T18:00:00Z
+---
+
+# Implementation Notes - research-report
+
+## Summary
+
+The research report contract is implemented as package `report` (validation, Markdown rendering and parsing, citation
+verification, persistence, fetch-log adapter), the embedded schema in package `schema`, and the two MCP tools and two
+CLI subcommands over the research service. All locked tests of the bolt pass with the race detector; the project build,
+vet and lint are clean.
+
+## Files Changed
+
+- [x] `internal/research/schema/schema.go` - embeds `report.schema.json` as `ReportSchema`; the schema file itself is unchanged.
+- [x] `internal/research/report/types.go` - only the comment of the retained `ErrNotImplemented` sentinel changed; no function returns it any more.
+- [x] `internal/research/report/validate.go` - `Validate` and `ValidateReport`; exported `ParseLocation` (shared `path:line` parser used by validation and verification).
+- [x] `internal/research/report/markdown.go` - `Render` and `Parse`; exported sentinel `ErrMarkdown` for documents that are not a report.
+- [x] `internal/research/report/verify.go` - `Verify` with the normalization, the line window and the fix mode.
+- [x] `internal/research/report/source.go` - fetch-log adapter; the truncation flag is copied from `fetch.Entry.Truncated` in one function (`pageOf`).
+- [x] `internal/research/report/persist.go` - `Save`, `Load`, exported helpers `CheckSlug` and `DeriveSlug`.
+- [x] `internal/research/tools/report_service.go` - `Service.ValidateReport` and `Service.SaveReport`, audit event per call, client-facing errors.
+- [x] `internal/research/tools/report_tools.go` - removed the unused `NewReportTools` constructor; the tool definitions are unchanged.
+- [x] `internal/research/tools/report_commands.go` - CLI `validate` and `save`; removed the unused `NewReportCommands` constructor; adds `ErrReportInvalid`.
+- [x] `internal/research/tools/tools.go` - `NewTools` and `toolOptions` register `research_validate_report` and `research_save_report`.
+- [x] `internal/research/tools/commands.go` - `newCommand` adds the `validate` and `save` subcommands and the group description mentions reports.
+
+## Decisions
+
+- **Violations come from explicit Go checks, the schema is the gate.** The JSON Schema library reports only the first failure and no location, while the criteria need every violation with the finding index. A single walk over the decoded document produces path-addressed violations; the embedded schema (compiled once) is then evaluated on the same document, and if it rejects something the walk missed, a generic violation is reported. `ValidateReport` encodes the struct and runs the same path, so both forms share one rule set. Alternative considered: per-subtree schema validation, rejected as more fragile than a plain walk.
+- **Timestamps and the uncited-finding rule are Go checks.** The schema library does not enforce `format`, and the "citations or unverified" rule cannot be stated in the schema; both are in the walk.
+- **Lossless Markdown.** Every text value is written as a block of lines indented by four spaces under a heading or label at column 0, so no text can be mistaken for structure; `Parse` reads the same fixed order, splitting on line feed only. `Parse` ends with `ValidateReport`, so a hand-edited invalid file is refused and `Load` equals `Parse` of the file. Amounts use the shortest decimal form that reads back exactly.
+- **Frontmatter values are JSON strings** (valid YAML), written without a YAML library, so a hostile question cannot close the block.
+- **Quote matching.** Both sides are folded (upper then lower case per rune) and every whitespace run, including the non-breaking space, becomes one space; the check is a single `strings.Contains` on the normalized text. Pages are normalized once per URL and files read once per path within a call.
+- **Internal citations** are accepted only if `ParseLocation` succeeds and `fs.ValidPath` holds before any open; files are read up to 4 MiB. Any open or read failure is `file-not-found`. The tool reads files through `os.OpenRoot` on the working directory at call time, which also refuses symbolic links that leave it.
+- **Fetch-log adapter.** Entries of the session are read once per source and indexed by requested and final URL; the latest entry with status `ok` supplies the text, an entry with another status makes the URL known but empty. Because the fetch bolt is merged, `Truncated` is taken from `fetch.Entry.Truncated` (not a literal false), in `pageOf` only.
+- **Persistence.** Exclusive creation (`O_EXCL`) for new files with suffixes `-2` up to `-10000`; `Overwrite` writes a temporary file in the target directory and renames it, removing it on failure. Slug is checked before any directory is created. Derived slugs keep letters and digits of any script, at most 60 characters.
+- **Tool behavior.** An invalid report is a normal result (`valid` false, violations, no `report`); `fix` implies verification and the result is valid when the repaired report is. Save returns a client-facing error for an invalid report or slug and an internal error for file system failures (paths are not shown to the client). The audit hash covers tool name, report bytes and switches; no report content enters the audit event.
+- **CLI.** `validate` and `save` take exactly one argument (file or `-`), read at most 8 MiB, print the tool result as one JSON line with `--json`, and exit with code 1 through `ErrReportInvalid` after printing when the report is invalid or citations remain failed. Slug and session flag values are checked as usage errors before the service is called.
+
+## Deviations
+
+- `NewReportTools` and `NewReportCommands` (stub constructors named in the test plan as "not wired") were removed because the tools and commands are now built directly by `NewTools`, `toolOptions` and `newCommand`; no test or caller used them.
+- Exported helpers added to package `report` beyond the plan: `ParseLocation`, `CheckSlug`, `DeriveSlug`, `ErrMarkdown`. They are used by validation, the CLI usage checks and persistence.
+- `report.schema.json` was not changed.
+- The plan states that the adapter sets `Truncated` as a literal false until the fetch bolt is merged; the fetch bolt is merged, so the flag comes from the entry.
+
+## Conflicts Raised
+
+None.
+
+## Green Gate
+
+- Last green report: not run by the implementer (the orchestrator runs the gate).
+- Attempts in this round: 1
+
+## Dependencies Added
+
+None. `github.com/google/jsonschema-go` was already in `go.mod`.
+
+## Developer Notes
+
+- Package statement coverage measured locally: 87% in `report`, 85% in `tools`.
+- `tools.ErrNotImplemented` and `report.ErrNotImplemented` remain only because locked tests reference them; nothing returns them.
+- The explicit checks and `report.schema.json` must be changed together; a divergence surfaces as the generic "does not match the report schema" violation.

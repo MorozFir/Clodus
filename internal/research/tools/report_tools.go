@@ -80,10 +80,3 @@ func saveReportTool(get serviceGetter) mcp.Tool {
 		},
 	}
 }
-
-// EN: NewReportTools builds the report tools; they are not part of NewTools yet, the implementation wires them in.
-// RU: NewReportTools строит инструменты отчетов; в NewTools они пока не входят, их подключит реализация.
-func NewReportTools(svc *Service) []mcp.Tool {
-	get := fixedService(svc)
-	return []mcp.Tool{validateReportTool(get), saveReportTool(get)}
-}

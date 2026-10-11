@@ -6,8 +6,8 @@ package report
 
 import "errors"
 
-// EN: ErrNotImplemented marks behavior that is not implemented yet.
-// RU: ErrNotImplemented помечает поведение, которое еще не реализовано.
+// EN: ErrNotImplemented marks behavior that is not supported; no function of the package returns it.
+// RU: ErrNotImplemented помечает неподдерживаемое поведение; ни одна функция пакета его не возвращает.
 var ErrNotImplemented = errors.New("not implemented")
 
 // EN: Confidence is the confidence level of a finding.

@@ -24,8 +24,10 @@ const (
 	maxLimit = 50
 )
 
-// EN: NewCommand builds the `research` command group (web-search, docs-search, code-search, paper-search, fetch).
-// RU: NewCommand строит группу команд `research` (web-search, docs-search, code-search, paper-search, fetch).
+// EN: NewCommand builds the `research` command group (web-search, docs-search, code-search, paper-search, fetch, validate,
+// EN: save).
+// RU: NewCommand строит группу команд `research` (web-search, docs-search, code-search, paper-search, fetch, validate,
+// RU: save).
 func NewCommand(svc *Service) cli.Command { return newCommand(fixedService(svc)) }
 
 // EN: NewCommandFromSource builds the `research` command group over a source that is bound later, so that building the
@@ -37,11 +39,11 @@ func NewCommandFromSource(src *Source) cli.Command { return newCommand(src.Servi
 // EN: newCommand builds the command group over a service getter.
 // RU: newCommand строит группу команд поверх получателя сервиса.
 func newCommand(get serviceGetter) cli.Command {
-	group := &cobra.Command{Use: groupTitle, Short: "Research gateway: search and page fetch"}
+	group := &cobra.Command{Use: groupTitle, Short: "Research gateway: search, page fetch and research reports"}
 	for i := range searchClasses {
 		group.AddCommand(searchCommand(get, i))
 	}
-	group.AddCommand(fetchCommand(get))
+	group.AddCommand(fetchCommand(get), validateReportCommand(get), saveReportCommand(get))
 	return cli.Command{Group: groupTitle, Cmd: group}
 }
 

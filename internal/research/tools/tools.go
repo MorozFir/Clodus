@@ -72,15 +72,17 @@ func fixedService(svc *Service) serviceGetter {
 	return func() (*Service, error) { return svc, nil }
 }
 
-// EN: NewTools builds the five research MCP tools (web, docs, code, paper search and fetch) over the service.
-// RU: NewTools строит пять MCP-инструментов исследований (поиск web, docs, code, paper и загрузка) поверх сервиса.
+// EN: NewTools builds the research MCP tools (web, docs, code, paper search, fetch, report validation and report saving)
+// EN: over the service.
+// RU: NewTools строит MCP-инструменты исследований (поиск web, docs, code, paper, загрузка, проверка и сохранение отчета)
+// RU: поверх сервиса.
 func NewTools(svc *Service) []mcp.Tool {
 	get := fixedService(svc)
-	list := make([]mcp.Tool, 0, len(searchClasses)+1)
+	list := make([]mcp.Tool, 0, len(searchClasses)+3)
 	for i := range searchClasses {
 		list = append(list, searchTool(get, i))
 	}
-	return append(list, fetchTool(get))
+	return append(list, fetchTool(get), validateReportTool(get), saveReportTool(get))
 }
 
 // EN: searchTool builds the search tool of the class at index i of searchClasses.
@@ -181,16 +183,20 @@ func fetchTool(get serviceGetter) mcp.Tool {
 	}
 }
 
-// EN: toolOptions registers the five tools into the MCP tool group; each constructor takes the source only, so that
+// EN: toolOptions registers the tools into the MCP tool group; each constructor takes the source only, so that
 // EN: building the tool list needs neither the storage nor the configuration.
-// RU: toolOptions регистрирует пять инструментов в группе MCP-инструментов; каждый конструктор принимает только источник,
+// RU: toolOptions регистрирует инструменты в группе MCP-инструментов; каждый конструктор принимает только источник,
 // RU: поэтому построение списка инструментов не требует ни хранилища, ни конфигурации.
 func toolOptions() []fx.Option {
-	opts := make([]fx.Option, 0, len(searchClasses)+1)
+	opts := make([]fx.Option, 0, len(searchClasses)+3)
 	for i := range searchClasses {
 		opts = append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return searchTool(src.Service, i) }))
 	}
-	return append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return fetchTool(src.Service) }))
+	return append(opts,
+		mcp.AsTool(func(src *Source) mcp.Tool { return fetchTool(src.Service) }),
+		mcp.AsTool(func(src *Source) mcp.Tool { return validateReportTool(src.Service) }),
+		mcp.AsTool(func(src *Source) mcp.Tool { return saveReportTool(src.Service) }),
+	)
 }
 
 // EN: Module is the fx module of the research tools and commands.
