@@ -22,7 +22,10 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 executor: sonnet
-owned_paths: []
+owned_paths:
+  - integrations/specsmd/src/hook/**
+  - integrations/specsmd/githooks/**
+  - integrations/specsmd/src/git/commands/hooks*.ts
 git:
   provider: orca
   branch: fix/git-workflow-followups--construction--bash-guard-hardening-parsing--git-workflow-followups-ba4ddd98
