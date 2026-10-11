@@ -1,3 +1,42 @@
+---
+unit: orca-live-check
+intent: git-workflow-followups-ba4ddd98
+created: 2026-10-11T13:50:00Z
+last_updated: 2026-10-11T14:15:00Z
+---
+
+# Construction Log: orca-live-check
+
+## Original Plan
+
+**From Inception**: 1 bolt planned
+**Planned Date**: 2026-10-11
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| orca-live-check-smoke-ba4ddd98 | orca-provider-live-smoke, inception-commit-paths | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| orca-live-check-smoke-ba4ddd98 | orca-provider-live-smoke, inception-commit-paths | in-progress | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-11T13:50:00Z | orca-live-check-smoke-ba4ddd98 | started | Stage 1: plan |
+| 2026-10-11T14:10:00Z | orca-live-check-smoke-ba4ddd98 | checkpoint | CP-A approved by Egor Morozov (recommended option, standing delegation); owned_paths fixed |
+| 2026-10-11T14:10:00Z | orca-live-check-smoke-ba4ddd98 | stage-complete | plan -> test |
+| 2026-10-11T15:30:00Z | orca-live-check-smoke-ba4ddd98 | checkpoint | CP-B approved by Egor Morozov (recommended option, standing delegation); red attempt 3 of 3 passed (15 assertion failures; attempts 1-2 failed on ids without the repository prefix), lock epoch 1 |
+| 2026-10-11T15:30:00Z | orca-live-check-smoke-ba4ddd98 | stage-complete | test -> implement |
+
 ## Git events
 
 | Timestamp | Event | Branch | Worktree | Commit |
