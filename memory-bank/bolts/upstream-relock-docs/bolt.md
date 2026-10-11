@@ -3,15 +3,25 @@ id: upstream-relock-docs
 unit: upstream-relock
 intent: gate-upstream-relock
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - document-upstream-relock
-created: 2026-10-11T19:43:09Z
-started: null
-completed: null
+created: 2026-10-11T19:43:09.000Z
+started: 2026-10-11T23:54:00.000Z
+completed: "2026-10-11T23:55:09Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [upstream-relock-lock-kind]
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T23:55:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-11T23:57:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-10-11T23:58:00.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - upstream-relock-lock-kind
 enables_bolts: []
 requires_units: []
 blocks: true
@@ -31,7 +41,7 @@ Verification guide en/ru (FR-4).
 
 ### Stories Included
 
-- [ ] **document-upstream-relock** - Priority: Must
+- [x] **document-upstream-relock** - Priority: Must
 
 ### Owned Paths
 
