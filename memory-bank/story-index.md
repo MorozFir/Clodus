@@ -185,3 +185,12 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 - **Must**: 109
 - **Should**: 14
+
+## gate-round-budget-0d16ae8f
+
+### gate-round-budget-0d16ae8f / round-budget
+
+- [ ] **raise-loop-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-gate-0d16ae8f`) - Must
+- [ ] **fix-round-on-selected-findings.md** ✅ GENERATED (round-budget, bolt `round-budget-gate-0d16ae8f`) - Must
+- [ ] **plan-stage-loop-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-docs-0d16ae8f`) - Must
+- [ ] **document-round-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-docs-0d16ae8f`) - Must
