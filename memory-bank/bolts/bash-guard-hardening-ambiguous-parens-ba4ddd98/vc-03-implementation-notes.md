@@ -78,3 +78,19 @@ A git word inside quoted arithmetic text is denied even when it is plain data, b
   comment of the helper was updated in both languages.
 - Reason: finding f-d6714928d5b9; the shell joins a continued line before reading the word.
 - No other file changed. Dependencies added: none. Conflicts raised: none.
+
+## Fix round 3
+
+- `integrations/specsmd/src/hook/shell.ts`, `arithmeticSubstitutions`: the remainder is now the arithmetic text
+  `text[from, to)` with only the spans of closed substitutions cut out (backtick pair, `$( )` closed by `closeParen`).
+  A nested `$(( ))` is processed recursively and its own remainder is inserted in place of its span. The `quotedEnd`
+  bookkeeping and the separate handling of single-quoted segments and backslash text in the remainder were removed.
+- The list of found substitution texts is unchanged, including substitutions inside single quotes. A backslash still
+  skips the next character during the scan; an unclosed substitution stops the scan and stays in the remainder.
+- Reason: findings f-1c757bdab298, f-826dea22c02f, f-5e4cae576711; the piecewise remainder skipped or duplicated text.
+- No other file changed. Dependencies added: none. Conflicts raised: none.
+- Deviation from the simplified wording: a substitution that opens inside a `'...'` pair is still inspected but is not
+  cut out of the remainder (a single boolean `quoted` toggled at `'` decides this). Without it, the locked tests
+  `f-1c757bdab298` (a backtick pair spanning `; git push ...` between two quoted backticks) and AC-4
+  (`$(( '$(git push ...)' ))`) were allowed or denied by the wrong rule, because the quote may be real for the reading
+  of the text as commands.

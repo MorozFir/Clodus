@@ -249,25 +249,36 @@ function arithmeticSubstitutions(
 ): { readonly found: string[]; readonly rest: string } {
   const found: string[] = [];
   let rest = "";
+  // EN: Start of the text not yet moved to the rest; only closed substitutions are cut out of it.
+  // RU: Начало текста, ещё не перенесённого в остаток; из него вырезаются только закрытые подстановки.
+  let kept = from;
   let index = from;
-  // EN: End of the quoted segment already added to the rest in full; its characters are scanned but not added again.
-  // RU: Конец квотированного сегмента, уже целиком добавленного в остаток; его символы просматриваются, но не добавляются повторно.
-  let quotedEnd = 0;
+  // EN: Whether `index` is inside a `'...'` pair. Bash runs a substitution there, so it is inspected, but the quote may be a
+  // EN: real one for the reading of the text as commands: such a substitution stays in the rest, and a git word in it
+  // EN: makes the text ambiguous.
+  // RU: Находится ли `index` внутри пары `'...'`. Bash выполняет подстановку и там, поэтому она проверяется, но при
+  // RU: чтении текста как команд кавычка может быть настоящей: такая подстановка остаётся в остатке, а слово git в ней
+  // RU: делает текст неоднозначным.
+  let quoted = false;
+  const cut = (end: number, closedAt: number): void => {
+    if (!quoted) {
+      rest += text.slice(kept, closedAt);
+      kept = end;
+    }
+    const quotes = text.slice(closedAt, end).split("'").length - 1;
+    quoted = quoted !== (quotes % 2 === 1);
+    index = end;
+  };
   while (index < to) {
     const char = text[index];
     if (char === "\\") {
-      rest += text.slice(index, Math.min(index + 2, to));
       index += 2;
       continue;
     }
     if (char === "'") {
-      // EN: Bash does not treat the quotes as such here: the quoted text goes to the rest as a whole and is also scanned
-      // EN: for substitutions, which bash runs.
-      // RU: Bash здесь не считает кавычки кавычками: квотированный текст целиком попадает в остаток и при этом
-      // RU: просматривается на подстановки, которые bash выполняет.
-      const end = text.indexOf("'", index + 1);
-      quotedEnd = end === -1 || end >= to ? to : end + 1;
-      rest += text.slice(index, quotedEnd);
+      quoted = !quoted;
+      index += 1;
+      continue;
     }
     if (char === "`") {
       const close = text.indexOf("`", index + 1);
@@ -275,7 +286,7 @@ function arithmeticSubstitutions(
         break;
       }
       found.push(text.slice(index + 1, close));
-      index = close + 1;
+      cut(close + 1, index);
       continue;
     }
     if (char === "$" && text[index + 1] === "(") {
@@ -284,8 +295,13 @@ function arithmeticSubstitutions(
         if (end !== -1 && end <= to) {
           const nested = arithmeticSubstitutions(text, index + 3, end - 2);
           found.push(...nested.found);
-          rest += ` ${nested.rest} `;
-          index = end;
+          if (quoted) {
+            cut(end, index);
+          } else {
+            rest += `${text.slice(kept, index)} ${nested.rest} `;
+            kept = end;
+            cut(end, end);
+          }
           continue;
         }
       }
@@ -294,15 +310,12 @@ function arithmeticSubstitutions(
         break;
       }
       found.push(text.slice(index + 2, close - 1));
-      index = close;
+      cut(close, index);
       continue;
-    }
-    if (index >= quotedEnd) {
-      rest += char ?? "";
     }
     index += 1;
   }
-  return { found, rest: rest + text.slice(index, to) };
+  return { found, rest: rest + text.slice(kept, to) };
 }
 
 // EN: A `git` or `gh` word: the names whose invocation the git rules judge.
