@@ -17,6 +17,8 @@ interface Lexed {
   readonly strings: Map<number, string | null>;
   /** EN: Same length as the source; only comments are blanked, strings stay. RU: Той же длины, что и исходный текст; заменены пробелами только комментарии, строки сохранены. */
   readonly plain: string;
+  /** EN: Same length as the source; like `code`, and regex literal contents are blanked too (bounds of calls and bodies only). RU: Той же длины, что и исходный текст; как `code`, и содержимое регулярных выражений тоже заменено пробелами (только границы вызовов и тел). */
+  readonly structure: string;
 }
 
 const ESCAPES: Record<string, string> = {
@@ -26,7 +28,80 @@ const ESCAPES: Record<string, string> = {
   "0": "\0",
 };
 
-function lex(content: string, go: boolean): Lexed {
+// EN: Words after which a `/` starts a regex literal.
+// RU: Слова, после которых `/` начинает регулярное выражение.
+const REGEX_WORDS = new Set([
+  "return",
+  "typeof",
+  "case",
+  "do",
+  "else",
+  "in",
+  "of",
+  "new",
+  "delete",
+  "void",
+  "throw",
+  "instanceof",
+  "yield",
+  "await",
+]);
+const REGEX_PREVIOUS = "(,=:[!&|?{};+-*%<>~^";
+
+// EN: Whether a `/` at `at` may start a regex literal, judging by the last significant character of `code` before it.
+// RU: Может ли `/` в позиции `at` начинать регулярное выражение, судя по последнему значимому символу `code` перед ним.
+function startsRegex(code: readonly string[], at: number): boolean {
+  let k = at - 1;
+  while (k >= 0 && /\s/.test(code[k] ?? "")) {
+    k -= 1;
+  }
+  if (k < 0) {
+    return true;
+  }
+  const previous = code[k] ?? "";
+  if (REGEX_PREVIOUS.includes(previous)) {
+    return true;
+  }
+  if (!/[\w$]/.test(previous)) {
+    return false;
+  }
+  let from = k;
+  while (from > 0 && /[\w$]/.test(code[from - 1] ?? "")) {
+    from -= 1;
+  }
+  return REGEX_WORDS.has(code.slice(from, k + 1).join(""));
+}
+
+// EN: End offset (after the flags) of the regex literal that starts at `at`, or `null` when a line break comes first.
+// RU: Смещение конца (после флагов) регулярного выражения, начинающегося в `at`, либо `null`, если раньше встретился перенос строки.
+function regexEnd(content: string, at: number): number | null {
+  let inClass = false;
+  for (let j = at + 1; j < content.length; j += 1) {
+    const c = content.charAt(j);
+    if (c === "\n") {
+      return null;
+    }
+    if (c === "\\") {
+      if (content.charAt(j + 1) === "\n") {
+        return null;
+      }
+      j += 1;
+    } else if (c === "[") {
+      inClass = true;
+    } else if (c === "]") {
+      inClass = false;
+    } else if (c === "/" && !inClass) {
+      let end = j + 1;
+      while (/[A-Za-z]/.test(content.charAt(end))) {
+        end += 1;
+      }
+      return end;
+    }
+  }
+  return null;
+}
+
+function lex(content: string, go: boolean, regex = false): Lexed {
   const code = content.split("");
   const plain = content.split("");
   const strings = new Map<number, string | null>();
@@ -60,6 +135,15 @@ function lex(content: string, go: boolean): Lexed {
       blank(i, stop);
       blankPlain(i, stop);
       i = stop;
+    } else if (
+      regex &&
+      char === "/" &&
+      startsRegex(code, i) &&
+      regexEnd(content, i) !== null
+    ) {
+      const end = regexEnd(content, i) ?? i + 1;
+      blank(i + 1, end - 1);
+      i = end;
     } else if (char === '"' || char === "'" || char === "`") {
       const raw = go && char === "`";
       const rune = go && char === "'";
@@ -92,7 +176,13 @@ function lex(content: string, go: boolean): Lexed {
       i += 1;
     }
   }
-  return { code: code.join(""), strings, plain: plain.join("") };
+  const joined = code.join("");
+  return {
+    code: joined,
+    strings,
+    plain: plain.join(""),
+    structure: go || regex ? joined : lex(content, false, true).code,
+  };
 }
 
 function bodyRange(code: string, from: number): [number, number] | null {
@@ -219,7 +309,7 @@ function jsTests(
         modifiers += simple[0];
         at += simple[0].length;
       } else if (condition !== null) {
-        const close = closeParen(lexed.code, at + condition[0].length);
+        const close = closeParen(lexed.structure, at + condition[0].length);
         if (close === null) {
           break;
         }
@@ -245,7 +335,7 @@ function jsTests(
       // RU: Таблица - это список аргументов в скобках либо шаблон с тегом; название идет во втором вызове.
       const table = tagged
         ? lexed.code.indexOf("`", argsAt) + 1
-        : closeParen(lexed.code, argsAt);
+        : closeParen(lexed.structure, argsAt);
       const call =
         table === null || table === 0
           ? null
@@ -257,8 +347,8 @@ function jsTests(
     }
     // EN: The callback of a suite is searched only inside the arguments of the same call.
     // RU: Колбэк набора ищется только внутри аргументов того же вызова.
-    const limit = closeParen(lexed.code, argsAt) ?? lexed.code.length;
-    const bounded = lexed.code.slice(0, limit);
+    const limit = closeParen(lexed.structure, argsAt) ?? lexed.code.length;
+    const bounded = lexed.structure.slice(0, limit);
     const quote = titleQuote(lexed.code, argsAt);
     if (quote === null) {
       // EN: A non-literal title of an each-call cannot be resolved statically.
@@ -268,7 +358,7 @@ function jsTests(
         // EN: A suite level with a non-literal title stays in the names as the title expression (comments removed, blanks collapsed).
         // RU: Уровень набора с нелитеральным названием остается в именах как выражение названия (без комментариев, пробелы схлопнуты).
         if (kind === "describe" || kind === "suite") {
-          const end = Math.min(argumentEnd(lexed.code, argsAt), limit);
+          const end = Math.min(argumentEnd(lexed.structure, argsAt), limit);
           const callback = /(=>|\))\s*\{/.exec(bounded.slice(end));
           const range =
             callback === null ? null : bodyRange(bounded, end + callback.index);

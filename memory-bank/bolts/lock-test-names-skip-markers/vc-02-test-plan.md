@@ -69,3 +69,7 @@ properties:
 ## Extensions
 
 None.
+
+## Amendments
+
+- Conflict `c-148602de1766`, resolved test-wrong by Egor Morozov: `integrations/specsmd/src/gate/tests/config.test.ts::parseVerificationConfig (AC-1) > fills the assertion and skip patterns of design 4.13 when the profile omits them`. The expected default `skip_patterns` now end with `".skipIf("`, `".runIf("` after `"xit("`, as required by `conditional-skip-lock-markers#AC-1` (plan Public interfaces item 1). Test title unchanged; traceability block unchanged.
