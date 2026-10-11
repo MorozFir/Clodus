@@ -30,6 +30,7 @@ type RuleId =
   | "branch-name"
   | "force-push"
   | "commit-message"
+  | "hooks-config"
   | "human-only";
 
 const GIT_TIMEOUT_MS = 5000;
@@ -39,7 +40,11 @@ const NODE_WORDS = new Set(["node", "nodejs"]);
 const DYNAMIC_TEXT = /[$`]/;
 const BRANCH_PREFIX = "refs/heads/";
 
-const EXPECTED_NAMES =
+/**
+ * EN: Text that lists the branch names FR-4 allows; shared with the repository git hooks.
+ * RU: Текст со списком имен веток, разрешенных FR-4; общий с хуками git репозитория.
+ */
+export const EXPECTED_NAMES =
   "expected feature/<name>, fix/<name>, hotfix/<name>, release/<major>.<minor>.<patch> or a work branch " +
   "<topic>--<stage>[--<bolt>]--<intent> with <name> in lowercase kebab-case";
 
@@ -680,7 +685,11 @@ type Branch =
   | { readonly kind: "none" }
   | { readonly kind: "unknown"; readonly why: string };
 
-type ConfigResult =
+/**
+ * EN: Loaded configuration or the joined problems of an invalid `memory-bank/git.yaml`.
+ * RU: Загруженная конфигурация либо объединенные проблемы некорректного `memory-bank/git.yaml`.
+ */
+export type ConfigResult =
   { readonly config: GitConfig } | { readonly problem: string };
 
 interface Run {
@@ -699,7 +708,11 @@ interface Run {
   effective: Map<Invocation, Branch> | undefined;
 }
 
-async function loadConfig(root: string): Promise<ConfigResult> {
+/**
+ * EN: Loads `memory-bank/git.yaml` of the repository at `root`; an invalid file gives `problem` instead of throwing.
+ * RU: Загружает `memory-bank/git.yaml` репозитория в `root`; некорректный файл дает `problem` вместо исключения.
+ */
+export async function loadConfig(root: string): Promise<ConfigResult> {
   try {
     return { config: await loadGitConfig(root) };
   } catch (error) {
@@ -1807,6 +1820,244 @@ async function checkCommitMessage(
 }
 
 // ---------------------------------------------------------------------------
+// EN: Rule hooks-config.  RU: Правило hooks-config.
+// ---------------------------------------------------------------------------
+
+const PROTECTED_CONFIG_KEYS = new Set([
+  "core.hookspath",
+  "aidlc.hooksinstalled",
+]);
+const PROTECTED_SECTIONS = new Set(["core", "aidlc"]);
+const CONFIG_READ_OPTIONS = new Set([
+  "--get",
+  "--get-all",
+  "--get-regexp",
+  "--get-urlmatch",
+  "--get-color",
+  "--get-colorbool",
+  "--list",
+  "-l",
+]);
+const CONFIG_WITH_VALUE = new Set([
+  "-f",
+  "--file",
+  "--blob",
+  "--default",
+  "--type",
+  "-t",
+  "--comment",
+]);
+const CONFIG_WRITE_OPTIONS = new Set([
+  "--add",
+  "--replace-all",
+  "--unset",
+  "--unset-all",
+]);
+const BYPASS_SUBS = new Set([
+  "commit",
+  "merge",
+  "cherry-pick",
+  "revert",
+  "am",
+  "push",
+]);
+const VALUE_LETTERS: Readonly<Record<string, string>> = {
+  commit: "mFCct",
+  merge: "mFsX",
+  "cherry-pick": "mX",
+  revert: "mX",
+  am: "pC",
+  push: "o",
+};
+const LONG_WITH_VALUE = new Set([
+  "--message",
+  "--file",
+  "--author",
+  "--date",
+  "--template",
+  "--reuse-message",
+  "--reedit-message",
+  "--fixup",
+  "--squash",
+  "--cleanup",
+  "--trailer",
+  "--strategy",
+  "--strategy-option",
+  "--push-option",
+  "--repo",
+  "--receive-pack",
+  "--exec",
+]);
+
+const isProtectedKey = (key: string): boolean =>
+  PROTECTED_CONFIG_KEYS.has(key.toLowerCase());
+
+const hooksConfigDenial = (inv: Invocation, reason: string): Decision =>
+  denial(
+    "hooks-config",
+    `${reason}: ${shown(inv.command.words)}; the repository hooks are managed only by aidlc-git hooks install | uninstall`,
+  );
+
+// EN: `git config` form that changes `core.hooksPath` or the marker, or `null` when the form only reads or touches other keys.
+// RU: Форма `git config`, меняющая `core.hooksPath` или маркер, либо `null`, если форма только читает или трогает другие ключи.
+function configProblem(rest: readonly string[]): string | null {
+  const operands: string[] = [];
+  let read = false;
+  let write = false;
+  let edit = false;
+  let section: "remove" | "rename" | null = null;
+  for (let position = 0; position < rest.length; position += 1) {
+    const arg = rest[position] ?? "";
+    if (arg === "--") {
+      operands.push(...rest.slice(position + 1));
+      break;
+    }
+    if (arg.startsWith("--")) {
+      const equals = arg.indexOf("=");
+      const name = equals === -1 ? arg : arg.slice(0, equals);
+      read = read || CONFIG_READ_OPTIONS.has(name);
+      write = write || CONFIG_WRITE_OPTIONS.has(name);
+      edit = edit || isLong(name, "--edit", 4);
+      if (name === "--remove-section") {
+        section = "remove";
+      } else if (name === "--rename-section") {
+        section = "rename";
+      }
+      if (equals === -1 && CONFIG_WITH_VALUE.has(name)) {
+        position += 1;
+      }
+    } else if (arg.startsWith("-") && arg.length > 1) {
+      for (let at = 1; at < arg.length; at += 1) {
+        const letter = arg.charAt(at);
+        if (letter === "e") {
+          edit = true;
+        } else if (letter === "l") {
+          read = true;
+        } else if (CONFIG_WITH_VALUE.has(`-${letter}`)) {
+          position += at === arg.length - 1 ? 1 : 0;
+          break;
+        }
+      }
+    } else {
+      operands.push(arg);
+    }
+  }
+  const verb = operands[0];
+  if (verb === "edit" || edit) {
+    return "git config opens the configuration for editing";
+  }
+  if (section !== null) {
+    const name = (operands[0] ?? "").toLowerCase();
+    const root = name.split(".")[0] ?? name;
+    return PROTECTED_SECTIONS.has(root) || DYNAMIC_TEXT.test(name)
+      ? `git config --${section}-section changes the section "${name}"`
+      : null;
+  }
+  const subcommand = verb === "set" || verb === "unset";
+  const keyed = subcommand ? operands.slice(1) : operands;
+  const key = keyed[0];
+  if (key === undefined) {
+    return null;
+  }
+  const writes = subcommand || write || (!read && keyed.length >= 2);
+  if (!writes) {
+    return null;
+  }
+  return isProtectedKey(key) || DYNAMIC_TEXT.test(key)
+    ? `git config changes ${key}`
+    : null;
+}
+
+// EN: Key named by a `-c <name>=<value>` or `--config-env <name>=<variable>` global option before the subcommand.
+// RU: Ключ, названный глобальной опцией `-c <name>=<value>` или `--config-env <name>=<variable>` перед подкомандой.
+function globalConfigProblem(inv: Invocation, git: GitCall): string | null {
+  const global = inv.args.slice(
+    0,
+    Math.max(0, inv.args.length - git.rest.length - 1),
+  );
+  for (let position = 0; position < global.length; position += 1) {
+    const arg = global[position] ?? "";
+    let setting: string | undefined;
+    if (arg === "-c" || arg === "--config-env") {
+      setting = global[position + 1];
+      position += 1;
+    } else if (arg.startsWith("--config-env=")) {
+      setting = arg.slice("--config-env=".length);
+    }
+    if (setting !== undefined) {
+      const key = setting.split("=")[0] ?? setting;
+      if (isProtectedKey(key)) {
+        return `git sets ${key} for one command`;
+      }
+    }
+  }
+  return null;
+}
+
+// EN: Environment assignments of the command that name `core.hooksPath` through the variables git reads configuration from.
+// RU: Присваивания окружения команды, называющие `core.hooksPath` через переменные, из которых git читает конфигурацию.
+function environmentProblem(inv: Invocation): string | null {
+  const hit = inv.command.assignments.find(
+    (item) =>
+      /^GIT_CONFIG_(?:PARAMETERS|KEY_[0-9]+)=/.test(item) &&
+      /core\.hookspath/i.test(item),
+  );
+  return hit === undefined
+    ? null
+    : `${hit.split("=")[0] ?? hit} sets core.hooksPath`;
+}
+
+// EN: `--no-verify` (also abbreviated to `--no-v`) and, for `commit`, `-n` outside the values of other options.
+// RU: `--no-verify` (в том числе сокращение до `--no-v`) и для `commit` опция `-n` вне значений других опций.
+function bypassProblem(git: GitCall): string | null {
+  if (!BYPASS_SUBS.has(git.sub)) {
+    return null;
+  }
+  const letters = VALUE_LETTERS[git.sub] ?? "";
+  for (let position = 0; position < git.rest.length; position += 1) {
+    const arg = git.rest[position] ?? "";
+    if (arg === "--") {
+      break;
+    }
+    if (arg.startsWith("--")) {
+      const equals = arg.indexOf("=");
+      const name = equals === -1 ? arg : arg.slice(0, equals);
+      if (isLong(name, "--no-verify", 6)) {
+        return `git ${git.sub} --no-verify skips the repository hooks`;
+      }
+      if (equals === -1 && LONG_WITH_VALUE.has(name)) {
+        position += 1;
+      }
+    } else if (arg.startsWith("-") && arg.length > 1) {
+      for (let at = 1; at < arg.length; at += 1) {
+        const letter = arg.charAt(at);
+        if (git.sub === "commit" && letter === "n") {
+          return "git commit -n skips the repository hooks";
+        }
+        if (letters.includes(letter)) {
+          position += at === arg.length - 1 ? 1 : 0;
+          break;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function checkHooksConfig(inv: Invocation): Decision | null {
+  const git = inv.git;
+  if (git === null) {
+    return null;
+  }
+  const reason =
+    environmentProblem(inv) ??
+    globalConfigProblem(inv, git) ??
+    (git.sub === "config" ? configProblem(git.rest) : null) ??
+    bypassProblem(git);
+  return reason === null ? null : hooksConfigDenial(inv, reason);
+}
+
+// ---------------------------------------------------------------------------
 // EN: Rule human-only.  RU: Правило human-only.
 // ---------------------------------------------------------------------------
 
@@ -1894,6 +2145,7 @@ export async function checkGit(
     (inv) => checkBranchName(run, inv),
     (inv) => checkForcePush(inv),
     (inv) => checkCommitMessage(run, inv),
+    (inv) => checkHooksConfig(inv),
     (inv) => checkHumanOnly(run, inv),
   ];
   for (const rule of rules) {
