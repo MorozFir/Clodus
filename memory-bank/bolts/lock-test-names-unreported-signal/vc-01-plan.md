@@ -156,3 +156,5 @@ Property tests start with a plain example check before `fc.assert`.
 ## Checkpoint Decisions
 
 - CP-A: approved by Egor Morozov (delegated full-automation policy, recommended option "Approve").
+- CP-B: approved by Egor Morozov (delegated policy, recommended option "Approve the oracle"); red-0-1 exit 0, 14 of 14
+  planned tests class `assertion`, accepted; lock epoch 1 (182 files, 105 runner, 77 scan).
