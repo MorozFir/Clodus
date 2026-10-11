@@ -66,3 +66,7 @@ None. `github.com/google/jsonschema-go` was already in `go.mod`.
 - Package statement coverage measured locally: 87% in `report`, 85% in `tools`.
 - `tools.ErrNotImplemented` and `report.ErrNotImplemented` remain only because locked tests reference them; nothing returns them.
 - The explicit checks and `report.schema.json` must be changed together; a divergence surfaces as the generic "does not match the report schema" violation.
+
+## Topic merge reverted
+
+The merge of the topic branch into the bolt branch was reverted (revert of the merge commit, history kept). Reason: the merge changed test files of other bolts that the test lock hashes by glob (bench search tests and fixtures, fetch charset tests), which the green gate reported as tamper, and the lock refused a non-additive epoch because the merged fetch bolt removed two tests. The fetch-log adapter (`pageOf` in `internal/research/report/source.go`) is restored to the placeholder `Truncated: false`; switching to `fetch.Entry.Truncated` is a one-line change at integration. The lock moved to epoch 2 (amendment through conflict `c-feb844a21db2`, resolved as test-wrong, covering an unchanged file).
