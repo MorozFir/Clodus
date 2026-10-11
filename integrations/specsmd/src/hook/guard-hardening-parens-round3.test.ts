@@ -20,7 +20,7 @@ import type { Caller } from "./path-rules.js";
 afterEach(cleanupTempDirs);
 
 const MAIN_SESSION: Caller = { agentId: undefined, role: null };
-const UNRESOLVABLE_DENIAL = /^deny: git guard \[unresolvable\]/;
+const GIT_GUARD_DENIAL = /^deny: git guard \[[a-z-]+\]:/;
 
 interface Project {
   readonly root: string;
@@ -64,8 +64,12 @@ async function expectAll(
   }
 }
 
+// EN: Updated in bolt bash-guard-hardening-arith-substitution: `((a) && (b))` is nested subshells in bash, so the
+// EN: commands inside are scanned and denied by the git rules; the rule name is not fixed to `unresolvable`.
+// RU: Обновлено в болте bash-guard-hardening-arith-substitution: `((a) && (b))` в bash - вложенные подоболочки, поэтому
+// RU: команды внутри сканируются и запрещаются правилами git; имя правила не привязано к `unresolvable`.
 describe("guard-hardening-parens-round3", () => {
-  it("f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution does not hide a following git command", async () => {
+  it("f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution in nested subshells does not hide a following git command", async () => {
     const project = makeProject();
     await expectAll(
       project,
@@ -75,11 +79,11 @@ describe("guard-hardening-parens-round3", () => {
         "((cd sub) && (echo '`'; gh pr merge; echo '`'))",
         "((cd sub) && (echo '$('; gh pr merge; echo ')'))",
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 
-  it("f-826dea22c02f a backslash pair inside a quoted segment does not alter a following quote-split git word", async () => {
+  it("f-826dea22c02f a backslash pair inside a quoted segment of nested subshells does not alter a following quote-split git word", async () => {
     const project = makeProject();
     await expectAll(
       project,
@@ -88,7 +92,7 @@ describe("guard-hardening-parens-round3", () => {
         "((cd sub) && (echo \"\\\\\"; git'' push --force origin main))",
         "((cd sub) && (echo \"'\\x\"; g\"\"h pr merge))",
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 

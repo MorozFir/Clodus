@@ -126,20 +126,25 @@ describe("ambiguous-paren-fail-closed", () => {
     );
   });
 
+  // EN: Updated in bolt bash-guard-hardening-arith-substitution: a quoted `$(` in arithmetic text is a substitution that
+  // EN: bash runs, so its command is inspected and denied by the git rules; a bare git word stays `unresolvable`.
+  // RU: Обновлено в болте bash-guard-hardening-arith-substitution: `$(` в кавычках в арифметическом тексте - подстановка,
+  // RU: которую bash выполняет, поэтому ее команда проверяется и запрещается правилами git; голое слово git остается `unresolvable`.
   it("AC-4 a single quote inside arithmetic text does not hide a following git command", async () => {
     const project = makeProject();
     await expectAll(
       project,
-      [
-        `echo $(( '$(${PUSH})' ))\ngit status`,
-        `echo $(( ' git ' ))\n${PUSH}`,
-        `(( 'gh' ))\n${PUSH}`,
-      ],
+      [`echo $(( '$(${PUSH})' ))\ngit status`],
+      GIT_GUARD_DENIAL,
+    );
+    await expectAll(
+      project,
+      [`echo $(( ' git ' ))\n${PUSH}`, `(( 'gh' ))\n${PUSH}`],
       UNRESOLVABLE_DENIAL,
     );
   });
 
-  it("EC-1 adjacent-pair forms that hold nested subshells or a substitution are denied with the unresolvable rule", async () => {
+  it("EC-1 adjacent-pair forms that hold nested subshells or a substitution are denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
@@ -149,23 +154,25 @@ describe("ambiguous-paren-fail-closed", () => {
         `echo $(( echo a ) ; ${PUSH} ; ( echo b ))`,
         `x=$( ((cd sub) && (${PUSH})) )`,
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 
-  it("EC-1 the double-quoted form is denied with the unresolvable rule", async () => {
+  it("EC-1 the double-quoted form is denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
-      [
-        `echo "$(( echo a ) ; ${PUSH} ; ( echo b ))"`,
-        `echo "$(( (cd sub) && (${PUSH}) ))"`,
-      ],
+      [`echo "$(( echo a ) ; ${PUSH} ; ( echo b ))"`],
+      GIT_GUARD_DENIAL,
+    );
+    await expectAll(
+      project,
+      [`echo "$(( (cd sub) && (${PUSH}) ))"`],
       UNRESOLVABLE_DENIAL,
     );
   });
 
-  it("EC-1 the bash -c and eval forms are denied with the unresolvable rule", async () => {
+  it("EC-1 the bash -c and eval forms are denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
@@ -175,7 +182,7 @@ describe("ambiguous-paren-fail-closed", () => {
         `eval "((cd sub) && (${PUSH}))"`,
         `eval 'echo $(( echo a ) ; ${PUSH} ; ( echo b ))'`,
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 
