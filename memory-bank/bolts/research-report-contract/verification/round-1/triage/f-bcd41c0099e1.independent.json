@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-bcd41c0099e1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/report-persistence.md:24",
+      "note": "AC-3 requires 'the same validation as the JSON report' without naming whether that means the same rules or the same entry points"
+    },
+    {
+      "ref": "internal/research/report/markdown.go:129-146",
+      "note": "Parse (reached through Load at persist.go:220-226) runs ValidateReport, which re-encodes and calls Validate, so reading (a) is met in the Go API"
+    },
+    {
+      "ref": "internal/research/report/validate.go:57-62",
+      "note": "Validate decodes the input as JSON and turns any decode error into the violation 'not a JSON document'"
+    },
+    {
+      "ref": "internal/research/tools/report_commands.go:42-51",
+      "note": "CLI validate passes the raw file bytes to ValidateReport, which reaches report.Validate at report_service.go:83, so a saved .md with frontmatter is reported invalid"
+    },
+    {
+      "ref": "memory-bank/bolts/research-report-contract/vc-01-plan.md:71",
+      "note": "the plan maps the saved-file check to Load/Parse plus Validate only"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-3 means the same validation rules or the same validation entry points for the saved Markdown file. Load/Parse applies the identical rules through ValidateReport (markdown.go:143, validate.go:89-95), while the CLI and MCP validate paths feed raw bytes to the JSON decoder (report_commands.go:42-51, report_service.go:83, validate.go:58-61) and report a saved .md as 'not a JSON document'. The criterion text supports both readings and only the plan's interface line chooses reading (a), so the ambiguity and the observed CLI behavior are both as stated, and low severity fits."
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-724a445fd2ac",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/report/verify.go:147-154", "note": "checkInternal only checks ParseLocation and fs.ValidPath, then reads the file; no file-type check."},
+    {"ref": "internal/research/report/verify.go:179-191", "note": "readLines calls files.Open(path) and io.ReadAll with no Stat or IsRegular guard and no context parameter."},
+    {"ref": "internal/research/report/verify.go:72-75", "note": "Context is checked only between citations, so it cannot interrupt a blocked Open or read."},
+    {"ref": "internal/research/tools/report_service.go:116-125", "note": "Files is os.OpenRoot(\".\").FS(), so a FIFO in the working directory is opened through it."},
+    {"ref": "/home/morozfir/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.8.linux-amd64/src/os/root_unix.go:82-85", "note": "Root open uses openat with O_NOFOLLOW|O_CLOEXEC|flag and no O_NONBLOCK, so a read-only open of a FIFO blocks until a writer appears."}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an internal citation naming a FIFO reaches a blocking open with no regular-file guard and no context-aware cancellation. readLines (verify.go:179-191) opens the path from os.Root.FS (report_service.go:116-125) without a Stat or IsRegular check, the root openat carries no O_NONBLOCK, and ctx is consulted only between citations (verify.go:72). The guard quoted in the finding's evidence is absent from the code, so the defect stands as stated, and low severity fits the rare precondition of a FIFO in the working tree."
+}

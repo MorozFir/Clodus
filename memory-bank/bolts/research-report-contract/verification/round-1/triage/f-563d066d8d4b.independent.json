@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-563d066d8d4b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/report/verify.go:203-219",
+      "note": "normalize maps each rune separately with unicode.ToLower(unicode.ToUpper(r)); a one-rune-to-many mapping such as the full fold of U+00DF to 'ss' or of U+FB01 to 'fi' cannot happen here"
+    },
+    {
+      "ref": "internal/research/report/verify.go:112",
+      "note": "the quote goes through the same normalize"
+    },
+    {
+      "ref": "internal/research/report/verify.go:128-139",
+      "note": "normalized page text is compared with strings.Contains; no match returns quote-not-found"
+    },
+    {
+      "ref": "memory-bank/bolts/research-report-contract/vc-01-plan.md:77",
+      "note": "plan says 'Unicode case folding'"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/citation-verification.md:23",
+      "note": "story only says 'case normalization'"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether quote matching handles the full Unicode case-folding pairs that the plan's wording 'Unicode case folding' can be read to include. normalize (verify.go:203-219) folds case one rune at a time with ToLower(ToUpper(r)) and is applied to both the quote (line 112) and the page text (line 128), so 'Straße' stays 'straße', 'STRASSE' becomes 'strasse', and strings.Contains at line 134 fails with quote-not-found as the trigger states. The code does simple folding while plan line 77 does not say simple or full and the story (AC-2, line 23) only says 'case normalization', so the ambiguity is real and the low severity fits a decision the owner has to make."
+}
