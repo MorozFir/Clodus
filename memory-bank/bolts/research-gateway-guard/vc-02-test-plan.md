@@ -67,6 +67,7 @@ Decisions of the test author that the implementer must follow (the plan leaves t
 - `internal/research/guard/fragments.go` - `FileSource`, `StatSource`, `GitSource` (methods return `ErrNotImplemented`), `Index` with options; `Find` returns `ErrNotImplemented`.
 - `internal/research/guard/policy.go` - `EndpointSource`, `Resolver`, `Policy` (`Allow` returns `ErrNotImplemented`, `IsLocal` false), `NewRegistryEndpoints` (knows no provider).
 - `internal/research/guard/observer.go` - `NewAuditObserver` returns an observer that returns `ErrNotImplemented`.
+- `internal/research/guard/guard.go` (fix round 2) - `Option`, `WithLogger` (stores the logger, nothing logs yet), `New` accepts options.
 - `internal/research/guard/module.go` - empty `fx.Module("research-guard")`.
 - `internal/research/router/observer.go` - `Observer`, `Outcome`, `ObserversGroup`, `ErrInvalidObserver`, `AsObserver` (empty option).
 - `internal/research/router/router.go` - `Params.Observers`, `WithObservers` (no-op); `decorator.go` is unchanged.
@@ -111,7 +112,18 @@ properties:
   - { ref: "local-only-and-audit#AC-1", test: "internal/research/guard/property_test.go::TestRouter_PropertyLocalOnlyCallsNoExternalProvider" }
   - { ref: "local-default#AC-1", test: "internal/research/guard/property_test.go::TestPolicy_PropertyLiteralAddressIsLocalIffLoopbackPrivateOrLinkLocal" }
   - { ref: "local-default#AC-2", test: "internal/research/guard/property_test.go::TestPolicy_PropertyLiteralAddressIsLocalIffLoopbackPrivateOrLinkLocal" }
-extensions: {}
+extensions:
+  "f-f622643304ed": { tests: ["internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithQuotedValuesAreFlagged", "internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithShortQuotedValuesAreClean"], epoch: 3 }
+  "f-933f688dde41": { tests: ["internal/research/guard/secrets_extension_test.go::TestDetector_UnquotedAssignmentsAreFlagged", "internal/research/guard/secrets_extension_test.go::TestDetector_UnquotedProseIsNotFlagged", "internal/research/guard/secrets_extension_test.go::TestCheckFetch_UnquotedSecretInQueryStringRejected", "internal/research/guard/secrets_extension_test.go::TestCheckQuery_UnquotedSecretRejected"], epoch: 3 }
+  "f-58b0530bd6eb": { tests: ["internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanIsBounded", "internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanHonoursContext", "internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryStillFindsVerbatimFragment"], epoch: 3 }
+  "f-eee2c13e7f3d": { tests: ["internal/research/guard/fragments_extension_test.go::TestCheckQuery_IndexUnavailableIsReasonedViolation", "internal/research/guard/fragments_extension_test.go::TestCheckQuery_ShortQueryPassesWhenIndexUnavailable", "internal/research/guard/fragments_extension_test.go::TestRouter_IndexUnavailableGivesGuardUnavailableReason"], epoch: 3 }
+  "f-0942b7799717": { tests: ["internal/research/guard/git_source_extension_test.go::TestGitSource_SubdirectoryListsWholeRepository", "internal/research/guard/git_source_extension_test.go::TestGitSource_SubdirectoryIndexFindsSiblingFragment"], epoch: 3 }
+  "f-1e3b952c8e8f": { tests: ["internal/research/guard/observer_extension_test.go::TestAuditObserver_CancelledContextKeepsLocalProviderUnaudited"], epoch: 3 }
+  "f-aac97bd9c236": { tests: ["internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchesSecretValueOnly", "internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchingTheValueSuppressesURLCredentials"], epoch: 3 }
+  "f-5b260c2cd92f": { tests: ["internal/research/guard/fragments_extension_test.go::TestIndex_NulAfterSniffWindowKeepsFileIndexed", "internal/research/guard/fragments_extension_test.go::TestIndex_NulInsideSniffWindowSkipsFile"], epoch: 3 }
+  "f-9678bf567bf4": { tests: ["internal/research/router/observer_cancel_test.go::TestRoute_ObserverSeesCancelledCall", "internal/research/router/observer_cancel_test.go::TestRoute_ObserverErrorIsJoinedWithCancellation"], epoch: 3 }
+  "f-7683cae65bd3": { tests: ["internal/research/module_doc_test.go::TestModule_PackageCommentNamesGuardInBothLanguages"], epoch: 3 }
+  "f-ba616226b4a7": { tests: ["internal/research/config/guard_bounds_test.go::TestLoad_MaxCodeFragmentTooLargeFails", "internal/research/config/guard_bounds_test.go::TestLoad_BroadAllowlistPatternFails", "internal/research/config/guard_bounds_test.go::TestLoad_NarrowAllowlistPatternsLoad", "internal/research/guard/module_settings_audit_test.go::TestModule_DefaultSettingsStartSilently", "internal/research/guard/module_settings_audit_test.go::TestModule_NonDefaultSettingsWarnAndAuditAtStartup", "internal/research/guard/module_settings_audit_test.go::TestModule_SettingsAuditHashCoversSettings"], epoch: 3 }
 ```
 
 ## Properties
@@ -129,7 +141,19 @@ None.
 
 ## Extensions
 
-None yet.
+Fix round 2 (epoch 3): tests for the human-approved fixes of verification round 1, additive only. The tests of `f-5b260c2cd92f` and `f-9678bf567bf4` pin behavior that already exists (missing-test findings) and pass against the current code.
+
+- `f-f622643304ed` (epoch 3): generic secret rule misses prefixed names with quoted values - `internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithQuotedValuesAreFlagged`, `internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithShortQuotedValuesAreClean`
+- `f-933f688dde41` (epoch 3): unquoted key=value secrets in queries and fetch URLs - `internal/research/guard/secrets_extension_test.go::TestDetector_UnquotedAssignmentsAreFlagged`, `internal/research/guard/secrets_extension_test.go::TestDetector_UnquotedProseIsNotFlagged`, `internal/research/guard/secrets_extension_test.go::TestCheckFetch_UnquotedSecretInQueryStringRejected`, `internal/research/guard/secrets_extension_test.go::TestCheckQuery_UnquotedSecretRejected`
+- `f-58b0530bd6eb` (epoch 3): fragment scan work unbounded in query length - `internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanIsBounded`, `internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanHonoursContext`, `internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryStillFindsVerbatimFragment`
+- `f-eee2c13e7f3d` (epoch 3): unavailable fragment index gives a bare error without reason or log - `internal/research/guard/fragments_extension_test.go::TestCheckQuery_IndexUnavailableIsReasonedViolation`, `internal/research/guard/fragments_extension_test.go::TestCheckQuery_ShortQueryPassesWhenIndexUnavailable`, `internal/research/guard/fragments_extension_test.go::TestRouter_IndexUnavailableGivesGuardUnavailableReason`
+- `f-0942b7799717` (epoch 3): GitSource lists only the subdirectory of a working directory inside the repository - `internal/research/guard/git_source_extension_test.go::TestGitSource_SubdirectoryListsWholeRepository`, `internal/research/guard/git_source_extension_test.go::TestGitSource_SubdirectoryIndexFindsSiblingFragment`
+- `f-1e3b952c8e8f` (epoch 3): audit observer reclassifies a local provider on a cancelled context - `internal/research/guard/observer_extension_test.go::TestAuditObserver_CancelledContextKeepsLocalProviderUnaudited`
+- `f-aac97bd9c236` (epoch 3): allow-list matched against the whole url-credentials span - `internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchesSecretValueOnly`, `internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchingTheValueSuppressesURLCredentials`
+- `f-5b260c2cd92f` (epoch 3): binary sniff limit untested (late-nul fixture without NUL) - `internal/research/guard/fragments_extension_test.go::TestIndex_NulAfterSniffWindowKeepsFileIndexed`, `internal/research/guard/fragments_extension_test.go::TestIndex_NulInsideSniffWindowSkipsFile` (not-reproduced: passes against the current code)
+- `f-9678bf567bf4` (epoch 3): observation of a cancelled provider attempt untested - `internal/research/router/observer_cancel_test.go::TestRoute_ObserverSeesCancelledCall`, `internal/research/router/observer_cancel_test.go::TestRoute_ObserverErrorIsJoinedWithCancellation` (not-reproduced: passes against the current code)
+- `f-7683cae65bd3` (epoch 3): Russian package comment of internal/research not updated - `internal/research/module_doc_test.go::TestModule_PackageCommentNamesGuardInBothLanguages`
+- `f-ba616226b4a7` (epoch 3): guard settings from a cloned repository: bounds, broad allow-list, startup warn and audit - `internal/research/config/guard_bounds_test.go::TestLoad_MaxCodeFragmentTooLargeFails`, `internal/research/config/guard_bounds_test.go::TestLoad_BroadAllowlistPatternFails`, `internal/research/config/guard_bounds_test.go::TestLoad_NarrowAllowlistPatternsLoad`, `internal/research/guard/module_settings_audit_test.go::TestModule_DefaultSettingsStartSilently`, `internal/research/guard/module_settings_audit_test.go::TestModule_NonDefaultSettingsWarnAndAuditAtStartup`, `internal/research/guard/module_settings_audit_test.go::TestModule_SettingsAuditHashCoversSettings`
 
 ## Amendments
 

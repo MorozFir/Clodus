@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/MorozFir/clodus/internal/research/provider"
@@ -57,12 +58,27 @@ type Guard struct {
 	detector *Detector
 	index    *Index
 	policy   *Policy
+	logger   *slog.Logger
+}
+
+// EN: Option changes how a Guard is built.
+// RU: Option изменяет способ построения Guard.
+type Option func(*Guard)
+
+// EN: WithLogger sets the logger that receives the cause when the fragment index cannot be built.
+// RU: WithLogger задает логгер, получающий причину, когда индекс фрагментов не удалось построить.
+func WithLogger(l *slog.Logger) Option {
+	return func(g *Guard) { g.logger = l }
 }
 
 // EN: New builds a Guard.
 // RU: New строит Guard.
-func New(d *Detector, idx *Index, p *Policy) *Guard {
-	return &Guard{detector: d, index: idx, policy: p}
+func New(d *Detector, idx *Index, p *Policy, opts ...Option) *Guard {
+	g := &Guard{detector: d, index: idx, policy: p}
+	for _, opt := range opts {
+		opt(g)
+	}
+	return g
 }
 
 // EN: CheckQuery scans Text, Library and Version for secrets, then Text for repository code fragments.
