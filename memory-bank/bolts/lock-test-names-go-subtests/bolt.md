@@ -3,16 +3,33 @@ id: lock-test-names-go-subtests
 unit: lock-test-names
 intent: gate-test-scan-each
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - go-dynamic-subtest-names
-created: 2026-10-09T20:09:24Z
-started: null
-completed: null
+created: 2026-10-09T20:09:24.000Z
+started: 2026-10-11T12:59:48.000Z
+completed: "2026-10-11T14:38:04Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [lock-test-names-runner-list]
-enables_bolts: [lock-test-names-docs]
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T13:01:34.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-11T13:06:12.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-11T13:37:46.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-11T14:37:46.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T14:37:46.000Z
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - lock-test-names-runner-list
+enables_bolts:
+  - lock-test-names-docs
 requires_units: []
 blocks: true
 complexity:
@@ -21,6 +38,10 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 work_branch: fix/gate-test-scan-each--construction--lock-test-names-go-subtests--gate-test-scan-each
+verification:
+  profile: ts
+  stub_files:
+    - integrations/specsmd/src/gate/tests/go-subtests.ts
 ---
 
 ## Bolt: lock-test-names-go-subtests

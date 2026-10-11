@@ -7,6 +7,7 @@ import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Hex } from "../../shared/hash.js";
 import { canonicalJson } from "./canonical-json.js";
+import { findDynamicRuns, goSubtestNames } from "./go-subtests.js";
 import { listTestNames } from "./list-tests.js";
 import { isRecord, Shape } from "./shape.js";
 import {
@@ -247,6 +248,70 @@ function additiveViolations(
 }
 
 /**
+ * EN: Replaces the scanned names of Go test files that contain dynamic `t.Run` calls with the names of a
+ * EN: `go test -json` run; a file whose names cannot be obtained keeps the scan and counts its dynamic calls.
+ * RU: Заменяет разобранные имена файлов Go-тестов с динамическими вызовами `t.Run` именами из запуска
+ * RU: `go test -json`; файл, имена которого получить нельзя, сохраняет разбор и считает свои динамические вызовы.
+ */
+async function applyGoSubtestNames(
+  options: CreateLockOptions,
+  files: Record<string, LockedFile>,
+  warn: (message: string) => void,
+): Promise<void> {
+  const contents = new Map<string, string>();
+  const dynamic = new Map<string, ReturnType<typeof findDynamicRuns>>();
+  for (const path of Object.keys(files)) {
+    if (!path.endsWith("_test.go") || !isScanned(path)) {
+      continue;
+    }
+    const content = await readFile(join(options.cwd, path), "utf8");
+    const runs = findDynamicRuns(content);
+    if (runs.functions.length > 0) {
+      contents.set(path, content);
+      dynamic.set(path, runs);
+    }
+  }
+  if (contents.size === 0) {
+    return;
+  }
+  const outcomes = await goSubtestNames({
+    cwd: options.cwd,
+    profile: options.config.profile_config,
+    files: contents,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  for (const [path, runs] of dynamic) {
+    const entry = files[path];
+    const outcome = outcomes.get(path);
+    if (entry === undefined) {
+      continue;
+    }
+    if (outcome?.ok === true) {
+      const kept = entry.tests.filter(
+        (name) => !runs.functions.includes(name.split("/")[0] ?? ""),
+      );
+      files[path] = {
+        ...entry,
+        tests: [...new Set([...kept, ...outcome.names])].sort(),
+        names_source: "runner",
+        unresolved_titles: 0,
+      };
+    } else {
+      files[path] = {
+        ...entry,
+        names_source: "scan",
+        unresolved_titles: runs.calls,
+      };
+      warn(
+        `${path}: Go subtest names come from the static scan: ${outcome?.reason ?? "no result"}`,
+      );
+    }
+  }
+}
+
+/**
  * EN: Creates epoch 1, or the next epoch when `previous` is given. Later epochs are additive-only unless an approved amendment covers the file.
  * RU: Создает эпоху 1 или следующую эпоху при заданном `previous`. Последующие эпохи только добавляют, если файл не покрыт утвержденной поправкой.
  */
@@ -282,6 +347,9 @@ export async function createLock(
     listing.ok ? listing.files : undefined,
     conditionalNames,
   );
+  if (options.config.profile_config.report_format === "go-test-json") {
+    await applyGoSubtestNames(options, files, warn);
+  }
   const created = (options.now ?? (() => new Date()))().toISOString();
   const base = {
     schema: "aidlc-test-lock/v1" as const,
