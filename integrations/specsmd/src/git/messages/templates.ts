@@ -197,12 +197,18 @@ export function renderPullRequest(input: PullRequestInput): {
 /**
  * EN: Returns `text` when it passes `validateCommitMessage`; otherwise throws a refusal (exit 3) that lists every problem.
  * RU: Возвращает `text`, если он проходит `validateCommitMessage`; иначе бросает отказ (код 3) со списком всех проблем.
+ * EN: `subject` names the refused text in the message (a commit message by default, `MR/PR text` for a MR/PR).
+ * RU: `subject` называет отклоненный текст в сообщении (по умолчанию сообщение коммита, `MR/PR text` для MR/PR).
  */
-export function assertValidMessage(text: string, config: GitConfig): string {
+export function assertValidMessage(
+  text: string,
+  config: GitConfig,
+  subject = "commit message",
+): string {
   const result = validateCommitMessage(text, config);
   if (!result.ok) {
     throw new RefusalError(
-      `commit message is refused by the commit rules: ${result.problems.join("; ")}`,
+      `${subject} is refused by the commit rules: ${result.problems.join("; ")}`,
     );
   }
   return text;

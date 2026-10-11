@@ -10,7 +10,9 @@ import { exec } from "../../shared/exec.js";
 import { RefusalError } from "../errors.js";
 import {
   buildPublishPlan,
+  findOversizedStep,
   formatCommand,
+  MAX_ARGV_ELEMENT_BYTES,
   type PublishMergeRequest,
   type PublishStep,
 } from "../finish/publish-plan.js";
@@ -148,7 +150,7 @@ async function prepare(
   const selectors: MergeRequestSelector[] =
     selection.kind === "topic"
       ? [{ kind: "topic", intent: selection.intent }]
-      : [MAIN_BRANCH, config.base_branch].map((target) =>
+      : [...new Set([MAIN_BRANCH, config.base_branch])].map((target) =>
           selection.kind === "release"
             ? { kind: "release", version: selection.version, target }
             : { kind: "hotfix", name: selection.name, target },
@@ -211,6 +213,20 @@ async function prepare(
         `tag ${tag} does not exist; run ${hintOf(selection)}`,
       );
     }
+    const contained = await defaultGitRun(
+      [
+        "merge-base",
+        "--is-ancestor",
+        `refs/tags/${tag}^{commit}`,
+        `refs/heads/${source}`,
+      ],
+      { cwd: root },
+    );
+    if (contained.status !== 0) {
+      throw new RefusalError(
+        `tag ${tag} is not an ancestor of the tip of ${source}; the tag does not belong to the branch, nothing is pushed`,
+      );
+    }
   }
   return { source, tag, worktree: entry.path, requests };
 }
@@ -223,7 +239,7 @@ async function runSteps(
   context: CommandContext,
 ): Promise<void> {
   const done: string[] = [];
-  for (const step of steps) {
+  for (const [index, step] of steps.entries()) {
     const line = formatCommand(step.argv);
     const finished = done.length === 0 ? "none" : done.join("; ");
     let reason: string | undefined;
@@ -242,8 +258,12 @@ async function runSteps(
       reason = formatError(error);
     }
     if (reason !== undefined) {
+      const remaining = steps
+        .slice(index)
+        .map((item) => formatCommand(item.argv))
+        .join("; ");
       throw new PublishStepError(
-        `publish stopped at \`${line}\` (${reason}); done before it: ${finished}`,
+        `publish stopped at \`${line}\` (${reason}); done before it: ${finished}; commands that remain to run: ${remaining}`,
       );
     }
     done.push(line);
@@ -283,6 +303,12 @@ async function runPublish(
       ...(prepared.tag === undefined ? {} : { tag: prepared.tag }),
       mergeRequests: prepared.requests,
     });
+    const oversized = findOversizedStep(steps);
+    if (oversized !== undefined) {
+      throw new RefusalError(
+        `the MR/PR to ${oversized.step.target ?? "the target"} has an argument of ${String(oversized.bytes)} bytes; the limit is ${String(MAX_ARGV_ELEMENT_BYTES - 1)} bytes, nothing is pushed`,
+      );
+    }
     if (confirm) {
       await runSteps(steps, prepared.worktree, context);
     }

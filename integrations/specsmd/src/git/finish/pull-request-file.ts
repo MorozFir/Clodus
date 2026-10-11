@@ -187,13 +187,18 @@ export async function readMergeRequestFile(
 export function assertGeneratedMergeRequest(
   text: string,
   config: GitConfig,
+  subject?: string,
 ): string {
   const types = config.commit.types.includes("merge")
     ? config.commit.types
     : [...config.commit.types, "merge"];
-  assertValidMessage(text, {
-    ...config,
-    commit: { ...config.commit, types },
-  });
+  assertValidMessage(
+    text,
+    {
+      ...config,
+      commit: { ...config.commit, types },
+    },
+    subject,
+  );
   return text;
 }

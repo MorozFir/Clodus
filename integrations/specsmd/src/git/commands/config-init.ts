@@ -134,7 +134,10 @@ function render(choices: Choices): string {
 // EN: temporary name and linked into place, which fails when the path exists, also as a dangling symbolic link.
 // RU: Публикует `text` в `file`, никогда не заменяя существующий путь: содержимое атомарно пишется во временное имя и
 // RU: связывается жесткой ссылкой, что не удается, если путь существует, в том числе как висячая символическая ссылка.
-async function createExclusive(file: string, text: string): Promise<void> {
+export async function createExclusive(
+  file: string,
+  text: string,
+): Promise<void> {
   const temporary = `${file}.${String(process.pid)}.init`;
   await writeAtomic(temporary, text);
   try {
@@ -178,8 +181,16 @@ async function runInit(context: CommandContext): Promise<CommandOutcome> {
     const config = validateGitConfig(parseYaml(text), root);
     await mkdir(join(root, CONFIG_PATH[0]), { recursive: true });
     await createExclusive(file, text);
+    const warnings = choices.types.includes("merge")
+      ? []
+      : [
+          '"merge" is not in --commit-type; tool-generated merge(<scope>) titles are exempt from the type rule, but hand-written merge commits are refused',
+        ];
+    for (const warning of warnings) {
+      context.logger.warn(warning);
+    }
     return {
-      result: { result: { file, config } },
+      result: { result: { file, config, warnings } },
       text: file,
     };
   });

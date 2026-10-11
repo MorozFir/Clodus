@@ -378,7 +378,18 @@ async function intentEntry(
   for (const source of reader.trees) {
     treeBlocks.push(await reader.block(source, file));
   }
-  const first = mergeBlocks(treeBlocks);
+  let first = mergeBlocks(treeBlocks);
+  if (first === undefined) {
+    // EN: No tree holds the record: the topic branch is looked up on the tips of the local branches, so an intent
+    // EN: that exists only on the tip of its topic branch is not reported as legacy.
+    // RU: Ни одно дерево не хранит запись: ветка topic ищется среди вершин локальных веток, поэтому интент, который
+    // RU: есть только в вершине своей ветки topic, не считается устаревшим.
+    const anyTip: (GitBlock | undefined)[] = [];
+    for (const branch of collected.branches) {
+      anyTip.push(await reader.block({ kind: "tip", branch }, file));
+    }
+    first = mergeBlocks(anyTip);
+  }
   const related = relatedBranches(
     collected,
     intent,

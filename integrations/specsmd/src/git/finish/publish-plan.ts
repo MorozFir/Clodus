@@ -59,8 +59,8 @@ function mergeRequestArgv(
     input.source,
     "--title",
     request.title,
-    "--body-file",
-    request.file,
+    "--body",
+    request.body,
   ];
 }
 
@@ -94,6 +94,31 @@ export function buildPublishPlan(input: PublishPlanInput): PublishStep[] {
     });
   }
   return steps;
+}
+
+// EN: Largest size of one argv element the kernel accepts on Linux (`MAX_ARG_STRLEN`), in bytes.
+// RU: Наибольший размер одного элемента argv, который принимает ядро Linux (`MAX_ARG_STRLEN`), в байтах.
+export const MAX_ARGV_ELEMENT_BYTES = 131072;
+
+/**
+ * EN: The first `merge-request` step with an argv element of `MAX_ARGV_ELEMENT_BYTES` bytes or more (UTF-8 length).
+ * RU: Первый шаг `merge-request` с элементом argv размером `MAX_ARGV_ELEMENT_BYTES` байт или больше (длина в UTF-8).
+ */
+export function findOversizedStep(
+  steps: readonly PublishStep[],
+): { step: PublishStep; bytes: number } | undefined {
+  for (const step of steps) {
+    if (step.kind !== "merge-request") {
+      continue;
+    }
+    for (const element of step.argv) {
+      const bytes = Buffer.byteLength(element, "utf8");
+      if (bytes >= MAX_ARGV_ELEMENT_BYTES) {
+        return { step, bytes };
+      }
+    }
+  }
+  return undefined;
 }
 
 const SAFE = /^[A-Za-z0-9_@%+=:,./-]+$/;

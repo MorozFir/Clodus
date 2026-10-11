@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { formatError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
 import { boltSegment } from "../ids/ids.js";
 import type { IntegrationTarget } from "../messages/templates.js";
@@ -26,7 +27,8 @@ export interface ResolvedWork {
   /** EN: Unit of a bolt. RU: Модуль болта. */
   readonly unit?: string;
   readonly branch: string;
-  readonly worktree: string;
+  /** EN: Undefined when the branch has no registered worktree (a half-done removal). RU: Не задан, если у ветки нет зарегистрированного worktree (неполное удаление). */
+  readonly worktree: string | undefined;
   readonly provider: ProviderName;
   /** EN: Commit the branch started from, as recorded; empty when none is recorded. RU: Коммит, от которого начата ветка, как он записан; пусто, если записи нет. */
   readonly baseCommit: string;
@@ -37,6 +39,8 @@ export interface ResolvedWork {
 export interface ResolvedTopic {
   readonly topic: string;
   readonly worktree: string;
+  /** EN: Worktrees with an unreadable record that the search of the intent record skipped. RU: Worktree с нечитаемой записью, пропущенные при поиске записи интента. */
+  readonly skipped: readonly string[];
 }
 
 function realPath(path: string): string {
@@ -62,14 +66,15 @@ export async function readIntegrationIntent(
   environment: StartEnvironment,
   intent: string,
   target: IntegrationTarget,
-): Promise<{ block: GitBlock; topic: string }> {
+): Promise<{ block: GitBlock; topic: string; skipped: string[] }> {
   try {
-    return await readIntentGit(environment, intent);
+    return { ...(await readIntentGit(environment, intent)), skipped: [] };
   } catch (error) {
     if (!(error instanceof RefusalError)) {
       throw error;
     }
     const found: { block: GitBlock; topic: string }[] = [];
+    const skipped: string[] = [];
     const entries = await listGitWorktrees(defaultGitRun, environment.root);
     for (const entry of entries) {
       if (realPath(entry.path) === realPath(environment.root)) {
@@ -80,8 +85,10 @@ export async function readIntegrationIntent(
           await readIntentGit({ ...environment, root: entry.path }, intent),
         );
       } catch (inner) {
+        // EN: A worktree whose record cannot be read is skipped and named when no record is found.
+        // RU: Worktree с нечитаемой записью пропускается и называется, если запись не найдена.
         if (!(inner instanceof RefusalError)) {
-          throw inner;
+          skipped.push(`${entry.path} (${formatError(inner)})`);
         }
       }
     }
@@ -92,9 +99,14 @@ export async function readIntegrationIntent(
           found[0])
         : found[0];
     if (chosen === undefined) {
-      throw error;
+      throw skipped.length === 0
+        ? error
+        : new RefusalError(
+            `${error.message}; skipped worktrees with an unreadable record: ${skipped.join("; ")}`,
+            { cause: error },
+          );
     }
-    return chosen;
+    return { ...chosen, skipped };
   }
 }
 
@@ -107,7 +119,7 @@ export async function resolveTopicWorktree(
   intent: string,
   target: IntegrationTarget,
 ): Promise<ResolvedTopic> {
-  const { block, topic } = await readIntegrationIntent(
+  const { block, topic, skipped } = await readIntegrationIntent(
     environment,
     intent,
     target,
@@ -137,7 +149,7 @@ export async function resolveTopicWorktree(
       `topic worktree ${recorded} has ${same.branch ?? "a detached HEAD"} checked out, not topic branch ${topic}; nothing merged`,
     );
   }
-  return { topic, worktree: same.path };
+  return { topic, worktree: same.path, skipped };
 }
 
 /**
@@ -299,18 +311,49 @@ export async function resolveWorkBranch(
     (item) => item.branch === branch,
   );
   if (entry === undefined) {
+    // EN: A recorded integration with a present branch and no worktree is the state of a removal that stopped
+    // EN: half way: the caller finishes it by deleting the branch.
+    // RU: Записанная интеграция при существующей ветке и отсутствии worktree - состояние остановленного на половине
+    // RU: удаления: вызывающий код завершает его удалением ветки.
+    if ((await recordedIntegration(intent, target, topic)) !== null) {
+      return {
+        target,
+        intent,
+        ...(unit === undefined ? {} : { unit }),
+        branch,
+        worktree: undefined,
+        provider: "git",
+        baseCommit: "",
+        recorded: recordedBranch !== undefined,
+      };
+    }
     throw new RefusalError(
       `work branch ${branch} has no worktree in git worktree list; nothing merged`,
     );
   }
+  // EN: A missing record means no record; an unreadable or malformed one refuses, naming the file and the cause.
+  // RU: Отсутствующий файл означает отсутствие записи; нечитаемый или неверный файл - отказ с именем файла и причиной.
   let own: GitBlock | undefined;
   if (target.kind === "bolt") {
-    own = (await readBoltRecord(entry.path, target.id).catch(() => undefined))
-      ?.git;
+    own = (await readBoltRecord(entry.path, target.id))?.git;
   } else {
-    own = await readGitBlock(
-      join(entry.path, "memory-bank", "intents", intent, "requirements.md"),
-    ).catch(() => undefined);
+    const requirements = join(
+      entry.path,
+      "memory-bank",
+      "intents",
+      intent,
+      "requirements.md",
+    );
+    try {
+      own = await readGitBlock(requirements);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw new RefusalError(
+          `cannot read ${requirements}: ${formatError(error)}`,
+          { cause: error },
+        );
+      }
+    }
   }
   // EN: A stage provider is the `<stage>_provider` of the work worktree, then of the current tree; the generic
   // EN: `provider` (the topic provider) is used only when no source records the stage provider.

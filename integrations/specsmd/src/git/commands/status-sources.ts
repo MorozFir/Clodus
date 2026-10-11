@@ -84,6 +84,7 @@ export function mergeBlocks(
 export class SourceReader {
   readonly trees: Source[];
   readonly worktrees: WorktreeEntry[];
+  private readonly warnedTips = new Set<string>();
   private readonly texts = new Map<string, Promise<string | undefined>>();
   private readonly documents = new Map<
     string,
@@ -135,6 +136,19 @@ export class SourceReader {
     if (result.status !== 0) {
       this.warn(`cannot list local branches: ${result.stderr.trim()}`);
       return [];
+    }
+    // EN: git skips a ref whose tip it cannot read and says so on stderr; every such ref gets a warning.
+    // RU: git пропускает ссылку, вершину которой не может прочитать, и сообщает об этом в stderr; на каждую такую
+    // RU: ссылку выдается предупреждение.
+    for (const line of result.stderr.split("\n")) {
+      const broken = /ignoring (?:broken|dangling) ref (refs\/heads\/\S+)/.exec(
+        line,
+      );
+      if (broken?.[1] !== undefined) {
+        this.warn(
+          `cannot read the tip of branch ${broken[1].slice("refs/heads/".length)}: ${line.trim()}`,
+        );
+      }
     }
     return result.stdout
       .split("\n")
@@ -194,7 +208,25 @@ export class SourceReader {
         ["show", `refs/heads/${source.branch ?? ""}:${path}`],
         { cwd: this.root },
       );
-      return result.status === 0 ? result.stdout : undefined;
+      if (result.status === 0) {
+        return result.stdout;
+      }
+      // EN: An absent path in a readable tip is silent; when the tip itself cannot be read, one warning per branch.
+      // RU: Отсутствующий путь в читаемой вершине молчит; если нечитаема сама вершина - одно предупреждение на ветку.
+      const key = source.branch ?? "";
+      if (!this.warnedTips.has(key)) {
+        const probe = await defaultGitRun(
+          ["cat-file", "-e", `refs/heads/${key}^{commit}`],
+          { cwd: this.root },
+        );
+        if (probe.status !== 0) {
+          this.warnedTips.add(key);
+          this.warn(
+            `cannot read the tip of branch ${key}: ${result.stderr.trim() || probe.stderr.trim()}`,
+          );
+        }
+      }
+      return undefined;
     }
     try {
       return await readFile(join(source.directory ?? "", path), "utf8");

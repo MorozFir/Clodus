@@ -110,6 +110,7 @@ async function checkBoltRecords(
 ): Promise<void> {
   const directory = join(input.root, "memory-bank", "bolts");
   let found = 0;
+  const hash = /-([0-9a-f]{8})$/.exec(input.intent)?.[1];
   for (const id of await subdirectories(directory)) {
     const file = join(directory, id, "bolt.md");
     const document = await readOptional(file);
@@ -117,6 +118,16 @@ async function checkBoltRecords(
       continue;
     }
     if (document instanceof Error) {
+      // EN: Only a directory that carries the hash of the intent is known to belong to it; for a legacy intent
+      // EN: without a hash every unreadable record is counted as its own (fail closed).
+      // RU: Только каталог с хэшем интента заведомо ему принадлежит; для старого интента без хэша каждая
+      // RU: нечитаемая запись считается его собственной (отказ по умолчанию).
+      if (hash !== undefined && !id.endsWith(`-${hash}`)) {
+        warnings.push(
+          `${file} cannot be read: ${document.message}; the bolt is not checked`,
+        );
+        continue;
+      }
       found += 1;
       failures.push({
         check: "bolt",
@@ -307,19 +318,74 @@ const mirrorOf = (path: string): string | undefined => {
  * RU: Зеркало документации по измененным путям: `docs/en/<p>` и `docs/ru/<p>`, `README.md` и `README.ru.md`.
  */
 export function checkDocsMirror(changes: readonly Change[]): FinishFailure[] {
-  const changed = new Set(changes.map((change) => change.path));
+  const kinds = new Map(changes.map((change) => [change.path, change.kind]));
   const failures: FinishFailure[] = [];
-  for (const path of changed) {
+  for (const [path, kind] of kinds) {
     const other = mirrorOf(path);
-    if (other !== undefined && !changed.has(other)) {
+    if (other === undefined) {
+      continue;
+    }
+    const otherKind = kinds.get(other);
+    if (otherKind === undefined) {
       failures.push({
         check: "docs",
         path,
         message: `${path} changed without ${other}: the documentation is bilingual`,
       });
+    } else if (kind !== "D" && otherKind === "D") {
+      failures.push({
+        check: "docs",
+        path,
+        message: `${path} is kept while its counterpart ${other} is deleted: the documentation is bilingual`,
+      });
     }
   }
   return failures;
+}
+
+const SIMPLE_ESCAPES: Readonly<Record<string, number>> = {
+  a: 7,
+  b: 8,
+  t: 9,
+  n: 10,
+  v: 11,
+  f: 12,
+  r: 13,
+  '"': 34,
+  "\\": 92,
+};
+
+// EN: Path inside a C-quoted diff header (`"b/..."`); undefined when the quoting is not well formed.
+// RU: Путь внутри заголовка diff в C-кавычках (`"b/..."`); undefined, если кавычки оформлены неверно.
+function decodeQuoted(header: string): string | undefined {
+  if (header.length < 2 || !header.startsWith('"') || !header.endsWith('"')) {
+    return undefined;
+  }
+  const inner = header.slice(1, -1);
+  const bytes: number[] = [];
+  for (let index = 0; index < inner.length; index += 1) {
+    const char = inner.charAt(index);
+    if (char === '"') {
+      return undefined;
+    }
+    if (char !== "\\") {
+      bytes.push(...Buffer.from(char, "utf8"));
+      continue;
+    }
+    const octal = /^[0-3][0-7]{2}/.exec(inner.slice(index + 1, index + 4));
+    if (octal !== null) {
+      bytes.push(Number.parseInt(octal[0], 8));
+      index += 3;
+      continue;
+    }
+    const simple = SIMPLE_ESCAPES[inner.charAt(index + 1)];
+    if (simple === undefined) {
+      return undefined;
+    }
+    bytes.push(simple);
+    index += 1;
+  }
+  return Buffer.from(bytes).toString("utf8");
 }
 
 const HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
@@ -352,8 +418,20 @@ export function scanForbiddenPatterns(
     }
     if (!inHunk) {
       if (text.startsWith("+++ ")) {
-        const target = text.slice(4).replace(/\t.*$/, "");
-        path = target.startsWith("b/") ? target.slice(2) : undefined;
+        const header = text.slice(4);
+        let target: string | undefined;
+        if (header.startsWith('"')) {
+          target = decodeQuoted(header);
+          if (target === undefined) {
+            failures.push({
+              check: "pattern",
+              message: `diff header ${header} cannot be parsed; its added lines are not scanned`,
+            });
+          }
+        } else {
+          target = header.replace(/\t.*$/, "");
+        }
+        path = target?.startsWith("b/") === true ? target.slice(2) : undefined;
       } else {
         const hunk = HUNK.exec(text);
         if (hunk !== null) {

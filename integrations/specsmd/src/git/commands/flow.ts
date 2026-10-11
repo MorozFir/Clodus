@@ -199,7 +199,7 @@ export async function finishFlow(
       source: string;
       body: string;
     }[] = [];
-    for (const target of [MAIN_BRANCH, config.base_branch]) {
+    for (const target of new Set([MAIN_BRANCH, config.base_branch])) {
       const range = `${config.remote}/${target}`;
       if (!(await refExists(root, `refs/remotes/${range}`))) {
         throw new RefusalError(`target branch ${range} does not exist`);
@@ -241,12 +241,23 @@ export async function finishFlow(
         written.push(document.file);
       }
     } catch (error) {
-      await defaultGitRun(["tag", "-d", tag], { cwd: entry.path });
+      let tagState: string;
+      try {
+        const removal = await defaultGitRun(["tag", "-d", tag], {
+          cwd: entry.path,
+        });
+        tagState =
+          removal.status === 0
+            ? `tag ${tag} was deleted again`
+            : `tag ${tag} was not deleted and is still present (git tag -d exited with ${String(removal.status)})`;
+      } catch (removalError) {
+        tagState = `tag ${tag} was not deleted and is still present (${formatError(removalError)})`;
+      }
       for (const file of written) {
         await unlink(file).catch(() => undefined);
       }
       throw new FlowWriteError(
-        `cannot write the MR/PR files below ${join(entry.path, "memory-bank", kind === "release" ? "releases" : "hotfixes")}: ${formatError(error)}; tag ${tag} was deleted again`,
+        `cannot write the MR/PR files below ${join(entry.path, "memory-bank", kind === "release" ? "releases" : "hotfixes")}: ${formatError(error)}; ${tagState}`,
         { cause: error },
       );
     }
