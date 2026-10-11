@@ -11,7 +11,7 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: [lock-test-names-runner-list, lock-test-names-go-subtests, lock-test-names-unreported-signal, lock-test-names-skip-markers]
+requires_bolts: [lock-test-names-runner-list, lock-test-names-go-subtests, lock-test-names-unreported-signal, lock-test-names-skip-markers, lock-test-names-go-helpers]
 enables_bolts: []
 requires_units: []
 blocks: true

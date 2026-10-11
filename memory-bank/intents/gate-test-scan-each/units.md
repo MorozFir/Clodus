@@ -15,7 +15,8 @@ signal for names the runner does not report, and the documentation.
 **Assigned Requirements**: FR-1, FR-2, FR-3, FR-4, FR-5, FR-6
 
 **Stories**: runner-listed-lock-names, lock-names-source-fallback, additive-check-name-source,
-go-dynamic-subtest-names, unreported-locked-tests-signal, conditional-skip-lock-markers, document-lock-test-names
+go-dynamic-subtest-names, unreported-locked-tests-signal, conditional-skip-lock-markers, go-subtest-owner-ranges,
+document-lock-test-names
 
 **Dependencies**: none (intent constraint: merged after `fix/gate-checkpoint-reject`).
 
@@ -25,5 +26,5 @@ go-dynamic-subtest-names, unreported-locked-tests-signal, conditional-skip-lock-
 
 ## Bolt Order
 
-`lock-test-names-runner-list` -> (`lock-test-names-go-subtests`, `lock-test-names-unreported-signal` -> `lock-test-names-skip-markers`) ->
+`lock-test-names-runner-list` -> (`lock-test-names-go-subtests` -> `lock-test-names-go-helpers`, `lock-test-names-unreported-signal` -> `lock-test-names-skip-markers`) ->
 `lock-test-names-docs`
