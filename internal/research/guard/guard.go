@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 
 	"github.com/MorozFir/clodus/internal/research/provider"
 	"github.com/MorozFir/clodus/internal/research/router"
@@ -62,6 +63,7 @@ type Guard struct {
 	index    *Index
 	policy   *Policy
 	logger   *slog.Logger
+	warnOnce sync.Once
 }
 
 // EN: Option changes how a Guard is built.
@@ -103,6 +105,13 @@ func (g *Guard) CheckQuery(ctx context.Context, q provider.Query) error {
 			g.logger.ErrorContext(ctx, "research guard: fragment index unavailable", "error", err)
 		}
 		return &Violation{Reason: ReasonUnavailable}
+	}
+	if !found && g.logger != nil && g.index.NoRepository() {
+		// EN: Without a repository the fragment scan does nothing; this is said once, not per query.
+		// RU: Без репозитория поиск фрагментов ничего не делает; об этом сообщается один раз, а не на каждый запрос.
+		g.warnOnce.Do(func() {
+			g.logger.WarnContext(ctx, "research guard: no git repository found, the code-fragment scan is inactive")
+		})
 	}
 	if found {
 		return &Violation{Reason: ReasonCodeFragment, Detail: path}

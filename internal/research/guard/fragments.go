@@ -60,10 +60,12 @@ func (g GitSource) List(ctx context.Context) ([]string, error) {
 	top, err := g.git(ctx, g.Dir, "rev-parse", "--show-toplevel")
 	if err != nil {
 		if errors.Is(err, errNotRepository) {
+			noRepoCache.Store(g.Dir, true)
 			return nil, nil
 		}
 		return nil, err
 	}
+	noRepoCache.Delete(g.Dir)
 	root := strings.TrimSpace(string(top))
 	rootCache.Store(g.Dir, root)
 	out, err := g.git(ctx, root, "ls-files", "-z")
@@ -86,6 +88,17 @@ var errNotRepository = errors.New("not a git repository")
 // EN: rootCache maps a source directory to the root of its repository, found by the last List.
 // RU: rootCache сопоставляет каталог источника с корнем его репозитория, найденным последним вызовом List.
 var rootCache sync.Map
+
+// EN: noRepoCache holds the source directories for which the last List found no repository.
+// RU: noRepoCache хранит каталоги источника, для которых последний List не нашел репозиторий.
+var noRepoCache sync.Map
+
+// EN: NoRepository reports that the last List found no git repository that contains Dir.
+// RU: NoRepository сообщает, что последний List не нашел репозиторий git, содержащий Dir.
+func (g GitSource) NoRepository() bool {
+	_, ok := noRepoCache.Load(g.Dir)
+	return ok
+}
 
 // EN: git runs a git command in dir and returns its output.
 // RU: git выполняет команду git в каталоге dir и возвращает ее вывод.
@@ -226,6 +239,13 @@ func NewIndex(src FileSource, minFragment int, opts ...IndexOption) *Index {
 		opt(idx)
 	}
 	return idx
+}
+
+// EN: NoRepository reports that the source found no repository, so that the index has no tracked files to compare with.
+// RU: NoRepository сообщает, что источник не нашел репозиторий, поэтому у индекса нет файлов для сравнения.
+func (i *Index) NoRepository() bool {
+	src, ok := i.src.(interface{ NoRepository() bool })
+	return ok && src.NoRepository()
 }
 
 // EN: Find returns the first tracked file that contains a fragment of the text of at least the minimal length.
@@ -456,7 +476,10 @@ func (w *queryWindows) occursIn(ctx context.Context, text string) (bool, error) 
 			continue
 		}
 		from := begins[count%w.minLen]
-		if text[from:pos+utf8.RuneLen(r)] == w.text[w.offset[start]:w.offset[start+w.minLen]] {
+		// EN: The window ends where the last character really ends: an invalid byte is consumed as one byte.
+		// RU: Окно заканчивается там, где реально заканчивается последний символ: недопустимый байт занимает один байт.
+		_, width := utf8.DecodeRuneInString(text[pos:])
+		if text[from:pos+width] == w.text[w.offset[start]:w.offset[start+w.minLen]] {
 			return true, nil
 		}
 	}
