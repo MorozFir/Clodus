@@ -142,15 +142,7 @@
     }
   },
   "created": "2026-10-11T13:32:37Z",
-  "escalation": {
-    "at": "2026-10-11T17:14:07Z",
-    "kind": "manual",
-    "reasons": [
-      "manual"
-    ],
-    "resume_phase": "verifying",
-    "summary": "Worker usage limit reached after the green pass; verify stage (ingest, triage, tally, decide) and report stage remain. Resume with aidlc-gate resume --approved-by <name> and continue from aidlc-gate status."
-  },
+  "escalation": null,
   "extra_rounds_used": 0,
   "history": [
     {
@@ -307,6 +299,39 @@
       "event": "escalate",
       "from": "verifying",
       "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-11T20:06:43Z",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-11T20:07:09Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T20:09:49Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-11T20:12:34Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-11T20:12:35Z",
+      "detail": "fix: open-load-bearing",
+      "event": "decide",
+      "from": "deciding",
+      "to": "extending-tests"
     }
   ],
   "last_green": {
@@ -339,10 +364,20 @@
   "lock_epoch": 4,
   "lock_pending": false,
   "pending_outputs": {},
-  "phase": "awaiting-human",
+  "phase": "extending-tests",
   "round": 1,
-  "round_stats": [],
+  "round_stats": [
+    {
+      "decision": "fix",
+      "load_bearing": 1,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
   "schema": "aidlc-loop-state/v1",
   "selected_for_fix": [],
-  "updated": "2026-10-11T17:14:07Z"
+  "updated": "2026-10-11T20:12:35Z"
 }

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 1,
+  "finding": "f-75e2002d0700",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:125-135",
+      "note": "red --findings builds the required repro list from workSets(ledger) with no selected ids, so a selected low unverified or confirmed non-load-bearing finding is never reported as missing a repro test"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/decide.ts:105-125",
+      "note": "selected ids widen reproRequired only through the optional second parameter, defaulting to []"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/decide.ts:135-138",
+      "note": "buildDecideInput passes state.selected_for_fix, so decide counts the selected findings as work while the red gate does not demand tests for them"
+    },
+    {
+      "ref": "memory-bank/intents/gate-round-budget-0d16ae8f/requirements.md:52",
+      "note": "D3: the selected open findings must get repro tests in that round"
+    },
+    {
+      "ref": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-01-plan.md:129-130",
+      "note": "plan states the selected findings count as repro-required, the same set red --findings demands tests for"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the red gate in findings mode demands repro tests for findings selected for a fix round, as decide counts them. applyFindingTests calls workSets(ledger) without the selection (commands-gates.ts:125), while buildDecideInput passes state.selected_for_fix (decide.ts:135-138), and only that parameter adds low unverified or confirmed non-load-bearing selected findings to reproRequired (decide.ts:120-124). AC-3 at decide holds, but requirement D3 and the plan say the selected findings must get repro tests in that round and form the same set red --findings checks, so the test-first part is not enforced and the gap shows up only at decide, which fits medium."
+}
