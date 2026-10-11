@@ -4,7 +4,9 @@ import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { EncodingError, FrontmatterError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
+import type { GitConfig } from "../config/config.js";
 import { renderChangeList, type Change } from "../messages/changes.js";
+import { assertValidMessage } from "../messages/templates.js";
 
 // EN: The prepared MR/PR file: Markdown with the frontmatter `aidlc-merge-request/v1`.
 // RU: Подготовленный файл MR/PR: Markdown с frontmatter `aidlc-merge-request/v1`.
@@ -174,4 +176,24 @@ export async function readMergeRequestFile(
     body: body.startsWith("\n") ? body.slice(1) : body,
     ...(tag === undefined ? {} : { tag }),
   };
+}
+
+/**
+ * EN: Validates the text of a tool-generated MR/PR (`merge(<scope>): ...`): the type `merge` of the title is exempt
+ * EN: from `commit.types`; scope, forbidden patterns and body rules of the project still apply.
+ * RU: Проверяет текст MR/PR, создаваемого инструментом (`merge(<scope>): ...`): тип `merge` заголовка не проверяется
+ * RU: по `commit.types`; правила scope, запрещенных шаблонов и тела проекта действуют.
+ */
+export function assertGeneratedMergeRequest(
+  text: string,
+  config: GitConfig,
+): string {
+  const types = config.commit.types.includes("merge")
+    ? config.commit.types
+    : [...config.commit.types, "merge"];
+  assertValidMessage(text, {
+    ...config,
+    commit: { ...config.commit, types },
+  });
+  return text;
 }

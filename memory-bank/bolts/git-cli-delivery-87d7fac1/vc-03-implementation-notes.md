@@ -67,3 +67,9 @@ None. `yaml` was already a dependency and is used by `config-init.ts`.
 - `publish` never fetches; the dry run and `--confirm` read only local refs and files.
 - `pr_tool` output is logged at info level; the exit status and the last stderr line go into the error of a failed step.
 - Running `prettier --write` on `src/git` also reformats locked test files; check the format with `--check` and restrict writes to production files.
+
+## Fix round 1
+
+- **f-f66088d62c97**: `finish/pull-request-file.ts` gained `assertGeneratedMergeRequest`, which validates the title and body of a tool-generated MR/PR with `merge` added to `commit.types` when the project list lacks it; scope, forbidden patterns and body rules are unchanged. `commands/topic-file.ts` (`intent finish`, `pr prepare`) and `commands/flow.ts` (`release finish`, `hotfix finish`) use it instead of `assertValidMessage`. Text given by the user is still checked by the same call, so a forbidden pattern in `--summary` is still refused.
+- **f-414842fc2ef0**: `commands/publish.ts` refuses (exit 3, message names `pr_tool`) a `pr_tool` that contains a path separator and is not absolute, before the prepared files are read, so neither the dry run nor `--confirm` reaches a push or a run of the tool.
+- Result: `src/git` 56 files, 953 tests pass; typecheck, lint and build clean.

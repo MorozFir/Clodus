@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type {
   CommandContext,
   CommandOutcome,
@@ -250,6 +250,18 @@ async function runSteps(
   }
 }
 
+// EN: `pr_tool` is a bare command name or an absolute path; a relative path with a separator would run a program of
+// EN: the work tree and is refused (exit 3).
+// RU: `pr_tool` - простое имя команды или абсолютный путь; относительный путь с разделителем запустил бы программу
+// RU: рабочего дерева и отклоняется (код 3).
+function assertPrTool(tool: string): void {
+  if (tool.includes("/") && !isAbsolute(tool)) {
+    throw new RefusalError(
+      `pr_tool "${tool}" must be a bare command name or an absolute path`,
+    );
+  }
+}
+
 async function runPublish(
   context: CommandContext,
   deps: GitCliDeps,
@@ -262,6 +274,7 @@ async function runPublish(
     }
     const environment = await openEnvironment(context, deps);
     const { config } = environment;
+    assertPrTool(config.pr_tool);
     const prepared = await prepare(environment, selection);
     const steps = buildPublishPlan({
       remote: config.remote,

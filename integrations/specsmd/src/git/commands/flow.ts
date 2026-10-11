@@ -5,6 +5,7 @@ import { AidlcError, formatError } from "../../shared/errors.js";
 import { IncompleteError, RefusalError } from "../errors.js";
 import { fetchRemote } from "../fetch.js";
 import {
+  assertGeneratedMergeRequest,
   composeMergeRequest,
   mergeRequestPath,
   writeMergeRequestFile,
@@ -19,7 +20,6 @@ import {
 } from "../finish/semver.js";
 import { validateSlug } from "../ids/ids.js";
 import { branchChanges } from "../messages/diff.js";
-import { assertValidMessage } from "../messages/templates.js";
 import { listGitWorktrees } from "../worktree/git-provider.js";
 import { defaultGitRun, gitText } from "../worktree/git-run.js";
 import { assertRefName } from "../worktree/refs.js";
@@ -219,7 +219,7 @@ export async function finishFlow(
         ...text,
         changes,
       });
-      assertValidMessage(`${title}\n\n${body}`, config);
+      assertGeneratedMergeRequest(`${title}\n\n${body}`, config);
       documents.push({
         target,
         title,

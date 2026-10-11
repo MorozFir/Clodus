@@ -6,13 +6,13 @@ import { IncompleteError, RefusalError } from "../errors.js";
 import { fetchRemote } from "../fetch.js";
 import { runFinishChecks } from "../finish/checks.js";
 import {
+  assertGeneratedMergeRequest,
   composeMergeRequest,
   mergeRequestPath,
   writeMergeRequestFile,
 } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
 import { branchChanges } from "../messages/diff.js";
-import { assertValidMessage } from "../messages/templates.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { refusing } from "./common.js";
 import {
@@ -152,7 +152,7 @@ export async function runTopicFile(
       ...text,
       changes,
     });
-    assertValidMessage(`${title}\n\n${body}`, config);
+    assertGeneratedMergeRequest(`${title}\n\n${body}`, config);
     const file = join(root, mergeRequestPath({ kind: "topic", intent }));
     await writeMergeRequestFile(file, {
       source: topic,
