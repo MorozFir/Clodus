@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "finding": "f-b7a67b7878c6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:162-171",
+      "note": "only scope.setupFailure leads to ok:false; scope.panicked and scope.timedOut are ignored and every reported name is returned as ok:true"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/parse-go-test-json.ts:109-110",
+      "note": "the parser exposes timedOut and panicked per scope, but runDirectory never reads them"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:216-228",
+      "note": "completeness check passes as soon as any event of the top-level function exists (TestX/a), so missing later cases are not detected"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:262-271",
+      "note": "an ok outcome is written as names_source runner with unresolved_titles 0"
+    },
+    {
+      "ref": "/home/morozfir/sdk/go1.25.14/src/testing/testing.go:1852-1875",
+      "note": "tRunner re-panics a subtest panic (doPanic -> panic(err)) without signalling the parent, so the process dies and the remaining cases of the loop never run"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:24-25",
+      "note": "AC-1 requires TestX/<case_name> for every case; AC-2 requires the scan fallback when the run fails"
+    }
+  ],
+  "rationale": "The claim turns on whether a go test run that aborts after a panicking subtest is accepted by runDirectory as a complete name list. runDirectory rejects only build or setup failures (go-subtests.ts:162-171) and goSubtestNames checks only that the top-level function has at least one event (216-228), while Go's tRunner re-panics a subtest panic so later cases never emit events (testing.go:1852-1875); lock.ts:262-271 then records the partial list as names_source runner with unresolved_titles 0. The locked names therefore lack TestX/<case> for the cases after the abort, which AC-1 does not allow, and the file does not fall back to the scan that AC-2 requires for a failed run."
+}

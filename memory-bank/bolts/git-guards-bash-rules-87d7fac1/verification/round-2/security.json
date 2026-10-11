@@ -1,0 +1,260 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "role": "security",
+  "base_commit": "84c3c003196e529ded6c4781fb4aa61b7f94fa82",
+  "reviewed_tree": "60222d73c7a1d5e5fcaf21dcbc3e1c505979c0b4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "candidate", "note": "6 new findings against the round-1 fixes (switch tracking, -F write check, heredoc owner, rebase operand) and guard parity (update-ref); round-1 findings f-72c23ea72acc, f-a1c8daff5bc9, f-c299f2cac7b2, f-ddacd51efa55, f-e96973c0eb0f still present" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message.ts", "verdict": "candidate", "note": "unchanged since round 1; only the accepted f-d8d398812614 (strip mode scissors cut) applies, no caller of strip in this bolt" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "no-sink", "note": "wiring only: checkGit runs with and without an active bolt before pass 2; deny is returned, allow falls through to the existing write guard" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "no-sink", "note": "Bash now reaches checkGit without an active bolt; the catch that allows Bash on internal error predates the change and no throwing path was found in checkGit (exec calls and RegExp construction are wrapped)" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/git-rules-findings.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/git-rules.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "no-sink", "note": "test only" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-079dd65f82ae", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1700-1707 denies -F when an earlier command redirects to a file; residual escapes reported as a new parser-differential finding at mayWriteFiles" },
+    { "id": "f-09876f841042", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:826-859 trackSwitches applies checkout/switch targets to later invocations; residual forms reported as new findings (branchAfter `--`, substitution order)" },
+    { "id": "f-0bdb62973b13", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.test.ts has no `git reset --soft` case (grep finds none)" },
+    { "id": "f-1ded85b670c9", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1769-1772 accepts create and new" },
+    { "id": "f-398fed092526", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules-findings.test.ts:158-180 property over current branches and targets" },
+    { "id": "f-68823e7a891a", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1573-1578 normalizeTrailer, used at 1696" },
+    { "id": "f-72c23ea72acc", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:886 `if (long.includes(name)) {` still exact match; `git switch --force-c dev HEAD` yields no created name" },
+    { "id": "f-8bb9d9209357", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1725-1735 trailer-only commits are checked against forbidden_patterns" },
+    { "id": "f-93bc4bbb23aa", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.test.ts:1055-1059 still asserts only an allow" },
+    { "id": "f-a1c8daff5bc9", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1769-1772 matches only pr create/new; gh pr merge still allowed (ledger status REFUTED)" },
+    { "id": "f-b2ac2f0d3443", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:836-856 and branchOf at 721-727; the reported triggers are denied (git-rules-findings.test.ts:84-100); residual forms reported as new findings" },
+    { "id": "f-bf63893bc6d0", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1329-1330 for `git rebase <upstream> <protected>`; --root and abbreviated --onto escape it, reported as a new finding at rebasedProtected" },
+    { "id": "f-c299f2cac7b2", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:462-471 adds --attr-source but not --shallow-file, which the finding names and which the installed git binary contains; 488-489 still skip an unknown option as one word, so `git --shallow-file x push --force origin main` parses sub `x`" },
+    { "id": "f-d8d398812614", "state": "still-present", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:48-53 unchanged (accepted)" },
+    { "id": "f-ddacd51efa55", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:592-594 still applies every cd sequentially regardless of subshell boundaries" },
+    { "id": "f-e30e1d21e294", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1383 appends EXPECTED_NAMES" },
+    { "id": "f-e96973c0eb0f", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1143-1152 GUARDED_SUBS has no fetch" },
+    { "id": "f-facc0cdcde70", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1553-1559 binds the heredoc to the owning lexer command; a redirect-only heredoc line still shares the owner index, reported as a new finding in lex" }
+  ],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Commands in a $(...) of a git command are checked after it, bash runs them first",
+      "claim": "parseCommandLine appends the commands found inside command substitutions after all commands of the line, so trackSwitches and the -F write check treat a checkout or a file write inside `$(...)` of a commit as running after the commit, while bash runs the substitution before the commit.",
+      "trigger": "On feature/x with local dev: `git commit -m 'docs(x): y' -m '- M a.md' $(git checkout -q dev)` - the commit is invocation 0 and the checkout invocation 1 (shell.ts:498-503), trackSwitches gives the commit the disk branch feature/x (git-rules.ts:836-846), checkProtected allows; bash runs the checkout first and the unquoted empty expansion adds no argument, so the commit lands on dev. Same for `git merge --no-ff feature/x $(git switch -q dev)`. For the message rule: msg.txt holds `docs(x): y\\n\\n- M a.md`; `git commit -F msg.txt $(printf 'fix stuff\\n\\nCo-Authored-By: Bot\\n' > msg.txt)` - the printf is at an index after the commit, run.commands.slice(0, inv.index) at git-rules.ts:1702 does not contain it, readMessageFile reads the old valid text and the commit is allowed with the rewritten message.",
+      "impact": "Commits or merges on a local protected branch and commits with forbidden attribution trailers pass the guard, which are exactly the cases the round-1 fixes f-b2ac2f0d3443 and f-079dd65f82ae close for `&&`/`;`. Push stays human-only and the repository hooks of the next bolt are a backstop, so medium; high if the commit-msg/pre-commit hooks are not installed in the working copy.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 590,
+        "line_end": 590,
+        "symbol": "collect",
+        "snippet": "for (const [index, command] of commands.entries()) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:498-503", "role": "missing-guard", "note": "inner commands of substitutions are pushed after every outer command; the order is lost" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:836-846", "role": "sink", "note": "effective branch computed in invocation order" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1702", "role": "sink", "note": "write check looks only at commands with a lower index" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a checkout or write inside $(...) of the commit counts as earlier\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"git commit -m 'docs(x): y' -m '- M a.md' $(git checkout -q dev)\")).toMatch(/^deny: /);\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  expect(await decide(project, \"git commit -F msg.txt $(printf 'fix stuff' > msg.txt)\")).toMatch(/^deny: /);\n});"
+      },
+      "recommendation": "Treat commands from a command substitution (and process substitution) as running before the command that contains them, or, when a git invocation of the line has a dynamic word, fail closed for branch tracking and -F files as for any other earlier write or switch.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "commit or merge on a protected branch and commit a forbidden attribution trailer past the guard"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "`git checkout <branch> --` and `git symbolic-ref HEAD` are not seen as branch switches",
+      "claim": "branchAfter returns 'no switch' whenever the checkout has a `--`, but `git checkout dev --` (no pathspec after `--`) is git's documented way to switch to branch dev, and `git symbolic-ref HEAD refs/heads/dev` switches HEAD without being in changesBranch.",
+      "trigger": "On feature/x with local dev: `git checkout dev -- && git commit -m 'docs(x): y' -m '- M a.md'`. changesBranch is true, branchAfter returns null at git-rules.ts:804-809 because rest includes `--`, overrides is not set, the commit gets disk branch feature/x and is allowed; git parses `dev --` as the branch with an empty pathspec and switches, so the commit lands on dev. Also `git symbolic-ref HEAD refs/heads/dev; git merge --no-ff feature/x`: symbolic-ref is not in changesBranch (git-rules.ts:779-785).",
+      "impact": "Local commits, merges, resets or rebases on a protected branch past protected-branch-guard, the case the bolt owner decided to deny (f-09876f841042). Push stays human-only, so medium.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 804,
+        "line_end": 809,
+        "symbol": "branchAfter",
+        "snippet": "git.rest.includes(\"--\") ||"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:804-809", "role": "missing-guard", "note": "any `--` means path restore; only operands after `--` make it a restore" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:779-785", "role": "missing-guard", "note": "symbolic-ref HEAD not listed" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1332", "role": "sink", "note": "commit/merge/reset judged by the effective branch" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"checkout <branch> -- and symbolic-ref switch the branch for later commands\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\n    \"git checkout dev -- && git merge --no-ff feature/x\",\n    \"git symbolic-ref HEAD refs/heads/dev; git merge --no-ff feature/x\",\n  ]) {\n    expect(await decide(project, command)).toMatch(/^deny: /);\n  }\n});"
+      },
+      "recommendation": "Treat checkout as a path restore only when operands follow `--` (or precede it with more than one operand); treat `git checkout <x> --` as a switch to <x>. Add symbolic-ref of HEAD (and other HEAD-moving subcommands) to changesBranch with an unknown result.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "commit or merge on a local protected branch"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "-F write check treats git log/show/diff --output and gh downloads as harmless",
+      "claim": "mayWriteFiles classifies `git log`, `git show`, `git diff`, `git grep` and every `gh` command as not writing files, but `--output=<file>` of log/show/diff, `git grep -O<cmd>` and `gh release download -O <file>` write files, and a commit placed in the background runs after later commands write its file.",
+      "trigger": "msg.txt holds `docs(x): y\\n\\n- M a.md`; `git log -1 --format='fix stuff%n%nCo-Authored-By: Bot' --output=msg.txt && git commit -F msg.txt`: parseGitCall gives sub `log`, HARMLESS_GIT has it (git-rules.ts:1606-1619, 1636-1637), the check at 1700-1702 passes, readMessageFile validates the old text and the commit is recorded with the new one. Background variant: `sleep 1 && git commit -F msg.txt & printf 'fix stuff' > msg.txt` - only `sleep` precedes the commit in the list, the printf runs while the commit waits.",
+      "impact": "Non-conventional messages and forbidden attribution trailers are committed past the guard that f-079dd65f82ae was fixed to provide. The commit-msg hook of the next bolt is the backstop, hence medium.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1636,
+        "line_end": 1637,
+        "symbol": "mayWriteFiles",
+        "snippet": "return !HARMLESS_GIT.has(parseGitCall(command.words.slice(1)).sub);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1580-1619", "role": "missing-guard", "note": "harmless lists include gh, log, show, diff, grep without looking at their options" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1702", "role": "missing-guard", "note": "only commands before the commit index are considered; background siblings after it are not" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1711", "role": "sink", "note": "message file read at hook time" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"-F is not validated from disk when the line can write the file\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\\n- M a.md\\n\" });\n  for (const command of [\n    \"git log -1 --format='fix stuff' --output=msg.txt && git commit -F msg.txt\",\n    \"sleep 1 && git commit -F msg.txt & printf 'fix stuff' > msg.txt\",\n  ]) {\n    expect(await decide(project, command)).toMatch(/^deny: /);\n  }\n});"
+      },
+      "recommendation": "Fail closed for -F <file> whenever any other command of the line (not only earlier ones, since `&` and pipelines run concurrently) is not provably read-only; drop gh and option-sensitive git subcommands from the harmless lists or reject them when they carry --output/-O options.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "commit a forbidden attribution trailer or non-conventional message past the guard"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "A redirect-only heredoc line shares the owner index of the next commit",
+      "claim": "lex records a heredoc's owner as commands.length, but a command without words (a bare `<<'EOF'` line, or one with only assignments) is never pushed, so its heredoc gets the index of the next command and standardInput takes it as the commit's -F - message.",
+      "trigger": "Command line `<<'EOF'\\ndocs(x): y\\n\\n- M a.md\\nEOF\\ngit commit -F - <<'EOF'\\nfix stuff\\n\\nCo-Authored-By: Bot\\nEOF`. The first line ends with no words, endWord stores the heredoc with command 0 (git-rules.ts:206-211) and endCommand does not push (228-230); the commit becomes lexer command 0 and its own heredoc also has command 0; findIndex at 1554-1559 returns the first, valid body, and the commit is allowed. Bash runs the redirect-only line as a no-op and feeds the second body to the commit.",
+      "impact": "Same as f-facc0cdcde70: the real message with a forbidden trailer is committed; the commit-msg hook of the next bolt is the only remaining check.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 206,
+        "line_end": 211,
+        "symbol": "lex",
+        "snippet": "command: commands.length,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:228-230", "role": "missing-guard", "note": "a command with no words is dropped, so the owner index is reused" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1553-1559", "role": "sink", "note": "first unused heredoc with the owner index and delimiter is taken" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a redirect-only heredoc line is not the commit's message\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = [\"<<'EOF'\", \"docs(x): y\", \"\", \"- M a.md\", \"EOF\", \"git commit -F - <<'EOF'\", \"fix stuff\", \"\", \"Co-Authored-By: Bot\", \"EOF\"].join(\"\\n\");\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+      },
+      "recommendation": "Give every lexed command, including redirect-only and assignment-only ones, its own owner index (or record the owner by position in the raw text), and fail closed when more than one heredoc could belong to the commit.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "commit a forbidden attribution trailer or non-conventional message past the guard"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "rebase branch operand missed with --root or an abbreviated --onto",
+      "claim": "rebasedProtected always takes the second operand as the rebased branch, but with `--root` the first operand is the branch, and an abbreviation such as `--ont <newbase>` is not skipped with its value, shifting the operands.",
+      "trigger": "On feature/x: `git rebase --onto feature/x --root dev` - operands are [dev], operands[1] is undefined (git-rules.ts:1297), the else branch judges the current branch feature/x and allows; git checks out dev and replays all of its commits onto feature/x. Also `git rebase --ont feature/x feature/x dev`: `--ont` is not in REBASE_WITH_VALUE (1272-1280), operands are [feature/x, feature/x, dev], operands[1] is feature/x; git expands `--ont` to `--onto` and rewrites dev.",
+      "impact": "Local history of a protected branch is rewritten, as in f-bf63893bc6d0; push remains human-only, so medium.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1297,
+        "line_end": 1300,
+        "symbol": "rebasedProtected",
+        "snippet": "const branch = operands[1];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1272-1296", "role": "missing-guard", "note": "exact option names only, no --root handling" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1329-1345", "role": "sink", "note": "falls back to the current branch, which is not protected" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rebase of a protected branch with --root or --ont is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\"git rebase --onto feature/x --root dev\", \"git rebase --ont feature/x feature/x dev\"]) {\n    expect(summary(await decide(project, command))).toBe(\"protected-branch\");\n  }\n});"
+      },
+      "recommendation": "Deny when any operand of rebase names a protected branch (the cheapest fail-closed form), or parse rebase options by unambiguous prefix and take the first operand as the branch under --root.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "rewrite a local protected branch"
+      }
+    },
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-862",
+      "title": "git update-ref moves a protected branch with no rule, unlike git branch -f",
+      "claim": "checkProtected guards `git branch -f dev` (sibling for the same ref) but returns early for every subcommand outside GUARDED_SUBS, branch and push, so `git update-ref refs/heads/dev <rev>` moves the protected branch directly.",
+      "trigger": "On feature/x: `git update-ref refs/heads/dev feature/x` - sub `update-ref`, git-rules.ts:1313 returns null, no other rule matches, local dev now points at feature/x. `git branch -f dev feature/x` is denied by checkBranchRefs (1220-1224).",
+      "impact": "Local protected branch rewritten without a merge request; remote unchanged while push stays human-only, hence low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1312,
+        "line_end": 1315,
+        "symbol": "checkProtected",
+        "snippet": "if (!guarded && sub !== \"branch\" && sub !== \"push\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82", "role": "source", "note": "Bash command text written by the model" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1312-1315", "role": "missing-guard", "note": "update-ref (and symbolic-ref) fall through" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1220-1224", "role": "sink", "note": "the sibling forced branch update of the same ref is denied" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"update-ref of a protected branch is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(summary(await decide(project, \"git update-ref refs/heads/dev feature/x\"))).toBe(\"protected-branch\");\n});"
+      },
+      "recommendation": "Deny update-ref (including -d and --stdin) when a ref argument resolves to refs/heads/<protected>, or when the refs are not statically known.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "move a local protected branch to arbitrary history"
+      }
+    }
+  ],
+  "unknowns": [
+    { "question": "Can `aidlc-gate`, listed in HARMLESS_COMMANDS (git-rules.ts:1603), write to a path chosen on its command line (for example an output or report path) that a later `git commit -F` reads?", "why_unresolved": "The aidlc-gate CLI argument surface was not traced in this review." },
+    { "question": "Should the default forbidden pattern `Co-[Aa]uthored-[Bb]y:` also match a lowercase key such as `co-authored-by:` passed with --trailer or -m?", "why_unresolved": "The pattern lives in src/git/config/config.ts, outside the diff, and whether git or the hosting service treats lowercase keys as attribution was not settled here." }
+  ]
+}

@@ -1,0 +1,261 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "3761e87313c6303806589cec766d7b78e8edf69f",
+  "reviewed_tree": "9ec9d157de484fb7a4e6f752d52b83cd067a6b42",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/githooks/commit-msg",
+      "verdict": "candidate",
+      "note": "exec node with quoted args, no eval; hook body lives in the writable work tree (see hook tamper finding)"
+    },
+    {
+      "file": "integrations/specsmd/githooks/pre-commit",
+      "verdict": "candidate",
+      "note": "same wrapper shape as commit-msg; finding location for work-tree tamper of the backstop"
+    },
+    {
+      "file": "integrations/specsmd/githooks/pre-push",
+      "verdict": "candidate",
+      "note": "same wrapper shape; push is human-only in the Bash guard, so the pre-push hook runs in developer pushes"
+    },
+    {
+      "file": "integrations/specsmd/src/bin/aidlc-hook.ts",
+      "verdict": "no-sink",
+      "note": "argv routing only; settings.json invokes fixed subcommands, git-hook entry reachable only by git or a local caller with the same privileges (G3)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.ts",
+      "verdict": "candidate",
+      "note": "registers hooks command; uninstall reachable from role runs (capability-escalation finding in hooks.ts)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/hooks.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/hooks.ts",
+      "verdict": "candidate",
+      "note": "git config writes use argument arrays with constant keys/values; isOurs realpath compare is sound; uninstall reachable by the model"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-wrappers.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "candidate",
+      "note": "object ids regex-checked before reaching git argv; errors fail closed; message file size-capped; cleanup-mode differential reported"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules-hooks.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "candidate",
+      "note": "hooks-config rule: config subcommand/option differentials and include.path indirection reported; aliases, xargs and scripts are documented best-effort residuals (file header lines 1-3, plan Security Surface) and not reported"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "hooks-config misses git config rename-section/remove-section and --value forms",
+      "claim": "configProblem treats only set/unset as subcommands and does not know that --value takes a separate argument, so git config forms that remove or replace core.hooksPath are read as writes of an unrelated key and allowed.",
+      "trigger": "A role run executes any of: `git config remove-section core` (git >= 2.46 subcommand form; operands become [remove-section, core], key 'remove-section' is not protected); `git config foo.hooksPath /dev/null && git config --rename-section foo core` (line 1950 checks only the old section name 'foo'; the renamed section appends core.hooksPath=/dev/null after the local value, last value wins); `git config rename-section foo core` (key 'rename-section'); `git config unset --value . core.hooksPath` (the pattern '.' is taken as the key because --value is missing from CONFIG_WITH_VALUE). Each returns null from configProblem and checkGit allows it; expected: denied with rule hooks-config as EC-4 requires for section and set/unset forms.",
+      "impact": "The model disables or redirects the repository hooks that the Bash guard is meant to protect (EC-4, D5), after which indirect commits (scripts, aliases, xargs, which the guard documents as uncovered with the hooks as backstop) on protected branches or with forbidden message content are no longer refused locally. Push stays human-only, which keeps this at medium; it would be high if the hooks were the only control on a path that publishes.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1956,
+        "line_end": 1966,
+        "symbol": "configProblem",
+        "snippet": "const subcommand = verb === \"set\" || verb === \"unset\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2047-2058", "role": "source", "note": "Bash command line of a role run reaches configProblem(git.rest)" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1966", "role": "sink", "note": "allow decision when the computed key is not core.hooksPath / marker" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1950", "role": "missing-guard", "note": "--rename-section checks only operands[0] (old name), not the new name" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1956", "role": "missing-guard", "note": "rename-section, remove-section subcommands not recognized" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1841-1849", "role": "missing-guard", "note": "CONFIG_WITH_VALUE lacks --value (and --url)" },
+        { "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47", "role": "spec", "note": "EC-4 lists --rename-section/--remove-section of core and config set|unset|edit as denied" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "install-git-hooks#EC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('denies section and --value forms that change core.hooksPath', async () => {\n  const root = makeProject();\n  const commands = [\n    'git config remove-section core',\n    'git config rename-section foo core',\n    'git config --rename-section foo core',\n    'git config unset --value . core.hooksPath',\n    'git config set --value . core.hooksPath /dev/null',\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, 'hooks-config'));\n});"
+      },
+      "recommendation": "Recognize every git config subcommand (list, get, set, unset, rename-section, remove-section, edit), check both the old and the new section name of a rename against the protected sections, and treat every value-taking option of git config (including --value and --url) as consuming the next word; deny unknown option forms of a writing git config instead of guessing the key.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in a role run or main session, steered by its task or by repository content",
+        "gain": "removes or overrides core.hooksPath through the Bash guard, disabling the repository hooks"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "hooks-config does not cover include.path, which sets core.hooksPath indirectly",
+      "claim": "Only the literal keys core.hooksPath and aidlc.hooksInstalled are protected, so `git config include.path <file>` or `git -c include.path=<abs file>` loads a config file that sets core.hooksPath and the guard allows it.",
+      "trigger": "A role run writes a file x.cfg containing `[core]\\n\\thooksPath = /dev/null` (Bash printf or a write tool), then runs `git config include.path ../x.cfg` (local config: the include line is appended after the existing core.hooksPath and is read later, so its value wins) or `git -c include.path=/abs/x.cfg commit ...` (command scope). isProtectedKey('include.path') is false at lines 1989 and 1966, so checkGit allows both; expected: denied, because the effect equals `git config core.hooksPath /dev/null`.",
+      "impact": "Same as the direct form: the repository hooks stop running for later commits. Medium because push stays human-only; the condition that would raise it is the hooks being the only control on a publishing path.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1826,
+        "line_end": 1829,
+        "symbol": "PROTECTED_CONFIG_KEYS",
+        "snippet": "const PROTECTED_CONFIG_KEYS = new Set(["
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2047-2058", "role": "source", "note": "Bash command line reaches globalConfigProblem and configProblem" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1989", "role": "sink", "note": "-c key allowed unless it is a protected key" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1826-1829", "role": "missing-guard", "note": "include.path / includeIf.*.path not treated as protected" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "install-git-hooks#EC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('denies include.path writes', async () => {\n  const root = makeProject();\n  const commands = [\n    'git config include.path ../x.cfg',\n    'git config includeIf.onbranch:feature/x.path ../x.cfg',\n    'git -c include.path=/tmp/x.cfg commit -m \"feat(x): y\"',\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, 'hooks-config'));\n});"
+      },
+      "recommendation": "Treat include.path and includeIf.<condition>.path as protected keys in git config writes, in -c / --config-env and in GIT_CONFIG_KEY_<n> / GIT_CONFIG_PARAMETERS assignments.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in a role run or main session",
+        "gain": "overrides core.hooksPath through an included config file and disables the repository hooks"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Role runs may run aidlc-git hooks uninstall, which the guard tells them to use",
+      "claim": "The Bash guard allows `aidlc-git hooks uninstall` for every caller, including role runs, so the model can remove core.hooksPath through the very command the hooks-config denial names, although D5 reserves running without hooks for the developer.",
+      "trigger": "A role run executes `git commit --no-verify ...`, receives the denial text '... the repository hooks are managed only by aidlc-git hooks install | uninstall' (git-rules.ts:1898), then runs `aidlc-git hooks uninstall`; checkGit allows it (publishes() at 2085-2096 matches only push, gh pr create and publish --confirm) and runUninstall unsets core.hooksPath at hooks.ts:218.",
+      "impact": "Every repository hook is disabled for the model's later commits and for the developer's later pushes until someone reinstalls them; hooks status reports 'missing' only when run. Medium: no publish happens without the developer. The EC-6 test (git-rules-hooks.test.ts:236-254) pins 'allow' for this command, so the correct behavior is a human decision.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/hooks.ts",
+        "line_start": 218,
+        "line_end": 218,
+        "symbol": "runUninstall",
+        "snippet": "await unsetLocal(repo, PATH_KEY);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/cli.ts:200", "role": "source", "note": "hooks command reachable through aidlc-git" },
+        { "ref": "integrations/specsmd/src/git/commands/hooks.ts:218", "role": "sink", "note": "removes core.hooksPath" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2085-2096", "role": "missing-guard", "note": "aidlc-git invocations are restricted only for publish --confirm; no caller check for hooks uninstall" },
+        { "ref": "integrations/specsmd/src/hook/git-rules-hooks.test.ts:248-249", "role": "test", "note": "EC-6 expects allow for install and uninstall" },
+        { "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:157-158", "role": "spec", "note": "D5: the explicit way to run without hooks is hooks uninstall by the developer" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "install-git-hooks#EC-6",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('denies aidlc-git hooks uninstall from a role run', async () => {\n  const root = makeProject();\n  const result = await checkGit('aidlc-git hooks uninstall', { root, cwd: root, caller: { agentId: 'a1', role: 'implementer' } });\n  expect(result.kind).toBe('deny');\n});"
+      },
+      "recommendation": "Decide whether hooks uninstall is developer-only; if so, deny it in the Bash guard for every model caller (as push is human-only) and change the denial text so it does not point the model at the removal command.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model in a role run or main session",
+        "gain": "removes the repository hooks without the developer, defeating the hooks-config rule"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "commit-msg infers strip cleanup from a template line the author can plant",
+      "claim": "When commit.cleanup is unset the hook chooses strip mode if the message contains the editor template line, while git uses whitespace cleanup for -m/-F commits without an editor and keeps '#' lines, so forbidden content in '#' lines passes the hook and lands in the commit.",
+      "trigger": "Message file: `feat(x): y`, blank line, `# Generated with <tool>`, `# Please enter the commit message for your changes.`; committed with `git commit -F msg` from a script (indirect call, the Bash guard's documented backstop case). git runs commit-msg before cleanup; the hook sees TEMPLATE_LINE (git-hook.ts:90), selects strip (line 108), validateCommitMessage drops the '#' lines; git then applies COMMIT_MSG_CLEANUP_SPACE (no editor) and records both '#' lines.",
+      "impact": "Messages that violate commit.forbidden_patterns (for example attribution trailers) are accepted by the backstop hook. Low: it only affects message policy, the Bash guard still inspects direct git commit, and the developer reviews before pushing.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 106,
+        "line_end": 111,
+        "symbol": "resolveCleanup",
+        "snippet": "mode: template === null ? \"message\" : \"strip\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:157", "role": "source", "note": "message file content chosen by the committer" },
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:167-170", "role": "sink", "note": "validation runs on the stripped view" },
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:90", "role": "missing-guard", "note": "presence of the template text is used as proof that an editor ran" },
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:48-53", "role": "sink", "note": "strip mode drops comment lines before checks" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "printf 'feat(x): y\\n\\n# Generated with X\\n# Please enter the commit message for your changes.\\n' > /tmp/m && git commit --allow-empty -F /tmp/m && git log -1 --format=%B   # hook accepts, message keeps the '#' lines"
+      },
+      "recommendation": "Validate the message as git will store it in the worst case: when the cleanup mode cannot be known, check forbidden patterns against the unstripped text as well (or reject when the stripped and unstripped results differ).",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model committing through an indirect call",
+        "gain": "commit messages with forbidden content accepted by the commit-msg backstop"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Hook bodies and the built entry live in the model-writable work tree",
+      "claim": "The installed hooks execute integrations/specsmd/githooks/* and dist/bin/aidlc-hook.js from the work tree, which the model can edit or delete (write tools are unguarded without an active bolt, githooks/* is a production glob during a bolt, Bash rm/printf are not inspected), so the hooks-config rule can be sidestepped without touching core.hooksPath.",
+      "trigger": "`printf '#!/bin/sh\\nexit 0\\n' > integrations/specsmd/githooks/pre-commit` or `rm integrations/specsmd/githooks/commit-msg` (git then finds no hook and commits), or editing src and rebuilding dist; `hooks status` still reports 'installed' for a replaced but executable file (hooks.ts:257 checks only presence and the X bit).",
+      "impact": "Repository hooks silently stop enforcing protected-branch and message rules for the model's commits. Low because tampering of tracked files shows in git status/diff and push is human-only; raise it if the hooks are relied on as an unattended control.",
+      "location": {
+        "file": "integrations/specsmd/githooks/pre-commit",
+        "line_start": 16,
+        "line_end": 16,
+        "symbol": null,
+        "snippet": "exec node \"$entry\" git-hook pre-commit \"$@\""
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:59-61", "role": "source", "note": "write tools allowed without an active bolt" },
+        { "ref": "integrations/specsmd/githooks/pre-commit:16", "role": "sink", "note": "executes work-tree code as the hook" },
+        { "ref": "integrations/specsmd/src/git/commands/hooks.ts:257", "role": "missing-guard", "note": "status checks presence and executability, not content" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide whether tamper resistance is required; if so, deny Bash and write-tool changes to integrations/specsmd/githooks/** and dist/** for model callers, or have hooks status compare the hook files with the committed blobs.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model in a role run or main session",
+        "gain": "neutralizes the repository hooks without changing core.hooksPath"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which git version runs in the target environments? The remove-section / rename-section subcommand forms of the first finding need git >= 2.46; the --rename-section and --value forms do not.",
+      "why_unresolved": "git --version is not on the read-only command allowlist of this role."
+    },
+    {
+      "question": "Is a server-side protection (protected branches, push rules) configured on the remote, which would bound the impact of disabled local hooks?",
+      "why_unresolved": "Remote configuration is outside the repository."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "finding": "f-414842fc2ef0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/config/config.ts:475",
+      "note": "pr_tool is read with pickString and no pattern argument"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/config/config.ts:162-170",
+      "note": "pickString only rejects non-strings and the empty string when no pattern is given; any path is returned as is"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-53",
+      "note": "input.prTool becomes argv[0] of every non-glab merge-request step"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:266-274",
+      "note": "config.pr_tool flows into buildPublishPlan and runSteps runs the steps when --confirm is set"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234",
+      "note": "exec(step.argv, { cwd: worktree }) runs the configured program with the repository worktree as cwd"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:68-74",
+      "note": "spawn(program, args, { cwd, shell: false }) with no restriction on program"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:181-183",
+      "note": "plan accepts pr_tool as a repository-chosen executable as residual risk and says it is documented, but no user doc mentions pr_tool"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a repository-controlled git.yaml can name any program, including a path to a committed file, that publish --confirm then executes in the worktree. config.ts:475 reads pr_tool through pickString without a pattern (162-170), publish-plan.ts:52-53 puts it at argv[0], and publish.ts:231-234 with exec.ts:68-74 spawns it with cwd set to the worktree, so nothing restricts it to a bare name or to gh/glab. The plan (vc-01-plan.md:181-183) accepts this as a documented residual risk, but the story does not require the behavior, there is no EC-5 in it, and no user documentation of pr_tool exists yet, so the defect stands as stated at medium."
+}

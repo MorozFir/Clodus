@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 2,
+  "finding": "f-622d3ba6a3c6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:626-637", "note": "commit runs in process.cwd() (the bolt worktree), integrate runs in the topic worktree" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:499", "note": "a successful merge ends with removeWork, which removes the bolt branch and worktree" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:432", "note": "the next integrate refuses when the topic worktree has any uncommitted change" },
+    { "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-63", "note": "status check covers all files including untracked, with no pathspec exclusion for memory-bank" },
+    { "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:311-330", "note": "post-script verification of bolt, story, unit and intent files with no statement of which tree to read" },
+    { "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:359-363", "note": "completion row of the construction log, with no order relative to the script and no commit step" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether step 10, after the bolt added commit and integrate to bolt-complete.cjs, still directs post-completion reads and a log write without saying which tree to use although the bolt worktree is removed. bolt-complete.cjs:637 runs integrate, which removes the bolt worktree at integrate.ts:499, while bolt-start.md:311-330 and 359-363 keep the verification and the completion log row after the script with no tree or commit named, and integrate.ts:432 with commit-files.ts:56-63 refuses the next integrate on any uncommitted file in the topic worktree. The defect is real, but the failure is a loud refusal that names the dirty file and is fixed by one commit, so it is a low-severity guidance gap rather than a medium one."
+}

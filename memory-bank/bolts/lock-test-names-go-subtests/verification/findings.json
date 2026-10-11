@@ -1,0 +1,1386 @@
+{
+  "bolt": "lock-test-names-go-subtests",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "1a5820b0dcd4440a7930ae05736822d4911ee3a0fe687f05b507a777820755a1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7b2337dd5053",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose first subtest panicked in a stub as not obtained, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose stub panics in the first case falls back to scan with the call count",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-1a5820b0dcd4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "runDirectory treats any report without a setup failure as complete and ignores scope.panicked / scope.timedOut and the exit status, so when a subtest panics (or -failfast / go's own -timeout stops the binary) the names of the subtests that never started are silently missing while the file is locked with names_source runner and unresolved_titles 0.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard inside the scope loop: `if (scope.panicked || scope.timedOut) { return { ok: false, reason: `package ${scope.scope} did not finish: ${scope.timedOut ? \"timed out\" : \"panicked\"}` }; }` and treat tests with status \"unfinished\" as an incomplete run.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:162-170",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The parser already exposes timedOut and panicked per scope.",
+            "ref": "integrations/specsmd/src/gate/tests/parse-go-test-json.ts:109-110",
+            "role": "source"
+          },
+          {
+            "note": "The red classification treats unfinished tests of a panicked scope as panic, i.e. an incomplete run.",
+            "ref": "integrations/specsmd/src/gate/tests/classify.ts:112-125",
+            "role": "spec"
+          },
+          {
+            "note": "The missing check only requires one event per top-level function.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:216-221",
+            "role": "sink"
+          }
+        ],
+        "impact": "The lock for the bolt misses most table cases of the function, so the stability step does not cover them and a later extension epoch can drop them without an additive violation; a later lock with the full list also triggers the 'file is unchanged but its test names differ' warning. AC-2 says a failed run falls back to the scan. Higher if the project's Go stubs panic by convention (stub_files with panic(\"not implemented\")).",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 171,
+          "line_start": 162,
+          "snippet": "return { ok: true, names: run.report.tests.map((test) => test.name) };",
+          "symbol": "runDirectory"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a package scope that panicked or hit go's own timeout, or any reported test of a dynamic function left unfinished, as 'names cannot be obtained' and fall back per AC-2.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "goIt('a run that panics in a subtest falls back to the scan', async () => {\n  const cwd = makeRepo({\n    'go.mod': fixture('go.mod'),\n    'panic_test.go': [\n      'package subtests',\n      'import \"testing\"',\n      'func TestPanics(t *testing.T) {',\n      '  for _, name := range []string{\"one\", \"two\", \"three\"} {',\n      '    t.Run(name, func(t *testing.T) { var m map[string]int; m[\"x\"] = 1 })',\n      '  }',\n      '}',\n    ].join('\\n'),\n  });\n  const warnings: string[] = [];\n  const lock = await lockOf(cwd, goConfig(), warnings);\n  const file = lock.files['panic_test.go'];\n  expect(file?.names_source).toBe('scan');\n  expect(file?.unresolved_titles).toBe(1);\n  expect(warnings.some((w) => w.includes('panic_test.go'))).toBe(true);\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-2",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-2",
+        "title": "A run that panics or stops early is accepted as a complete subtest listing",
+        "trigger": "Red phase: `func TestParse(t *testing.T) { for _, tc := range cases { t.Run(tc.name, func(t *testing.T) { Parse(tc.in) }) } }` with a stub `func Parse(string) int { panic(\"not implemented\") }`. go test -json reports TestParse and TestParse/<first case>, then the binary exits; cases 2..N have no events. The `missing` check only tests that TestParse has some event, so ok:true with one subtest name. Same with `-failfast` in commands.test_selected (no new subtests after the first red failure) or a `-timeout` panic."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose first subtest panicked in a stub as not obtained",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose stub panics in the first case falls back to scan with the call count"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1a5820b0dcd4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "3cabca02f04cd08cb6014e183d8df87ba1195cef6d4f0a930d13a445e5aa6173",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f3e559a406ed",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a dynamic call in a helper lists every test function of the file, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a dynamic t.Run in a helper > a helper called from a test function is locked with the names of the run",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-3cabca02f04c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "A dynamic `.Run(` outside any top-level Test function increments `calls` but adds no owner, so a file whose only dynamic calls live in helpers gets functions = [] and is skipped entirely: it keeps names_source scan with unresolved_titles 0 and no warning.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: when calls exceed the calls attributed to test functions, either run all top-level Test functions of the file (e.g. add every Test function to `functions`) or report the unattributed count so lock.ts records it: `else { unattributed += 1; }` and in lock.ts `if (runs.functions.length > 0 || runs.calls > 0)`, falling back with unresolved_titles = calls when no function can be selected.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:109",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`if (runs.functions.length > 0)` drops files whose dynamic calls have no owner.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:240",
+            "role": "sink"
+          }
+        ],
+        "impact": "Table-driven tests that share a runner helper (a common Go idiom) are not covered by the stability step, and unresolved_titles 0 tells the bolt owner the file is fully resolved. Lower if helpers with t.Run are rare in the project.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 111,
+          "line_start": 109,
+          "snippet": "if (owner !== undefined) {",
+          "symbol": "findDynamicRuns"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Never let a dynamic call disappear: either select the top-level Test functions that can reach it (all Test functions of the file when the owner is unknown) or fall back with the call counted in unresolved_titles and a warning.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "goIt('dynamic subtests created in a helper are resolved or counted', async () => {\n  const cwd = makeRepo({\n    'go.mod': fixture('go.mod'),\n    'helper_test.go': [\n      'package subtests',\n      'import \"testing\"',\n      'func runCases(t *testing.T, names []string) {',\n      '  for _, n := range names { t.Run(n, func(t *testing.T) {}) }',\n      '}',\n      'func TestHelper(t *testing.T) { runCases(t, []string{\"case one\", \"case two\"}) }',\n    ].join('\\n'),\n  });\n  const warnings: string[] = [];\n  const file = (await lockOf(cwd, goConfig(), warnings)).files['helper_test.go'];\n  const resolved = file?.names_source === 'runner' && file.tests.includes('TestHelper/case_one');\n  const counted = file?.names_source === 'scan' && (file.unresolved_titles ?? 0) === 1;\n  expect(resolved || counted).toBe(true);\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-2",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-2",
+        "title": "Dynamic t.Run in a helper function is counted but neither resolved nor reported",
+        "trigger": "`func runCases(t *testing.T, cases []tc) { for _, c := range cases { t.Run(c.name, func(t *testing.T) {}) } }` and `func TestX(t *testing.T) { runCases(t, table) }`: findDynamicRuns returns { functions: [], calls: 1 }; applyGoSubtestNames skips the file (lock.ts:240) and TestX/<case> names are absent from the lock without any unresolved count."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a dynamic call in a helper lists every test function of the file",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a dynamic t.Run in a helper > a helper called from a test function is locked with the names of the run"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3cabca02f04c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "40a106b8c693c2181cd9ec307585a17d3d8b002e1b1c22e95bbd3c9100b8b2a0",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4695fcd3cc0c",
+      "history": [
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:35:51Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:36:32Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-40a106b8c693",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "Dynamic detection is per file and only for `_test.go` files, so a test that calls a table helper defined in another file of the package (or in a testutil package) has no dynamic call of its own, is never run, and keeps names_source scan with unresolved_titles 0 and no warning; the helper file itself has no test functions, so `functions` is empty and it is skipped too.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: when a file reports `runs.calls > 0` with `runs.functions.length === 0` (helper-only file), treat every test function of the same package directory as dynamic, e.g. collect `helperDirs.add(posix.dirname(path))` here and, after the loop, add each scanned `_test.go` in those directories with all its `func TestX(t *testing.T)` names as functions.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:240",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Only `_test.go` paths are inspected; helper files under testutil/testhelpers are not.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:235",
+            "role": "source"
+          },
+          {
+            "note": "The helper rule only widens to test functions of the same file; with no ranges nothing is added.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:160-170",
+            "role": "sink"
+          },
+          {
+            "note": "go profile test_globs include **/testutil/** and **/testhelpers/**.",
+            "ref": "memory-bank/verification.yaml:28",
+            "role": "spec"
+          }
+        ],
+        "impact": "Bolt owners of Go packages that share table helpers across files get no TestParse/<case> ids in the lock and no signal (no warning, unresolved_titles 0) that names are missing, so the stability step silently skips those cases. Lower if shared helpers across files are rare in target projects; the within-file helper case is handled since round 1.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 243,
+          "line_start": 240,
+          "snippet": "if (runs.functions.length > 0) {",
+          "symbol": "applyGoSubtestNames"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Extend the helper rule to the package: a dynamic call outside every test function in any file of a directory (including test helper files the profile globs lock) makes the test functions of that directory dynamic, or at least makes the affected files fall back with a non-zero unresolved_titles and a warning instead of a silent zero.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "goIt('a table helper in another file of the package is resolved by the run', async () => {\n  const helpers = [\n    'package p',\n    'import \"testing\"',\n    'func runCases(t *testing.T, names []string) {',\n    '\\tfor _, n := range names {',\n    '\\t\\tt.Run(n, func(t *testing.T) {})',\n    '\\t}',\n    '}',\n  ].join('\\n');\n  const parse = 'package p\\nimport \"testing\"\\nfunc TestParse(t *testing.T) { runCases(t, []string{\"case one\"}) }\\n';\n  const cwd = goRepo({ 'helpers_test.go': helpers, 'parse_test.go': parse });\n  const lock = await lockOf(cwd, goConfig(), []);\n  const file = lock.files['parse_test.go'];\n  expect(file?.tests).toContain('TestParse/case_one');\n  // acceptable alternative: names_source scan with unresolved_titles >= 1 and a warning\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-1",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "Table test whose t.Run lives in a helper of another file is silently unresolved",
+        "trigger": "`helpers_test.go`: `func runCases(t *testing.T, cases []tc) { for _, c := range cases { t.Run(c.name, func(t *testing.T) { ... }) } }` (no Test function); `parse_test.go`: `func TestParse(t *testing.T) { runCases(t, parseCases) }`. findDynamicRuns(helpers) = { functions: [], calls: 1 } and findDynamicRuns(parse) = { functions: [], calls: 0 }; lock.ts:240 skips both, so parse_test.go is locked with `TestParse` only, names_source scan, unresolved_titles 0. Same for a helper in `internal/testutil/cases.go`, which the go profile test_globs include but lock.ts:235 excludes as not `_test.go`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "gate-test-scan-each follow-up: detect dynamic t.Run per Go package (helpers in other _test.go files and testutil packages), or count such tests as unresolved",
+        "kind": "deferred",
+        "rationale": "No extra round left; medium, not load-bearing; cross-file and cross-package table helpers keep the pre-bolt scan behaviour (no regression)",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-40a106b8c693.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "4ae4bfc717fb40e5219994c1f295fb4e9e7140e3c519f8457479841e7b48a567",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "11ada7f837e3",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call without arguments inside a literal subtest is not dynamic, integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a single argument is not dynamic, integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a nested argument list counts its arguments by depth, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with calls that are not t.Run > a Run call without arguments in a literal subtest does not start a run",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-4ae4bfc717fb",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "DYNAMIC_RUN accepts any identifier receiver and any non-quote first character, so `cmd.Run()`, `srv.Run(ctx)` or `exec.Command(...).Run()` inside a test with literal-only subtests mark the function dynamic and add to `calls`.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: require a first argument that is an expression followed by a comma, and exclude `)`: e.g. `/\\b[A-Za-z_]\\w*\\s*\\.\\s*Run\\s*\\(\\s*(?![\"`)])[^,()]+(?:\\([^()]*\\))?[^,()]*,/g`, or count only receivers that are the *testing.T parameter of the enclosing func literal.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Every match increments calls and marks the owner function dynamic.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:104-112",
+            "role": "sink"
+          },
+          {
+            "note": "A names_source flip skips the name comparison of the additive check.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:194-196",
+            "role": "sink"
+          }
+        ],
+        "impact": "Literal-only files are no longer unchanged compared with the static scanner (AC-3): their name source and unresolved count depend on executing the tests at lock time, and the source can flip between runner and scan across epochs, which disables the additive name comparison for that file. Lower if such calls are rare in test files; higher in CLI/integration test suites where `cmd.Run()` is common.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "const DYNAMIC_RUN = /\\b[A-Za-z_]\\w*\\s*\\.\\s*Run\\s*\\(\\s*(?![\"`])(?=\\S)/g;",
+          "symbol": "findDynamicRuns"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count only `.Run(` calls that have a name argument followed by a function argument (two arguments), so that zero- and one-argument Run methods of other types are not taken for subtests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a Run call without a name argument is not a dynamic t.Run', () => {\n  const runs = findDynamicRuns([\n    'package p',\n    'import (\"os/exec\"; \"testing\")',\n    'func TestCLI(t *testing.T) {',\n    '  t.Run(\"help\", func(t *testing.T) {',\n    '    if err := exec.Command(\"go\", \"version\").Run(); err != nil { t.Fatal(err) }',\n    '  })',\n    '}',\n  ].join('\\n'));\n  expect(runs).toEqual({ functions: [], calls: 0 });\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-3",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-3",
+        "title": "Any `.Run()` call, including zero-argument and non-testing receivers, counts as dynamic t.Run",
+        "trigger": "`func TestCLI(t *testing.T) { t.Run(\"help\", func(t *testing.T) { if err := exec.Command(\"go\", \"version\").Run(); err != nil { t.Fatal(err) } }) }`: findDynamicRuns returns functions [TestCLI], calls 1; lock runs the test during locking and the file's names_source becomes runner (or, if the run fails, scan with unresolved_titles 1 although there is no dynamic subtest)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a nested argument list counts its arguments by depth",
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a single argument is not dynamic",
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call without arguments inside a literal subtest is not dynamic",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with calls that are not t.Run > a Run call without arguments in a literal subtest does not start a run"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4ae4bfc717fb.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "9030ed8157fbaaa670278b075d88d2aefc843a529dbccfebd62c6b47a4077175",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ba02b1ef502b",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic, integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a literal followed by a call or a format is dynamic and a lone literal is not, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix counts as unresolved when the run cannot start",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-9030ed8157fb",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Two readings of \"non-literal t.Run name\" diverge: (a) plan decision 5, implemented by DYNAMIC_RUN: any `<ident>.Run(` whose first argument does not start with a quote; (b) story wording: a t.Run whose name is not a single string literal; under (a) `t.Run(\"case \"+tc.name, ...)` is treated as literal and `cmd.Run()` / `suite.Run(t, ...)` are counted as dynamic t.Run calls.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "plan decision 5: first argument does not start with a string literal",
+            "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:44",
+            "role": "spec"
+          },
+          {
+            "note": "story: subtests created with a non-literal t.Run name",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:17",
+            "role": "spec"
+          },
+          {
+            "note": "static scanner takes the leading literal of the first argument as the name",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:163",
+            "role": "source"
+          },
+          {
+            "note": "the leading literal, spaces replaced, becomes the locked subtest name",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:279",
+            "role": "sink"
+          }
+        ],
+        "impact": "Reading (a) leaves prefix-concatenated table names, a common Go idiom, with wrong locked names and no fallback signal (unresolved_titles 0); reading (b) would need the detector to treat any first argument that is not exactly one string literal as dynamic and to restrict the count to t.Run-like calls. The bolt owner decides which reading the story means.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "const DYNAMIC_RUN = /\\b[A-Za-z_]\\w*\\s*\\.\\s*Run\\s*\\(\\s*(?![\"`])(?=\\S)/g;",
+          "symbol": "DYNAMIC_RUN"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner chooses the reading; if (b), classify a call as literal only when its first argument is exactly one string literal followed by `,` and limit the count to calls on the *testing.T receiver or document the broader count.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a name built from a literal prefix and a variable is dynamic', () => {\n  const content = 'package p\\nfunc TestX(t *testing.T) {\\n\\tfor _, tc := range cases {\\n\\t\\tt.Run(\"case \"+tc.name, func(t *testing.T) {})\\n\\t}\\n}\\n';\n  // reading (b): expected { functions: ['TestX'], calls: 1 }; current code returns { functions: [], calls: 0 }\n  expect(findDynamicRuns(content)).toEqual({ functions: ['TestX'], calls: 1 });\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-1",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "Definition of a dynamic t.Run call: starts-with-literal vs non-literal name",
+        "trigger": "Go table test with `t.Run(\"case \"+tc.name, func(t *testing.T) {...})` over cases \"one\", \"two\": findDynamicRuns returns calls 0, no go run happens, and the static scanner (test-scan.ts:163, 279) locks `TestX/case_`, a name go never reports, while TestX/case_one and TestX/case_two are not locked. Conversely, a file whose only non-literal call is `err := cmd.Run()` inside TestX triggers a go run, and on fallback unresolved_titles counts that call as a dynamic t.Run."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a literal followed by a call or a format is dynamic and a lone literal is not",
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix counts as unresolved when the run cannot start",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9030ed8157fb.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "9d1ae9ef1350c031a6de412b3e5c5098ededc4f75f67d1e4b19fe05bca345425",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d6e26df945fa",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > TestMain is not a dynamic test function, integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a file with TestMain and a table test lists only the table test, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a file with TestMain only does not start a run, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a table test sharing a file with TestMain is locked with the names of the run",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-9d1ae9ef1350",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "TEST_FUNCTION matches every `func Test...(` including `func TestMain(m *testing.M)`, and `os.Exit(m.Run())` matches DYNAMIC_RUN, so TestMain is listed as a dynamic function; go test never emits events with Test=TestMain, so the `missing` check fails and the whole file falls back to the scan with a warning.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: match only test signatures, as the static scanner does: `const TEST_FUNCTION = /^func\\s+(Test\\w*)\\s*\\(\\s*\\w+\\s+\\*testing\\.T\\s*\\)/gm;` (excludes TestMain(m *testing.M) and non-test helpers).",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:80",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`m.Run()` matches: `(?!\\[\"`])(?=\\S)` accepts `)` as first character.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+            "role": "source"
+          },
+          {
+            "note": "A dynamic function with no reported event makes the whole file ok:false.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:216-226",
+            "role": "sink"
+          },
+          {
+            "note": "Static scanner requires `(t *testing.T)`; the new module diverges from it.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:162",
+            "role": "spec"
+          }
+        ],
+        "impact": "Bolt owners of Go packages with TestMain (a common pattern for setup/teardown) get a spurious fallback and warning on every lock, and in case (b) AC-1 is not met for the file: table-driven subtest ids are not covered by the stability step. Severity would be high if TestMain usually shares a file with table tests; it is medium because it more often lives in its own file.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 80,
+          "line_start": 80,
+          "snippet": "const TEST_FUNCTION = /^func\\s+(Test\\w*)\\s*\\(/gm;",
+          "symbol": "findDynamicRuns"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Restrict the owner functions to top-level test functions with a `*testing.T` parameter (consistent with test-scan.ts GO_FUNC), so TestMain and other non-test `Test*` helpers never enter the -run regex or the missing check.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('TestMain is not a dynamic test function', () => {\n  const runs = findDynamicRuns([\n    'package p',\n    'import (\"os\"; \"testing\")',\n    'func TestMain(m *testing.M) { os.Exit(m.Run()) }',\n    'func TestLit(t *testing.T) { t.Run(\"a\", func(t *testing.T) {}) }',\n  ].join('\\n'));\n  expect(runs).toEqual({ functions: [], calls: 0 });\n});\n\ngoIt('a table test sharing a file with TestMain is locked with runner names', async () => {\n  const table = fixture('table_test.go');\n  const cwd = makeRepo({ 'go.mod': fixture('go.mod'), 'table_test.go': table.replace('import (', 'import (\\n\\t\"os\"') + '\\nfunc TestMain(m *testing.M) { os.Exit(m.Run()) }\\n' });\n  const warnings: string[] = [];\n  const lock = await lockOf(cwd, goConfig(), warnings);\n  expect(lock.files['table_test.go']?.names_source).toBe('runner');\n  expect(warnings).toEqual([]);\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-3",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "TestMain with m.Run() is treated as a dynamic function and always falls back",
+        "trigger": "A package with `func TestMain(m *testing.M) { os.Exit(m.Run()) }` in a _test.go file. (a) TestMain in its own main_test.go with no subtests: lock now runs go test for it, warns `main_test.go: Go subtest names come from the static scan: go test reported no events for TestMain` and records unresolved_titles 1 instead of 0. (b) TestMain in the same file as a table-driven TestX: own = [TestMain, TestX], `missing` = TestMain, so TestX/<case> names are never locked for that file."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > TestMain is not a dynamic test function",
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a file with TestMain and a table test lists only the table test",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a file with TestMain only does not start a run",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a table test sharing a file with TestMain is locked with the names of the run"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9d1ae9ef1350.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "b7a67b7878c691effc378c47e08486ec28a1f05c042fe58272128606e5db43e8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7b2337dd5053",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose subtest panicked after the first case as not obtained, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose second case panics falls back to scan with the call count",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-b7a67b7878c6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "runDirectory returns ok:true with whatever names the run reported, ignoring the panicked/timedOut flags of the parsed scope, so when the test binary stops early the lock records an incomplete case list as names_source runner with unresolved_titles 0 instead of every case (AC-1) or the scan fallback (AC-2, run fails).",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "only scope.setupFailure is checked; scope.panicked and scope.timedOut are not",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:162-170",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the parser already exposes timedOut and panicked per scope",
+            "ref": "integrations/specsmd/src/gate/tests/parse-go-test-json.ts:109-110",
+            "role": "source"
+          },
+          {
+            "note": "completeness is checked per top-level function only",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:216-221",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fixtures fail only with t.Fatalf, which does not stop later subtests; no panicking case is tested",
+            "ref": "integrations/specsmd/testdata/go-subtests/table_test.go:17",
+            "role": "test"
+          },
+          {
+            "note": "AC-1 every case; AC-2 run fails -> scan fallback",
+            "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:21-22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Cases after the abort are absent from the lock while the file claims runner names with nothing unresolved; the stability step does not cover them and the later appearance of TestX/c in green runs is not a locked name. Panicking stubs are a realistic red state in Go TDD; severity would rise if the red gate commonly runs against panicking stubs in this repository.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 171,
+          "line_start": 162,
+          "snippet": "return { ok: true, names: run.report.tests.map((test) => test.name) };",
+          "symbol": "runDirectory"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a scope that panicked or timed out (and, if feasible, a run whose dynamic functions have run events without a terminal action) as names not obtained, so the file falls back to the scan with the dynamic call count and a warning.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "goIt('a run that panics before all cases ran does not lock a partial list', async () => {\n  const cwd = makeRepo({\n    'go.mod': fixture('go.mod'),\n    'panic_test.go': 'package gosub\\n\\nimport \"testing\"\\n\\nfunc TestPanic(t *testing.T) {\\n\\tfor _, n := range []string{\"a\", \"b\", \"c\"} {\\n\\t\\tt.Run(n, func(t *testing.T) {\\n\\t\\t\\tif n == \"b\" {\\n\\t\\t\\t\\tpanic(\"boom\")\\n\\t\\t\\t}\\n\\t\\t})\\n\\t}\\n}\\n',\n  });\n  const warnings: string[] = [];\n  const entry = (await lockOf(cwd, goConfig(), warnings)).files['panic_test.go'];\n  const complete = entry?.names_source === 'runner' && entry.tests.includes('TestPanic/c');\n  const fellBack = entry?.names_source === 'scan' && entry.unresolved_titles === 1 && warnings.some((m) => m.startsWith(`panic_test.go: ${WARNING}: `));\n  expect(complete || fellBack).toBe(true);\n}, 180_000);"
+        },
+        "rule": "go-dynamic-subtest-names#AC-1",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "Truncated go test run (panic, failfast) is accepted as a complete name list",
+        "trigger": "Red state of a table-driven test whose second case panics (nil dereference or panic in a stub): `for _, n := range []string{\"a\",\"b\",\"c\"} { t.Run(n, func(t *testing.T){ if n == \"b\" { panic(\"boom\") } }) }`. go test aborts the binary after TestX/b, so no run event exists for TestX/c; TestX has events, so the missing-function check at go-subtests.ts:216-221 passes and the lock gets [TestX, TestX/a, TestX/b]. Same result when the project's test_selected carries -failfast and a case fails, or when go's own -timeout panics."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose subtest panicked after the first case as not obtained",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose second case panics falls back to scan with the call count"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b7a67b7878c6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "bc940728e7760fff56be3189e41de9b024ceff3fad1fdb2bd621979152c3fd16",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "11ada7f837e3",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:59:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:04:40Z",
+          "detail": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic, integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-bc940728e776",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "DYNAMIC_RUN excludes any first argument starting with a quote, so `t.Run(\"case \"+tc.name, ...)` is neither resolved by the run nor counted; the static scanner then records the prefix alone as the subtest name.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: after blankGo, treat the call as literal only when the first argument is a single string literal followed by `,` (e.g. check `/^\\s*([\"`])[^\"`]*\\1\\s*,/` on the text after `Run(`); any other first argument is dynamic.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The scanner takes the literal prefix as the whole name.",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:263-279",
+            "role": "source"
+          },
+          {
+            "note": "'subtests created with a non-literal `t.Run` name'",
+            "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:13",
+            "role": "spec"
+          }
+        ],
+        "impact": "The lock contains a name go never reports and lacks the real subtest ids, so the stability step either misses those cases or treats the phantom name as missing. The story asks for runner names for any non-literal t.Run name; plan decision 5 defines dynamic as 'does not start with a string literal', hence needs_decision.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "const DYNAMIC_RUN = /\\b[A-Za-z_]\\w*\\s*\\.\\s*Run\\s*\\(\\s*(?![\"`])(?=\\S)/g;",
+          "symbol": "findDynamicRuns"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Classify a t.Run call as literal only when its whole first argument is one string literal; expressions that merely start with a literal resolve through the run like other dynamic names.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a name concatenated from a literal and a variable is dynamic', () => {\n  const runs = findDynamicRuns([\n    'package p',\n    'import \"testing\"',\n    'func TestX(t *testing.T) {',\n    '  for _, tc := range cases { t.Run(\"case \"+tc.name, func(t *testing.T) {}) }',\n    '}',\n  ].join('\\n'));\n  expect(runs).toEqual({ functions: ['TestX'], calls: 1 });\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-1",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "t.Run name built from a literal prefix is treated as literal and locked wrong",
+        "trigger": "`for _, tc := range cases { t.Run(\"case \"+tc.name, func(t *testing.T) {}) }` with cases one, two: go test reports TestX/case_one and TestX/case_two; findDynamicRuns returns no functions, the file keeps the scan names with the phantom `TestX/case_` (test-scan.ts:272, 279) and unresolved_titles 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic",
+        "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-bc940728e776.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d17a9d7b82e51ff61eb3e5b51d4bfeec2cdbc9357ab32cfbf5109200ff476d0d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c959745948a3",
+      "history": [
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:35:51Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:36:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-d17a9d7b82e5",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Benchmark (and other non-Test) functions are not owner ranges, so a dynamic `b.Run(fmt.Sprintf(...), func(b *testing.B) {...})` sets `outside` and marks every test function of the file dynamic, although the file has literal t.Run calls only.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: collect ranges of every top-level `func` and treat only calls outside Benchmark/Fuzz/Example functions as helpers: `const OTHER_FUNCTION = /^func\\s+(?:Benchmark|Fuzz|Example)\\w*\\s*\\(/gm;` and `if (owner === undefined && !otherRanges.some((r) => call.index >= r.from && call.index <= r.to)) { outside = true; }` (and do not count those calls).",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:160",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Only `func TestX(<name> *testing.T)` creates an owner range.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:82",
+            "role": "source"
+          },
+          {
+            "note": "outside adds every test function of the file.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:166-170",
+            "role": "sink"
+          },
+          {
+            "note": "On a failed run the file gets unresolved_titles = calls and a warning.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:272-280",
+            "role": "sink"
+          }
+        ],
+        "impact": "Literal-only Go files with table benchmarks (a common pattern) no longer get the unchanged static-scan result AC-3 requires: lock executes their tests, the name source depends on the run, unresolved_titles counts benchmark calls on failure, and a conditional or skipped literal subtest disappears from the names. Lower if names usually coincide; higher if the source flip across epochs disables the additive name comparison for many files.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 161,
+          "line_start": 160,
+          "snippet": "outside = true;",
+          "symbol": "findDynamicRuns"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Exclude calls inside Benchmark, Fuzz and Example functions from the helper rule and from the dynamic call count, since `-run` with a Test regex never executes them and they create no locked test ids.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a dynamic b.Run in a benchmark does not make literal tests dynamic', () => {\n  const runs = findDynamicRuns([\n    'package p',\n    'import (\"fmt\"; \"testing\")',\n    'func TestGet(t *testing.T) { t.Run(\"hit\", func(t *testing.T) {}) }',\n    'func BenchmarkGet(b *testing.B) {',\n    '\\tfor _, n := range []int{1, 10} {',\n    '\\t\\tb.Run(fmt.Sprintf(\"n=%d\", n), func(b *testing.B) {})',\n    '\\t}',\n    '}',\n  ].join('\\n'));\n  expect(runs).toEqual({ functions: [], calls: 0 });\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-3",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-3",
+        "title": "Dynamic b.Run in a benchmark makes literal-only tests of the file dynamic",
+        "trigger": "`cache_test.go` with `func TestGet(t *testing.T) { t.Run(\"hit\", ...); t.Run(\"miss\", ...) }` and `func BenchmarkGet(b *testing.B) { for _, n := range sizes { b.Run(fmt.Sprintf(\"n=%d\", n), func(b *testing.B) { ... }) } }`. findDynamicRuns returns { functions: [\"TestGet\"], calls: 1 }; lock runs go test for TestGet and records names_source runner, or, when the red package panics in a stub, names_source scan with unresolved_titles 1 and a warning for a file without any dynamic t.Run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "gate-test-scan-each follow-up: treat Benchmark/Fuzz/Example functions as owner ranges so their dynamic b.Run/f.Run calls do not mark test functions dynamic",
+        "kind": "deferred",
+        "rationale": "No extra round left; medium, not load-bearing; the effect is an extra go test run whose reported names equal the literal names, or a scan fallback with a warning when the run fails",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-d17a9d7b82e5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "d8a1a56fb10de2274d520190f9baa991a67dd5811f97b903090b0c2f507559b5",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7753b8926d30",
+      "history": [
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:36:29Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-d8a1a56fb10d",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03-implementation-notes.md lines 37-38 state that dynamic calls outside Test* functions are counted but do not trigger a run, while findDynamicRuns adds every test function of the file when such a call exists, so the run is triggered.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "the stale claim",
+            "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-03-implementation-notes.md:37-38",
+            "role": "spec"
+          },
+          {
+            "note": "the Round 1 fix that contradicts it",
+            "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-03-implementation-notes.md:51-52",
+            "role": "spec"
+          },
+          {
+            "note": "helper file is locked with runner names",
+            "ref": "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts:290-313",
+            "role": "test"
+          }
+        ],
+        "impact": "A reader of the notes (bolt owner, later bolts) gets the round-0 behavior; no runtime impact. The Round 1 fixes section of the same file states the current behavior, so the Decisions section contradicts it.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 170,
+          "line_start": 166,
+          "snippet": "if (outside) {",
+          "symbol": "findDynamicRuns"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the Decisions bullet 'Dynamic file' in vc-03-implementation-notes.md to the round-1 helper rule.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "Implementation notes say helper dynamic calls do not trigger a run",
+        "trigger": "A file with a helper func runCases(t *testing.T, names []string) { for _, n := range names { t.Run(n, ...) } } and TestHelper calling it: findDynamicRuns returns functions [\"TestHelper\"] and createLock starts a go test run for it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "vc-03-implementation-notes.md Dynamic file entry corrected: since round 1 a dynamic call outside test functions triggers a run of all test functions of the file",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "de18b832064fcbb1840c2f3c07165a42454f40f641ef6def7753eb3515454f84",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "d950dacf37c6",
+      "history": [
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:35:51Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:36:31Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-de18b832064f",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "The missing check accepts a dynamic function when only its top-level name was reported, so a red test that calls t.Fatal (or returns) before reaching its table loop gives ok:true with no TestX/<case> names, and the file is locked as names_source runner with unresolved_titles 0.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: a dynamic function counts as resolved only when a subtest was reported, or when it was not failed: `const resolved = (name) => outcome.names.some((r) => r.startsWith(`${name}/`)) || run.report.tests.find((t) => t.name === name)?.status !== \"failed\";` (status needs to be passed through from runDirectory); otherwise return ok:false with `${name} failed before running its subtests`.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:292-297",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Only names are passed on; the status of the parent test is dropped.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:247",
+            "role": "source"
+          },
+          {
+            "note": "ok:true replaces the scan names of the function and sets unresolved_titles 0.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:262-271",
+            "role": "sink"
+          },
+          {
+            "note": "Decision 1: 'a table-driven test that fails still reports run events for every subtest'; AC-1: names contain TestX/<case> for every case.",
+            "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:1",
+            "role": "spec"
+          }
+        ],
+        "impact": "The bolt owner gets a lock that claims fully resolved names but omits every table case, so the stability step never covers those subtest ids and nothing signals the gap. Plan decision 1 assumes red tests still report every subtest, which holds only when the failure happens inside the subtests. Severity would be high if shared setup before the loop is the usual shape of table tests in the target projects.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 297,
+          "line_start": 292,
+          "snippet": "(reported) => reported === name || reported.startsWith(`${name}/`),",
+          "symbol": "goSubtestNames"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a dynamic function that was reported as failed without any reported subtest as 'cannot be obtained' for its file, so the file falls back to the scan with the dynamic call count and a warning; a passed or skipped parent with no subtests can stay resolved.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "goIt('a dynamic test that fails before its loop falls back to scan', async () => {\n  const src = [\n    'package p',\n    'import \"testing\"',\n    'func TestEarly(t *testing.T) {',\n    '\\tt.Fatal(\"not implemented\")',\n    '\\tfor _, name := range []string{\"case one\", \"case two\"} {',\n    '\\t\\tt.Run(name, func(t *testing.T) {})',\n    '\\t}',\n    '}',\n  ].join('\\n');\n  const cwd = goRepo({ 'early_test.go': src });\n  const warnings: string[] = [];\n  const lock = await lockOf(cwd, goConfig(), warnings);\n  expect(lock.files['early_test.go']?.names_source).toBe('scan');\n  expect(lock.files['early_test.go']?.unresolved_titles).toBe(1);\n  expect(warnings.join('\\n')).toMatch(/early_test.go: Go subtest names come from the static scan/);\n});"
+        },
+        "rule": "go-dynamic-subtest-names#AC-1",
+        "severity": "medium",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "Dynamic test that fails before its t.Run loop is locked as runner with no cases",
+        "trigger": "Lock at red against a stub: `func TestParse(t *testing.T) { p, err := NewParser(); if err != nil { t.Fatalf(\"%v\", err) }; for _, tc := range cases { t.Run(tc.name, func(t *testing.T) { ... }) } }` with `NewParser` returning ErrNotImplemented (the go profile sentinel). go test -json reports only `TestParse` (fail); goSubtestNames finds `TestParse` in outcome.names, `missing` is undefined, and the lock records `TestParse` alone, names_source runner, unresolved_titles 0, no warning."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "gate-test-scan-each follow-up: treat a dynamic Go function reported without any subtest as not obtained (scan fallback with unresolved_titles), or re-read names from the green report",
+        "kind": "deferred",
+        "rationale": "No extra round left (max_extra_rounds 1 used); medium, not load-bearing; affects only red tests that stop before their table loop, whose cases are then absent from the lock as before this bolt",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-de18b832064f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "df57836e4436bff8fa923b0b2951474d434e0c566e208ba2c4dcbe95fb99e440",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "25979dcd1737",
+      "history": [
+        {
+          "at": "2026-10-11T13:49:30Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:00:28Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-df57836e4436",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "Before this bolt Go files were always names_source scan, so additiveViolations always compared their names; now a file locked as runner falls back to scan when a later epoch's run times out or fails, and the source change makes the additive check skip the name comparison for that file.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "Guard: when `options.previous?.files[path]` is runner-sourced and the run fails, keep comparing names (e.g. refuse the lock or compare the previous runner names against the scan names of non-dynamic functions) instead of silently switching source.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:273",
+            "role": "missing-guard"
+          },
+          {
+            "note": "comparable is false when the source differs.",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:194-197",
+            "role": "sink"
+          }
+        ],
+        "impact": "Additive-only protection of locked Go test names depends on a run succeeding; only a warning remains. Low because it needs a failing or slow run in the extension epoch and the warning is emitted.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 277,
+          "line_start": 273,
+          "snippet": "names_source: \"scan\",",
+          "symbol": "applyGoSubtestNames"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make a runner-to-scan fallback in an extension epoch either refuse the lock with the reason or retain a name comparison, so additive protection does not depend on a run succeeding.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "go-dynamic-subtest-names#AC-2",
+        "title": "A transient run failure flips a Go file to scan and skips the additive name check",
+        "trigger": "Epoch 1 locks table_test.go with runner names; in the extension epoch commands.test_selected (with -race) exceeds the command timeout, so the file becomes scan; sourceTransitions warns, additiveViolations sets comparable=false, and a removed subtest of that file is not reported as `test removed`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "lock-test-names-unreported-signal: fail closed or surface a runner->scan transition of a changed locked Go file",
+        "kind": "deferred",
+        "rationale": "A runner->scan transition skipping the name comparison is the approved behaviour of additive-check-name-source EC-1 and is warned; same disposition as f-4a06f5de2467 of bolt lock-test-names-runner-list",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "ea2a3a229f29b149863154003bda1d0abf79d48246530a8dc3fe1dbd16f97ec9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "2e2db2bfd411",
+      "history": [
+        {
+          "at": "2026-10-11T14:32:22Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:36:30Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ea2a3a229f29",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-abort-detection",
+        "claim": "The aborted check treats any output line of a finished test that starts with `panic: ` as a panic of the binary, so a test that prints such a line and recovers (or logs a subprocess's stderr) forces the whole package to fall back to the scan.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard: only count panic output of a test that did not finish: `test.status === \"unfinished\" || (test.status === \"failed\" && /(^|\\n)panic: .*\\n(?:\\n)?goroutine \\d+ \\[running\\]/.test(test.output))`.",
+            "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:239",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test output collects every output event of the test, including plain stdout.",
+            "ref": "integrations/specsmd/src/gate/tests/parse-go-test-json.ts:82-93",
+            "role": "source"
+          }
+        ],
+        "impact": "Spurious fallback to the scan for packages whose tests print panic text on purpose; names stay at the less precise scan and a misleading warning is shown. Only affects fmt/os writes at column 0 (t.Log output is indented), so the trigger is rare.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+          "line_end": 240,
+          "line_start": 237,
+          "snippet": "test.status === \"unfinished\" || /(^|\\n)panic: /.test(test.output),",
+          "symbol": "runDirectory"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Detect an aborted run from tests without a terminal event and from scope-level panic output, and accept panic text in the output of tests that passed or were skipped.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "goIt('a passing test that prints panic text is still resolved', async () => {\n  const src = 'package p\\nimport (\"fmt\"; \"testing\")\\nfunc TestP(t *testing.T) {\\n\\tfor _, n := range []string{\"a\"} {\\n\\t\\tt.Run(n, func(t *testing.T) { fmt.Println(\"panic: recovered\") })\\n\\t}\\n}\\n';\n  const lock = await lockOf(goRepo({ 'p_test.go': src }), goConfig(), []);\n  expect(lock.files['p_test.go']?.names_source).toBe('runner');\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "go-dynamic-subtest-names#AC-1",
+        "title": "Test output line starting with 'panic: ' is taken as an aborted run",
+        "trigger": "`t.Run(tc.name, func(t *testing.T) { defer func() { if r := recover(); r != nil { fmt.Printf(\"panic: %v\\n\", r) } }(); mustParse(tc.in) })` passes, but its output contains `panic: ...` at a line start; runDirectory returns `go test aborted while running TestX/<case>` and every dynamic file of the package falls back with a warning."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Fail-safe direction: a package whose test output contains a line starting with 'panic: ' falls back to the static scan with a warning naming the reason; no wrong runner names are locked",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

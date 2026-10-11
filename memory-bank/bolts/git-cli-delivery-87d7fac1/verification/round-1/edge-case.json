@@ -1,0 +1,284 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "4f2ececd3d306da90d774acb969a1a517c81bf51",
+  "reviewed_tree": "f3d37aa0d717b9d94857475b0c6d918213405fb7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "reviewed", "note": "registration only" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.ts", "verdict": "reviewed", "note": "commit-type list without merge breaks every MR/merge title (finding)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "reviewed", "note": "registration; logic in topic-file.ts" },
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "reviewed", "note": "tag rollback status ignored; base_branch main gives duplicate target (findings). Tag check before fetch is covered by the later git tag -a failure (exit 3, nothing written)." },
+    { "file": "integrations/specsmd/src/git/commands/hotfix.ts", "verdict": "reviewed", "note": "registration only" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "reviewed", "note": "assertOwnWorkBranch: classification fields compared with boltSegment and stage; segment undefined for stage targets matches the classifier (branch-names.ts:131,154). No gap found." },
+    { "file": "integrations/specsmd/src/git/commands/pr.ts", "verdict": "reviewed", "note": "registration; logic in topic-file.ts" },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "reviewed", "note": "rerun after partial failure, tag not tied to source tip (findings); selector, protected source and file checks present" },
+    { "file": "integrations/specsmd/src/git/commands/release.ts", "verdict": "reviewed", "note": "registration only" },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "reviewed", "note": "branch, fetch, base ref checks before any write; refused run writes nothing" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "worktree_root confinement: canonicalPath / isInside traced for absolute, relative, symlink, root '/', worktree located below worktree_root; no gap found" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "reviewed", "note": "quoted diff paths skip the scan; unreadable bolt.md of another intent blocks finish (findings). Hunk parsing, deletions, binary and mode-only changes, README mirror checked." },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.ts", "verdict": "reviewed", "note": "glab body passed as one argv element (finding); quoting of empty and quote-containing elements is correct" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "reviewed", "note": "round trip of body, missing file, wrong schema and empty keys handled" },
+    { "file": "integrations/specsmd/src/git/finish/semver.ts", "verdict": "reviewed", "note": "regex anchors and leading-zero rule match the plan" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "skipped", "note": "test fixtures, not production paths" },
+    { "file": "integrations/specsmd/src/git/cli.test.ts", "verdict": "skipped", "note": "locked test file; read only for repro context" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.test.ts", "verdict": "skipped", "note": "locked test file; read lines 150-210 for repro context (AC-2 fixes types [feat, fix] with exit 0)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/commands/hotfix.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-delivery-findings.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/commands/pr.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/commands/publish.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/commands/release.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/config/config.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/finish/checks.test.ts", "verdict": "skipped", "note": "locked test file; grep shows no case with a quoted diff path" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.test.ts", "verdict": "skipped", "note": "locked test file" },
+    { "file": "integrations/specsmd/src/git/finish/semver.test.ts", "verdict": "skipped", "note": "locked test file" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "init-git-config#AC-2",
+      "title": "config init accepts a commit-type list without merge; all MR/merge titles then refused",
+      "claim": "config init writes any --commit-type list as commit.types, but intent finish, pr prepare, release finish, hotfix finish (and integrate) build titles of type merge and validate them against commit.types, so a config written without merge makes all of these commands exit 3.",
+      "trigger": "`aidlc-git config init --commit-type feat --commit-type fix` (the exact options of the AC-2 test) followed by `aidlc-git intent finish <id>` or `release finish --version 1.2.0` on a complete intent/release: assertValidMessage refuses with `type \"merge\" is not in commit.types (feat, fix)`.",
+      "impact": "A project initialized with a custom type list cannot finish an intent, prepare an MR/PR, finish a release or hotfix, or integrate a bolt until git.yaml is edited by hand. The file passed validation, so nothing points at the cause before the refusal. It would be high if project-init passes a type list by default; it would be low if project-init always includes merge.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/config-init.ts",
+        "line_start": 77,
+        "line_end": 77,
+        "symbol": "choicesOf",
+        "snippet": "    types: types.length === 0 ? defaults.types : types,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/config-init.ts:39-48", "role": "missing-guard", "note": "Guard: after the per-type check, `if (types.length > 0 && !types.includes(\"merge\")) throw invalid(\"commit-type\", types.join(\",\"), \"must include merge: aidlc-git writes merge(<scope>) titles\");` or exempt the tool's own merge titles from the type check in the consumer. The first option conflicts with the current AC-2 test, which expects [feat, fix] and exit 0." },
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:84", "role": "sink", "note": "title is always `merge(<scope>): merge <source> into <target>`" },
+        { "ref": "integrations/specsmd/src/git/commands/topic-file.ts:155", "role": "sink", "note": "assertValidMessage on the MR title and body" },
+        { "ref": "integrations/specsmd/src/git/commands/flow.ts:222", "role": "sink", "note": "same validation for release and hotfix files" },
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-79", "role": "rule", "note": "type not in rules.types -> problem" },
+        { "ref": "integrations/specsmd/src/git/messages/templates.ts:94", "role": "sink", "note": "integrate merge subject also uses type merge" },
+        { "ref": "integrations/specsmd/src/git/commands/config-init.test.ts:167-201", "role": "test", "note": "locked AC-2 test writes types [feat, fix] and expects exit 0" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "init-git-config#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a git.yaml written by config init with custom types still lets pr prepare write the MR/PR file\", async () => {\n  const { topicWorktree, intent } = await makeIntentWithTopic(); // topic worktree, bare remote with dev, no git.yaml yet\n  const init = await runInit(topicWorktree, [\"--commit-type\", \"feat\", \"--commit-type\", \"fix\"]);\n  expect(init.code, init.err).toBe(0);\n  const prep = await runCli(topicWorktree, [\"pr\", \"prepare\", \"--intent\", intent, \"--no-fetch\"]);\n  expect(prep.code, prep.err).toBe(0); // today: exit 3, type \"merge\" is not in commit.types\n});"
+      },
+      "recommendation": "Make a config written by config init usable by the tool's own commands: either require merge in a custom type list (exit 2 naming --commit-type) or exempt the tool-generated merge(<scope>) subjects from the commit.types check. The story text (written values equal the options) and the locked AC-2 test have to be reconciled with that choice.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "finish-intent-gate#AC-4",
+      "title": "Forbidden-pattern scan skips files whose diff path git quotes",
+      "claim": "scanForbiddenPatterns takes the path only from a `+++ b/...` header; git still C-quotes a path containing a double quote, backslash or control character even with core.quotepath=off (`+++ \"b/...\"`), so path becomes undefined and every added line of that file is not scanned.",
+      "trigger": "A commit on the topic branch adds `docs/en/say \"hi\".md` (or a name with a backslash or tab) containing `Generated with` on line 1; `intent finish` exits 0 and the pattern is not reported.",
+      "impact": "Agent-mention or attribution text in such a file reaches the MR/PR to dev without the finish gate noticing it. Low because these file names are rare; the docs mirror check is unaffected because branchChanges uses -z.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/checks.ts",
+        "line_start": 354,
+        "line_end": 357,
+        "symbol": "scanForbiddenPatterns",
+        "snippet": "        path = target.startsWith(\"b/\") ? target.slice(2) : undefined;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/checks.ts:356", "role": "missing-guard", "note": "Guard: unquote a C-quoted header before the prefix check, e.g. `const raw = target.startsWith('\"') ? unquoteC(target) : target; path = raw.startsWith(\"b/\") ? raw.slice(2) : undefined;`, or treat an unparsable header of a non-/dev/null target as a failure instead of skipping it." },
+        { "ref": "integrations/specsmd/src/git/finish/checks.ts:370", "role": "sink", "note": "undefined path -> added line ignored" },
+        { "ref": "integrations/specsmd/src/git/worktree/git-run.ts:21", "role": "source", "note": "diff runs with core.quotepath=off, which does not stop quoting of quote, backslash and control characters" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "finish-intent-gate#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"scans a file whose diff path git quotes\", () => {\n  const diff = [\n    'diff --git \"a/docs/en/say \\\\\"hi\\\\\".md\" \"b/docs/en/say \\\\\"hi\\\\\".md\"',\n    'new file mode 100644',\n    '--- /dev/null',\n    '+++ \"b/docs/en/say \\\\\"hi\\\\\".md\"',\n    '@@ -0,0 +1 @@',\n    '+Generated with tool',\n  ].join(\"\\n\");\n  const failures = scanForbiddenPatterns(diff, [\"[Gg]enerated (with|by)\"]);\n  expect(failures).toEqual([expect.objectContaining({ path: 'docs/en/say \"hi\".md', line: 1 })]);\n});"
+      },
+      "recommendation": "Decode C-quoted header paths before matching the b/ prefix, or fail closed when a non-/dev/null target header cannot be parsed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Tag rollback result ignored; error claims the tag was deleted",
+      "claim": "After a failed MR/PR file write, finishFlow runs `git tag -d` without checking its status (hidden error types: ref lock held, permission error, exec timeout that also replaces the original write error) and then reports `tag <tag> was deleted again` regardless.",
+      "trigger": "`release finish --version 1.2.0` where the second writeMergeRequestFile fails (e.g. ENOSPC) and `git tag -d v1.2.0` fails because `.git/refs/tags/v1.2.0.lock` or `packed-refs.lock` is held by a concurrent git process.",
+      "impact": "The user is told the tag is gone, reruns release finish and gets `tag v1.2.0 already exists` (exit 3) with no hint that the earlier rollback failed. If the rollback call itself throws (timeout), the FlowWriteError is never raised and the original write error is lost. Low: needs two failures in one run.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/flow.ts",
+        "line_start": 243,
+        "line_end": 251,
+        "symbol": "finishFlow",
+        "snippet": "      await defaultGitRun([\"tag\", \"-d\", tag], { cwd: entry.path });"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/flow.ts:244", "role": "missing-guard", "note": "Guard: `const removed = await defaultGitRun([\"tag\", \"-d\", tag], { cwd: entry.path }).then((r) => r.status === 0, () => false);` and name `tag ${tag} was ${removed ? \"deleted again\" : \"NOT deleted; run git tag -d \" + tag}` in the message." },
+        { "ref": "integrations/specsmd/src/git/commands/flow.ts:248-251", "role": "sink", "note": "message always states the tag was deleted" },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "release-and-hotfix-flow#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Check the rollback result, keep the original write error as cause even when the rollback throws, and state in the message whether the tag was removed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "non-idempotent-retry",
+      "rule": "prepare-and-publish-pr#AC-3",
+      "title": "publish --confirm cannot resume after a failed second MR/PR step",
+      "claim": "runSteps always replays every step from the first; after a run that opened the MR/PR to main and failed on the one to dev, a rerun fails again at the main step because the pr_tool refuses a duplicate MR/PR, so the dev MR/PR is never reached.",
+      "trigger": "`publish --release 1.2.0 --confirm`: push, tag push and `gh pr create --base main` succeed, `gh pr create --base dev` fails (network, timeout). Rerun `publish --release 1.2.0 --confirm`: pushes are no-ops, `gh pr create --base main` exits 1 (`a pull request for branch ... already exists`), run stops with exit 1.",
+      "impact": "The documented recovery (rerun) cannot complete a release or hotfix publication; the user has to run the printed dev command by hand. Low because the error names the finished steps and the dry run prints the exact remaining command.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/publish.ts",
+        "line_start": 226,
+        "line_end": 250,
+        "symbol": "runSteps",
+        "snippet": "  for (const step of steps) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:231-243", "role": "missing-guard", "note": "Guard: before a merge-request step, skip it when an open MR/PR for source->target exists (e.g. `gh pr list --head <source> --base <target> --json number`), or accept `--from-step <n>` so a rerun can start after the finished steps." },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:244-248", "role": "sink", "note": "first failure stops the run" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "prepare-and-publish-pr#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make a rerun of publish --confirm able to finish the remaining MR/PR steps, or print the remaining commands in the failure message so the recovery is explicit.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "release-and-hotfix-flow#AC-2",
+      "title": "base_branch main gives two identical targets for release and hotfix",
+      "claim": "Targets are [main, base_branch] without a distinctness check; with base_branch: main (a valid config) finish writes to-main.md twice and publish runs `pr create --base main` twice, the second failing.",
+      "trigger": "git.yaml `base_branch: main`; `release start --version 1.0.0`, `release finish`, `publish --release 1.0.0 --confirm` -> first MR/PR opened, second pr_tool call exits 1 with a duplicate MR/PR, publish exits 1.",
+      "impact": "Projects without an integration branch get a failing publish after the branch, tag and one MR/PR were already published. Low: the Gitflow setup of this project uses dev.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/flow.ts",
+        "line_start": 202,
+        "line_end": 202,
+        "symbol": "finishFlow",
+        "snippet": "    for (const target of [MAIN_BRANCH, config.base_branch]) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/flow.ts:202", "role": "missing-guard", "note": "Guard: `const targets = [...new Set([MAIN_BRANCH, config.base_branch])];` here and in publish.ts:151, or refuse release/hotfix (exit 3) when base_branch is main." },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:151", "role": "sink", "note": "same target list in publish" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:414-421", "role": "source", "note": "base_branch only checked against REF_NAME; main is accepted" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "release-and-hotfix-flow#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Deduplicate the targets or refuse the release and hotfix flows when the base branch is main.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": "release-and-hotfix-flow#AC-2",
+      "title": "publish pushes a tag that may not point at the pushed source tip",
+      "claim": "publish only checks that refs/tags/v<version> exists; it does not check that the tag points at (or is contained in) the source branch, so commits added after release/hotfix finish are pushed and merged while the tag marks the older commit and the MR/PR body describes the older diff.",
+      "trigger": "`release finish --version 1.2.0` tags the tip; the user commits the generated memory-bank/releases/1.2.0/*.md files (the worktree is left dirty) or a late fix to release/1.2.0; `publish --release 1.2.0 --confirm` pushes the new tip and tag v1.2.0 at the previous commit.",
+      "impact": "The released tag does not match what is merged into main; the MR/PR text is stale. Low: content of the extra commits decides whether the difference matters.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/publish.ts",
+        "line_start": 209,
+        "line_end": 213,
+        "symbol": "prepare",
+        "snippet": "    if (!(await refExists(root, `refs/tags/${tag}`))) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:209", "role": "missing-guard", "note": "Guard: `git merge-base --is-ancestor refs/tags/${tag}^{commit} refs/heads/${source}` must succeed and, if the policy is exact, `rev-parse ${tag}^{commit}` must equal the source tip; otherwise exit 3 `run release finish again`." },
+        { "ref": "integrations/specsmd/src/git/commands/flow.ts:234", "role": "source", "note": "tag created on the tip at finish time" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "release-and-hotfix-flow#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Refuse publish when the tag is not on the source branch, and decide whether commits after finish are allowed.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "finish-intent-gate#AC-2",
+      "title": "Unreadable bolt.md of any intent blocks intent finish",
+      "claim": "checkBoltRecords counts an unreadable or malformed bolt.md as a bolt of the intent being finished and adds a bolt failure, before it can know which intent the file belongs to.",
+      "trigger": "memory-bank/bolts/other-bolt/bolt.md of a different intent has broken frontmatter (merge conflict markers, invalid YAML); `intent finish git-workflow-87d7fac1` exits 3 naming other-bolt.",
+      "impact": "An unrelated intent's broken file blocks finishing this intent; also an intent with no bolts of its own is reported only through the other file's failure instead of `has no bolt`. Low: fails closed and names the file.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/checks.ts",
+        "line_start": 119,
+        "line_end": 127,
+        "symbol": "checkBoltRecords",
+        "snippet": "    if (document instanceof Error) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/checks.ts:120", "role": "missing-guard", "note": "Guard: do not increment `found` for an unreadable file; report it as a warning, or as a failure only when its raw text contains `intent: <id>`." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "finish-intent-gate#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Attribute an unreadable bolt.md to the intent only when it can be tied to it; otherwise warn.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "argument-size-limit",
+      "rule": "prepare-and-publish-pr#AC-3",
+      "title": "glab receives the whole MR/PR body as one argv element",
+      "claim": "For glab the body is passed via --description as a single argument; Linux limits one argument to 128 KiB (MAX_ARG_STRLEN), so a large change list makes spawn fail with E2BIG after the branch and tag were already pushed.",
+      "trigger": "pr_tool: glab and a release whose Changes per module list exceeds 128 KiB (about 2000 changed files) -> exec rejects at the mr create step, publish exits 1.",
+      "impact": "Large releases cannot be opened through glab by publish. Low: needs glab and a very large diff.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+        "line_start": 48,
+        "line_end": 49,
+        "symbol": "mergeRequestArgv",
+        "snippet": "      request.body,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:49", "role": "missing-guard", "note": "Guard: refuse in prepare (exit 3) when Buffer.byteLength(body) exceeds 128 KiB for glab, or truncate the change list with a note." },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:231", "role": "sink", "note": "exec of the argv" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "prepare-and-publish-pr#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Bound the body size before any push or check it in the dry run, so the failure happens before side effects.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does project-init (wire-project-init-commit-rules) pass a custom --commit-type list without merge to config init?",
+      "why_unresolved": "That story is implemented by a later bolt; it decides the severity of the call-contract-mismatch finding on config-init.ts:77."
+    },
+    {
+      "question": "Does glab mr create run without prompts (e.g. for pushing or the remote selection) when stdin is a pipe and only --title/--description/--source-branch/--target-branch are given?",
+      "why_unresolved": "External tool behavior; no glab binary or test exercises it. A prompt would hang until the 120 s exec timeout."
+    }
+  ]
+}

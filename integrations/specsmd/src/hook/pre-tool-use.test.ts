@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanupTempDirs,
+  gitSync,
   makeRepo,
   makeTempDir,
 } from "../shared/test-helpers.js";
@@ -451,5 +452,90 @@ describe("local settings guard without an active bolt", () => {
       expect(decision).toContain("deny");
       expect(decision).toContain("memory-bank/model-selection.local.yaml");
     }
+  });
+});
+
+describe("git rules without an active bolt (git-guards wiring)", () => {
+  function repoOn(branch: string): string {
+    const root = realpathSync(makeRepo({}));
+    if (branch !== "main") {
+      gitSync(root, "checkout", "-q", "-b", branch);
+    }
+    return root;
+  }
+
+  it("protected-branch-guard AC-1 a commit on dev is denied in a repository without bolts", async () => {
+    const root = repoOn("dev");
+    expect(await decide(bashTool(root, 'git commit -m "fix stuff"'))).toMatch(
+      /^deny: git guard \[protected-branch\]/,
+    );
+  });
+
+  it("commit-message-guard AC-1 a non-conventional message on a topic branch is denied without a bolt", async () => {
+    const root = repoOn("feature/x");
+    expect(await decide(bashTool(root, 'git commit -m "fix stuff"'))).toMatch(
+      /^deny: git guard \[commit-message\]/,
+    );
+    expect(await decide(bashTool(root, 'git commit -m "docs(x): y"'))).toBe(
+      "allow",
+    );
+  });
+
+  it("human-only-publish-guard AC-2 git push is denied for the main session without a bolt", async () => {
+    const root = repoOn("feature/x");
+    expect(await decide(bashTool(root, "git push origin feature/x"))).toContain(
+      "! git push origin feature/x",
+    );
+  });
+
+  it("human-only-publish-guard AC-1 git push is denied for a role run without a bolt", async () => {
+    const root = repoOn("feature/x");
+    expect(
+      await decide(
+        bashTool(root, "git push origin feature/x", { agentId: "a-1" }),
+      ),
+    ).toMatch(/^deny: git guard \[human-only\]/);
+  });
+
+  it("protected-branch-guard AC-1 the git rules also apply after the bolt is complete", async () => {
+    const root = repoOn("dev");
+    writeState(root, hookState({ phase: "complete" }));
+    expect(await decide(bashTool(root, 'git commit -m "docs(x): y"'))).toMatch(
+      /^deny: git guard \[protected-branch\]/,
+    );
+  });
+
+  it("protected-branch-guard AC-1 the git rules also apply with an active bolt", async () => {
+    const root = repoOn("dev");
+    writeState(root, hookState({ phase: "implementing" }));
+    expect(await decide(bashTool(root, 'git commit -m "docs(x): y"'))).toMatch(
+      /^deny: git guard \[protected-branch\]/,
+    );
+  });
+
+  it("protected-branch-guard AC-4 regression: commands that are not git rules stay allowed without a bolt", async () => {
+    const root = repoOn("dev");
+    for (const command of [
+      "ls -la",
+      "rm -rf src",
+      "git status",
+      "git stash",
+      "aidlc-git integrate --bolt some-bolt-87d7fac1",
+    ]) {
+      expect(await decide(bashTool(root, command))).toBe("allow");
+    }
+  });
+
+  it("protected-branch-guard AC-4 regression: write tools stay allowed without a bolt on a protected branch", async () => {
+    const root = repoOn("dev");
+    expect(await decide(writeTool(root, "src/x.test.ts"))).toBe("allow");
+    expect(await decide(writeTool(root, `${V}/state.json`))).toBe("allow");
+  });
+
+  it("protected-branch-guard AC-1 regression: a Bash call without a command string stays allowed", async () => {
+    const root = repoOn("dev");
+    expect(
+      await decide(input({ toolName: "Bash", toolInput: {}, cwd: root })),
+    ).toBe("allow");
   });
 });

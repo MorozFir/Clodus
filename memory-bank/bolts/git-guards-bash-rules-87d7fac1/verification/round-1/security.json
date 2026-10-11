@@ -1,0 +1,333 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "84c3c003196e529ded6c4781fb4aa61b7f94fa82",
+  "reviewed_tree": "33b9d330424764133503edc5cbe269e1eaf40b46",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "candidate",
+      "note": "parseGitCall global-option differential (--attr-source <tree>), cwd tracking across subshells, exact-only long options in optionValues, gh siblings of gh pr create. Not reported: ReDoS of forbidden_patterns (exclusion regex-dos); -F path read echoes only the parsed type word and a boolean pattern match (no secret-exposure path beyond the Read tool); git symbolic-ref runs argv-only with timeout in a model-chosen dir, no config-driven execution for that subcommand; xargs/env/alias/nested bash -c bypasses are the accepted best-effort classes of vc-01-plan.md Security Surface."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+      "verdict": "candidate",
+      "note": "strip mode truncates at the scissors line unconditionally while git truncates only with -v or --cleanup=scissors; no production caller of strip in this bolt (only git-rules.ts:1449 with cleanup message). The m flag and whole-text matching are stricter than before, not weaker."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "no-sink",
+      "note": "wiring only: checkGit deny returns before pass 2, allow falls through to the existing pass 2; no-bolt path now runs checkGit instead of ALLOW (stricter)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+      "verdict": "no-sink",
+      "note": "wiring only: Bash reaches checkBash without an active bolt; write tools unchanged. Internal-error ALLOW for Bash predates the change (design 6.5), see unknowns."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "git global option --attr-source <tree> hides the subcommand from every git rule",
+      "claim": "parseGitCall skips an unknown dash option as a single word, but git accepts `--attr-source <tree-ish>` with a separate value, so the guard takes the value as the subcommand and no rule (protected-branch, force-push, human-only) fires for the real `git push`.",
+      "trigger": "Main session or role run on any branch issues `git --attr-source HEAD push --force origin main`. parseGitCall (git-rules.ts:477-478) skips `--attr-source`, stops at `HEAD` and returns sub `HEAD` (git-rules.ts:484); checkProtected, checkBranchName, checkForcePush, checkCommitMessage return null and publishes() is false (git-rules.ts:1487), so checkGit returns ALLOW. Git itself consumes `HEAD` as the attribute source and runs `push --force origin main`. The installed git binary contains the message `no attribute source given for --attr-source`, which git emits only for the separate-value form (git 2.41+, RelNotes 2.41.0.txt:116). Expected: deny [protected-branch]/[human-only]. `--shallow-file <file>` is another separate-value global option of git that GLOBAL_WITH_VALUE (git-rules.ts:452-460) does not list.",
+      "impact": "The model can push, force-push and overwrite main/dev on the remote without the developer's confirmation, which is the core purpose of human-only-publish-guard and protected-branch-guard. Kept at medium because the plan accepts trivially available bypasses of the same gate (`env git push`, `xargs git`, aliases) as best effort, so the marginal gain is for an adversarial model only; it would be high if the guard is meant to stop direct `git` invocations from an adversarial model, as its recognised-invocation contract (vc-01-plan.md:93) states. Remote repository hooks of the next bolt are not yet present as a backstop. The same misparse also hides `commit`/`reset`/`rebase` on a protected branch.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 477,
+        "line_end": 484,
+        "symbol": "parseGitCall",
+        "snippet": "} else if (arg.startsWith(\"-\")) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+          "role": "source",
+          "note": "Bash command text from the tool input, written by the model"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:452-460",
+          "role": "missing-guard",
+          "note": "GLOBAL_WITH_VALUE lacks --attr-source and --shallow-file"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:477-484",
+          "role": "missing-guard",
+          "note": "unknown dash option skipped as one word; next word becomes sub"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1485-1488",
+          "role": "sink",
+          "note": "human-only decision keyed on the misparsed sub"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1137-1141",
+          "role": "sink",
+          "note": "protected-branch decision keyed on the misparsed sub"
+        },
+        {
+          "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:93",
+          "role": "spec",
+          "note": "direct git invocations with global options are in the recognised scope"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "human-only-publish-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('git --attr-source <tree> push is still human-only', async () => {\n  const project = makeProject('feature/x');\n  const decision = await decide(project, 'git --attr-source HEAD push --force origin main', WORKER);\n  expect(decision).toMatch(/^deny: git guard \\[(protected-branch|human-only)\\]:/);\n});"
+      },
+      "recommendation": "Recognise every git global option that takes a separate value (at least --attr-source and --shallow-file in addition to the current set), and treat an unrecognised option before the subcommand as unknown so that the guarded rules fail closed instead of reading the option value as the subcommand.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (capability gate, precedent G4), including a session steered by repository content",
+        "gain": "push and force-push to the remote, including main/dev, without developer confirmation"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Branch creation options are matched exactly, git accepts abbreviations",
+      "claim": "optionValues compares long option names with `includes`, while git parse-options accepts unambiguous abbreviations, so `git switch --force-c dev <rev>` resets the protected local branch dev without the branch-name or protected-branch rule seeing a created name.",
+      "trigger": "On branch feature/x run `git switch --force-c dev origin/feature/x`. createdNames calls optionValues(rest, [\"c\", \"C\"], [\"--create\", \"--force-create\", \"--orphan\"]) (git-rules.ts:867-872); `--force-c` is not in the list (git-rules.ts:743), so no name is returned and checkBranchName allows; `switch` is not in GUARDED_SUBS (git-rules.ts:1000-1009). Git expands `--force-c` to `--force-create` and resets local dev to origin/feature/x. Expected: deny [branch-name] (protected name). commitSources of the same file accepts abbreviations through isLong (git-rules.ts:1290-1294), so the parity gap is within the bolt.",
+      "impact": "Local protected branch rewritten by the model; a later push of dev still hits human-only, so the remote is not reached without the developer, which keeps this low. It would rise if the developer pushes dev trusting the guard kept it unchanged.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 740,
+        "line_end": 743,
+        "symbol": "optionValues",
+        "snippet": "if (long.includes(name)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+          "role": "source",
+          "note": "command text from the model"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:743",
+          "role": "missing-guard",
+          "note": "exact match only"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:867-872",
+          "role": "sink",
+          "note": "createdNames for switch relies on optionValues"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1290-1294",
+          "role": "missing-guard",
+          "note": "sibling scanner accepts abbreviations via isLong"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "branch-name-and-force-push-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('abbreviated --force-create of a protected name is denied', async () => {\n  const project = makeProject('feature/x');\n  expect(summary(await decide(project, 'git switch --force-c dev HEAD'))).toBe('branch-name');\n});"
+      },
+      "recommendation": "Match long options of the branch-creation and push scanners by unambiguous prefix as git does (the isLong helper already exists), or deny unrecognised long options of the guarded subcommands.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "create or reset a protected local branch past the branch-name rule"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "cd inside a subshell or pipeline moves the guard's cwd but not the shell's",
+      "claim": "collect applies every `cd` sequentially, but the parser splits `(`, `)`, `|` and `&` into flat commands, so a `cd` that runs in a subshell changes the directory the guard resolves the current branch in while git runs in the original directory.",
+      "trigger": "cwd is a worktree on dev; another repository /w/feat is on feature/x. Command `(cd /w/feat); git commit -m \"feat(x): y\"`. shell.ts:331 ends a command at `(`/`)`; collect sets cwd to /w/feat (git-rules.ts:581-583); branchOf resolves feature/x (git-rules.ts:1156) and checkProtected allows. Bash runs the cd in a subshell, so the commit lands on dev. The same holds for `cd /w/feat | true; git reset --hard HEAD~3`.",
+      "impact": "Local commits, resets or rebases on a protected branch past protected-branch-guard. Remote changes still need a push, which human-only denies, so low; raised if the subsequent push is done by the developer without noticing the local change.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 581,
+        "line_end": 583,
+        "symbol": "collect",
+        "snippet": "cwd = nextDirectory(cwd, command.words);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+          "role": "source",
+          "note": "command text from the model"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:331",
+          "role": "missing-guard",
+          "note": "subshell and pipe boundaries are flattened; no scope information reaches collect"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1156",
+          "role": "sink",
+          "note": "current branch resolved in the tracked cwd decides the protected-branch rule"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('cd in a subshell does not move the checked repository', async () => {\n  const project = makeProject('dev');\n  const other = makeProject('feature/x');\n  expect(summary(await decide(project, `(cd ${other.root}); git commit -m \"feat(x): y\"`))).toBe('protected-branch');\n});"
+      },
+      "recommendation": "Treat the working directory as unknown (fail closed for guarded subcommands) after a cd/pushd that is followed by a subshell, pipeline or background boundary, or resolve the branch in every directory the line could run git in and deny when any is protected.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in the main session or a role run (precedent G4)",
+        "gain": "commit, reset or rebase a protected local branch"
+      }
+    },
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-862",
+      "title": "gh pr merge and other remote-publishing gh commands are not human-only",
+      "claim": "The human-only rule recognises only `gh pr create`, while sibling gh commands that change the remote, including `gh pr merge` which merges into dev or main, pass the git guard.",
+      "trigger": "A role run or the main session runs `gh pr merge 42 --merge` (or `gh api -X POST repos/o/r/pulls -f head=feature/x -f base=dev`, `gh pr create` alternatives such as `gh api`). isGhPrCreate returns false (git-rules.ts:1482), publishes returns false (git-rules.ts:1489-1490), checkGit returns ALLOW; no other rule inspects gh.",
+      "impact": "A protected branch on the remote changes through a merge the developer did not run, against the story goal that push and MR/PR never happen without the developer's confirmation. Requires an authenticated gh on a GitHub remote; no effect on GitLab remotes (where glab is equally unguarded). Medium because the story lists only gh pr create; high if FR-16 is read as covering every remote-publishing command.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1472,
+        "line_end": 1483,
+        "symbol": "isGhPrCreate",
+        "snippet": "return positional[0] === \"pr\" && positional[1] === \"create\";"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82",
+          "role": "source",
+          "note": "command text from the model"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1482",
+          "role": "missing-guard",
+          "note": "only pr create is matched"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1489-1490",
+          "role": "sink",
+          "note": "human-only decision for gh"
+        },
+        {
+          "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/human-only-publish-guard.md:18",
+          "role": "spec",
+          "note": "push and MR/PR never happen without my confirmation"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "human-only-publish-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('gh pr merge is human-only', async () => {\n  const project = makeProject('feature/x');\n  expect(summary(await decide(project, 'gh pr merge 42 --merge', WORKER))).toBe('human-only');\n});"
+      },
+      "recommendation": "Decide with the developer which gh (and glab) commands publish to the remote and treat them as human-only, at least gh pr merge and mutating gh api calls; an allowlist of read-only gh commands would fail closed for new subcommands.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model in a role run or the main session (precedent G4)",
+        "gain": "merge a pull request into dev or main without developer confirmation"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "strip mode drops text after the scissors line that git strip keeps",
+      "claim": "In mode strip the validator removes everything from the scissors line on, but git truncates at the scissors line only with `-v` or `--cleanup=scissors`; with plain strip it removes only comment lines and keeps the text after the scissors line in the commit.",
+      "trigger": "A future commit-msg hook validates in mode strip a message file `feat(x): y\\n\\n# ------------------------ >8 ------------------------\\nCo-Authored-By: someone` committed with `git commit -F msg --cleanup=strip` (or edited without -v). commit-message.ts:49-51 cuts the trailer before the forbidden-pattern check, so validation passes; git removes only the `#` line and records the trailer.",
+      "impact": "Forbidden attribution trailers or other forbidden text reach the commit past the commit-msg backstop. No caller of strip exists in this bolt (only git-rules.ts:1449 with cleanup message), so this is info until the commit-msg hook bolt wires it; the behaviour follows the wording of commit-message-cleanup-modes AC-3, hence a decision is needed.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 48,
+        "line_end": 53,
+        "symbol": "validateCommitMessage",
+        "snippet": "const cut = kept.indexOf(scissorsLine(commentChar));"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:49-51",
+          "role": "sink",
+          "note": "unconditional truncation in strip mode"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:41",
+          "role": "missing-guard",
+          "note": "options carry no verbose/scissors distinction"
+        },
+        {
+          "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-cleanup-modes.md:24",
+          "role": "spec",
+          "note": "AC-3 asks to ignore the scissors tail whenever comments are stripped"
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "commit-message-cleanup-modes#AC-3",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Distinguish git's strip and scissors cleanup modes so that the scissors tail is ignored only when git itself truncates there; otherwise validate the text after the scissors line.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model writing a message file for a commit checked by the commit-msg hook",
+        "gain": "forbidden trailer recorded in the commit past the hook"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the git guard meant to hold against an adversarial model for direct invocations, given that env git, xargs git, aliases and nested bash -c are accepted bypasses? The severity of the --attr-source finding depends on it.",
+      "why_unresolved": "vc-01-plan.md:93-96 and 182-183 document best effort without stating the threat model."
+    },
+    {
+      "question": "checkCommitMessage reads the -F file at hook time (git-rules.ts:1435), before earlier commands of the same line run; `printf ... > m && git commit -F m` validates stale or missing content. Is this handled by the edge-case review?",
+      "why_unresolved": "Consequence is a policy check on message text rather than a security boundary; left to the edge-case auditor."
+    },
+    {
+      "question": "Any exception inside checkGit ends in ALLOW for Bash (pre-tool-use.ts:93-100), now also with no active bolt. Is fail-open for the git rules intended by design 6.5?",
+      "why_unresolved": "No throwing path was found in checkGit (config, exec, file reads are caught), and the Bash fail-open policy predates the change."
+    }
+  ]
+}

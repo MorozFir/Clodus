@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-8bb9d9209357",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1413-1415",
+      "note": "if every source is a trailer (e.g. git commit --amend --no-edit --trailer \"Co-Authored-By: Bot\"), checkCommitMessage returns null (allow) before the trailer text is pushed into trailers and validated at 1427-1428 and 1449-1453"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1294-1307",
+      "note": "commitSources records --trailer values with kind \"trailer\", so a trailer-only command yields only trailer sources"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:119",
+      "note": "the plan names --trailer as a message source appended as a paragraph and validated by validateCommitMessage"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:23",
+      "note": "AC-2 requires an attribution trailer to be denied; the plan test row (vc-01-plan.md:156) lists --trailer as an AC-2 form"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a commit whose only message sources are --trailer values ever reaches validation of those trailers. Line 1413 returns null when no source has a kind other than trailer, so the statically known trailer text collected at 1427-1428 is never passed to validateCommitMessage at 1449-1453. An attribution trailer added to a reused or amended message is therefore allowed, contrary to AC-2 and the plan (vc-01-plan.md:119, 156), whose reuse exemption at lines 123-124 covers unknown reused text, not a known trailer; medium fits because the commit-msg hook is a later, not yet present backstop."
+}

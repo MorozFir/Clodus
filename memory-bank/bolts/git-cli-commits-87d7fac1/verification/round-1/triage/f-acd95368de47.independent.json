@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 1,
+  "finding": "f-acd95368de47",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:163-177",
+      "note": "work branch taken verbatim from bolt.md git.branch or requirements.md <stage>_branch of the current tree, with no comparison against topic.topic or config.protected_branches"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:178-193",
+      "note": "only checks are that the branch exists and has a worktree in git worktree list"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:57-61",
+      "note": "protected-branch refusal applies to the topic branch only"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:330-335",
+      "note": "only guards before removal: work worktree differs from the current tree and is clean"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:382-388",
+      "note": "already-integrated path calls removeWork with no further branch check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:154-167",
+      "note": "remove runs assertContained, assertRegistered, git worktree remove and deleteBranch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:105-138",
+      "note": "ancestor check of refs/heads/<topic> against refs/heads/<topic> passes, then git branch -D runs"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-01-plan.md:178-179",
+      "note": "plan states no main/dev access and that integrate merges only into the recorded topic branch"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether integrate refuses a recorded work branch that is the topic branch or a protected branch before it removes the worktree and deletes the branch. resolveWorkBranch (integrate-resolve.ts:163-193) checks only that the branch exists and has a worktree, integrate.ts:330-335 adds only the not-current-tree and clean checks, and on the already-integrated path at 382-388 removeWork runs straight away; there, assertContained of the topic against itself passes and git branch -D follows (git-provider.ts:154-167, git-run.ts:105-138). So a git record that names the topic branch or main/dev causes that linked worktree to be removed and the branch deleted, which goes against the plan's no main/dev boundary, and medium severity fits because the trigger needs a wrong or tampered git record."
+}

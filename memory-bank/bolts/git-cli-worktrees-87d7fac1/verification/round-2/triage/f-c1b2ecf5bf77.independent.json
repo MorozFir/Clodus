@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 2,
+  "finding": "f-c1b2ecf5bf77",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:126-139",
+      "note": "creation commit is the oldest reflog entry of the branch, so any later ref movement (fast-forward, rebase, reset) changes the comparison"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:150-161",
+      "note": "own commits = tip != oldest reflog entry; without a reflog = tip not contained in the remote base, also for stage branches whose target is the topic"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:181-184",
+      "note": "own commits && tip is ancestor of target -> integrated; an operations branch fast-forwarded to the topic tip satisfies both"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:203-209",
+      "note": "stage branches target the topic branch while hasOwnCommits falls back to baseRef"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-findings.test.ts:1-4",
+      "note": "established reading of report-git-status AC-1: a branch without own commits is never integrated"
+    }
+  ],
+  "rationale": "The claim turns on whether hasOwnCommits distinguishes own work from mere ref movement along the integration target. Lines 151-159 compare the tip with the oldest reflog entry, so an operations branch created at topic tip T0 and fast-forwarded to topic tip T1 has tip != created, and line 182 finds T1 an ancestor of the topic, yielding integrated; without a reflog line 161 tests against the remote base, so a fresh stage branch at a topic tip ahead of origin/dev also counts as own commits and reads integrated. Both paths contradict the rule recorded for report-git-status AC-1 that a branch without own commits is never integrated, under the plausible but specific conditions of a fast-forward sync or a missing reflog, which fits medium."
+}

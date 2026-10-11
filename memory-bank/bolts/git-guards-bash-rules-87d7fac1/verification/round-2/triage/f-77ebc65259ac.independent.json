@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-77ebc65259ac",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:804-809",
+      "note": "branchAfter returns null whenever `--` is anywhere in git.rest, including `checkout dev --` with no pathspec after it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:841-855",
+      "note": "a null result records no override, so the following commit gets the disk branch as its effective branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:721-727",
+      "note": "branchOf uses the tracked pre-switch branch for the protected-branch rule"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:22",
+      "note": "commit on current branch dev must be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether branchAfter treats `git checkout <branch> --` with no pathspec after `--` as a branch switch. Lines 804-809 return null for any `--` in the arguments, and lines 841-855 then keep the disk branch (for example feature/x) as the effective branch of a later `git commit` in the same line, with no SWITCHED fallback. Since git switches branches for `checkout dev --` with nothing after the marker, a commit chained after it reaches dev without the protected-branch denial that protected-branch-guard AC-1 requires; the evidence snippet in the finding describes a dash-position check that is not in the code, but the defect is present at the symbol as stated."
+}

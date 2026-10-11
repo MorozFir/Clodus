@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "finding": "f-c9c0c0127be3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:27-31",
+      "note": "body is built from lines after the subject with every line starting with '#' removed"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76",
+      "note": "forbidden_patterns are tested only against subject and the filtered body, so a '#'-prefixed attribution line is never matched"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/validate-commit-messages.md:22",
+      "note": "AC-3 requires a fail for a body matching any forbidden pattern; no criterion or plan interpretation excludes '#' lines"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a '#'-prefixed body line that git keeps in the commit is excluded from the forbidden-pattern check. Lines 27-31 drop every '#' line before line 76 matches patterns against subject and body, and a scratch repository run of `git commit --allow-empty -m \"feat(x): y\" -m \"# Co-Authored-By: Bot <b@x>\"` with git 2.47.3 stored the '#' line verbatim in `git log -1 --format=%B`. A message git commits with that attribution line therefore passes the validator, contrary to AC-3, with harm limited to the commit-text policy, which fits the reported low severity."
+}

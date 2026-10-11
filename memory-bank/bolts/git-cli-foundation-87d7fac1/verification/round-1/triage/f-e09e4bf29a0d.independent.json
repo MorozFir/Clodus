@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "finding": "f-e09e4bf29a0d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:16-19",
+      "note": "When dist/bin/aidlc-git.js is missing the launcher prints the npm ci hint and runs `exit 5`, with empty stdout."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exit-codes.ts:44-53",
+      "note": "GIT_EXIT.INCOMPLETE is 5 and GIT_EXIT.ERROR is 1."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/cli.ts:128-133",
+      "note": "id check returns GIT_EXIT.INCOMPLETE for any status other than free or taken."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:79-80",
+      "note": "Requirements ask for distinct exit codes for free, taken and check incomplete."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the launcher's not-built exit code coincides with the exit code that `id check` uses for an incomplete check. The launcher exits 5 when the dist entry is absent (bin/aidlc-git:16-19), copying the aidlc-sync and aidlc-gate launchers, and GIT_EXIT.INCOMPLETE is also 5 (exit-codes.ts:50), the code cli.ts:128-133 returns for an incomplete check. So by exit code alone a caller cannot tell an unbuilt tool from a check that ran without the remote. That defeats the distinct incomplete exit code that requirements.md:79 asks for; AC-4 only covers the built case, and the stderr hint and empty stdout are the only other signals."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-0bdb62973b13",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.test.ts:169-205",
+      "note": "ALLOWED list no longer holds `git reset --soft HEAD~1`; git diff 7849474..144804c shows the line removed and `git checkout -b topic` changed to `feature/topic`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.test.ts:141-153",
+      "note": "only `--hard` reset cases remain against the write guard"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:298-301",
+      "note": "non-hard reset returns `none` in gitWrites, now unexercised"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.test.ts:48-56",
+      "note": "git-rules tests that use `git reset --soft`/`--mixed` call checkGit directly, so they never reach checkWrites"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/verification/conflicts.json:3-21",
+      "note": "only conflict c-a183dd0cd921 is recorded; no conflict for the removed reset entry"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-03-implementation-notes.md:39",
+      "note": "notes admit the conflict commands for these entries did not register and the entries were edited"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the implementation commit dropped the only test of the non-hard reset branch of the write guard without a registered conflict. The diff 7849474..144804c removes `git reset --soft HEAD~1` from ALLOWED, the only other reset tests are `--hard` (bash-rules.test.ts:146-147) or call checkGit directly (git-rules.test.ts:54), and conflicts.json records only c-a183dd0cd921. The non-hard reset path at bash-rules.ts:298-301 is therefore untested and the edit to a locked test was not registered, so the finding holds at the reported low severity."
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "finding": "f-876bbba18851",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:35",
+      "note": "EC-6 asks both that a docs file deleted in one language and kept in the other is refused and that the check compares the sets of changed paths"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:309-323",
+      "note": "checkDocsMirror builds a set of change.path only and reports a path only when its mirror is absent from that set; change.kind is never read"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.test.ts:66-70",
+      "note": "the deletion test covers only a delete whose counterpart is unchanged"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether D docs/en/guide.md together with M docs/ru/guide.md is refused, which EC-6's deletion clause asks for since the Russian file is kept. checkDocsMirror at checks.ts:310-314 puts both paths in the changed set, so mirrorOf of each is found and no failure is pushed, while the kind 'D' is ignored. The behavior matches the path-set clause and contradicts the literal deletion clause of the same criterion, so the ambiguity is real and the low severity with a needed owner decision fits."
+}

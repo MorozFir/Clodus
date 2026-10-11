@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-3b09016aee5d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:336-347",
+      "note": "the only already-started guard checks whether the recorded or constructed branch is taken; integrated_commit of the bolt's own git block is never read"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:97-108",
+      "note": "branchTaken only tests refs/heads/<branch> and refs/remotes/<remote>/<branch>, both absent after integrate deletes the merged branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:358-370",
+      "note": "a new branch and worktree are created from the topic and the git block is written with integrated_commit: null unconditionally"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:152-154",
+      "note": "FR-9 integrate records integrated_commit, removes the worktree and deletes the merged branch"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/start-stage-and-bolt-branches.md:22",
+      "note": "AC-1 scopes creation to a planned bolt"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether bolt start refuses a bolt that is already integrated once its branch has been deleted by integrate. runBoltStart guards only through branchTaken on the recorded and constructed branch names (start.ts:336-347, start-context.ts:97-108), which are both gone after FR-9, and then creates a fresh branch and writes integrated_commit: null (start.ts:358-370). An integrated, non-planned bolt is therefore restarted and its integration record reset in the new worktree, outside the planned-bolt scope of AC-1, so the defect is real at medium severity."
+}

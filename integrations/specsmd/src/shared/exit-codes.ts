@@ -37,5 +37,21 @@ export const GATE_EXIT = {
   INVALID_INPUT: 7,
 } as const;
 
+/**
+ * EN: Exit codes of `aidlc-git`.
+ * RU: Коды завершения `aidlc-git`.
+ */
+export const GIT_EXIT = {
+  OK: 0,
+  ERROR: 1,
+  USAGE: 2,
+  REFUSED: 3,
+  TAKEN: 4,
+  INCOMPLETE: 5,
+  CONFLICT: 6,
+  CONFIG: 7,
+} as const;
+
 export type SyncExitCode = (typeof SYNC_EXIT)[keyof typeof SYNC_EXIT];
 export type GateExitCode = (typeof GATE_EXIT)[keyof typeof GATE_EXIT];
+export type GitExitCode = (typeof GIT_EXIT)[keyof typeof GIT_EXIT];

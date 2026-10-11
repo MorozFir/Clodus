@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 2,
+  "finding": "f-124fcc11e120",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1830",
+      "note": "PROTECTED_SECTIONS holds only core and aidlc; include and includeif are absent"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1964-1978",
+      "note": "for `git config rename-section foo include` names = [\"foo\", \"include\"]; neither root is in PROTECTED_SECTIONS nor matches DYNAMIC_TEXT, so hit is undefined and configProblem returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:40",
+      "note": "DYNAMIC_TEXT is /[$`]/ and does not match include or includeif.onbranch:feature/x"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1895-1902",
+      "note": "include.path and includeIf.<condition>.path are protected only as keys of a direct write"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1980-1992",
+      "note": "step 1 `git config foo.path /tmp/x.cfg` is a write of an unprotected key and returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2071-2081",
+      "note": "checkHooksConfig has no other check that sees the rename; environment, -c and bypass checks do not apply"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47",
+      "note": "EC-4 denies git config forms that change core.hooksPath, including rename-section forms; the bolt already treats include.path as such a form"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a rename of an unprotected section into include or includeIf.<condition> passes the section check of configProblem after step 1 wrote foo.path. Lines 1964-1978 test both rename names only against PROTECTED_SECTIONS (core, aidlc at line 1830) and DYNAMIC_TEXT, so both `git config foo.path /tmp/x.cfg` (null at 1990) and `git config rename-section foo include` return null and checkHooksConfig at 2071-2081 allows them. The result is an include.path entry the guard denies when written directly at 1895-1902, so the EC-4 protection of core.hooksPath is bypassed in two steps as stated, and medium fits because publishing stays human-only."
+}

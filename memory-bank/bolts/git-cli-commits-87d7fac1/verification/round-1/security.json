@@ -1,0 +1,95 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "6426ba263d7b9475d8bcf3165408f79700a1cc1d",
+  "reviewed_tree": "776309e0d0d1c03710fb8d78714b4fc111239d80",
+  "coverage": [
+    {"file": "integrations/specsmd/src/git/cli.ts", "verdict": "no-sink", "note": "registration of the commit and integrate commands only"},
+    {"file": "integrations/specsmd/src/git/cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/commands/commit-files.ts", "verdict": "no-sink", "note": "temp files via mkdtemp (0700/0600, removed in finally); status/symbolic-ref as argv arrays; literal pathspecs; unit validated by kebab-case regex before it builds a path"},
+    {"file": "integrations/specsmd/src/git/commands/commit-paths.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/commands/commit-paths.ts", "verdict": "no-sink", "note": "owned_paths refused when empty, NUL, absolute, ':' or '-' prefixed or with a '..' segment; glob pathspecs cannot leave the repository (git refuses outside paths); a broad glob such as '**' only widens the commit inside the same repository, no boundary"},
+    {"file": "integrations/specsmd/src/git/commands/commit.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/commands/commit.ts", "verdict": "no-sink", "note": "ids validated by assertIdentifier/validateSlug; protected branch and recorded branch checked before staging; git add/commit as argv with --pathspec-from-file of literal pathspecs; message in a 0600 temp file, validated by assertValidMessage; index restored on failure; --summary is a CLI flag (precedent G3)"},
+    {"file": "integrations/specsmd/src/git/commands/integrate-recovery.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "candidate", "note": "work branch taken from bolt.md git.branch / requirements.md <stage>_branch without a check that it is a work branch of the target, differs from the topic branch or is not protected; reported with the sink in integrate.ts"},
+    {"file": "integrations/specsmd/src/git/commands/integrate.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "candidate", "note": "removeWork (worktree removal and branch -D) reachable for the topic branch or a protected branch; merge/reset/record paths otherwise use argv arrays, refs/heads/ prefixes, literal pathspecs and a rollback limited to commits of the run"},
+    {"file": "integrations/specsmd/src/git/commands/status-sources.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/commands/status-sources.ts", "verdict": "no-sink", "note": "read-only: readFile of fixed relative paths below listed worktrees, git show refs/heads/<branch>:<path> of local branches (blob output, no textconv), for-each-ref; no write or execution sink"},
+    {"file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "no-sink", "note": "read-only reporting; ids from directory listings and classified branch names only reach read paths and git rev-parse/rev-list argv"},
+    {"file": "integrations/specsmd/src/git/messages/changes.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/messages/changes.ts", "verdict": "no-sink", "note": "file names with C0/C1/U+2028/U+2029 control characters are JSON-quoted, so a file name cannot add message lines or trailers"},
+    {"file": "integrations/specsmd/src/git/messages/diff.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/messages/diff.ts", "verdict": "no-sink", "note": "git diff as argv; branch names refused when empty or '-' prefixed; callers pass refs/heads/ prefixed names"},
+    {"file": "integrations/specsmd/src/git/messages/templates.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)"},
+    {"file": "integrations/specsmd/src/git/messages/templates.ts", "verdict": "no-sink", "note": "string templates; summary/breaking/verification are CLI flags (precedent G3); every commit message passes assertValidMessage before use"},
+    {"file": "integrations/specsmd/src/git/state/git-events.ts", "verdict": "no-sink", "note": "added parseGitEvents is a pure parser used by status for display decisions"},
+    {"file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/bolt.md", "verdict": "no-sink", "note": "bolt state; owned_paths extension within the integrations/specsmd tree; no instruction-like text"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-01-plan.md", "verdict": "no-sink", "note": "plan; no instruction-like text aimed at reviewers or tools"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan; no instruction-like text aimed at reviewers or tools"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes; no instruction-like text aimed at reviewers or tools"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report generated by aidlc-gate"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report generated by aidlc-gate"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/verification/state.json", "verdict": "no-sink", "note": "loop state generated by aidlc-gate"},
+    {"file": "memory-bank/bolts/git-cli-commits-87d7fac1/verification/test-lock.json", "verdict": "no-sink", "note": "test lock generated by aidlc-gate"},
+    {"file": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/construction-log.md", "verdict": "no-sink", "note": "log rows only"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-863",
+      "title": "integrate removes and deletes the topic or a protected branch named as work branch",
+      "claim": "integrate takes the work branch verbatim from bolt.md git.branch or requirements.md <stage>_branch and, after only an ancestor check, removes its worktree and runs git branch -D, without refusing a branch equal to the topic branch, a protected branch or a branch that is not a work branch of the target.",
+      "trigger": "In a sibling work worktree of the intent, requirements.md carries `inception_branch: <topic branch>` (or a bolt.md carries `git.branch: <topic branch>`), and the topic worktree's requirements.md already holds `inception_integrated_commit` from an earlier legitimate integration. Running `aidlc-git integrate --intent <id> --stage inception` from that sibling worktree: resolveWorkBranch returns branch = topic (integrate-resolve.ts:165-168), the branch exists and its worktree is the topic worktree, samePath(root, work.worktree) is false, recordedIntegration returns the recorded commit, and integrate.ts:388 calls removeWork, whose assertContained(topic in topic) passes, so the topic worktree is removed and `git branch -D <topic>` runs. With `git.branch: main` or `dev` and a clean linked worktree of that branch that is contained in the topic, the same path removes that worktree and deletes the protected branch (after a merge of it into the topic in the normal path, or directly through the already-integrated path).",
+      "impact": "Local loss of the topic branch ref and its worktree (the branch reflog and the worktree HEAD reflog are deleted with them), so unpushed integrated work becomes unreachable and is recoverable only from dangling objects before gc; or deletion of a local protected branch, which the plan states integrate never touches (vc-01-plan.md Security Surface: no main/dev access). Medium because it needs a wrong or tampered git record in a work tree and, for protected branches, a linked worktree of that branch; high if the record is written by a session that the tool is meant to constrain and the topic is not pushed.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 388,
+        "line_end": 388,
+        "symbol": "integrate",
+        "snippet": "await removeWork(environment, work, topic);"
+      },
+      "evidence": [
+        {"ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:163", "role": "source", "note": "bolt work branch read from git.branch of bolt.md in the current tree (or the topic worktree)"},
+        {"ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:165", "role": "source", "note": "stage work branch read from <stage>_branch of requirements.md in the current tree"},
+        {"ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:167-193", "role": "missing-guard", "note": "branch only checked to exist and to have a worktree; no comparison with topic.topic, config.protected_branches or classifyBranchName (which status.ts already uses for the same purpose)"},
+        {"ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:57", "role": "missing-guard", "note": "the protected-branch check exists for the topic only; the sibling value work.branch that is deleted has no equivalent guard"},
+        {"ref": "integrations/specsmd/src/git/commands/integrate.ts:382-388", "role": "sink", "note": "already-integrated path calls removeWork without any merge when integrated_commit of the target is an ancestor of the topic"},
+        {"ref": "integrations/specsmd/src/git/commands/integrate.ts:300-311", "role": "sink", "note": "provider remove of work.branch/work.worktree with target refs/heads/<topic>"},
+        {"ref": "integrations/specsmd/src/git/worktree/git-provider.ts:154-166", "role": "sink", "note": "remove runs assertContained, assertRegistered, git worktree remove and deleteBranch (git branch -D); a branch is always contained in itself"},
+        {"ref": "integrations/specsmd/src/git/commands/commit.ts:264", "role": "rule", "note": "the sibling command commit refuses protected branches"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "integrate-work-branch#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// In the integrate.test.ts fixture: integrate the inception stage once (records inception_integrated_commit on the topic),\n// then in a bolt work worktree set requirements.md git.inception_branch to the topic branch name and run\n// `integrate --intent <id> --stage inception` from that work worktree.\n// expect(exitCode).toBe(3); expect(branchExists(topic)).toBe(true); expect(existsSync(topicWorktree)).toBe(true);"
+      },
+      "recommendation": "Refuse (exit 3) before any merge or removal when the resolved work branch equals the topic branch, is in protected_branches, or does not classify as a work branch of the intent (and, for a bolt, of that bolt id); apply the same check on the already-integrated removal path.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of the git record in a work tree: a session that edits bolt.md or requirements.md, or a branch merged from another contributor",
+        "gain": "makes the integration tool remove the topic worktree and delete the topic branch or a protected local branch, bypassing the stated no-main/dev and topic-only rules"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `orca worktree rm --worktree path:<p>` refuse a dirty worktree or the main working tree the way `git worktree remove` does?",
+      "why_unresolved": "The Orca CLI is outside the repository; with provider orca the removal of a wrongly resolved worktree (see the authorization-bypass finding) may be more destructive than with git."
+    },
+    {
+      "question": "Which tree is integrate expected to run from (main checkout, topic worktree or a sibling work worktree)?",
+      "why_unresolved": "The story integrate-work-branch does not say; the topic-deletion path requires running from a tree other than the topic worktree that holds the intent's requirements.md."
+    }
+  ]
+}

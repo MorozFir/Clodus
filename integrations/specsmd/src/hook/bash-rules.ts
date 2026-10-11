@@ -9,6 +9,7 @@ import { readdirSync } from "node:fs";
 import { isAbsolute, posix } from "node:path";
 import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
+import { checkGit, type GitContext } from "./git-rules.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
@@ -800,6 +801,12 @@ function nextDirectory(
   return cwd === null ? null : `${cwd}/${target}`;
 }
 
+const gitContext = (ctx: BashContext): GitContext => ({
+  root: ctx.root,
+  cwd: ctx.cwd,
+  caller: ctx.caller,
+});
+
 /**
  * EN: Decision for a Bash command line under the rules of design 6.3, over all active bolts.
  * RU: Решение для командной строки Bash по правилам дизайна 6.3 для всех активных болтов.
@@ -815,8 +822,10 @@ export async function checkBash(
   if (localSettings.kind === "deny") {
     return localSettings;
   }
+  // EN: With no active bolt only the git rules apply.
+  // RU: Без активного болта действуют только правила git.
   if (ctx.views.length === 0) {
-    return ALLOW;
+    return checkGit(command, gitContext(ctx));
   }
   const parsed = parseCommandLine(command);
   const { role } = ctx.caller;
@@ -846,6 +855,12 @@ export async function checkBash(
         );
       }
     }
+  }
+  // EN: Git rules (FR-16) after the messages of pass 1 and before the write guard.
+  // RU: Правила git (FR-16) после сообщений прохода 1 и до защиты записи.
+  const git = await checkGit(command, gitContext(ctx));
+  if (git.kind === "deny") {
+    return git;
   }
   // EN: Pass 2: write-like commands and the read-only allowlist, with the working directory tracked through `cd`.
   // RU: Проход 2: команды записи и список разрешенных команд, рабочий каталог отслеживается через `cd`.

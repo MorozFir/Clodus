@@ -1,0 +1,1027 @@
+diff --git a/.specsmd/aidlc/scripts/artifact-validator.cjs b/.specsmd/aidlc/scripts/artifact-validator.cjs
+--- a/.specsmd/aidlc/scripts/artifact-validator.cjs
++++ b/.specsmd/aidlc/scripts/artifact-validator.cjs
+@@ -84,6 +84,14 @@
+     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
+ };
+ 
++/**
++ * Check that a name passes the naming rules and is not an ordinal name
++ * Проверяет, что имя проходит правила именования и не является порядковым
++ */
++function isAcceptedName(pattern, name) {
++    return typeof name === 'string' && pattern.test(name) && !patterns.ordinal.test(name);
++}
++
+ class ArtifactValidator {
+     constructor(memoryBankPath = 'memory-bank') {
+         this.memoryBankPath = memoryBankPath;
+@@ -460,7 +468,7 @@
+         for (const result of this.results) {
+             if (!result.fixable) continue;
+ 
+-            if (result.rule === 'story.id-matches-filename') {
++            if (result.rule === 'story.id-matches-filename' && isAcceptedName(patterns.story, result.expected)) {
+                 const content = await fs.readFile(result.file, 'utf8');
+                 const frontmatter = extractFrontmatter(content);
+                 if (frontmatter) {
+@@ -469,12 +477,13 @@
+                     if (newContent) {
+                         await fs.writeFile(result.file, newContent, 'utf8');
+                         console.log(`  ${colors.green}✓${colors.reset} Fixed story ID: ${result.file}`);
++                        result.fixed = true;
+                         fixed++;
+                     }
+                 }
+             }
+ 
+-            if (result.rule === 'bolt.id-matches-folder') {
++            if (result.rule === 'bolt.id-matches-folder' && isAcceptedName(patterns.bolt, result.expected)) {
+                 const content = await fs.readFile(result.file, 'utf8');
+                 const frontmatter = extractFrontmatter(content);
+                 if (frontmatter) {
+@@ -483,6 +492,7 @@
+                     if (newContent) {
+                         await fs.writeFile(result.file, newContent, 'utf8');
+                         console.log(`  ${colors.green}✓${colors.reset} Fixed bolt ID: ${result.file}`);
++                        result.fixed = true;
+                         fixed++;
+                     }
+                 }
+@@ -497,6 +507,7 @@
+                     if (newContent) {
+                         await fs.writeFile(result.file, newContent, 'utf8');
+                         console.log(`  ${colors.green}✓${colors.reset} Fixed timestamp: ${result.file}`);
++                        result.fixed = true;
+                         fixed++;
+                     }
+                 }
+@@ -585,8 +596,10 @@
+         validator.toConsole();
+     }
+ 
+-    const hasErrors = validator.results.some(r => r.severity === 'error');
+-    process.exit(hasErrors && !shouldFix ? 1 : 0);
++    // EN: An error counts as resolved only when --fix repaired it; the exit code is non-zero while any error remains.
++    // RU: Ошибка считается устраненной, только если ее исправил --fix; код выхода ненулевой, пока осталась ошибка.
++    const hasErrors = validator.results.some(r => r.severity === 'error' && r.fixed !== true);
++    process.exit(hasErrors ? 1 : 0);
+ }
+ 
+ if (require.main === module) {
+diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/bolt-complete.cjs
+--- a/.specsmd/aidlc/scripts/bolt-complete.cjs
++++ b/.specsmd/aidlc/scripts/bolt-complete.cjs
+@@ -120,11 +120,33 @@
+  *
+  *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events --last-stage test
+  *
++ *   With optional summary text of the git commit and the merge:
++ *
++ *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events-87d7fac1 --summary "<summary>"
++ *
++ * ┌──────────────────────────────────────────────────────────────────────────┐
++ * │                              GIT STEP                                    │
++ * └──────────────────────────────────────────────────────────────────────────┘
++ *
++ *   EN: When bolt.md has a `git:` block with `branch`, after the status updates the script runs
++ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` and then
++ *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, prints
++ *       `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`, and exits 1 if either call failed.
++ *       The executable is taken from AIDLC_GIT_BIN (default `aidlc-git`); arguments are passed as an argv
++ *       array without a shell. A bolt without a `git:` block or without `branch` skips both calls.
++ *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
++ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>`, затем
++ *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, печатает
++ *       `aidlc-git commit exit <n>` и `aidlc-git integrate exit <n>` и завершается с кодом 1, если любой вызов
++ *       не удался. Исполняемый файл берется из AIDLC_GIT_BIN (по умолчанию `aidlc-git`); аргументы передаются
++ *       массивом argv без оболочки. Болт без блока `git:` или без `branch` пропускает оба вызова.
++ *
+  * ═══════════════════════════════════════════════════════════════════════════════
+  */
+ 
+ const fs = require('fs-extra');
+ const path = require('path');
++const { spawnSync } = require('child_process');
+ const yaml = require('js-yaml');
+ 
+ // Theme colors for output
+@@ -142,6 +164,7 @@
+ const MEMORY_BANK_DIR = 'memory-bank';
+ const BOLTS_DIR = path.join(MEMORY_BANK_DIR, 'bolts');
+ const INTENTS_DIR = path.join(MEMORY_BANK_DIR, 'intents');
++const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+ 
+ /**
+  * Extract frontmatter from a markdown file
+@@ -300,29 +323,42 @@
+ }
+ 
+ /**
+- * Update all stories in the bolt to complete status
++ * Resolve the file of every story of the bolt
++ * Разрешает файл каждой истории болта
++ *
++ * EN: Returns the resolved paths and the ids that have no file, without writing anything.
++ * RU: Возвращает найденные пути и id без файла, ничего не записывая.
+  */
+-async function updateStories(bolt) {
++async function resolveStoryFiles(bolt) {
+     const stories = bolt.frontmatter.stories || [];
+     const intent = bolt.frontmatter.intent;
+     const unit = bolt.frontmatter.unit;
++    const resolved = [];
++    const missing = [];
+ 
+-    if (stories.length === 0) {
++    for (const storyId of stories) {
++        const storyPath = await findStoryFile(intent, unit, storyId);
++        if (storyPath) {
++            resolved.push({ storyId, storyPath });
++        } else {
++            missing.push(storyId);
++        }
++    }
++
++    return { resolved, missing };
++}
++
++/**
++ * Update all stories in the bolt to complete status
++ */
++async function updateStories(resolved) {
++    if (resolved.length === 0) {
+         return { updated: 0, skipped: 0, errors: 0 };
+     }
+ 
+     const results = { updated: 0, skipped: 0, errors: 0, details: [] };
+ 
+-    for (const storyId of stories) {
+-        const storyPath = await findStoryFile(intent, unit, storyId);
+-
+-        if (!storyPath) {
+-            console.log(`  ${colors.red}✗${colors.reset} ${storyId} - ${colors.dim}File not found${colors.reset}`);
+-            results.errors++;
+-            results.details.push({ storyId, status: 'error', reason: 'File not found' });
+-            continue;
+-        }
+-
++    for (const { storyId, storyPath } of resolved) {
+         const content = await fs.readFile(storyPath, 'utf8');
+         const frontmatter = extractFrontmatter(content);
+ 
+@@ -502,6 +538,119 @@
+ }
+ 
+ /**
++ * Quote a value for the retry commands that are printed for the user
++ * Экранирует значение для команд повтора, которые печатаются пользователю
++ */
++function shellQuote(value) {
++    return `'${String(value).replace(/'/g, `'\\''`)}'`;
++}
++
++/**
++ * Run one `aidlc-git` call in a directory and report its exit code
++ * Запускает один вызов `aidlc-git` в каталоге и сообщает его код выхода
++ *
++ * EN: The executable comes from AIDLC_GIT_BIN; arguments are an argv array, no shell is involved.
++ *     A call that cannot start counts as a failure.
++ * RU: Исполняемый файл берется из AIDLC_GIT_BIN; аргументы - массив argv, оболочка не используется.
++ *     Вызов, который не удалось запустить, считается неудачным.
++ */
++function runGit(label, args, cwd) {
++    const executable = process.env.AIDLC_GIT_BIN || 'aidlc-git';
++    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false, cwd });
++    const code = typeof result.status === 'number' ? result.status : -1;
++    if (result.error) {
++        console.error(`${colors.red}Error:${colors.reset} cannot run ${executable}: ${result.error.message}`);
++    }
++    const color = code === 0 ? colors.green : colors.red;
++    console.log(`${color}aidlc-git ${label} exit ${code}${colors.reset}`);
++    return code;
++}
++
++/**
++ * Read git.topic_worktree of the intent's requirements.md
++ * Читает git.topic_worktree из requirements.md интента
++ *
++ * EN: Returns { path } for an existing directory, or { missing } with the reason.
++ * RU: Возвращает { path } для существующего каталога или { missing } с причиной.
++ */
++async function readTopicWorktree(intent) {
++    const requirementsPath = path.join(INTENTS_DIR, intent, 'requirements.md');
++    if (!await fs.pathExists(requirementsPath)) {
++        return { missing: `git.topic_worktree: ${requirementsPath} not found` };
++    }
++    const frontmatter = extractFrontmatter(await fs.readFile(requirementsPath, 'utf8'));
++    const topic = frontmatter && frontmatter.git ? frontmatter.git.topic_worktree : undefined;
++    if (typeof topic !== 'string' || topic === '') {
++        return { missing: `git.topic_worktree is not recorded in ${requirementsPath}` };
++    }
++    const stat = await fs.stat(topic).catch(() => null);
++    if (!stat || !stat.isDirectory()) {
++        return { missing: `git.topic_worktree "${topic}" in ${requirementsPath} is not a directory` };
++    }
++    return { path: topic };
++}
++
++/**
++ * Commit the completion state and merge the bolt branch when the bolt has a recorded branch
++ * Коммитит состояние завершения и сливает ветку болта, если у болта записана ветка
++ *
++ * EN: `commit` runs in the start directory (the bolt worktree); `integrate` runs in git.topic_worktree.
++ *     Returns null when the bolt has no `git:` block with `branch`, otherwise { ok } after printing the
++ *     report and, on failure, the exact retry commands. `boltId` is the validated folder id.
++ * RU: `commit` запускается в стартовом каталоге (worktree болта); `integrate` - в git.topic_worktree.
++ *     Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok } после печати отчета и,
++ *     при неудаче, точных команд повтора. `boltId` - проверенный id каталога.
++ */
++async function gitCompletion(bolt, boltId, summary) {
++    const block = bolt.frontmatter.git;
++    if (!block || typeof block.branch !== 'string' || block.branch === '') {
++        return null;
++    }
++
++    const intent = bolt.frontmatter.intent;
++    if (typeof intent !== 'string' || !SLUG.test(intent)) {
++        console.error(`${colors.red}Error:${colors.reset} intent "${intent}" of the bolt is not a kebab-case slug; git step skipped`);
++        return { ok: false };
++    }
++
++    const commitArgs = [
++        'commit', '--intent', intent, '--bolt', boltId,
++        '--stage', 'complete', '--summary', summary
++    ];
++    const integrateArgs = [
++        'integrate', '--intent', intent, '--bolt', boltId, '--summary', summary
++    ];
++    const retry = [];
++    const quoted = args => ['aidlc-git', ...args].map(shellQuote).join(' ');
++
++    const commit = runGit('commit', commitArgs, process.cwd());
++    if (commit !== 0) {
++        retry.push(quoted(commitArgs));
++        console.log(`${colors.red}aidlc-git integrate skipped (the completion commit failed)${colors.reset}`);
++        retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
++    } else {
++        const topic = await readTopicWorktree(intent);
++        if (topic.missing) {
++            console.error(`${colors.red}Error:${colors.reset} ${topic.missing}; aidlc-git integrate skipped`);
++            retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
++        } else {
++            const integrate = runGit('integrate', integrateArgs, topic.path);
++            if (integrate !== 0) {
++                retry.push(`(cd ${shellQuote(topic.path)} && ${quoted(integrateArgs)})`);
++            }
++        }
++    }
++
++    if (retry.length > 0) {
++        console.log(`\n${colors.yellow}The bolt is complete in memory-bank, the git step is not. Run the missing commands:${colors.reset}`);
++        for (const command of retry) {
++            console.log(`  ${command}`);
++        }
++    }
++    return { ok: retry.length === 0 };
++}
++
++/**
+  * Validate bolt status before allowing completion
+  *
+  * Pre-flight checks to ensure:
+@@ -527,7 +676,7 @@
+ /**
+  * Main: Mark bolt as complete with all dependent updates
+  */
+-async function boltMarkComplete(boltId, lastStage) {
++async function boltMarkComplete(boltId, lastStage, summary) {
+     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
+     console.log(`${colors.bright}${colors.blue}Bolt Completion: ${boltId}${colors.reset}`);
+     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}\n`);
+@@ -549,13 +698,24 @@
+         console.log(`${colors.dim}Unit: ${bolt.frontmatter.unit}${colors.reset}`);
+         console.log(`${colors.dim}Stories: ${(bolt.frontmatter.stories || []).length}${colors.reset}\n`);
+ 
++        // Step 1.6: Resolve every story file before anything is written, so a rerun stays possible
++        // Шаг 1.6: Находим все файлы историй до любой записи, чтобы повторный запуск оставался возможным
++        const { resolved, missing } = await resolveStoryFiles(bolt);
++        if (missing.length > 0) {
++            for (const storyId of missing) {
++                console.error(`  ${colors.red}✗${colors.reset} ${storyId} - ${colors.dim}File not found${colors.reset}`);
++            }
++            console.error(`\n${colors.red}Error:${colors.reset} ${missing.length} story file(s) not found; nothing was written`);
++            return 1;
++        }
++
+         // Step 2: Update bolt file to complete status
+         await updateBoltStatus(bolt, lastStage);
+         console.log(`${colors.green}✓${colors.reset} Bolt status: ${bolt.frontmatter.status || 'in-progress'} → complete\n`);
+ 
+         // Step 3: Update stories
+         console.log(`${colors.bright}Updating stories:${colors.reset}`);
+-        const storyResults = await updateStories(bolt);
++        const storyResults = await updateStories(resolved);
+         console.log(`\n${colors.dim}Stories: ${colors.green}${storyResults.updated} updated${colors.reset}, ${colors.dim}${storyResults.skipped} skipped${colors.reset}${storyResults.errors > 0 ? `, ${colors.red}${storyResults.errors} errors${colors.reset}` : ''}\n`);
+ 
+         // Step 4: Update unit status
+@@ -571,8 +731,18 @@
+         console.log(`${colors.bright}${colors.green}✓ Bolt Complete: ${boltId}${colors.reset}`);
+         console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
+ 
+-        return storyResults.errors > 0 ? 1 : 0;
++        // Step 6: Commit the completion state and merge the bolt branch
++        // Шаг 6: Коммит состояния завершения и слияние ветки болта
++        let gitFailed = false;
++        if (storyResults.errors > 0) {
++            console.log(`${colors.yellow}Git step skipped: ${storyResults.errors} story update error(s)${colors.reset}`);
++        } else {
++            const gitResult = await gitCompletion(bolt, boltId, summary);
++            gitFailed = gitResult !== null && !gitResult.ok;
++        }
+ 
++        return storyResults.errors > 0 || gitFailed ? 1 : 0;
++
+     } catch (error) {
+         console.error(`\n${colors.red}Error:${colors.reset}`, error.message);
+         return 1;
+@@ -580,24 +750,43 @@
+ }
+ 
+ // CLI entry point
++// EN: Arguments: <bolt-id> [--last-stage <stage-name>] [--summary <text>].
++// RU: Аргументы: <bolt-id> [--last-stage <stage-name>] [--summary <text>].
+ const boltId = process.argv[2];
+-const lastStage = process.argv['--last-stage'] || null;
+ 
+-// Ordinal ids (all digits, or digits followed by "-") and ids with path separators are rejected before any path is built.
+-// Порядковые id (только цифры или цифры с "-") и id с разделителями пути отклоняются до построения путей.
+-if (boltId && (/^\d+(?:-|$)/.test(boltId) || /[\\/]/.test(boltId))) {
+-    console.error(`${colors.red}Error:${colors.reset} Bolt id "${boltId}" is not supported (ordinal or path-like)`);
+-    console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
+-    process.exit(1);
++// EN: Value of an option; a missing value or a following flag is a usage error (exit 1).
++// RU: Значение опции; отсутствующее значение или следующий флаг - ошибка использования (код 1).
++function optionValue(name) {
++    const at = process.argv.indexOf(name, 3);
++    if (at < 0) return null;
++    const value = process.argv[at + 1];
++    if (value === undefined || value.startsWith('--')) {
++        console.error(`${colors.red}Error:${colors.reset} Option ${name} needs a value`);
++        process.exit(1);
++    }
++    return value;
+ }
+ 
+ if (!boltId) {
+     console.error(`${colors.red}Error:${colors.reset} Bolt ID required`);
+-    console.error(`${colors.dim}Usage: node bolt-complete.cjs <bolt-id> [--last-stage <stage-name>]${colors.reset}`);
++    console.error(`${colors.dim}Usage: node bolt-complete.cjs <bolt-id> [--last-stage <stage-name>] [--summary <text>]${colors.reset}`);
+     process.exit(1);
+ }
+ 
+-boltMarkComplete(boltId, lastStage)
++// Ordinal ids (all digits, or digits followed by "-") and every id that is not a kebab-case slug
++// (including ".", "..", path separators, upper case) are rejected before any path is built.
++// Порядковые id (только цифры или цифры с "-") и любой id, не являющийся kebab-case slug
++// (включая ".", "..", разделители пути, верхний регистр), отклоняются до построения путей.
++if (/^\d+(?:-|$)/.test(boltId) || !SLUG.test(boltId)) {
++    console.error(`${colors.red}Error:${colors.reset} Bolt id "${boltId}" is not supported (ordinal or not a kebab-case slug)`);
++    console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
++    process.exit(1);
++}
++
++const lastStage = optionValue('--last-stage');
++const summary = optionValue('--summary') || `complete bolt ${boltId}`;
++
++boltMarkComplete(boltId, lastStage, summary)
+     .then(exitCode => process.exit(exitCode))
+     .catch(error => {
+         console.error(`${colors.red}Error:${colors.reset}`, error.message);
+diff --git a/.specsmd/aidlc/skills/construction/bolt-replan.md b/.specsmd/aidlc/skills/construction/bolt-replan.md
+--- a/.specsmd/aidlc/skills/construction/bolt-replan.md
++++ b/.specsmd/aidlc/skills/construction/bolt-replan.md
+@@ -33,9 +33,9 @@
+ ```markdown
+ ## Current Bolt Status: {unit-name}
+ 
+-- ✅ **auth-service-foundation** ({bolt-type}): user-signup, user-login - completed - No dependencies
+-- ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify - in-progress - requires auth-service-foundation
+-- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup - planned - requires auth-service-flows
++- ✅ **auth-service-foundation-87d7fac1** ({bolt-type}): user-signup, user-login - completed - No dependencies
++- ⏳ **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify - in-progress - requires auth-service-foundation-87d7fac1
++- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): mfa-setup - planned - requires auth-service-flows-87d7fac1
+ 
+ ### Summary
+ 
+@@ -87,7 +87,8 @@
+ 
+ 2. **Determine next bolt ID**:
+    - Choose a symbolic ID `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-extensions-87d7fac1`), kebab-case, no numeric prefix
+-   - Check that the ID is not used in `memory-bank/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/bolts/`)
++   - Generate the ID: `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
++   - Check that the ID is free in `memory-bank/`, in branches and in worktrees: `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
+    - Execution order is expressed through `requires_bolts`, not through numbering
+ 
+ 3. **Create new bolt(s)**:
+@@ -104,12 +105,12 @@
+ 
+    Created 1 new bolt:
+ 
+-   - [ ] **auth-service-extensions** ({bolt-type}): session-mgmt, api-keys - requires auth-service-hardening
++   - [ ] **auth-service-extensions-87d7fac1** ({bolt-type}): session-mgmt, api-keys - requires auth-service-hardening-87d7fac1
+ 
+    Updated dependency graph:
+-   auth-service-foundation → auth-service-flows → auth-service-hardening → auth-service-extensions (NEW)
++   auth-service-foundation-87d7fac1 → auth-service-flows-87d7fac1 → auth-service-hardening-87d7fac1 → auth-service-extensions-87d7fac1 (NEW)
+ 
+-   File created: `memory-bank/bolts/auth-service-extensions/bolt.md`
++   File created: `memory-bank/bolts/auth-service-extensions-87d7fac1/bolt.md`
+    ```
+ 
+ ---
+@@ -137,8 +138,8 @@
+ 
+    Splittable bolts (planned or in-progress):
+ 
+-   - ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify, mfa-setup - in-progress - ⚠️ Confirm to split
+-   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt, api-keys, rate-limit - planned - ✅ Can split
++   - ⏳ **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify, mfa-setup - in-progress - ⚠️ Confirm to split
++   - [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): session-mgmt, api-keys, rate-limit - planned - ✅ Can split
+ 
+    Enter bolt ID to split:
+    ```
+@@ -146,21 +147,24 @@
+ 2. **Propose split**:
+ 
+    ```markdown
+-   ## Split Proposal: auth-service-hardening
++   ## Split Proposal: auth-service-hardening-87d7fac1
+ 
+    Current: 3 stories (session-mgmt, api-keys, rate-limit)
+ 
+    Proposed split:
+ 
+-   - **auth-service-hardening**: session-mgmt - Core feature
+-   - **auth-service-extensions**: api-keys, rate-limit - Related edge cases
++   - **auth-service-hardening-87d7fac1**: session-mgmt - Core feature
++   - **auth-service-extensions-87d7fac1**: api-keys, rate-limit - Related edge cases
+ 
+    Accept this split? (yes/no/customize)
+    ```
+ 
+ 3. **Execute split**:
+    - Archive or update original bolt file
+-   - Create new bolt files with new symbolic IDs (checked as in Append step 2)
++   - Create new bolt files with new symbolic IDs: generate each ID, then check it
++     - `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
++     - `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
++   - Bolt branch of the original bolt: when its `bolt.md` has a `git:` block with `branch` (recorded by `aidlc-git bolt start`), keep that branch and its worktree unchanged until the bolt is integrated (`aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`) or abandoned. Abandon a bolt branch only after explicit confirmation from the human, and never delete or rename the branch in this skill. New bolts get their own branches with `aidlc-git bolt start <bolt-id>` when they start. The same rule applies when a bolt is renamed: the old id keeps its branch, and the renamed bolt is a new bolt with a new id
+    - Update dependencies on dependent bolts
+    - Update `enables_bolts` on prerequisite bolts
+ 
+@@ -169,17 +173,17 @@
+    ```markdown
+    ## Bolt Split Complete
+ 
+-   Original: auth-service-hardening (updated)
++   Original: auth-service-hardening-87d7fac1 (updated)
+ 
+    Created:
+ 
+-   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt - requires auth-service-flows
+-   - [ ] **auth-service-extensions** ({bolt-type}): api-keys, rate-limit - requires auth-service-hardening
++   - [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): session-mgmt - requires auth-service-flows-87d7fac1
++   - [ ] **auth-service-extensions-87d7fac1** ({bolt-type}): api-keys, rate-limit - requires auth-service-hardening-87d7fac1
+ 
+    Updated files:
+-   - `memory-bank/bolts/auth-service-hardening/bolt.md` (updated)
+-   - `memory-bank/bolts/auth-service-extensions/bolt.md` (created)
+-   - `memory-bank/bolts/auth-service-flows/bolt.md` (updated enables_bolts)
++   - `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md` (updated)
++   - `memory-bank/bolts/auth-service-extensions-87d7fac1/bolt.md` (created)
++   - `memory-bank/bolts/auth-service-flows-87d7fac1/bolt.md` (updated enables_bolts)
+    ```
+ 
+ ---
+@@ -205,21 +209,21 @@
+    ```markdown
+    ## Current Execution Order
+ 
+-   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-hardening (planned) → auth-service-extensions (planned)
++   auth-service-foundation-87d7fac1 (completed) → auth-service-flows-87d7fac1 (in-progress) → auth-service-hardening-87d7fac1 (planned) → auth-service-extensions-87d7fac1 (planned)
+ 
+-   - 1 - **auth-service-foundation**: completed - ❌ Cannot move
+-   - 2 - **auth-service-flows**: in-progress - ⚠️ Will pause if moved
+-   - 3 - **auth-service-hardening**: planned - ✅ Can move
+-   - 4 - **auth-service-extensions**: planned - ✅ Can move
++   - 1 - **auth-service-foundation-87d7fac1**: completed - ❌ Cannot move
++   - 2 - **auth-service-flows-87d7fac1**: in-progress - ⚠️ Will pause if moved
++   - 3 - **auth-service-hardening-87d7fac1**: planned - ✅ Can move
++   - 4 - **auth-service-extensions-87d7fac1**: planned - ✅ Can move
+    ```
+ 
+ 2. **Get new order**:
+ 
+    ```markdown
+    Enter new order for planned bolts (comma-separated IDs):
+-   Example: auth-service-extensions, auth-service-hardening
++   Example: auth-service-extensions-87d7fac1, auth-service-hardening-87d7fac1
+ 
+-   This will execute auth-service-extensions before auth-service-hardening.
++   This will execute auth-service-extensions-87d7fac1 before auth-service-hardening-87d7fac1.
+    ```
+ 
+ 3. **Validate dependencies**:
+@@ -237,11 +241,11 @@
+ 
+    New execution order:
+ 
+-   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-extensions (planned) → auth-service-hardening (planned)
++   auth-service-foundation-87d7fac1 (completed) → auth-service-flows-87d7fac1 (in-progress) → auth-service-extensions-87d7fac1 (planned) → auth-service-hardening-87d7fac1 (planned)
+ 
+    Updated files:
+-   - `memory-bank/bolts/auth-service-hardening/bolt.md` (requires_bolts updated)
+-   - `memory-bank/bolts/auth-service-extensions/bolt.md` (requires_bolts updated)
++   - `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md` (requires_bolts updated)
++   - `memory-bank/bolts/auth-service-extensions-87d7fac1/bolt.md` (requires_bolts updated)
+    ```
+ 
+ ---
+@@ -254,10 +258,10 @@
+ 
+ ```yaml
+ ---
+-id: auth-service-hardening
++id: auth-service-hardening-87d7fac1
+ type: ddd-construction-bolt
+-requires_bolts: [auth-service-flows]
+-enables_bolts: [auth-service-extensions]
++requires_bolts: [auth-service-flows-87d7fac1]
++enables_bolts: [auth-service-extensions-87d7fac1]
+ requires_units: []
+ complexity:
+   avg_complexity: 2
+@@ -315,12 +319,12 @@
+ 
+ ### Example
+ 
+-After splitting auth-service-flows:
++After splitting auth-service-flows-87d7fac1:
+ 
+ ```markdown
+ ## Replanning History
+ 
+-- **2025-12-07**: split - auth-service-flows → auth-service-flows, auth-service-hardening - Scope too large - ✅ Approved
++- **2025-12-07**: split - auth-service-flows-87d7fac1 → auth-service-flows-87d7fac1, auth-service-hardening-87d7fac1 - Scope too large - ✅ Approved
+ ```
+ 
+ ---
+diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
+--- a/.specsmd/aidlc/skills/construction/bolt-start.md
++++ b/.specsmd/aidlc/skills/construction/bolt-start.md
+@@ -108,6 +108,14 @@
+ 
+ **⚠️ BEFORE any stage work begins, update the bolt file IMMEDIATELY.**
+ 
++First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
++
++```text
++aidlc-git bolt start <bolt-id>
++```
++
++The command prints the bolt branch and its worktree and records them in the `git:` block of `bolt.md`. Continue all further work of this bolt (bolt file updates, stage artifacts, code) in the worktree that the command prints.
++
+ When transitioning from `planned` to `in-progress`:
+ 
+ ```yaml
+@@ -221,6 +229,14 @@
+ ---
+ ```
+ 
++**Commit the stage**: stage the artifacts of the stage with `git add <paths of the stage artifacts and the changed files>`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
++```text
++aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage <stage-name> --summary "<summary>"
++```
++
++For a bolt without a `git:` block in `bolt.md` (legacy, no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
++
+ **If this is the FINAL stage**, proceed to **Step 10** (bolt completion).
+ 
+ **If this is NOT the final stage**, update bolt file and proceed to next stage. Stop here.
+@@ -248,12 +264,18 @@
+ node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
+ ```
+ 
++Optionally pass the summary text of the git commit and the merge: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
++
+ **What this command does (deterministically):**
+ 
+ 1. Updates bolt file to `status: complete`
+ 2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
+ 3. Updates unit status if all bolts for unit are complete
+ 4. Updates intent status if all units for intent are complete
++5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` and then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`, and prints `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A non-zero exit code of either call makes the script exit 1 after the status updates; show both exit codes to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips both calls.
++6. Where the calls run: `commit` runs in the bolt worktree (the directory where the script was started), `integrate` runs in the topic worktree recorded in `git.topic_worktree` of the intent's `requirements.md`. If that key is missing or is not a directory, `integrate` is not called and the script exits 1; if the completion commit fails, `integrate` is skipped and reported as skipped. The script does not run the git step when story updates had errors.
++
++**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry commands that the script prints: the failed `aidlc-git commit` call from the bolt worktree, then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"` from the topic worktree.
+ 
+ **Example output:**
+ 
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -193,8 +193,10 @@
+ 2. **Determine Bolt ID**:
+    - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-foundation-87d7fac1`), kebab-case, no numeric prefix
+    - `{intent-hash}` is the 8 lowercase hex hash of the intent id, created with `aidlc-git id new` when the intent is created
++   - Generate the id of a new bolt: `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
+    - `{bolt-slug}` names what the bolt delivers (e.g., `foundation`, `flows`, `hardening`)
+-   - Before creating an ID, check it with `aidlc-git id check`
++   - Before creating an ID, check it: `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
++   - Also check the `requires_bolts` and `enables_bolts` of the existing bolts for the id; the id must not appear there as another bolt
+    - Execution order is expressed through bolt dependencies (`requires_bolts`, `enables_bolts`), not through numbering
+ 
+    **⚠️ CRITICAL**: IDs must allow independent creation in different branches without collisions. Never derive an ID from a counter.
+@@ -207,7 +209,7 @@
+ 
+    **Naming Convention** (from `memory-bank.yaml`):
+    - Format: `{unit-slug}-{bolt-slug}-{intent-hash}/` (symbolic, kebab-case, no numeric prefix)
+-   - The ID uniqueness is verified by `aidlc-git id check` (see step 2)
++   - The ID uniqueness is verified by the id check of step 2 (`aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`)
+    - Examples: `auth-service-foundation-87d7fac1/`, `auth-service-flows-87d7fac1/`, `payment-service-checkout-87d7fac1/`
+ 
+    **Example**: Planning bolts across multiple units (order from dependencies):
+@@ -311,6 +313,25 @@
+ - [ ] No bolt is too large (max 5-6 stories)
+ - [ ] No circular dependencies exist
+ - [ ] Cross-unit dependencies are explicit
++
++### 10. Commit the Bolt Plan
++
++Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
++```text
++aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
++```
++
++An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
++
++The bolt directories are outside the stage paths of `aidlc-git commit`. Until the command covers `memory-bank/bolts` in the inception stage commit, commit them with a plain commit: write a Conventional Commit message `docs(<intent-id>): plan bolts of unit <unit-slug>` to a message file, then run:
++
++```text
++git add -- memory-bank/bolts
++git commit -F <message-file>
++```
++
++Do this before `review` integrates the inception stage, so that the inception worktree is clean. Skip it for an intent without a `git:` block.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/intent-create.md b/.specsmd/aidlc/skills/inception/intent-create.md
+--- a/.specsmd/aidlc/skills/inception/intent-create.md
++++ b/.specsmd/aidlc/skills/inception/intent-create.md
+@@ -132,7 +132,8 @@
+ **IMPORTANT**: Intent names MUST be symbolic kebab-case slugs without a numeric prefix:
+ 
+ - Format: `{intent-slug}-{intent-hash}` (e.g., `user-authentication-87d7fac1`); `{intent-hash}` is 8 lowercase hex characters created with `aidlc-git id new`
+-- Check uniqueness of the id with `aidlc-git id check`
++- Generate the id: `aidlc-git id new --kind intent --slug <intent-slug>`
++- Check uniqueness of the id: `aidlc-git id check --kind intent --id <intent-id>`
+ - Legacy ids without a hash stay valid
+ - Implementation order is expressed through bolt dependencies, not through numbering
+ 
+@@ -150,7 +151,17 @@
+ 
+ ### 3. Initialize Artifacts
+ 
+-Once confirmed, perform these file operations:
++Once confirmed, perform these operations:
++
++0. **Create the Topic Branch**: with the checked intent id, create the topic branch, its worktree and the inception branch and worktree:
++
++   ```text
++   aidlc-git topic start --type <feature|fix|hotfix> --name <topic-name> --intent <intent-id>
++   ```
++
++   The command prints the paths of the branches and worktrees. Create all artifacts of the inception stage in the
++   inception worktree that `topic start` prints, not in the current checkout. The command records the branches and
++   worktrees in the `git:` block of the intent's `requirements.md`; keep that block unchanged when the file is edited.
+ 
+ 1. **Read Schema**: Check `.specsmd/aidlc/memory-bank.yaml` for `intents` path
+    *(Default: `memory-bank/intents/{intent-name}/`)*
+diff --git a/.specsmd/aidlc/skills/inception/requirements.md b/.specsmd/aidlc/skills/inception/requirements.md
+--- a/.specsmd/aidlc/skills/inception/requirements.md
++++ b/.specsmd/aidlc/skills/inception/requirements.md
+@@ -199,7 +199,15 @@
+ 
+ 1. Save to `{intent}/requirements.md`
+ 2. Update inception-log.md with artifact status
+-3. Proceed to generate remaining artifacts (Context + Units + Stories + Bolts)
++3. Commit the requirements to the inception branch: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
++   ```text
++   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
++   ```
++
++   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
++
++4. Proceed to generate remaining artifacts (Context + Units + Stories + Bolts)
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/review.md b/.specsmd/aidlc/skills/inception/review.md
+--- a/.specsmd/aidlc/skills/inception/review.md
++++ b/.specsmd/aidlc/skills/inception/review.md
+@@ -191,6 +191,26 @@
+ 
+ **Wait for user response.**
+ 
++**After approval** (option 1 or 2), close the inception stage:
++
++1. Commit the final state of the inception artifacts: stage them with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
++   ```text
++   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
++   ```
++
++   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit` and the merge below, and tell the user that nothing was committed or integrated.
++
++   When `git status --porcelain` shows nothing to commit, skip the commit and continue with the integrate step.
++
++2. Merge the inception branch into the topic branch. Run the call from the topic worktree recorded in `git.topic_worktree` of `requirements.md`, not the inception worktree (the command refuses to merge a branch from its own worktree):
++
++   ```text
++   aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"
++   ```
++
++If the user chooses option 3, do not commit or integrate.
++
+ ---
+ 
+ ## Output
+diff --git a/.specsmd/aidlc/skills/inception/story-create.md b/.specsmd/aidlc/skills/inception/story-create.md
+--- a/.specsmd/aidlc/skills/inception/story-create.md
++++ b/.specsmd/aidlc/skills/inception/story-create.md
+@@ -133,6 +133,7 @@
+    Format: `{story-slug}.md`
+    - `{story-slug}` = Kebab-case story title without a numeric prefix and without a hash (e.g., `user-can-login`)
+    - Only the intent id carries a hash (created with `aidlc-git id new`); stories are slug-only
++   - Before creating a story file, check that the slug is free: `aidlc-git id check --kind story --id <story-slug> --intent <intent-id> --unit <unit-slug>`
+ 
+    **DO NOT** create a single `stories.md` file with all stories
+ 
+@@ -178,8 +179,8 @@
+ 
+ ### Stories
+ 
+-- [ ] **AUTH-001**: User signup - Must - Planned
+-- [ ] **AUTH-002**: User login - Must - Planned
++- [ ] **user-signup**: User signup - Must - Planned
++- [ ] **user-login**: User login - Must - Planned
+ ```
+ 
+ This ensures each unit-brief shows its story count at a glance.
+@@ -260,6 +261,16 @@
+    - Index updated: {n} marked ✅ GENERATED
+    - Gaps: {list any missing}
+    ```
++
++### 8. Commit the Stories
++
++Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
++```text
++aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
++```
++
++An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/units.md b/.specsmd/aidlc/skills/inception/units.md
+--- a/.specsmd/aidlc/skills/inception/units.md
++++ b/.specsmd/aidlc/skills/inception/units.md
+@@ -195,6 +195,7 @@
+    Update `units.md` with all units for this intent
+ 
+ 3. **Create Unit Directories**:
++   Before creating a unit, check that its slug is free: `aidlc-git id check --kind unit --id <unit-slug> --intent <intent-id>`
+    For each unit: `{schema.units}/{unit-slug}/`
+ 
+ 4. **Create Unit Brief** (CRITICAL):
+@@ -228,6 +229,14 @@
+    unit_type: frontend
+    default_bolt_type: simple-construction-bolt
+    ```
++
++5. **Commit the Units**: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
++   ```text
++   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
++   ```
++
++   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+ 
+ ### 8. Validate Independence
+ 
+diff --git a/.specsmd/aidlc/skills/master/analyze-context.md b/.specsmd/aidlc/skills/master/analyze-context.md
+--- a/.specsmd/aidlc/skills/master/analyze-context.md
++++ b/.specsmd/aidlc/skills/master/analyze-context.md
+@@ -70,6 +70,16 @@
+ - **All bolts completed** → Ready for Operations → Deploy unit
+ - **Deployed to production** → Operations → Monitor and maintain
+ 
++### 5a. Locate the Git Branches and Worktrees
++
++Report where the work of each active intent lives. Read the `git:` block in the frontmatter of `requirements.md` (intent level: topic branch, stage branches and worktrees) and of `bolt.md` (bolt branch and worktree), or run:
++
++```text
++aidlc-git status --json
++```
++
++Add `--intent <intent-id>` to limit the report to one intent. Report the topic branch, the stage branches, the bolt branches, the worktrees and the merge state (merged into the topic branch or not) of each. An intent or a bolt without a `git:` block is reported as legacy: it has no recorded branch, and its work is in the current checkout.
++
+ ### 6. Validate Status Integrity
+ 
+ Check for status inconsistencies across the artifact hierarchy. Status must cascade correctly:
+@@ -184,6 +194,9 @@
+ - **Active Intent**: {name or "None"}
+ - **Active Unit**: {name or "None"}
+ - **Active Bolt**: {id or "None"}
++
++### Git Locations
++- Topic branch, stage branches, bolt branches, worktrees and merge state per intent ({legacy} for artifacts without a `git:` block)
+ 
+ ### Evidence
+ - Intents found: {count} ({list names})
+diff --git a/.specsmd/aidlc/skills/master/project-init.md b/.specsmd/aidlc/skills/master/project-init.md
+--- a/.specsmd/aidlc/skills/master/project-init.md
++++ b/.specsmd/aidlc/skills/master/project-init.md
+@@ -115,6 +115,28 @@
+ Would you like to define this now, or skip for later?
+ ```
+ 
++### 7. Commit rules
++
++Ask for the commit rules of the project and write them to `memory-bank/git.yaml`. Show each rule with its default and accept an empty answer as "use the default":
++
++- `convention`: `conventional-commits` (the only supported value, no question is asked)
++- `types`: allowed commit types; default: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, `merge`
++- `scope`: `required` or `optional`; default: `required`
++- `body_required`: whether a commit body is mandatory; default: false (no body requirement)
++- `forbidden_patterns`: regular expressions that a message must not match; default: `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`
++- `language`: `en`, `ru` or `any`; default: `en`
++- `style`: free-text guidance for commit authors; default: "Text is dry, strict and purely technical. It describes the diff between the source branch and the branch being merged as precisely as possible: what changed, where, and the technical reason. No emotional, promotional or conversational wording, no filler, no emojis." (followed by the commit format and MR/PR rules of the project instructions, section 2)
++
++Then call the command with the chosen options; omit an option to keep its default:
++
++```text
++aidlc-git config init [--commit-type <type>]... [--scope required|optional] [--body-required] [--forbidden-pattern <regex>]... [--language en|ru|any] [--style "<text>"]
++```
++
++A repeated `--commit-type` or `--forbidden-pattern` option replaces the whole default list, so pass the default values too when you only want to add one.
++
++An existing `memory-bank/git.yaml` is kept: when the file exists, the command exits 3 and changes nothing, so report that the current rules stay in force and edit the file by hand to change them. The commit steps of the inception and construction skills follow `commit.style` and `commit.language` of this file.
++
+ ---
+ 
+ ## Facilitation Principles
+diff --git a/.specsmd/aidlc/skills/master/route-request.md b/.specsmd/aidlc/skills/master/route-request.md
+--- a/.specsmd/aidlc/skills/master/route-request.md
++++ b/.specsmd/aidlc/skills/master/route-request.md
+@@ -36,6 +36,16 @@
+ - **Ready for deployment** → Operations Agent → `/specsmd-operations-agent --unit="{name}"`
+ - **In production, needs monitoring** → Operations Agent → `/specsmd-operations-agent --unit="{name}"`
+ 
++### 1a. Locate the Work
++
++Before the handoff, find where the work lives. Read the `git:` block of `requirements.md` (topic branch, stage branches, worktrees) and of `bolt.md` (bolt branch, worktree) of the matched intent or bolt, or run:
++
++```text
++aidlc-git status --json
++```
++
++Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, stage branches, bolt branches, worktrees and merge state in the recommendation, and tell the user to continue in the worktree of the matched stage or bolt. An artifact without a `git:` block is legacy: route it without branch information.
++
+ ### 2. Handle Special Cases
+ 
+ **User asks about something different than current state**:
+@@ -80,6 +90,10 @@
+ ### What Happens Next
+ 
+ {Description of what the agent will guide them through}
++
++### Where the Work Lives
++
++{topic branch, stage or bolt branch, worktree and merge state, or "legacy (no git block)"}
+ 
+ ### Actions
+ 
+diff --git a/.specsmd/aidlc/skills/operations/build.md b/.specsmd/aidlc/skills/operations/build.md
+--- a/.specsmd/aidlc/skills/operations/build.md
++++ b/.specsmd/aidlc/skills/operations/build.md
+@@ -40,6 +40,16 @@
+ 
+ ## Process
+ 
++### 0. Start the Operations Stage
++
++Create the branch and worktree of the operations stage once per intent (skip when the `git:` block of `requirements.md` already records an operations branch):
++
++```text
++aidlc-git stage start --intent <intent-id> --stage operations
++```
++
++Run the build and write the build documentation in the operations worktree that the command prints.
++
+ ### 1. Verify Prerequisites
+ 
+ Check construction completion:
+@@ -60,18 +70,30 @@
+ 
+ ### 3. Determine Version
+ 
+-Generate semantic version:
++Generate semantic version `MAJOR.MINOR.PATCH`:
+ 
+ ```markdown
+ ## Version Calculation
+ 
+ Base: {major}.{minor}.{patch}
+-Commit: {short-sha}
+-Tag: v{version}-{commit}
++Version: {version}
++Tag: created by `aidlc-git release finish` for {version}
+ 
+-Example: v1.2.0-abc123
++Example: 1.2.0
+ ```
+ 
++The version tag comes from the release flow, not from the commit hash. Start the release branch for the version with:
++
++```text
++aidlc-git release start --version <semver>
++```
++
++When the build and the deploy are verified, finish the release. The command only creates the version tag and writes the MR/PR files; it does not merge, the merge into `main` and `dev` goes through the MR/PR:
++
++```text
++aidlc-git release finish --version <semver> --summary "<summary>"
++```
++
+ ### 4. Execute Build
+ 
+ Run appropriate build commands:
+@@ -80,7 +102,7 @@
+ 2. **Build**: Compile/bundle
+ 3. **Test**: Run final verification
+ 4. **Package**: Create deployable artifact
+-5. **Tag**: Apply version tag
++5. **Tag**: The version tag is applied by `aidlc-git release finish`, do not create tags by hand
+ 
+ ### 5. Push to Registry
+ 
+diff --git a/.specsmd/aidlc/templates/construction/bolt-template.md b/.specsmd/aidlc/templates/construction/bolt-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-template.md
+@@ -152,9 +152,9 @@
+ 
+ ```yaml
+ ---
+-id: auth-service-foundation
++id: auth-service-foundation-87d7fac1
+ unit: auth-service
+-intent: user-authentication
++intent: user-authentication-87d7fac1
+ type: ddd-construction-bolt
+ status: in-progress
+ stories:
+@@ -171,7 +171,7 @@
+ 
+ requires_bolts: []
+ enables_bolts:
+-  - auth-service-flows
++  - auth-service-flows-87d7fac1
+ requires_units: []
+ blocks: false
+ 
+@@ -182,7 +182,7 @@
+   testing_scope: 2
+ ---
+ 
+-# Bolt: auth-service-foundation
++# Bolt: auth-service-foundation-87d7fac1
+ 
+ ## Overview
+ 
+@@ -215,7 +215,7 @@
+ - None (first bolt)
+ 
+ ### Enables
+-- bolt-auth-service-2 (MFA implementation)
++- auth-service-flows-87d7fac1 (MFA implementation)
+ 
+ ## Success Criteria
+ 

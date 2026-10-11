@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-86196c71ddde",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:204-211",
+      "note": "a heredoc operator records its owner as commands.length when the delimiter word ends, before the command is pushed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:222-232",
+      "note": "a command with no words (bare `<<'EOF'` line) is not pushed, so commands.length stays 0 and the next command reuses the same owner index"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:370-374",
+      "note": "on newline the first body is consumed and stored with command 0; the commit line then announces its own heredoc, also with command 0"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1553-1568",
+      "note": "findIndex takes the first unused heredoc with owner 0 and delimiter EOF, i.e. the decoy body, and returns it as the -F - message"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1708-1715",
+      "note": "that text is the message validated for `-F -`"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:24",
+      "note": "AC requires the heredoc message to be validated the same way as -m"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a word-less heredoc line and the following commit share the same lexer owner index, so standardInput picks the wrong body. In lex, endWord records `command: commands.length` (git-rules.ts:206-211) while endCommand pushes only when words is non-empty (228-230), so both heredocs in the trigger get owner 0, and standardInput's findIndex (1554-1559) returns the first, valid body for the commit matched as lexer command 0. Bash feeds the second body (with the forbidden trailer) to `git commit -F -`, so the guard validates text other than the committed message, contrary to commit-message-guard AC-3, and medium fits a bypass that requires a deliberately crafted command line."
+}

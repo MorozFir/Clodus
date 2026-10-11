@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-9530e78fcdd0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1606-1619",
+      "note": "HARMLESS_GIT lists log, diff, show and grep by subcommand only"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1636-1637",
+      "note": "mayWriteFiles returns false for any git call whose subcommand is in HARMLESS_GIT, options such as --output are not inspected"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1711",
+      "note": "-F file is read from disk at hook time once no earlier command is judged to write files"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:871-876",
+      "note": "the only --output check (readOnlyProblem, lines 734-736) runs for read-only roles only, not for the main session or worker roles"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:541-575",
+      "note": "checkWrites denies only protected targets, so a message file such as msg.txt is not stopped"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-guard.md:24",
+      "note": "AC-3 requires the -F file message to be validated the same way as inline messages"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a git subcommand that writes a file through an option, such as `git log --output=msg.txt`, is treated as harmless before `git commit -F msg.txt`. mayWriteFiles at git-rules.ts:1636-1637 checks only the subcommand against HARMLESS_GIT (1606-1619), so the check at 1700-1702 passes, and the file is validated at 1711 with its old content; the only --output check, bash-rules.ts:734-736, applies to read-only roles alone (871-872). The committed message can therefore differ from the validated one, so AC-3 is not met for this case, and medium fits because a later commit-msg hook is the stated backstop."
+}

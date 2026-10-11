@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-9d49852f03e0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/ids/check.ts:184-206",
+      "note": "an id such as cache-deadbeef matches HASHED_BOLT, so the plain segment test at line 193 is skipped and line 199 requires segment === 'cache'"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/branch-names.ts:148-151",
+      "note": "boltSegment returns the full bolt id for a legacy intent, so buildBranchName writes the segment cache-deadbeef"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/branch-names.ts:138-155",
+      "note": "classifyBranchName accepts the legacy-intent name as work/construction with segment cache-deadbeef"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/ids/check.ts:74",
+      "note": "assertBoltIntentHash skips legacy intents, so this id/intent pair is not refused earlier"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/check-id-uniqueness.md:23",
+      "note": "an id present in a branch name must be reported taken"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a construction branch of a legacy intent, whose bolt segment is a full bolt id ending in 8 hex, is still matched by id check. matcherOf treats any id matching HASHED_BOLT as hashed and requires parsed.segment === slug (check.ts:199), while boltSegment keeps the full id for a legacy intent (branch-names.ts:150-151) and the base version matched it through segments.includes(id) (base check.ts:164); only a git.branch recorded in bolt.md would still catch it. The branch is reported free, contrary to check-id-uniqueness line 23, though the trigger needs a legacy intent and a bolt slug ending in exactly 8 hex, so low fits."
+}

@@ -33,10 +33,12 @@ function targetPath(input: HookInput): string | undefined {
 }
 
 /**
- * EN: Allows or denies a write tool call or a Bash command. With no active verified bolt the answer is always allow; an
- * EN: internal error with an active bolt denies write tools and allows everything else.
- * RU: Разрешает или запрещает вызов инструмента записи либо команду Bash. Без активного проверяемого болта ответ всегда
- * RU: «разрешить»; внутренняя ошибка при активном болте запрещает инструменты записи и разрешает остальное.
+ * EN: Allows or denies a write tool call or a Bash command. With no active verified bolt write tools are always allowed and
+ * EN: a Bash command is checked by the git rules only; an internal error with an active bolt denies write tools and allows
+ * EN: everything else.
+ * RU: Разрешает или запрещает вызов инструмента записи либо команду Bash. Без активного проверяемого болта инструменты записи
+ * RU: всегда разрешены, а команда Bash проверяется только правилами git; внутренняя ошибка при активном болте запрещает
+ * RU: инструменты записи и разрешает остальное.
  */
 export async function preToolUse(
   input: HookInput,
@@ -67,7 +69,9 @@ export async function preToolUse(
     }
   }
   const views = discoverActive(root, env.stderr);
-  if (views.length === 0) {
+  // EN: Without an active bolt only the Bash guard runs (git rules); write tools are not guarded.
+  // RU: Без активного болта работает только защита Bash (правила git); инструменты записи не охраняются.
+  if (views.length === 0 && !isBash) {
     return ALLOW;
   }
   const caller: Caller = {

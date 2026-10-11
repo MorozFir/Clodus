@@ -191,6 +191,26 @@ Ready to start construction?
 
 **Wait for user response.**
 
+**After approval** (option 1 or 2), close the inception stage:
+
+1. Commit the final state of the inception artifacts: stage them with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+   ```text
+   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit` and the merge below, and tell the user that nothing was committed or integrated.
+
+   When `git status --porcelain` shows nothing to commit, skip the commit and continue with the integrate step.
+
+2. Merge the inception branch into the topic branch. Run the call from the topic worktree recorded in `git.topic_worktree` of `requirements.md`, not the inception worktree (the command refuses to merge a branch from its own worktree):
+
+   ```text
+   aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+If the user chooses option 3, do not commit or integrate.
+
 ---
 
 ## Output
