@@ -129,3 +129,15 @@ Decisions:
 - f-cb13b5fcda39: test-only, no production change.
 
 No dependency added. Checks: affected test files (18 files, 662 tests) pass; typecheck, lint and build are clean.
+
+## Fix round 3
+
+Files changed:
+- `integrations/specsmd/src/hook/shell.ts`
+
+Decisions:
+- f-2637582556d3, f-a9d368c972d2: arithmetic text is handled in one place for both the top-level `scan` and `closeParen`. Three new helpers were added: `closeBracket` (end of `$[ ]`), `atCommandStart` (an arithmetic command `(( ))` can start at the start of the text, after a separator, an opening parenthesis or a word that introduces a command, `for` included) and `arithmeticSubstitutions` (command substitutions found inside arithmetic text). In `closeParen`, `$[ ]` and a `(( ))` at command start are skipped as a whole, so no heredoc is registered inside. In `scan`, `$(( ))`, `$[ ]` and a `(( ))` at command position (words are empty, reserved words or `for`, no pending redirect) are consumed whole; `<<` and `<` there are text. `$(( ))` and `$[ ]` are appended to the word as before; a `(( ))` command contributes no word. When the double parentheses do not close as an adjacent pair, the previous subshell handling applies.
+- f-ff0eb924e952: the command substitutions inside arithmetic text are registered directly (previously the whole arithmetic text was re-scanned as commands, where `#` started a comment). A `#` starts a comment only when `braceDepth` is zero, so a `#` inside `${ }` is word text. `braceDepth` is reset at a newline so an unclosed expansion cannot change how later lines are read.
+
+No dependency added. Deviations from the plan: none. Conflicts raised: none.
+Checks: affected test files (19 files, 671 tests) pass; typecheck, lint and build are clean.

@@ -172,6 +172,119 @@ function closeBrace(text: string, start: number): number {
   return -1;
 }
 
+// EN: Index just after the `]` that closes a legacy arithmetic expansion `$[ ]` whose text starts at `start` (just after
+// EN: `$[`), or -1.
+// RU: Индекс сразу после `]`, закрывающей устаревшую арифметическую подстановку `$[ ]`, текст которой начинается с
+// RU: `start` (после `$[`), либо -1.
+function closeBracket(text: string, start: number): number {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      const end = text.indexOf(char, index + 1);
+      index = end === -1 ? text.length : end + 1;
+      continue;
+    }
+    if (char === "[") {
+      depth += 1;
+    } else if (char === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        return index + 1;
+      }
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+// EN: Words after which a command, and so an arithmetic command `(( ))`, may start.
+// RU: Слова, после которых может начинаться команда, а значит и арифметическая команда `(( ))`.
+const COMMAND_INTRODUCERS = new Set([
+  "for",
+  "do",
+  "then",
+  "else",
+  "elif",
+  "if",
+  "while",
+  "until",
+  "time",
+  "!",
+  "{",
+]);
+
+// EN: Whether an arithmetic command `(( ))` can start at `index`: at the start of the text or after a command separator,
+// EN: an opening parenthesis or a word that introduces a command (`for ((` included).
+// RU: Может ли в позиции `index` начинаться арифметическая команда `(( ))`: в начале текста, после разделителя команд,
+// RU: открывающей скобки или слова, вводящего команду (включая `for ((`).
+function atCommandStart(text: string, index: number): boolean {
+  const before = text.slice(0, index).replace(/[ \t]+$/, "");
+  if (before === "" || /[;&|(\n{]$/.test(before)) {
+    return true;
+  }
+  const word = /(?:^|[\s;&|(){}])([^\s;&|(){}]+)$/.exec(before);
+  return word !== null && COMMAND_INTRODUCERS.has(word[1] ?? "");
+}
+
+// EN: Texts of the command substitutions inside arithmetic text `text[from, to)`: bash runs them before evaluating the
+// EN: expression, while the rest of the text (shifts, `#` bases, `<` and `>`) is not command syntax.
+// RU: Тексты подстановок команд внутри арифметического текста `text[from, to)`: bash выполняет их до вычисления
+// RU: выражения, а остальной текст (сдвиги, основания через `#`, `<` и `>`) не является синтаксисом команд.
+function arithmeticSubstitutions(
+  text: string,
+  from: number,
+  to: number,
+): string[] {
+  const found: string[] = [];
+  let index = from;
+  while (index < to) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'") {
+      const end = text.indexOf("'", index + 1);
+      index = end === -1 ? to : end + 1;
+      continue;
+    }
+    if (char === "`") {
+      const close = text.indexOf("`", index + 1);
+      if (close === -1 || close >= to) {
+        break;
+      }
+      found.push(text.slice(index + 1, close));
+      index = close + 1;
+      continue;
+    }
+    if (char === "$" && text[index + 1] === "(") {
+      if (text[index + 2] === "(") {
+        const end = closeArithmetic(text, index + 3);
+        if (end !== -1 && end <= to) {
+          found.push(...arithmeticSubstitutions(text, index + 3, end - 2));
+          index = end;
+          continue;
+        }
+      }
+      const close = closeParen(text, index + 2);
+      if (close === -1 || close > to) {
+        break;
+      }
+      found.push(text.slice(index + 2, close - 1));
+      index = close;
+      continue;
+    }
+    index += 1;
+  }
+  return found;
+}
+
 // EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
 // EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.
 // RU: Индекс сразу после скобки, закрывающей `$(`; текст с позиции `start` находится внутри подстановки. Тела heredoc,
@@ -216,6 +329,26 @@ function closeParen(text: string, start: number): number {
     }
     if (char === "$" && text[index + 1] === "{") {
       const end = closeBrace(text, index + 2);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    if (char === "$" && text[index + 1] === "[") {
+      const end = closeBracket(text, index + 2);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    // EN: An arithmetic command `(( ))` (also the header of `for (( ))`) is arithmetic text, not command context.
+    // RU: Арифметическая команда `(( ))` (в том числе заголовок `for (( ))`) является арифметическим текстом, а не командой.
+    if (
+      char === "(" &&
+      text[index + 1] === "(" &&
+      atCommandStart(text, index)
+    ) {
+      const end = closeArithmetic(text, index + 2);
       if (end !== -1) {
         index = end;
         continue;
@@ -422,6 +555,12 @@ function scan(text: string): Scan {
     substitutions.push(text.slice(open, closeIndex));
   };
 
+  // EN: Registers the substitutions found in the arithmetic text `text[from, to)`.
+  // RU: Регистрирует подстановки, найденные в арифметическом тексте `text[from, to)`.
+  const arithmetic = (from: number, to: number): void => {
+    substitutions.push(...arithmeticSubstitutions(text, from, to));
+  };
+
   // EN: Skips the bodies of the heredocs announced on the line that just ended.
   // RU: Пропускает тела heredoc, объявленных в только что закончившейся строке.
   const skipHeredocs = (): void => {
@@ -499,6 +638,15 @@ function scan(text: string): Scan {
           index += 2;
           continue;
         }
+        if (inner === "$" && text.startsWith("((", index + 1)) {
+          const end = closeArithmetic(text, index + 3);
+          if (end !== -1) {
+            arithmetic(index + 3, end - 2);
+            buffer += text.slice(index, end);
+            index = end;
+            continue;
+          }
+        }
         if (inner === "$" && text[index + 1] === "(") {
           const close = closeParen(text, index + 2);
           if (close === -1) {
@@ -549,6 +697,47 @@ function scan(text: string): Scan {
       index += 1;
       continue;
     }
+    // EN: Arithmetic text is not command context: `<<` is a shift and `#` is no comment there; only the command
+    // EN: substitutions inside it run as commands.
+    // RU: Арифметический текст не является контекстом команды: `<<` там сдвиг, а `#` не комментарий; как команды
+    // RU: выполняются только подстановки команд внутри него.
+    if (char === "$" && text.startsWith("((", index + 1)) {
+      const end = closeArithmetic(text, index + 3);
+      if (end !== -1) {
+        arithmetic(index + 3, end - 2);
+        for (const piece of text.slice(index, end)) {
+          append(piece, false);
+        }
+        index = end;
+        continue;
+      }
+    }
+    if (char === "$" && next === "[") {
+      const end = closeBracket(text, index + 2);
+      if (end !== -1) {
+        arithmetic(index + 2, end - 1);
+        for (const piece of text.slice(index, end)) {
+          append(piece, false);
+        }
+        index = end;
+        continue;
+      }
+    }
+    if (
+      char === "(" &&
+      next === "(" &&
+      pending === null &&
+      !inWord &&
+      assignments.length === 0 &&
+      words.every((word) => word === "for" || RESERVED.has(word))
+    ) {
+      const end = closeArithmetic(text, index + 2);
+      if (end !== -1) {
+        arithmetic(index + 2, end - 2);
+        index = end;
+        continue;
+      }
+    }
     if (char === "$" && next === "(") {
       const close = closeParen(text, index + 2);
       if (close === -1) {
@@ -585,13 +774,16 @@ function scan(text: string): Scan {
       continue;
     }
     if (char === "\n") {
+      braceDepth = 0;
       endCommand();
       breakList();
       index += 1;
       skipHeredocs();
       continue;
     }
-    if (char === "#" && !inWord) {
+    // EN: Bash recognises a comment only where a command word could start, not inside `${ }`.
+    // RU: Bash распознает комментарий только там, где может начаться слово команды, но не внутри `${ }`.
+    if (char === "#" && !inWord && braceDepth === 0) {
       const end = text.indexOf("\n", index);
       index = end === -1 ? text.length : end;
       continue;
