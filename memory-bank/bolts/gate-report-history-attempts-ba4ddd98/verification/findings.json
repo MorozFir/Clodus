@@ -1,0 +1,599 @@
+{
+  "bolt": "gate-report-history-attempts-ba4ddd98",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "0ba092aa72ab2ec1633c26d93113ea2d53461bf821a335956d8dd673b4be5517",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c81f0df17bed",
+      "history": [
+        {
+          "at": "2026-10-11T15:39:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:40:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-0ba092aa72ab f-4ab2dc79048e escalation summary names the report attempt and the budget after resume",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-0ba092aa72ab",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "failAttempt writes `failed on attempt <counter>` while the report file, the command line and the result field use the disk-derived attempt number, so after a resume the escalation summary names an attempt number that does not identify the escalating report.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "attempts is the budget counter, reset by resume",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:77",
+            "role": "source"
+          },
+          {
+            "note": "report number is max(counter, highest file) + 1",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:451-455",
+            "role": "source"
+          },
+          {
+            "note": "the same run prints the disk-derived attempt number",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:516",
+            "role": "sink"
+          },
+          {
+            "note": "pass the report attempt into failAttempt and word the summary as e.g. `green gate failed on attempt 4 (failure 2 of limit 2 since the last resume)`",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:89",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The human handling the escalation looks up attempt 2 and finds the pre-resume report green-0-2 instead of the failure that escalated (green-0-4). Misleading message only; no state is wrong.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+          "line_end": 89,
+          "line_start": 89,
+          "snippet": "summary: `${gate} gate failed on attempt ${String(attempts)} (limit ${String(limit)} attempts)`,",
+          "symbol": "failAttempt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the escalation summary name the report attempt that escalated (the same number as the report file) and state the counter separately as failures against the limit.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"escalation summary names the report attempt after resume\", async () => {\n  const project = new Project({ loop: { max_green_attempts: 2 } });\n  await toImplementing(project);\n  failGreen(project);\n  await project.run(\"green\", \"--bolt\", BOLT);\n  await project.run(\"green\", \"--bolt\", BOLT);\n  await resume(project);\n  await project.run(\"green\", \"--bolt\", BOLT);\n  const last = await project.run(\"green\", \"--bolt\", BOLT);\n  expect(last.code).toBe(6);\n  expect(project.state().escalation?.summary).toMatch(/attempt 4/);\n});"
+        },
+        "rule": "checkpoint-reject-followups#AC-1",
+        "severity": "low",
+        "spec_ref": "checkpoint-reject-followups#AC-1",
+        "title": "Escalation summary names the budget counter as the attempt number",
+        "trigger": "max_green_attempts 2: green fails twice (green-0-1, green-0-2, exit 6), resume, green fails twice more -> reports green-0-3 and green-0-4, the line reads `green gate failed (attempt 4)`, but escalation.summary reads `green gate failed on attempt 2 (limit 2 attempts)`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-0ba092aa72ab f-4ab2dc79048e escalation summary names the report attempt and the budget after resume"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0ba092aa72ab.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4ab2dc79048e902f34ca8a5e2229e16019809dce6278512d41e7288219d9cf66",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c81f0df17bed",
+      "history": [
+        {
+          "at": "2026-10-11T15:39:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:40:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-0ba092aa72ab f-4ab2dc79048e escalation summary names the report attempt and the budget after resume",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-4ab2dc79048e",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-message",
+        "claim": "After a resume the escalation summary prints the reset budget counter as 'attempt N' while the command line, the result field and the report file use the disk-based attempt number, so the summary points at a different (pre-resume) report.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "attempts is the budget counter reset by resume",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:77",
+            "role": "source"
+          },
+          {
+            "note": "report attempt is max(counter, highest on disk) + 1",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:451-455",
+            "role": "source"
+          },
+          {
+            "note": "command line prints the disk-based attempt",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:516",
+            "role": "sink"
+          },
+          {
+            "note": "resume removes the counter",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:204-208",
+            "role": "source"
+          }
+        ],
+        "impact": "The human handling the escalation opens green-0-3.json, a report from before the resume, instead of green-0-6.json; this is the same misdirection f-141ab642e1ed was about, now caused by the new numbering. Message only, escalation itself is correct.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+          "line_end": 89,
+          "line_start": 89,
+          "snippet": "summary: `${gate} gate failed on attempt ${String(attempts)} (limit ${String(limit)} attempts)`,",
+          "symbol": "failAttempt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the summary name the report attempt (or report path) together with the failures counted against the limit, so it identifies the report that triggered the escalation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const project = new Project({ loop: { max_green_attempts: 1 } });\nawait toImplementing(project);\nfailGreen(project);\nexpect((await project.run(\"green\", \"--bolt\", BOLT)).code).toBe(6);\nawait resume(project);\nconst second = await project.run(\"green\", \"--bolt\", BOLT);\nexpect(second.code).toBe(6);\nexpect(project.state().escalation?.summary).toMatch(/attempt 2\\b/); // today: 'attempt 1'"
+        },
+        "rule": "checkpoint-reject-followups#EC-1",
+        "severity": "low",
+        "spec_ref": "checkpoint-reject-followups#EC-1",
+        "title": "Escalation summary attempt number differs from the report attempt after resume",
+        "trigger": "max_green_attempts 3: green fails 3 times (green-0-1..3, exit 6), resume, green fails 3 more times; the last run writes green-0-6.json and prints 'green gate failed (attempt 6)', but state.escalation.summary reads 'green gate failed on attempt 3 (limit 3 attempts)'."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-0ba092aa72ab f-4ab2dc79048e escalation summary names the report attempt and the budget after resume"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4ab2dc79048e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c32b3570d00cca7c995083c300ab34c2f6718896b5cc911ddab25b282b3c57e9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c6d8b7e05919",
+      "history": [
+        {
+          "at": "2026-10-11T15:39:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ed25a9fcad92 f-c32b3570d00c red budget after resume counts only the consumed passing red on CP-B reject",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c32b3570d00c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "budget-miscount",
+        "claim": "rejectCheckpoint sets attempts[red-<round>] to the highest red report number on disk, which after a resume includes the pre-resume attempts, so the budget restored by resume is lost and the next failed red escalates at once.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "usedRed is the highest red file number of the round",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:362",
+            "role": "source"
+          },
+          {
+            "note": "budget check uses the counter",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:77-82",
+            "role": "sink"
+          },
+          {
+            "note": "resume clears only the counter, files remain",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:204-208",
+            "role": "source"
+          },
+          {
+            "note": "counter keeps its meaning: budget of failed attempts, reset by resume, raised by a CP-B reject",
+            "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md:89-92",
+            "role": "spec"
+          }
+        ],
+        "impact": "An extra human escalation and a summary with an attempt above the limit. With this bolt the counter no longer drives file numbering, so raising it to the file number is no longer needed to avoid overwrites and contradicts the stated meaning 'budget of failed attempts, reset by resume'. Pre-existing logic, made inconsistent with the plan's interpretation 1.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+          "line_end": 370,
+          "line_start": 362,
+          "snippet": "[redKey]: Math.max(state.attempts[redKey] ?? 0, usedRed),",
+          "symbol": "rejectCheckpoint"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Raise the counter by the one consumed passing red (counter + 1) instead of to the highest file number, now that report numbers come from the directory scan.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// limit 3; three failed reds, resume, one passing red, lock, CP-B reject\n// then one failed red: expect exit 3 (budget 2 of 3 used), today exit 6"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "CP-B reject after resume raises the red budget to the highest report number",
+        "trigger": "max_red_attempts 3: red fails 3 times (red-0-1..3, exit 6), resume, red passes (red-0-4), lock, checkpoint --name tests --reject; counter becomes max(0, 4) = 4; the next failed red computes attempts 5 >= 3 and exits 6 with 'red gate failed on attempt 5 (limit 3 attempts)' after one failure since the resume."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ed25a9fcad92 f-c32b3570d00c red budget after resume counts only the consumed passing red on CP-B reject"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "ed25a9fcad92e9233483c327ba75cc62cd9b97922a23d9830bb545fbb15c305b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c6d8b7e05919",
+      "history": [
+        {
+          "at": "2026-10-11T15:39:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ed25a9fcad92 f-c32b3570d00c red budget after resume counts only the consumed passing red on CP-B reject",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-ed25a9fcad92",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "rejectCheckpoint raises attempts[red-<round>] to the highest red report number on disk, which after a resume includes the attempts made before the resume, so the attempt budget restored by resume is exhausted again and the next failing red escalates at once.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "usedRed is the highest red report number of the round, including pre-resume attempts",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:362",
+            "role": "source"
+          },
+          {
+            "note": "guard: count only the consumed passing red, e.g. `[redKey]: (state.attempts[redKey] ?? 0) + 1` (numbering is now taken from disk by runRed)",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:369",
+            "role": "missing-guard"
+          },
+          {
+            "note": "resume removes the exhausted counter (budget restart)",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:204-208",
+            "role": "source"
+          },
+          {
+            "note": "failAttempt escalates when counter + 1 >= limit",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:77-82",
+            "role": "sink"
+          },
+          {
+            "note": "EC-3: after resume the attempt budget restarts while the report number keeps growing",
+            "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md:27",
+            "role": "spec"
+          }
+        ],
+        "impact": "Developers of a bolt that went through a red escalation and a CP-B reject lose the whole red budget the human granted with resume; every failing red after the reject hands the loop back to a human. Now that red derives its report number from the files (commands-gates.ts:215-219), the counter raise is no longer needed to avoid overwriting, so it only conflates budget and numbering, the two meanings interpretation 1 of the plan separates. Severity would drop to low if the plan intends reject to cancel a resume.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+          "line_end": 370,
+          "line_start": 362,
+          "snippet": "[redKey]: Math.max(state.attempts[redKey] ?? 0, usedRed),",
+          "symbol": "rejectCheckpoint"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Keep the red budget counter independent of the report numbers: on CP-B reject count the consumed red attempt against the current counter instead of the highest file number, since runRed already takes the next free number from disk.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"red budget restored by resume survives a CP-B reject\", async () => {\n  const project = new Project({ loop: { max_red_attempts: 3 } });\n  await toAuthoring(project);\n  project.setTests([passing(\"splits by heading\"), passing(\"joins parts\")], 0);\n  expect((await project.run(\"red\", \"--bolt\", BOLT)).code).toBe(3);\n  expect((await project.run(\"red\", \"--bolt\", BOLT)).code).toBe(3);\n  expect((await project.run(\"red\", \"--bolt\", BOLT)).code).toBe(6);\n  await resume(project);\n  project.setTests([failing(\"splits by heading\", \"AssertionError: x\"), failing(\"joins parts\", \"NotImplementedError: j\")], 1);\n  await project.must(\"red\", \"--bolt\", BOLT); // red-0-4 passes, phase locking\n  await project.must(\"lock\", \"--bolt\", BOLT);\n  await project.must(\"checkpoint\", \"--bolt\", BOLT, \"--name\", \"tests\", \"--reject\", \"--reason\", \"r\", \"--approved-by\", \"hana\");\n  project.setTests([passing(\"splits by heading\"), passing(\"joins parts\")], 0);\n  const red = await project.run(\"red\", \"--bolt\", BOLT);\n  expect(red.code, red.stderr).toBe(3); // today: 6\n  expect(project.state().attempts[\"red-0\"]).toBe(2);\n});"
+        },
+        "rule": "gate-report-attempt-numbers#AC-1",
+        "severity": "medium",
+        "spec_ref": "gate-report-attempt-numbers#AC-1",
+        "title": "CP-B reject after resume sets the red budget counter to the file number",
+        "trigger": "max_red_attempts 3: red fails three times (red-0-1..3, exit 6), resume (counter removed), red passes as red-0-4, lock, checkpoint --name tests --reject -> usedRed = 4, attempts[red-0] = max(0, 4) = 4; the next red fails once -> failAttempt counts 5 >= 3 and escalates with exit 6 after a single failure since the resume (expected: counter 1 for the consumed passing red, failure -> 2 < 3, exit 3)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ed25a9fcad92 f-c32b3570d00c red budget after resume counts only the consumed passing red on CP-B reject"
+      ],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "f4b252e588c64036c67f42124b8fbf75e8d26c4c408477f4659ca47d7be2cef4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "af4e272b3927",
+      "history": [
+        {
+          "at": "2026-10-11T15:39:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:40:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-f4b252e588c6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The EC-3 test asserts exit 4 and the archive path but never checks that the save error (or the restore error) appears in the raised error, so an implementation that again replaces the save error with the restore failure would pass.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "only exit code, archive path and archive existence are asserted",
+            "ref": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-followups.test.ts:150-152",
+            "role": "test"
+          },
+          {
+            "note": "the injected save failure has a distinct message that could be asserted",
+            "ref": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-followups.test.ts:31",
+            "role": "test"
+          },
+          {
+            "note": "message and AggregateError cause carry both errors today",
+            "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:398-402",
+            "role": "sink"
+          },
+          {
+            "note": "the raised error carries both causes and names the archive path",
+            "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md:35",
+            "role": "spec"
+          }
+        ],
+        "impact": "The defining defect of f-aba0d8709fa8 (the save error is lost when the restore fails) and the criterion text 'carries both causes' can regress unnoticed; the test name ('keeps the save error') promises an observation the assertions do not make.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-followups.test.ts",
+          "line_end": 152,
+          "line_start": 150,
+          "snippet": "expect(result.stderr).toContain(ARCHIVE);",
+          "symbol": "checkpoint-reject-followups EC-3 failed restore keeps the save error and names the archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert that the error output names both the save failure and the restore failure, so the test fails when either cause is dropped.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(result.code, result.stderr).toBe(4);\nexpect(result.stderr).toContain(ARCHIVE);\nexpect(result.stderr).toContain(\"injected save failure\");\nexpect(result.stderr).toContain(\"injected restore failure\");"
+        },
+        "rule": "checkpoint-reject-followups#EC-3",
+        "severity": "medium",
+        "spec_ref": "checkpoint-reject-followups#EC-3",
+        "title": "EC-3 test does not observe that the save error is kept",
+        "trigger": "Change the catch at commands-lifecycle.ts:396-403 to throw new StateInvalidError(`lock not restored from ${archivePath}`) without the save error text and without the AggregateError cause; the test still sees exit 4, the archive path in stderr and the archive file."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f4b252e588c6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ff4f10b6dad33b69514ba19c06e01851d9b3821f39059f79bb511d375e4dba80",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "343c094cab8f",
+      "history": [
+        {
+          "at": "2026-10-11T15:39:28Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ff4f10b6dad3 green with a regular file instead of the gates directory names the path, integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ff4f10b6dad3 red with a regular file instead of the gates directory names the path",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T15:52:57Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-ff4f10b6dad3",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readdir failures other than ENOENT (ENOTDIR, EACCES, EMFILE) propagate as raw errno errors from red, green and checkpoint --reject, without naming the gates directory or the operation.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "wrap: `throw new StateInvalidError(`gates directory ${dir} cannot be read`, { cause: error })`",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:253-259",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The user gets an unclassified error and an internal-failure exit code; rare in practice because the gate itself creates the directory.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/context.ts",
+          "line_end": 258,
+          "line_start": 258,
+          "snippet": "throw error;",
+          "symbol": "highestNumbered"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Wrap non-ENOENT directory read failures in a typed gate error that names the directory.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "highestNumbered rethrows non-ENOENT readdir errors without context",
+        "trigger": "verification/gates exists as a regular file or is unreadable; `aidlc-gate green --bolt <id>` fails with a bare `ENOTDIR: not a directory, scandir ...` instead of a state or condition error."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ff4f10b6dad3 green with a regular file instead of the gates directory names the path",
+        "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts::gate-report-history fixes f-ff4f10b6dad3 red with a regular file instead of the gates directory names the path"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

@@ -335,11 +335,12 @@ function errorText(error: unknown): string {
 }
 
 // EN: Records a rejection. Only CP-B changes the phase: the unapproved lock (if one was written) is archived
-// EN: and the bolt returns to `test-authoring`. The red attempt behind the rejected lock stays consumed, so the
-// EN: next red gets a new number and no red report is overwritten.
+// EN: and the bolt returns to `test-authoring`. The red attempt behind the rejected lock stays consumed: the budget
+// EN: counter rises by one, while report numbers come from the files on disk so no red report is overwritten.
 // RU: Записывает отклонение. Фазу меняет только CP-B: неутвержденная блокировка (если она была записана)
 // RU: архивируется, болт возвращается в `test-authoring`. Попытка red за отклоненной блокировкой остается
-// RU: израсходованной, поэтому следующий red получает новый номер и ни один отчет red не перезаписывается.
+// RU: израсходованной: счетчик бюджета растет на единицу, а номера отчетов берутся из файлов на диске,
+// RU: поэтому ни один отчет red не перезаписывается.
 async function rejectCheckpoint(
   ctx: GateContext,
   state: LoopState,
@@ -359,14 +360,13 @@ async function rejectCheckpoint(
   if (name === "tests") {
     const redKey = `red-${String(state.round)}`;
     await mkdir(ctx.paths.gatesDir, { recursive: true });
-    const usedRed = await highestNumbered(ctx.paths.gatesDir, `${redKey}-`);
     base = {
       ...state,
       lock_epoch: 0,
       lock_pending: false,
       attempts: {
         ...state.attempts,
-        [redKey]: Math.max(state.attempts[redKey] ?? 0, usedRed),
+        [redKey]: (state.attempts[redKey] ?? 0) + 1,
       },
     };
     target = "test-authoring";
@@ -377,7 +377,12 @@ async function rejectCheckpoint(
         );
       }
       const prefix = `test-lock-rejected-${String(state.round)}-`;
-      const number = (await highestNumbered(ctx.paths.gatesDir, prefix)) + 1;
+      const number =
+        (await highestNumbered(
+          ctx.paths.gatesDir,
+          prefix,
+          repoPath(ctx, ctx.paths.gatesDir),
+        )) + 1;
       const to = join(ctx.paths.gatesDir, `${prefix}${String(number)}.json`);
       await rename(ctx.paths.lockPath, to);
       archived = { from: ctx.paths.lockPath, to };

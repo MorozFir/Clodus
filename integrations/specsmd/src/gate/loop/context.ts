@@ -243,10 +243,13 @@ export function requireRound(cmd: CommandContext): number {
 }
 
 // EN: Highest number N among files `<prefix>N.json` in the directory; 0 when there are none or the directory is absent.
+// EN: Any other read failure becomes a ConditionError naming `shown` (the repo-relative directory, default `dir`).
 // RU: Наибольший номер N среди файлов `<prefix>N.json` каталога; 0, если таких файлов нет или каталога нет.
+// RU: Любой другой сбой чтения становится ConditionError с именем `shown` (каталог относительно репозитория, по умолчанию `dir`).
 export async function highestNumbered(
   dir: string,
   prefix: string,
+  shown: string = dir,
 ): Promise<number> {
   let files: string[];
   try {
@@ -255,7 +258,9 @@ export async function highestNumbered(
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return 0;
     }
-    throw error;
+    throw new ConditionError(`gate reports directory ${shown} cannot be read`, {
+      cause: error,
+    });
   }
   const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(`^${escaped}(\\d+)\\.json$`);

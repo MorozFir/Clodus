@@ -42,3 +42,21 @@ None
 ## Developer Notes
 
 The approve path keeps its state-only guard for a missing lock file; it is outside this bolt (plan interpretation 4).
+
+## Fix round 1
+
+Findings fixed: f-0ba092aa72ab, f-4ab2dc79048e, f-ed25a9fcad92, f-c32b3570d00c, f-ff4f10b6dad3 (f-f4b252e588c6 is covered by an additional test).
+
+Files changed (`integrations/specsmd/src/gate/loop/`):
+
+- `commands-gates.ts`: the escalation summary of kind `attempts` names the report attempt number of the escalating
+  report and the budget counter against the limit (`<gate> gate failed on attempt <n> (attempt budget <c> of <limit> used)`).
+  Callers pass the repository-relative gates directory to the directory scan.
+- `commands-lifecycle.ts`: CP-B reject raises the red budget counter by the one consumed red (current counter + 1)
+  instead of to the highest report number; report numbers come from the directory scan only.
+- `context.ts`: `highestNumbered` wraps read failures other than a missing directory into a `ConditionError` (exit 3)
+  that names the repository-relative directory and keeps the raw error as the cause.
+
+Deviation: the assertion of `checkpoint-reject-followups EC-1` on `limit 2` was amended (conflict
+c-3d730896c181 resolved `test-wrong`, approved by Egor Morozov) to `budget <n> of 2`, because the summary format
+required by the fix round carries no word `limit`.

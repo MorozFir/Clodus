@@ -98,13 +98,13 @@ it("checkpoint-reject-followups EC-1 escalation summary does not overstate failu
   // RU: Действие: единственный неудачный запуск red.
   const red = await project.run("red", "--bolt", BOLT);
 
-  // EN: Assert: escalated, and the summary does not state two failures; it names the attempt and the limit.
-  // RU: Проверка: эскалация, а текст не сообщает о двух отказах; в нем номер попытки и предел.
+  // EN: Assert: escalated, and the summary does not state two failures; it names the attempt and the budget against the limit.
+  // RU: Проверка: эскалация, а текст не сообщает о двух отказах; в нем номер попытки и бюджет относительно предела.
   expect(red.code, red.stderr).toBe(6);
   const summary = project.state().escalation?.summary ?? "";
   expect(summary).not.toMatch(/failed\s+\d+\s+times?/);
   expect(summary).toMatch(/attempt 2/);
-  expect(summary).toMatch(/limit 2/);
+  expect(summary).toMatch(/budget \d+ of 2/);
 });
 
 it("checkpoint-reject-followups EC-2 reject with a missing lock file names the file", async () => {
