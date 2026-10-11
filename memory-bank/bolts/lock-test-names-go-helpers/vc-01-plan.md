@@ -139,6 +139,12 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
       character is not a lower-case letter (`FuzzyCases` is an ordinary function); owner ranges apply in `_test.go`
       files only, in other Go files every dynamic call is a helper call.
     - `f-0344c63c053f` (low, fixed in the same round): import paths are read from source with comments removed.
+  - Conflict `c-c16b6370b29d` (raised in the fix round, `go-subtest-owner-ranges#AC-2`): resolved `test-wrong`. The
+    property of `go-helpers.test.ts` generated `Benchmarkabc`-style names and the utility-package test placed a
+    `Benchmark*` range in a non-`_test.go` file; both contradict the naming and `_test.go`-only range rules approved
+    for `f-5280d89c61fc` (and the locked round-1 test for an `Example*` helper in a utility file). The two tests are
+    amended with unchanged titles: valid entry-point names in the property, the benchmark moved to a `_test.go` file
+    of the utility package.
 
 ## Properties
 

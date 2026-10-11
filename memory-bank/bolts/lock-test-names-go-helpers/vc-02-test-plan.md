@@ -118,3 +118,14 @@ Round 1 repro tests (epoch 2), in `go-helpers-round1.test.ts` and `lock-go-helpe
 - 2026-10-11: red gate `red-0-1` passed on attempt 1 (24 of 24 planned tests failed for an accepted reason: 17
   `assertion`, 7 `not-implemented`); lock epoch 1 written (207 files, warnings: none).
 - CP-B approved by Egor Morozov (delegated full automation, recommended option: approve the oracle).
+
+## Amendments
+
+- Conflict `c-c16b6370b29d` (resolved `test-wrong`, approved by Egor Morozov), tests in
+  `integrations/specsmd/src/gate/tests/go-helpers.test.ts` (titles unchanged):
+  - `findDynamicRuns owner range properties > literal tests with dynamic runs in benchmarks, fuzz targets and examples have no dynamic functions`:
+    generated identifiers now start with an upper-case letter (`/^[A-Z][a-z]{2,7}$/`), so `Benchmark<name>`,
+    `Fuzz<name>`, `Example<name>` are valid entry-point names under the approved prefix rule (f-5280d89c61fc).
+  - `packageDynamicRuns > a utility package whose dynamic run is in a benchmark does not make its importers dynamic`:
+    the benchmark moved from `utilpkg/testutil/testutil.go` to `utilpkg/testutil/bench_test.go`, since owner ranges
+    apply only in `_test.go` files; expectation (`size` 0) unchanged.

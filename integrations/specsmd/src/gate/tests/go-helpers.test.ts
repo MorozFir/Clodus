@@ -158,7 +158,7 @@ describe("findDynamicRuns owner range properties", () => {
   it("literal tests with dynamic runs in benchmarks, fuzz targets and examples have no dynamic functions", () => {
     expect(findDynamicRuns(MIXED).functions).toEqual([]);
     expect(findDynamicRuns(MIXED).calls).toBe(0);
-    const ident = fc.stringMatching(/^[a-z]{3,8}$/);
+    const ident = fc.stringMatching(/^[A-Z][a-z]{2,7}$/);
     fc.assert(
       fc.property(
         fc.uniqueArray(ident, { minLength: 0, maxLength: 4 }),
@@ -297,7 +297,7 @@ describe("packageDynamicRuns", () => {
       "}",
     ].join("\n");
     const files = new Map<string, string>([
-      ["utilpkg/testutil/testutil.go", util],
+      ["utilpkg/testutil/bench_test.go", util],
       ["utilpkg/table_test.go", fixture("utilpkg/table_test.go")],
     ]);
     expect(packageDynamicRuns(files).size).toBe(0);

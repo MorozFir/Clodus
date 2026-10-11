@@ -29,9 +29,11 @@ export type GoSubtestOutcome =
   | { readonly ok: true; readonly names: readonly string[] }
   | { readonly ok: false; readonly reason: string };
 
-// EN: Source with comments and the contents of strings and runes blanked; quotes and line breaks stay in place.
-// RU: Исходный текст с пустыми комментариями и содержимым строк и рун; кавычки и переводы строк остаются на месте.
-function blankGo(content: string): string {
+// EN: Source with comments blanked, and the contents of strings and runes too unless `keepStrings` is set; quotes and
+// EN: line breaks stay in place.
+// RU: Исходный текст с пустыми комментариями и, если не задан `keepStrings`, содержимым строк и рун; кавычки и
+// RU: переводы строк остаются на месте.
+function blankGo(content: string, keepStrings = false): string {
   const code = content.split("");
   const blank = (from: number, to: number): void => {
     for (let k = from; k < to; k += 1) {
@@ -66,7 +68,9 @@ function blankGo(content: string): string {
         }
         j += 1;
       }
-      blank(i + 1, Math.min(j, content.length));
+      if (!keepStrings) {
+        blank(i + 1, Math.min(j, content.length));
+      }
       i = j + 1;
     } else {
       i += 1;
@@ -93,10 +97,14 @@ function closingBrace(code: string, open: number): number {
   return code.length;
 }
 
-// EN: A test function: `func TestX(<name> *testing.T)`; `TestMain` with `*testing.M` does not match.
-// RU: Тестовая функция: `func TestX(<name> *testing.T)`; `TestMain` с `*testing.M` не подходит.
-const TEST_FUNCTION = /^func\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/gm;
-const IGNORED_FUNCTION = /^func\s+(?:Benchmark|Fuzz|Example)\w*\s*\(/gm;
+// EN: A test function: `func TestX(<name> *testing.T)`; `TestMain` with `*testing.M` does not match. As in `go test`,
+// EN: a prefix names an entry point only when it is not followed by a lower-case letter (`Testify` is a plain function).
+// RU: Тестовая функция: `func TestX(<name> *testing.T)`; `TestMain` с `*testing.M` не подходит. Как и в `go test`,
+// RU: префикс задает точку входа, только если за ним не идет строчная буква (`Testify` - обычная функция).
+const TEST_FUNCTION =
+  /^func\s+(Test(?![a-z])\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/gm;
+const IGNORED_FUNCTION =
+  /^func\s+(?:Benchmark|Fuzz|Example)(?![a-z])\w*\s*\(/gm;
 const IMPORT_SINGLE = /^import\s+(?:[\w.]+\s+)?"([^"\n]+)"/gm;
 const IMPORT_BLOCK = /^import\s*\(([^)]*)\)/gm;
 const QUOTED = /"([^"\n]+)"/g;
@@ -152,15 +160,17 @@ function isDynamicCall(code: string, open: number): boolean {
  * EN: calls inside `Benchmark*`, `Fuzz*` and `Example*` functions are ignored: `go test -run <Test regex>` never runs them.
  * RU: Тот же поиск, что и в `findDynamicRuns`, плюс имена тестовых функций и признак вспомогательной функции файла Go.
  * RU: Динамические вызовы внутри `Benchmark*`, `Fuzz*` и `Example*` игнорируются: `go test -run <Test regex>` их не запускает.
+ * EN: Outside a `_test.go` file (`testFile` false) there are no entry points: every dynamic call is a helper call.
+ * RU: Вне файла `_test.go` (`testFile` равно false) точек входа нет: каждый динамический вызов является вспомогательным.
  */
-export function scanGoRuns(content: string): GoFileRuns {
+export function scanGoRuns(content: string, testFile = true): GoFileRuns {
   const code = blankGo(content);
   const ranges: { name: string | null; from: number; to: number }[] = [];
   for (const [pattern, named] of [
     [TEST_FUNCTION, true],
     [IGNORED_FUNCTION, false],
   ] as const) {
-    for (const match of code.matchAll(pattern)) {
+    for (const match of testFile ? code.matchAll(pattern) : []) {
       const open = code.indexOf("{", match.index);
       if (open !== -1) {
         ranges.push({
@@ -216,7 +226,8 @@ export function findDynamicRuns(content: string): GoDynamicRuns {
 
 // EN: Import paths of a Go file, from single and grouped import declarations.
 // RU: Пути импорта файла Go из одиночных и сгруппированных деклараций импорта.
-function importPaths(content: string): string[] {
+function importPaths(source: string): string[] {
+  const content = blankGo(source, true);
   const paths: string[] = [];
   for (const match of content.matchAll(IMPORT_SINGLE)) {
     paths.push(match[1] ?? "");
@@ -231,10 +242,10 @@ function importPaths(content: string): string[] {
 
 /**
  * EN: Dynamic test functions of every `_test.go` file of the given Go files, resolved per package directory: a helper
- * EN: call in any `_test.go` file makes every test function of the directory dynamic, and a test file that imports a
+ * EN: call in any Go file of the directory makes every test function of the directory dynamic, and a test file that imports a
  * EN: package directory holding a dynamic helper (matched by the last path element) is dynamic as a whole.
  * RU: Динамические тестовые функции каждого `_test.go` файла из заданных файлов Go с учетом каталога пакета: вызов
- * RU: во вспомогательной функции любого `_test.go` файла делает динамической каждую тестовую функцию каталога, а
+ * RU: во вспомогательной функции любого файла Go каталога делает динамической каждую тестовую функцию каталога, а
  * RU: тестовый файл, импортирующий каталог с динамической вспомогательной функцией (по последнему элементу пути),
  * RU: динамичен целиком.
  */
@@ -245,15 +256,14 @@ export function packageDynamicRuns(
   const helperDirectories = new Set<string>();
   const utilityNames = new Set<string>();
   for (const [file, content] of files) {
-    const scan = scanGoRuns(content);
+    const scan = scanGoRuns(content, file.endsWith("_test.go"));
     scans.set(file, scan);
     if (!scan.helper) {
       continue;
     }
     const directory = posix.dirname(file);
-    if (file.endsWith("_test.go")) {
-      helperDirectories.add(directory);
-    } else {
+    helperDirectories.add(directory);
+    if (!file.endsWith("_test.go")) {
       utilityNames.add(posix.basename(directory));
     }
   }

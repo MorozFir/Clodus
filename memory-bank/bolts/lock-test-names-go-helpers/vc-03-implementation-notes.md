@@ -55,3 +55,36 @@ None.
 
 - Import matching by last path element can run one extra `go test` for an unrelated package with the same last element; a missed match would silently lock a table test without its cases.
 - Running the whole `lock*.test.ts` set together with the Go tests on a loaded machine can hit a vitest worker fetch timeout; the file passes when run alone.
+
+## Round 1 fixes
+
+Findings: `f-4c9397a295ec`, `f-712fe5aa3cd7`, `f-5280d89c61fc`, `f-0344c63c053f`.
+
+Files changed: `integrations/specsmd/src/gate/tests/go-subtests.ts` only (`lock.ts` unchanged).
+
+Decisions:
+
+- Helper directories: the directory of any Go file with a helper call, `_test.go` or not, is a helper directory, so
+  its own `_test.go` files are widened. The importer match by last path element stays for non-test files.
+- Entry-point naming: `Test`, `Benchmark`, `Fuzz` and `Example` name an entry point only when the prefix is the whole
+  name or the next character is not a lower-case letter, as `go test` decides. `FuzzyCases` is an ordinary function.
+- Owner ranges: `scanGoRuns` takes an optional `testFile` flag (default true, so `scanGoRuns(content)` and
+  `findDynamicRuns(content)` keep `_test.go` semantics). With `testFile` false no ranges are built and every dynamic
+  call is a helper call. `packageDynamicRuns` passes the flag from the `_test.go` suffix of the file name.
+- Import paths: `importPaths` reads the source after comment removal; `blankGo` got an optional `keepStrings`
+  parameter so quoted paths survive while comments are blanked.
+
+Conflict: `c-c16b6370b29d` on two earlier tests of `go-helpers.test.ts` (a property with lower-case-continued
+Benchmark/Fuzz/Example names, and a benchmark inside the non-test utility file). Resolved `test-wrong` by Egor
+Morozov; both tests were amended with unchanged titles and the lock moved to epoch 3. No production change was
+needed for the resolution.
+
+Results: the targeted set of 8 Go test files passes (69 of 69), typecheck, lint with zero warnings and prettier
+check are clean. No dependencies added.
+
+## Green Gate (round 1 fix)
+
+- `green-1-1`: exit 3, step `test` failed on `test/e2e/oscillation.test.ts` (timeout under load, as in `green-0-1`;
+  the run overlapped a green run of another worktree).
+- `green-1-2`: exit 0 (run under the shared lock `/tmp/claude-1000/gate-test-scan-each.lock`); reviewed tree
+  `47fae2f9efaf775c64a67a483eb8afd88c3ceefe`.
