@@ -3,14 +3,14 @@ id: bash-guard-hardening-parsing-ba4ddd98
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - guard-parsing-deferred-findings
   - hook-mode-umask
 created: 2026-10-11T13:30:00Z
-started: null
+started: 2026-10-11T13:18:30Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts: []
@@ -23,6 +23,12 @@ complexity:
   testing_scope: 2
 executor: sonnet
 owned_paths: []
+git:
+  provider: orca
+  branch: fix/git-workflow-followups--construction--bash-guard-hardening-parsing--git-workflow-followups-ba4ddd98
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-bash-guard-hardening-parsing-git-workflow-followups-ba4ddd98
+  base_commit: a6fea6f37979e28621c5a2d02a13498e81271ac0
+  integrated_commit: null
 ---
 
 # Bolt: bash-guard-hardening-parsing-ba4ddd98
