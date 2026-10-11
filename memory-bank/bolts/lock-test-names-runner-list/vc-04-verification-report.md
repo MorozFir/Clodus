@@ -16,7 +16,7 @@ Written from `aidlc-gate report --bolt lock-test-names-runner-list --json`. The 
 - **Reviewed tree**: a1d1097e52872cfefb48b15c21da5e610283f324 (green-1-1)
 - **Rounds**: 2 (extra rounds granted: 1)
 - **Last decision**: done (clean)
-- **Findings**: 5 OPEN, 4 FIXED, 2 REFUTED, 2 ACCEPTED (13 total; medium 3, low 10)
+- **Findings**: 0 OPEN, 4 FIXED, 2 REFUTED, 7 ACCEPTED (13 total; medium 3, low 10)
 
 ## Rounds
 
@@ -51,18 +51,7 @@ The green attempt counter restarts after `resume`; earlier overwritten attempts 
 
 ### OPEN
 
-All OPEN findings are low and not load-bearing; four were first reported in round 2 and are advisory.
-
-- f-295197454861 (low, advisory) - describe.each with a non-literal title drops its suite level from the inner test
-  names - `test-scan.ts:195`
-- f-9fb43464e3be (low, advisory) - describe.each with a non-literal title drops its suite level for nested tests -
-  `test-scan.ts:195` (same defect as f-295197454861, reported by another role)
-- f-b2ff9320ab87 (low, advisory) - multi-line command output in a fallback reason breaks the one-line warning output -
-  `list-tests.ts:73`
-- f-a700e15d9fae (low, advisory) - implementation notes name green-0-3 and 44 tests after the round 1 fixes; the
-  Summary and Green Gate sections of `vc-03-implementation-notes.md` were updated in the report stage
-- f-9ac2ad8883e7 (low) - implementation notes describe test ordering and counts of an earlier epoch; Developer Notes
-  already describe the epoch 5 ordering, and the test count is updated with f-a700e15d9fae
+None. The five OPEN low findings of round 2 were settled at CP-C (see ACCEPTED).
 
 ### FIXED
 
@@ -92,6 +81,16 @@ All OPEN findings are low and not load-bearing; four were first reported in roun
   transition on a changed locked file; approved by Egor Morozov
 - f-e4234643ed2a (low) - deferred; rationale: both epochs of one bolt normally lock in the same environment; follow-up:
   lock-test-names-unreported-signal, skip-aware runner->runner name comparison (skipIf/runIf); approved by Egor Morozov
+- f-9ac2ad8883e7 (low) - accepted at CP-C; rationale: vc-03 notes updated to the current test ordering and count in
+  commit 13d1d7e; approved by Egor Morozov
+- f-a700e15d9fae (low) - accepted at CP-C; rationale: vc-03 Summary and Green Gate sections updated to green-1-1 and 53
+  tests in commit 13d1d7e; approved by Egor Morozov
+- f-295197454861, f-9fb43464e3be (low) - deferred at CP-C; describe.each with a non-literal title drops its suite level
+  in scan names; follow-up: lock-test-names-unreported-signal; approved by Egor Morozov
+- f-b2ff9320ab87 (low) - deferred at CP-C; multi-line fallback reason breaks the one-line warning output; follow-up:
+  lock-test-names-unreported-signal; approved by Egor Morozov
+
+All deferred findings are listed under "Carried Findings" in `memory-bank/bolts/lock-test-names-unreported-signal/bolt.md`.
 
 ### Pre-existing
 
@@ -120,14 +119,19 @@ Current lock: epoch 10, 176 files. All eight conflicts are resolved as `test-wro
   lock-test-names-unreported-signal.
 - Runner names omit skipped tests (f-e4234643ed2a); tracked in bolt lock-test-names-unreported-signal.
 - The static scan drops the suite level of a describe.each with a non-literal title (f-295197454861,
-  f-9fb43464e3be); affects only scan-sourced names of such suites, the title is already counted in
+  f-9fb43464e3be, deferred to lock-test-names-unreported-signal); affects only scan-sourced names of such suites, the title is already counted in
   `unresolved_titles`.
-- A multi-line fallback reason prints continuation lines without the `warning:` prefix (f-b2ff9320ab87); display only,
+- A multi-line fallback reason prints continuation lines without the `warning:` prefix (f-b2ff9320ab87, deferred to
+  lock-test-names-unreported-signal); display only,
   the `warnings` array of the JSON result is complete.
 
 ## Manual Criteria
 
 None.
+
+## CP-C Decision
+
+Approved by Egor Morozov (option 1 after options 3 and 4 for the five round 2 findings).
 
 ## CP-C Options
 

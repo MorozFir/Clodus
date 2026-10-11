@@ -2,11 +2,11 @@
 id: additive-check-name-source
 unit: lock-test-names
 intent: gate-test-scan-each
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T20:09:24Z
+created: 2026-10-09T20:09:24.000Z
 assigned_bolt: lock-test-names-runner-list
-implemented: false
+implemented: true
 ---
 
 # Story: additive-check-name-source

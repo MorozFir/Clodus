@@ -62,3 +62,13 @@ Deferred from bolt lock-test-names-runner-list, verify round 1 (approved by Egor
 - `f-e4234643ed2a` (low, edge-case, `src/gate/tests/lock.ts` additiveViolations): `vitest list` omits skipped tests, so a
   runner->runner comparison of a changed file reports a removal when skipIf/runIf conditions differ between epochs.
   Follow-up: skip-aware runner->runner name comparison (skipIf/runIf).
+
+Deferred from bolt lock-test-names-runner-list, verify round 2 (approved by Egor Morozov):
+
+- `f-295197454861` and `f-9fb43464e3be` (low, functional and edge-case, `src/gate/tests/test-scan.ts:195` jsTests): a
+  `describe.each` / `suite.each` whose title is not a literal is counted in `unresolved_titles` but no suite node is
+  pushed, so nested tests are recorded without the `.each` level. Follow-up: keep the suite level with the title
+  expression as written, as for unresolved literal titles.
+- `f-b2ff9320ab87` (low, functional, `src/gate/tests/list-tests.ts:73` withOutput): the output tail appended to a
+  fallback reason spans several lines, so `runLock` prints continuation lines without the `warning:` prefix; the
+  `warnings` array of the JSON result is complete. Follow-up: print each lock warning as one text line.

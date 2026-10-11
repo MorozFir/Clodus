@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 5 |
+| OPEN | 0 |
 | FIXED | 4 |
 | REFUTED | 2 |
-| ACCEPTED | 2 |
+| ACCEPTED | 7 |
 
 | Severity | Count |
 |---|---|
@@ -41,65 +41,7 @@ none
 
 ## Open advisory
 
-### f-295197454861
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:195 (jsTests)`
-- **Title:** describe.each with a non-literal title drops its suite level from the inner test names
-- **Spec:** `lock-names-source-fallback#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9ac2ad8883e7
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/loop/lock-command-names.test.ts:133 (lock command name sources)`
-- **Title:** Implementation notes describe test ordering and counts of an earlier epoch
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-9fb43464e3be
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:195 (jsTests)`
-- **Title:** describe.each with a non-literal title drops its suite level for nested tests
-- **Spec:** `lock-names-source-fallback#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a700e15d9fae
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/tests/test-scan-each.test.ts:135 (static scan of tagged-template each-calls)`
-- **Title:** Implementation notes name green-0-3 and 44 tests after the round 1 fixes
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-b2ff9320ab87
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/tests/list-tests.ts:73 (withOutput)`
-- **Title:** Multi-line command output in a fallback reason breaks the one-line warning output
-- **Spec:** `lock-names-source-fallback#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -190,6 +132,66 @@ none
 - **Spec:** `additive-check-name-source#AC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Fallback with skipped name comparison is required by additive-check-name-source EC-1; fail-closed handling belongs to the unreported-signal bolt (follow-up: lock-test-names-unreported-signal: fail closed or surface a runner-\>scan transition on a changed locked file)
+
+### f-295197454861
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:195 (jsTests)`
+- **Title:** describe.each with a non-literal title drops its suite level from the inner test names
+- **Spec:** `lock-names-source-fallback#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity, affects only scan-sourced names of such suites; the title is already counted in unresolved\_titles (follow-up: lock-test-names-unreported-signal: keep the suite level of a describe.each with a non-literal title in scan names)
+
+### f-9ac2ad8883e7
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/loop/lock-command-names.test.ts:133 (lock command name sources)`
+- **Title:** Implementation notes describe test ordering and counts of an earlier epoch
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: vc-03 implementation notes updated to the current test ordering and count in commit 13d1d7e
+
+### f-9fb43464e3be
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan.ts:195 (jsTests)`
+- **Title:** describe.each with a non-literal title drops its suite level for nested tests
+- **Spec:** `lock-names-source-fallback#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity, affects only scan-sourced names of such suites; the title is already counted in unresolved\_titles (follow-up: lock-test-names-unreported-signal: keep the suite level of a describe.each with a non-literal title in scan names)
+
+### f-a700e15d9fae
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/test-scan-each.test.ts:135 (static scan of tagged-template each-calls)`
+- **Title:** Implementation notes name green-0-3 and 44 tests after the round 1 fixes
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: vc-03 Summary and Green Gate sections updated to green-1-1 and 53 tests in commit 13d1d7e
+
+### f-b2ff9320ab87
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/tests/list-tests.ts:73 (withOutput)`
+- **Title:** Multi-line command output in a fallback reason breaks the one-line warning output
+- **Spec:** `lock-names-source-fallback#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Display only; the warnings array of the JSON result is complete (follow-up: lock-test-names-unreported-signal: print each lock warning as one text line)
 
 ### f-e4234643ed2a
 
