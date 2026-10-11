@@ -309,11 +309,13 @@ function arithmeticSubstitutions(
 // RU: Слово `git` или `gh`: имена, вызовы которых оценивают правила git.
 const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;
 
-// EN: Whether the text holds a `git` or `gh` word as the shell reads it: quotes and backslashes are removed first,
-// EN: so `g"i"t` and `g\it` count as `git`.
-// RU: Содержит ли текст слово `git` или `gh` в том виде, как его читает оболочка: сначала убираются кавычки и
-// RU: обратные косые черты, поэтому `g"i"t` и `g\it` считаются `git`.
-const hasGitWord = (text: string): boolean => GIT_WORD.test(text.replace(/['"\\]/g, ""));
+// EN: Whether the text holds a `git` or `gh` word as the shell reads it: backslash-newline pairs (line continuation)
+// EN: are deleted first, then quotes and backslashes are removed, so `g"i"t`, `g\it` and `g\<newline>it` count as `git`.
+// RU: Содержит ли текст слово `git` или `gh` в том виде, как его читает оболочка: сначала удаляются пары
+// RU: обратная косая черта + перевод строки (продолжение строки), затем убираются кавычки и обратные косые черты,
+// RU: поэтому `g"i"t`, `g\it` и `g\<перевод строки>it` считаются `git`.
+const hasGitWord = (text: string): boolean =>
+  GIT_WORD.test(text.replace(/\\\r?\n/g, "").replace(/['"\\]/g, ""));
 
 // EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
 // EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.

@@ -70,3 +70,11 @@ A git word inside quoted arithmetic text is denied even when it is plain data, b
 - `arithmeticSubstitutions` in the same file: a single-quoted segment was added to the remainder in full and then its
   characters were added again by the generic path, so `'gh'` became `ghgh` after quote removal. A local `quotedEnd`
   index now stops the repeated addition; the characters are still scanned for substitutions.
+
+## Fix round 2
+
+- `integrations/specsmd/src/hook/shell.ts`: `hasGitWord` now deletes backslash-newline pairs (shell line continuation,
+  also with a carriage return) before removing quotes and backslashes, so `g\<newline>it` counts as `git`. The doc
+  comment of the helper was updated in both languages.
+- Reason: finding f-d6714928d5b9; the shell joins a continued line before reading the word.
+- No other file changed. Dependencies added: none. Conflicts raised: none.
