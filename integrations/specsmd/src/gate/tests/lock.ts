@@ -7,7 +7,11 @@ import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Hex } from "../../shared/hash.js";
 import { canonicalJson } from "./canonical-json.js";
-import { goSubtestNames, packageDynamicRuns } from "./go-subtests.js";
+import {
+  goSubtestNames,
+  NotImplementedError,
+  packageDynamicRuns,
+} from "./go-subtests.js";
 import { listTestNames } from "./list-tests.js";
 import { isRecord, Shape } from "./shape.js";
 import {
@@ -73,6 +77,33 @@ export interface CreateLockOptions {
   readonly timeoutMs?: number;
   /** EN: Receives every warning of the lock (fallback to the scan, source transitions). RU: Получает каждое предупреждение блокировки (возврат к разбору, смена источника). */
   readonly onWarning?: (message: string) => void;
+}
+
+export interface CreateUpstreamLockOptions {
+  readonly cwd: string;
+  readonly bolt: string;
+  readonly config: EffectiveConfig;
+  readonly previous: TestLock;
+  /** EN: The ref as given. RU: Ссылка в заданном виде. */
+  readonly ref: string;
+  /** EN: The resolved full object id. RU: Разрешенный полный идентификатор объекта. */
+  readonly commit: string;
+  readonly approvedBy: string;
+  readonly now?: () => Date;
+  readonly timeoutMs?: number;
+  readonly onWarning?: (message: string) => void;
+}
+
+/**
+ * EN: Creates the next epoch of kind `upstream` for the test files that a merge of `ref` added, changed or removed.
+ * RU: Создает следующую эпоху вида `upstream` для файлов тестов, которые слияние `ref` добавило, изменило или удалило.
+ */
+export function createUpstreamLock(
+  options: CreateUpstreamLockOptions,
+): Promise<TestLock> {
+  return Promise.reject(
+    new NotImplementedError(`createUpstreamLock ${options.bolt}`),
+  );
 }
 
 const SCANNED = /\.(?:ts|tsx|js|jsx|mjs|cjs|go)$/;

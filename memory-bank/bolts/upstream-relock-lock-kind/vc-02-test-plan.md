@@ -1,0 +1,96 @@
+---
+stage: test
+bolt: upstream-relock-lock-kind
+created: 2026-10-11T20:30:00Z
+---
+
+# Test Plan - upstream-relock
+
+## Summary
+
+Three new test files, 32 tests, one property test. Unit tests build a temporary git repository, commit the upstream
+change on a branch and write the merged files into the work tree. Command tests drive `aidlc-gate lock --upstream`
+through the CLI on a locked project. Guard tests call `checkBash` for a role run and for the main session. The story has
+no edge-case criteria. Stubs: `createUpstreamLock` and `CreateUpstreamLockOptions` in `lock.ts` (rejects with the
+`NotImplementedError` sentinel), `LockAmendment` gains kind `upstream`, `ref` and `commit` in `types.ts`.
+
+## Tests
+
+- `integrations/specsmd/src/gate/tests/lock-upstream.test.ts` - createUpstreamLock acceptance, additive check of hand-merged files, refusals, byte equality, property, lock validator and schema, extension after the upstream epoch (AC-1, AC-2, AC-3, AC-4, AC-6)
+- `integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts` - the CLI form: epoch, state event, phases, refusals with unchanged files, written files, next green (AC-1, AC-3, AC-4, AC-6)
+- `integrations/specsmd/src/hook/bash-rules-upstream.test.ts` - guard decisions for a role run and the main session (AC-5)
+
+## Stubs
+
+- `integrations/specsmd/src/gate/tests/lock.ts` - `CreateUpstreamLockOptions` and `createUpstreamLock`; returns a rejected promise with `NotImplementedError`
+- `integrations/specsmd/src/gate/tests/types.ts` - `LockAmendment.kind` gains `"upstream"`, optional `ref` and `commit`; type only
+
+## Traceability
+
+The gates read exactly one fenced block with the info string `yaml aidlc-traceability` from this file, so keep a
+single block and keep its keys unchanged. Test ids are `<file>::<full test name>`: the vitest full name joins the
+describe and test titles with ` > `.
+
+```yaml aidlc-traceability
+schema: aidlc-traceability/v1
+criteria:
+  "upstream-lock-epoch#AC-1":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > accepts added, modified and removed files equal to the ref and records the upstream entry"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > numbers the epoch after the previous one and keeps the earlier amendments"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > compares bytes of the file with the blob, not decoded text"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream > writes the upstream epoch in implementing and logs one lock event without moving the phase"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream > writes the upstream epoch in awaiting-human and keeps the escalation"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream > lets the next green gate pass after the upstream epoch"
+  "upstream-lock-epoch#AC-2":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > accepts a hand-merged modified file that keeps every test, assertion and adds no skip marker"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses a hand-merged modified file that lost a locked test"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses a hand-merged modified file with fewer assertions"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses a hand-merged modified file that gains a skip marker"
+  "upstream-lock-epoch#AC-3":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses an added file absent from the ref with one message naming the file"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses an added file whose content differs from the ref"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses a removed file that is present in the ref"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses with exactly one message per refused file when several files are refused"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses with one violation per file for any non-empty set of added files absent from the ref"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses an added file absent from the ref with exit 3 and leaves test-lock.json and state.json byte-identical"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses a removed file present in the ref and an added file with other content, one entry per file"
+  "upstream-lock-epoch#AC-4":
+    tests:
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses an unknown ref with exit 2 naming the ref"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses a ref that starts with a dash with exit 2 naming the ref"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses when there is no lock with exit 3 naming the missing lock"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses in planning, test-authoring, locking, verifying and reporting with the phase error and keeps the phase"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses --upstream without --approved-by with exit 2"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses --approved-by without --upstream with exit 2"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream refusals > refuses an empty change set with exit 3 and writes nothing"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses an empty change set with a nothing to re-lock message"
+  "upstream-lock-epoch#AC-5":
+    tests:
+      - "integrations/specsmd/src/hook/bash-rules-upstream.test.ts::lock --upstream inside a role run (AC-5) > denies the upstream form for every role run with the human-only message and allows it in the main session"
+      - "integrations/specsmd/src/hook/bash-rules-upstream.test.ts::lock --upstream inside a role run (AC-5) > keeps the treatment of plain lock for a role run and does not call it human-only"
+  "upstream-lock-epoch#AC-6":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::upstream entry in the lock > validateTestLock accepts an upstream entry and keeps accepting the earlier kinds"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::upstream entry in the lock > validateTestLock rejects an upstream entry without ref, commit or approved_by"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::upstream entry in the lock > the JSON schema accepts the upstream entry with ref, commit and approved_by"
+      - "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::upstream entry in the lock > an extension after an upstream epoch compares against the upstream snapshot"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream > changes only test-lock.json and state.json and writes no conflict, finding or gate report"
+properties:
+  - { ref: "upstream-lock-epoch#AC-3", test: "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses with one violation per file for any non-empty set of added files absent from the ref" }
+extensions: {}
+```
+
+## Properties
+
+- `upstream-lock-epoch#AC-3`: for any non-empty set of added test files absent from `<ref>`, `createUpstreamLock` refuses with exactly one violation per file - `integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses with one violation per file for any non-empty set of added files absent from the ref`; generator: 1 to 4 unique lowercase names of 1 to 6 letters, each file `<name>-new.test.ts`
+
+## Manual Criteria
+
+None.
+
+## Extensions
+
+None.
