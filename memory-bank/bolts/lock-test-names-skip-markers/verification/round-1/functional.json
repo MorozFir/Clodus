@@ -1,0 +1,228 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "a37d0573efd39a00061777655ab352afd1ed79a4",
+  "reviewed_tree": "1bf46dff67245b867a219647c5524961ab4c4727",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/tests/config.ts", "verdict": "reviewed", "note": "DEFAULT_SKIP_PATTERNS gains .skipIf( and .runIf(" },
+    { "file": "integrations/specsmd/src/gate/tests/config.test.ts", "verdict": "reviewed", "note": "amended expectation of the default list (conflict c-148602de1766)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "snapshotTestFiles all-conditional branch; additiveViolations unchanged" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "reviewed", "note": "regex-aware structure view used for closeParen, argumentEnd, bodyRange and the callback search" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts", "verdict": "reviewed", "note": "AC-5 amendment" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "conditional-skip-lock-markers#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/config.ts:48-56",
+        "integrations/specsmd/src/gate/tests/lock.ts:246-250",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:168-189",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:191-222"
+      ]
+    },
+    {
+      "ref": "conditional-skip-lock-markers#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:226-250",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:224-232"
+      ]
+    },
+    {
+      "ref": "conditional-skip-lock-markers#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:104-117",
+        "integrations/specsmd/src/gate/tests/lock.ts:216-225",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:234-248"
+      ]
+    },
+    {
+      "ref": "conditional-skip-lock-markers#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/test-scan.ts:138-146",
+        "integrations/specsmd/src/gate/tests/test-scan.ts:179-185",
+        "integrations/specsmd/src/gate/tests/test-scan.ts:312",
+        "integrations/specsmd/src/gate/tests/test-scan.ts:338",
+        "integrations/specsmd/src/gate/tests/test-scan.ts:350-351",
+        "integrations/specsmd/src/gate/tests/test-scan.ts:361",
+        "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:19-74"
+      ]
+    },
+    {
+      "ref": "conditional-skip-lock-markers#AC-5",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/lock-test-names-skip-markers/vc-02-test-plan.md:49-50",
+        "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts:70-72"
+      ]
+    },
+    {
+      "ref": "conditional-skip-lock-markers#EC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/test-scan.ts:49-73",
+        "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:78-93",
+        "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:115-132"
+      ]
+    },
+    {
+      "ref": "conditional-skip-lock-markers#EC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:246-250",
+        "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:250-258",
+        "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:28-30"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "weak-assertion",
+      "rule": "conditional-skip-lock-markers#EC-1",
+      "title": "Division tests pass even when every slash after an operand starts a regex",
+      "claim": "Neither the EC-1 example test nor the EC-1 property places parentheses or braces between two division slashes on one line, so a lexer that ignores the previous-character rule of startsRegex and treats every same-line slash pair as a regex literal still produces the expected names.",
+      "trigger": "Replace the body of startsRegex (test-scan.ts:53-73) with `return true`: `(total) / 2 / 3` blanks only ' 2 ', `a / b;` and `arr[0] / 4;` have no closing slash on the line and stay operators, and the property generator only adds `n / m / k` (blanks ' m '), so both tests stay green while EC-1 ('division not taken for a regex literal; bound unchanged') is broken.",
+      "impact": "The main behavior of EC-1 can regress unnoticed: a suite body such as `const f = (y) => { return y / 3; }; const g = n / 2;` would lose a `{` in the structure view, close the describe early and strip the suite prefix of later locked tests. The current implementation is correct (identifier and `)` before `/` mean division), so the harm is limited to future regressions.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts",
+        "line_start": 79,
+        "line_end": 92,
+        "symbol": "static scan with division operators > division inside a suite body is not a regex literal and a later regex literal still works",
+        "snippet": "expect(result.tests).toEqual([\"outer > a\", \"outer > b\", \"tail > c\"]);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:81-85", "role": "test", "note": "division forms whose slash pairs enclose no parenthesis or brace" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:97", "role": "test", "note": "property generator uses the same four structure-free division forms" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:53-73", "role": "missing-guard", "note": "previous-character rule that no test exercises with a bound-changing division" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:138-146", "role": "sink", "note": "a misclassified regex is blanked in the structure view used for bounds" },
+        { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:47", "role": "spec", "note": "EC-1: division not taken for a regex literal; bound unchanged" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "conditional-skip-lock-markers#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a division between an identifier and a later division on the same line keeps the suite bound\", () => {\n  const result = scan([\n    'describe(\"outer\", () => {',\n    \"  const f = (y) => { return y / 3; }; const g = n / 2;\",\n    '  it(\"a\", () => { expect(1).toBe(1); });',\n    \"});\",\n    'describe(\"tail\", () => {',\n    '  it(\"c\", () => { expect(3).toBe(3); });',\n    \"});\",\n  ]);\n  expect(result.tests).toEqual([\"outer > a\", \"tail > c\"]);\n});\n// and extend the property's DIVISIONS with a form such as \"(p) => { return p / 2; }; q / 3\""
+      },
+      "recommendation": "Add division cases where the text between two slashes on one line contains parentheses or braces (identifier, `)` and `]` before the slash), in the example test and in the property generator, so that treating division as a regex changes the scanned names.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "conditional-skip-lock-markers#AC-3",
+      "title": "No test keeps a mixed plain/conditional file absent from the runner list on scan",
+      "claim": "The `every` guard that restricts the runner-with-no-tests record to files whose scanned tests are all conditionally skipped is not exercised by any test with a file that mixes plain and conditional tests and is absent from the runner listing.",
+      "trigger": "Change `scan.tests.every(...)` at lock.ts:116 to `scan.tests.some(...)`: a file absent from the listing with `it(\"one\")` and `it.skipIf(true)(\"two\")` would be recorded as names_source runner with tests [], and no test fails (lock-skip-markers.test.ts:234-248 uses an all-conditional file, lock-names.test.ts:425 a file without conditional tests).",
+      "impact": "A plain test of such a file would drop out of the locked names; the plan's security note relies on this guard. Only the main AC-3 case is observed, so this is an untested clause; it would be medium if the guard were the only barrier for test removal.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 112,
+        "line_end": 116,
+        "symbol": "snapshotTestFiles",
+        "snippet": "scan.tests.every((name) => conditional.includes(name));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-117", "role": "missing-guard", "note": "guard without a test of the negative case" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts:234-248", "role": "test", "note": "only the all-conditional case" },
+        { "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:57-60", "role": "spec", "note": "plan interface item 3: any other file absent from the listing is recorded from the static scan" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "conditional-skip-lock-markers#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a file absent from the runner list with plain and conditional tests stays on the static scan\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nit.skipIf(true)(\"two\", () => { expect(2).toBe(2); });\\n';\n  const outcome = await extend(content, { tests: [\"one\"], skip_markers: 1, names_source: \"scan\" }, []);\n  expect(outcome.lock?.files[\"a.test.ts\"]?.names_source).toBe(\"scan\");\n  expect(outcome.lock?.files[\"a.test.ts\"]?.tests).toEqual([\"one\", \"two\"]);\n});"
+      },
+      "recommendation": "Add a test where a file absent from a successful listing mixes a plain and a conditional test and assert it is recorded with names_source scan and its scanned names.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#naming-conventions",
+      "title": "New boolean names lack the is/has/can prefix",
+      "claim": "The diff introduces the booleans `regex` (lex parameter), `inClass` (regexEnd) and `allConditional` (snapshotTestFiles) without the `is` / `has` / `can` prefix required for booleans.",
+      "trigger": "Read test-scan.ts:104, test-scan.ts:78 and lock.ts:112.",
+      "impact": "Naming only; no behavior impact. The surrounding pre-existing code (`go`, `each`, `tagged`, `changed`) follows the same unprefixed pattern, which the bolt owner may prefer to keep consistent.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 104,
+        "line_end": 104,
+        "symbol": "lex",
+        "snippet": "function lex(content: string, go: boolean, regex = false): Lexed {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:63-64", "role": "rule", "note": "Common: Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`)." },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:78", "role": "source", "note": "let inClass = false;" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:112", "role": "source", "note": "const allConditional =" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Name the new booleans with an is/has/can prefix (for example `isRegexMode`, `isInClass`, `isAllConditional`), or record a decision that the gate package keeps its existing unprefixed style.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Notes say the green gate was not run while green-0-3 passed",
+      "claim": "The Green Gate section of the implementation notes states that no green report exists and zero attempts were made, and the Conflicts Raised section states none were raised, while the same file and the gate reports record green-0-3 with exit 0 and conflict c-148602de1766.",
+      "trigger": "Compare vc-03-implementation-notes.md:46-49 and 40-44 with green-0-3.json:40 and vc-03-implementation-notes.md:59-72.",
+      "impact": "Misleading record for the human reviewer; no behavior impact.",
+      "location": {
+        "file": "memory-bank/bolts/lock-test-names-skip-markers/verification/gates/green-0-3.json",
+        "line_start": 40,
+        "line_end": 40,
+        "symbol": null,
+        "snippet": "\"exit_code\": 0,"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:48-49", "role": "spec", "note": "- Last green report: not run in this phase. / - Attempts in this round: 0" },
+        { "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:67", "role": "spec", "note": "green-0-3: exit 0, all steps pass" },
+        { "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-03-implementation-notes.md:71-72", "role": "spec", "note": "conflict c-148602de1766 resolved test-wrong" }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Update the Green Gate and Conflicts Raised sections of the notes to the final state (green-0-3, three attempts, conflict c-148602de1766).",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the regex start rule misfire in .tsx test files, where `</div>` puts `/` after `<` (in REGEX_PREVIOUS) and a later `/` on the same line blanks JSX parentheses in the structure view?",
+      "why_unresolved": "Boundary case outside the criteria (edge-case auditor scope); no .tsx test file was checked and the scanner could not be executed under the read-only command allowlist."
+    },
+    {
+      "question": "Do docs/en/verification/configuration.md:62 and docs/ru/verification/configuration.md:62 need the new default skip patterns in this bolt?",
+      "why_unresolved": "Both still list the old defaults ending at `xit(`; the story names document-lock-test-names as the enabled follow-up, so the documentation update may be planned there."
+    },
+    {
+      "question": "Were the mapped tests run against the reviewed tree beyond the green gate?",
+      "why_unresolved": "The command allowlist of this role does not include npx/vitest; verdicts rely on green-0-3.json (exit 0, reviewed_tree 1bf46dff) and on reading the tests and code."
+    },
+    {
+      "question": "EC-2 has a second reading: `skipIf` added on top of an existing skip (for example a `describe.skipIf` wrapping an `it.skip`), which counts two markers and is reported as an increase from 1 to 2.",
+      "why_unresolved": "The plan records the replacement reading (vc-01-plan.md:28-30) and was approved at CP-A, so it is treated as settled; listed for the record only."
+    }
+  ]
+}

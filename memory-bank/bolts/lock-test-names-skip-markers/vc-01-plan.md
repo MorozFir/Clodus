@@ -136,3 +136,19 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
 - CP-A: approved by Egor Morozov (delegated full-automation policy, recommended option "Approve").
 - CP-B: approved by Egor Morozov (delegated policy, recommended option "Approve the oracle"); red-0-1 exit 0, 13 of 13
   planned tests class `assertion`, accepted; lock epoch 1 (189 files, 111 runner, 78 scan).
+- Conflict c-148602de1766 (implementing, round 0): locked `config.test.ts` pinned the previous default skip list;
+  resolved `test-wrong` by Egor Morozov (delegated policy: direct consequence of AC-1 and the approved plan); lock
+  epoch 2 (amendment).
+- Green attempts: green-0-1 and green-0-2 failed on load-induced coverage/timing failures; the last attempt ran on an
+  idle machine by decision of Egor Morozov through the coordinator; green-0-3 exit 0.
+- Round 1 decide `done` (clean, no load-bearing finding). Extra round 1 granted by Egor Morozov (delegated policy:
+  prefer fixing over deferring) to fix:
+  - f-9e40de56ce73 / f-b5fef4ae318d: skip patterns are matched on a compact view of the code, so whitespace or a
+    comment before `(` or around `.` does not hide `.skipIf(` / `.runIf(` (or any other skip pattern).
+  - f-89dbcccab566: an all-conditional file absent from the runner list is recorded as `runner` only when the previous
+    epoch did not lock it as `scan`; a scan-locked file stays `scan`, so its names are still compared.
+  - f-2e79b9c58157: division test that fails when a `/` after an operand is taken for a regex.
+  - f-30af7c3ef78d: test that a mixed plain/conditional file absent from the runner list stays `scan`.
+  - f-d608fb54c989: boolean names with is/has prefixes; f-425d5c2abd52: implementation notes corrected.
+  - To be deferred at CP-C: f-1cf8b0bc692b (fail-closed: refused with an amendment path), f-b2f61e539d53 (moving a
+    marker between tests keeps the count; per-test skip tracking is a separate change).

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "finding": "f-1cf8b0bc692b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:386-394",
+      "note": "An each-call title containing a placeholder such as `%i` resolves to null and only increments `unresolved`."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:409-411",
+      "note": "Only a non-null title is pushed to `tests`, so the placeholder test is in neither `names` nor the conditional list."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:322-325",
+      "note": "`const itDb = it.runIf(env)` has no call opener after the condition and is skipped, and `itDb(...)` never matches JS_HEAD, so aliased tests are not scanned either."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-135",
+      "note": "`scan.tests.length > 0` is false for such a file, so `runnerNames` is `listed.get(path)`, which is undefined for a file missing from the listing, and the entry is written with `names_source: \"scan\"`."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:216-225",
+      "note": "A changed file that goes from runner to scan is reported as a violation."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:26",
+      "note": "AC-3 covers any runner-listed changed file whose tests are all conditionally skipped and does not restrict it to literal titles."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a runner-listed changed file whose only conditional tests are `it.each` with placeholder titles (or come through an alias of a conditional `it`) keeps `names_source: runner` when the runner leaves it out. The scanner drops placeholder titles and aliased calls (test-scan.ts:386-394, 409-411, 322-325), so `scan.tests` is empty, the `scan.tests.length > 0` guard at lock.ts:115 makes `allConditional` false, and the file is written as `scan` and refused at lock.ts:216-225. AC-3 is therefore not met for this plausible class of files. The result is a false refusal that an amendment can clear, not a fail-open path, so `medium` fits."
+}
