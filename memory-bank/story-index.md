@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 131
-- **Generated**: 131
+- **Total stories**: 133
+- **Generated**: 133
 - **Last updated**: 2026-10-11T19:00:20Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -174,6 +174,13 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
 - [x] **root-vitest-config.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-vitest-root-eaffd9bd`): gate test commands run from the root collect only the package tests - Must
 
+## gate-upstream-relock
+
+### gate-upstream-relock / upstream-relock
+
+- [ ] **upstream-lock-epoch.md** (upstream-relock, bolt `upstream-relock-lock-kind`): `lock --upstream` epoch, acceptance rules, guard, schema - Must
+- [ ] **document-upstream-relock.md** (upstream-relock, bolt `upstream-relock-docs`): procedure and rules in the verification guide - Must
+
 ## Stories by Status
 
 - **Planned**: 0
@@ -183,7 +190,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 117
+- **Must**: 119
 - **Should**: 14
 
 ## gate-test-scan-each
