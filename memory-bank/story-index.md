@@ -142,4 +142,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [ ] **additive-check-name-source.md** (lock-test-names, bolt `lock-test-names-runner-list`): names compared only within the same source - Must
 - [ ] **go-dynamic-subtest-names.md** (lock-test-names, bolt `lock-test-names-go-subtests`): table-driven Go subtests locked with runner names - Must
 - [ ] **unreported-locked-tests-signal.md** (lock-test-names, bolt `lock-test-names-unreported-signal`): `unreported_tests` in the green report - Must
+- [ ] **conditional-skip-lock-markers.md** (lock-test-names, bolt `lock-test-names-skip-markers`): conditional skips as skip markers, regex-aware suite bounds - Must
 - [ ] **document-lock-test-names.md** (lock-test-names, bolt `lock-test-names-docs`): verification guides and `verification.yaml` - Must

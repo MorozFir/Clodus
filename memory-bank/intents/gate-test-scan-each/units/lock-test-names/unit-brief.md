@@ -44,12 +44,13 @@ that keeps parametrised levels; source recorded per file; locked names absent fr
 - lock-test-names-runner-list
 - lock-test-names-go-subtests
 - lock-test-names-unreported-signal
+- lock-test-names-skip-markers
 - lock-test-names-docs
 
 ## Story Summary
 
-- **Total Stories**: 6
-- **Must Have**: 6
+- **Total Stories**: 7
+- **Must Have**: 7
 
 ### Stories
 
@@ -58,4 +59,5 @@ that keeps parametrised levels; source recorded per file; locked names absent fr
 - [ ] **additive-check-name-source**: names compared only within the same source - Must - Planned
 - [ ] **go-dynamic-subtest-names**: table-driven Go subtests locked with runner names - Must - Planned
 - [ ] **unreported-locked-tests-signal**: `unreported_tests` in the green report - Must - Planned
+- [ ] **conditional-skip-lock-markers**: conditional skips as skip markers, regex-aware suite bounds - Must - Planned
 - [ ] **document-lock-test-names**: verification guides and `verification.yaml` - Must - Planned
