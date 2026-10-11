@@ -25,8 +25,9 @@ Live check of the Orca provider of aidlc-git
 
 ## Story Summary
 
-- **Total Stories**: 1
+- **Total Stories**: 2
 
 ### Stories
 
 - [ ] **orca-provider-live-smoke**: the Orca provider checked against a live runtime - Must - Planned
+- [ ] **inception-commit-paths**: inception stage commit includes the planned bolts and the story index - Must - Planned

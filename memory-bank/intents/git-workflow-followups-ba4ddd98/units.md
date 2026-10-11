@@ -30,6 +30,6 @@ src/git/worktree and its tests).
 
 **Description**: Live check of the Orca provider of aidlc-git
 
-**Assigned Requirements**: FR-4
+**Assigned Requirements**: FR-4 (with deferred finding f-27b9620de452)
 
 **Bolt**: `orca-live-check-smoke-ba4ddd98`
