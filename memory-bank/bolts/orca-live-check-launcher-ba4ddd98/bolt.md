@@ -40,7 +40,7 @@ git:
   branch: fix/git-workflow-followups--construction--orca-live-check-launcher--git-workflow-followups-ba4ddd98
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-orca-live-check-launcher-git-workflow-followups-ba4ddd98
   base_commit: 4742dfaff423c0a3991c9a085e70f671cf5269d9
-  integrated_commit: null
+  integrated_commit: 712b419cbb6a5b5374f27b7093239cf07ab78fe2
 ---
 
 # Bolt: orca-live-check-launcher-ba4ddd98
