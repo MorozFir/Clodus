@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "finding": "f-3ac343c88f2d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/config-init.ts:155-165",
+      "note": "pathExists uses lstat, which succeeds on a dangling symbolic link"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/config-init.ts:172-176",
+      "note": "runInit refuses with exit 3 at the pre-check, before createExclusive at line 180 is called"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/config-init.ts:137-153",
+      "note": "link(temporary, file) and its EEXIST refusal are reached only when the path appears after the pre-check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/config-init.test.ts:404-415",
+      "note": "the only proxy test for the concurrent clause creates the dangling link before the run, so the pre-check refuses it"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:73",
+      "note": "init-git-config#EC-2 requires that the write never replaces a file that appeared concurrently (exit 3)"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-02-test-plan.md:537-539",
+      "note": "the test plan assumes an existence check does not see a dangling link, which lstat contradicts"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test reaches the EEXIST branch of createExclusive, the mechanism behind the EC-2 clause that a concurrently created git.yaml is never replaced. pathExists uses lstat (config-init.ts:157), so the dangling-link test at config-init.test.ts:408 is refused at the pre-check on line 172 and createExclusive at line 180 is never called, and no other test or symbol in the test files exercises it. Replacing link with a replacing rename would therefore keep every test green while the plan clause at vc-01-plan.md:73 regresses; the main AC-4 behavior stays observed, so the reported low severity fits the coverage rule."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "finding": "f-8f3f2499490e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:354-356",
+      "note": "Path is taken only when the +++ target starts with b/; a C-quoted target \"b/... yields undefined."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:369-370",
+      "note": "Added lines are scanned only when path !== undefined, so every added line of the quoted file is skipped."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:401-421",
+      "note": "The scanned text is the plain git diff -U0 output (no -z), so headers carry git's C-quoting."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:21",
+      "note": "core.quotepath=off only stops quoting of bytes >= 0x80; read-only git diff --no-index on a file named say \"hi\".md printed +++ \"b/say \\\"hi\\\".md\"."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/finish-intent-gate.md:25",
+      "note": "AC-4 requires exit 3 for any pattern match in the diff outside the allowed paths."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a git-quoted +++ header makes scanForbiddenPatterns drop the file path and skip its added lines. Line 356 accepts only a target starting with b/, line 370 skips added lines when path is undefined, and a read-only git diff on a file named say \"hi\".md produced the header +++ \"b/say \\\"hi\\\".md\", which core.quotepath=off does not change for quote, backslash or control characters. A forbidden pattern added in such a file therefore escapes the AC-4 check, and low severity fits because such file names are rare."
+}
