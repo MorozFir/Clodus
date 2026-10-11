@@ -23,6 +23,12 @@ complexity:
   testing_scope: 2
 executor: sonnet
 owned_paths: []
+git:
+  provider: orca
+  branch: fix/git-workflow-followups--construction--orca-live-check-smoke--git-workflow-followups-ba4ddd98
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-orca-live-check-smoke-git-workflow-followups-ba4ddd98
+  base_commit: a6fea6f37979e28621c5a2d02a13498e81271ac0
+  integrated_commit: null
 ---
 
 # Bolt: orca-live-check-smoke-ba4ddd98
