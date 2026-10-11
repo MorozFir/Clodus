@@ -101,7 +101,7 @@ function regexEnd(content: string, at: number): number | null {
   return null;
 }
 
-function lex(content: string, go: boolean, regex = false): Lexed {
+function lex(content: string, go: boolean, isRegex = false): Lexed {
   const code = content.split("");
   const plain = content.split("");
   const strings = new Map<number, string | null>();
@@ -136,7 +136,7 @@ function lex(content: string, go: boolean, regex = false): Lexed {
       blankPlain(i, stop);
       i = stop;
     } else if (
-      regex &&
+      isRegex &&
       char === "/" &&
       startsRegex(code, i) &&
       regexEnd(content, i) !== null
@@ -181,7 +181,7 @@ function lex(content: string, go: boolean, regex = false): Lexed {
     code: joined,
     strings,
     plain: plain.join(""),
-    structure: go || regex ? joined : lex(content, false, true).code,
+    structure: go || isRegex ? joined : lex(content, false, true).code,
   };
 }
 
@@ -489,6 +489,12 @@ function goTests(lexed: Lexed): string[] {
   return names;
 }
 
+// EN: Code view without whitespace next to `.` and before `(`, so `it.skipIf (x)` and `it . skipIf(x)` match `.skipIf(`.
+// RU: Представление кода без пробелов рядом с `.` и перед `(`, чтобы `it.skipIf (x)` и `it . skipIf(x)` совпадали с `.skipIf(`.
+function compactCode(code: string): string {
+  return code.replace(/\s+(?=[.(])/g, "").replace(/\.\s+/g, ".");
+}
+
 /**
  * EN: Test names (vitest: ` > `; Go: `/`), assertion count and skip marker count of one test file.
  * RU: Имена тестов (vitest: ` > `; Go: `/`), число утверждений и маркеров пропуска одного файла тестов.
@@ -506,7 +512,7 @@ export function scanTestFile(
   return {
     tests: [...new Set(scanned.names)].sort(),
     assertions: countOccurrences(lexed.code, profile.assertion_patterns),
-    skip_markers: countOccurrences(lexed.code, profile.skip_patterns),
+    skip_markers: countOccurrences(compactCode(lexed.code), profile.skip_patterns),
     unresolved_titles: scanned.unresolved,
   };
 }

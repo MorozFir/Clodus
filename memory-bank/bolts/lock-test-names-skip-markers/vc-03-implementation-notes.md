@@ -45,8 +45,8 @@ ending at `xit(`, and fails with the new defaults required by plan item 1. It is
 
 ## Green Gate
 
-- Last green report: not run in this phase.
-- Attempts in this round: 0
+- Last green report: `verification/gates/green-0-3.json`, exit 0 (see Green Gate Attempts).
+- Attempts in this round: 3 (green-0-1, green-0-2 failed under load; green-0-3 passed).
 
 ## Dependencies Added
 
@@ -70,3 +70,17 @@ Skip patterns remain literal substrings; `it.skipIf (` with a space is not count
 
 - c-148602de1766: locked `config.test.ts` pinned the previous default skip list; resolved `test-wrong` by Egor Morozov
   (delegated policy: direct consequence of AC-1 and the approved plan); amended in lock epoch 2.
+
+## Fix round 1
+
+Changed files: `integrations/specsmd/src/gate/tests/test-scan.ts`, `integrations/specsmd/src/gate/tests/lock.ts`.
+
+- f-9e40de56ce73, f-b5fef4ae318d: `scanTestFile` counts `skip_patterns` on a compact view of the lexed code from which
+  whitespace before `.` and `(` and after `.` is removed (blanked comments count as whitespace), so `it.skipIf (x)`,
+  `it.skipIf/**/(x)` and `it . skipIf(x)` count as `.skipIf(`. Assertion counts use the unchanged view.
+- f-89dbcccab566: `snapshotTestFiles` takes an optional fifth parameter, the previous lock (`createLock` passes it). A file
+  absent from a successful runner listing is recorded as `runner` with no names only when the previous epoch did not
+  lock it with `names_source` `scan`; otherwise it is recorded from the static scan so the additive check compares names.
+- f-d608fb54c989: boolean names introduced by this bolt are renamed with the `is` prefix: the `regex` parameter of `lex`
+  is `isRegex`, `allConditional` in `snapshotTestFiles` is `isAllConditional`.
+- f-425d5c2abd52: the Green Gate section no longer claims that the green gate was not run.
