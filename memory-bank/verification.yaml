@@ -34,6 +34,10 @@ profiles:
       test_selected: [go, test, -json, -race, -run, "{regex}", "{packages}"]
       coverage: [go, test, -coverprofile, "{out}", ./...]
       mutation: null
+      # EN: No list command: `go test -list` reports top-level tests only. Names come from the static scan; subtests
+      # EN: with a dynamic `t.Run` name come from a `go test -json` run of `test_selected` at lock time.
+      # RU: Команды списка нет: `go test -list` выводит только тесты верхнего уровня. Имена берутся из статического
+      # RU: разбора; подтесты с динамическим именем `t.Run` - из запуска `go test -json` командой `test_selected` при блокировке.
       list: null
     report_format: go-test-json
     coverage_format: go-coverprofile
