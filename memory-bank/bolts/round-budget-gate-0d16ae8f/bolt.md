@@ -3,14 +3,14 @@ id: round-budget-gate-0d16ae8f
 unit: round-budget
 intent: gate-round-budget-0d16ae8f
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - raise-loop-budget
   - fix-round-on-selected-findings
 created: 2026-10-11T13:29:00Z
-started: null
+started: 2026-10-11T13:32:14Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
@@ -32,6 +32,17 @@ owned_paths:
   - integrations/specsmd/testdata/round-budget-gate-0d16ae8f/**
 verification:
   profile: ts
+  loop:
+    max_rounds: 3
+    max_extra_rounds: 2
+  stub_files:
+    - integrations/specsmd/src/gate/loop/commands-budget.ts
+git:
+  provider: orca
+  branch: fix/gate-round-budget--construction--round-budget-gate--gate-round-budget-0d16ae8f
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget-construction-round-budget-gate-gate-round-budget-0d16ae8f
+  base_commit: fb32aa9ce4460fbf46575478cc183ff9022ab1bf
+  integrated_commit: null
 ---
 
 # Bolt: round-budget-gate-0d16ae8f
