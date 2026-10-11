@@ -3,23 +3,23 @@ id: bash-guard-hardening-parsing-ba4ddd98
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - guard-parsing-deferred-findings
   - hook-mode-umask
-created: 2026-10-11T13:30:00Z
-started: 2026-10-11T13:18:30Z
-completed: null
-current_stage: verify
+created: 2026-10-11T13:30:00.000Z
+started: 2026-10-11T13:18:30.000Z
+completed: "2026-10-11T19:30:24Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T13:23:00Z
+    completed: 2026-10-11T13:23:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T14:20:27Z
+    completed: 2026-10-11T14:20:27.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T15:46:38Z
+    completed: 2026-10-11T15:46:38.000Z
     artifact: vc-03-implementation-notes.md
 requires_bolts: []
 enables_bolts: []

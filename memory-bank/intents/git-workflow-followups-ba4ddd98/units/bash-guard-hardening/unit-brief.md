@@ -2,11 +2,11 @@
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-10-11T13:30:00Z
-updated: 2026-10-11T13:30:00Z
+created: 2026-10-11T13:30:00.000Z
+updated: 2026-10-11T13:30:00.000Z
 ---
 
 # Unit Brief: bash-guard-hardening
