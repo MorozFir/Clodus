@@ -1,0 +1,24 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-4e5494fe4393",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:22", "note": "AC-1: each deferred finding needs a repro test of the fix, a hook test, or an accepted disposition with rationale" },
+    { "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/verification/findings.json:903-911", "note": "f-7bc97a60a695 trigger and follow-up name the localized (ru_RU) template besides the merge template" },
+    { "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/verification/findings.json:574", "note": "f-18cea15b82fb trigger names an earlier git config core.commentChar f" },
+    { "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/verification/findings.json:859", "note": "f-25fc39f375fa trigger names trailer.<token>.key in the repository config" },
+    { "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-01-plan.md:86-100", "note": "dispositions are fix (EC-4, merge template only) and 'fix (hook proves the message check)'; no accept rationale for the variants" },
+    { "ref": "integrations/specsmd/src/hook/git-hook.ts:40-45", "note": "template regexes match only the English sentences" },
+    { "ref": "integrations/specsmd/src/hook/git-hook.ts:94-115", "note": "no match means mode message, so a translated template keeps its comment lines" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2496-2521", "note": "comment char and trailer key mapping checked only in -c/--config-env settings of the invocation" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2581-2587", "note": "strip validation uses the default comment char, ignoring repository core.commentChar" },
+    { "ref": "integrations/specsmd/src/hook/guard-hardening-forms.test.ts:164-193", "note": "EC-11 tests cover only -c/--config-env forms; no hook test for repository config variants" },
+    { "ref": "integrations/specsmd/src/hook/guard-hardening-merge-template.test.ts:74-86", "note": "EC-4 tests cover only the English merge template" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the variants named in the triggers and follow-ups of three deferred findings are covered by a test or an accepted rationale, as AC-1 requires. The hook matches only English template lines (git-hook.ts:40-45, 94-115), the guard reads the comment char and trailer key mappings only from per-invocation settings (git-rules.ts:2496-2521), and the tests of EC-4 and EC-11 exercise only the English merge template and the -c/--config-env forms, with no hook test behind 'hook proves'. The plan records these findings as fixed with no accept rationale for the localized-template and repository-config halves, so AC-1 is not met for them."
+}
