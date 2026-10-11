@@ -2,11 +2,11 @@
 id: git-hooks-installation-guide
 unit: git-workflow-docs
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T11:50:00Z
+created: 2026-10-09T11:50:00.000Z
 assigned_bolt: git-workflow-docs-guides-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: git-hooks-installation-guide
