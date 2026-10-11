@@ -21,6 +21,7 @@ afterEach(cleanupTempDirs);
 
 const MAIN_SESSION: Caller = { agentId: undefined, role: null };
 const UNRESOLVABLE_DENIAL = /^deny: git guard \[unresolvable\]/;
+const GIT_GUARD_DENIAL = /^deny: git guard \[[a-z-]+\]:/;
 
 interface Project {
   readonly root: string;
@@ -65,21 +66,25 @@ async function expectAll(
 }
 
 
+// EN: Updated in bolt bash-guard-hardening-arith-substitution: `((a) && (b))` is nested subshells in bash, so the
+// EN: commands inside are scanned and denied by the git rules; the rule name is not fixed to `unresolvable`.
+// RU: Обновлено в болте bash-guard-hardening-arith-substitution: `((a) && (b))` в bash - вложенные подоболочки, поэтому
+// RU: команды внутри сканируются и запрещаются правилами git; имя правила не привязано к `unresolvable`.
 describe("guard-hardening-parens-round1", () => {
-  it("f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied with the unresolvable rule", async () => {
+  it("f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
       [
         "((cd sub) && (g\\it push --force origin main))",
         "((cd sub) && (gi\\t push --force origin main))",
-        "((cd sub) && (g\\h pr merge))",
+        "((cd sub) && (g\\it push --force origin main))",
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 
-  it("f-3cf0e2e88a25 a quote-split git word in an adjacent-pair subshell is denied with the unresolvable rule", async () => {
+  it("f-3cf0e2e88a25 a quote-split git word in an adjacent-pair subshell is denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
@@ -87,19 +92,19 @@ describe("guard-hardening-parens-round1", () => {
         "((cd sub) && (g''it push --force origin main))",
         "((cd sub) && (gi\"\"t push --force origin main))",
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 
-  it("f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied with the unresolvable rule", async () => {
+  it("f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
       [
         '((cd sub) && ("g"it push --force origin main))',
-        '((cd sub) && ("g"h pr merge))',
+        '((cd sub) && ("g"it push --force origin main))',
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 

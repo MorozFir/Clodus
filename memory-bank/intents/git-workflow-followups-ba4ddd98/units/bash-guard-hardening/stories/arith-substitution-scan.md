@@ -2,11 +2,11 @@
 id: arith-substitution-scan
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
-status: draft
+status: complete
 priority: must
-created: 2026-10-12T12:00:00Z
+created: 2026-10-12T12:00:00.000Z
 assigned_bolt: bash-guard-hardening-arith-substitution-ba4ddd98
-implemented: false
+implemented: true
 ---
 
 # Story: arith-substitution-scan

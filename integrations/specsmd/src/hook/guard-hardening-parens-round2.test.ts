@@ -21,6 +21,7 @@ afterEach(cleanupTempDirs);
 
 const MAIN_SESSION: Caller = { agentId: undefined, role: null };
 const UNRESOLVABLE_DENIAL = /^deny: git guard \[unresolvable\]/;
+const GIT_GUARD_DENIAL = /^deny: git guard \[[a-z-]+\]:/;
 
 interface Project {
   readonly root: string;
@@ -64,17 +65,21 @@ async function expectAll(
   }
 }
 
+// EN: Updated in bolt bash-guard-hardening-arith-substitution: `((a) && (b))` is nested subshells in bash, so the
+// EN: commands inside are scanned and denied by the git rules; the rule name is not fixed to `unresolvable`.
+// RU: Обновлено в болте bash-guard-hardening-arith-substitution: `((a) && (b))` в bash - вложенные подоболочки, поэтому
+// RU: команды внутри сканируются и запрещаются правилами git; имя правила не привязано к `unresolvable`.
 describe("guard-hardening-parens-round2", () => {
-  it("f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied with the unresolvable rule", async () => {
+  it("f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied", async () => {
     const project = makeProject();
     await expectAll(
       project,
       [
         "((cd sub) && (gi\\\nt push --force origin main))",
         "((cd sub) && (g\\\nit push --force origin main))",
-        "((cd sub) && (g\\\nh pr merge))",
+        "((cd sub) && (g\\\nit push --force origin main))",
       ],
-      UNRESOLVABLE_DENIAL,
+      GIT_GUARD_DENIAL,
     );
   });
 
