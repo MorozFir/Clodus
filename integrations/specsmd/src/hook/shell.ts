@@ -250,6 +250,9 @@ function arithmeticSubstitutions(
   const found: string[] = [];
   let rest = "";
   let index = from;
+  // EN: End of the quoted segment already added to the rest in full; its characters are scanned but not added again.
+  // RU: Конец квотированного сегмента, уже целиком добавленного в остаток; его символы просматриваются, но не добавляются повторно.
+  let quotedEnd = 0;
   while (index < to) {
     const char = text[index];
     if (char === "\\") {
@@ -263,7 +266,8 @@ function arithmeticSubstitutions(
       // RU: Bash здесь не считает кавычки кавычками: квотированный текст целиком попадает в остаток и при этом
       // RU: просматривается на подстановки, которые bash выполняет.
       const end = text.indexOf("'", index + 1);
-      rest += text.slice(index, end === -1 || end >= to ? to : end + 1);
+      quotedEnd = end === -1 || end >= to ? to : end + 1;
+      rest += text.slice(index, quotedEnd);
     }
     if (char === "`") {
       const close = text.indexOf("`", index + 1);
@@ -293,7 +297,9 @@ function arithmeticSubstitutions(
       index = close;
       continue;
     }
-    rest += char ?? "";
+    if (index >= quotedEnd) {
+      rest += char ?? "";
+    }
     index += 1;
   }
   return { found, rest: rest + text.slice(index, to) };
@@ -302,6 +308,12 @@ function arithmeticSubstitutions(
 // EN: A `git` or `gh` word: the names whose invocation the git rules judge.
 // RU: Слово `git` или `gh`: имена, вызовы которых оценивают правила git.
 const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;
+
+// EN: Whether the text holds a `git` or `gh` word as the shell reads it: quotes and backslashes are removed first,
+// EN: so `g"i"t` and `g\it` count as `git`.
+// RU: Содержит ли текст слово `git` или `gh` в том виде, как его читает оболочка: сначала убираются кавычки и
+// RU: обратные косые черты, поэтому `g"i"t` и `g\it` считаются `git`.
+const hasGitWord = (text: string): boolean => GIT_WORD.test(text.replace(/['"\\]/g, ""));
 
 // EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
 // EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.
@@ -579,7 +591,7 @@ function scan(text: string): Scan {
   const arithmetic = (from: number, to: number): void => {
     const { found, rest } = arithmeticSubstitutions(text, from, to);
     substitutions.push(...found);
-    if (GIT_WORD.test(rest)) {
+    if (hasGitWord(rest)) {
       ambiguous = true;
     }
   };
@@ -799,7 +811,7 @@ function scan(text: string): Scan {
     if (char === "\n") {
       // EN: A `${` still open at a newline: whether the lines below are comments or commands is not decidable.
       // RU: `${`, все еще открытая на переводе строки: нельзя решить, комментарии ли строки ниже или команды.
-      if (braceDepth > 0 && GIT_WORD.test(text)) {
+      if (braceDepth > 0 && hasGitWord(text)) {
         ambiguous = true;
       }
       braceDepth = 0;

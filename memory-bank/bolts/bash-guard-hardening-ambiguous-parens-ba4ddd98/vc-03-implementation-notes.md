@@ -57,3 +57,16 @@ None
 ## Developer Notes
 
 A git word inside quoted arithmetic text is denied even when it is plain data, by design of the fail-closed rule.
+
+## Fix round 1
+
+- `integrations/specsmd/src/hook/shell.ts`: added helper `hasGitWord`, which removes `'`, `"` and `\` characters from the
+  text and then applies the `GIT_WORD` test. Both the arithmetic remainder check and the open-`${` newline check now call
+  it instead of `GIT_WORD.test`.
+- Reason: the shell reads `g"i"t` and `g\it` as `git`; the word test now runs on the text as the shell sees it
+  (decision of the human).
+- No new parsing heuristics; base-N constant and field naming findings are outside this fix.
+- Dependencies added: none. Conflicts raised: none.
+- `arithmeticSubstitutions` in the same file: a single-quoted segment was added to the remainder in full and then its
+  characters were added again by the generic path, so `'gh'` became `ghgh` after quote removal. A local `quotedEnd`
+  index now stops the repeated addition; the characters are still scanned for substitutions.
