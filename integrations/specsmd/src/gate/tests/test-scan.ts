@@ -6,6 +6,8 @@ export interface TestFileScan {
   readonly tests: string[];
   readonly assertions: number;
   readonly skip_markers: number;
+  /** EN: Calls whose titles cannot be resolved statically. RU: Вызовы, названия которых нельзя определить статически. */
+  readonly unresolved_titles: number;
 }
 
 interface Lexed {
@@ -123,35 +125,108 @@ interface Node {
   readonly test: boolean;
 }
 
+// EN: Only calls that start an expression count: an identifier preceded by `.` or `?.` (ignoring whitespace) is a member of another expression, such as `regex.test(`; modifier chains that start with the identifier stay.
+// RU: Учитываются только вызовы, начинающие выражение: идентификатор после `.` или `?.` (без учёта пробелов) является членом другого выражения, например `regex.test(`; цепочки модификаторов, начинающиеся с идентификатора, сохраняются.
 const JS_CALL =
-  /\b(describe|suite|it|test)(?:\.(?:skip|only|todo|concurrent|sequential|fails))*\s*\(\s*(["'`])/g;
+  /(?<![\w$])(?<!\.\s*)(describe|suite|it|test)((?:\.(?:skip|only|todo|concurrent|sequential|fails|each|for))*)\s*(\(|`)/g;
+// EN: Vitest format placeholders of an `.each` / `.for` title: `%s %d %i %f %j %o %# %$` and `$identifier`.
+// RU: Форматные подстановки vitest в названии `.each` / `.for`: `%s %d %i %f %j %o %# %$` и `$идентификатор`.
+const EACH_PLACEHOLDER = /%[sdifjo#$]|\$[A-Za-z_]/;
+const QUOTES = ["'", '"', "`"];
+
+// EN: Offset after the parenthesis that closes the one opened just before `from`.
+// RU: Смещение после скобки, закрывающей скобку, открытую непосредственно перед `from`.
+function closeParen(code: string, from: number): number | null {
+  let depth = 1;
+  for (let k = from; k < code.length; k += 1) {
+    const c = code.charAt(k);
+    if (c === "(") {
+      depth += 1;
+    } else if (c === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return k + 1;
+      }
+    }
+  }
+  return null;
+}
+
+// EN: Offset of the title quote of a call whose arguments start at `from`, or `null` when the title is not a literal.
+// RU: Смещение кавычки названия вызова, аргументы которого начинаются в `from`, либо `null`, если название не литерал.
+function titleQuote(code: string, from: number): number | null {
+  const lead = /^\s*/.exec(code.slice(from));
+  const at = from + (lead?.[0].length ?? 0);
+  return QUOTES.includes(code.charAt(at)) ? at : null;
+}
 const GO_FUNC = /\bfunc\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/g;
 const GO_RUN = /\b\w+\.Run\s*\(\s*(["`])/g;
 
-function jsTests(lexed: Lexed): string[] {
+function jsTests(
+  lexed: Lexed,
+  content: string,
+): { names: string[]; unresolved: number } {
   const nodes: Node[] = [];
   const tests: { index: number; title: string }[] = [];
+  let unresolved = 0;
   for (const match of lexed.code.matchAll(JS_CALL)) {
-    const quote = match.index + match[0].length - 1;
-    const title = lexed.strings.get(quote);
-    if (title === undefined || title === null) {
+    const each = /\.(?:each|for)$/.test(match[2] ?? "");
+    const tagged = match[3] === "`";
+    let argsAt = match.index + match[0].length;
+    if (tagged && !each) {
       continue;
     }
-    const titleEnd = lexed.code.indexOf(match[2] ?? '"', quote + 1) + 1;
+    if (each) {
+      // EN: The table is either the parenthesised argument list or a tagged template; the title follows it in a second call.
+      // RU: Таблица - это список аргументов в скобках либо шаблон с тегом; название идет во втором вызове.
+      const table = tagged
+        ? lexed.code.indexOf("`", argsAt) + 1
+        : closeParen(lexed.code, argsAt);
+      const call =
+        table === null || table === 0
+          ? null
+          : /^\s*\(/.exec(lexed.code.slice(table));
+      if (table === null || call === null) {
+        continue;
+      }
+      argsAt = table + call[0].length;
+    }
+    const quote = titleQuote(lexed.code, argsAt);
+    if (quote === null) {
+      // EN: A non-literal title of an each-call cannot be resolved statically.
+      // RU: Нелитеральное название each-вызова нельзя определить статически.
+      if (each) {
+        unresolved += 1;
+      }
+      continue;
+    }
+    const value = lexed.strings.get(quote);
+    const titleEnd =
+      lexed.code.indexOf(lexed.code.charAt(quote), quote + 1) + 1;
+    const written = content.slice(quote + 1, Math.max(quote + 1, titleEnd - 1));
+    const title =
+      value !== undefined &&
+      value !== null &&
+      !(each && EACH_PLACEHOLDER.test(value))
+        ? value
+        : null;
+    if (title === null) {
+      unresolved += 1;
+    }
     if (match[1] === "describe" || match[1] === "suite") {
       const callback = /(=>|\))\s*\{/.exec(lexed.code.slice(titleEnd));
       if (callback !== null) {
         const range = bodyRange(lexed.code, titleEnd + callback.index);
         if (range !== null) {
           nodes.push({
-            name: title,
+            name: title ?? written,
             start: range[0],
             end: range[1],
             test: false,
           });
         }
       }
-    } else {
+    } else if (title !== null) {
       tests.push({ index: quote, title });
     }
   }
@@ -163,7 +238,7 @@ function jsTests(lexed: Lexed): string[] {
       .map((node) => node.name);
     names.push([...ancestors, test.title].join(" > "));
   }
-  return names;
+  return { names, unresolved };
 }
 
 function goTests(lexed: Lexed): string[] {
@@ -236,11 +311,14 @@ export function scanTestFile(
 ): TestFileScan {
   const go = file.endsWith(".go");
   const lexed = lex(content, go);
-  const names = go ? goTests(lexed) : jsTests(lexed);
+  const scanned = go
+    ? { names: goTests(lexed), unresolved: 0 }
+    : jsTests(lexed, content);
   return {
-    tests: [...new Set(names)],
+    tests: [...new Set(scanned.names)].sort(),
     assertions: countOccurrences(lexed.code, profile.assertion_patterns),
     skip_markers: countOccurrences(lexed.code, profile.skip_patterns),
+    unresolved_titles: scanned.unresolved,
   };
 }
 

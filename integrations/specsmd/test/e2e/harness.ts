@@ -346,6 +346,7 @@ const LEAN_OVERRIDE = `verification:
         typecheck: null
         lint: null
         coverage: null
+        list: null
 `;
 
 const GITIGNORE = "node_modules\nintegrations/specsmd/dist\ncoverage\n";

@@ -207,7 +207,7 @@ function validateProfile(
     issues.add(`${path}.commands`, "must be an object");
   }
   unknownKeys(commandsRaw, COMMAND_NAMES, `${path}.commands`, issues);
-  const commands = {} as Record<CommandName, Command | null>;
+  const commands: Partial<Record<CommandName, Command | null>> = {};
   for (const name of COMMAND_NAMES) {
     commands[name] = validateCommand(
       commandsRaw[name],
@@ -216,7 +216,7 @@ function validateProfile(
     );
   }
   if (
-    commands.test === null &&
+    (commands.test ?? null) === null &&
     !issues.list.some((i) => i.includes(`${path}.commands.test`))
   ) {
     issues.add(`${path}.commands.test`, "is required");
@@ -238,7 +238,9 @@ function validateProfile(
     test_globs: stringList(record.test_globs, `${path}.test_globs`, issues, {
       nonEmpty: true,
     }),
-    commands,
+    // EN: Every key of `COMMAND_NAMES` was assigned in the loop above.
+    // RU: Каждый ключ `COMMAND_NAMES` назначен в цикле выше.
+    commands: commands as ProfileConfig["commands"],
     report_format: enumValue(
       record.report_format,
       ["go-test-json", "vitest-json"],
@@ -900,7 +902,7 @@ export function preflightTools(
   const pathEnv = options.pathEnv ?? process.env.PATH ?? "";
   for (const name of names) {
     const command = config.profile_config.commands[name];
-    if (command === null) {
+    if (command === null || command === undefined) {
       if (name === "mutation" && config.mutation.mode === "gate") {
         throw new ConfigError(
           `mutation.mode is "gate" but commands.mutation is not configured for profile ${config.profile}`,

@@ -34,6 +34,7 @@ profiles:
       test_selected: [go, test, -json, -race, -run, "{regex}", "{packages}"]
       coverage: [go, test, -coverprofile, "{out}", ./...]
       mutation: null
+      list: null
     report_format: go-test-json
     coverage_format: go-coverprofile
     sentinel: ErrNotImplemented
@@ -58,6 +59,9 @@ profiles:
       test_selected: [npx, vitest, run, --reporter=json, "--outputFile={out}", -t, "{regex}"]
       coverage: [npx, vitest, run, --coverage, --coverage.reporter=lcov, "--coverage.reportsDirectory={dir}"]
       mutation: null
+      # EN: Lists test names without running tests; the lock records them instead of the static scan.
+      # RU: Выводит имена тестов без их запуска; блокировка записывает их вместо статического разбора.
+      list: [npx, vitest, list, "--json={out}"]
     report_format: vitest-json
     coverage_format: lcov
     sentinel: NotImplementedError

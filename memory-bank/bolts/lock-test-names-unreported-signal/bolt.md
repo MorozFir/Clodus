@@ -50,3 +50,25 @@ work_branch: fix/gate-test-scan-each--construction--lock-test-names-unreported-s
 - Declare `verification.stub_files` in this file before `aidlc-gate init`; the list is snapshotted at init.
 - Test ids in `vc-02-test-plan.md` are repository-relative and join titles with ` > `; property tests start with a
   plain example so that the sentinel is not wrapped by fast-check.
+
+### Carried Findings
+
+Deferred from bolt lock-test-names-runner-list, verify round 1 (approved by Egor Morozov):
+
+- `f-4a06f5de2467` (medium, security, `src/gate/tests/lock.ts` additiveViolations): when the previous epoch has
+  `names_source: runner` and the list command of the new epoch fails or times out, every file falls back to scan and the
+  name comparison is skipped, so a removed locked test passes with only a warning. Follow-up: fail closed or surface a
+  runner->scan transition on a changed locked file.
+- `f-e4234643ed2a` (low, edge-case, `src/gate/tests/lock.ts` additiveViolations): `vitest list` omits skipped tests, so a
+  runner->runner comparison of a changed file reports a removal when skipIf/runIf conditions differ between epochs.
+  Follow-up: skip-aware runner->runner name comparison (skipIf/runIf).
+
+Deferred from bolt lock-test-names-runner-list, verify round 2 (approved by Egor Morozov):
+
+- `f-295197454861` and `f-9fb43464e3be` (low, functional and edge-case, `src/gate/tests/test-scan.ts:195` jsTests): a
+  `describe.each` / `suite.each` whose title is not a literal is counted in `unresolved_titles` but no suite node is
+  pushed, so nested tests are recorded without the `.each` level. Follow-up: keep the suite level with the title
+  expression as written, as for unresolved literal titles.
+- `f-b2ff9320ab87` (low, functional, `src/gate/tests/list-tests.ts:73` withOutput): the output tail appended to a
+  fallback reason spans several lines, so `runLock` prints continuation lines without the `warning:` prefix; the
+  `warnings` array of the JSON result is complete. Follow-up: print each lock warning as one text line.
