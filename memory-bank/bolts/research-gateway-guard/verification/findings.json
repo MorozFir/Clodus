@@ -2,6 +2,106 @@
   "bolt": "research-gateway-guard",
   "findings": [
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "01d987c69ba6f2c44b2dfac190547f3861b95fe9afa38821da4f7f8abbf7e88b",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "a38a341eae20",
+      "history": [
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-01d987c69ba6",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of a retrieved document that steers the session, or accidental input",
+          "gain": "verbatim proprietary code delivered to a documentation provider despite the fragment guard"
+        },
+        "category": "secret-exposure",
+        "claim": "CheckQuery runs the secret scan over Text, Library and Version but the code-fragment scan over Text only, while Library has no length bound and is passed unchanged in provider.Query to every docs provider, so verbatim repository code placed in library leaves the machine.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "library schema property without maxLength",
+            "ref": "internal/research/tools/tools.go:22",
+            "role": "source"
+          },
+          {
+            "note": "Library copied into provider.Query sent through the router",
+            "ref": "internal/research/tools/service.go:236",
+            "role": "source"
+          },
+          {
+            "note": "sibling secret scan covers Text, Library and Version",
+            "ref": "internal/research/guard/guard.go:92-96",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fragment scan only over q.Text",
+            "ref": "internal/research/guard/guard.go:97",
+            "role": "missing-guard"
+          },
+          {
+            "note": "provider called with the full query including Library",
+            "ref": "internal/research/router/router.go:348",
+            "role": "sink"
+          },
+          {
+            "note": "plan: secret scan of Text, Library, Version, then fragment scan of Text",
+            "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:129",
+            "role": "spec"
+          },
+          {
+            "note": "review note: the scan must apply to every field that leaves the machine",
+            "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:211",
+            "role": "spec"
+          }
+        ],
+        "impact": "Proprietary code can reach a documentation provider through a field the guard treats as checked for secrets. Low because the approved plan defines the fragment scan over Text only (vc-01-plan.md:129), the library field is meant for a short name, and an adversarial session can evade verbatim matching anyway; would be medium if the story's 'query' is read as every field sent to the provider, as the plan's review note (vc-01-plan.md:211) suggests for the scans.",
+        "location": {
+          "file": "internal/research/guard/guard.go",
+          "line_end": 97,
+          "line_start": 97,
+          "snippet": "path, found, err := g.index.Find(ctx, q.Text)",
+          "symbol": "CheckQuery"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Run the fragment scan over every free-text field that leaves the machine (Library and Version as well as Text), or bound library and version to short names in the tool schema and record that the fragment rule covers Text only.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckQuery_FragmentInLibraryRejected(t *testing.T) {\n\tg := newGuard(t, newMemSource(\"ledger.go\", ledgerSource), 80, guard.Settings{})\n\tq := provider.Query{Class: provider.ClassDocs, Text: \"usage\", Library: frag(ledgerSource, 0, 120)}\n\trequireViolation(t, g.CheckQuery(t.Context(), q), guard.ReasonCodeFragment, \"code-fragment:ledger.go\")\n}"
+        },
+        "rule": "CWE-200",
+        "severity": "low",
+        "spec_ref": "outbound-code-fragment-guard#AC-1",
+        "title": "Code-fragment scan skips the library field sent to docs providers",
+        "trigger": "research_docs_search with query \"usage\" and library set to 120 characters copied from a tracked file (e.g. a line of internal/research/guard/fragments.go). tools.go:127 copies raw.Library, service.go:236 puts it into provider.Query, guard.go:92-96 finds no secret, guard.go:97 scans only q.Text (\"usage\", below max_code_fragment), CheckQuery returns nil and router.go:348 calls p.Search with the code in Library. Expected under the sibling-parity reading: rejection with code-fragment:<path>, as for the same text in query."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -121,6 +221,82 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "10a830353d1c35b820ba40dbb249aee7b65de2598060e97d7e43b76579ec331e",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "cf9252d707bc",
+      "history": [
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-10a830353d1c",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03 notes (Files Changed line 21 and Decisions line 38) state that matching uses anchor windows of min-step+1 characters extended to the full common run, while Index.Find hashes every window of minLen characters of the query and streams each file with a rolling hash.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "claim: anchor windows extended to the full common run",
+            "ref": "memory-bank/bolts/research-gateway-guard/vc-03-implementation-notes.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "claim: Anchor-window matching decision",
+            "ref": "memory-bank/bolts/research-gateway-guard/vc-03-implementation-notes.md:38",
+            "role": "spec"
+          },
+          {
+            "note": "rolling hash over all windows, verified by string comparison",
+            "ref": "internal/research/guard/fragments.go:422-487",
+            "role": "sink"
+          }
+        ],
+        "impact": "The notes are the documented contract for reviewers and later bolts; two lines contradict the code and the notes' own round-1 section. No behavior impact.",
+        "location": {
+          "file": "internal/research/guard/fragments.go",
+          "line_end": 422,
+          "line_start": 422,
+          "snippet": "func newQueryWindows(ctx context.Context, query []rune, minLen int) (*queryWindows, error) {",
+          "symbol": "newQueryWindows"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Replace the anchor-window text in Files Changed and Decisions with the rolling-hash description (and the repository-root listing in the GitSource sentence of line 21).",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Implementation notes still describe anchor-window matching",
+        "trigger": "Read vc-03-implementation-notes.md:21 and :38, then fragments.go:422-487: there is no anchor window or extension step; the Round 1 fixes section (:77) of the same file says the anchor functions were removed."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
       "confidence": 0.85,
       "fingerprint": "174bff6c750f569f2372c5179efdc90b1aa0a50065c665ac26819f89a4c4f958",
       "first_round": 2,
@@ -206,6 +382,92 @@
       "severity": "low",
       "severity_reported": "low",
       "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "1d0db768869eb1ddefd88d03d686c7735dcb66cd62b3df86a8dbd628c5b860b2",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "5198f20e4e0f",
+      "history": [
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-1d0db768869e",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "CheckFetch scans the raw URL and its percent-decoded form, but unescapeLenient leaves '+' as is, while url.Values.Encode, URLSearchParams and urlencode encode a space as '+'; the private-key and bearer-token rules require a literal space or \\s, so a PEM header or a Bearer value in a form-encoded query string matches no rule in either form.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only the raw URL and the percent-decoded form are scanned",
+            "ref": "internal/research/guard/guard.go:128",
+            "role": "sink"
+          },
+          {
+            "note": "scan a third, form-decoded form: `for _, form := range []string{rawURL, unescapeLenient(rawURL), unescapeLenient(strings.ReplaceAll(rawURL, \"+\", \" \"))} {` (replace '+' before decoding so %2B still yields '+'); keep the '+'-preserving form for base64 secrets",
+            "ref": "internal/research/guard/guard.go:147",
+            "role": "missing-guard"
+          },
+          {
+            "note": "private-key rule needs literal spaces between the header words",
+            "ref": "internal/research/guard/secrets.go:56",
+            "role": "source"
+          },
+          {
+            "note": "bearer-token rule needs \\s+ after the keyword; '+' is not \\s",
+            "ref": "internal/research/guard/secrets.go:57",
+            "role": "source"
+          },
+          {
+            "note": "a URL with a secret in its query string is rejected the same way",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "A bearer token or a private-key block placed in a fetch URL by a standard form encoder leaves the machine to the host named by the caller, contrary to AC-3 ('rejected the same way' as a query). Medium because it needs a secret of one of the two whitespace-dependent classes in a form-encoded query; vendor-prefixed tokens and key=value assignments are still caught because their patterns do not need spaces. Higher if callers routinely build fetch URLs with url.Values or URLSearchParams.",
+        "location": {
+          "file": "internal/research/guard/guard.go",
+          "line_end": 150,
+          "line_start": 138,
+          "snippet": "if s[i] == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]) {",
+          "symbol": "unescapeLenient"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Scan the form-decoded representation of the URL (with '+' read as a space) in addition to the raw and percent-decoded forms, so every secret rule sees the text the receiving server will see.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckFetch_FormEncodedSpacesStillDetected(t *testing.T) {\n\tg := newGuard(t, newMemSource(), 80, guard.Settings{})\n\tcases := map[string]string{\n\t\t\"bearer-token\": \"Bearer \" + \"9d4f7a1c3e5b8d2f6a0c4e8b1d3f5a79\",\n\t\t\"private-key\":  \"-----BEGIN RSA \" + \"PRIVATE KEY-----\\nMIIEabc\",\n\t}\n\tfor rule, value := range cases {\n\t\tt.Run(rule, func(t *testing.T) {\n\t\t\tq := url.Values{\"auth\": {value}}.Encode() // spaces become '+'\n\t\t\terr := g.CheckFetch(t.Context(), \"https://api.example.test/x?\"+q)\n\t\t\trequireViolation(t, err, guard.ReasonSecretDetected, guard.ReasonSecretDetected+\":\"+rule)\n\t\t})\n\t}\n}"
+        },
+        "rule": "outbound-secret-guard#AC-3",
+        "severity": "medium",
+        "spec_ref": "outbound-secret-guard#AC-3",
+        "title": "Form-encoded '+' spaces hide private-key and bearer secrets in fetch URLs",
+        "trigger": "research_fetch with `https://api.example.test/x?auth=Bearer+9d4f7a1c3e5b8d2f6a0c4e8b1d3f5a79` or `?key=-----BEGIN+RSA+PRIVATE+KEY-----%0AMIIE...` (what url.Values{\"auth\": {\"Bearer <token>\"}}.Encode() produces). Raw form: `bearer\\s+` fails on '+'; decoded form: '+' is kept (guard.go:147), %0A is decoded but the header words are still joined by '+'. Scan returns false for both forms and the URL is fetched. The same text with spaces in a search query is rejected with secret-detected:bearer-token / private-key."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -600,6 +862,82 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "5691edfad89cc1b43f9e50bb94fd79c762686fa1841609197704732d162fddfa",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "d9ac6d7ed9b5",
+      "history": [
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-5691edfad89c",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "isBinary treats any NUL byte in the first 8 KiB as binary, and UTF-16 text has a NUL in every other byte for ASCII characters, so tracked UTF-16 source files (.rc, .ps1, .sql, some .cs saved by Windows tools) are skipped and their code is never compared with queries.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "a file judged binary is skipped",
+            "ref": "internal/research/guard/fragments.go:362-363",
+            "role": "sink"
+          },
+          {
+            "note": "before the NUL test: `if bytes.HasPrefix(data, []byte{0xFF, 0xFE}) || bytes.HasPrefix(data, []byte{0xFE, 0xFF}) { data = decodeUTF16(data) }` and index the decoded text",
+            "ref": "internal/research/guard/fragments.go:384",
+            "role": "missing-guard"
+          },
+          {
+            "note": "binary files are skipped; UTF-16 text is not binary",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-code-fragment-guard.md:42",
+            "role": "spec"
+          }
+        ],
+        "impact": "Code of a repository that keeps some sources in UTF-16 (common in Windows and SQL Server projects) can be sent to external providers verbatim. Low because UTF-16 sources are a minority and the story allows skipping binary files; higher for Windows-centric repositories.",
+        "location": {
+          "file": "internal/research/guard/fragments.go",
+          "line_end": 389,
+          "line_start": 383,
+          "snippet": "return bytes.IndexByte(head, 0) >= 0",
+          "symbol": "isBinary"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Recognize UTF-16 text by its byte-order mark (and optionally by the alternating-NUL pattern) and index its decoded content instead of skipping it as binary.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestIndex_UTF16FileIsIndexed(t *testing.T) {\n\tunits := utf16.Encode([]rune(ledgerSource))\n\tbuf := []byte{0xFF, 0xFE}\n\tfor _, u := range units {\n\t\tbuf = binary.LittleEndian.AppendUint16(buf, u)\n\t}\n\tidx := guard.NewIndex(newMemSource(\"Resources.rc\", string(buf)), 80)\n\tpath, found, err := idx.Find(t.Context(), frag(ledgerSource, 10, 120))\n\trequire.NoError(t, err)\n\tassert.True(t, found)\n\tassert.Equal(t, \"Resources.rc\", path)\n}"
+        },
+        "rule": "outbound-code-fragment-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "outbound-code-fragment-guard#AC-1",
+        "title": "UTF-16 source files are skipped as binary and never protected",
+        "trigger": "A tracked file `Resources.rc` saved as UTF-16LE with BOM (FF FE 2F 00 2F 00 ...). refreshFile reads it, isBinary(data) finds 0x00 at offset 3 and sets skipped (fragments.go:362-363); a query that contains 120 characters copied from that file passes CheckQuery."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "new",
       "confidence": 0.8,
@@ -910,7 +1248,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "60c0cef7708d9263137c19f30cdc747c77fd7009120d487e8aa4f2ea1594232a",
       "first_round": 2,
@@ -933,6 +1271,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-60c0cef7708d",
@@ -997,10 +1340,16 @@
         "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/two_invalid_tail_bytes",
         "internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1310,7 +1659,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "9fe1407d50c18a0bed3efd659e3b1080894de7fb284f955305fbd46f208f28df",
       "first_round": 2,
@@ -1513,7 +1862,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "b32944c7ee5b4e1409d692d4d81a6912b4507fbae37f216e0cfaa88233963cc9",
       "first_round": 2,
@@ -1536,6 +1885,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-b32944c7ee5b",
@@ -1592,10 +1946,16 @@
       "repro_tests": [
         "internal/research/guard/fragments_round3_test.go::TestCheckQuery_NotARepositoryWarnsOnce"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1825,6 +2185,158 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d26bd8db84d4f74245006e550466b0fffab7d7a9d7fb87263b0276a4e6c22275",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "9f258d10e43e",
+      "history": [
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-d26bd8db84d4",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "TestCheckQuery_NotARepositoryWarnsOnce only counts WARN lines outside a repository, and no test asserts the absence of that warning when a repository or another file source is present, so a regression that drops the NoRepository condition passes every test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "counts level=WARN lines only, outside a repository",
+            "ref": "internal/research/guard/fragments_round3_test.go:111-118",
+            "role": "test"
+          },
+          {
+            "note": "the NoRepository condition is unobserved by any test that has a repository",
+            "ref": "internal/research/guard/guard.go:109-115",
+            "role": "missing-guard"
+          },
+          {
+            "note": "logger present, no WARN assertion",
+            "ref": "internal/research/guard/guard_test.go:168-178",
+            "role": "test"
+          }
+        ],
+        "impact": "Operators of a correctly configured repository would be told the code-fragment scan is inactive, or the message wording could drift, without a failing test; the warning itself is advisory (finding f-b32944c7ee5b was info), so this is an untested clause.",
+        "location": {
+          "file": "internal/research/guard/fragments_round3_test.go",
+          "line_end": 117,
+          "line_start": 117,
+          "snippet": "assert.Equal(t, 1, warns, \"one warn entry for the inactive fragment scan, got log:\\n%s\", logs.String())",
+          "symbol": "TestCheckQuery_NotARepositoryWarnsOnce"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pin the condition: a guard over a source that has files (or a GitSource inside a repository) writes no warn entry, and the round-3 test checks the message names the inactive code-fragment scan.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckQuery_RepositoryPresentDoesNotWarn(t *testing.T) {\n\tvar logs bytes.Buffer\n\tlogger := slog.New(slog.NewTextHandler(&logs, nil))\n\tg := guard.New(newDetector(t), guard.NewIndex(newMemSource(\"ledger.go\", ledgerSource), 80),\n\t\tguard.NewPolicy(guard.Settings{}, endpointsOf()), guard.WithLogger(logger))\n\trequire.NoError(t, g.CheckQuery(t.Context(), webQuery(strings.Repeat(\"plain words \", 10))))\n\tassert.NotContains(t, logs.String(), \"level=WARN\")\n}"
+        },
+        "rule": "outbound-code-fragment-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "outbound-code-fragment-guard#AC-1",
+        "title": "No-repository warn test passes if the guard warns inside a repository too",
+        "trigger": "Change guard.go:109 to `if !found && g.logger != nil {`: the guard now warns 'no git repository found' once in every working repository; the round-3 test still sees exactly one WARN line, and guard_test.go:164-178 and fragments_extension_test.go:133-145 (the other tests with a logger) assert only on the error cause, not on WARN entries."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "d4dea60398246f3859ff3d95805147236755536e105313fcf7ddfd1781febe2a",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "d8d1fe919673",
+      "history": [
+        {
+          "at": "2026-10-11T13:11:29Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-d4dea6039824",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "refreshFile indexes the raw bytes of a non-UTF-8 file, so each non-ASCII byte of a cp1251 or Latin-1 file is a RuneError of width 1 in the scan, while a query arrives as valid UTF-8 with the real characters; every window that covers a non-ASCII character can never compare equal, and only runs of at least max_code_fragment ASCII characters are protected.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the query is decoded as UTF-8 runes",
+            "ref": "internal/research/guard/fragments.go:257",
+            "role": "source"
+          },
+          {
+            "note": "an invalid byte compares as one raw byte against the UTF-8 encoding of the query character, so the window never matches",
+            "ref": "internal/research/guard/fragments.go:481-482",
+            "role": "sink"
+          },
+          {
+            "note": "`if !utf8.Valid(data) { fresh.text = normalize(decodeLegacy(data)) }` with the encodings the project configures",
+            "ref": "internal/research/guard/fragments.go:367",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Code with non-ASCII comments or string literals from repositories that still use legacy encodings is protected only where 80 consecutive ASCII characters occur. Low because most repositories are UTF-8 and code lines are mostly ASCII; higher for legacy Russian or Western European codebases.",
+        "location": {
+          "file": "internal/research/guard/fragments.go",
+          "line_end": 367,
+          "line_start": 366,
+          "snippet": "fresh.text = normalize(string(data))",
+          "symbol": "refreshFile"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide which legacy encodings the guard supports and decode non-UTF-8 files into text before indexing, so that queries with the real characters compare equal.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestIndex_LegacyEncodedFileMatchesDecodedQuery(t *testing.T) {\n\tline := \"x := load(a) // \\xe7\\xe0\\xe3\\xf0\\xf3\\xe7\\xe8\\xf2\\xfc\\n\" // cp1251 'загрузить'\n\tbody := strings.Repeat(line, 20)\n\tidx := guard.NewIndex(newMemSource(\"legacy.go\", body), 80)\n\tquery := strings.Repeat(\"x := load(a) // загрузить\\n\", 8)\n\t_, found, err := idx.Find(t.Context(), query)\n\trequire.NoError(t, err)\n\tassert.True(t, found, \"the decoded text of a cp1251 file is recognized\")\n}"
+        },
+        "rule": "outbound-code-fragment-guard#AC-1",
+        "severity": "low",
+        "spec_ref": "outbound-code-fragment-guard#AC-1",
+        "title": "Windows of legacy 8-bit encoded files with non-ASCII text never match",
+        "trigger": "A tracked Go file in Windows-1251 where each line has a Russian comment: `x := load(a) // загрузить` (bytes E7 E0 E3 ...). The agent reads the file through an editor that decodes cp1251 and sends 200 characters of it as a query; the query holds U+0437 etc., the indexed text holds the raw bytes, no 80-character window without a Cyrillic character exists, Find returns false and the query passes."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2351,6 +2863,14 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
