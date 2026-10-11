@@ -278,6 +278,24 @@ extensions:
       - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic source of branch -m with a valid new name is denied as unresolvable"
       - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic new name of branch -m is denied as unresolvable and a literal pair stays allowed"
     epoch: 4
+  "f-2637582556d3":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a commit after a shift in an arithmetic command, loop header or $[ ] is judged on the protected branch"
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a push after a shift in an arithmetic command is not hidden from the guard"
+    epoch: 5
+  "f-a9d368c972d2":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-a9d368c972d2 a push after a shift in a bare arithmetic command, loop header or $[ ] is denied"
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-a9d368c972d2 real heredocs and shifts without a hidden command stay allowed"
+    epoch: 5
+  "f-ff0eb924e952":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a hash inside a parameter expansion does not hide the commands after it"
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a hash inside arithmetic text does not hide a command substitution"
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a push after a hash in a parameter expansion is not hidden from the guard"
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a real comment still hides its text and an expansion with a hash stays allowed"
+      - "integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a comment after a closed expansion still hides its text"
+    epoch: 5
 ```
 
 ## Properties
@@ -397,3 +415,18 @@ Tests added in verify round 2 (lock epoch 4). Counterparts that stay allowed pas
 - `f-cb13b5fcda39` (epoch 4): branch -m case of the dynamic operand test satisfied by the branch-name rule
   - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic source of branch -m with a valid new name is denied as unresolvable`
   - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic new name of branch -m is denied as unresolvable and a literal pair stays allowed`
+
+Tests added in the extra fix round after round 3 (lock epoch 5). Counterparts that stay allowed pass at red; a pass at red is expected for them.
+
+- `f-2637582556d3` (epoch 5): << inside (( )) arithmetic command read as a heredoc and hides lines
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a commit after a shift in an arithmetic command, loop header or $[ ] is judged on the protected branch`
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-2637582556d3 a push after a shift in an arithmetic command is not hidden from the guard`
+- `f-a9d368c972d2` (epoch 5): << inside bare (( )), for (( )) or $[ ] arithmetic read as a heredoc and hides lines
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-a9d368c972d2 a push after a shift in a bare arithmetic command, loop header or $[ ] is denied`
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-a9d368c972d2 real heredocs and shifts without a hidden command stay allowed`
+- `f-ff0eb924e952` (epoch 5): # inside ${ } or arithmetic text read as a comment and hides the rest of the line
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a hash inside a parameter expansion does not hide the commands after it`
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a hash inside arithmetic text does not hide a command substitution`
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a push after a hash in a parameter expansion is not hidden from the guard`
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a real comment still hides its text and an expansion with a hash stays allowed`
+  - `integrations/specsmd/src/hook/guard-hardening-round3.test.ts::round 3 repro tests > f-ff0eb924e952 a comment after a closed expansion still hides its text`
