@@ -134,3 +134,5 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
 ## Checkpoint Decisions
 
 - CP-A: approved by Egor Morozov (delegated full-automation policy, recommended option "Approve").
+- CP-B: approved by Egor Morozov (delegated policy, recommended option "Approve the oracle"); red-0-1 exit 0, 13 of 13
+  planned tests class `assertion`, accepted; lock epoch 1 (189 files, 111 runner, 78 scan).
