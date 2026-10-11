@@ -1,0 +1,37 @@
+---
+id: gate-report-history-attempts-ba4ddd98
+unit: gate-report-history
+intent: git-workflow-followups-ba4ddd98
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - gate-report-attempt-numbers
+  - checkpoint-reject-followups
+created: 2026-10-11T13:30:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: []
+enables_bolts: []
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 2
+  max_dependencies: 1
+  testing_scope: 2
+executor: sonnet
+owned_paths: []
+---
+
+# Bolt: gate-report-history-attempts-ba4ddd98
+
+## Overview
+
+Gate reports never overwritten; checkpoint reject follow-ups. Owned paths are fixed in the plan (CP-A).
+
+## Stories Included
+
+- **gate-report-attempt-numbers**: gate report files never overwritten after resume
+- **checkpoint-reject-followups**: the findings deferred by bolt checkpoint-reject-gate-eaffd9bd fixed

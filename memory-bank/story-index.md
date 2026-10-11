@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 123
-- **Generated**: 123
+- **Total stories**: 129
+- **Generated**: 129
 - **Last updated**: 2026-10-10T17:40:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -174,6 +174,23 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
 - [x] **root-vitest-config.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-vitest-root-eaffd9bd`): gate test commands run from the root collect only the package tests - Must
 
+## git-workflow-followups-ba4ddd98
+
+### git-workflow-followups-ba4ddd98 / bash-guard-hardening
+
+- [x] **guard-parsing-deferred-findings.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): every deferred finding of the Bash guard and repository hooks closed or accepted with a test - Must
+- [x] **hook-mode-umask.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): the hook file mode test passes with any checkout umask - Must
+
+### git-workflow-followups-ba4ddd98 / gate-report-history
+
+- [x] **gate-report-attempt-numbers.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): gate report files never overwritten after resume - Must
+- [x] **checkpoint-reject-followups.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): the findings deferred by bolt checkpoint-reject-gate-eaffd9bd fixed - Must
+
+### git-workflow-followups-ba4ddd98 / orca-live-check
+
+- [x] **orca-provider-live-smoke.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): the Orca provider checked against a live runtime - Must
+- [x] **inception-commit-paths.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): inception stage commit includes the planned bolts and the story index - Must
+
 ## Stories by Status
 
 - **Planned**: 0
@@ -183,5 +200,5 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 109
+- **Must**: 115
 - **Should**: 14
