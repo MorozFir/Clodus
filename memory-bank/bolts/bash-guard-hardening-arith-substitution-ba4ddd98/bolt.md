@@ -20,6 +20,12 @@ stages_completed:
   - name: implement
     completed: 2026-10-12T13:20:00.000Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-11T23:50:00Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T23:55:12Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - bash-guard-hardening-ambiguous-parens-ba4ddd98
 enables_bolts: []
