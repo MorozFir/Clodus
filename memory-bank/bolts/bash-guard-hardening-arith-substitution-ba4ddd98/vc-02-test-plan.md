@@ -102,3 +102,16 @@ name `unresolvable` to any git guard denial, or split; every line is still denie
 ## Extensions
 
 none (stage 2)
+
+## Amendments (lock epoch 2)
+
+Conflict c-6c3d92f0ac44 (ref `arith-substitution-scan#AC-3`) resolved `test-wrong` by Egor Morozov. Five existing tests of
+the previous bolt used `gh pr merge` as the hidden command inside `((cd sub) && (...))`. With the bash-exact
+classification (AC-3) the line is nested subshells whose commands are scanned, and no git rule denies `gh pr merge`, so
+the old expectation (denial) held only because the line was treated as ambiguous arithmetic. The command in the five
+lines was replaced by `git push --force origin main` with the same obfuscation of the word (`g\it`, `"g"it`,
+`g\<newline>it`, `g""it`, quoted backtick/`$(` segments); the expectation is still a denial.
+
+- `guard-hardening-parens-round1.test.ts`: lines with `g\it` and `"g"it`
+- `guard-hardening-parens-round2.test.ts`: line with `g\<newline>it`
+- `guard-hardening-parens-round3.test.ts`: the two lines with quoted backtick / `$(` segments and the `g""it` line

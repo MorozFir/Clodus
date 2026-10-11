@@ -76,8 +76,8 @@ describe("guard-hardening-parens-round3", () => {
       [
         "((cd sub) && (echo '`'; git push --force origin main; echo '`'))",
         "((cd sub) && (echo '$('; git push --force origin main; echo ')'))",
-        "((cd sub) && (echo '`'; gh pr merge; echo '`'))",
-        "((cd sub) && (echo '$('; gh pr merge; echo ')'))",
+        "((cd sub) && (echo '`'; git push --force origin main; echo '`'))",
+        "((cd sub) && (echo '$('; git push --force origin main; echo ')'))",
       ],
       GIT_GUARD_DENIAL,
     );
@@ -90,7 +90,7 @@ describe("guard-hardening-parens-round3", () => {
       [
         "((cd sub) && (echo \"'\\x\"; git'' push --force origin main))",
         "((cd sub) && (echo \"\\\\\"; git'' push --force origin main))",
-        "((cd sub) && (echo \"'\\x\"; g\"\"h pr merge))",
+        "((cd sub) && (echo \"'\\x\"; g\"\"it push --force origin main))",
       ],
       GIT_GUARD_DENIAL,
     );

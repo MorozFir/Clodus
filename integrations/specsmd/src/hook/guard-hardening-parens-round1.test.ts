@@ -78,7 +78,7 @@ describe("guard-hardening-parens-round1", () => {
       [
         "((cd sub) && (g\\it push --force origin main))",
         "((cd sub) && (gi\\t push --force origin main))",
-        "((cd sub) && (g\\h pr merge))",
+        "((cd sub) && (g\\it push --force origin main))",
       ],
       GIT_GUARD_DENIAL,
     );
@@ -102,7 +102,7 @@ describe("guard-hardening-parens-round1", () => {
       project,
       [
         '((cd sub) && ("g"it push --force origin main))',
-        '((cd sub) && ("g"h pr merge))',
+        '((cd sub) && ("g"it push --force origin main))',
       ],
       GIT_GUARD_DENIAL,
     );

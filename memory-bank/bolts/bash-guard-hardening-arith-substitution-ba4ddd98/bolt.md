@@ -9,7 +9,7 @@ stories:
 created: 2026-10-12T12:00:00Z
 started: 2026-10-12T12:05:00Z
 completed: null
-current_stage: implement
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-10-12T12:25:00Z
@@ -17,6 +17,9 @@ stages_completed:
   - name: test
     completed: 2026-10-12T12:50:00Z
     artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-12T13:20:00Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - bash-guard-hardening-ambiguous-parens-ba4ddd98
 enables_bolts: []
