@@ -423,12 +423,35 @@ async function integrate(
     options.intent,
     options.target,
   );
-  const work = await resolveWorkBranch(
+  const resolved = await resolveWorkBranch(
     environment,
     options.intent,
     options.target,
     topic,
   );
+  if ("state" in resolved) {
+    // EN: The work branch is gone and the integration is recorded: nothing is merged, removed or deleted.
+    // RU: Рабочей ветки нет, интеграция записана: ничего не сливается и не удаляется.
+    return {
+      result: {
+        result: {
+          intent: options.intent,
+          target: options.target,
+          topic: topic.topic,
+          branch: resolved.branch,
+          mode: "local-merge",
+          merge_commit: resolved.integratedCommit,
+          integrated_commit: resolved.integratedCommit,
+          record_commit: null,
+          removed: true,
+          paths: [],
+          message: `${options.target.kind} ${options.target.id} is already integrated (commit ${resolved.integratedCommit}); work branch ${resolved.branch} no longer exists`,
+        },
+      },
+      text: `${options.target.kind} ${options.target.id} is already integrated (commit ${resolved.integratedCommit}); work branch ${resolved.branch} no longer exists`,
+    };
+  }
+  const work = resolved;
   if (work.worktree !== undefined) {
     if (samePath(environment.root, work.worktree)) {
       throw new RefusalError(

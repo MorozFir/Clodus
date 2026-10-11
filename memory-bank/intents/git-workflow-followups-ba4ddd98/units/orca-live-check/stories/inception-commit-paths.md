@@ -2,11 +2,11 @@
 id: inception-commit-paths
 unit: orca-live-check
 intent: git-workflow-followups-ba4ddd98
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T13:40:00Z
+created: 2026-10-11T13:40:00.000Z
 assigned_bolt: orca-live-check-smoke-ba4ddd98
-implemented: false
+implemented: true
 ---
 
 # Story: inception-commit-paths
