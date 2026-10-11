@@ -15,6 +15,8 @@ interface Lexed {
   readonly code: string;
   /** EN: Opening quote offset -> decoded value (`null` for interpolated templates). RU: Смещение открывающей кавычки -> значение (`null` для шаблонов с подстановкой). */
   readonly strings: Map<number, string | null>;
+  /** EN: Same length as the source; only comments are blanked, strings stay. RU: Той же длины, что и исходный текст; заменены пробелами только комментарии, строки сохранены. */
+  readonly plain: string;
 }
 
 const ESCAPES: Record<string, string> = {
@@ -26,11 +28,19 @@ const ESCAPES: Record<string, string> = {
 
 function lex(content: string, go: boolean): Lexed {
   const code = content.split("");
+  const plain = content.split("");
   const strings = new Map<number, string | null>();
   const blank = (from: number, to: number): void => {
     for (let k = from; k < to; k += 1) {
       if (code[k] !== "\n") {
         code[k] = " ";
+      }
+    }
+  };
+  const blankPlain = (from: number, to: number): void => {
+    for (let k = from; k < to; k += 1) {
+      if (plain[k] !== "\n") {
+        plain[k] = " ";
       }
     }
   };
@@ -42,11 +52,13 @@ function lex(content: string, go: boolean): Lexed {
       const end = content.indexOf("\n", i);
       const stop = end === -1 ? content.length : end;
       blank(i, stop);
+      blankPlain(i, stop);
       i = stop;
     } else if (char === "/" && next === "*") {
       const end = content.indexOf("*/", i + 2);
       const stop = end === -1 ? content.length : end + 2;
       blank(i, stop);
+      blankPlain(i, stop);
       i = stop;
     } else if (char === '"' || char === "'" || char === "`") {
       const raw = go && char === "`";
@@ -80,7 +92,7 @@ function lex(content: string, go: boolean): Lexed {
       i += 1;
     }
   }
-  return { code: code.join(""), strings };
+  return { code: code.join(""), strings, plain: plain.join("") };
 }
 
 function bodyRange(code: string, from: number): [number, number] | null {
@@ -123,12 +135,16 @@ interface Node {
   readonly start: number;
   readonly end: number;
   readonly test: boolean;
+  /** EN: The suite is `skipIf`/`runIf`. RU: Набор объявлен через `skipIf`/`runIf`. */
+  readonly conditional?: boolean;
 }
 
 // EN: Only calls that start an expression count: an identifier preceded by `.` or `?.` (ignoring whitespace) is a member of another expression, such as `regex.test(`; modifier chains that start with the identifier stay.
 // RU: Учитываются только вызовы, начинающие выражение: идентификатор после `.` или `?.` (без учёта пробелов) является членом другого выражения, например `regex.test(`; цепочки модификаторов, начинающиеся с идентификатора, сохраняются.
-const JS_CALL =
-  /(?<![\w$])(?<!\.\s*)(describe|suite|it|test)((?:\.(?:skip|only|todo|concurrent|sequential|fails|each|for))*)\s*(\(|`)/g;
+const JS_HEAD = /(?<![\w$])(?<!\.\s*)(describe|suite|it|test)(?![\w$])/g;
+const JS_MODIFIER =
+  /^\.(skip|only|todo|concurrent|sequential|fails|each|for)(?![\w$])/;
+const JS_CONDITION = /^\.(?:skipIf|runIf)\s*\(/;
 // EN: Vitest format placeholders of an `.each` / `.for` title: `%s %d %i %f %j %o %# %$` and `$identifier`.
 // RU: Форматные подстановки vitest в названии `.each` / `.for`: `%s %d %i %f %j %o %# %$` и `$идентификатор`.
 const EACH_PLACEHOLDER = /%[sdifjo#$]|\$[A-Za-z_]/;
@@ -159,20 +175,68 @@ function titleQuote(code: string, from: number): number | null {
   const at = from + (lead?.[0].length ?? 0);
   return QUOTES.includes(code.charAt(at)) ? at : null;
 }
+
+// EN: End offset of the first argument that starts at `from`: the first top-level comma or the closing parenthesis.
+// RU: Смещение конца первого аргумента, начинающегося в `from`: первая запятая верхнего уровня или закрывающая скобка.
+function argumentEnd(code: string, from: number): number {
+  let depth = 0;
+  for (let k = from; k < code.length; k += 1) {
+    const c = code.charAt(k);
+    if (c === "(" || c === "[" || c === "{") {
+      depth += 1;
+    } else if (c === ")" || c === "]" || c === "}") {
+      if (depth === 0) {
+        return k;
+      }
+      depth -= 1;
+    } else if (c === "," && depth === 0) {
+      return k;
+    }
+  }
+  return code.length;
+}
 const GO_FUNC = /\bfunc\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/g;
 const GO_RUN = /\b\w+\.Run\s*\(\s*(["`])/g;
 
 function jsTests(
   lexed: Lexed,
   content: string,
-): { names: string[]; unresolved: number } {
+): { names: string[]; unresolved: number; conditional: string[] } {
   const nodes: Node[] = [];
-  const tests: { index: number; title: string }[] = [];
+  const tests: { index: number; title: string; conditional: boolean }[] = [];
   let unresolved = 0;
-  for (const match of lexed.code.matchAll(JS_CALL)) {
-    const each = /\.(?:each|for)$/.test(match[2] ?? "");
-    const tagged = match[3] === "`";
-    let argsAt = match.index + match[0].length;
+  for (const head of lexed.code.matchAll(JS_HEAD)) {
+    // EN: Modifier chain: plain modifiers and `skipIf(<expr>)` / `runIf(<expr>)` with a balanced condition.
+    // RU: Цепочка модификаторов: простые модификаторы и `skipIf(<expr>)` / `runIf(<expr>)` со сбалансированным условием.
+    let at = head.index + head[0].length;
+    let modifiers = "";
+    let conditional = false;
+    for (;;) {
+      const rest = lexed.code.slice(at);
+      const simple = JS_MODIFIER.exec(rest);
+      const condition = JS_CONDITION.exec(rest);
+      if (simple !== null) {
+        modifiers += simple[0];
+        at += simple[0].length;
+      } else if (condition !== null) {
+        const close = closeParen(lexed.code, at + condition[0].length);
+        if (close === null) {
+          break;
+        }
+        conditional = true;
+        at = close;
+      } else {
+        break;
+      }
+    }
+    const opener = /^\s*(\(|`)/.exec(lexed.code.slice(at));
+    if (opener === null) {
+      continue;
+    }
+    const kind = head[1] ?? "";
+    const each = /\.(?:each|for)$/.test(modifiers);
+    const tagged = opener[1] === "`";
+    let argsAt = at + opener[0].length;
     if (tagged && !each) {
       continue;
     }
@@ -191,12 +255,37 @@ function jsTests(
       }
       argsAt = table + call[0].length;
     }
+    // EN: The callback of a suite is searched only inside the arguments of the same call.
+    // RU: Колбэк набора ищется только внутри аргументов того же вызова.
+    const limit = closeParen(lexed.code, argsAt) ?? lexed.code.length;
+    const bounded = lexed.code.slice(0, limit);
     const quote = titleQuote(lexed.code, argsAt);
     if (quote === null) {
       // EN: A non-literal title of an each-call cannot be resolved statically.
       // RU: Нелитеральное название each-вызова нельзя определить статически.
       if (each) {
         unresolved += 1;
+        // EN: A suite level with a non-literal title stays in the names as the title expression (comments removed, blanks collapsed).
+        // RU: Уровень набора с нелитеральным названием остается в именах как выражение названия (без комментариев, пробелы схлопнуты).
+        if (kind === "describe" || kind === "suite") {
+          const end = Math.min(argumentEnd(lexed.code, argsAt), limit);
+          const callback = /(=>|\))\s*\{/.exec(bounded.slice(end));
+          const range =
+            callback === null ? null : bodyRange(bounded, end + callback.index);
+          const expression = lexed.plain
+            .slice(argsAt, end)
+            .replace(/\s+/g, " ")
+            .trim();
+          if (range !== null && expression !== "") {
+            nodes.push({
+              name: expression,
+              start: range[0],
+              end: range[1],
+              test: false,
+              conditional,
+            });
+          }
+        }
       }
       continue;
     }
@@ -213,32 +302,42 @@ function jsTests(
     if (title === null) {
       unresolved += 1;
     }
-    if (match[1] === "describe" || match[1] === "suite") {
-      const callback = /(=>|\))\s*\{/.exec(lexed.code.slice(titleEnd));
+    if (kind === "describe" || kind === "suite") {
+      const callback = /(=>|\))\s*\{/.exec(bounded.slice(titleEnd));
       if (callback !== null) {
-        const range = bodyRange(lexed.code, titleEnd + callback.index);
+        const range = bodyRange(bounded, titleEnd + callback.index);
         if (range !== null) {
           nodes.push({
             name: title ?? written,
             start: range[0],
             end: range[1],
             test: false,
+            conditional,
           });
         }
       }
     } else if (title !== null) {
-      tests.push({ index: quote, title });
+      tests.push({ index: quote, title, conditional });
     }
   }
   const names: string[] = [];
+  const skipped: string[] = [];
   for (const test of tests) {
-    const ancestors = nodes
+    const enclosing = nodes
       .filter((node) => node.start < test.index && test.index < node.end)
-      .sort((a, b) => a.start - b.start)
-      .map((node) => node.name);
-    names.push([...ancestors, test.title].join(" > "));
+      .sort((a, b) => a.start - b.start);
+    const name = [...enclosing.map((node) => node.name), test.title].join(
+      " > ",
+    );
+    names.push(name);
+    if (
+      test.conditional ||
+      enclosing.some((node) => node.conditional === true)
+    ) {
+      skipped.push(name);
+    }
   }
-  return { names, unresolved };
+  return { names, unresolved, conditional: skipped };
 }
 
 function goTests(lexed: Lexed): string[] {
@@ -312,7 +411,7 @@ export function scanTestFile(
   const go = file.endsWith(".go");
   const lexed = lex(content, go);
   const scanned = go
-    ? { names: goTests(lexed), unresolved: 0 }
+    ? { names: goTests(lexed), unresolved: 0, conditional: [] }
     : jsTests(lexed, content);
   return {
     tests: [...new Set(scanned.names)].sort(),
@@ -430,4 +529,17 @@ export function maxTolerance(file: string, content: string): number | null {
     }
   }
   return values.length === 0 ? null : Math.max(...values);
+}
+
+/**
+ * EN: Names of the tests that are conditionally skipped: their own call or an enclosing suite is `skipIf` / `runIf`
+ * EN: (vitest only; Go files give an empty list). A runner list omits such tests when the condition holds.
+ * RU: Имена условно пропускаемых тестов: их собственный вызов или объемлющий набор объявлен через `skipIf` / `runIf`
+ * RU: (только vitest; для файлов Go список пуст). Список средства запуска не содержит такие тесты, когда условие выполнено.
+ */
+export function conditionalTestNames(file: string, content: string): string[] {
+  if (file.endsWith(".go")) {
+    return [];
+  }
+  return [...new Set(jsTests(lex(content, false), content).conditional)].sort();
 }

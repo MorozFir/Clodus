@@ -2,11 +2,11 @@
 id: unreported-locked-tests-signal
 unit: lock-test-names
 intent: gate-test-scan-each
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T20:09:24Z
+created: 2026-10-09T20:09:24.000Z
 assigned_bolt: lock-test-names-unreported-signal
-implemented: false
+implemented: true
 ---
 
 # Story: unreported-locked-tests-signal

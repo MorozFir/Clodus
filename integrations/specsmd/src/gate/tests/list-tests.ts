@@ -68,15 +68,35 @@ export function parseVitestList(
   return result;
 }
 
-// EN: Failure reason with the last lines of the command output appended when there are any.
-// RU: Причина сбоя с добавленными последними строками вывода команды, если они есть.
+// EN: ANSI escape sequences: CSI (`ESC [ ... final`), OSC (`ESC ] ... BEL|ESC \`) and two-character escapes.
+// RU: Escape-последовательности ANSI: CSI (`ESC [ ... финальный`), OSC (`ESC ] ... BEL|ESC \`) и двухсимвольные escape.
+/* eslint-disable no-control-regex */
+const ANSI =
+  /\u001b\[[\u0020-\u003f]*[\u0040-\u007e]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|\u001b[\u0020-\u007e]/g;
+// EN: C0 controls, DEL, C1 controls and the Unicode line and paragraph separators.
+// RU: Управляющие символы C0, DEL, управляющие символы C1 и разделители строк и абзацев Unicode.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
+/* eslint-enable no-control-regex */
+
+// EN: Text on one line without control characters: escape sequences are removed, every run of control characters and blanks becomes a single space.
+// RU: Текст в одну строку без управляющих символов: escape-последовательности удаляются, каждая серия управляющих символов и пробелов заменяется одним пробелом.
+function oneLine(text: string): string {
+  return text
+    .replace(ANSI, "")
+    .replace(CONTROL, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+// EN: Failure reason with the last lines of the command output appended on the same line when there are any.
+// RU: Причина сбоя с добавленными в той же строке последними строками вывода команды, если они есть.
 function withOutput(reason: string, outputTail: string): string {
-  const tail = outputTail.trim();
+  const tail = oneLine(outputTail);
   return tail === "" ? reason : `${reason}: ${tail}`;
 }
 
 function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return oneLine(error instanceof Error ? error.message : String(error));
 }
 
 /**
@@ -138,7 +158,7 @@ export async function listTestNames(options: {
   } catch (error) {
     const reason =
       error instanceof ConfigError
-        ? error.message
+        ? oneLine(error.message)
         : `commands.list output is invalid: ${describeError(error)}`;
     return { ok: false, reason };
   }

@@ -237,6 +237,13 @@ export interface TamperResult {
   readonly removed: readonly string[];
 }
 
+/** EN: A locked test that no stability rerun reports. RU: Зафиксированный тест, который не попал ни в один отчет повторных запусков. */
+export interface UnreportedTest {
+  readonly test: string;
+  readonly reason: "not-in-report";
+  readonly names_source: NamesSource;
+}
+
 /** EN: `gates/<gate>-<round>-<attempt>.json` (`aidlc-gate-report/v1`). RU: `gates/<gate>-<round>-<attempt>.json` (`aidlc-gate-report/v1`). */
 export interface GateReport {
   readonly schema: "aidlc-gate-report/v1";
@@ -255,6 +262,7 @@ export interface GateReport {
   readonly not_reproduced?: readonly string[];
   readonly failing_tests?: readonly string[];
   readonly flaky_tests?: readonly string[];
+  readonly unreported_tests?: readonly UnreportedTest[];
   readonly tamper?: TamperResult;
   readonly coverage?: CoverageSummary;
   readonly mutation?: {
