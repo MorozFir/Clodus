@@ -8,11 +8,35 @@
         "internal/app/research_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "internal/research/config/guard_bounds_test.go",
+        "internal/research/guard/fragments_extension_test.go",
+        "internal/research/guard/git_source_extension_test.go",
+        "internal/research/guard/module_settings_audit_test.go",
+        "internal/research/guard/observer_extension_test.go",
+        "internal/research/guard/secrets_extension_test.go",
+        "internal/research/module_doc_test.go",
+        "internal/research/router/observer_cancel_test.go"
+      ],
+      "findings": [
+        "f-0942b7799717",
+        "f-1e3b952c8e8f",
+        "f-58b0530bd6eb",
+        "f-5b260c2cd92f",
+        "f-7683cae65bd3",
+        "f-9678bf567bf4",
+        "f-aac97bd9c236",
+        "f-f622643304ed"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "research-gateway-guard",
-  "created": "2026-10-11T11:59:21.712Z",
-  "epoch": 2,
+  "created": "2026-10-11T12:36:05.586Z",
+  "epoch": 3,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -979,6 +1003,19 @@
         "TestLoad_UnknownKeyNamesPath"
       ]
     },
+    "internal/research/config/guard_bounds_test.go": {
+      "assertions": 11,
+      "sha256": "303da85d946e50c08b7b3438112244d47caf29a4a0a5d921f3e142563ad2fc2b",
+      "skip_markers": 0,
+      "tests": [
+        "TestLoad_MaxCodeFragmentTooLargeFails",
+        "TestLoad_MaxCodeFragmentTooLargeFails/200_is_the_largest_accepted_length",
+        "TestLoad_MaxCodeFragmentTooLargeFails/201_is_rejected",
+        "TestLoad_MaxCodeFragmentTooLargeFails/a_huge_value_is_rejected",
+        "TestLoad_BroadAllowlistPatternFails",
+        "TestLoad_NarrowAllowlistPatternsLoad"
+      ]
+    },
     "internal/research/config/guard_config_test.go": {
       "assertions": 21,
       "sha256": "37957fb1ca25dac612543a2170b8449dc141d02108e24cd47ab80c08b3675b1e",
@@ -1157,6 +1194,21 @@
         "TestRegistryEndpoints_EmptyBaseURLIsNoEndpoint"
       ]
     },
+    "internal/research/guard/fragments_extension_test.go": {
+      "assertions": 21,
+      "sha256": "3d26a95c74fd5b41468b3444b59ebeff1691bd43e893867b37fa1edcb712162d",
+      "skip_markers": 0,
+      "tests": [
+        "TestIndex_LongQueryScanIsBounded",
+        "TestIndex_LongQueryScanHonoursContext",
+        "TestIndex_LongQueryStillFindsVerbatimFragment",
+        "TestIndex_NulAfterSniffWindowKeepsFileIndexed",
+        "TestIndex_NulInsideSniffWindowSkipsFile",
+        "TestCheckQuery_IndexUnavailableIsReasonedViolation",
+        "TestCheckQuery_ShortQueryPassesWhenIndexUnavailable",
+        "TestRouter_IndexUnavailableGivesGuardUnavailableReason"
+      ]
+    },
     "internal/research/guard/fragments_test.go": {
       "assertions": 56,
       "sha256": "434f6875fe6593acfee36b01244fcfb1f00d4f3e9c27ea2404e80251900f24bb",
@@ -1181,6 +1233,15 @@
         "TestIndex_ReadErrorSkipsFile",
         "TestIndex_ContextCancelled",
         "TestIndex_IsLazy"
+      ]
+    },
+    "internal/research/guard/git_source_extension_test.go": {
+      "assertions": 6,
+      "sha256": "421ba943bb3d5ef2fa231905e8a01785f0858266989f984ce3e9c20aac9dcc68",
+      "skip_markers": 0,
+      "tests": [
+        "TestGitSource_SubdirectoryListsWholeRepository",
+        "TestGitSource_SubdirectoryIndexFindsSiblingFragment"
       ]
     },
     "internal/research/guard/git_source_test.go": {
@@ -1230,6 +1291,16 @@
       "skip_markers": 0,
       "tests": []
     },
+    "internal/research/guard/module_settings_audit_test.go": {
+      "assertions": 18,
+      "sha256": "d9ab4d7d9eb80a1729308ebfd655df2d3759405ac549757f91e3fb59855ce0a7",
+      "skip_markers": 0,
+      "tests": [
+        "TestModule_DefaultSettingsStartSilently",
+        "TestModule_NonDefaultSettingsWarnAndAuditAtStartup",
+        "TestModule_SettingsAuditHashCoversSettings"
+      ]
+    },
     "internal/research/guard/module_test.go": {
       "assertions": 23,
       "sha256": "d172a4a94ee2426ca7cbb9a8c70ad26b9c41e1324c1c1540545fd1a851bad59d",
@@ -1242,6 +1313,14 @@
         "TestModule_AllowlistSettingApplied",
         "TestModule_UnknownSecurityKeyFailsBuild",
         "TestModule_SecretAllowlistFromSettings"
+      ]
+    },
+    "internal/research/guard/observer_extension_test.go": {
+      "assertions": 7,
+      "sha256": "b2c460064715bd88969f09dc8a2f16983f15ccefee1ef343ceea4d7e9cb70c1d",
+      "skip_markers": 0,
+      "tests": [
+        "TestAuditObserver_CancelledContextKeepsLocalProviderUnaudited"
       ]
     },
     "internal/research/guard/observer_test.go": {
@@ -1300,6 +1379,27 @@
         "TestPolicy_PropertyLiteralAddressIsLocalIffLoopbackPrivateOrLinkLocal"
       ]
     },
+    "internal/research/guard/secrets_extension_test.go": {
+      "assertions": 23,
+      "sha256": "b4dad19f8886ae1f6b05a1e6b5ab64f206eba0d2a410042439832fe04858c3ce",
+      "skip_markers": 0,
+      "tests": [
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged",
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged/DB_PASSWORD_double_quotes",
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged/OPENAI_API_KEY_double_quotes",
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged/GITHUB_TOKEN_single_quotes",
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged/client_secret_with_colon_and_space",
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged/access_token_with_spaces_around_equals",
+        "TestDetector_PrefixedNamesWithQuotedValuesAreFlagged/json_style_quoted_key",
+        "TestDetector_PrefixedNamesWithShortQuotedValuesAreClean",
+        "TestDetector_UnquotedAssignmentsAreFlagged",
+        "TestDetector_UnquotedProseIsNotFlagged",
+        "TestCheckFetch_UnquotedSecretInQueryStringRejected",
+        "TestCheckQuery_UnquotedSecretRejected",
+        "TestDetector_AllowlistMatchesSecretValueOnly",
+        "TestDetector_AllowlistMatchingTheValueSuppressesURLCredentials"
+      ]
+    },
     "internal/research/guard/secrets_test.go": {
       "assertions": 25,
       "sha256": "ce32cc6060a01d7d098d83c0d9cfeaecd0503a3e452b2c5cb683bc2ce4f64be0",
@@ -1340,6 +1440,14 @@
         "TestLoadSettings_Values/empty_local_providers_differs_from_an_absent_key",
         "TestLoadSettings_UnknownKeyNamesPath",
         "TestLoadSettings_SectionNameIsSecurity"
+      ]
+    },
+    "internal/research/module_doc_test.go": {
+      "assertions": 6,
+      "sha256": "e301afb11979c624ea19d68e6058e7beaae8031e4cd3aabacbecc6f042d2724c",
+      "skip_markers": 0,
+      "tests": [
+        "TestModule_PackageCommentNamesGuardInBothLanguages"
       ]
     },
     "internal/research/module_test.go": {
@@ -1416,6 +1524,15 @@
       "skip_markers": 0,
       "tests": [
         "TestAsDecorator_NilDecoratorIsSkippedOrRejected"
+      ]
+    },
+    "internal/research/router/observer_cancel_test.go": {
+      "assertions": 11,
+      "sha256": "21aec80c68526e0bf355d3e294f90978a3bc3bb2d1cd255b094da1a8ce971497",
+      "skip_markers": 0,
+      "tests": [
+        "TestRoute_ObserverSeesCancelledCall",
+        "TestRoute_ObserverErrorIsJoinedWithCancellation"
       ]
     },
     "internal/research/router/observer_fx_test.go": {
