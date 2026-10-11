@@ -47,10 +47,10 @@ describe("scanTestFile (TypeScript)", () => {
   it("lists tests with ancestors joined by ' > '", () => {
     expect(scan.tests).toEqual([
       "outer > a",
-      "outer > inner > b",
-      "outer > inner > c",
       "outer > d",
       "outer > e",
+      "outer > inner > b",
+      "outer > inner > c",
       "outer > opts > quoted 'single'",
       "top",
     ]);
@@ -69,6 +69,7 @@ describe("scanTestFile (TypeScript)", () => {
       tests: [],
       assertions: 0,
       skip_markers: 0,
+      unresolved_titles: 0,
     });
   });
 
@@ -114,9 +115,9 @@ describe("scanTestFile (Go)", () => {
   it("lists test functions and literal subtests with Go name rules", () => {
     expect(scan.tests).toEqual([
       "TestA",
+      "TestA/sub-two",
       "TestA/sub_one",
       "TestA/sub_one/deep",
-      "TestA/sub-two",
       "TestB",
       "TestC_Table",
     ]);

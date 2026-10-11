@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "finding": "f-4202eb086bc6",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-117",
+      "note": "An all-conditional file absent from a successful listing is recorded with runner source and no names; the code does what the finding describes."
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:57-60",
+      "note": "Plan interface 3 prescribes exactly this record: names_source runner, tests [], unresolved_titles 0 for this case."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/requirements.md:78-81",
+      "note": "FR-5 requires that a scan -> runner source change does not compare names and that only the assertion and skip-marker checks apply to a changed file, which lock.ts:211-213 implements."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:228-239",
+      "note": "For runner-sourced files, conditionally skipped tests were never in the locked names (the runner omits them), so the new record matches the existing runner semantics for conditional tests."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an all-conditional test file absent from the runner listing must keep its scanned names in the lock so later deletions are caught by name. lock.ts:112-117 records it as runner with tests [], exactly as plan interface 3 (vc-01-plan.md:57-60) prescribes, and the skipped name check on scan -> runner is the FR-5 rule at requirements.md:78-81. The behaviour the finding expects contradicts the plan contract rather than a criterion it violates, and conditional tests of runner-sourced files were never name-locked before this bolt either, so this is a design question for the plan owner, not a defect against the spec."
+}

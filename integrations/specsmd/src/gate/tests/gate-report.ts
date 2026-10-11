@@ -24,6 +24,7 @@ const KEYS = [
   "not_reproduced",
   "failing_tests",
   "flaky_tests",
+  "unreported_tests",
   "tamper",
   "coverage",
   "mutation",
@@ -159,6 +160,23 @@ export function validateGateReport(value: unknown): string[] {
     if (report[key] !== undefined) {
       shape.strings(report[key], key);
     }
+  }
+  if (report.unreported_tests !== undefined) {
+    shape.array(report.unreported_tests, "unreported_tests", (item, path) => {
+      const entry = shape.object(item, path, [
+        "test",
+        "reason",
+        "names_source",
+      ]);
+      if (entry !== null) {
+        shape.string(entry.test, `${path}.test`);
+        shape.oneOf(entry.reason, `${path}.reason`, ["not-in-report"]);
+        shape.oneOf(entry.names_source, `${path}.names_source`, [
+          "runner",
+          "scan",
+        ]);
+      }
+    });
   }
   if (report.tamper !== undefined) {
     const tamper = shape.object(report.tamper, "tamper", [

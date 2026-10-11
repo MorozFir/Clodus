@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "finding": "f-b2f61e539d53",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:228-239",
+      "note": "For a runner-sourced file, exempt is every name the static scan of the new content marks conditional, with no check that the name was conditional in the locked epoch; a locked name b that became skipIf is dropped from the removal check."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:246-251",
+      "note": "The only remaining guard is the per-file skip_markers count, which is unchanged when one .skipIf( moves from test c to test b."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:208-221",
+      "note": "countOccurrences is a substring count over the whole file, so markers are not tied to test names."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:509",
+      "note": "skip_markers is computed from that file-wide count."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/config.ts:48-56",
+      "note": "Default skip patterns include .skipIf( and .runIf(, so locked [a,b] with one marker and new [a,c] with one marker compare equal."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:320-325",
+      "note": "createLock refuses only on additiveViolations, so no other check catches the newly conditional locked name."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:22",
+      "note": "AC-1 requires a skip-marker violation for the locked test that is rewritten to skipIf/runIf."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a locked runner-listed test that becomes skipIf/runIf is reported when the per-file marker count stays the same. In additiveViolations the exempt list is every name that is conditional in the new content (lock.ts:228-233), and the only other check is the file-wide count at lock.ts:246, so the finding's trigger (locked [a,b] with one marker, new content with b skipIf and c un-skipped, runner lists [a,c]) yields no violation. AC-1 asks for a violation for that test, so the criterion is not met when a marker moves within the file; medium fits because the file must already have a skip marker for this to happen."
+}

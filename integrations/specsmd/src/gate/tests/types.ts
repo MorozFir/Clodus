@@ -9,6 +9,7 @@ export const COMMAND_NAMES = [
   "test_selected",
   "coverage",
   "mutation",
+  "list",
 ] as const;
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
@@ -24,7 +25,14 @@ export interface ProfileConfig {
   readonly detect: readonly string[];
   readonly production_globs: readonly string[];
   readonly test_globs: readonly string[];
-  readonly commands: Readonly<Record<CommandName, Command | null>>;
+  /**
+   * EN: Profile commands; `list` (test names without running tests) is optional and absent means `null`.
+   * RU: Команды профиля; `list` (имена тестов без запуска) необязательна, отсутствие означает `null`.
+   */
+  readonly commands: Readonly<
+    Record<Exclude<CommandName, "list">, Command | null>
+  > &
+    Readonly<Partial<Record<"list", Command | null>>>;
   readonly report_format: ReportFormat;
   readonly coverage_format: CoverageFormat;
   readonly mutation_format: MutationFormat;
@@ -111,11 +119,17 @@ export const ACCEPTED_RED_CLASSES: readonly FailureClass[] = [
   "not-implemented",
 ];
 
+/** EN: Where the locked test names come from. RU: Откуда взяты имена тестов в блокировке. */
+export type NamesSource = "runner" | "scan";
+
 export interface LockedFile {
   readonly sha256: string;
   readonly tests: readonly string[];
   readonly assertions: number;
   readonly skip_markers: number;
+  /** EN: Absent in locks written before the runner-listed names. RU: Отсутствует в блокировках, записанных до имен из списка средства запуска. */
+  readonly names_source?: NamesSource;
+  readonly unresolved_titles?: number;
 }
 
 export interface LockAmendment {
@@ -125,6 +139,12 @@ export interface LockAmendment {
   readonly conflict?: string;
   readonly approved_by?: string;
   readonly files: readonly string[];
+  readonly source_transitions?: readonly {
+    readonly file: string;
+    readonly from: NamesSource;
+    readonly to: NamesSource;
+  }[];
+  readonly unchanged_name_changes?: readonly string[];
 }
 
 /** EN: `verification/test-lock.json` (`aidlc-test-lock/v1`). RU: `verification/test-lock.json` (`aidlc-test-lock/v1`). */
@@ -217,6 +237,13 @@ export interface TamperResult {
   readonly removed: readonly string[];
 }
 
+/** EN: A locked test that no stability rerun reports. RU: Зафиксированный тест, который не попал ни в один отчет повторных запусков. */
+export interface UnreportedTest {
+  readonly test: string;
+  readonly reason: "not-in-report";
+  readonly names_source: NamesSource;
+}
+
 /** EN: `gates/<gate>-<round>-<attempt>.json` (`aidlc-gate-report/v1`). RU: `gates/<gate>-<round>-<attempt>.json` (`aidlc-gate-report/v1`). */
 export interface GateReport {
   readonly schema: "aidlc-gate-report/v1";
@@ -235,6 +262,7 @@ export interface GateReport {
   readonly not_reproduced?: readonly string[];
   readonly failing_tests?: readonly string[];
   readonly flaky_tests?: readonly string[];
+  readonly unreported_tests?: readonly UnreportedTest[];
   readonly tamper?: TamperResult;
   readonly coverage?: CoverageSummary;
   readonly mutation?: {

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 1,
+  "finding": "f-0344c63c053f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:101", "note": "IMPORT_BLOCK captures `[^)]*`, so the capture ends at the first ')' anywhere in the block, including one inside a `//` comment." },
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:219-229", "note": "importPaths matches IMPORT_BLOCK and IMPORT_SINGLE on raw `content`, not on the comment-blanked text that scanGoRuns uses (line 157); IMPORT_SINGLE needs `^import` so it cannot recover the lost path." },
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:265-273", "note": "When the utility path is lost, imported is false, widened is false, scan.functions is empty (`testutil.RunCases(` does not match RUN_CALL `.Run\\s*(`), and the file is skipped." },
+    { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-subtest-owner-ranges.md:24", "note": "AC-1 requires an importer of a dynamic utility package to be resolved or reported unresolved, never silently locked without its cases." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a ')' inside a comment in a Go import block truncates the collected import paths. IMPORT_BLOCK at line 101 stops at the first ')' and importPaths (219-229) runs it on raw content, so with `\"testing\" // stdlib (see docs)` the capture ends before `\"example.com/m/u/testutil\"`, and line 265 yields imported false, after which line 272 drops the file from the dynamic result. That is the silent lock without cases that AC-1 forbids; the trigger needs a parenthesis in a comment inside the block, which keeps severity low."
+}

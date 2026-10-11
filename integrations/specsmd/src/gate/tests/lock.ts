@@ -7,11 +7,14 @@ import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Hex } from "../../shared/hash.js";
 import { canonicalJson } from "./canonical-json.js";
+import { goSubtestNames, packageDynamicRuns } from "./go-subtests.js";
+import { listTestNames } from "./list-tests.js";
 import { isRecord, Shape } from "./shape.js";
 import {
   countCatchAllHandlers,
   extractLiterals,
   maxTolerance,
+  conditionalTestNames,
   scanTestFile,
 } from "./test-scan.js";
 import type {
@@ -19,6 +22,7 @@ import type {
   GateReport,
   LockAmendment,
   LockedFile,
+  NamesSource,
   GateSignal,
   SpecialCasingSignal,
   TamperResult,
@@ -65,6 +69,10 @@ export interface CreateLockOptions {
     readonly files: readonly string[];
   };
   readonly now?: () => Date;
+  /** EN: Timeout of the list command in milliseconds. RU: Таймаут команды перечня в миллисекундах. */
+  readonly timeoutMs?: number;
+  /** EN: Receives every warning of the lock (fallback to the scan, source transitions). RU: Получает каждое предупреждение блокировки (возврат к разбору, смена источника). */
+  readonly onWarning?: (message: string) => void;
 }
 
 const SCANNED = /\.(?:ts|tsx|js|jsx|mjs|cjs|go)$/;
@@ -74,12 +82,19 @@ function isScanned(path: string): boolean {
 }
 
 /**
- * EN: Hash, test names, assertion and skip counts of every work tree file that matches `test_globs`.
+ * EN: Hash, test names, assertion and skip counts of every work tree file that matches `test_globs`. Names of a file
+ * EN: present in `listed` come from the runner; any other file is scanned statically.
  * RU: Хеш, имена тестов, число утверждений и пропусков каждого файла рабочего дерева, подходящего под `test_globs`.
+ * RU: Имена файла из `listed` взяты у средства запуска; остальные файлы разбираются статически.
+ * EN: When `conditionalNames` is given it receives the names of conditionally skipped tests (`skipIf`/`runIf`) found by the static scan of every scanned file (not written to the lock).
+ * RU: Если задан `conditionalNames`, он получает имена условно пропускаемых тестов (`skipIf`/`runIf`), найденные статическим разбором каждого разбираемого файла (в блокировку не пишутся).
  */
 export async function snapshotTestFiles(
   cwd: string,
   config: EffectiveConfig,
+  listed?: ReadonlyMap<string, readonly string[]>,
+  conditionalNames?: Map<string, readonly string[]>,
+  previous?: TestLock,
 ): Promise<Record<string, LockedFile>> {
   const profile = config.profile_config;
   const result: Record<string, LockedFile> = {};
@@ -87,20 +102,106 @@ export async function snapshotTestFiles(
     const bytes = await readFile(join(cwd, path));
     const scan = isScanned(path)
       ? scanTestFile(path, bytes.toString("utf8"), profile)
-      : { tests: [], assertions: 0, skip_markers: 0 };
-    result[path] = {
-      sha256: sha256Hex(bytes),
-      tests: scan.tests,
-      assertions: scan.assertions,
-      skip_markers: scan.skip_markers,
-    };
+      : { tests: [], assertions: 0, skip_markers: 0, unresolved_titles: 0 };
+    const conditional = isScanned(path)
+      ? conditionalTestNames(path, bytes.toString("utf8"))
+      : [];
+    if (conditionalNames !== undefined && isScanned(path)) {
+      conditionalNames.set(path, conditional);
+    }
+    // EN: A file absent from a successful runner listing whose scanned tests are all conditionally skipped is a runner-listed file with no listed tests.
+    // RU: Файл, отсутствующий в успешном списке средства запуска, все найденные тесты которого пропускаются условно, - это файл из списка без перечисленных тестов.
+    // EN: A file the previous epoch locked as `scan` stays scanned, so the additive check compares names.
+    // RU: Файл, записанный в предыдущей эпохе как `scan`, остается разобранным, чтобы проверка добавления сравнивала имена.
+    const before = previous?.files[path];
+    const isAllConditional =
+      listed !== undefined &&
+      !listed.has(path) &&
+      (before === undefined || namesSourceOf(before) !== "scan") &&
+      scan.tests.length > 0 &&
+      scan.tests.every((name) => conditional.includes(name));
+    const runnerNames = isAllConditional ? [] : listed?.get(path);
+    result[path] =
+      runnerNames === undefined
+        ? {
+            sha256: sha256Hex(bytes),
+            tests: scan.tests,
+            assertions: scan.assertions,
+            skip_markers: scan.skip_markers,
+            names_source: "scan",
+            unresolved_titles: scan.unresolved_titles,
+          }
+        : {
+            sha256: sha256Hex(bytes),
+            tests: [...new Set(runnerNames)].sort(),
+            assertions: scan.assertions,
+            skip_markers: scan.skip_markers,
+            names_source: "runner",
+            unresolved_titles: 0,
+          };
   }
   return result;
+}
+
+/**
+ * EN: Name source of a locked file; locks written before the runner-listed names are `scan`.
+ * RU: Источник имен файла в блокировке; блокировки, записанные до имен из списка средства запуска, имеют источник `scan`.
+ */
+export function namesSourceOf(file: LockedFile): NamesSource {
+  return file.names_source ?? "scan";
+}
+
+/**
+ * EN: Unresolved title count of a locked file; absent means 0.
+ * RU: Число нераспознанных названий файла в блокировке; отсутствие означает 0.
+ */
+export function unresolvedTitlesOf(file: LockedFile): number {
+  return file.unresolved_titles ?? 0;
+}
+
+function sourceTransitions(
+  previous: TestLock,
+  files: Record<string, LockedFile>,
+): { file: string; from: NamesSource; to: NamesSource }[] {
+  const result: { file: string; from: NamesSource; to: NamesSource }[] = [];
+  for (const [file, before] of Object.entries(previous.files)) {
+    const after = files[file];
+    if (after !== undefined && namesSourceOf(before) !== namesSourceOf(after)) {
+      result.push({
+        file,
+        from: namesSourceOf(before),
+        to: namesSourceOf(after),
+      });
+    }
+  }
+  return result.sort((a, b) =>
+    a.file < b.file ? -1 : a.file > b.file ? 1 : 0,
+  );
+}
+
+function unchangedNameChanges(
+  previous: TestLock,
+  files: Record<string, LockedFile>,
+): string[] {
+  const result: string[] = [];
+  for (const [path, before] of Object.entries(previous.files)) {
+    const after = files[path];
+    if (
+      after !== undefined &&
+      after.sha256 === before.sha256 &&
+      canonicalJson([...before.tests].sort()) !==
+        canonicalJson([...after.tests].sort())
+    ) {
+      result.push(path);
+    }
+  }
+  return result.sort();
 }
 
 function additiveViolations(
   previous: TestLock,
   files: Record<string, LockedFile>,
+  conditionalNames: ReadonlyMap<string, readonly string[]>,
 ): { file: string; message: string }[] {
   const violations: { file: string; message: string }[] = [];
   for (const [path, before] of Object.entries(previous.files)) {
@@ -109,8 +210,33 @@ function additiveViolations(
       violations.push({ file: path, message: `${path}: locked file removed` });
       continue;
     }
-    for (const test of before.tests) {
-      if (!after.tests.includes(test)) {
+    // EN: Names of different sources are not comparable: a source change skips the name check only.
+    // RU: Имена из разных источников несопоставимы: смена источника пропускает только проверку имен.
+    // EN: Names of a byte-identical file are not compared: only the way they are read can have changed.
+    // RU: Имена побайтно совпадающего файла не сравниваются: могло измениться только их чтение.
+    const changed = before.sha256 !== after.sha256;
+    const comparable =
+      namesSourceOf(before) === namesSourceOf(after) && changed;
+    // EN: A changed file that lost its runner names cannot be compared: refuse unless an amendment covers it.
+    // RU: Измененный файл, потерявший имена от средства запуска, не сравнить: отказ, если поправка его не покрывает.
+    if (
+      changed &&
+      namesSourceOf(before) === "runner" &&
+      namesSourceOf(after) === "scan"
+    ) {
+      violations.push({
+        file: path,
+        message: `${path}: names source changed from runner to scan on a changed file; test names cannot be compared`,
+      });
+    }
+    // EN: A runner list omits conditionally skipped tests: an omitted name is exempt only when the static scan of the new content records it as `skipIf`/`runIf`; any other omission is a removal.
+    // RU: Список средства запуска не содержит условно пропущенные тесты: пропущенное имя допустимо, только если статический разбор нового содержимого относит его к `skipIf`/`runIf`; любое другое пропавшее имя считается удалением.
+    const exempt =
+      namesSourceOf(after) === "runner"
+        ? (conditionalNames.get(path) ?? [])
+        : [];
+    for (const test of comparable ? before.tests : []) {
+      if (!after.tests.includes(test) && !exempt.includes(test)) {
         violations.push({
           file: path,
           message: `${path}: test removed "${test}"`,
@@ -134,6 +260,64 @@ function additiveViolations(
 }
 
 /**
+ * EN: Replaces the scanned names of Go test files that contain dynamic `t.Run` calls with the names of a
+ * EN: `go test -json` run; a file whose names cannot be obtained keeps the scan and counts its dynamic calls.
+ * RU: Заменяет разобранные имена файлов Go-тестов с динамическими вызовами `t.Run` именами из запуска
+ * RU: `go test -json`; файл, имена которого получить нельзя, сохраняет разбор и считает свои динамические вызовы.
+ */
+async function applyGoSubtestNames(
+  options: CreateLockOptions,
+  files: Record<string, LockedFile>,
+  warn: (message: string) => void,
+): Promise<void> {
+  const contents = new Map<string, string>();
+  for (const path of Object.keys(files)) {
+    if (path.endsWith(".go") && isScanned(path)) {
+      contents.set(path, await readFile(join(options.cwd, path), "utf8"));
+    }
+  }
+  const dynamic = packageDynamicRuns(contents);
+  if (dynamic.size === 0) {
+    return;
+  }
+  const outcomes = await goSubtestNames({
+    cwd: options.cwd,
+    profile: options.config.profile_config,
+    files: contents,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  for (const [path, runs] of dynamic) {
+    const entry = files[path];
+    const outcome = outcomes.get(path);
+    if (entry === undefined) {
+      continue;
+    }
+    if (outcome?.ok === true) {
+      const kept = entry.tests.filter(
+        (name) => !runs.functions.includes(name.split("/")[0] ?? ""),
+      );
+      files[path] = {
+        ...entry,
+        tests: [...new Set([...kept, ...outcome.names])].sort(),
+        names_source: "runner",
+        unresolved_titles: 0,
+      };
+    } else {
+      files[path] = {
+        ...entry,
+        names_source: "scan",
+        unresolved_titles: runs.calls,
+      };
+      warn(
+        `${path}: Go subtest names come from the static scan: ${outcome?.reason ?? "no result"}`,
+      );
+    }
+  }
+}
+
+/**
  * EN: Creates epoch 1, or the next epoch when `previous` is given. Later epochs are additive-only unless an approved amendment covers the file.
  * RU: Создает эпоху 1 или следующую эпоху при заданном `previous`. Последующие эпохи только добавляют, если файл не покрыт утвержденной поправкой.
  */
@@ -151,7 +335,28 @@ export async function createLock(
       `previous lock belongs to bolt ${previous.bolt}`,
     ]);
   }
-  const files = await snapshotTestFiles(options.cwd, options.config);
+  const warn = options.onWarning ?? (() => undefined);
+  const listing = await listTestNames({
+    cwd: options.cwd,
+    profile: options.config.profile_config,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  if (!listing.ok) {
+    warn(`test names come from the static scan: ${listing.reason}`);
+  }
+  const conditionalNames = new Map<string, readonly string[]>();
+  const files = await snapshotTestFiles(
+    options.cwd,
+    options.config,
+    listing.ok ? listing.files : undefined,
+    conditionalNames,
+    previous,
+  );
+  if (options.config.profile_config.report_format === "go-test-json") {
+    await applyGoSubtestNames(options, files, warn);
+  }
   const created = (options.now ?? (() => new Date()))().toISOString();
   const base = {
     schema: "aidlc-test-lock/v1" as const,
@@ -163,8 +368,24 @@ export async function createLock(
   if (previous === undefined) {
     return { ...base, epoch: 1, amendments: [] };
   }
+  const transitions = sourceTransitions(previous, files);
+  for (const transition of transitions) {
+    if (transition.from === "runner") {
+      warn(
+        `${transition.file}: names source changed from runner to scan; test names are not compared`,
+      );
+    }
+  }
+  const nameChanges = unchangedNameChanges(previous, files);
+  for (const file of nameChanges) {
+    warn(
+      `${file}: file is unchanged but its test names differ from the lock; names are not compared`,
+    );
+  }
+  const nameChangeEntry =
+    nameChanges.length === 0 ? {} : { unchanged_name_changes: nameChanges };
   const covered = new Set(options.amendment?.files ?? []);
-  const violations = additiveViolations(previous, files)
+  const violations = additiveViolations(previous, files, conditionalNames)
     .filter((violation) => !covered.has(violation.file))
     .map((violation) => violation.message);
   if (violations.length > 0) {
@@ -179,6 +400,8 @@ export async function createLock(
       conflict: options.amendment.conflict,
       approved_by: options.amendment.approved_by,
       files: [...options.amendment.files].sort(),
+      ...(transitions.length === 0 ? {} : { source_transitions: transitions }),
+      ...nameChangeEntry,
     };
   } else {
     const findings =
@@ -194,6 +417,8 @@ export async function createLock(
       files: Object.keys(files)
         .filter((path) => previous.files[path]?.sha256 !== files[path]?.sha256)
         .sort(),
+      ...(transitions.length === 0 ? {} : { source_transitions: transitions }),
+      ...nameChangeEntry,
     };
   }
   return { ...base, epoch, amendments: [...previous.amendments, entry] };
@@ -343,6 +568,8 @@ export function validateTestLock(value: unknown): string[] {
         "tests",
         "assertions",
         "skip_markers",
+        "names_source",
+        "unresolved_titles",
       ]);
       if (file !== null) {
         shape.required(
@@ -354,6 +581,19 @@ export function validateTestLock(value: unknown): string[] {
         shape.strings(file.tests, `files.${path}.tests`);
         shape.integer(file.assertions, `files.${path}.assertions`, 0);
         shape.integer(file.skip_markers, `files.${path}.skip_markers`, 0);
+        if (file.names_source !== undefined) {
+          shape.oneOf(file.names_source, `files.${path}.names_source`, [
+            "runner",
+            "scan",
+          ]);
+        }
+        if (file.unresolved_titles !== undefined) {
+          shape.integer(
+            file.unresolved_titles,
+            `files.${path}.unresolved_titles`,
+            0,
+          );
+        }
       }
     }
   }
@@ -365,6 +605,8 @@ export function validateTestLock(value: unknown): string[] {
       "conflict",
       "approved_by",
       "files",
+      "source_transitions",
+      "unchanged_name_changes",
     ]);
     if (entry !== null) {
       shape.required(entry, ["epoch", "kind", "files"], path);
@@ -373,6 +615,34 @@ export function validateTestLock(value: unknown): string[] {
       shape.strings(entry.files, `${path}.files`);
       if (entry.findings !== undefined) {
         shape.strings(entry.findings, `${path}.findings`);
+      }
+      if (entry.unchanged_name_changes !== undefined) {
+        shape.strings(
+          entry.unchanged_name_changes,
+          `${path}.unchanged_name_changes`,
+        );
+      }
+      if (entry.source_transitions !== undefined) {
+        shape.array(
+          entry.source_transitions,
+          `${path}.source_transitions`,
+          (transition, transitionPath) => {
+            const item = shape.object(transition, transitionPath, [
+              "file",
+              "from",
+              "to",
+            ]);
+            if (item !== null) {
+              shape.required(item, ["file", "from", "to"], transitionPath);
+              shape.string(item.file, `${transitionPath}.file`);
+              shape.oneOf(item.from, `${transitionPath}.from`, [
+                "runner",
+                "scan",
+              ]);
+              shape.oneOf(item.to, `${transitionPath}.to`, ["runner", "scan"]);
+            }
+          },
+        );
       }
     }
   });

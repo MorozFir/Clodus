@@ -1,7 +1,7 @@
 // EN: Green gate (design 4.14).
 // RU: Зеленые ворота (п. 4.14 дизайна).
 import { readFile } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, posix } from "node:path";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { hashObject, revParse, showFileAt } from "../../shared/git.js";
 import { analyzeChangedLines, readLines } from "./changed-lines.js";
@@ -9,7 +9,12 @@ import { classifyTests } from "./classify.js";
 import { computeChangedCoverage, type CoverageData } from "./coverage.js";
 import { preflightTools } from "./config.js";
 import { writeGateReport } from "./gate-report.js";
-import { checkTamper, findSpecialCasing, findTestFileSignals } from "./lock.js";
+import {
+  checkTamper,
+  findSpecialCasing,
+  findTestFileSignals,
+  namesSourceOf,
+} from "./lock.js";
 import { parseGoCoverprofile } from "./parse-go-coverprofile.js";
 import { parseLcov } from "./parse-lcov.js";
 import { parseMutationReport } from "./parse-mutation.js";
@@ -17,6 +22,7 @@ import { runStep } from "./run-step.js";
 import { runTestCommand } from "./run-tests.js";
 import { selectionFor } from "./select.js";
 import type { ParsedTestReport } from "./test-report.js";
+import { splitTestId } from "./traceability.js";
 import type {
   CommandName,
   CoverageSummary,
@@ -25,9 +31,11 @@ import type {
   GateReport,
   GateStep,
   GateSignal,
+  NamesSource,
   SurvivingMutant,
   TamperResult,
   TestLock,
+  UnreportedTest,
 } from "./types.js";
 import { listWorktreeFiles, reviewedTreeOf } from "./worktree.js";
 
@@ -78,8 +86,8 @@ function failingIds(report: ParsedTestReport): string[] {
 
 async function changedLockedTests(
   options: GreenGateOptions,
-): Promise<string[]> {
-  const ids: string[] = [];
+): Promise<{ id: string; source: NamesSource }[]> {
+  const ids: { id: string; source: NamesSource }[] = [];
   for (const [path, entry] of Object.entries(options.lock.files)) {
     if (entry.tests.length === 0) {
       continue;
@@ -93,10 +101,55 @@ async function changedLockedTests(
       await readFile(join(options.cwd, path)),
     );
     if (baseBlob !== current) {
-      ids.push(...entry.tests.map((name) => `${path}::${name}`));
+      const source = namesSourceOf(entry);
+      ids.push(
+        ...entry.tests.map((name) => ({ id: `${path}::${name}`, source })),
+      );
     }
   }
   return ids;
+}
+
+// EN: True when the report holds an entry for the locked test id, in any status (passed, failed, skipped, unfinished).
+// RU: True, если в отчете есть запись для идентификатора закрепленного теста в любом статусе (пройден, упал, пропущен, не завершен).
+function isReported(id: string, report: ParsedTestReport): boolean {
+  const { file, name: rawName } = splitTestId(id);
+  if (report.format === "vitest-json") {
+    const wanted = posix.normalize(file);
+    return report.tests.some(
+      (item) =>
+        item.name === rawName &&
+        report.scopes.some(
+          (scope) => scope.scope === wanted && scope.scope === item.scope,
+        ),
+    );
+  }
+  const name = rawName.replace(/ /g, "_");
+  const dir = posix.dirname(file);
+  const scopes = report.scopes.filter((scope) =>
+    dir === "."
+      ? report.scopes.length === 1
+      : scope.scope === dir || scope.scope.endsWith(`/${dir}`),
+  );
+  return report.tests.some(
+    (item) =>
+      item.name === name && scopes.some((scope) => scope.scope === item.scope),
+  );
+}
+
+// EN: Test id on one line: control characters and line separators become visible escapes (`\n`, `\u0085`).
+// RU: Идентификатор теста в одну строку: управляющие символы и разделители строк заменяются видимыми escape-последовательностями (`\n`, `\u0085`).
+function singleLine(id: string): string {
+  // eslint-disable-next-line no-control-regex
+  return id.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (char) => {
+    if (char === "\n") {
+      return "\\n";
+    }
+    if (char === "\r") {
+      return "\\r";
+    }
+    return `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`;
+  });
 }
 
 /**
@@ -130,6 +183,7 @@ export async function runGreenGate(
   let exitCode: number = GATE_EXIT.PASS;
   let failing: string[] | undefined;
   let flaky: string[] | undefined;
+  let unreported: UnreportedTest[] | undefined;
   let tamper: TamperResult | undefined;
   let coverage: CoverageSummary | undefined;
   let mutation: GateReport["mutation"];
@@ -273,7 +327,8 @@ export async function runGreenGate(
       return;
     }
 
-    const ids = await changedLockedTests(options);
+    const locked = await changedLockedTests(options);
+    const ids = locked.map((item) => item.id);
     if (ids.length === 0) {
       steps.push({
         name: "stability",
@@ -283,7 +338,13 @@ export async function runGreenGate(
     } else {
       const selected = profile.commands.test_selected;
       const selection = selectionFor(profile.report_format, ids);
-      const flakyIds = new Set<string>();
+      // EN: Per id: set of classes from reruns that produced a report; ids marked flaky by a missing report.
+      // RU: Для каждого id: классы из повторных запусков с отчетом; id, ставшие нестабильными из-за отсутствия отчета.
+      const seen = new Map<string, Set<string>>(
+        ids.map((id) => [id, new Set()]),
+      );
+      let reported = 0;
+      let noReport = false;
       for (let n = 0; n < config.thresholds.stability_runs; n += 1) {
         const rerun = await runTestCommand({
           cwd,
@@ -295,26 +356,60 @@ export async function runGreenGate(
           ...timeout,
         });
         if (rerun.report === null) {
-          ids.forEach((id) => flakyIds.add(id));
+          noReport = true;
+          problems.push(
+            `stability rerun ${String(n + 1)} produced no test report`,
+          );
         } else {
+          reported += 1;
           for (const item of classifyTests(
             ids.map((id) => ({ id, criteria: [] })),
             rerun.report,
             profile.sentinel,
           )) {
-            if (item.class !== "passed") {
-              flakyIds.add(item.test);
-            }
+            // EN: An entry in the report (even skipped or unfinished) is presence; only a missing entry is absence.
+            // RU: Запись в отчете (даже пропущенная или незавершенная) означает присутствие; отсутствием считается только нет записи.
+            const absent =
+              item.class === "missing" && !isReported(item.test, rerun.report);
+            seen.get(item.test)?.add(absent ? "absent" : item.class);
           }
         }
       }
+      const unreportedIds = new Set<string>();
+      const flakyIds = new Set<string>();
+      for (const { id } of locked) {
+        const classes = seen.get(id) ?? new Set<string>();
+        if (reported > 0 && [...classes].every((name) => name === "absent")) {
+          unreportedIds.add(id);
+        } else if (noReport || [...classes].some((name) => name !== "passed")) {
+          flakyIds.add(id);
+        }
+      }
       flaky = [...flakyIds].sort();
+      unreported = locked
+        .filter((item) => unreportedIds.has(item.id))
+        .map((item) => ({
+          test: item.id,
+          reason: "not-in-report" as const,
+          names_source: item.source,
+        }))
+        .sort((a, b) => (a.test < b.test ? -1 : a.test > b.test ? 1 : 0));
+      if (unreported.length > 0) {
+        problems.push(
+          `stability: locked tests not reported by the runner: ${unreported.map((item) => singleLine(item.test)).join(", ")}; re-lock the test names or amend them through aidlc-gate conflict`,
+        );
+      }
+      const stable = flaky.length === 0 && unreported.length === 0;
       steps.push({
         name: "stability",
-        status: flaky.length === 0 ? "pass" : "fail",
-        detail: { runs: config.thresholds.stability_runs, tests: ids.length },
+        status: stable ? "pass" : "fail",
+        detail: {
+          runs: config.thresholds.stability_runs,
+          tests: ids.length,
+          unreported: unreported.length,
+        },
       });
-      if (flaky.length > 0) {
+      if (!stable) {
         fail();
         return;
       }
@@ -502,6 +597,7 @@ export async function runGreenGate(
     ...(problems.length > 0 ? { problems: [...problems].sort() } : {}),
     ...(failing === undefined ? {} : { failing_tests: failing }),
     ...(flaky === undefined ? {} : { flaky_tests: flaky }),
+    ...(unreported === undefined ? {} : { unreported_tests: unreported }),
     ...(tamper === undefined ? {} : { tamper }),
     ...(coverage === undefined ? {} : { coverage }),
     ...(mutation === undefined ? {} : { mutation }),

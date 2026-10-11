@@ -98,6 +98,8 @@ describe("epoch 1 lock (AC-1)", () => {
       tests: ["one", "two"],
       assertions: 3,
       skip_markers: 0,
+      names_source: "scan",
+      unresolved_titles: 0,
     });
   });
 
@@ -260,7 +262,7 @@ describe("extension locks (AC-3, AC-4)", () => {
         files: ["a.test.ts", "b.test.ts"],
       },
     ]);
-    expect(next.files["a.test.ts"]?.tests).toEqual(["one", "two", "three"]);
+    expect(next.files["a.test.ts"]?.tests).toEqual(["one", "three", "two"]);
     expect(next.files["testdata/fixture.txt"]).toEqual(
       lock.files["testdata/fixture.txt"],
     );
