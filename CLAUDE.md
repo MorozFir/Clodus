@@ -35,13 +35,15 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
   `<type>/<name>`, where `<type>` ∈ `feature | fix | hotfix | release`, `<name>` is kebab-case.
   Example: `feature/rag-indexer`, `fix/memory-ttl`.
 - Work branches are created from the topic branch, each in its own git worktree, named by
-  AI-DLC stage, bolt id, intent id — in that order, only the parts relevant to the work:
-  `<type>/<name>--<stage>[--<bolt-id>][--<intent-id>]`
+  AI-DLC stage, bolt segment, intent id — in that order, only the parts relevant to the work:
+  `<type>/<name>--<stage>[--<bolt-segment>]--<intent-id>`
   - `<stage>` ∈ `inception | construction | operations`
+  - `<bolt-segment>` is the bolt id without the intent hash (`<unit-slug>-<bolt-slug>`); the hash appears
+    once, at the end, as part of the intent id
   - Examples:
-    - `feature/rag-indexer--inception--rag-indexing`
-    - `feature/rag-indexer--construction--indexer-core-chunking--rag-indexing`
-    - `feature/rag-indexer--operations--rag-indexing`
+    - `feature/rag-indexer--inception--rag-indexing-87d7fac1`
+    - `feature/rag-indexer--construction--indexer-core-chunking--rag-indexing-87d7fac1`
+    - `feature/rag-indexer--operations--rag-indexing-87d7fac1`
   - Separator `--` is mandatory: git cannot hold both `feature/x` and `feature/x/...` refs.
 - Work branch → topic branch → `dev` via MR/PR. `release/*` → `main` + `dev`. `hotfix/*` → `main` + `dev`.
 
@@ -56,8 +58,12 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
   - Story: `<story-slug>.md` — e.g. `chunk-markdown-files.md` (slug only, no hash)
 - In a branch name the hash appears once, at the end, as part of the intent id.
 - Legacy ids without a hash (for example those of `verification-agents`) stay valid.
-- Check an id with `aidlc-git id check` before creating it. Order of execution is expressed through bolt
-  dependencies, not through numbering.
+- Check an id before creating it, with the call of its kind:
+  - `aidlc-git id check --kind intent --id <intent-id>`
+  - `aidlc-git id check --kind unit --id <unit-slug> --intent <intent-id>`
+  - `aidlc-git id check --kind story --id <story-slug> --intent <intent-id> --unit <unit-slug>`
+  - `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
+- Order of execution is expressed through bolt dependencies, not through numbering.
 
 ## 5. Languages
 

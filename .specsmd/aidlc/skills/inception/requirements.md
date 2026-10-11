@@ -199,7 +199,13 @@ Once requirements are approved at Checkpoint 2:
 
 1. Save to `{intent}/requirements.md`
 2. Update inception-log.md with artifact status
-3. Proceed to generate remaining artifacts (Context + Units + Stories + Bolts)
+3. Commit the requirements to the inception branch: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+   ```text
+   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+4. Proceed to generate remaining artifacts (Context + Units + Stories + Bolts)
 
 ---
 

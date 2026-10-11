@@ -120,11 +120,33 @@
  *
  *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events --last-stage test
  *
+ *   With optional summary text of the git commit and the merge:
+ *
+ *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events-87d7fac1 --summary "<summary>"
+ *
+ * ┌──────────────────────────────────────────────────────────────────────────┐
+ * │                              GIT STEP                                    │
+ * └──────────────────────────────────────────────────────────────────────────┘
+ *
+ *   EN: When bolt.md has a `git:` block with `branch`, after the status updates the script runs
+ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` and then
+ *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, prints
+ *       `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`, and exits 1 if either call failed.
+ *       The executable is taken from AIDLC_GIT_BIN (default `aidlc-git`); arguments are passed as an argv
+ *       array without a shell. A bolt without a `git:` block or without `branch` skips both calls.
+ *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
+ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>`, затем
+ *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, печатает
+ *       `aidlc-git commit exit <n>` и `aidlc-git integrate exit <n>` и завершается с кодом 1, если любой вызов
+ *       не удался. Исполняемый файл берется из AIDLC_GIT_BIN (по умолчанию `aidlc-git`); аргументы передаются
+ *       массивом argv без оболочки. Болт без блока `git:` или без `branch` пропускает оба вызова.
+ *
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
 const fs = require('fs-extra');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const yaml = require('js-yaml');
 
 // Theme colors for output
@@ -300,29 +322,42 @@ async function updateBoltStatus(bolt, lastStage) {
 }
 
 /**
- * Update all stories in the bolt to complete status
+ * Resolve the file of every story of the bolt
+ * Разрешает файл каждой истории болта
+ *
+ * EN: Returns the resolved paths and the ids that have no file, without writing anything.
+ * RU: Возвращает найденные пути и id без файла, ничего не записывая.
  */
-async function updateStories(bolt) {
+async function resolveStoryFiles(bolt) {
     const stories = bolt.frontmatter.stories || [];
     const intent = bolt.frontmatter.intent;
     const unit = bolt.frontmatter.unit;
+    const resolved = [];
+    const missing = [];
 
-    if (stories.length === 0) {
+    for (const storyId of stories) {
+        const storyPath = await findStoryFile(intent, unit, storyId);
+        if (storyPath) {
+            resolved.push({ storyId, storyPath });
+        } else {
+            missing.push(storyId);
+        }
+    }
+
+    return { resolved, missing };
+}
+
+/**
+ * Update all stories in the bolt to complete status
+ */
+async function updateStories(resolved) {
+    if (resolved.length === 0) {
         return { updated: 0, skipped: 0, errors: 0 };
     }
 
     const results = { updated: 0, skipped: 0, errors: 0, details: [] };
 
-    for (const storyId of stories) {
-        const storyPath = await findStoryFile(intent, unit, storyId);
-
-        if (!storyPath) {
-            console.log(`  ${colors.red}✗${colors.reset} ${storyId} - ${colors.dim}File not found${colors.reset}`);
-            results.errors++;
-            results.details.push({ storyId, status: 'error', reason: 'File not found' });
-            continue;
-        }
-
+    for (const { storyId, storyPath } of resolved) {
         const content = await fs.readFile(storyPath, 'utf8');
         const frontmatter = extractFrontmatter(content);
 
@@ -502,6 +537,52 @@ async function updateIntentStatus(bolt) {
 }
 
 /**
+ * Run one `aidlc-git` call and report its exit code
+ * Запускает один вызов `aidlc-git` и сообщает его код выхода
+ *
+ * EN: The executable comes from AIDLC_GIT_BIN; arguments are an argv array, no shell is involved.
+ *     A call that cannot start counts as a failure.
+ * RU: Исполняемый файл берется из AIDLC_GIT_BIN; аргументы - массив argv, оболочка не используется.
+ *     Вызов, который не удалось запустить, считается неудачным.
+ */
+function runGit(label, args) {
+    const executable = process.env.AIDLC_GIT_BIN || 'aidlc-git';
+    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false });
+    const code = typeof result.status === 'number' ? result.status : -1;
+    if (result.error) {
+        console.error(`${colors.red}Error:${colors.reset} cannot run ${executable}: ${result.error.message}`);
+    }
+    const color = code === 0 ? colors.green : colors.red;
+    console.log(`${color}aidlc-git ${label} exit ${code}${colors.reset}`);
+    return code;
+}
+
+/**
+ * Commit the completion state and merge the bolt branch when the bolt has a recorded branch
+ * Коммитит состояние завершения и сливает ветку болта, если у болта записана ветка
+ *
+ * EN: Returns the exit codes of both calls, or null when the bolt has no `git:` block with `branch`.
+ * RU: Возвращает коды выхода обоих вызовов или null, если у болта нет блока `git:` с `branch`.
+ */
+function gitCompletion(bolt, summary) {
+    const block = bolt.frontmatter.git;
+    if (!block || typeof block.branch !== 'string' || block.branch === '') {
+        return null;
+    }
+
+    const intent = bolt.frontmatter.intent;
+    const boltId = bolt.id;
+    const commit = runGit('commit', [
+        'commit', '--intent', String(intent), '--bolt', boltId,
+        '--stage', 'complete', '--summary', summary
+    ]);
+    const integrate = runGit('integrate', [
+        'integrate', '--intent', String(intent), '--bolt', boltId, '--summary', summary
+    ]);
+    return { commit, integrate };
+}
+
+/**
  * Validate bolt status before allowing completion
  *
  * Pre-flight checks to ensure:
@@ -527,7 +608,7 @@ function validateBoltStatus(bolt) {
 /**
  * Main: Mark bolt as complete with all dependent updates
  */
-async function boltMarkComplete(boltId, lastStage) {
+async function boltMarkComplete(boltId, lastStage, summary) {
     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
     console.log(`${colors.bright}${colors.blue}Bolt Completion: ${boltId}${colors.reset}`);
     console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}\n`);
@@ -549,13 +630,24 @@ async function boltMarkComplete(boltId, lastStage) {
         console.log(`${colors.dim}Unit: ${bolt.frontmatter.unit}${colors.reset}`);
         console.log(`${colors.dim}Stories: ${(bolt.frontmatter.stories || []).length}${colors.reset}\n`);
 
+        // Step 1.6: Resolve every story file before anything is written, so a rerun stays possible
+        // Шаг 1.6: Находим все файлы историй до любой записи, чтобы повторный запуск оставался возможным
+        const { resolved, missing } = await resolveStoryFiles(bolt);
+        if (missing.length > 0) {
+            for (const storyId of missing) {
+                console.error(`  ${colors.red}✗${colors.reset} ${storyId} - ${colors.dim}File not found${colors.reset}`);
+            }
+            console.error(`\n${colors.red}Error:${colors.reset} ${missing.length} story file(s) not found; nothing was written`);
+            return 1;
+        }
+
         // Step 2: Update bolt file to complete status
         await updateBoltStatus(bolt, lastStage);
         console.log(`${colors.green}✓${colors.reset} Bolt status: ${bolt.frontmatter.status || 'in-progress'} → complete\n`);
 
         // Step 3: Update stories
         console.log(`${colors.bright}Updating stories:${colors.reset}`);
-        const storyResults = await updateStories(bolt);
+        const storyResults = await updateStories(resolved);
         console.log(`\n${colors.dim}Stories: ${colors.green}${storyResults.updated} updated${colors.reset}, ${colors.dim}${storyResults.skipped} skipped${colors.reset}${storyResults.errors > 0 ? `, ${colors.red}${storyResults.errors} errors${colors.reset}` : ''}\n`);
 
         // Step 4: Update unit status
@@ -571,7 +663,12 @@ async function boltMarkComplete(boltId, lastStage) {
         console.log(`${colors.bright}${colors.green}✓ Bolt Complete: ${boltId}${colors.reset}`);
         console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
 
-        return storyResults.errors > 0 ? 1 : 0;
+        // Step 6: Commit the completion state and merge the bolt branch
+        // Шаг 6: Коммит состояния завершения и слияние ветки болта
+        const gitCodes = gitCompletion(bolt, summary);
+        const gitFailed = gitCodes !== null && (gitCodes.commit !== 0 || gitCodes.integrate !== 0);
+
+        return storyResults.errors > 0 || gitFailed ? 1 : 0;
 
     } catch (error) {
         console.error(`\n${colors.red}Error:${colors.reset}`, error.message);
@@ -580,24 +677,36 @@ async function boltMarkComplete(boltId, lastStage) {
 }
 
 // CLI entry point
+// EN: Arguments: <bolt-id> [--last-stage <stage-name>] [--summary <text>].
+// RU: Аргументы: <bolt-id> [--last-stage <stage-name>] [--summary <text>].
 const boltId = process.argv[2];
-const lastStage = process.argv['--last-stage'] || null;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// Ordinal ids (all digits, or digits followed by "-") and ids with path separators are rejected before any path is built.
-// Порядковые id (только цифры или цифры с "-") и id с разделителями пути отклоняются до построения путей.
-if (boltId && (/^\d+(?:-|$)/.test(boltId) || /[\\/]/.test(boltId))) {
-    console.error(`${colors.red}Error:${colors.reset} Bolt id "${boltId}" is not supported (ordinal or path-like)`);
-    console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
-    process.exit(1);
+function optionValue(name) {
+    const at = process.argv.indexOf(name, 3);
+    return at < 0 ? null : (process.argv[at + 1] ?? null);
 }
 
 if (!boltId) {
     console.error(`${colors.red}Error:${colors.reset} Bolt ID required`);
-    console.error(`${colors.dim}Usage: node bolt-complete.cjs <bolt-id> [--last-stage <stage-name>]${colors.reset}`);
+    console.error(`${colors.dim}Usage: node bolt-complete.cjs <bolt-id> [--last-stage <stage-name>] [--summary <text>]${colors.reset}`);
     process.exit(1);
 }
 
-boltMarkComplete(boltId, lastStage)
+// Ordinal ids (all digits, or digits followed by "-") and every id that is not a kebab-case slug
+// (including ".", "..", path separators, upper case) are rejected before any path is built.
+// Порядковые id (только цифры или цифры с "-") и любой id, не являющийся kebab-case slug
+// (включая ".", "..", разделители пути, верхний регистр), отклоняются до построения путей.
+if (/^\d+(?:-|$)/.test(boltId) || !SLUG.test(boltId)) {
+    console.error(`${colors.red}Error:${colors.reset} Bolt id "${boltId}" is not supported (ordinal or not a kebab-case slug)`);
+    console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
+    process.exit(1);
+}
+
+const lastStage = optionValue('--last-stage');
+const summary = optionValue('--summary') || `complete bolt ${boltId}`;
+
+boltMarkComplete(boltId, lastStage, summary)
     .then(exitCode => process.exit(exitCode))
     .catch(error => {
         console.error(`${colors.red}Error:${colors.reset}`, error.message);

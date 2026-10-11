@@ -12,7 +12,7 @@ stories:
 created: 2026-10-09T11:50:00Z
 started: 2026-10-11T08:00:00Z
 completed: null
-current_stage: implement
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-10-11T08:20:00Z
@@ -20,6 +20,9 @@ stages_completed:
   - name: test
     completed: 2026-10-11T08:50:00Z
     artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-11T09:25:00Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - git-cli-delivery-87d7fac1
   - git-skill-wiring-ordinal-cleanup-87d7fac1

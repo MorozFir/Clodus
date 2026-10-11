@@ -191,6 +191,22 @@ Ready to start construction?
 
 **Wait for user response.**
 
+**After approval** (option 1 or 2), close the inception stage:
+
+1. Commit the final state of the inception artifacts: stage them with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+   ```text
+   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+2. Merge the inception branch into the topic branch:
+
+   ```text
+   aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+If the user chooses option 3, do not commit or integrate.
+
 ---
 
 ## Output

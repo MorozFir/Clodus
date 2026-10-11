@@ -152,9 +152,9 @@ Before creating a bolt, verify ALL required fields are present:
 
 ```yaml
 ---
-id: auth-service-foundation
+id: auth-service-foundation-87d7fac1
 unit: auth-service
-intent: user-authentication
+intent: user-authentication-87d7fac1
 type: ddd-construction-bolt
 status: in-progress
 stories:
@@ -171,7 +171,7 @@ stages_completed:
 
 requires_bolts: []
 enables_bolts:
-  - auth-service-flows
+  - auth-service-flows-87d7fac1
 requires_units: []
 blocks: false
 
@@ -182,7 +182,7 @@ complexity:
   testing_scope: 2
 ---
 
-# Bolt: auth-service-foundation
+# Bolt: auth-service-foundation-87d7fac1
 
 ## Overview
 
@@ -215,7 +215,7 @@ Implement core authentication functionality including user registration with ema
 - None (first bolt)
 
 ### Enables
-- bolt-auth-service-2 (MFA implementation)
+- auth-service-flows-87d7fac1 (MFA implementation)
 
 ## Success Criteria
 
