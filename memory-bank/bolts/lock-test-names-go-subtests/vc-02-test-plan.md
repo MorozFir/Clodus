@@ -39,6 +39,16 @@ criteria:
       - "integrations/specsmd/src/gate/tests/lock-go-subtests.test.ts::createLock with a go profile > table-driven subtests are locked with the names of a go test -json run"
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::goSubtestNames > returns the reported names of the dynamic functions"
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::goSubtestNames > omits files without dynamic runs"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a literal followed by a call or a format is dynamic and a lone literal is not"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix counts as unresolved when the run cannot start"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > TestMain is not a dynamic test function"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a file with TestMain and a table test lists only the table test"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a file with TestMain only does not start a run"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a table test sharing a file with TestMain is locked with the names of the run"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose subtest panicked after the first case as not obtained"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose second case panics falls back to scan with the call count"
   "go-dynamic-subtest-names#AC-2":
     tests:
       - "integrations/specsmd/src/gate/tests/lock-go-subtests.test.ts::createLock with a go profile > a package that does not build falls back to scan with the dynamic call count"
@@ -54,17 +64,66 @@ criteria:
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::goSubtestNames > names commands.test_selected when it is null"
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::goSubtestNames > reports a command that cannot start without throwing"
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::goSubtestNames > stops a command that exceeds the timeout and reports it"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a dynamic call in a helper lists every test function of the file"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a dynamic t.Run in a helper > a helper called from a test function is locked with the names of the run"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose first subtest panicked in a stub as not obtained"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose stub panics in the first case falls back to scan with the call count"
   "go-dynamic-subtest-names#AC-3":
     tests:
       - "integrations/specsmd/src/gate/tests/lock-go-subtests.test.ts::createLock with a go profile > a file with literal t.Run names only keeps the static scan names"
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::findDynamicRuns > literal-only content has no dynamic runs"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call without arguments inside a literal subtest is not dynamic"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a single argument is not dynamic"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a nested argument list counts its arguments by depth"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with calls that are not t.Run > a Run call without arguments in a literal subtest does not start a run"
   "go-dynamic-subtest-names#EC-1":
     tests:
       - "integrations/specsmd/src/gate/tests/lock-go-subtests.test.ts::createLock with a go profile > a dynamic t.Run inside a literal t.Run is locked with the full path"
       - "integrations/specsmd/src/gate/tests/go-subtests.test.ts::findDynamicRuns > counts a dynamic call nested in a literal call under its top-level function"
 properties:
   - { ref: "go-dynamic-subtest-names#AC-2", test: "integrations/specsmd/src/gate/tests/go-subtests.test.ts::findDynamicRuns properties > returns calls equal to the dynamic count and lists the function exactly when it is positive" }
-extensions: {}
+extensions:
+  "f-9030ed8157fb":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a literal followed by a call or a format is dynamic and a lone literal is not"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix counts as unresolved when the run cannot start"
+    epoch: 2
+  "f-bc940728e776":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run"
+    epoch: 2
+  "f-4ae4bfc717fb":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call without arguments inside a literal subtest is not dynamic"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a single argument is not dynamic"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a nested argument list counts its arguments by depth"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with calls that are not t.Run > a Run call without arguments in a literal subtest does not start a run"
+    epoch: 2
+  "f-9d1ae9ef1350":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > TestMain is not a dynamic test function"
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a file with TestMain and a table test lists only the table test"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a file with TestMain only does not start a run"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a table test sharing a file with TestMain is locked with the names of the run"
+    epoch: 2
+  "f-3cabca02f04c":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a dynamic call in a helper lists every test function of the file"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a dynamic t.Run in a helper > a helper called from a test function is locked with the names of the run"
+    epoch: 2
+  "f-1a5820b0dcd4":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose first subtest panicked in a stub as not obtained"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose stub panics in the first case falls back to scan with the call count"
+    epoch: 2
+  "f-b7a67b7878c6":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose subtest panicked after the first case as not obtained"
+      - "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose second case panics falls back to scan with the call count"
+    epoch: 2
 ```
 
 ## Properties
@@ -77,4 +136,12 @@ None.
 
 ## Extensions
 
-None yet.
+Round 1 repro tests (epoch 2), in `go-subtests-round1.test.ts` and `lock-go-subtests-round1.test.ts`. All fail against the current code on an assertion.
+
+- `f-9030ed8157fb` (epoch 2): Definition of a dynamic t.Run call: starts-with-literal vs non-literal name - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic`; `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a literal followed by a call or a format is dynamic and a lone literal is not`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix counts as unresolved when the run cannot start`
+- `f-bc940728e776` (epoch 2): t.Run name built from a literal prefix is treated as literal and locked wrong - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with composite names > a name built from a literal prefix and a variable is dynamic`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with composite Go subtest names > a name built from a literal prefix is locked with the names of the run`
+- `f-4ae4bfc717fb` (epoch 2): Any .Run() call counts as dynamic t.Run - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call without arguments inside a literal subtest is not dynamic`; `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a single argument is not dynamic`; `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns ignores calls that are not t.Run > a Run call with a nested argument list counts its arguments by depth`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with calls that are not t.Run > a Run call without arguments in a literal subtest does not start a run`
+- `f-9d1ae9ef1350` (epoch 2): TestMain with m.Run() is treated as a dynamic function - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > TestMain is not a dynamic test function`; `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a file with TestMain and a table test lists only the table test`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a file with TestMain only does not start a run`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with TestMain > a table test sharing a file with TestMain is locked with the names of the run`
+- `f-3cabca02f04c` (epoch 2): Dynamic t.Run in a helper function is counted but neither resolved nor reported - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::findDynamicRuns with TestMain and helpers > a dynamic call in a helper lists every test function of the file`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a dynamic t.Run in a helper > a helper called from a test function is locked with the names of the run`
+- `f-1a5820b0dcd4` (epoch 2): A run that panics or stops early is accepted as a complete subtest listing - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose first subtest panicked in a stub as not obtained`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose stub panics in the first case falls back to scan with the call count`
+- `f-b7a67b7878c6` (epoch 2): Truncated go test run is accepted as a complete name list - `integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts::goSubtestNames with aborted runs > reports a run whose subtest panicked after the first case as not obtained`; `integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with a run that panics > a table test whose second case panics falls back to scan with the call count`

@@ -97,6 +97,23 @@ Test files (new, owned by the test author):
 
 The test author sets the final titles; test ids follow `<repo-relative file>::<titles joined with " > ">`.
 
+## Approved Deviations
+
+- 2026-10-11, round 1 escalation `decision-needed` (approved by Egor Morozov under delegated full automation,
+  recommended option): one extra round granted; all seven confirmed medium findings are fixed in it.
+  - `f-9030ed8157fb`, `f-bc940728e776` (decision): decision 5 is replaced. A `t.Run` call is dynamic when its first
+    argument is not exactly one string literal followed by `,` (story wording "non-literal `t.Run` name"); so
+    `t.Run("case "+tc.name, ...)` is dynamic.
+  - `f-4ae4bfc717fb`: only `.Run(` calls with at least two arguments (name, function) are considered; `cmd.Run()`,
+    `srv.Run(ctx)` are not `t.Run` calls.
+  - `f-9d1ae9ef1350`: test functions are `func TestX(<name> *testing.T)` only; `TestMain(m *testing.M)` is not one.
+  - `f-3cabca02f04c`: a dynamic call outside every top-level test function (helper) makes every test function of the
+    file a dynamic function, so the run lists the names the helper creates.
+  - `f-1a5820b0dcd4`, `f-b7a67b7878c6` (load-bearing): a run whose package scope panicked or timed out is "cannot be
+    obtained" (decision 3), so the file falls back to the scan.
+  - `f-df57836e4436` (low): deferred, follow-up in lock-test-names-unreported-signal (same disposition as
+    `f-4a06f5de2467` of lock-test-names-runner-list).
+
 ## Properties
 
 - `go-dynamic-subtest-names#AC-2`: For any Go test function body with `n` dynamic and `m` literal `t.Run` calls,
