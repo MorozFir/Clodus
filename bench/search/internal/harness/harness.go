@@ -49,6 +49,12 @@ type Options struct {
 	// Pause waits between throttled calls; nil uses a timer.
 	// RU: Ожидание между вызовами с ограничением частоты; nil использует таймер.
 	Pause func(ctx context.Context, d time.Duration) error
+	// Finalize runs after all classes finish and before the manifest is written; it receives the run directory.
+	// RU: Вызывается после завершения всех классов и до записи манифеста; получает каталог запуска.
+	Finalize func(dir string) error
+	// Eligible filters candidates before they run; nil admits all. A refused candidate is written to the exclusions with the returned reason.
+	// RU: Фильтрует кандидатов до запуска; nil допускает всех. Отклонённый кандидат записывается в исключения с возвращённой причиной.
+	Eligible func(provider.Candidate) (bool, string)
 }
 
 // NewRunID builds a unique run id from the time and random bytes.
@@ -127,6 +133,11 @@ func Run(ctx context.Context, opts Options) (record.Manifest, error) {
 	for err := range errs {
 		return record.Manifest{}, err
 	}
+	if opts.Finalize != nil {
+		if err := opts.Finalize(dir); err != nil {
+			return record.Manifest{}, fmt.Errorf("finalize run: %w", err)
+		}
+	}
 	r.man.FinishedAt = opts.Now().UTC()
 	r.man.EstimatedCost = r.spent
 	if err := record.WriteJSON(filepath.Join(dir, ManifestFile), r.man); err != nil {
@@ -177,6 +188,14 @@ func (r *runner) runClass(ctx context.Context, class string) error {
 				return err
 			}
 			continue
+		}
+		if r.opts.Eligible != nil {
+			if ok, why := r.opts.Eligible(c); !ok {
+				if err := r.exclude(c, class, "", why); err != nil {
+					return err
+				}
+				continue
+			}
 		}
 		if missing := provider.MissingEnv(c, r.opts.Getenv); len(missing) > 0 {
 			if err := r.exclude(c, class, "", "missing credentials: "+strings.Join(missing, ", ")); err != nil {

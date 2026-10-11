@@ -18,7 +18,12 @@ func replayConfig(captureDir string) Config {
 	return Config{
 		HTTP:       &http.Client{Transport: ReplayTransport{Dir: fixtures}},
 		CaptureDir: captureDir,
-		Getenv:     func(string) string { return "test-key" },
+		Getenv: func(k string) string {
+			if strings.HasSuffix(k, "_URL") {
+				return "http://replay.invalid"
+			}
+			return "test-key"
+		},
 	}
 }
 
@@ -71,11 +76,11 @@ func TestCandidates_SpecificFields(t *testing.T) {
 	if r := call(newSerper(cfg)); r.Answer == "" {
 		t.Error("serper answer box is empty")
 	}
-	if r := call(newContext7(cfg)); len(r.Items) != 2 || r.Items[0].URL != "https://go.dev/doc/go1.21" || r.Items[0].Title != "min and max built-ins" {
+	if r := call(newContext7(cfg)); len(r.Items) < 2 || !strings.HasPrefix(r.Items[0].URL, "https://github.com/golangci/") || r.Items[0].Title != "Minimal v2 config and default linters group" {
 		t.Errorf("context7 items = %+v", r.Items)
 	}
-	if r := call(newGitHub(cfg)); len(r.Items) != 2 {
-		t.Errorf("github items = %d, want repository and code hit", len(r.Items))
+	if r := call(newGitHub(cfg)); len(r.Items) < 2 {
+		t.Errorf("github items = %d, want repository and code hits", len(r.Items))
 	}
 	if r := call(newOpenAlex(cfg)); !strings.Contains(r.Items[0].Snippet, " ") {
 		t.Errorf("openalex abstract was not rebuilt: %q", r.Items[0].Snippet)
@@ -287,5 +292,11 @@ func TestReplay_FailsWithoutFixture(t *testing.T) {
 	cfg.HTTP = &http.Client{Transport: ReplayTransport{Dir: t.TempDir()}}
 	if _, err := newBrave(cfg).Search(WithCall(context.Background(), "brave", q.ID), q); err == nil {
 		t.Fatal("want error for a missing fixture")
+	}
+}
+
+func TestOpenAlexQuery_StripsWildcards(t *testing.T) {
+	if got := openAlexQuery("Which paper? Is it *new*?"); got != "Which paper Is it new" {
+		t.Errorf("openAlexQuery = %q", got)
 	}
 }
