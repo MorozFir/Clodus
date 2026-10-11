@@ -7,7 +7,7 @@ import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Hex } from "../../shared/hash.js";
 import { canonicalJson } from "./canonical-json.js";
-import { findDynamicRuns, goSubtestNames } from "./go-subtests.js";
+import { goSubtestNames, packageDynamicRuns } from "./go-subtests.js";
 import { listTestNames } from "./list-tests.js";
 import { isRecord, Shape } from "./shape.js";
 import {
@@ -259,19 +259,13 @@ async function applyGoSubtestNames(
   warn: (message: string) => void,
 ): Promise<void> {
   const contents = new Map<string, string>();
-  const dynamic = new Map<string, ReturnType<typeof findDynamicRuns>>();
   for (const path of Object.keys(files)) {
-    if (!path.endsWith("_test.go") || !isScanned(path)) {
-      continue;
-    }
-    const content = await readFile(join(options.cwd, path), "utf8");
-    const runs = findDynamicRuns(content);
-    if (runs.functions.length > 0) {
-      contents.set(path, content);
-      dynamic.set(path, runs);
+    if (path.endsWith(".go") && isScanned(path)) {
+      contents.set(path, await readFile(join(options.cwd, path), "utf8"));
     }
   }
-  if (contents.size === 0) {
+  const dynamic = packageDynamicRuns(contents);
+  if (dynamic.size === 0) {
     return;
   }
   const outcomes = await goSubtestNames({

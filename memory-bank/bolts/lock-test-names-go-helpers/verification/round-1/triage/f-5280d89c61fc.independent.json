@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 1,
+  "finding": "f-5280d89c61fc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:98-99", "note": "TEST_FUNCTION and IGNORED_FUNCTION match by name prefix with \\w* and no check of the next character or of the file kind; IGNORED_FUNCTION is new in this bolt (absent at base_commit 337dfaa)" },
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:159-173", "note": "every IGNORED_FUNCTION match, e.g. FuzzyCases, becomes a range with name null" },
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:186-196", "note": "a dynamic t.Run inside a null range is skipped by continue: helper stays false, calls is not incremented" },
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:250-252", "note": "a file whose scan.helper is false adds no helper directory or utility name, so a TestCases(t *testing.T) helper in a utility file never widens importers" },
+    { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:271-274", "note": "a test file with no dynamic functions is left out of the result" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:267-299", "note": "only files in the packageDynamicRuns result get runner names or names_source scan with unresolved_titles; others keep their static names with no warning" },
+    { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-subtest-owner-ranges.md:24", "note": "AC-1: a test whose dynamic t.Run lives in a helper is never silently locked without its cases" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a helper whose name only starts with Fuzz, Benchmark or Example (or a Test* helper in a non-_test.go file) still marks its callers as dynamic. Lines 98-99 match on the prefix alone, lines 186-196 drop a dynamic call inside a null range without setting helper, line 250 then skips the file for widening, and lock.ts:267-299 leaves any file outside the result unchanged with unresolved_titles unset. So TestA calling FuzzyCases is locked without its subtests and without a warning, which AC-1 forbids; the uncommon trigger fits the reported low severity."
+}

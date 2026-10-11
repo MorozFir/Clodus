@@ -46,6 +46,12 @@ last_updated: 2026-10-09T20:23:17Z
 | 2026-10-11T13:37:46Z | lock-test-names-go-subtests | stage-complete | implement → verify (green-0-2 pass) |
 | 2026-10-11T14:37:46Z | lock-test-names-go-subtests | stage-complete | verify → report (round 1 escalate decision-needed, extra round; round 2 done clean) |
 | 2026-10-11T14:38:04Z | lock-test-names-go-subtests | completed | All 5 stages done (CP-C approved by Egor Morozov, complete-check pass) |
+| 2026-10-11T14:42:20Z | lock-test-names-go-helpers | started | Stage 1: plan |
+| 2026-10-11T14:43:40Z | lock-test-names-go-helpers | stage-complete | plan → test (CP-A approved by Egor Morozov) |
+| 2026-10-11T14:55:47Z | lock-test-names-go-helpers | stage-complete | test → implement (red 24/24 accepted, lock epoch 1, CP-B approved by Egor Morozov) |
+| 2026-10-11T16:17:06Z | lock-test-names-go-helpers | stage-complete | implement → verify (green-0-3 pass; attempts 1-2 failed on load-induced timeouts) |
+| 2026-10-11T18:39:03Z | lock-test-names-go-helpers | stage-complete | verify → report (round 1 escalate decision-needed, fix; conflict c-c16b6370b29d test-wrong; round 2 escalate decision-needed, done clean) |
+| 2026-10-11T18:39:03Z | lock-test-names-go-helpers | completed | All 5 stages done (CP-C approved by Egor Morozov, complete-check pass) |
 
 ## Notes
 
