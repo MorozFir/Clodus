@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "fb32aa9ce4460fbf46575478cc183ff9022ab1bf",
+  "reviewed_tree": "3d99d6e134d47af55f0818c27c0a080093aa4b68",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "round 2 fix: selection passed to the red findings work set" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts", "verdict": "reviewed", "note": "new tests for red --findings with selected findings" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/gate/loop/decide.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/state.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-budget.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "skipped", "note": "checked only through the validator and schema test of commands-budget.test.ts" },
+    { "file": "report.golden.json", "verdict": "skipped", "note": "golden fixture, checked only through the report test" }
+  ],
+  "ac_verdicts": [
+    { "ref": "raise-loop-budget#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-budget.ts:60", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:69"] },
+    { "ref": "raise-loop-budget#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-budget.ts:60", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:146"] },
+    { "ref": "raise-loop-budget#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-budget.ts:38", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:189"] },
+    { "ref": "raise-loop-budget#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-lifecycle.ts:194", "integrations/specsmd/src/gate/loop/report.ts:142", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:262"] },
+    { "ref": "raise-loop-budget#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/bash-rules.ts:142", "integrations/specsmd/src/hook/bash-rules-budget.test.ts:43"] },
+    { "ref": "raise-loop-budget#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/state.ts:413", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:331"] },
+    { "ref": "fix-round-on-selected-findings#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:218", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:144"] },
+    { "ref": "fix-round-on-selected-findings#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:191", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:199"] },
+    { "ref": "fix-round-on-selected-findings#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/decide.ts:105", "integrations/specsmd/src/gate/loop/commands-gates.ts:128", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:260", "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts:104"] },
+    { "ref": "fix-round-on-selected-findings#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/decide.ts:112", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:338"] },
+    { "ref": "fix-round-on-selected-findings#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:205", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:378"] },
+    { "ref": "fix-round-on-selected-findings#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:205", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:426"] }
+  ],
+  "previous": [
+    { "id": "f-2ba507fb4b23", "state": "resolved", "evidence": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-03-implementation-notes.md:56 now says the budget test file is valid" },
+    { "id": "f-66c95d5873fc", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/decide.ts:73 (decideTermination compares work with previousWorkSet unchanged; the done round's stat has no selection)" },
+    { "id": "f-75e2002d0700", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:128 workSets(ledger, selected) with the selection passed at commands-gates.ts:256; tests in commands-red-selected.test.ts:104-139" },
+    { "id": "f-879cd561a67e", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-control.ts:198 --fix checks only existence and OPEN status, not origin, advisory or needs_decision" },
+    { "id": "f-ac2d4004f856", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-budget.ts:67 the sums rounds + addRounds and extra + addExtra are not checked for safe integers" },
+    { "id": "f-fd48d5a8226d", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:256 red --findings passes the stored selection; commands-red-selected.test.ts:104" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the green report 3d99d6e (reviewed tree) cover commit 358c87f, which adds the commands-gates.ts change?",
+      "why_unresolved": "The green-1-1 report lists commands-gates.ts with 8 of 8 changed lines covered and exit 0, so it appears to include the fix; the tree hash of the report was not compared with HEAD."
+    }
+  ]
+}
