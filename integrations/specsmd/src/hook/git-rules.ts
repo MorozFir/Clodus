@@ -1846,6 +1846,7 @@ const CONFIG_WITH_VALUE = new Set([
   "--type",
   "-t",
   "--comment",
+  "--value",
 ]);
 const CONFIG_WRITE_OPTIONS = new Set([
   "--add",
@@ -1889,8 +1890,16 @@ const LONG_WITH_VALUE = new Set([
   "--exec",
 ]);
 
-const isProtectedKey = (key: string): boolean =>
-  PROTECTED_CONFIG_KEYS.has(key.toLowerCase());
+// EN: Keys that decide which hooks run or pull in other configuration files: `core.hooksPath`, the marker, `include.path`, `includeIf.<condition>.path`.
+// RU: Ключи, определяющие, какие хуки выполняются или подключают другие файлы конфигурации: `core.hooksPath`, маркер, `include.path`, `includeIf.<условие>.path`.
+const isProtectedKey = (key: string): boolean => {
+  const lower = key.toLowerCase();
+  return (
+    PROTECTED_CONFIG_KEYS.has(lower) ||
+    lower === "include.path" ||
+    /^includeif\..+\.path$/.test(lower)
+  );
+};
 
 const hooksConfigDenial = (inv: Invocation, reason: string): Decision =>
   denial(
@@ -1946,12 +1955,27 @@ function configProblem(rest: readonly string[]): string | null {
   if (verb === "edit" || edit) {
     return "git config opens the configuration for editing";
   }
-  if (section !== null) {
-    const name = (operands[0] ?? "").toLowerCase();
-    const root = name.split(".")[0] ?? name;
-    return PROTECTED_SECTIONS.has(root) || DYNAMIC_TEXT.test(name)
-      ? `git config --${section}-section changes the section "${name}"`
-      : null;
+  const verbSection =
+    verb === "remove-section"
+      ? "remove"
+      : verb === "rename-section"
+        ? "rename"
+        : null;
+  if (section !== null || verbSection !== null) {
+    // EN: The section names are the operands after the verb; a rename names both the old and the new section.
+    // RU: Имена секций это операнды после глагола; переименование называет и старую, и новую секцию.
+    const kind = section ?? verbSection ?? "remove";
+    const names = (verbSection === null ? operands : operands.slice(1))
+      .slice(0, kind === "rename" ? 2 : 1)
+      .map((item) => item.toLowerCase());
+    const hit = names.find(
+      (name) =>
+        PROTECTED_SECTIONS.has(name.split(".")[0] ?? name) ||
+        DYNAMIC_TEXT.test(name),
+    );
+    return hit === undefined
+      ? null
+      : `git config ${kind}-section changes the section "${hit}"`;
   }
   const subcommand = verb === "set" || verb === "unset";
   const keyed = subcommand ? operands.slice(1) : operands;

@@ -203,10 +203,21 @@ async function preCommit(
   git: (args: readonly string[]) => Promise<Git>,
 ): Promise<number> {
   const head = await git(["symbolic-ref", "--quiet", "HEAD"]);
-  if (head.status !== 0) {
-    // EN: Detached HEAD (rebase, bisect): there is no branch to check.
-    // RU: Отсоединенный HEAD (rebase, bisect): проверять нечего.
+  if (head.status === 1) {
+    // EN: Detached HEAD (rebase, bisect): `symbolic-ref --quiet` exits 1, there is no branch to check.
+    // RU: Отсоединенный HEAD (rebase, bisect): `symbolic-ref --quiet` завершается кодом 1, проверять нечего.
     return EXIT_ACCEPTED;
+  }
+  if (head.status !== 0) {
+    // EN: Any other failure leaves the branch unknown, so the commit is refused.
+    // RU: Любой другой сбой оставляет ветку неизвестной, поэтому коммит отклоняется.
+    io.stderr(
+      line(
+        "protected-branch",
+        "the current branch cannot be determined (git symbolic-ref failed), the commit is refused",
+      ),
+    );
+    return EXIT_REFUSED;
   }
   const ref = head.stdout.trim();
   const name = ref.startsWith(HEADS) ? ref.slice(HEADS.length) : ref;

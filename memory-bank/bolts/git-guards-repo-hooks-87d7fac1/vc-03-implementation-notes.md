@@ -50,3 +50,14 @@ None
 ## Developer Notes
 
 `hooks install` is never run against this repository by the tests; they use temporary repositories with the isolated git environment. The wrappers need a built `dist`; without it they refuse by design.
+
+## Fix round 1
+
+Files changed: `integrations/specsmd/src/hook/git-rules.ts`, `integrations/specsmd/src/hook/git-hook.ts`.
+
+- f-c941fb3d7a3a: `configProblem` treats the verbs `remove-section` and `rename-section` like the flags `--remove-section` and `--rename-section`. The section names are the operands after the verb; a rename checks both the old and the new name, and a name in section `core` or `aidlc` (or a dynamic name) is denied by `hooks-config`.
+- f-e57f04fc4503: `--value` is added to the options that take a separate value, so `git config unset --value . core.hooksPath` and `set --value . ...` reach the key check.
+- f-b6a373cdfe55: the protected key check also matches `include.path` and `includeIf.<condition>.path` (case-insensitive). It applies to `git config` writes and to `git -c` / `--config-env`; reads stay allowed.
+- f-d4effd77dc0e: `preCommit` accepts only exit status 1 of `git symbolic-ref --quiet HEAD` as a detached HEAD. Any other non-zero status writes `git hook [protected-branch]: ...` to stderr and refuses the commit.
+
+Verification: the five test files of the round (r1 repro tests, hooks, git-hook, git-rules) pass, 150 tests; typecheck, eslint and prettier report nothing on the changed files. No dependencies added, no deviations from the plan.
