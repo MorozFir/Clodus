@@ -26,3 +26,9 @@ status: complete
 | Date | Decision | Rationale | Approved |
 |------|----------|-----------|----------|
 | 2026-10-11T13:29:00Z | D1-D5 of requirements.md | Developer request after round budget exhaustion in researcher-agent bolts | Yes (Egor Morozov) |
+
+## Git events
+
+| Timestamp | Event | Branch | Worktree | Commit |
+|-----------|-------|--------|----------|--------|
+| 2026-10-11T13:29:40Z | stage-integrated | fix/gate-round-budget--inception--gate-round-budget-0d16ae8f | /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget-inception-gate-round-budget-0d16ae8f | 3ab368777059454ca2a8fa21ed7f21f987f65cfc |

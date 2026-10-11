@@ -10,6 +10,7 @@ git:
   topic_worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget
   inception_branch: fix/gate-round-budget--inception--gate-round-budget-0d16ae8f
   operations_branch: null
+  inception_integrated_commit: 3ab368777059454ca2a8fa21ed7f21f987f65cfc
 ---
 
 # Requirements: gate-round-budget-0d16ae8f
