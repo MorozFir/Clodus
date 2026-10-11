@@ -3,14 +3,17 @@ id: bash-guard-hardening-ambiguous-parens-ba4ddd98
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - ambiguous-paren-fail-closed
 created: 2026-10-12T10:00:00Z
-started: null
+started: 2026-10-11T19:33:13Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T19:33:13Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - bash-guard-hardening-parsing-ba4ddd98
 enables_bolts: []
