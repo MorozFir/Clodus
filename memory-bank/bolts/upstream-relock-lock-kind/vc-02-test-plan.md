@@ -103,6 +103,28 @@ extensions:
     tests:
       - "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::test-lock JSON schema for the upstream entry > requires ref, commit and approved_by for an upstream entry"
     epoch: 4
+  "f-ad8b5b29f9e2":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > accepts the removal of a file that an earlier upstream entry listed and the base branch deleted later"
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > still refuses a removed bolt-authored file that no upstream entry listed"
+    epoch: 5
+  "f-9652a394f548":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > accepts the removal of a file that an earlier upstream entry listed and the base branch deleted later"
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > still refuses a removed bolt-authored file that no upstream entry listed"
+    epoch: 5
+  "f-81735e3a3763":
+    tests:
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts::aidlc-gate lock --upstream round 2 > refuses an ambiguous ref with exit 2 although warnAmbiguousRefs is false and writes nothing"
+    epoch: 5
+  "f-e261cf5719e2":
+    tests:
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts::aidlc-gate lock --upstream round 2 > refuses an ambiguous ref with exit 2 although warnAmbiguousRefs is false and writes nothing"
+    epoch: 5
+  "f-64ebc224d3b4":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock git read failure > rejects with a GitError when the ref blob cannot be read"
+    epoch: 5
 ```
 
 ## Properties
@@ -120,6 +142,11 @@ None.
 - `f-f91503f6b390` (epoch 4): blobAt maps every git failure to 'file absent from the ref' - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock unreadable ref blob > rejects instead of accepting a removal when the ref blob cannot be read`
 - `f-23e42f4d7bea` (epoch 4): No test observes acceptance of a ref-equal modified file that is not additive - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock modified file equal to the ref > accepts a non-additive modified file equal to the ref and snapshots the ref names` (may be not-reproduced: test gap, passes on the current code)
 - `f-cabf45b66395` (epoch 4): JSON schema requirement of ref, commit, approved_by for upstream is untested - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::test-lock JSON schema for the upstream entry > requires ref, commit and approved_by for an upstream entry` (may be not-reproduced: test gap, passes on the current code)
+- `f-ad8b5b29f9e2` (epoch 5): Removal of a file brought by an earlier upstream epoch is refused - `integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > accepts the removal of a file that an earlier upstream entry listed and the base branch deleted later`, `integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > still refuses a removed bolt-authored file that no upstream entry listed` (the second test is a guard and passes on the current code)
+- `f-9652a394f548` (epoch 5): Removal of a file brought by an earlier upstream epoch is refused (same defect) - `integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > accepts the removal of a file that an earlier upstream entry listed and the base branch deleted later`, `integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock file brought by an earlier upstream epoch > still refuses a removed bolt-authored file that no upstream entry listed` (the second test is a guard and passes on the current code)
+- `f-81735e3a3763` (epoch 5): Ambiguous ref is accepted when core.warnAmbiguousRefs is false - `integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts::aidlc-gate lock --upstream round 2 > refuses an ambiguous ref with exit 2 although warnAmbiguousRefs is false and writes nothing`
+- `f-e261cf5719e2` (epoch 5): Ambiguous ref is accepted when core.warnAmbiguousRefs is false (same defect) - `integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts::aidlc-gate lock --upstream round 2 > refuses an ambiguous ref with exit 2 although warnAmbiguousRefs is false and writes nothing`
+- `f-64ebc224d3b4` (epoch 5): Git read failure in createUpstreamLock is a plain Error, not GitError - `integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock git read failure > rejects with a GitError when the ref blob cannot be read`
 
 ## Amendments
 

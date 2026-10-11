@@ -62,3 +62,13 @@ Files changed (all under `integrations/specsmd/src/gate/`): `tests/lock.ts`, `lo
 - `resolveCommit` runs `git rev-parse --verify <ref>^{commit}` without `--quiet` and throws `UsageError` (exit 2) naming the ref and containing "ambiguous" when stderr reports `is ambiguous`. Full commit ids and unambiguous refs are unchanged. Nothing is written because the check precedes the lock write.
 - No new dependencies, no deviations from the plan, no conflicts raised.
 - Checks: build, typecheck, lint, prettier clean; vitest on lock, bash-rules, schema, commands-gates, gate-cli groups: 22 files, 489 tests passed.
+
+## Round 3
+
+Files changed: `integrations/specsmd/src/gate/tests/lock.ts`, `integrations/specsmd/src/gate/loop/commands-gates.ts`.
+
+- Removed file with `baseCommit` given: new helper `existedBefore` accepts the path when it exists at `baseCommit`, or when an earlier `upstream` entry of the previous lock lists the path in `files` and the path exists at that entry's `commit`. Otherwise the refusal text is unchanged.
+- `resolveCommit` runs `git -c core.warnAmbiguousRefs=true rev-parse --verify <ref>^{commit}`, so repository config cannot disable the ambiguity warning.
+- `existsAt` and `blobAt` throw `GitError` (argv, status, stderr of git) instead of a plain `Error`.
+- No new dependencies, no deviations from the plan, no conflicts raised.
+

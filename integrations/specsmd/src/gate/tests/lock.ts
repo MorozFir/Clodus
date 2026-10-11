@@ -2,7 +2,7 @@
 // RU: Блокировка тестов, эпохи только с добавлением, обнаружение подмены, сигнал подгонки (п. 4.13 дизайна).
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { AidlcError } from "../../shared/errors.js";
+import { AidlcError, GitError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
@@ -485,11 +485,39 @@ async function existsAt(
       : { timeoutMs: options.timeoutMs }),
   });
   if (result.status !== 0) {
-    throw new Error(
-      `read ${path} at ${commit}: git ls-tree failed: ${result.stderr.trim()}`,
+    throw new GitError(
+      ["git", "ls-tree", commit, "--", path],
+      result.status,
+      result.stderr,
     );
   }
   return result.stdout.trim() !== "";
+}
+
+/**
+ * EN: Whether a removed file is known: it exists at the base commit or at the commit of an earlier `upstream` entry that lists it.
+ * RU: Известен ли удаленный файл: он есть в базовом коммите или в коммите более раннего элемента `upstream`, который его перечисляет.
+ */
+async function existedBefore(
+  options: CreateUpstreamLockOptions,
+  previous: TestLock,
+  baseCommit: string,
+  path: string,
+): Promise<boolean> {
+  if (await existsAt(options, baseCommit, path)) {
+    return true;
+  }
+  for (const entry of previous.amendments) {
+    if (
+      entry.kind === "upstream" &&
+      entry.commit !== undefined &&
+      entry.files.includes(path) &&
+      (await existsAt(options, entry.commit, path))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -514,8 +542,10 @@ async function blobAt(
     },
   );
   if (result.status !== 0) {
-    throw new Error(
-      `read ${path} at ${options.commit}: git cat-file failed: ${result.stderr.trim()}`,
+    throw new GitError(
+      ["git", "cat-file", "blob", `${options.commit}:${path}`],
+      result.status,
+      result.stderr,
     );
   }
   return result.stdoutBytes;
@@ -567,7 +597,7 @@ export async function createUpstreamLock(
         refused.push(`${path}: removed file is present in ${options.ref}`);
       } else if (
         options.baseCommit !== undefined &&
-        !(await existsAt(options, options.baseCommit, path))
+        !(await existedBefore(options, previous, options.baseCommit, path))
       ) {
         refused.push(
           `${path}: removed file does not exist at the base commit ${options.baseCommit}`,

@@ -1,7 +1,8 @@
 {
   "abort": null,
   "attempts": {
-    "green-0": 1
+    "green-0": 1,
+    "red-2": 1
   },
   "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
   "bolt": "upstream-relock-lock-kind",
@@ -339,40 +340,119 @@
       "event": "green",
       "from": "implementing",
       "to": "verifying"
+    },
+    {
+      "at": "2026-10-11T22:03:32Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T22:15:44Z",
+      "detail": "round 2",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-11T22:16:03Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T22:21:24Z",
+      "detail": "round 2",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-11T22:21:24Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-11T22:21:39Z",
+      "detail": "f-56876a0d3753 deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-11T22:21:40Z",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-11T22:21:43Z",
+      "detail": "fix: open-load-bearing",
+      "event": "decide",
+      "from": "deciding",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-11T22:22:18Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T22:25:07Z",
+      "detail": "linked f-64ebc224d3b4, f-81735e3a3763, f-9652a394f548, f-ad8b5b29f9e2, f-e261cf5719e2; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-11T22:25:56Z",
+      "detail": "epoch 5",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-11T22:26:15Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-11T22:36:50Z",
+      "detail": "round 3",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
     }
   ],
   "last_green": {
     "attempt": 1,
-    "created": "2026-10-11T21:59:38.731Z",
+    "created": "2026-10-11T22:36:50.941Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/upstream-relock-lock-kind/verification/gates/green-1-1.json",
-    "reviewed_tree": "7dc003c509dbcefaadfb35b49ce27bc685c5b755",
-    "round": 1
+    "path": "memory-bank/bolts/upstream-relock-lock-kind/verification/gates/green-2-1.json",
+    "reviewed_tree": "77350ae6d69d271de7abf6099e72f4a235a025ad",
+    "round": 2
   },
   "last_red": {
-    "attempt": 1,
-    "created": "2026-10-11T21:47:29.671Z",
+    "attempt": 2,
+    "created": "2026-10-11T22:25:07.292Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/upstream-relock-lock-kind/verification/gates/red-1-1.json",
+    "path": "memory-bank/bolts/upstream-relock-lock-kind/verification/gates/red-2-2.json",
     "reviewed_tree": null,
-    "round": 1
+    "round": 2
   },
   "last_red_pass": {
-    "attempt": 1,
-    "created": "2026-10-11T21:47:29.671Z",
+    "attempt": 2,
+    "created": "2026-10-11T22:25:07.292Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/upstream-relock-lock-kind/verification/gates/red-1-1.json",
+    "path": "memory-bank/bolts/upstream-relock-lock-kind/verification/gates/red-2-2.json",
     "reviewed_tree": null,
-    "round": 1
+    "round": 2
   },
-  "lock_epoch": 4,
+  "lock_epoch": 5,
   "lock_pending": false,
   "pending_outputs": {},
   "phase": "verifying",
-  "round": 2,
+  "round": 3,
   "round_stats": [
     {
       "decision": "fix",
@@ -383,8 +463,17 @@
       ],
       "repro_required": 1,
       "round": 1
+    },
+    {
+      "decision": "fix",
+      "load_bearing": 1,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "repro_required": 0,
+      "round": 2
     }
   ],
   "schema": "aidlc-loop-state/v1",
-  "updated": "2026-10-11T21:59:38Z"
+  "updated": "2026-10-11T22:36:50Z"
 }

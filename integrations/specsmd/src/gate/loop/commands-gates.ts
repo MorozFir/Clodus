@@ -343,7 +343,14 @@ async function resolveCommit(
     throw new UsageError(`invalid ref ${ref}: a ref must not start with "-"`);
   }
   const result = await exec(
-    ["git", "rev-parse", "--verify", `${ref}^{commit}`],
+    [
+      "git",
+      "-c",
+      "core.warnAmbiguousRefs=true",
+      "rev-parse",
+      "--verify",
+      `${ref}^{commit}`,
+    ],
     {
       cwd: root,
       timeoutMs,

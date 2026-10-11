@@ -211,3 +211,18 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
   the two low test gaps.
 - Round 1 fix: red-1-1 exit 0 (linked f-9b4874ce9c46, f-ca961a998f04, f-f91503f6b390; not reproduced f-23e42f4d7bea,
   f-cabf45b66395); lock epoch 4 (extension); green-1-1 exit 0, reviewed tree 7dc003c509db.
+- Round 2: all round-1 load-bearing and repro findings resolved (ingest fixed f-9b4874ce9c46, f-ca961a998f04,
+  f-f91503f6b390). New: confirmed f-ad8b5b29f9e2 (medium, ac-not-met, load-bearing) and f-9652a394f548 (second merge
+  cannot remove a file an earlier upstream epoch brought: gap in the round-2 fix contract), f-81735e3a3763 (ambiguity
+  check disabled by core.warnAmbiguousRefs=false); f-56876a0d3753 (needs decision: no ancestry check of the ref);
+  refuted f-cda06b267291; advisory lows f-64ebc224d3b4, f-aad1cff49883, f-e261cf5719e2. Decide escalated
+  `decision-needed`.
+- f-56876a0d3753 deferred by Egor Morozov (delegated policy, recommended option: defer; an ancestry check contradicts
+  the locked fixtures that simulate the merge; follow-up: require the upstream commit to be an ancestor of HEAD and
+  move the fixtures to real merges). Resumed (no extra round used); decide `fix`, round 3, epoch 5.
+- Fix contract for round 3: a removed file is also accepted when an earlier upstream entry lists it and it exists at
+  that entry's commit; ambiguity detection forces `core.warnAmbiguousRefs=true`; git read failures raise `GitError`.
+- Round 2 fix: red-2-1 failed (a repro test let LockRefusedError escape: class panic); the test was reshaped into an
+  assertion; red-2-2 exit 0 (linked f-64ebc224d3b4, f-81735e3a3763, f-9652a394f548, f-ad8b5b29f9e2, f-e261cf5719e2);
+  lock epoch 5 (extension).
+  Green-2-1 exit 0, reviewed tree 77350ae6d69d.
