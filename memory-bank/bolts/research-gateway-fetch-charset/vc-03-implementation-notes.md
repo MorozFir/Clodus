@@ -50,3 +50,10 @@ None (`golang.org/x/net/html`, `golang.org/x/text/encoding/...` are already in `
 ## Developer Notes
 
 Sniffing is heuristic; an undeclared legacy page in a charset outside the candidate list is decoded as windows-1252.
+
+## Fix Round 1
+
+- `internal/research/fetch/charset.go` only.
+- f-3c72f2a7232e: `charsetParam` located "charset" in a lower-cased copy and sliced the original string with that index, which panics or misreads for invalid UTF-8 and for letters whose lower-case form has a different length. It now searches the original bytes with an ASCII-only case-insensitive helper (`indexFoldASCII`).
+- f-57764475dfa8: legacy sniffing scored only the first 32 KiB, so non-ASCII text after a long ASCII head was ignored. The scored sample now starts at the first non-ASCII byte (`firstNonASCII`) and spans up to 32 KiB from there; the cut flag is computed relative to that sample. Order of precedence is unchanged: declared, valid UTF-8, sniffed.
+- Checks: `go test -race ./internal/research/fetch/` passes, `make lint` reports 0 issues.

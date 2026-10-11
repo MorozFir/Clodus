@@ -112,11 +112,27 @@ func decodeUndeclared(body []byte, cut bool) []byte {
 	return decodeWith(sniffLegacy(body, cut), body, cut)
 }
 
-// EN: sniffLegacy picks the legacy charset under which the sample of the body reads as the most plausible text.
+// EN: firstNonASCII returns the index of the first byte of the body that is not ASCII, or the body length if none. The
+// EN: byte starts a character in every candidate charset, because only ASCII bytes precede it.
+// RU: firstNonASCII возвращает индекс первого не-ASCII байта тела или длину тела, если такого нет. Этот байт начинает
+// RU: символ в любой кодировке-кандидате, так как перед ним только ASCII-байты.
+func firstNonASCII(body []byte) int {
+	for i, b := range body {
+		if b >= utf8.RuneSelf {
+			return i
+		}
+	}
+	return len(body)
+}
+
+// EN: sniffLegacy picks the legacy charset under which the sample of the body reads as the most plausible text. The
+// EN: sample begins at the first non-ASCII byte, so a long ASCII head does not hide the text that decides the charset.
 // RU: sniffLegacy выбирает устаревшую кодировку, в которой образец тела читается как наиболее правдоподобный текст.
+// RU: Образец начинается с первого не-ASCII байта, поэтому длинное ASCII-начало не скрывает текст, определяющий кодировку.
 func sniffLegacy(body []byte, cut bool) encoding.Encoding {
-	sample := body[:min(len(body), sniffSample)]
-	atEnd := cut || len(body) > len(sample)
+	start := firstNonASCII(body)
+	sample := body[start:min(len(body), start+sniffSample)]
+	atEnd := cut || start+len(sample) < len(body)
 	best, bestScore := legacyCandidates[len(legacyCandidates)-1], 0
 	first := true
 	for _, enc := range legacyCandidates {
@@ -242,8 +258,7 @@ func lookupMeta(z *html.Tokenizer) (encoding.Encoding, string) {
 // EN: charsetParam extracts the value of the charset parameter from a content attribute such as "text/html; charset=x".
 // RU: charsetParam извлекает значение параметра charset из атрибута content вида "text/html; charset=x".
 func charsetParam(content string) string {
-	lower := strings.ToLower(content)
-	idx := strings.Index(lower, "charset")
+	idx := indexFoldASCII(content, "charset")
 	if idx < 0 {
 		return ""
 	}
@@ -256,4 +271,28 @@ func charsetParam(content string) string {
 		rest = rest[:end]
 	}
 	return rest
+}
+
+// EN: indexFoldASCII returns the byte index of the first ASCII case-insensitive occurrence of the lower-case ASCII word
+// EN: in s, or -1. The index refers to s itself, whatever bytes s holds.
+// RU: indexFoldASCII возвращает байтовый индекс первого вхождения слова word (строчные ASCII) в s без учета регистра
+// RU: ASCII, или -1. Индекс относится к самой s при любых ее байтах.
+func indexFoldASCII(s, word string) int {
+	for i := 0; i+len(word) <= len(s); i++ {
+		match := true
+		for j := 0; j < len(word); j++ {
+			c := s[i+j]
+			if c >= 'A' && c <= 'Z' {
+				c += 'a' - 'A'
+			}
+			if c != word[j] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return i
+		}
+	}
+	return -1
 }
