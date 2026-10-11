@@ -52,3 +52,13 @@ None.
 ## Developer Notes
 
 `createLock` and `createUpstreamLock` share `currentSnapshot`; the extension path is behaviourally unchanged.
+
+## Round 2
+
+Files changed (all under `integrations/specsmd/src/gate/`): `tests/lock.ts`, `loop/commands-gates.ts`.
+
+- `CreateUpstreamLockOptions` gains optional `baseCommit`. When set, a removed locked file is accepted only if the path exists in the tree of `baseCommit`; otherwise it is refused with `<path>: removed file does not exist at the base commit <id>`. `runUpstreamLock` passes `state.base_commit`.
+- `blobAt` first checks presence with `git ls-tree <commit> -- <path>` (new helper `existsAt`). An absent path returns `null`; any non-zero git status from `ls-tree` or `cat-file blob` throws an `Error` carrying git's stderr, so an unreadable blob is no longer read as a removal.
+- `resolveCommit` runs `git rev-parse --verify <ref>^{commit}` without `--quiet` and throws `UsageError` (exit 2) naming the ref and containing "ambiguous" when stderr reports `is ambiguous`. Full commit ids and unambiguous refs are unchanged. Nothing is written because the check precedes the lock write.
+- No new dependencies, no deviations from the plan, no conflicts raised.
+- Checks: build, typecheck, lint, prettier clean; vitest on lock, bash-rules, schema, commands-gates, gate-cli groups: 22 files, 489 tests passed.

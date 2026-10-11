@@ -17,11 +17,26 @@
         "integrations/specsmd/src/gate/tests/lock-upstream.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 4,
+      "files": [
+        "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts",
+        "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts"
+      ],
+      "findings": [
+        "f-23e42f4d7bea",
+        "f-9b4874ce9c46",
+        "f-ca961a998f04",
+        "f-cabf45b66395",
+        "f-f91503f6b390"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "upstream-relock-lock-kind",
-  "created": "2026-10-11T21:02:59.968Z",
-  "epoch": 3,
+  "created": "2026-10-11T21:48:20.821Z",
+  "epoch": 4,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -751,6 +766,17 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts": {
+      "assertions": 11,
+      "names_source": "runner",
+      "sha256": "12f76a375ce5eee73c9fb65f9cfacb4bd393111ece374dd10d777b4ab81b1532",
+      "skip_markers": 0,
+      "tests": [
+        "aidlc-gate lock --upstream round 1 > refuses a removed locked file that was authored after the base commit and is absent from the ref with exit 3",
+        "aidlc-gate lock --upstream round 1 > refuses an ambiguous ref with exit 2 naming the ref and writes nothing"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts": {
       "assertions": 52,
       "names_source": "runner",
@@ -1448,6 +1474,20 @@
         "lock skip markers > it.skip rewritten as it.skipIf adds no violation and keeps one skip marker",
         "lock skip markers > skipIf and runIf in both epochs are accepted and the new epoch records the skip marker",
         "lock skip markers > the default skip patterns include skipIf and runIf and an explicit skip_patterns list replaces them"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts": {
+      "assertions": 18,
+      "names_source": "runner",
+      "sha256": "a719c2e5f0f9a40d04812909da03e4f69528a85e4dc350497374bb8ec9c84fc9",
+      "skip_markers": 0,
+      "tests": [
+        "createUpstreamLock base commit rule > refuses a removed file that the bolt authored after the base commit and the ref never had",
+        "createUpstreamLock base commit rule > still accepts a removed file that exists at the base commit and is absent from the ref",
+        "createUpstreamLock modified file equal to the ref > accepts a non-additive modified file equal to the ref and snapshots the ref names",
+        "createUpstreamLock unreadable ref blob > rejects instead of accepting a removal when the ref blob cannot be read",
+        "test-lock JSON schema for the upstream entry > requires ref, commit and approved_by for an upstream entry"
       ],
       "unresolved_titles": 0
     },

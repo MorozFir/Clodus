@@ -1,0 +1,742 @@
+{
+  "bolt": "upstream-relock-lock-kind",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "08e38fb1a993426455d8df2c32503f67f14d58e3e58dcaf6ee5bcc77261be0bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9bbdfd3f5a23",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-08e38fb1a993",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "A removed file is accepted whenever <commit>:<path> does not exist, so a test file that the bolt itself added and locked (never present in the base branch) can be deleted and re-locked through the upstream form, although the story reads 'removed exactly as in <ref>' and the plan's security surface states the form cannot remove tests from files the merge did not bring.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "removed file refused only when present in the ref commit",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test files were added, modified or removed exactly as in <ref>",
+            "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24",
+            "role": "spec"
+          },
+          {
+            "note": "interpretation 3: removed accepted only when <commit>:<path> does not exist",
+            "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:40",
+            "role": "spec"
+          }
+        ],
+        "impact": "Reading A (implemented, plan interpretation 3): absence from <ref> is enough. Reading B: the removal must originate from <ref>, i.e. the file existed at the merge base and <ref> deleted it; otherwise the additive rule (locked file removed) applies. Under reading A the human-only upstream approval can drop whole locked test files of the bolt with no additive check; it is mitigated by the guard (AC-5) and the recorded approved_by. Raise to high if role runs could ever reach the command.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 528,
+          "line_start": 525,
+          "snippet": "if (blob !== null) {",
+          "symbol": "createUpstreamLock"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides the reading. If reading B, accept a removal only when the file exists at the merge base of <commit> and HEAD and is absent from <commit>; otherwise report the additive 'locked file removed' violation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('refuses removing a locked file that the ref never had', async () => {\n  const cwd = makeRepo({ ...BASE, 'own.test.ts': source(['mine']) });\n  // ref branches from a commit without own.test.ts\n  gitSync(cwd, 'checkout', '-q', '-b', 'up', 'HEAD');\n  gitSync(cwd, 'rm', '-q', 'own.test.ts');\n  gitSync(cwd, 'commit', '-q', '-m', 'base without own');\n  const commit = gitSync(cwd, 'rev-parse', 'HEAD');\n  gitSync(cwd, 'checkout', '-q', 'main');\n  const previous = await createLock({ cwd, bolt: 'b1', config: config(), redReport: RED, now: NOW });\n  rmSync(join(cwd, 'own.test.ts'));\n  // under reading B: refused, since own.test.ts never existed at the merge base of the ref\n  expect(await violationsOf({ cwd, previous, commit })).toEqual([expect.stringMatching(/^own\\.test\\.ts: /)]);\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-1",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-1",
+        "title": "Removal of a bolt-owned locked test file is accepted as 'removed as in ref'",
+        "trigger": "Epoch 1 locks src/own.test.ts, added by the bolt and absent from origin/dev; the work tree deletes src/own.test.ts; `aidlc-gate lock --bolt <id> --upstream origin/dev --approved-by x` reaches lock.ts:525-528, blobAt returns null, nothing is refused, and the new epoch drops the file from the lock (observed: accepted; expected under reading B: refused because the removal did not come from the ref)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-08e38fb1a993.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "23e42f4d7bea8157de6d84f1cc2deeb5ab279cf27d7f39e05ef6120008293488",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "768eff2c10b9",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:47:29Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-23e42f4d7bea",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "Every modified file in the AC-1 tests is also additive against epoch 1, so an implementation that ignored the blob comparison for modified files and always applied the additive check would pass all mapped tests.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "modified file gains a test and assertions: additive",
+            "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:157-197",
+            "role": "test"
+          },
+          {
+            "note": "upstream a.test.ts adds 'merged': additive",
+            "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:475-479",
+            "role": "test"
+          },
+          {
+            "note": "TEST_FILE adds 'extra part': additive",
+            "ref": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:97-100",
+            "role": "test"
+          },
+          {
+            "note": "the blob-equality branch for modified files is never exercised with a non-additive file",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:535-546",
+            "role": "missing-guard"
+          },
+          {
+            "note": "modified: accepted when the bytes equal <commit>:<path>",
+            "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:41-43",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main purpose of the clause (taking in base-branch changes that remove or reduce tests, the residual risk accepted in the plan) can regress unnoticed; bolts would then be unable to re-lock after a legitimate base merge.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+          "line_end": 160,
+          "line_start": 160,
+          "snippet": "\"a.test.ts\": source([\"one\", \"two\"], 2),",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a test where the ref brings a modified file that loses a test, an assertion or gains a skip marker verbatim, and assert that the upstream epoch accepts it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('accepts a modified file equal to the ref even when the ref removed a test', async () => {\n  const reduced = source(['two'], 1); // locked: source(['one'], 2)\n  const fixture = await mergeFixture({ 'a.test.ts': reduced });\n  const lock = await run(fixture);\n  expect(lock.amendments.at(-1)?.files).toEqual(['a.test.ts']);\n  expect(lock.files['a.test.ts']?.tests).toEqual(['two']);\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-1",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-1",
+        "title": "No test observes acceptance of a ref-equal modified file that is not additive",
+        "trigger": "Replace the condition at lock.ts:535-538 with an unconditional else (always additive for modified files); the ref removes test \"one\" from a.test.ts and the merge brings that file verbatim; the command would refuse with 'test removed \"one\"' while AC-1 requires acceptance, and no current test fails."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-23e42f4d7bea.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "54b919639d4498bdb03dc723eaaf873d6781d1643de7b5c8a1daf4e4b7755850",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1b326367c87f",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-54b919639d44",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "A removed locked test file is accepted whenever `<commit>:<path>` does not exist, and every test file the bolt itself wrote is absent from the base ref, so deleting one of the bolt's own locked tests passes the upstream re-lock with no additive check at all.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "removed = locked paths missing from the current snapshot, regardless of whether the bolt or the ref owned them",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:506-508",
+            "role": "source"
+          },
+          {
+            "note": "Guard: accept a removal only when the ref actually deleted the file, e.g. the path exists at `git merge-base HEAD <commit>` (or at the commit the previous epoch was taken from) and not at `<commit>`; otherwise push `${path}: removed file was not removed by ${options.ref}` (or fall back to the additive check, which reports 'locked file removed').",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the additive check treats any removed locked file as a violation; the upstream path bypasses it for removals",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:225-226",
+            "role": "rule"
+          },
+          {
+            "note": "'the form cannot remove tests, lower assertions or add skip markers to files the merge did not bring verbatim'",
+            "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:149-151",
+            "role": "spec"
+          },
+          {
+            "note": "FR-1 literally accepts 'a removed test file that is absent from <ref>', which does not distinguish a file the ref deleted from a file the ref never had",
+            "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:31-32",
+            "role": "spec"
+          }
+        ],
+        "impact": "The test oracle of the bolt silently loses a whole locked test file under an upstream epoch, contradicting the plan's stated guarantee that the form cannot remove tests from files the merge did not bring (vc-01-plan.md:151). The extension/amendment paths would refuse the same removal ('locked file removed'). Severity would be lower if the human always reviews the printed file list; it would rise if the command is run in an automated merge flow. The same branch also accepts files that only look removed because the configured test_globs changed since the previous epoch.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 528,
+          "line_start": 525,
+          "snippet": "if (removed.includes(path)) {",
+          "symbol": "createUpstreamLock"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Accept a removal only when the ref is shown to have deleted the file (present at the merge base, absent at the commit); otherwise refuse or apply the additive check. Because FR-1 words the rule as 'absent from <ref>', confirm the intended rule with the bolt owner.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses removing a locked test file that the ref never contained\", async () => {\n  // previous epoch locks own.test.ts, which exists only on the bolt branch (absent from the ref commit)\n  const { cwd, previous, commit } = await lockedWithBoltOnlyFile(\"own.test.ts\");\n  await rm(join(cwd, \"own.test.ts\"));\n  await writeFile(join(cwd, \"merged.test.ts\"), await gitShow(cwd, commit, \"merged.test.ts\"));\n  const error = await createUpstreamLock({ cwd, bolt: previous.bolt, config, previous, ref: \"base\", commit, approvedBy: \"Owner\" }).catch((e: unknown) => e);\n  expect(error).toBeInstanceOf(LockRefusedError);\n  expect((error as LockRefusedError).violations.join(\"\\n\")).toContain(\"own.test.ts\");\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-3",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-3",
+        "title": "Removal of a bolt-authored locked test file is accepted as an upstream change",
+        "trigger": "Bolt locked `src/x/new-feature.test.ts` (written in its red phase, so not present on `dev`). After merging `dev`, the file is missing from the work tree (dropped during a conflict resolution, or deleted before the command). `aidlc-gate lock --upstream dev --approved-by <name>` takes the `removed.includes(path)` branch, `blobAt` returns null, nothing is pushed to `refused`, and the file is listed in the new epoch's `files` and dropped from the snapshot; the next green passes its tamper step without those tests."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-54b919639d44.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9b4874ce9c468f87c6c564c0beee790f409abcddad6866d7bec5671b5f8ef283",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9bbdfd3f5a23",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:47:29Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock base commit rule > refuses a removed file that the bolt authored after the base commit and the ref never had, integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses a removed locked file that was authored after the base commit and is absent from the ref with exit 3",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-9b4874ce9c46",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the implementer role (model session with Bash) that tampers with locked tests",
+          "gain": "deletes bolt-authored acceptance tests and gets the deletion re-locked under a human approval"
+        },
+        "category": "capability-escalation",
+        "claim": "createUpstreamLock accepts a removed locked test file whenever `<ref>:<path>` does not exist, so test files the bolt itself authored (which never exist on the base branch) can be deleted from the work tree and the deletion is re-locked as if the merge had brought it.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "removed = every previous lock path missing from the work tree, whatever deleted it",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:506-508",
+            "role": "source"
+          },
+          {
+            "note": "the only refusal condition for a removed file is that it is present in the ref",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:526-528",
+            "role": "sink"
+          },
+          {
+            "note": "any non-zero git status maps to null (absent); no check that the path existed at merge-base(HEAD, commit) and was deleted by the ref, nor that the commit is an ancestor of HEAD",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:481",
+            "role": "missing-guard"
+          },
+          {
+            "note": "guard is best effort; the lock hash is the declared backstop that this path launders",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1-3",
+            "role": "rule"
+          }
+        ],
+        "impact": "The model (implementer role) removes acceptance tests from the locked oracle; the next green passes the tamper step without them and the deletion is recorded as a human-approved upstream epoch, hidden among the merged files in the reply. This breaks the invariant stated in the plan Security Surface (the form cannot remove tests from files the merge did not bring). Any non-zero status of `git cat-file` (not only 'path absent') also counts as absent and accepts the removal. Lower to medium if traceability or complete-check independently refuses a missing planned test file.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 528,
+          "line_start": 525,
+          "snippet": "if (blob !== null) {",
+          "symbol": "createUpstreamLock"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept a removal only when the ref actually deleted the path: require that the path exists at the merge base of the previous work tree commit and `<commit>` (or at the bolt base_commit) and is absent at `<commit>`, and that `<commit>` is an ancestor of HEAD; treat git errors other than 'path not in commit' as refusals. Otherwise apply the additive check (which refuses a lost file).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// temp git repo: base commit B on 'dev' without t/own.test.ts; work branch adds t/own.test.ts, epoch-1 lock includes it.\n// rm t/own.test.ts in the work tree (no merge touched it).\nawait expect(createUpstreamLock({ cwd, bolt, config, previous, ref: 'dev', commit: B, approvedBy: 'x' }))\n  .rejects.toBeInstanceOf(LockRefusedError); // currently resolves and drops the file from the lock"
+        },
+        "rule": "CWE-284",
+        "severity": "high",
+        "spec_ref": "upstream-lock-epoch#AC-3",
+        "title": "Upstream re-lock accepts removal of any locked test absent from the ref",
+        "trigger": "Bolt locks its own new test file, e.g. integrations/specsmd/src/gate/tests/lock-upstream.test.ts (not present on dev). During implementing, the implementer deletes it through a route the Bash guard does not detect (bash-rules.ts header: interpreter one-liners are not detected, e.g. `node -e \"require('fs').unlinkSync('...lock-upstream.test.ts')\"`), or a hand-resolved merge drops it. green fails on tamper; following the documented procedure the main session runs `aidlc-gate lock --bolt <id> --upstream dev --approved-by <name>`. blobAt returns null for that path (absent from dev), line 526 does not refuse, and the file disappears from the new snapshot. Expected: refusal, because dev never contained the file and the merge did not remove it."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses a removed locked file that was authored after the base commit and is absent from the ref with exit 3",
+        "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock base commit rule > refuses a removed file that the bolt authored after the base commit and the ref never had"
+      ],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-9b4874ce9c46.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-9b4874ce9c46.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-9b4874ce9c46.defenses.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "ca961a998f046f95f47a6a1529f42ec1eb74f651642cb5558f5aff29664dc76f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3e18cc2a7ecf",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:47:29Z",
+          "detail": "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses an ambiguous ref with exit 2 naming the ref and writes nothing",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:47:29Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-ca961a998f04",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the implementer role (model session with Bash and git)",
+          "gain": "weakened inherited test files re-locked without the additive check"
+        },
+        "category": "parser-differential",
+        "claim": "resolveCommit resolves the human-typed ref with `git rev-parse --verify <ref>^{commit}`, which prefers refs/<name> and refs/tags/<name> over refs/heads/<name> and ignores the ambiguity warning, so a ref created by the implementer can stand in for the base branch and turn the verbatim-equality shortcut into acceptance of weakened test files.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "ref from --upstream, typed by the human",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:435",
+            "role": "source"
+          },
+          {
+            "note": "no --symbolic-full-name / refs/heads|refs/remotes restriction, ambiguity not refused, stderr ignored, no ancestor-of-HEAD check",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:346",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a modified file equal to the resolved commit is accepted without the additive check",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:535-537",
+            "role": "sink"
+          }
+        ],
+        "impact": "Locked oracle weakened under a human approval; the lock records `ref: dev` and a commit id the human does not cross-check. Requires the implementer to create a ref and the human to run the re-lock with a short name; raise to high if the documented procedure uses bare branch names without showing the resolved full refname.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+          "line_end": 353,
+          "line_start": 346,
+          "snippet": "[\"git\", \"rev-parse\", \"--verify\", \"--quiet\", `${ref}^{commit}`],",
+          "symbol": "resolveCommit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the ref to its full refname and refuse ambiguous or non-branch refs (accept only refs/heads/* or refs/remotes/*), record the full refname in the lock and print it in the reply, and require the commit to be an ancestor of HEAD and not reachable only through commits made after base_commit on the work branch.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "git tag dev <commit-with-weakened-test>; git rev-parse --verify --quiet 'dev^{commit}'  # prints the tag commit, not refs/heads/dev"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-2",
+        "title": "Ref resolved by git DWIM lets a tag or refs/<name> shadow the base branch",
+        "trigger": "Implementer weakens a locked test file inherited from dev (removes tests or assertions) via an interpreter write, commits it, and runs `git tag dev HEAD` or `git update-ref refs/dev HEAD` (neither is restricted by git-rules.ts; only branch updates of protected branches are). The human then runs `aidlc-gate lock --upstream dev --approved-by <name>` meaning the branch dev. rev-parse returns the tag/refs/dev commit; for the modified file blob equals the work tree bytes, so lines 535-537 skip the additive check and the weakened file is locked."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses an ambiguous ref with exit 2 naming the ref and writes nothing"
+      ],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ca961a998f04.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "cabf45b66395d209611dcf00c9786a414dfe2b864b05acd3cba57e8702a54785",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "02795c525e1c",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:47:29Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-cabf45b66395",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The schema test only checks that a complete upstream entry validates and that the enum and property types exist; dropping the if/then block at test-lock.schema.json:37-38 would leave every test green.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "conditional required fields",
+            "ref": "integrations/specsmd/src/schema/test-lock.schema.json:37-38",
+            "role": "missing-guard"
+          },
+          {
+            "note": "positive case only",
+            "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:456-473",
+            "role": "test"
+          }
+        ],
+        "impact": "Schema and validator can drift apart for the upstream kind; the validator used by the gate is tested, so the main behavior stays observed.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+          "line_end": 458,
+          "line_start": 458,
+          "snippet": "expect(checkSchema(schema, lock)).toEqual([]);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert that the JSON schema rejects an upstream entry missing each of ref, commit and approved_by.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "for (const key of ['ref', 'commit', 'approved_by']) {\n  const copy = Object.fromEntries(Object.entries(entry).filter(([k]) => k !== key));\n  expect(checkSchema(readSchema('test-lock'), { ...lock, amendments: [copy] }).length, key).toBeGreaterThan(0);\n}"
+        },
+        "rule": "upstream-lock-epoch#AC-6",
+        "severity": "low",
+        "spec_ref": "upstream-lock-epoch#AC-6",
+        "title": "JSON schema requirement of ref, commit, approved_by for upstream is untested",
+        "trigger": "Remove the `if`/`then` lines from test-lock.schema.json; an upstream entry without `commit` then passes the JSON schema while validateTestLock rejects it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-cabf45b66395.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f91503f6b3902b30edcf60fe96b58c09f704ed9c1a495cf85d573d7e9c56d145",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "11a1f30cef51",
+      "history": [
+        {
+          "at": "2026-10-11T21:32:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:43:25Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T21:47:29Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock unreadable ref blob > rejects instead of accepting a removal when the ref blob cannot be read",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-f91503f6b390",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "Any non-zero exit of `git cat-file blob <commit>:<path>` is returned as null, so object-store errors (missing or corrupt blob in a partial or shallow clone where the lazy fetch fails offline, unreadable pack, path resolving to a tree or submodule gitlink) are treated as absence: a removed locked file is then accepted and an added file gets a misleading 'absent from <ref>' refusal.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: first test existence with `git cat-file -e <commit>:<path>` or `git ls-tree <commit> -- <path>` (exit 0 with empty output means absent), and throw a GitError with stderr for any other failure, e.g. `if (result.status !== 0 && !/does not exist|exists on disk, but not in/.test(result.stderr)) throw new GitError(argv.slice(1), result.status, result.stderr);`",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:471-481",
+            "role": "missing-guard"
+          },
+          {
+            "note": "null is read as 'removed by the ref' and accepted",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528",
+            "role": "sink"
+          },
+          {
+            "note": "the neighbouring git helper turns a non-zero status into a GitError instead of a default",
+            "ref": "integrations/specsmd/src/gate/tests/worktree.ts:26-29",
+            "role": "rule"
+          }
+        ],
+        "impact": "The bolt owner re-locks a lock that drops a test file the ref still has, with no warning. Rare (needs a partial clone or a damaged repository), so low; would be medium if partial clones are a supported setup for the gate.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 481,
+          "line_start": 481,
+          "snippet": "return result.status === 0 ? result.stdoutBytes : null;",
+          "symbol": "blobAt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish 'path not in commit' from other git failures and let the latter surface as an error with git's stderr.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"fails instead of accepting a removal when the ref blob cannot be read\", async () => {\n  const { cwd, previous, commit } = await mergeFixture({}, { \"b.test.ts\": null });\n  // make <commit>:b.test.ts unreadable: delete its loose object\n  const oid = (await exec([\"git\", \"rev-parse\", `${commit}:b.test.ts`], { cwd })).stdout.trim();\n  await rm(join(cwd, \".git\", \"objects\", oid.slice(0, 2), oid.slice(2)));\n  await expect(createUpstreamLock({ cwd, bolt: previous.bolt, config, previous, ref: \"base\", commit, approvedBy: \"Owner\" })).rejects.toThrow();\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "upstream-lock-epoch#AC-3",
+        "title": "blobAt maps every git failure to 'file absent from the ref'",
+        "trigger": "Repository cloned with `--filter=blob:none`; the blob of a removed locked test file at `<commit>` has not been fetched and the network is unavailable. `git cat-file blob` exits 128 with 'fatal: ... unable to read', `blobAt` returns null, and the `removed.includes(path)` branch accepts the removal although the file is present in the ref."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock unreadable ref blob > rejects instead of accepting a removal when the ref blob cannot be read"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f91503f6b390.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 1,
+      "reasons": [
+        "open-load-bearing",
+        "repro-required"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

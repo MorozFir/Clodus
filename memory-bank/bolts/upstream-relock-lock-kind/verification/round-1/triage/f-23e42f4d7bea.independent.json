@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-23e42f4d7bea",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:535-546", "note": "modified file goes to the additive filter only when blob is null or its hash differs; replacing the condition with an unconditional else changes the result only for a ref-equal non-additive file" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:157-163", "note": "the only ref-equal modified file in the AC-1 test turns a.test.ts from one test to two with 2 assertions each (BASE at line 71), which is additive" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:313-317", "note": "c.test.ts ref-equal change gamma -> gamma, ref is also additive (same at lines 326-331)" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:475-479", "note": "upstream a.test.ts adds test merged to one, additive" },
+    { "ref": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:97-100", "note": "CLI fixture modifies TEST_FILE by adding the test extra part, additive" },
+    { "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:41-43", "note": "a modified file is accepted when its bytes equal <commit>:<path>, independent of the additive check" },
+    { "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24", "note": "AC-1 main behavior: epoch entry fields, re-snapshot, tamper pass, which the AC-1 tests assert" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether any mapped test brings a modified file verbatim from the ref that is not additive against the previous epoch, since that is the only case where lock.ts:535-538 differs from always applying the additive filter. Every ref-equal modified fixture (lock-upstream.test.ts:160, 313, 326, 477 and lock-upstream-command.test.ts:99) only adds tests with the same assertions per test, so the mutation in the trigger passes all of them while plan item 3 requires acceptance by byte equality. The gap is real, but the AC-1 tests do assert its main behavior (entry fields, sorted files, re-snapshot, clean tamper), and only the non-additive sub-case of the modified clause is untested, so under the coverage rule it is low rather than medium."
+}

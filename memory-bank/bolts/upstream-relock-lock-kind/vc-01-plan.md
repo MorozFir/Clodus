@@ -202,3 +202,12 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
   `dht-new.test.ts`). Conflict c-dc92de1ba293 raised in implementing and resolved `test-wrong` by Egor Morozov (delegated
   policy: oracle defect, implementation and criterion agree); the test author makes the per-file match exact.
 - Lock epoch 3 (amendment, c-dc92de1ba293); green-0-2 (started on an idle machine) exit 0; reviewed tree a2385ceb2459.
+- Round 1: verifiers run one at a time (low memory). Tally: confirmed f-9b4874ce9c46 (high, load-bearing: removal of a
+  bolt-authored locked test accepted), f-23e42f4d7bea, f-cabf45b66395, f-f91503f6b390 (low); unverified f-ca961a998f04
+  (medium, repro required: ambiguous ref); refuted f-08e38fb1a993, f-54b919639d44. Decide `fix`, round 2, epoch 4.
+- Fix contract for round 2 (orchestrator decision): `createUpstreamLock` takes an optional `baseCommit` (the CLI passes
+  `state.base_commit`); a removed file is accepted only when present at the base commit and absent at the ref; an
+  ambiguous ref is refused (exit 2); a git read failure other than "path absent" surfaces as an error; tests added for
+  the two low test gaps.
+- Round 1 fix: red-1-1 exit 0 (linked f-9b4874ce9c46, f-ca961a998f04, f-f91503f6b390; not reproduced f-23e42f4d7bea,
+  f-cabf45b66395); lock epoch 4 (extension); green-1-1 exit 0, reviewed tree 7dc003c509db.

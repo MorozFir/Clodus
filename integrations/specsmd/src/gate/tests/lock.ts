@@ -86,6 +86,8 @@ export interface CreateUpstreamLockOptions {
   /** EN: The resolved full object id. RU: Разрешенный полный идентификатор объекта. */
   readonly commit: string;
   readonly approvedBy: string;
+  /** EN: The base commit of the bolt; a removed file must exist there. RU: Базовый коммит болта; удаленный файл должен в нем существовать. */
+  readonly baseCommit?: string;
   readonly now?: () => Date;
   readonly timeoutMs?: number;
   readonly onWarning?: (message: string) => void;
@@ -460,25 +462,63 @@ export async function createLock(
   return { ...base, epoch, amendments: [...previous.amendments, entry] };
 }
 
+const GIT_ENV = {
+  GIT_OPTIONAL_LOCKS: "0",
+  GIT_TERMINAL_PROMPT: "0",
+  LC_ALL: "C",
+};
+
 /**
- * EN: Bytes of `path` in the commit, or `null` when the commit has no such blob.
- * RU: Байты `path` в коммите либо `null`, если в коммите нет такого файла.
+ * EN: Whether `path` names an entry in the tree of `commit`; any git failure other than absence is thrown with its stderr.
+ * RU: Есть ли `path` в дереве `commit`; любой сбой git, кроме отсутствия, выбрасывается вместе с его stderr.
+ */
+async function existsAt(
+  options: CreateUpstreamLockOptions,
+  commit: string,
+  path: string,
+): Promise<boolean> {
+  const result = await exec(["git", "ls-tree", commit, "--", path], {
+    cwd: options.cwd,
+    env: GIT_ENV,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `read ${path} at ${commit}: git ls-tree failed: ${result.stderr.trim()}`,
+    );
+  }
+  return result.stdout.trim() !== "";
+}
+
+/**
+ * EN: Bytes of `path` in the commit, or `null` when the commit has no such file; other git failures are thrown.
+ * RU: Байты `path` в коммите либо `null`, если в коммите нет такого файла; прочие сбои git выбрасываются.
  */
 async function blobAt(
   options: CreateUpstreamLockOptions,
   path: string,
 ): Promise<Buffer | null> {
+  if (!(await existsAt(options, options.commit, path))) {
+    return null;
+  }
   const result = await exec(
     ["git", "cat-file", "blob", `${options.commit}:${path}`],
     {
       cwd: options.cwd,
-      env: { GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" },
+      env: GIT_ENV,
       ...(options.timeoutMs === undefined
         ? {}
         : { timeoutMs: options.timeoutMs }),
     },
   );
-  return result.status === 0 ? result.stdoutBytes : null;
+  if (result.status !== 0) {
+    throw new Error(
+      `read ${path} at ${options.commit}: git cat-file failed: ${result.stderr.trim()}`,
+    );
+  }
+  return result.stdoutBytes;
 }
 
 /**
@@ -525,6 +565,13 @@ export async function createUpstreamLock(
     if (removed.includes(path)) {
       if (blob !== null) {
         refused.push(`${path}: removed file is present in ${options.ref}`);
+      } else if (
+        options.baseCommit !== undefined &&
+        !(await existsAt(options, options.baseCommit, path))
+      ) {
+        refused.push(
+          `${path}: removed file does not exist at the base commit ${options.baseCommit}`,
+        );
       }
     } else if (added.includes(path)) {
       if (blob === null) {

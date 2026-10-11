@@ -343,7 +343,7 @@ async function resolveCommit(
     throw new UsageError(`invalid ref ${ref}: a ref must not start with "-"`);
   }
   const result = await exec(
-    ["git", "rev-parse", "--verify", "--quiet", `${ref}^{commit}`],
+    ["git", "rev-parse", "--verify", `${ref}^{commit}`],
     {
       cwd: root,
       timeoutMs,
@@ -353,6 +353,13 @@ async function resolveCommit(
   const commit = result.stdout.trim();
   if (result.status !== 0 || commit === "") {
     throw new UsageError(`unknown ref ${ref}: it does not name a commit`);
+  }
+  // EN: git warns on stderr when several refs match the name; the choice would depend on the ref order.
+  // RU: git предупреждает в stderr, когда имени соответствует несколько ссылок; выбор зависел бы от порядка ссылок.
+  if (/is ambiguous/.test(result.stderr)) {
+    throw new UsageError(
+      `ambiguous ref ${ref}: it matches more than one ref, give a full ref name or a commit id`,
+    );
   }
   return commit;
 }
@@ -388,6 +395,7 @@ async function runUpstreamLock(
       ref,
       commit,
       approvedBy,
+      baseCommit: state.base_commit,
       now: ctx.clock,
       timeoutMs,
       onWarning: (message) => warnings.push(message),

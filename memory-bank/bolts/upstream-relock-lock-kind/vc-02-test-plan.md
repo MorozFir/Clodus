@@ -80,7 +80,29 @@ criteria:
       - "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts::aidlc-gate lock --upstream > changes only test-lock.json and state.json and writes no conflict, finding or gate report"
 properties:
   - { ref: "upstream-lock-epoch#AC-3", test: "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses with one violation per file for any non-empty set of added files absent from the ref" }
-extensions: {}
+extensions:
+  "f-9b4874ce9c46":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock base commit rule > refuses a removed file that the bolt authored after the base commit and the ref never had"
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock base commit rule > still accepts a removed file that exists at the base commit and is absent from the ref"
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses a removed locked file that was authored after the base commit and is absent from the ref with exit 3"
+    epoch: 4
+  "f-ca961a998f04":
+    tests:
+      - "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses an ambiguous ref with exit 2 naming the ref and writes nothing"
+    epoch: 4
+  "f-f91503f6b390":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock unreadable ref blob > rejects instead of accepting a removal when the ref blob cannot be read"
+    epoch: 4
+  "f-23e42f4d7bea":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock modified file equal to the ref > accepts a non-additive modified file equal to the ref and snapshots the ref names"
+    epoch: 4
+  "f-cabf45b66395":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::test-lock JSON schema for the upstream entry > requires ref, commit and approved_by for an upstream entry"
+    epoch: 4
 ```
 
 ## Properties
@@ -93,7 +115,11 @@ None.
 
 ## Extensions
 
-None.
+- `f-9b4874ce9c46` (epoch 4): Upstream re-lock accepts removal of any locked test absent from the ref - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock base commit rule > refuses a removed file that the bolt authored after the base commit and the ref never had`, `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock base commit rule > still accepts a removed file that exists at the base commit and is absent from the ref`, `integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses a removed locked file that was authored after the base commit and is absent from the ref with exit 3`
+- `f-ca961a998f04` (epoch 4): Ref resolved by git DWIM lets a tag or refs/<name> shadow the base branch - `integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts::aidlc-gate lock --upstream round 1 > refuses an ambiguous ref with exit 2 naming the ref and writes nothing`
+- `f-f91503f6b390` (epoch 4): blobAt maps every git failure to 'file absent from the ref' - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock unreadable ref blob > rejects instead of accepting a removal when the ref blob cannot be read`
+- `f-23e42f4d7bea` (epoch 4): No test observes acceptance of a ref-equal modified file that is not additive - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::createUpstreamLock modified file equal to the ref > accepts a non-additive modified file equal to the ref and snapshots the ref names` (may be not-reproduced: test gap, passes on the current code)
+- `f-cabf45b66395` (epoch 4): JSON schema requirement of ref, commit, approved_by for upstream is untested - `integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts::test-lock JSON schema for the upstream entry > requires ref, commit and approved_by for an upstream entry` (may be not-reproduced: test gap, passes on the current code)
 
 ## Amendments
 
