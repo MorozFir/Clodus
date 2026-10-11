@@ -1,4 +1,4 @@
-// EN: Package research composes the modules of the research gateway: configuration, providers, router, fetch and tools.
+// EN: Package research composes the modules of the research gateway: configuration, providers, router, fetch, tools and the outbound guard.
 // RU: Пакет research собирает модули шлюза исследований: конфигурацию, провайдеров, маршрутизатор, загрузку страниц и инструменты.
 package research
 
@@ -7,6 +7,7 @@ import (
 
 	rconfig "github.com/MorozFir/clodus/internal/research/config"
 	"github.com/MorozFir/clodus/internal/research/fetch"
+	"github.com/MorozFir/clodus/internal/research/guard"
 	"github.com/MorozFir/clodus/internal/research/provider"
 	"github.com/MorozFir/clodus/internal/research/router"
 	"github.com/MorozFir/clodus/internal/research/tools"
@@ -21,5 +22,6 @@ var Module = fx.Module("research",
 	router.Module,
 	fetch.Module,
 	tools.Module,
+	guard.Module,
 	fx.Provide(func(r *secrets.Resolver) provider.CredentialResolver { return r }),
 )

@@ -58,6 +58,15 @@ type record struct {
 	Status   string `json:"status"`
 }
 
+// EN: providerRecord is the serialized form of an event that describes an external provider call.
+// RU: providerRecord - сериализованная форма события, описывающего вызов внешнего провайдера.
+type providerRecord struct {
+	record
+
+	Provider string  `json:"provider"`
+	CostUSD  float64 `json:"cost_usd"`
+}
+
 // EN: Logger appends events to `<dir>/audit.log`.
 // RU: Logger дописывает события в `<dir>/audit.log`.
 type Logger struct {
@@ -105,12 +114,17 @@ func Open(dir string) (*Logger, error) {
 // EN: Write appends one JSON line for the event; cancellation of the context does not drop the record of a canceled call.
 // RU: Write дописывает одну JSON-строку для события; отмена контекста не отбрасывает запись об отмененном вызове.
 func (l *Logger) Write(_ context.Context, ev Event) error {
-	line, err := json.Marshal(record{
+	base := record{
 		TS:       l.now().UTC().Format(time.RFC3339Nano),
 		Tool:     ev.Tool,
 		ArgsHash: ev.ArgsHash,
 		Status:   ev.Status,
-	})
+	}
+	var payload any = base
+	if ev.Provider != "" {
+		payload = providerRecord{record: base, Provider: ev.Provider, CostUSD: ev.CostUSD}
+	}
+	line, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("encode audit event: %w", err)
 	}

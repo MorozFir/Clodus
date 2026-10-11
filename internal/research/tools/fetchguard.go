@@ -12,6 +12,6 @@ type FetchGuard interface {
 
 // EN: WithFetchGuard sets the guard that checks every URL before the fetcher is called.
 // RU: WithFetchGuard задает охранника, который проверяет каждый URL до вызова загрузчика.
-func WithFetchGuard(_ FetchGuard) Option {
-	return func(*Service) {}
+func WithFetchGuard(g FetchGuard) Option {
+	return func(s *Service) { s.fetchGuard = g }
 }

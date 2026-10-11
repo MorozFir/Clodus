@@ -1,6 +1,8 @@
 package guard
 
 import (
+	"fmt"
+
 	appconfig "github.com/MorozFir/clodus/internal/config"
 )
 
@@ -18,4 +20,10 @@ type Settings struct {
 
 // EN: LoadSettings decodes the `security` section over the defaults and rejects unknown keys.
 // RU: LoadSettings декодирует секцию `security` поверх значений по умолчанию и отклоняет неизвестные ключи.
-func LoadSettings(_ *appconfig.Config) (Settings, error) { return Settings{}, ErrNotImplemented }
+func LoadSettings(c *appconfig.Config) (Settings, error) {
+	settings, err := appconfig.Section(c, SectionName, Settings{})
+	if err != nil {
+		return Settings{}, fmt.Errorf("load security settings: %w", err)
+	}
+	return settings, nil
+}

@@ -7,14 +7,12 @@ package guard
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/MorozFir/clodus/internal/research/provider"
 	"github.com/MorozFir/clodus/internal/research/router"
 )
-
-// EN: ErrNotImplemented marks a declaration that has no behaviour yet.
-// RU: ErrNotImplemented помечает объявление, у которого еще нет поведения.
-var ErrNotImplemented = errors.New("not implemented")
 
 // EN: ErrViolation is matched by every rejection of the guard.
 // RU: ErrViolation совпадает с любым отклонением охранника.
@@ -38,34 +36,109 @@ type Violation struct {
 
 // EN: Error returns `guard: <FailureReason()>`.
 // RU: Error возвращает `guard: <FailureReason()>`.
-func (v *Violation) Error() string { return "" }
+func (v *Violation) Error() string { return "guard: " + v.FailureReason() }
 
 // EN: FailureReason returns the reason, with `:<detail>` appended when there is a detail.
 // RU: FailureReason возвращает причину, с добавлением `:<detail>`, если деталь есть.
-func (v *Violation) FailureReason() string { return "" }
+func (v *Violation) FailureReason() string {
+	if v.Detail == "" {
+		return v.Reason
+	}
+	return v.Reason + ":" + v.Detail
+}
 
 // EN: Is reports whether target is ErrViolation.
 // RU: Is сообщает, является ли target значением ErrViolation.
-func (v *Violation) Is(_ error) bool { return false }
+func (v *Violation) Is(target error) bool { return target == ErrViolation }
 
 // EN: Guard applies the secret scan, the fragment scan and the provider policy to outgoing queries and fetch URLs.
 // RU: Guard применяет поиск секретов, поиск фрагментов и политику провайдеров к исходящим запросам и URL загрузки.
-type Guard struct{}
+type Guard struct {
+	detector *Detector
+	index    *Index
+	policy   *Policy
+}
 
 // EN: New builds a Guard.
 // RU: New строит Guard.
-func New(_ *Detector, _ *Index, _ *Policy) *Guard { return &Guard{} }
+func New(d *Detector, idx *Index, p *Policy) *Guard {
+	return &Guard{detector: d, index: idx, policy: p}
+}
 
 // EN: CheckQuery scans Text, Library and Version for secrets, then Text for repository code fragments.
 // RU: CheckQuery ищет секреты в Text, Library и Version, затем фрагменты кода репозитория в Text.
-func (g *Guard) CheckQuery(_ context.Context, _ provider.Query) error { return ErrNotImplemented }
+func (g *Guard) CheckQuery(ctx context.Context, q provider.Query) error {
+	for _, field := range []string{q.Text, q.Library, q.Version} {
+		if id, found := g.detector.Scan(field); found {
+			return &Violation{Reason: ReasonSecretDetected, Detail: id}
+		}
+	}
+	path, found, err := g.index.Find(ctx, q.Text)
+	if err != nil {
+		return fmt.Errorf("scan query for repository code: %w", err)
+	}
+	if found {
+		return &Violation{Reason: ReasonCodeFragment, Detail: path}
+	}
+	return nil
+}
 
 // EN: CheckFetch applies local-only mode, then scans the URL and its percent-decoded form for secrets.
 // RU: CheckFetch применяет режим local-only, затем ищет секреты в URL и в его декодированном виде.
-func (g *Guard) CheckFetch(_ context.Context, _ string) error { return ErrNotImplemented }
+func (g *Guard) CheckFetch(_ context.Context, rawURL string) error {
+	if g.policy.LocalOnly() {
+		return &Violation{Reason: ReasonLocalOnly}
+	}
+	for _, form := range []string{rawURL, unescapeLenient(rawURL)} {
+		if id, found := g.detector.Scan(form); found {
+			return &Violation{Reason: ReasonSecretDetected, Detail: id}
+		}
+	}
+	return nil
+}
+
+// EN: unescapeLenient decodes every valid %XX escape and leaves malformed ones as they are.
+// RU: unescapeLenient декодирует каждую корректную последовательность %XX и оставляет неверные как есть.
+func unescapeLenient(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]) {
+			hi, lo := unhex(s[i+1]), unhex(s[i+2])
+			b.WriteByte(hi<<4 | lo)
+			i += 2
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
+}
+
+// EN: isHex reports whether c is a hexadecimal digit.
+// RU: isHex сообщает, является ли c шестнадцатеричной цифрой.
+func isHex(c byte) bool {
+	return '0' <= c && c <= '9' || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F'
+}
+
+// EN: unhex returns the value of a hexadecimal digit.
+// RU: unhex возвращает значение шестнадцатеричной цифры.
+func unhex(c byte) byte {
+	switch {
+	case c <= '9':
+		return c - '0'
+	case c >= 'a':
+		return c - 'a' + 10
+	default:
+		return c - 'A' + 10
+	}
+}
 
 // EN: Decorator returns the router decorator: local-only, allow-list, then CheckQuery.
 // RU: Decorator возвращает декоратор маршрутизатора: local-only, список разрешенных, затем CheckQuery.
 func (g *Guard) Decorator() router.Decorator {
-	return func(context.Context, router.Attempt) error { return ErrNotImplemented }
+	return func(ctx context.Context, a router.Attempt) error {
+		if err := g.policy.Allow(ctx, a.Provider); err != nil {
+			return err
+		}
+		return g.CheckQuery(ctx, a.Query)
+	}
 }

@@ -130,3 +130,7 @@ None.
 ## Extensions
 
 None yet.
+
+## Amendments
+
+- Conflict `c-e78e5541626d` (resolved as test-wrong, approved by the human): `internal/app/research_test.go::TestRun_ResearchWebSearchJSONWithRegisteredProvider` expected one audit line. With the guard wired, a search through a non-local provider writes two lines: the per-attempt line (provider `fake`, cost) and the per-tool-call line. The test now requires two lines, both with tool `research_web_search` and status `ok`, exactly one with provider `fake`, and no query text in the audit text.

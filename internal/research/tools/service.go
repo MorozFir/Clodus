@@ -110,6 +110,7 @@ type Service struct {
 	fetcher        *fetch.Fetcher
 	log            *fetch.Log
 	audit          *audit.Logger
+	fetchGuard     FetchGuard
 	sessionID      string
 	persistTimeout time.Duration
 	now            func() time.Time
@@ -208,7 +209,11 @@ type ServiceParams struct {
 // EN: NewServiceFromParams builds the service from the fx inputs and binds it to the source.
 // RU: NewServiceFromParams строит сервис из входных данных fx и привязывает его к источнику.
 func NewServiceFromParams(p ServiceParams) *Service {
-	svc := NewService(p.Router, p.Fetcher, p.Log, p.Audit)
+	var opts []Option
+	if p.FetchGuard != nil {
+		opts = append(opts, WithFetchGuard(p.FetchGuard))
+	}
+	svc := NewService(p.Router, p.Fetcher, p.Log, p.Audit, opts...)
 	p.Source.bind(svc)
 	return svc
 }
@@ -262,12 +267,35 @@ func (s *Service) Fetch(ctx context.Context, in FetchInput) (FetchOutput, error)
 	if session == "" {
 		session = s.sessionID
 	}
-	out, err := s.fetch(ctx, in.URL, session)
+	var out FetchOutput
+	err := s.checkFetch(ctx, in.URL)
+	if err == nil {
+		out, err = s.fetch(ctx, in.URL, session)
+	}
 	hash := audit.HashArgs([]byte(fmt.Sprintf("%s\x00%q\x00%q", tool, in.URL, in.SessionID)))
 	if err = s.finish(ctx, tool, hash, err); err != nil {
 		return FetchOutput{}, err
 	}
 	return out, nil
+}
+
+// EN: checkFetch asks the fetch guard, when set, about the URL. A rejection that names its reason is a client-facing
+// EN: error; any other guard error stays internal.
+// RU: checkFetch спрашивает охранника загрузки, если он задан, про URL. Отклонение с названной причиной - ошибка для
+// RU: клиента; прочие ошибки охранника остаются внутренними.
+func (s *Service) checkFetch(ctx context.Context, rawURL string) error {
+	if s.fetchGuard == nil {
+		return nil
+	}
+	err := s.fetchGuard.CheckFetch(ctx, rawURL)
+	if err == nil {
+		return nil
+	}
+	var reasoned interface{ FailureReason() string }
+	if errors.As(err, &reasoned) && reasoned.FailureReason() != "" {
+		return mcp.NewToolError("fetch rejected: " + reasoned.FailureReason())
+	}
+	return fmt.Errorf("check fetch url: %w", err)
 }
 
 // EN: fetch downloads the page and stores a completely read body in the fetch log even when the request ended meanwhile.
