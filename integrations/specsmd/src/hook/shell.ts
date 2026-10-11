@@ -135,11 +135,11 @@ function skipBacktick(text: string, open: number): number {
 }
 
 // EN: Index just after the `"` that closes a double-quoted string whose text starts at `start` (just after the opening
-// EN: quote), or -1. As in bash, a backslash skips the next character, and a backtick substitution, `$( )` and `${ }`
+// EN: quote), or -1. As in bash, a backslash skips the next character, and a backtick substitution, `$( )`, `${ }` and `$[ ]`
 // EN: inside are skipped as units: their own quotes and parentheses do not end the string.
 // RU: Индекс сразу после `"`, закрывающей строку в двойных кавычках, текст которой начинается с `start` (после открывающей
-// RU: кавычки), либо -1. Как в bash, обратная косая черта пропускает следующий символ, а обратные кавычки, `$( )` и
-// RU: `${ }` внутри пропускаются целиком: их кавычки и скобки строку не заканчивают.
+// RU: кавычки), либо -1. Как в bash, обратная косая черта пропускает следующий символ, а обратные кавычки, `$( )`, `${ }` и
+// RU: `$[ ]` внутри пропускаются целиком: их кавычки и скобки строку не заканчивают.
 function closeDoubleQuote(text: string, start: number): number {
   let index = start;
   while (index < text.length) {
@@ -158,6 +158,8 @@ function closeDoubleQuote(text: string, start: number): number {
       end = closeParen(text, index + 2);
     } else if (char === "$" && text[index + 1] === "{") {
       end = closeBrace(text, index + 2);
+    } else if (char === "$" && text[index + 1] === "[") {
+      end = closeBracket(text, index + 2);
     }
     if (end === -1) {
       return -1;

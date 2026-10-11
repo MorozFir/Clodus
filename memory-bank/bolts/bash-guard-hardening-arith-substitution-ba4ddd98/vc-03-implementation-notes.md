@@ -49,3 +49,10 @@ Files: `integrations/specsmd/src/hook/shell.ts` only.
 - f-c587ffc1702a: `closeBracket` skips backtick pairs through `skipBacktick`; only the backtick form is handled (the `$( )` form is not valid bash).
 - f-4d0552e72d0e: `unclosed` of `arithmeticSubstitutions` renamed `hasUnclosed` at all uses.
 - Check: `npx vitest run integrations/specsmd/src/hook` passes (36 files, 1033 tests). No dependencies added; no conflicts raised.
+
+## Fix round 2
+
+Files: `integrations/specsmd/src/hook/shell.ts` only.
+
+- f-698502b35b4e: `closeDoubleQuote` skips a legacy `$[ ]` expansion inside a double-quoted string as one unit through `closeBracket`, like backtick, `$( )` and `${ }`. A `"` or `))` inside the expansion no longer ends the string or the arithmetic. An unclosed `$[` makes the function return -1, as for the other forms. Comment of the function updated in both languages.
+- No dependencies added; no conflicts raised.

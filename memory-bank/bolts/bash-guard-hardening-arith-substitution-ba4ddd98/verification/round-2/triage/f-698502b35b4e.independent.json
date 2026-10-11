@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 2,
+  "finding": "f-698502b35b4e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:154-165",
+      "note": "closeDoubleQuote treats only backtick, $( and ${ as units; at `$[` end stays index + 1, so the \" inside $[ \"))\" ] closes the string at line 151-152."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:195-205",
+      "note": "closeArithmetic jumps to the early string end returned by closeDoubleQuote."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:216-219",
+      "note": "The following )) then closes at depth 0 with an adjacent ), so the text is classified as arithmetic."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:864-877",
+      "note": "Tokenizer consumes `((`...`))` as arithmetic text (no command words emitted for rm/ls)."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:463-469",
+      "note": "Elsewhere the parser itself treats $[ ] as an expansion unit with quotes inside (closeBracket 269-272), so the omission inside double quotes is inconsistent with its own model."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:868-877",
+      "note": "checkWrites runs only over parsed.commands, so the hidden rm never reaches it."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/arith-substitution-scan.md:24",
+      "note": "AC-3 requires the arithmetic vs nested-subshell decision to follow bash."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether closeDoubleQuote ends a double-quoted string at a quote nested in $[ ], which makes closeArithmetic accept a )) that bash reads inside the string. Lines 154-165 have no $[ branch, so for the trigger the string ends after `\"$[ \"`, the next )) closes adjacent at 216-219 and the whole `rm -rf memory-bank ; ls ...` is swallowed as arithmetic; running a probe through the live hook with `bash -n -c '((echo a ; ls \"$[ \"))\" ]\") )'` was denied naming only the word ` ]`, which shows the parser emitted no echo/ls command. Bash parses $[ ] in double quotes as a matched unit (the parser's own closeBracket at 260-293 models that), so bash sees nested subshells and runs the hidden command, which violates AC-3 and bypasses checkWrites for the main session and writer roles; medium fits a deliberately shaped line whose read-only-role variant still fails closed."
+}
