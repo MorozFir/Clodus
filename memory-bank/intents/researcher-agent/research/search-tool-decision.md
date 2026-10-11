@@ -5,7 +5,7 @@ unit: search-benchmark
 bolt: search-benchmark-decision
 run: 20261010T173330Z-dac3ad
 created: 2026-10-11
-status: draft-for-review
+status: approved
 ---
 
 # Search tool decision (free candidates only)
