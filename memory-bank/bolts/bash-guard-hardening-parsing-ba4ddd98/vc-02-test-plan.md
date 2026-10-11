@@ -245,6 +245,39 @@ extensions:
     tests:
       - "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-63a279829456 git pull from the local repository into dev is denied like fetch"
     epoch: 3
+  "f-07b9d07ec77c":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a git commit after a shift or a pattern text that looks like a heredoc is judged on the protected branch"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a push after a shift that looks like a heredoc is not hidden from the guard"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a commit message built by a real heredoc stays allowed on a topic branch"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a shift without a hidden command on a topic branch stays allowed"
+    epoch: 4
+  "f-db956c5568fc":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-db956c5568fc a here-string in a multi-line substitution keeps the line parseable"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-db956c5568fc a protected-branch commit after a here-string in a substitution is still denied by its rule"
+    epoch: 4
+  "f-1c334d8f774a":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a git branch with a dynamic start point or copy source stays allowed"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a a dynamic name that is created, copied to, deleted or moved stays unresolvable"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a a forced branch with a dynamic name is denied with a git guard reason"
+    epoch: 4
+  "f-6354f9f2b6c5":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-6354f9f2b6c5 an abbreviated --no-edit after -e decides like the full spelling"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-6354f9f2b6c5 a valid message with an abbreviated --no-edit stays allowed"
+    epoch: 4
+  "f-0e0c10db2cad":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-0e0c10db2cad every accepted abbreviation of --no-edit after -e validates the whole message"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-0e0c10db2cad -e without the negation still cuts the message at the scissors line"
+    epoch: 4
+  "f-cb13b5fcda39":
+    tests:
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic source of branch -m with a valid new name is denied as unresolvable"
+      - "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic new name of branch -m is denied as unresolvable and a literal pair stays allowed"
+    epoch: 4
 ```
 
 ## Properties
@@ -340,3 +373,27 @@ repro tests (so a fix cannot deny everything), the backstop of f-462c435791aa an
 - `integrations/specsmd/src/hook/guard-hardening-unresolvable.test.ts`
   - `AC-2 lines that cannot be resolved statically > guard-parsing-deferred-findings AC-2 a created branch name produced by a variable is denied by the guard`
   - `AC-2 lines that cannot be resolved statically > guard-parsing-deferred-findings AC-2 lines that resolve statically and lines without git stay allowed`
+
+Tests added in verify round 2 (lock epoch 4). Counterparts that stay allowed pass at red; a pass at red is expected for them.
+
+- `f-07b9d07ec77c` (epoch 4): heredoc detection inside arithmetic and parameter expansion hides later lines
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a git commit after a shift or a pattern text that looks like a heredoc is judged on the protected branch`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a push after a shift that looks like a heredoc is not hidden from the guard`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a commit message built by a real heredoc stays allowed on a topic branch`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a shift without a hidden command on a topic branch stays allowed`
+- `f-db956c5568fc` (epoch 4): second < of a here-string read as a heredoc
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-db956c5568fc a here-string in a multi-line substitution keeps the line parseable`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-db956c5568fc a protected-branch commit after a here-string in a substitution is still denied by its rule`
+- `f-1c334d8f774a` (epoch 4): dynamic start point or copy source of git branch denied as unresolvable
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a git branch with a dynamic start point or copy source stays allowed`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a a dynamic name that is created, copied to, deleted or moved stays unresolvable`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a a forced branch with a dynamic name is denied with a git guard reason`
+- `f-6354f9f2b6c5` (epoch 4): abbreviated --no-edit does not reset the editor flag
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-6354f9f2b6c5 an abbreviated --no-edit after -e decides like the full spelling`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-6354f9f2b6c5 a valid message with an abbreviated --no-edit stays allowed`
+- `f-0e0c10db2cad` (epoch 4): abbreviated --no-edit leaves edit set, scissors cut applied
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-0e0c10db2cad every accepted abbreviation of --no-edit after -e validates the whole message`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-0e0c10db2cad -e without the negation still cuts the message at the scissors line`
+- `f-cb13b5fcda39` (epoch 4): branch -m case of the dynamic operand test satisfied by the branch-name rule
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic source of branch -m with a valid new name is denied as unresolvable`
+  - `integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-cb13b5fcda39 a dynamic new name of branch -m is denied as unresolvable and a literal pair stays allowed`
