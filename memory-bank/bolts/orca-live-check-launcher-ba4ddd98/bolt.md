@@ -3,22 +3,22 @@ id: orca-live-check-launcher-ba4ddd98
 unit: orca-live-check
 intent: git-workflow-followups-ba4ddd98
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bolt-complete-launcher
-created: 2026-10-11T20:30:00Z
-started: 2026-10-11T21:00:00Z
-completed: null
+created: 2026-10-11T20:30:00.000Z
+started: 2026-10-11T21:00:00.000Z
+completed: "2026-10-11T16:46:06Z"
 current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T21:00:00Z
+    completed: 2026-10-11T21:00:00.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-11T21:00:00Z
+    completed: 2026-10-11T21:00:00.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-10-11T21:00:00Z
+    completed: 2026-10-11T21:00:00.000Z
     artifact: test-walkthrough.md
 requires_bolts:
   - orca-live-check-smoke-ba4ddd98
