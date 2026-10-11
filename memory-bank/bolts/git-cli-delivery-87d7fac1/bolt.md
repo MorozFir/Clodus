@@ -3,27 +3,33 @@ id: git-cli-delivery-87d7fac1
 unit: git-cli
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - finish-intent-gate
   - prepare-and-publish-pr
   - release-and-hotfix-flow
   - init-git-config
-created: 2026-10-09T11:50:00Z
-started: 2026-10-10T23:40:00Z
+created: 2026-10-09T11:50:00.000Z
+started: 2026-10-10T23:40:00.000Z
 work_branch: feature/git-workflow--construction--git-cli-delivery--git-workflow-87d7fac1
-completed: null
-current_stage: verify
+completed: "2026-10-11T01:13:05Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-10T23:52:00Z
+    completed: 2026-10-10T23:52:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T00:30:00Z
+    completed: 2026-10-11T00:30:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T01:10:00Z
+    completed: 2026-10-11T01:10:00.000Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-11T03:10:00Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T03:25:00Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - git-cli-commits-87d7fac1
 enables_bolts:

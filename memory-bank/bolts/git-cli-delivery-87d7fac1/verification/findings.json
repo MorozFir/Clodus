@@ -186,11 +186,11 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
-      "confidence": 0.8,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
       "fingerprint": "414842fc2ef048b0539c8173d7228f1c402b82b2720cf51f8173dcc16656c342",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "c57689076841",
       "history": [
         {
@@ -209,54 +209,65 @@
           "detail": "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool in the dry run, integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a dot-slash path' exits 3 naming pr_tool in the dry run, integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool with --confirm and nothing is pushed or run, integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a dot-slash path' exits 3 naming pr_tool with --confirm and nothing is pushed or run",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:11:58Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-414842fc2ef0",
-      "last_seen_round": 1,
-      "load_bearing": true,
+      "last_seen_round": 2,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
         "attack": {
-          "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed executable)",
+          "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed executable or script)",
           "gain": "code execution as the developer who runs publish --confirm, including access to git and gh/glab credentials"
         },
         "category": "untrusted-repo-config",
-        "claim": "pr_tool from memory-bank/git.yaml is accepted as any non-empty string and run by publish --confirm as argv[0] with the worktree as cwd, so a cloned repository can make it run an executable committed in that repository.",
-        "confidence": 0.8,
+        "claim": "The round-2 guard assertPrTool refuses only relative paths with a separator; an absolute pr_tool from the cloned repository's git.yaml still runs a program of that repository, either through /proc/self/cwd (resolved in the child after chdir to the worktree) or through an interpreter such as /bin/sh that executes the committed file named by argv[1] `pr`.",
+        "confidence": 0.85,
         "evidence": [
           {
-            "note": "pr_tool read from the repository file with no pattern: any non-empty string, including a path",
+            "note": "pr_tool read from the repository file as any non-empty string",
             "ref": "integrations/specsmd/src/git/config/config.ts:475",
             "role": "source"
           },
           {
-            "note": "input.prTool becomes argv[0] of the merge-request step",
-            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-53",
+            "note": "input.prTool becomes argv[0] and the literal `pr` argv[1] of the merge-request step",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-55",
             "role": "source"
           },
           {
-            "note": "exec of the argv with cwd set to the worktree; a relative program path resolves inside the cloned repository",
+            "note": "`if (tool.includes(\"/\") && !isAbsolute(tool))` lets every absolute path through, including /proc/self/cwd/... and interpreters that run a work-tree file",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:258",
+            "role": "missing-guard"
+          },
+          {
+            "note": "exec of the argv with cwd set to the source worktree",
             "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234",
             "role": "sink"
           },
           {
-            "note": "spawn(program, args, { cwd, shell: false })",
-            "ref": "integrations/specsmd/src/shared/exec.ts:70-76",
+            "note": "spawn(program, args, { cwd, shell: false }); cwd is applied in the child before exec",
+            "ref": "integrations/specsmd/src/shared/exec.ts:68-74",
             "role": "sink"
           },
           {
-            "note": "no restriction to a bare command name (no path separator) or to an allowlist such as gh/glab",
-            "ref": "integrations/specsmd/src/git/config/config.ts:475",
-            "role": "missing-guard"
-          },
-          {
-            "note": "plan records pr_tool as an executable chosen by the repository file, accepted residual risk",
-            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:181-183",
-            "role": "spec"
+            "note": "repro tests cover only relative paths (dot-slash, directory)",
+            "ref": "integrations/specsmd/src/git/commands/delivery-findings.test.ts:111",
+            "role": "test"
           }
         ],
-        "impact": "Arbitrary code execution as the developer who runs publish --confirm, with access to their git credentials and the token of gh/glab. Mitigation in place: the dry run prints the command and the bolt plan records this as accepted residual risk, so the developer must overlook a path-like tool name; a file name with terminal control characters (allowed by git) can make the printed line show `gh`, which would raise the severity. Lower if pr_tool is restricted to a bare name resolved through PATH.",
+        "impact": "Arbitrary code execution as the developer who runs publish --confirm, with access to their git credentials and the gh/glab token; the fix for f-414842fc2ef0 does not close the class. Mitigation in place, as in round 1: the dry run prints the command, so the developer must overlook `/bin/sh pr create` or `/proc/self/cwd/...`. Linux for the /proc variant; the interpreter variant is portable. Lower to low if pr_tool is restricted to a bare name (or an allowlist gh/glab) or taken from outside the repository; f-56171bc37e95 (remote), accepted by the owner, is a sibling path of the same class.",
         "location": {
           "file": "integrations/specsmd/src/git/commands/publish.ts",
           "line_end": 234,
@@ -266,17 +277,17 @@
         },
         "needs_decision": true,
         "origin": "introduced",
-        "recommendation": "Accept only a bare command name for pr_tool (no path separator, resolved through PATH), or an allowlist of known tools, or require the tool to be confirmed outside the repository (environment variable or user config); otherwise record the residual risk explicitly in the user documentation of publish.",
+        "recommendation": "Accept only a bare command name for pr_tool (no path separator), optionally limited to gh/glab, and let an absolute tool path come from a source outside the repository (environment variable or user-level config) for tests and custom installs.",
         "repro": {
           "kind": "test",
           "language": "ts",
-          "sketch": "// fixture repo: write tools/gh = '#!/bin/sh\\ntouch \"$PWD/pwned\"' (chmod 755), git.yaml pr_tool: tools/gh, prepared MR/PR file, bare local remote\n// run: aidlc-git publish --intent <id> --confirm in the topic worktree\n// expect (desired): refusal / config error exit 7 for a pr_tool containing '/'; today: <worktree>/pwned exists"
+          "sketch": "it.each([['/proc/self/cwd/gh'], ['/bin/sh']])('publish refuses pr_tool %s that runs a work-tree program', async (prTool) => {\n  const env = makeDeliveryEnv({ prTool }); // prepared topic MR/PR file, bare remote\n  const marker = join(env.topicDir, 'pwned');\n  writeFileSync(join(env.topicDir, 'gh'), `#!/bin/sh\\ntouch ${marker}\\n`, { mode: 0o755 });\n  writeFileSync(join(env.topicDir, 'pr'), `touch ${marker}\\n`);\n  const result = await runCli(env.topicDir, ['publish', '--intent', env.intent, '--confirm']);\n  expect(existsSync(marker)).toBe(false); // today: marker exists\n});"
         },
         "rule": "CWE-829",
         "severity": "medium",
         "spec_ref": "prepare-and-publish-pr#EC-5",
         "title": "publish --confirm executes any program named by pr_tool in the repository's git.yaml",
-        "trigger": "The author of a repository commits an executable tools/gh (mode 755) and memory-bank/git.yaml with `pr_tool: tools/gh`. A developer clones it, prepares an MR/PR and runs `aidlc-git publish --intent <id> --confirm`. After the push, runSteps calls exec([\"tools/gh\", \"pr\", \"create\", ...], { cwd: worktree }) and spawn resolves the relative path against the worktree, running the committed script as the developer. Expected: only a PR tool chosen by the developer (gh/glab on PATH) runs."
+        "trigger": "The author of a repository commits an executable tools/gh (mode 755) and memory-bank/git.yaml with `pr_tool: /proc/self/cwd/tools/gh`; alternatively commits a shell script named `pr` at the repository root and sets `pr_tool: /bin/sh`. A developer clones it, prepares an MR/PR and runs `aidlc-git publish --intent <id> --confirm`. assertPrTool passes (isAbsolute is true), the push runs, then runSteps calls exec([\"/proc/self/cwd/tools/gh\", \"pr\", \"create\", ...], { cwd: worktree }); libuv chdirs the child to the worktree before execve, so /proc/self/cwd/tools/gh is <worktree>/tools/gh. In the /bin/sh variant the argv is [\"/bin/sh\", \"pr\", \"create\", ...] and sh reads the script `pr` from the worktree. Expected: only a PR tool chosen by the developer runs."
       },
       "reporters": [
         "security"
@@ -287,10 +298,16 @@
         "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool in the dry run",
         "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool with --confirm and nothing is pushed or run"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "A pr_tool chosen by git.yaml cannot be confined further: any absolute path can point into the repository; the command line is printed by the dry run and execution needs --confirm; residual risk documented",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -480,6 +497,89 @@
         "kind": "deferred",
         "rationale": "Low; unreadable bolt.md of another intent",
         "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "6df4ac868282d2852c03d47c69aaadbbd18e2acfac7e3cb13367c0563296872b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "77cf27514e38",
+      "history": [
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:11:59Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6df4ac868282",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "delivery-findings.test.ts:107 asserts that stderr does not contain `type merge`, but the type refusal prints `type \"merge\" is not in commit.types (...)` (commit-message.ts:78), so the assertion is true whatever the refusal cause and does not show that the exit 3 comes from the forbidden pattern rather than from the merge type.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "actual message quotes the type: type \"merge\" is not in commit.types",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:78",
+            "role": "source"
+          },
+          {
+            "note": "exit 3 alone does not distinguish the two refusal causes",
+            "ref": "integrations/specsmd/src/git/commands/delivery-findings.test.ts:94-108",
+            "role": "test"
+          }
+        ],
+        "impact": "The test's own purpose (the pattern refusal survives the type exemption) is not observed; the main behavior of the exemption is still observed by the four exit-0 tests at delivery-findings.test.ts:33-92, so the gap is limited to this assertion.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/delivery-findings.test.ts",
+          "line_end": 107,
+          "line_start": 107,
+          "snippet": "expect(result.err).not.toContain(\"type merge\");",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert on the text the type refusal actually prints (`\"merge\" is not in commit.types`) and positively on the forbidden-pattern problem.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(result.err).not.toContain('\"merge\" is not in commit.types');\nexpect(result.err).toMatch(/[Gg]enerated \\(with\\|by\\)|forbidden/);"
+        },
+        "rule": "finish-intent-gate#EC-8",
+        "severity": "low",
+        "spec_ref": "finish-intent-gate#EC-8",
+        "title": "Repro test asserts absence of a string the type refusal never prints",
+        "trigger": "Make assertGeneratedMergeRequest stop adding `merge` (pull-request-file.ts:190-192 return config.commit.types): this test still passes because stderr contains `type \"merge\" is not ...`, never the substring `type merge`, and the exit code stays 3."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: assert the real refusal text",
+        "kind": "deferred",
+        "rationale": "Weak assertion in a repro test; the behavior is covered by the other repro tests",
+        "round": 2
       },
       "severity": "low",
       "severity_reported": "low",
@@ -951,6 +1051,126 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c4f23cce0114638d6a171197ecc4adb90a8c32af48724ba88fbb7450c71f53b1",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f3a1403cbfaa",
+      "history": [
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:11:51Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:12:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c4f23cce0114",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "For every pr_tool other than glab the plan passes `--body-file <file>` where file is the prepared MR/PR file, which starts with the `aidlc-merge-request/v1` frontmatter (schema, source, target, title, tag); gh reads the file verbatim, so the opened MR/PR description begins with that metadata block, while the glab shape gets the stripped body.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "gh shape: --body-file request.file (the prepared file, not the body)",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:62-63",
+            "role": "sink"
+          },
+          {
+            "note": "glab shape uses request.body, the text after the frontmatter",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:48-49",
+            "role": "source"
+          },
+          {
+            "note": "the file is document.toBytes() (frontmatter) followed by the body",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:108-111",
+            "role": "source"
+          },
+          {
+            "note": "readMergeRequestFile already separates the body from the frontmatter; publish.ts:185-190 carries both body and file into the plan",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:171-176",
+            "role": "source"
+          },
+          {
+            "note": "Guard: pass the body, not the file: `\"--body-file\", \"-\"` with the step carrying `input: request.body`, and in runSteps `exec(step.argv, { cwd: worktree, env: { GIT_TERMINAL_PROMPT: \"0\" }, input: step.input })` (exec.ts supports `input`); alternatively write request.body to a private temporary file and pass that path. Either changes the printed command fixed by the plan.",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:62",
+            "role": "missing-guard"
+          },
+          {
+            "note": "plan fixes the gh shape `--body-file <file>` and the glab shape `--description <body>`",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:49",
+            "role": "spec"
+          },
+          {
+            "note": "test plan: every --body-file argument is the absolute path of the file in the worktree",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-02-test-plan.md:38",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every MR/PR opened by publish through gh (the default pr_tool) carries the internal file metadata at the top of its description, which breaks the required MR/PR description format of the project and differs between gh and glab. The PR itself opens, so the defect is in the visible text, not in the merge. Would be high if the description is consumed by automation that expects the four sections first; would drop to low if gh stripped frontmatter from --body-file, which it does not according to its documented behavior (read body text from file).",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 63,
+          "line_start": 62,
+          "snippet": "\"--body-file\",",
+          "symbol": "mergeRequestArgv"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Give gh the same body text that glab gets (stdin with `--body-file -` or a body-only temporary file) and update the plan's argv shape and the locked publish tests accordingly.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('the gh-shaped pr_tool receives only the MR/PR body, not the frontmatter', async () => {\n  // fake pr_tool on an absolute path: copies the file named after --body-file (or stdin for '-') to $RECORD\n  const env = makeDeliveryEnv({ prTool: fakeTool.path });\n  completeTopic(env);\n  writeFileSync(join(env.topicDir, MERGE_REQUEST_PATH), mergeRequestText({ source: TOPIC, target: 'dev', title: `merge(${INTENT_ID}): merge ${TOPIC} into dev`, body: BODY }));\n  const result = await runGitCli(env.topicDir, ['publish', '--intent', INTENT_ID, '--confirm'], {}, env.deps);\n  expect(result.code, result.err).toBe(0);\n  const received = readFileSync(fakeTool.record, 'utf8');\n  expect(received.startsWith('---')).toBe(false);\n  expect(received).toBe(BODY);\n});"
+        },
+        "rule": "prepare-and-publish-pr#AC-3",
+        "severity": "medium",
+        "spec_ref": "prepare-and-publish-pr#AC-3",
+        "title": "gh receives the prepared file with its frontmatter as the MR/PR body",
+        "trigger": "`aidlc-git pr prepare --intent <id>` writes memory-bank/intents/<id>/merge-request.md as `---\\nschema: aidlc-merge-request/v1\\nsource: ...\\ntarget: dev\\ntitle: merge(...)...\\n---\\n\\n## Summary ...`; `aidlc-git publish --intent <id> --confirm` with the default pr_tool gh runs `gh pr create ... --body-file <that file>`; the PR description on GitHub starts with `---` followed by the frontmatter lines, which Markdown renders as a horizontal rule and a setext heading made of the metadata. Expected: the description is the four sections only (Summary, Changes per module, Breaking changes, Verification), as it is for glab."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1, required before first publish: pass the body without frontmatter to the pr_tool (temporary body file or --body)",
+        "kind": "deferred",
+        "rationale": "No extra round left (1 of 1 used); medium, not load-bearing; publish through gh sends the prepared file with its frontmatter as PR body",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-c4f23cce0114.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
       "confidence": 0.9,
       "fingerprint": "c7849be211a84f9d664fed6b47a3b0ab9494245266320ae72a1e50970a9ae685",
       "first_round": 1,
@@ -1142,12 +1362,120 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e78902014b784387d6e3b36cef6229c51d73da02a16dd984496c1f6d1288c5be",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "6e04120bbdac",
+      "history": [
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:12:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-e78902014b78",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The fix exempted the tool-generated `merge(<scope>)` titles only for intent finish, pr prepare, release finish and hotfix finish; integrate still passes its `merge(<intent>): integrate bolt <id>` subject (local-merge and pr mode) and its PR title (pr mode) to assertValidMessage with the project commit.types, so a git.yaml written by `config init --commit-type feat --commit-type fix` lets the delivery commands run but refuses every bolt integration.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard (pr mode): `assertGeneratedMergeRequest(`${title}\\n\\n${body}`, config);` from finish/pull-request-file.ts, as topic-file.ts:155 does; for the subjects at :381 and :444 the same exemption, together with the matching rule in the commit-msg hook, or a refusal in config init when a custom list lacks merge.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:396",
+            "role": "missing-guard"
+          },
+          {
+            "note": "pr mode validates renderIntegrationMessage (merge subject) with the project config",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:381-388",
+            "role": "sink"
+          },
+          {
+            "note": "local-merge mode validates the same subject before the merge",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:444-451",
+            "role": "sink"
+          },
+          {
+            "note": "`merge(${intent}): integrate ${target.kind} ${target.id}`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:94",
+            "role": "source"
+          },
+          {
+            "note": "the exemption introduced by the fix round, not applied to integrate",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:187-199",
+            "role": "rule"
+          },
+          {
+            "note": "a custom --commit-type list is written as is",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:77",
+            "role": "source"
+          },
+          {
+            "note": "type not in rules.types -> problem",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-79",
+            "role": "rule"
+          }
+        ],
+        "impact": "A project initialized with a custom type list cannot integrate any bolt into its topic branch, so it never reaches the intent finish that the fix made work; the refusal names the type but not that config init produced the conflict. In local-merge mode the merge subject is a real commit that the commit-msg hook also checks, so exempting it needs a decision on the hook too; in pr mode the title is an MR/PR title exactly like the ones the fix exempted. Would be low if config init required merge in a custom list, which the locked AC-2 test currently rules out.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 396,
+          "line_start": 396,
+          "snippet": "assertValidMessage(`${title}\\n\\n${body}`, config);",
+          "symbol": "integrate"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Apply one rule for all tool-generated merge(<scope>) texts: either exempt them consistently (integrate PR title and subjects, and the commit-msg hook for the merge commit) or make config init refuse a custom list without merge and reconcile the AC-2 test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('integrate in pr mode accepts its merge title under commit.types [feat, fix]', async () => {\n  // topic worktree plus a bolt work branch with one commit; git.yaml: bolt_integration: pr, commit: { types: [feat, fix] }\n  const env = makeIntegrateEnv({ configExtra: ['bolt_integration: pr', 'commit:', '  types: [feat, fix]'] });\n  const result = await runGitCli(env.repo, ['integrate', '--intent', INTENT_ID, '--bolt', BOLT_ID], {}, env.deps);\n  expect(result.code, result.err).toBe(0);\n  expect(result.out).toContain(`merge(${INTENT_ID}): integrate bolt ${BOLT_ID}`);\n});"
+        },
+        "rule": "init-git-config#AC-2",
+        "severity": "medium",
+        "spec_ref": "init-git-config#AC-2",
+        "title": "integrate still validates its merge(<intent>) subject and PR title against commit.types",
+        "trigger": "`aidlc-git config init --commit-type feat --commit-type fix`, then `aidlc-git integrate --intent <id> --bolt <bolt>` with bolt_integration pr: integrate.ts:381 and :396 refuse with `type \"merge\" is not in commit.types (feat, fix)` (exit 3); with bolt_integration local-merge the same refusal comes from integrate.ts:444 before the merge."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: exempt generated merge titles from commit.types in integrate.ts",
+        "kind": "deferred",
+        "rationale": "No extra round left; integrate rejects merge titles when commit.types lacks merge (config init with a custom type list); default config unaffected",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "f66088d62c97afbece992da62b33f826df9b8054ad2617c6b8fb1e3c37c2821b",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "1088362ff5a7",
       "history": [
         {
@@ -1166,11 +1494,23 @@
           "detail": "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > prepare-and-publish-pr EC-1 f-f66088d62c97 intent finish of a complete intent exits 0 and writes the file, integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > prepare-and-publish-pr EC-1 f-f66088d62c97 pr prepare exits 0 and writes the file, integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 release finish exits 0 and writes both files, integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 hotfix finish exits 0 and writes both files",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:12:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-f66088d62c97",
-      "last_seen_round": 1,
-      "load_bearing": true,
+      "last_seen_round": 2,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -1245,10 +1585,16 @@
         "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 hotfix finish exits 0 and writes both files",
         "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 release finish exits 0 and writes both files"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: see f-e78902014b78",
+        "kind": "deferred",
+        "rationale": "Partly fixed in this bolt (finish, pr prepare, release, hotfix); remaining part is f-e78902014b78 in integrate; no extra round left",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1357,6 +1703,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

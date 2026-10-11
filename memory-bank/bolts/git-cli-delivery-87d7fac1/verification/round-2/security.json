@@ -1,0 +1,106 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 2,
+  "role": "security",
+  "base_commit": "4f2ececd3d306da90d774acb969a1a517c81bf51",
+  "reviewed_tree": "e2ccd445cf2b5609bbc5ba123693f2e9ada453d4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "no-sink", "note": "registration of the new commands only" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.ts", "verdict": "no-sink", "note": "unchanged since round 1; inputs are CLI flags of the developer (precedent G3); exclusive create, validated by validateGitConfig before writing" },
+    { "file": "integrations/specsmd/src/git/commands/delivery-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files); covers only relative pr_tool paths, not absolute paths that resolve into the worktree" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "no-sink", "note": "command spec only; logic in topic-file.ts" },
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "no-sink", "note": "round-2 change swaps assertValidMessage for assertGeneratedMergeRequest (adds type merge only; forbidden patterns still checked); version/name validated, git argv arrays without shell" },
+    { "file": "integrations/specsmd/src/git/commands/hotfix.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hotfix.ts", "verdict": "no-sink", "note": "command spec only; logic in flow.ts" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-delivery-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "no-sink", "note": "assertOwnWorkBranch is a tightening guard on the recorded branch" },
+    { "file": "integrations/specsmd/src/git/commands/pr.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/pr.ts", "verdict": "no-sink", "note": "command spec only; logic in topic-file.ts" },
+    { "file": "integrations/specsmd/src/git/commands/publish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "candidate", "note": "new assertPrTool accepts any absolute pr_tool, which still reaches a program of the cloned work tree (/proc/self/cwd/..., or an interpreter such as /bin/sh with the committed file pr as its script); remote finding f-56171bc37e95 accepted by the owner" },
+    { "file": "integrations/specsmd/src/git/commands/release.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/release.ts", "verdict": "no-sink", "note": "command spec only; logic in flow.ts" },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "no-sink", "note": "intent id passes assertIdentifier before the MR/PR path is built; round-2 change only relaxes the type check for the generated merge title" },
+    { "file": "integrations/specsmd/src/git/config/config.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "candidate", "note": "source of pr_tool (config.ts:475, any non-empty string) for the publish finding; worktree_root confinement unchanged since round 1" },
+    { "file": "integrations/specsmd/src/git/finish/checks.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "no-sink", "note": "unchanged since round 1; git argv arrays; repository regexes on diff text (exclusions regex-injection, regex-dos); the pattern scan is a text policy, not a security control" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.ts", "verdict": "candidate", "note": "builds argv with pr_tool as argv[0] and 'pr' as argv[1], executed by publish.ts runSteps (follow returns)" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "no-sink", "note": "assertGeneratedMergeRequest adds merge to commit.types and keeps scope, forbidden-pattern and body rules; paths built from validated selector parts" },
+    { "file": "integrations/specsmd/src/git/finish/semver.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/semver.ts", "verdict": "no-sink", "note": "anchored SemVer regex; slug validation for hotfix names" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-028af5b85ef8", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/publish-plan.ts:48-49 (body still passed as one --description argv element; deferred)" },
+    { "id": "f-3ac343c88f2d", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/config-init.test.ts:408 (test unchanged; deferred)" },
+    { "id": "f-414842fc2ef0", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/publish.ts:258 closes relative paths only; an absolute pr_tool such as /proc/self/cwd/tools/gh or /bin/sh (running the committed file pr) still executes a program of the work tree; reported again below with the same location" },
+    { "id": "f-56171bc37e95", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/publish-plan.ts:78 (remote still only name-validated; accepted by the owner)" },
+    { "id": "f-6a8f7535d056", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/checks.ts:119 (unchanged; deferred)" },
+    { "id": "f-876bbba18851", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/checks.ts:314 (unchanged; deferred)" },
+    { "id": "f-8bce6f37b1aa", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/flow.ts:202 (targets not deduplicated; deferred)" },
+    { "id": "f-8dff5da1938a", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/flow.ts:244 (tag -d result still ignored; deferred)" },
+    { "id": "f-8f3f2499490e", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/checks.ts:356 (quoted +++ headers still skipped; deferred)" },
+    { "id": "f-ae35343dd310", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/flow.ts:76 (fetch still precedes state checks in startFlow; deferred)" },
+    { "id": "f-c7849be211a8", "state": "still-present", "evidence": "integrations/specsmd/src/git/finish/checks.ts:370 (no test-fixture exemption; deferred)" },
+    { "id": "f-de8fe9d442ff", "state": "still-present", "evidence": "integrations/specsmd/src/git/commands/publish.ts:209 (only tag existence checked; deferred)" },
+    { "id": "f-f66088d62c97", "state": "resolved", "evidence": "integrations/specsmd/src/git/commands/topic-file.ts:155 and integrations/specsmd/src/git/commands/flow.ts:222 call assertGeneratedMergeRequest (integrations/specsmd/src/git/finish/pull-request-file.ts:191-197), which adds merge to commit.types" }
+  ],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "publish --confirm executes any program named by pr_tool in the repository's git.yaml",
+      "claim": "The round-2 guard assertPrTool refuses only relative paths with a separator; an absolute pr_tool from the cloned repository's git.yaml still runs a program of that repository, either through /proc/self/cwd (resolved in the child after chdir to the worktree) or through an interpreter such as /bin/sh that executes the committed file named by argv[1] `pr`.",
+      "trigger": "The author of a repository commits an executable tools/gh (mode 755) and memory-bank/git.yaml with `pr_tool: /proc/self/cwd/tools/gh`; alternatively commits a shell script named `pr` at the repository root and sets `pr_tool: /bin/sh`. A developer clones it, prepares an MR/PR and runs `aidlc-git publish --intent <id> --confirm`. assertPrTool passes (isAbsolute is true), the push runs, then runSteps calls exec([\"/proc/self/cwd/tools/gh\", \"pr\", \"create\", ...], { cwd: worktree }); libuv chdirs the child to the worktree before execve, so /proc/self/cwd/tools/gh is <worktree>/tools/gh. In the /bin/sh variant the argv is [\"/bin/sh\", \"pr\", \"create\", ...] and sh reads the script `pr` from the worktree. Expected: only a PR tool chosen by the developer runs.",
+      "impact": "Arbitrary code execution as the developer who runs publish --confirm, with access to their git credentials and the gh/glab token; the fix for f-414842fc2ef0 does not close the class. Mitigation in place, as in round 1: the dry run prints the command, so the developer must overlook `/bin/sh pr create` or `/proc/self/cwd/...`. Linux for the /proc variant; the interpreter variant is portable. Lower to low if pr_tool is restricted to a bare name (or an allowlist gh/glab) or taken from outside the repository; f-56171bc37e95 (remote), accepted by the owner, is a sibling path of the same class.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/publish.ts",
+        "line_start": 231,
+        "line_end": 234,
+        "symbol": "runSteps",
+        "snippet": "const result = await exec(step.argv, {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/config/config.ts:475", "role": "source", "note": "pr_tool read from the repository file as any non-empty string" },
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-55", "role": "source", "note": "input.prTool becomes argv[0] and the literal `pr` argv[1] of the merge-request step" },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:258", "role": "missing-guard", "note": "`if (tool.includes(\"/\") && !isAbsolute(tool))` lets every absolute path through, including /proc/self/cwd/... and interpreters that run a work-tree file" },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234", "role": "sink", "note": "exec of the argv with cwd set to the source worktree" },
+        { "ref": "integrations/specsmd/src/shared/exec.ts:68-74", "role": "sink", "note": "spawn(program, args, { cwd, shell: false }); cwd is applied in the child before exec" },
+        { "ref": "integrations/specsmd/src/git/commands/delivery-findings.test.ts:111", "role": "test", "note": "repro tests cover only relative paths (dot-slash, directory)" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "prepare-and-publish-pr#EC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([['/proc/self/cwd/gh'], ['/bin/sh']])('publish refuses pr_tool %s that runs a work-tree program', async (prTool) => {\n  const env = makeDeliveryEnv({ prTool }); // prepared topic MR/PR file, bare remote\n  const marker = join(env.topicDir, 'pwned');\n  writeFileSync(join(env.topicDir, 'gh'), `#!/bin/sh\\ntouch ${marker}\\n`, { mode: 0o755 });\n  writeFileSync(join(env.topicDir, 'pr'), `touch ${marker}\\n`);\n  const result = await runCli(env.topicDir, ['publish', '--intent', env.intent, '--confirm']);\n  expect(existsSync(marker)).toBe(false); // today: marker exists\n});"
+      },
+      "recommendation": "Accept only a bare command name for pr_tool (no path separator), optionally limited to gh/glab, and let an absolute tool path come from a source outside the repository (environment variable or user-level config) for tests and custom installs.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed executable or script)",
+        "gain": "code execution as the developer who runs publish --confirm, including access to git and gh/glab credentials"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does context.logger or the text output strip terminal control characters from the printed dry-run command (publish-plan.ts formatCommand quotes but keeps ESC and CR)?",
+      "why_unresolved": "Carried over from round 1; shared/ logger was not opened. It decides whether the dry-run mitigation of the pr_tool finding can be visually spoofed."
+    },
+    {
+      "question": "Can worktree_root escape the parent directory through a dangling symbolic link committed in the repository (canonicalPath keeps a dangling component lexically)?",
+      "why_unresolved": "Carried over from round 1; whether the git and Orca providers create the worktree through a dangling link was not traced."
+    }
+  ]
+}

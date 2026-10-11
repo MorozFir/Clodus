@@ -2,11 +2,11 @@
 id: init-git-config
 unit: git-cli
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:12:56Z
+created: 2026-10-09T12:12:56.000Z
 assigned_bolt: git-cli-delivery-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: init-git-config
