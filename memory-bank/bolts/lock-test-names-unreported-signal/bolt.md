@@ -9,7 +9,7 @@ stories:
 created: 2026-10-09T20:09:24Z
 started: 2026-10-11T13:00:41Z
 completed: null
-current_stage: verify
+current_stage: report
 stages_completed:
   - name: plan
     completed: 2026-10-11T13:12:00Z
@@ -20,6 +20,9 @@ stages_completed:
   - name: implement
     completed: 2026-10-11T16:28:34Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-11T14:35:00Z
+    artifact: review-findings.md
 requires_bolts: [lock-test-names-runner-list]
 enables_bolts: [lock-test-names-docs]
 requires_units: []
