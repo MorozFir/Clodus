@@ -39,7 +39,11 @@ criteria:
   "ambiguous-paren-fail-closed#EC-4": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens.test.ts::ambiguous-paren-fail-closed > EC-4 a parameter expansion open at a newline in a text with a git or gh word is denied with the unresolvable rule"] }
 properties:
   - { ref: "ambiguous-paren-fail-closed#AC-3", test: "integrations/specsmd/src/hook/guard-hardening-parens.test.ts::ambiguous-paren-fail-closed > AC-3 for any arithmetic construct with a git or gh word the guard denies with the unresolvable rule" }
-extensions: {}
+extensions:
+  "f-3cf0e2e88a25": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied with the unresolvable rule", "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a quote-split git word in an adjacent-pair subshell is denied with the unresolvable rule"], epoch: 2 }
+  "f-9e3dc75dab8f": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied with the unresolvable rule"], epoch: 2 }
+  "f-f4e156713374": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-f4e156713374 an escaped or quote-split git word after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 2 }
+  "f-a1166eb2878c": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-a1166eb2878c a double-quoted fragment of the git word after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 2 }
 ```
 
 ## Properties
@@ -66,4 +70,13 @@ Unplanned regression tests (pass before the implementation, shown as `proved`; t
   `git_count`, `digit`, `ghost`
 - EC-4 closed `${ }` and multi-line text without git words stay allowed
 
-No verify-loop extensions yet.
+Verify-loop extensions (round 1, epoch 2), finding -> tests, file `integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts`:
+
+- `f-3cf0e2e88a25` (epoch 2): escaped or quote-split git word in an adjacent-pair subshell - `integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied with the unresolvable rule`, `integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a quote-split git word in an adjacent-pair subshell is denied with the unresolvable rule`
+- `f-9e3dc75dab8f` (epoch 2): double-quoted fragment of the git word in an adjacent-pair subshell - `integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied with the unresolvable rule`
+- `f-f4e156713374` (epoch 2): escaped or quote-split git word after an open `${` at a newline - `integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-f4e156713374 an escaped or quote-split git word after an open parameter expansion at a newline is denied with the unresolvable rule`
+- `f-a1166eb2878c` (epoch 2): double-quoted fragment of the git word after an open `${` at a newline - `integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-a1166eb2878c a double-quoted fragment of the git word after an open parameter expansion at a newline is denied with the unresolvable rule`
+
+Unplanned regression tests in the same file (pass now, guard against over-denial; not linked to a finding):
+`f-3cf0e2e88a25 regression: quotes in arithmetic text without a git word stay allowed`,
+`f-f4e156713374 regression: quotes after an open parameter expansion without a git word stay allowed`.
