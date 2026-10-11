@@ -1,3 +1,40 @@
+---
+unit: bash-guard-hardening
+intent: git-workflow-followups-ba4ddd98
+created: 2026-10-11T13:14:24Z
+last_updated: 2026-10-11T13:23:00Z
+---
+
+# Construction Log: bash-guard-hardening
+
+## Original Plan
+
+**From Inception**: 1 bolt planned
+**Planned Date**: 2026-10-11
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| bash-guard-hardening-parsing-ba4ddd98 | guard-parsing-deferred-findings, hook-mode-umask | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| bash-guard-hardening-parsing-ba4ddd98 | guard-parsing-deferred-findings, hook-mode-umask | in-progress | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-11T13:18:30Z | bash-guard-hardening-parsing-ba4ddd98 | started | Stage 1: plan |
+| 2026-10-11T13:23:00Z | bash-guard-hardening-parsing-ba4ddd98 | checkpoint | CP-A approved by Egor Morozov (standing delegation, recommended option); owned_paths set |
+| 2026-10-11T13:23:00Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | plan -> test |
+
 ## Git events
 
 | Timestamp | Event | Branch | Worktree | Commit |

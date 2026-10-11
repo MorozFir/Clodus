@@ -1,7 +1,7 @@
 ---
 stage: plan
 bolt: bash-guard-hardening-parsing-ba4ddd98
-created: 2026-10-11T13:40:00Z
+created: 2026-10-11T13:20:00Z
 ---
 
 # Plan - bash-guard-hardening
