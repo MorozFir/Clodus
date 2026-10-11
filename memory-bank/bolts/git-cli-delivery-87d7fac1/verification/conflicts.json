@@ -1,0 +1,23 @@
+{
+  "bolt": "git-cli-delivery-87d7fac1",
+  "conflicts": [
+    {
+      "created": "2026-10-11T00:11:01Z",
+      "id": "c-02e01645cb16",
+      "reason": "The test runs 'id check' with cwd = area.repo, a plain temporary directory that is not a git repository (makeArea only calls mkdirSync), and expects exit 7; repositoryRoot refuses outside a repository with exit 3 before any configuration is loaded, so the criterion (refusal of worktree_root with exit 7 by loadGitConfig/validateGitConfig) is met by the other tests but this one can only pass if config is read outside a repository, which the existing contract of common.ts and init-git-config#EC-3 (outside a repository exit 3) contradicts.",
+      "ref": "follow-up-worktree-root#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T00:19:20Z",
+        "files": [
+          "integrations/specsmd/src/git/config/config.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/git/config/config.test.ts::worktree_root > follow-up-worktree-root AC-1 a command run with a root outside the parent directory exits 7 naming worktree_root"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

@@ -1,5 +1,14 @@
+import { existsSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { parse as parseYaml } from "yaml";
 import { AidlcError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
@@ -331,7 +340,49 @@ function validateCommit(raw: unknown, issues: Issues): CommitRules {
   };
 }
 
-function validate(raw: unknown, root: string): GitConfig {
+// EN: Canonical form of a path: the nearest existing ancestor is resolved through symbolic links and the rest is appended.
+// RU: Каноническая форма пути: ближайший существующий предок разрешается через символические ссылки, остаток добавляется.
+function canonicalPath(path: string): string {
+  let existing = resolve(path);
+  const rest: string[] = [];
+  while (!existsSync(existing)) {
+    const parent = dirname(existing);
+    if (parent === existing) {
+      break;
+    }
+    rest.unshift(basename(existing));
+    existing = parent;
+  }
+  let real = existing;
+  try {
+    real = realpathSync(existing);
+  } catch {
+    // EN: An unreadable ancestor keeps its lexical form. RU: Нечитаемый предок сохраняет лексическую форму.
+  }
+  return join(real, ...rest);
+}
+
+// EN: True when `path` is `parent` or lies below it.
+// RU: Истина, если `path` совпадает с `parent` или лежит внутри него.
+function isInside(parent: string, path: string): boolean {
+  const difference = relative(parent, path);
+  return (
+    difference === "" ||
+    (difference !== ".." &&
+      !difference.startsWith(`..${sep}`) &&
+      !isAbsolute(difference))
+  );
+}
+
+/**
+ * EN: Validates a parsed `git.yaml` document against the schema and the `worktree_root` confinement to the parent
+ * EN: directory of the repository (canonicalised through the nearest existing ancestor); returns the effective
+ * EN: configuration (the validation that `loadGitConfig` runs).
+ * RU: Проверяет разобранный документ `git.yaml` по схеме и ограничение `worktree_root` родительским каталогом
+ * RU: репозитория (с канонизацией через ближайшего существующего предка); возвращает действующую конфигурацию
+ * RU: (проверку, которую выполняет `loadGitConfig`).
+ */
+export function validateGitConfig(raw: unknown, root: string): GitConfig {
   const defaults = DEFAULT_GIT_CONFIG;
   const issues = new Issues();
   if (!isRecord(raw)) {
@@ -432,15 +483,25 @@ function validate(raw: unknown, root: string): GitConfig {
     }
   }
   const commit = validateCommit(raw["commit"], issues);
-  if (issues.list.length > 0) {
-    throw new GitConfigError(issues.list);
-  }
   const absoluteRoot =
     worktreeRoot === null
       ? dirname(root)
       : isAbsolute(worktreeRoot)
         ? worktreeRoot
         : resolve(root, worktreeRoot);
+  if (
+    worktreeRoot !== null &&
+    !issues.list.some((issue) => issue.startsWith("worktree_root:")) &&
+    !isInside(canonicalPath(dirname(root)), canonicalPath(absoluteRoot))
+  ) {
+    issues.add(
+      "worktree_root",
+      `"${worktreeRoot}" resolves outside the parent directory of the repository ${root}`,
+    );
+  }
+  if (issues.list.length > 0) {
+    throw new GitConfigError(issues.list);
+  }
   return {
     base_branch: baseBranch,
     protected_branches: protectedBranches,
@@ -466,7 +527,7 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
     text = await readFile(file, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return validate({}, root);
+      return validateGitConfig({}, root);
     }
     throw new GitConfigError([`${file}: cannot be read`], { cause: error });
   }
@@ -479,5 +540,5 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
       { cause: error },
     );
   }
-  return validate(document ?? {}, root);
+  return validateGitConfig(document ?? {}, root);
 }

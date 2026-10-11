@@ -4,6 +4,7 @@
 // RU: Исключены из сборки и покрытия.
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
@@ -13,12 +14,14 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import fc from "fast-check";
 import { runCli, type CliIo } from "../shared/cli.js";
 import { FrontmatterDocument } from "../shared/frontmatter.js";
 import {
   gitSync,
   gitTestEnv,
   makeRepo,
+  makeExecutable,
   makeTempDir,
   writeFiles,
 } from "../shared/test-helpers.js";
@@ -579,4 +582,332 @@ export function commitMessage(dir: string, revision = "HEAD"): string {
   }
   const cut = result.stdout.indexOf("\n\n");
   return cut === -1 ? "" : result.stdout.slice(cut + 2);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the delivery tests (finish, pr, publish, release, hotfix): an intent whose topic worktree is checked
+// EN: out on `feature/demo` from `origin/dev`, a bare `origin` with `main` and `dev`, the git provider and a fake `pr_tool`.
+// RU: Фикстура тестов доставки (finish, pr, publish, release, hotfix): интент, чей worktree topic выбран на
+// RU: `feature/demo` от `origin/dev`, bare `origin` с `main` и `dev`, провайдер git и поддельный `pr_tool`.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const MERGE_REQUEST_PATH = `memory-bank/intents/${INTENT_ID}/merge-request.md`;
+export const UNIT_BRIEF_PATH = `memory-bank/intents/${INTENT_ID}/units/${UNIT}/unit-brief.md`;
+
+export interface DeliveryOptions {
+  /** EN: Path written as `pr_tool`. RU: Путь, записываемый как `pr_tool`. */
+  readonly prTool?: string;
+  /** EN: Lines appended to `memory-bank/git.yaml`. RU: Строки, добавляемые в `memory-bank/git.yaml`. */
+  readonly configExtra?: readonly string[];
+  /** EN: Additional files of the base commit. RU: Дополнительные файлы базового коммита. */
+  readonly files?: Record<string, string>;
+  readonly provider?: "git" | "orca";
+}
+
+export interface DeliveryEnv {
+  readonly repo: string;
+  readonly bare: string;
+  /** EN: Directory of the worktrees of the git provider. RU: Каталог worktree провайдера git. */
+  readonly root: string;
+  readonly topicDir: string;
+  readonly orca: FakeOrca;
+  readonly deps: GitCliDeps;
+  /** EN: Commit of `origin/dev`. RU: Коммит `origin/dev`. */
+  readonly base: string;
+  /** EN: Commit of `origin/main`. RU: Коммит `origin/main`. */
+  readonly main: string;
+}
+
+/**
+ * EN: Writes `files` into `dir`, commits them and returns the new `HEAD`.
+ * RU: Записывает `files` в `dir`, коммитит их и возвращает новый `HEAD`.
+ */
+export function writeAndCommit(
+  dir: string,
+  files: Record<string, string>,
+  message = "work",
+): string {
+  writeFiles(dir, files);
+  return commitAll(dir, message);
+}
+
+/**
+ * EN: Builds the delivery fixture; `origin/main` and `origin/dev` start at the same commit.
+ * RU: Строит фикстуру доставки; `origin/main` и `origin/dev` начинаются с одного коммита.
+ */
+export function makeDeliveryEnv(options: DeliveryOptions = {}): DeliveryEnv {
+  const provider = options.provider ?? "git";
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const orcaRoot = makeRealTempDir("aidlc-orca-");
+  const topicDir = join(root, "feature-demo");
+  const { repo, bare } = makeRepoWithRemote({
+    "memory-bank/git.yaml": [
+      "schema: aidlc-git/v1",
+      `worktree_provider: ${provider}`,
+      `worktree_root: ${JSON.stringify(root)}`,
+      ...(options.prTool === undefined
+        ? []
+        : [`pr_tool: ${JSON.stringify(options.prTool)}`]),
+      ...(options.configExtra ?? []),
+      "",
+    ].join("\n"),
+    [REQUIREMENTS_PATH]: requirementsMd({
+      topic_branch: TOPIC,
+      base_branch: "dev",
+      topic_worktree: topicDir,
+      inception_branch: null,
+      inception_worktree: null,
+      operations_branch: null,
+      provider,
+    }),
+    "shared.txt": "base\n",
+    ...options.files,
+  });
+  gitSync(repo, "config", "user.name", "Test");
+  gitSync(repo, "config", "user.email", "test@example.invalid");
+  gitSync(repo, "push", "-q", "origin", "main");
+  gitSync(repo, "fetch", "-q", "origin");
+  const base = gitSync(repo, "rev-parse", "origin/dev");
+  const main = gitSync(repo, "rev-parse", "origin/main");
+  gitSync(repo, "worktree", "add", "-q", "-b", TOPIC, topicDir, "origin/dev");
+  const orca = new FakeOrca({ repo, root: orcaRoot });
+  return {
+    repo,
+    bare,
+    root,
+    topicDir,
+    orca,
+    deps: { orca, now: fixedClock },
+    base,
+    main,
+  };
+}
+
+/**
+ * EN: Text of a `bolt.md` of the delivery fixture with a status and an optional `git:` block.
+ * RU: Текст `bolt.md` фикстуры доставки со статусом и необязательным блоком `git:`.
+ */
+export function deliveryBoltMd(
+  id: string,
+  options: {
+    status: string;
+    intent?: string;
+    git?: Record<string, string | null>;
+  },
+): string {
+  return [
+    "---",
+    `id: ${id}`,
+    `unit: ${UNIT}`,
+    `intent: ${options.intent ?? INTENT_ID}`,
+    "type: tdd-verified-construction-bolt",
+    `status: ${options.status}`,
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Bolt ${id}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: Text of a `unit-brief.md` with a status.
+ * RU: Текст `unit-brief.md` со статусом.
+ */
+export function unitBriefMd(unit: string, status: string): string {
+  return `---\nunit: ${unit}\nstatus: ${status}\n---\n\n# Unit ${unit}\n`;
+}
+
+/**
+ * EN: Makes the topic worktree a complete intent: one commit of work with mirrored docs, then a complete unit and a
+ * EN: complete bolt whose `integrated_commit` is the work commit. Returns that commit.
+ * RU: Делает worktree topic завершенным интентом: один коммит работы с зеркальными docs, затем завершенный модуль и
+ * RU: завершенный болт, чей `integrated_commit` - коммит работы. Возвращает этот коммит.
+ */
+export function completeTopic(env: DeliveryEnv): string {
+  const integrated = writeAndCommit(
+    env.topicDir,
+    {
+      "src/feature.ts": "export const feature = 1;\n",
+      "docs/en/feature.md": "# Feature\n",
+      "docs/ru/feature.md": "# Функция\n",
+    },
+    "feature work",
+  );
+  writeAndCommit(
+    env.topicDir,
+    {
+      [UNIT_BRIEF_PATH]: unitBriefMd(UNIT, "complete"),
+      [BOLT_PATH]: deliveryBoltMd(BOLT_ID, {
+        status: "complete",
+        git: {
+          provider: "git",
+          branch: WORK_BRANCH,
+          worktree: join(env.root, "gone"),
+          base_commit: env.base,
+          integrated_commit: integrated,
+        },
+      }),
+    },
+    "record bolt",
+  );
+  return integrated;
+}
+
+export interface FakePrTool {
+  /** EN: Executable written as `pr_tool`. RU: Исполняемый файл, записываемый как `pr_tool`. */
+  readonly path: string;
+  /** EN: Calls so far: argv without the program and the working directory. RU: Вызовы на сейчас: argv без программы и рабочий каталог. */
+  calls(): { argv: string[]; cwd: string }[];
+}
+
+/**
+ * EN: An executable that appends `{ argv, cwd }` as one JSON line to a log file and exits with `exitCode`.
+ * RU: Исполняемый файл, добавляющий `{ argv, cwd }` одной JSON-строкой в файл журнала и завершающийся с `exitCode`.
+ */
+export function makeFakePrTool(
+  options: { name?: string; exitCode?: number } = {},
+): FakePrTool {
+  const dir = makeRealTempDir("aidlc-prtool-");
+  const path = join(dir, options.name ?? "pr-tool");
+  const log = join(dir, "calls.jsonl");
+  writeFileSync(
+    path,
+    [
+      `#!${process.execPath}`,
+      'const { appendFileSync } = require("node:fs");',
+      `appendFileSync(${JSON.stringify(log)}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd() }) + "\\n");`,
+      `process.exit(${String(options.exitCode ?? 0)});`,
+      "",
+    ].join("\n"),
+  );
+  makeExecutable(path);
+  return {
+    path,
+    calls: () =>
+      existsSync(log)
+        ? readFileSync(log, "utf8")
+            .split("\n")
+            .filter((line) => line !== "")
+            .map((line) => JSON.parse(line) as { argv: string[]; cwd: string })
+        : [],
+  };
+}
+
+/**
+ * EN: Text of a prepared MR/PR file: the frontmatter, an empty line and the body.
+ * RU: Текст подготовленного файла MR/PR: frontmatter, пустая строка и тело.
+ */
+export function mergeRequestText(file: {
+  source: string;
+  target: string;
+  title: string;
+  body: string;
+  tag?: string;
+}): string {
+  return [
+    "---",
+    "schema: aidlc-merge-request/v1",
+    `source: ${JSON.stringify(file.source)}`,
+    `target: ${JSON.stringify(file.target)}`,
+    `title: ${JSON.stringify(file.title)}`,
+    ...(file.tag === undefined ? [] : [`tag: ${JSON.stringify(file.tag)}`]),
+    "---",
+    "",
+    file.body,
+  ].join("\n");
+}
+
+/**
+ * EN: Every ref of a repository with its object id, one per line.
+ * RU: Все ссылки репозитория с идентификаторами объектов, по одной в строке.
+ */
+export function refsOf(repo: string): string {
+  return gitSync(repo, "for-each-ref", "--format=%(refname) %(objectname)");
+}
+
+/**
+ * EN: Creates `<branch>` with a worktree below the worktree root, from `base`, and commits `files` on it.
+ * RU: Создает `<branch>` с worktree в корне worktree от `base` и коммитит на ней `files`.
+ */
+export function addBranchWorktree(
+  env: DeliveryEnv,
+  branch: string,
+  base: string,
+  files: Record<string, string>,
+): string {
+  const dir = join(env.root, branch.replaceAll("/", "-"));
+  gitSync(env.repo, "worktree", "add", "-q", "-b", branch, dir, base);
+  writeAndCommit(dir, files, `work on ${branch}`);
+  return dir;
+}
+
+export interface TagInfo {
+  /** EN: `tag` for an annotated tag, `commit` for a lightweight one. RU: `tag` для аннотированного тега, `commit` для легкого. */
+  readonly type: string;
+  readonly commit: string;
+  /** EN: Subject of the tag message. RU: Тема сообщения тега. */
+  readonly message: string;
+}
+
+/**
+ * EN: Type, commit and message of a local tag; undefined when the tag does not exist.
+ * RU: Тип, коммит и сообщение локального тега; undefined, если тега нет.
+ */
+export function tagInfo(repo: string, tag: string): TagInfo | undefined {
+  try {
+    return {
+      type: gitSync(repo, "cat-file", "-t", `refs/tags/${tag}`),
+      commit: gitSync(repo, "rev-parse", `refs/tags/${tag}^{commit}`),
+      message: gitSync(
+        repo,
+        "for-each-ref",
+        "--format=%(contents:subject)",
+        `refs/tags/${tag}`,
+      ),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * EN: Branches, worktrees and refs of a repository, to compare before and after a refused command.
+ * RU: Ветки, worktree и ссылки репозитория для сравнения до и после отклоненной команды.
+ */
+export function repoShape(repo: string): {
+  branches: string[];
+  worktrees: string[];
+  refs: string;
+} {
+  return {
+    branches: localBranches(repo),
+    worktrees: worktreeList(repo).map((entry) => entry.path),
+    refs: refsOf(repo),
+  };
+}
+
+/**
+ * EN: `fc.assert` that shows the failure of the property body in its message: fast-check hides the thrown error of the
+ * EN: property in its own report, so the name and message of that error are appended to the report.
+ * RU: `fc.assert`, показывающий в сообщении сбой тела свойства: fast-check прячет брошенную ошибку свойства в своем
+ * RU: отчете, поэтому имя и сообщение этой ошибки добавляются к отчету.
+ */
+export async function assertProperty(
+  property: Parameters<typeof fc.assert>[0],
+  parameters?: Parameters<typeof fc.assert>[1],
+): Promise<void> {
+  try {
+    await fc.assert(property, parameters);
+  } catch (error) {
+    const cause = (error as { cause?: unknown }).cause;
+    const shown =
+      cause instanceof Error
+        ? `${cause.name}: ${cause.message}`
+        : String(cause);
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)}\nProperty body failed with ${shown}`,
+      { cause: error },
+    );
+  }
 }

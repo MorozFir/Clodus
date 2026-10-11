@@ -1,8 +1,13 @@
 import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { RefusalError } from "../errors.js";
+import { boltSegment } from "../ids/ids.js";
 import type { IntegrationTarget } from "../messages/templates.js";
-import { buildBranchName, type Stage } from "../rules/branch-names.js";
+import {
+  buildBranchName,
+  classifyBranchName,
+  type Stage,
+} from "../rules/branch-names.js";
 import { readGitBlock, type GitBlock } from "../state/git-state.js";
 import { listGitWorktrees } from "../worktree/git-provider.js";
 import { branchExists, defaultGitRun } from "../worktree/git-run.js";
@@ -187,6 +192,41 @@ function providerOf(...blocks: (GitBlock | undefined)[]): ProviderName {
   return "git";
 }
 
+// EN: Refuses (exit 3) a recorded branch that is not the work branch of this target: the classification must give kind
+// EN: work with the topic branch, the intent, the stage and (for a bolt) the bolt segment of the target.
+// RU: Отказывает (код 3), если записанная ветка не является рабочей веткой этой цели: классификация должна дать вид
+// RU: work с веткой topic, интентом, стадией и (для болта) сегментом болта цели.
+function assertOwnWorkBranch(
+  recorded: string,
+  target: IntegrationTarget,
+  intent: string,
+  topic: string,
+  environment: StartEnvironment,
+): void {
+  const stage = target.kind === "bolt" ? "construction" : target.id;
+  const segment =
+    target.kind === "bolt" ? boltSegment(target.id, intent) : undefined;
+  const found = classifyBranchName(recorded, environment.config);
+  if (
+    found.kind === "work" &&
+    found.topic === topic &&
+    found.intent === intent &&
+    found.stage === stage &&
+    found.segment === segment
+  ) {
+    return;
+  }
+  const expected = [
+    topic,
+    stage,
+    ...(segment === undefined ? [] : [segment]),
+    intent,
+  ].join("--");
+  throw new RefusalError(
+    `recorded branch ${recorded} of ${target.kind} ${target.id} is not the work branch of this ${target.kind}; expected ${expected}; nothing merged or removed`,
+  );
+}
+
 /**
  * EN: The work branch of the target and the worktree that has it checked out (`git worktree list`); refuses (exit 3)
  * EN: when the branch or its worktree is missing or the bolt belongs to another intent.
@@ -236,6 +276,15 @@ export async function resolveWorkBranch(
   if (branch === topic.topic || config.protected_branches.includes(branch)) {
     throw new RefusalError(
       `work branch ${branch} of ${target.kind} ${target.id} is ${branch === topic.topic ? "the topic branch" : "a protected branch"}; it is never merged or removed`,
+    );
+  }
+  if (recordedBranch !== undefined) {
+    assertOwnWorkBranch(
+      recordedBranch,
+      target,
+      intent,
+      topic.topic,
+      environment,
     );
   }
   if (!(await branchExists(defaultGitRun, root, branch))) {

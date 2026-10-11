@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 2,
+  "finding": "f-c4f23cce0114",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-64",
+      "note": "non-glab shape passes --body-file request.file, the whole prepared file"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:37-50",
+      "note": "glab shape passes --description request.body, the text after the frontmatter"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:99-111",
+      "note": "the file is the aidlc-merge-request/v1 frontmatter (schema, source, target, title, tag) followed by the body"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:159-190",
+      "note": "file is the absolute path of the prepared file; body is the stripped text from readMergeRequestFile"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:46",
+      "note": "EC-1: the body is the text after the frontmatter"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:49",
+      "note": "EC-4 fixes the gh argv as --body-file <file>, the source of the inconsistency"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the gh-shaped pr_tool gets the MR/PR body or the whole prepared file as its body file. publish-plan.ts:62-63 passes request.file, which pull-request-file.ts:108-111 writes as the aidlc-merge-request/v1 frontmatter followed by the body, while the glab shape at lines 48-49 gets request.body, the text after the frontmatter. The body file handed to every non-glab tool therefore starts with the metadata block, contradicting EC-1's definition of the body and diverging from glab; the argv shape itself is fixed by plan EC-4, so the fix needs a plan decision."
+}

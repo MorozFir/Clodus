@@ -1,15 +1,23 @@
 // EN: Tests of story git-config-schema (AC-1..AC-4): defaults, validation with JSON paths, merge strategy, commit rules.
 // RU: Тесты истории git-config-schema (AC-1..AC-4): значения по умолчанию, проверка с JSON-путями, стратегия слияния,
 // RU: правила коммитов.
-import { dirname } from "node:path";
+import { mkdirSync, realpathSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanupTempDirs,
+  gitSync,
   makeRepo,
+  makeTempDir,
   writeFiles,
 } from "../../shared/test-helpers.js";
 import { runGitCli } from "../test-helpers.js";
-import { DEFAULT_GIT_CONFIG, GitConfigError, loadGitConfig } from "./config.js";
+import {
+  DEFAULT_GIT_CONFIG,
+  GitConfigError,
+  loadGitConfig,
+  validateGitConfig,
+} from "./config.js";
 
 afterEach(cleanupTempDirs);
 
@@ -255,4 +263,237 @@ describe("loadGitConfig", () => {
       expect(config.commit.forbidden_patterns).toEqual(["\\bRobot\\d\\b"]);
     },
   );
+});
+
+// EN: Layout of the worktree_root tests: `<base>/area/repo` is the repository, `<base>/area` its parent directory and
+// EN: `<base>/outside` a directory beside the parent; `<base>/area/link` is a symbolic link to the outside directory.
+// RU: Раскладка тестов worktree_root: `<base>/area/repo` - репозиторий, `<base>/area` - его родительский каталог,
+// RU: `<base>/outside` - каталог рядом с родительским; `<base>/area/link` - символическая ссылка на внешний каталог.
+interface Area {
+  readonly base: string;
+  readonly parent: string;
+  readonly repo: string;
+  readonly outside: string;
+}
+
+function makeArea(): Area {
+  const base = realpathSync(makeTempDir("aidlc-area-"));
+  const parent = join(base, "area");
+  const repo = join(parent, "repo");
+  const outside = join(base, "outside");
+  mkdirSync(repo, { recursive: true });
+  mkdirSync(outside);
+  mkdirSync(join(parent, "real"));
+  symlinkSync(outside, join(parent, "link"));
+  symlinkSync(join(parent, "real"), join(parent, "inner-link"));
+  return { base, parent, repo, outside };
+}
+
+function areaWithRoot(value: string, provider: "git" | "orca" = "git"): Area {
+  const area = makeArea();
+  writeFiles(area.repo, {
+    "memory-bank/git.yaml": `schema: aidlc-git/v1\nworktree_provider: ${provider}\nworktree_root: ${JSON.stringify(value)}\n`,
+  });
+  return area;
+}
+
+// EN: A value of worktree_root that the area resolves against; `$parent`, `$base`, `$outside` stand for its paths.
+// RU: Значение worktree_root, разрешаемое относительно раскладки; `$parent`, `$base`, `$outside` - ее пути.
+function expand(value: string, area: Area): string {
+  return value
+    .replace("$parent", area.parent)
+    .replace("$base", area.base)
+    .replace("$outside", area.outside);
+}
+
+const OUTSIDE_ROOTS = [
+  { label: "an absolute path beside the parent directory", value: "$outside" },
+  { label: "the directory above the parent directory", value: "$base" },
+  { label: "the file system root", value: "/" },
+  {
+    label: "a relative path that leaves the parent directory",
+    value: "../../outside",
+  },
+  {
+    label: "a relative path to the directory above the parent",
+    value: "../..",
+  },
+  {
+    label: "a path that climbs out with a dot-dot segment",
+    value: "$parent/../outside",
+  },
+  {
+    label: "a symbolic link below the parent that points outside",
+    value: "$parent/link",
+  },
+  {
+    label: "a new directory below a symbolic link that points outside",
+    value: "$parent/link/worktrees",
+  },
+  {
+    label: "a deeper new directory below a symbolic link that points outside",
+    value: "$parent/link/a/b",
+  },
+];
+
+const INSIDE_ROOTS = [
+  {
+    label: "the parent directory itself",
+    value: "$parent",
+    expected: "$parent",
+  },
+  {
+    label: "a directory below the parent that does not exist yet",
+    value: "$parent/worktrees/deep",
+    expected: "$parent/worktrees/deep",
+  },
+  {
+    label: "a relative path below the parent",
+    value: "../trees",
+    expected: "$parent/trees",
+  },
+  {
+    label: "the parent directory as a relative path",
+    value: "..",
+    expected: "$parent",
+  },
+  {
+    label: "an existing directory below the parent",
+    value: "$parent/real",
+    expected: "$parent/real",
+  },
+  {
+    label: "a symbolic link below the parent that points inside",
+    value: "$parent/inner-link",
+    expected: "$parent/inner-link",
+  },
+  {
+    label: "a new directory below a symbolic link that points inside",
+    value: "$parent/inner-link/new",
+    expected: "$parent/inner-link/new",
+  },
+];
+
+describe("worktree_root", () => {
+  it.each(OUTSIDE_ROOTS)(
+    "follow-up-worktree-root AC-1 loadGitConfig refuses $label with exit 7 naming worktree_root",
+    async ({ value }) => {
+      const area = makeArea();
+      const text = expand(value, area);
+      writeFiles(area.repo, {
+        "memory-bank/git.yaml": `schema: aidlc-git/v1\nworktree_root: ${JSON.stringify(text)}\n`,
+      });
+      const outcome = await loadGitConfig(area.repo).then(
+        () => "resolved",
+        (error: unknown) => error,
+      );
+      expect(outcome).not.toBe("resolved");
+      expect(outcome).toMatchObject({
+        exitCode: 7,
+        problems: expect.arrayContaining([
+          expect.stringMatching(/^worktree_root:/),
+        ]) as string[],
+      });
+    },
+  );
+
+  it.each(OUTSIDE_ROOTS)(
+    "follow-up-worktree-root AC-1 validateGitConfig refuses $label with exit 7 naming worktree_root",
+    ({ value }) => {
+      const area = makeArea();
+      const raw = { worktree_root: expand(value, area) };
+      expect(() => validateGitConfig(raw, area.repo)).toThrow(
+        expect.objectContaining({
+          exitCode: 7,
+          problems: expect.arrayContaining([
+            expect.stringMatching(/^worktree_root:/),
+          ]) as string[],
+        }) as Error,
+      );
+    },
+  );
+
+  it.each(["git", "orca"] as const)(
+    "follow-up-worktree-root AC-1 a root outside the parent directory is refused for the provider %s",
+    async (provider) => {
+      const area = areaWithRoot("/", provider);
+      const outcome = await loadGitConfig(area.repo).then(
+        () => "resolved",
+        (error: unknown) => error,
+      );
+      expect(outcome).not.toBe("resolved");
+      expect(outcome).toMatchObject({
+        exitCode: 7,
+      });
+    },
+  );
+
+  it.each(INSIDE_ROOTS)(
+    "follow-up-worktree-root AC-1 validateGitConfig accepts $label and returns the absolute path",
+    ({ value, expected }) => {
+      const area = makeArea();
+      const config = validateGitConfig(
+        { worktree_root: expand(value, area) },
+        area.repo,
+      );
+      expect(config.worktree_root).toBe(expand(expected, area));
+    },
+  );
+
+  it("follow-up-worktree-root AC-1 validateGitConfig accepts null and a missing key and uses the parent directory of the repository", () => {
+    const area = makeArea();
+    expect(
+      validateGitConfig({ worktree_root: null }, area.repo).worktree_root,
+    ).toBe(area.parent);
+    expect(validateGitConfig({}, area.repo)).toEqual({
+      ...DEFAULT_GIT_CONFIG,
+      worktree_root: area.parent,
+    });
+  });
+
+  it("follow-up-worktree-root AC-1 validateGitConfig reports a schema error with its path, like loadGitConfig", () => {
+    const area = makeArea();
+    expect(() =>
+      validateGitConfig({ bogus: 1, name_max_length: -1 }, area.repo),
+    ).toThrow(
+      expect.objectContaining({
+        exitCode: 7,
+        problems: expect.arrayContaining([
+          expect.stringMatching(/^bogus:/),
+          expect.stringMatching(/^name_max_length:/),
+        ]) as string[],
+      }) as Error,
+    );
+  });
+
+  it("follow-up-worktree-root AC-1 a command run with a root outside the parent directory exits 7 naming worktree_root", async () => {
+    const area = areaWithRoot("/");
+    gitSync(area.repo, "init", "-q", "-b", "main");
+    const result = await runGitCli(area.repo, [
+      "id",
+      "check",
+      "--kind",
+      "intent",
+      "--id",
+      "alpha-1a2b3c4d",
+    ]);
+    expect(result.code).toBe(7);
+    expect(result.err).toContain("worktree_root");
+  });
+
+  it.each(["$parent", "$parent/worktrees", "../trees", "$parent/real"])(
+    "regression follow-up-worktree-root loadGitConfig accepts the root %s",
+    async (value) => {
+      const area = makeArea();
+      writeFiles(area.repo, {
+        "memory-bank/git.yaml": `schema: aidlc-git/v1\nworktree_root: ${JSON.stringify(expand(value, area))}\n`,
+      });
+      expect((await loadGitConfig(area.repo)).worktree_root).not.toBeNull();
+    },
+  );
+
+  it("regression follow-up-worktree-root loadGitConfig without a worktree_root uses the parent directory", async () => {
+    const area = makeArea();
+    expect((await loadGitConfig(area.repo)).worktree_root).toBe(area.parent);
+  });
 });
