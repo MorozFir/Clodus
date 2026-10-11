@@ -3,15 +3,18 @@ id: gate-report-history-attempts-ba4ddd98
 unit: gate-report-history
 intent: git-workflow-followups-ba4ddd98
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - gate-report-attempt-numbers
   - checkpoint-reject-followups
 created: 2026-10-11T13:30:00Z
-started: null
+started: 2026-10-11T13:40:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T13:58:00Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts: []
 requires_units: []
@@ -22,7 +25,8 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 executor: sonnet
-owned_paths: []
+owned_paths:
+  - integrations/specsmd/src/gate/**
 git:
   provider: orca
   branch: fix/git-workflow-followups--construction--gate-report-history-attempts--git-workflow-followups-ba4ddd98
