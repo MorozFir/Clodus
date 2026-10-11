@@ -29,7 +29,7 @@ last_updated: 2026-10-09T20:23:17Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | lock-test-names-runner-list | runner-listed-lock-names, lock-names-source-fallback, additive-check-name-source | ⏳ in-progress | - |
-| lock-test-names-go-subtests | go-dynamic-subtest-names | [ ] planned | - |
+| lock-test-names-go-subtests | go-dynamic-subtest-names | [x] complete | 2026-10-11 |
 | lock-test-names-unreported-signal | unreported-locked-tests-signal | [ ] planned | - |
 | lock-test-names-docs | document-lock-test-names | [ ] planned | - |
 
@@ -41,6 +41,11 @@ last_updated: 2026-10-09T20:23:17Z
 | 2026-10-09T20:27:38Z | lock-test-names-runner-list | stage-complete | plan → test (CP-A approved by Egor Morozov) |
 | 2026-10-09T20:40:11Z | lock-test-names-runner-list | stage-complete | test → implement (red 41/41 accepted, lock epoch 1, CP-B approved by Egor Morozov) |
 | 2026-10-11T12:59:48Z | lock-test-names-go-subtests | started | Stage 1: plan |
+| 2026-10-11T13:01:34Z | lock-test-names-go-subtests | stage-complete | plan → test (CP-A approved by Egor Morozov) |
+| 2026-10-11T13:06:12Z | lock-test-names-go-subtests | stage-complete | test → implement (red 21/21 accepted, lock epoch 1, CP-B approved by Egor Morozov) |
+| 2026-10-11T13:37:46Z | lock-test-names-go-subtests | stage-complete | implement → verify (green-0-2 pass) |
+| 2026-10-11T14:37:46Z | lock-test-names-go-subtests | stage-complete | verify → report (round 1 escalate decision-needed, extra round; round 2 done clean) |
+| 2026-10-11T14:38:04Z | lock-test-names-go-subtests | completed | All 5 stages done (CP-C approved by Egor Morozov, complete-check pass) |
 
 ## Notes
 

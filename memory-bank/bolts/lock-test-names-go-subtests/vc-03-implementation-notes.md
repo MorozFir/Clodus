@@ -34,8 +34,9 @@ warning. The locked tests of the bolt, the lock tests and the name tests pass.
 - **Names of a file**: sorted unique reported names equal to a dynamic function or starting with `<function>/`.
 - **Name set in the lock**: scan names whose top-level function (part before the first `/`) is not a dynamic function,
   united with the reported names; sorted, unique.
-- **Dynamic file**: a file takes part only if `findDynamicRuns` lists at least one function; dynamic calls outside
-  `Test*` functions are counted in `calls` but do not trigger a run.
+- **Dynamic file**: a file takes part only if `findDynamicRuns` lists at least one function. Round 0 behaviour:
+  dynamic calls outside `Test*` functions were counted in `calls` without triggering a run; since round 1 such a
+  call makes every test function of the file dynamic, so the run is triggered (see "Round 1 fixes").
 - **Config for the runner**: `runTestCommand` reads only the report format of the profile, so a config object with
   `profile_config` alone is passed.
 
