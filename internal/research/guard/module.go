@@ -2,6 +2,7 @@ package guard
 
 import (
 	"fmt"
+	"log/slog"
 	"regexp"
 
 	"go.uber.org/fx"
@@ -27,6 +28,34 @@ func NewDetectorFromSettings(s rconfig.Settings) (*Detector, error) {
 	return NewDetector(DefaultRules(), allow), nil
 }
 
+// EN: guardParams are the inputs of the guard; the logger is optional.
+// RU: guardParams - входы охранника; логгер необязателен.
+type guardParams struct {
+	fx.In
+
+	Lifecycle fx.Lifecycle
+	Research  rconfig.Settings
+	Security  Settings
+	Audit     *audit.Logger
+	Detector  *Detector
+	Index     *Index
+	Policy    *Policy
+	Logger    *slog.Logger `optional:"true"`
+}
+
+// EN: newGuard builds the guard, gives it the logger when the application has one and registers the startup announcement
+// EN: of non-default settings, so that nothing is created for commands that do not use the guard.
+// RU: newGuard строит охранника, передает ему логгер, если он есть в приложении, и регистрирует объявление при запуске
+// RU: настроек не по умолчанию, чтобы для команд без охранника ничего не создавалось.
+func newGuard(p guardParams) *Guard {
+	announceSettings(p.Lifecycle, p.Research, p.Security, p.Audit, p.Logger)
+	var opts []Option
+	if p.Logger != nil {
+		opts = append(opts, WithLogger(p.Logger))
+	}
+	return New(p.Detector, p.Index, p.Policy, opts...)
+}
+
 // EN: Module is the fx module of the outbound guard: it provides the settings, the detector, the fragment index over the
 // EN: files tracked in the working directory, the policy and the guard, registers the decorator and the audit observer
 // EN: with the router and provides the guard as the fetch guard of the tools.
@@ -43,7 +72,7 @@ var Module = fx.Module("research-guard",
 		func(s Settings, reg *provider.Registry) *Policy {
 			return NewPolicy(s, NewRegistryEndpoints(reg))
 		},
-		New,
+		newGuard,
 		func(g *Guard) tools.FetchGuard { return g },
 	),
 	router.AsDecorator(func(g *Guard) router.Decorator { return g.Decorator() }),

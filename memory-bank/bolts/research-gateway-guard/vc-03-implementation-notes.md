@@ -65,3 +65,24 @@ None.
 - For the rate-limits bolt: register a post-attempt consumer with `router.AsObserver`; a consumer that needs the reason of a rejection reads `Outcome.Reason` (`rate-limited` is a provider outcome, decorator reasons come from `FailureReason()`); a rate-limit decorator should return an error that implements `FailureReason()`.
 - Adapters of self-hosted backends should implement `BaseURL() string` so that local-only mode keeps them usable by default.
 - With local-only and no enabled provider, `ErrNoProvider` is returned as before; its text does not state `local-only`.
+
+## Round 1 fixes
+
+Files changed: `internal/research/guard/{secrets,fragments,guard,observer,module}.go`, new `internal/research/guard/startup.go`, `internal/research/config/config.go`, new `internal/research/secretsamples/secretsamples.go`, `internal/research/module.go`.
+
+Decisions per finding:
+
+- f-f622643304ed and f-933f688dde41, generic secret rules: the name pattern accepts any prefix and suffix around the keywords (`api_key`, `secret`, `token`, `passwd`, `password`). The rule `generic-secret-assignment` keeps quoted values of 20 or more characters. The new rule `generic-secret-unquoted` takes `=`/`:` assignments without quotes (query string, form body, colon form): the value is 20 or more characters of `[A-Za-z0-9_+/=.~-]` and must contain both a letter and a digit, which keeps prose and plain words out. `Rule` gained the optional field `Accept`.
+- f-aac97bd9c236, allow-list: a rule marks its secret value with the capture group `secret` (`url-credentials` marks the password, both generic rules mark the value); without the group the whole match is the value. The allow-list is matched against that value only.
+- f-58b0530bd6eb, bounded scan: `Index.Find` hashes every window of `max_code_fragment` characters of the query once and streams each indexed file through a rolling hash, verifying a hit by string comparison. The work is linear in the sizes of the files and the query, not their product. The context is checked every 4096 characters, inside a file too. The anchor functions were removed.
+- f-eee2c13e7f3d, fail-closed: when the index cannot be built (and the context is alive) `CheckQuery` logs the cause with the guard logger (when set) and returns a `*Violation` with the new reason `guard-unavailable` and no detail. Context errors are still returned wrapped. The module passes the application logger to the guard when one exists (optional in fx).
+- f-0942b7799717, subdirectory: `GitSource.List` finds the repository root with `git rev-parse --show-toplevel`, lists with `git ls-files -z` at the root, and `Read`/`Stat` resolve paths from the root cached by the last `List` (package-level cache keyed by `Dir`). Outside a repository the list stays empty.
+- f-1e3b952c8e8f, observer: the local classification of the provider runs on `context.WithoutCancel(ctx)`, so a cancelled request keeps a local provider unaudited.
+- f-7683cae65bd3: the Russian line of the package comment of `internal/research/module.go` now names the outbound guard.
+- f-ba616226b4a7, bounds and startup: `research.guard.max_code_fragment` above 200 is rejected. Allow-list patterns that match the empty string or any value of `secretsamples.Values()` are rejected, by index and without the pattern text. The sample values live in the new package `secretsamples`, which both `config` and tests can import without a cycle (`config` cannot import `guard`). Two samples (the URL password and the generic value) are values, not full matches, so the guard cannot be asserted to detect them standalone; the others are detected by the default rules. `config.DefaultMaxCodeFragment` is exported for the comparison at startup. `newGuard` (module constructor) registers a start hook: when the allow-list is non-empty, the fragment length differs from the default, or `local_only`, `provider_allowlist` or `local_providers` is set, it writes one warn log entry (names of the settings, no pattern text) and one audit entry `research_guard_settings` / `non-default` whose hash covers all guard settings. Default settings write nothing. The hook is registered in the guard constructor, not in an eager invoke, so commands that do not use the guard do not open the audit log.
+
+Deviations from the plan: the guard constructor in the fx module became a parameter-struct function (`newGuard`) instead of `New`; the public `New` is unchanged. One locked test (`TestCheckQuery_FragmentIndexErrorIsReturned`) was amended after conflict c-ea60296c9d3a.
+
+Dependencies added: none.
+
+Verification run: `go build ./...`, `go vet ./...`, `golangci-lint run ./...` (0 issues), `go test -race -count=1 ./...` (all packages pass).

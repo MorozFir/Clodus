@@ -9,6 +9,7 @@ import (
 	"go.uber.org/fx"
 
 	appconfig "github.com/MorozFir/clodus/internal/config"
+	"github.com/MorozFir/clodus/internal/research/secretsamples"
 )
 
 // EN: Defaults of the section: provider timeout, fetch size limit, fetch timeout and redirect limit.
@@ -22,7 +23,14 @@ const (
 	// EN: minCodeFragment is the smallest accepted value of research.guard.max_code_fragment.
 	// RU: minCodeFragment - наименьшее допустимое значение research.guard.max_code_fragment.
 	minCodeFragment = 20
+	// EN: maxCodeFragment is the largest accepted value of research.guard.max_code_fragment.
+	// RU: maxCodeFragment - наибольшее допустимое значение research.guard.max_code_fragment.
+	maxCodeFragment = 200
 )
+
+// EN: DefaultMaxCodeFragment is the default of research.guard.max_code_fragment.
+// RU: DefaultMaxCodeFragment - значение по умолчанию research.guard.max_code_fragment.
+const DefaultMaxCodeFragment = defaultMaxCodeFragment
 
 // EN: SectionName is the name of the configuration section.
 // RU: SectionName - имя секции конфигурации.
@@ -83,12 +91,36 @@ func validateGuard(g GuardSettings) error {
 	if g.MaxCodeFragment < minCodeFragment {
 		return fmt.Errorf("research.guard.max_code_fragment must be at least %d", minCodeFragment)
 	}
+	if g.MaxCodeFragment > maxCodeFragment {
+		return fmt.Errorf("research.guard.max_code_fragment must be at most %d", maxCodeFragment)
+	}
+	samples := secretsamples.Values()
 	for i, pattern := range g.SecretAllowlist {
-		if _, err := regexp.Compile(pattern); err != nil {
+		compiled, err := regexp.Compile(pattern)
+		if err != nil {
 			return fmt.Errorf("research.guard.secret_allowlist[%d] is not a valid regular expression", i)
+		}
+		if isBroad(compiled, samples) {
+			return fmt.Errorf("research.guard.secret_allowlist[%d] is too broad: it matches the empty string or a built-in sample secret", i)
 		}
 	}
 	return nil
+}
+
+// EN: isBroad reports whether the pattern matches the empty string or any sample secret, so that it would suppress real
+// EN: findings.
+// RU: isBroad сообщает, совпадает ли шаблон с пустой строкой или с любым образцом секрета, то есть подавил бы реальные
+// RU: срабатывания.
+func isBroad(pattern *regexp.Regexp, samples []string) bool {
+	if pattern.MatchString("") {
+		return true
+	}
+	for _, sample := range samples {
+		if pattern.MatchString(sample) {
+			return true
+		}
+	}
+	return false
 }
 
 // EN: Module is the fx module that provides Settings from the loaded configuration.

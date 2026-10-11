@@ -1,5 +1,6 @@
 // EN: Package research composes the modules of the research gateway: configuration, providers, router, fetch, tools and the outbound guard.
-// RU: Пакет research собирает модули шлюза исследований: конфигурацию, провайдеров, маршрутизатор, загрузку страниц и инструменты.
+// RU: Пакет research собирает модули шлюза исследований: конфигурацию, провайдеров, маршрутизатор, загрузку страниц,
+// RU: инструменты и исходящий охранник.
 package research
 
 import (

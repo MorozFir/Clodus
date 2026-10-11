@@ -47,7 +47,11 @@ func NewAuditObserver(l *audit.Logger, p *Policy, opts ...ObserverOption) router
 		opt(&cfg)
 	}
 	return func(ctx context.Context, a router.Attempt, o router.Outcome) error {
-		if !o.Called || p.IsLocal(ctx, a.Provider) {
+		// EN: The local classification runs on a context detached from the request, so that a cancelled request does not
+		// EN: turn a local provider into an external one.
+		// RU: Локальная классификация выполняется в контексте, отсоединенном от запроса, чтобы отмена запроса не делала
+		// RU: локального провайдера внешним.
+		if !o.Called || p.IsLocal(context.WithoutCancel(ctx), a.Provider) {
 			return nil
 		}
 		status := statusOK
@@ -55,7 +59,8 @@ func NewAuditObserver(l *audit.Logger, p *Policy, opts ...ObserverOption) router
 			status = o.Reason
 		}
 		q := a.Query
-		persist, cancel := context.WithTimeout(context.WithoutCancel(ctx), cfg.persistTimeout)
+		detached := context.WithoutCancel(ctx)
+		persist, cancel := context.WithTimeout(detached, cfg.persistTimeout)
 		defer cancel()
 		err := l.Write(persist, audit.Event{
 			Tool:     "research_" + string(q.Class) + "_search",

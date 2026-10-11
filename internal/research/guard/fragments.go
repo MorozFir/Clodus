@@ -46,30 +46,29 @@ type StatSource interface {
 	Stat(path string) (size int64, modTime time.Time, err error)
 }
 
-// EN: GitSource lists the files tracked by the git repository in Dir.
-// RU: GitSource перечисляет файлы, отслеживаемые репозиторием git в каталоге Dir.
+// EN: GitSource lists the files tracked by the git repository that contains Dir.
+// RU: GitSource перечисляет файлы, отслеживаемые репозиторием git, содержащим каталог Dir.
 type GitSource struct {
 	Dir string
 }
 
-// EN: List returns the tracked files (`git ls-files -z`), repository-relative. A directory that is not a repository has no
-// EN: tracked files.
-// RU: List возвращает отслеживаемые файлы (`git ls-files -z`) относительно корня репозитория. Каталог, не являющийся
-// RU: репозиторием, не имеет отслеживаемых файлов.
+// EN: List returns the tracked files of the whole repository that contains Dir (`git ls-files -z` run at the repository
+// EN: root), relative to the root. A directory that is not in a repository has no tracked files.
+// RU: List возвращает отслеживаемые файлы всего репозитория, содержащего Dir (`git ls-files -z` в корне репозитория),
+// RU: относительно корня. Каталог вне репозитория не имеет отслеживаемых файлов.
 func (g GitSource) List(ctx context.Context) ([]string, error) {
-	cmd := exec.CommandContext(ctx, "git", "ls-files", "-z")
-	cmd.Dir = g.Dir
-	// EN: A fixed locale keeps the "not a git repository" message recognizable.
-	// RU: Фиксированная локаль сохраняет узнаваемым сообщение "not a git repository".
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	top, err := g.git(ctx, g.Dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		if strings.Contains(stderr.String(), "not a git repository") {
+		if errors.Is(err, errNotRepository) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("list tracked files in %q: %w: %s", g.Dir, err, strings.TrimSpace(stderr.String()))
+		return nil, err
+	}
+	root := strings.TrimSpace(string(top))
+	rootCache.Store(g.Dir, root)
+	out, err := g.git(ctx, root, "ls-files", "-z")
+	if err != nil {
+		return nil, err
 	}
 	var files []string
 	for _, name := range strings.Split(string(out), "\x00") {
@@ -80,13 +79,53 @@ func (g GitSource) List(ctx context.Context) ([]string, error) {
 	return files, nil
 }
 
-// EN: resolve joins a tracked path with Dir and rejects anything that leaves Dir.
-// RU: resolve присоединяет отслеживаемый путь к Dir и отклоняет все, что выходит за пределы Dir.
+// EN: errNotRepository marks a directory outside any git repository.
+// RU: errNotRepository помечает каталог вне любого репозитория git.
+var errNotRepository = errors.New("not a git repository")
+
+// EN: rootCache maps a source directory to the root of its repository, found by the last List.
+// RU: rootCache сопоставляет каталог источника с корнем его репозитория, найденным последним вызовом List.
+var rootCache sync.Map
+
+// EN: git runs a git command in dir and returns its output.
+// RU: git выполняет команду git в каталоге dir и возвращает ее вывод.
+func (g GitSource) git(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	//nolint:gosec // G204: the arguments are fixed literals of the callers in this file.
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Dir = dir
+	// EN: A fixed locale keeps the "not a git repository" message recognizable.
+	// RU: Фиксированная локаль сохраняет узнаваемым сообщение "not a git repository".
+	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		if strings.Contains(stderr.String(), "not a git repository") {
+			return nil, errNotRepository
+		}
+		return nil, fmt.Errorf("git %s in %q: %w: %s", args[0], dir, err, strings.TrimSpace(stderr.String()))
+	}
+	return out, nil
+}
+
+// EN: root returns the repository root found by List, or Dir when List has not run.
+// RU: root возвращает корень репозитория, найденный List, или Dir, если List не вызывался.
+func (g GitSource) root() string {
+	if root, ok := rootCache.Load(g.Dir); ok {
+		if s, isString := root.(string); isString {
+			return s
+		}
+	}
+	return g.Dir
+}
+
+// EN: resolve joins a tracked path with the repository root and rejects anything that leaves it.
+// RU: resolve присоединяет отслеживаемый путь к корню репозитория и отклоняет все, что выходит за его пределы.
 func (g GitSource) resolve(path string) (string, error) {
 	if !filepath.IsLocal(path) {
 		return "", fmt.Errorf("path %q is outside the repository", path)
 	}
-	return filepath.Join(g.Dir, path), nil
+	return filepath.Join(g.root(), path), nil
 }
 
 // EN: Read returns at most limit bytes of the file.
@@ -204,13 +243,23 @@ func (i *Index) Find(ctx context.Context, text string) (string, bool, error) {
 	if err := i.refresh(ctx); err != nil {
 		return "", false, err
 	}
-	anchors := anchorsOf(query, i.minFragment)
-	queryText := string(query)
+	win, err := newQueryWindows(ctx, query, i.minFragment)
+	if err != nil {
+		return "", false, err
+	}
 	for _, path := range i.order {
 		if err := ctx.Err(); err != nil {
 			return "", false, fmt.Errorf("find code fragment: %w", err)
 		}
-		if f := i.files[path]; !f.skipped && containsFragment(f.text, queryText, anchors, i.minFragment) {
+		f := i.files[path]
+		if f.skipped {
+			continue
+		}
+		hit, err := win.occursIn(ctx, f.text)
+		if err != nil {
+			return "", false, err
+		}
+		if hit {
 			return path, true, nil
 		}
 	}
@@ -319,77 +368,97 @@ func isBinary(data []byte) bool {
 	return bytes.IndexByte(head, 0) >= 0
 }
 
-// EN: anchor is a window of the query: its text and the byte offset of its start in the normalized query.
-// RU: anchor - окно запроса: его текст и смещение его начала в байтах в нормализованном запросе.
-type anchor struct {
-	needle string
-	offset int
+// EN: hashBase is the multiplier of the rolling hash; arithmetic wraps modulo 2^64.
+// RU: hashBase - множитель скользящего хеша; арифметика выполняется по модулю 2^64.
+const hashBase uint64 = 0x100000001b3
+
+// EN: weight maps a character to its non-zero term of the rolling hash.
+// RU: weight отображает символ в его ненулевой член скользящего хеша.
+func weight(r rune) uint64 {
+	//nolint:gosec // G115: a rune is never negative, the conversion keeps its value.
+	return uint64(r) + 1
 }
 
-// EN: anchorsOf returns the anchor windows of the query. Every common substring of at least minLen characters contains
-// EN: one whole window of length minLen-step+1 that starts at a multiple of step, so searching the windows and extending
-// EN: each hit finds every fragment without testing every position.
-// RU: anchorsOf возвращает окна-якоря запроса. Каждая общая подстрока не короче minLen символов содержит одно целое окно
-// RU: длины minLen-step+1, начинающееся на позиции, кратной step, поэтому поиск окон и расширение каждого попадания
-// RU: находит любой фрагмент без проверки каждой позиции.
-func anchorsOf(query []rune, minLen int) []anchor {
-	step := max(minLen/2, 1)
-	window := minLen - step + 1
-	offsets := make([]int, len(query)+1)
+// EN: ctxCheckEvery is the number of characters processed between two checks of the context.
+// RU: ctxCheckEvery - число символов, обрабатываемых между двумя проверками контекста.
+const ctxCheckEvery = 1 << 12
+
+// EN: queryWindows holds the hashes of all windows of minLen characters of the query. A text shares a fragment of at
+// EN: least minLen characters with the query exactly when one of its own windows of minLen characters equals a window of
+// EN: the query, so one pass over the text finds every fragment in time linear in the sizes of the text and the query.
+// RU: queryWindows хранит хеши всех окон запроса из minLen символов. Текст имеет общий с запросом фрагмент не короче
+// RU: minLen символов ровно тогда, когда одно из его окон из minLen символов равно окну запроса, поэтому одного прохода
+// RU: по тексту достаточно для поиска любого фрагмента за время, линейное по размерам текста и запроса.
+type queryWindows struct {
+	minLen int
+	text   string
+	starts map[uint64]int
+	offset []int
+	pow    uint64
+}
+
+// EN: newQueryWindows hashes every window of minLen characters of the query.
+// RU: newQueryWindows хеширует каждое окно запроса из minLen символов.
+func newQueryWindows(ctx context.Context, query []rune, minLen int) (*queryWindows, error) {
+	w := &queryWindows{minLen: minLen, text: string(query), starts: make(map[uint64]int, len(query)), pow: 1}
+	for range minLen - 1 {
+		w.pow *= hashBase
+	}
+	w.offset = make([]int, len(query)+1)
 	for k, r := range query {
-		offsets[k+1] = offsets[k] + utf8.RuneLen(r)
+		w.offset[k+1] = w.offset[k] + utf8.RuneLen(r)
 	}
-	var anchors []anchor
-	for p := 0; p+window <= len(query); p += step {
-		anchors = append(anchors, anchor{needle: string(query[p : p+window]), offset: offsets[p]})
-	}
-	return anchors
-}
-
-// EN: containsFragment reports whether the text shares a run of at least minLen characters with the query.
-// RU: containsFragment сообщает, имеет ли текст общий с запросом участок не короче minLen символов.
-func containsFragment(text, query string, anchors []anchor, minLen int) bool {
-	for _, a := range anchors {
-		for from := 0; from < len(text); {
-			at := strings.Index(text[from:], a.needle)
-			if at < 0 {
-				break
+	var h uint64
+	for k, r := range query {
+		if k%ctxCheckEvery == 0 {
+			if err := ctx.Err(); err != nil {
+				return nil, fmt.Errorf("find code fragment: %w", err)
 			}
-			at += from
-			if commonRun(text, at, query, a.offset) >= minLen {
-				return true
+		}
+		if k >= minLen {
+			h -= weight(query[k-minLen]) * w.pow
+		}
+		h = h*hashBase + weight(r)
+		if k >= minLen-1 {
+			if _, ok := w.starts[h]; !ok {
+				w.starts[h] = k - minLen + 1
 			}
-			from = at + 1
 		}
 	}
-	return false
+	return w, nil
 }
 
-// EN: commonRun returns the length in characters of the longest run of equal bytes around the two positions, which are
-// EN: known to start equal windows.
-// RU: commonRun возвращает длину в символах самого длинного участка равных байт вокруг двух позиций, о которых известно,
-// RU: что с них начинаются равные окна.
-func commonRun(a string, ai int, b string, bi int) int {
-	start := 0
-	for start < ai && start < bi && a[ai-start-1] == b[bi-start-1] {
-		start++
-	}
-	end := 0
-	for ai+end < len(a) && bi+end < len(b) && a[ai+end] == b[bi+end] {
-		end++
-	}
-	run := a[ai-start : ai+end]
-	for len(run) > 0 && !utf8.RuneStart(run[0]) {
-		run = run[1:]
-	}
+// EN: occursIn reports whether a window of the text equals a window of the query; the context is checked while it runs.
+// RU: occursIn сообщает, равно ли окно текста окну запроса; контекст проверяется во время работы.
+func (w *queryWindows) occursIn(ctx context.Context, text string) (bool, error) {
+	ring := make([]rune, w.minLen)
+	begins := make([]int, w.minLen)
+	var h uint64
 	count := 0
-	for len(run) > 0 {
-		r, size := utf8.DecodeRuneInString(run)
-		if r == utf8.RuneError && size <= 1 {
-			break
+	for pos, r := range text {
+		if count%ctxCheckEvery == 0 {
+			if err := ctx.Err(); err != nil {
+				return false, fmt.Errorf("find code fragment: %w", err)
+			}
 		}
+		slot := count % w.minLen
+		if count >= w.minLen {
+			h -= weight(ring[slot]) * w.pow
+		}
+		ring[slot], begins[slot] = r, pos
+		h = h*hashBase + weight(r)
 		count++
-		run = run[size:]
+		if count < w.minLen {
+			continue
+		}
+		start, ok := w.starts[h]
+		if !ok {
+			continue
+		}
+		from := begins[count%w.minLen]
+		if text[from:pos+utf8.RuneLen(r)] == w.text[w.offset[start]:w.offset[start+w.minLen]] {
+			return true, nil
+		}
 	}
-	return count
+	return false, nil
 }

@@ -26,6 +26,9 @@ const (
 	ReasonCodeFragment   = "code-fragment"
 	ReasonLocalOnly      = "local-only"
 	ReasonNotAllowed     = "not-allowed"
+	// EN: ReasonUnavailable marks a query that could not be checked because the fragment index could not be built.
+	// RU: ReasonUnavailable помечает запрос, который не удалось проверить, потому что индекс фрагментов не построен.
+	ReasonUnavailable = "guard-unavailable"
 )
 
 // EN: Violation is a rejection of the guard; Detail is the rule id or the repository path, never the matched text.
@@ -91,7 +94,15 @@ func (g *Guard) CheckQuery(ctx context.Context, q provider.Query) error {
 	}
 	path, found, err := g.index.Find(ctx, q.Text)
 	if err != nil {
-		return fmt.Errorf("scan query for repository code: %w", err)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return fmt.Errorf("scan query for repository code: %w", err)
+		}
+		// EN: The check stays closed: the cause goes to the log, the answer carries only the reason.
+		// RU: Проверка остается закрытой: причина идет в журнал, ответ содержит только причину.
+		if g.logger != nil {
+			g.logger.ErrorContext(ctx, "research guard: fragment index unavailable", "error", err)
+		}
+		return &Violation{Reason: ReasonUnavailable}
 	}
 	if found {
 		return &Violation{Reason: ReasonCodeFragment, Detail: path}
