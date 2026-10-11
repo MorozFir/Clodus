@@ -55,3 +55,18 @@ None.
 ## Developer Notes
 
 Skip patterns remain literal substrings; `it.skipIf (` with a space is not counted.
+
+## Green Gate Attempts
+
+- green-0-1: exit 3, coverage step only (17 failures, 3 errors in the coverage run under swap, load average 71, other
+  worktrees running their gates); build, typecheck, lint, test and stability passed.
+- A second run was stopped by the session for low memory before it recorded an attempt.
+- green-0-2: exit 3, test step: six timing-sensitive tests (hook latency, launcher start-up, e2e scenarios) under load
+  37-41; `test/e2e/clean-pass.test.ts` passes alone. Decision (Egor Morozov through the coordinator): run the last
+  attempt only on an idle machine.
+- green-0-3: exit 0, all steps pass, reviewed tree `1bf46dff67245b867a219647c5524961ab4c4727`.
+
+## Conflicts
+
+- c-148602de1766: locked `config.test.ts` pinned the previous default skip list; resolved `test-wrong` by Egor Morozov
+  (delegated policy: direct consequence of AC-1 and the approved plan); amended in lock epoch 2.
