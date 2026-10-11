@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	readability "github.com/go-shiori/go-readability"
+	"golang.org/x/net/html"
 )
 
 // EN: ErrUnsupportedContent reports a content type the extractor does not handle; the message carries the type.
@@ -37,7 +38,13 @@ func Extract(body []byte, contentType, pageURL string) (title, text string, err 
 		if perr != nil {
 			parsed = nil
 		}
-		article, rerr := readability.FromReader(bytes.NewReader(body), parsed)
+		// EN: The body is already UTF-8: parse it directly so that the extractor runs no charset detection of its own.
+		// RU: Тело уже в UTF-8: разбираем его напрямую, чтобы извлекатель не определял кодировку заново.
+		doc, herr := html.Parse(bytes.NewReader(body))
+		if herr != nil {
+			return "", "", fmt.Errorf("parse html: %w", herr)
+		}
+		article, rerr := readability.FromDocument(doc, parsed)
 		if rerr != nil {
 			return "", "", fmt.Errorf("extract main content: %w", rerr)
 		}
