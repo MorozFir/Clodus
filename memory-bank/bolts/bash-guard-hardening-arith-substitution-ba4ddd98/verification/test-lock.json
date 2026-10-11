@@ -8,11 +8,23 @@
         "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts"
+      ],
+      "findings": [
+        "f-443de50c472a",
+        "f-77d2d6523ed0",
+        "f-c587ffc1702a"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
-  "created": "2026-10-11T22:07:29.084Z",
-  "epoch": 2,
+  "created": "2026-10-11T22:52:52.685Z",
+  "epoch": 3,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -2638,6 +2650,22 @@
         "human-only publishing: harmless commands (human-only-publish-guard AC-3) > human-only-publish-guard AC-3 publish without --confirm and other aidlc commands are allowed for both callers",
         "human-only publishing: harmless commands (human-only-publish-guard AC-3) > human-only-publish-guard AC-3 commands that are not git, gh or aidlc-git are allowed",
         "order of the rules in one command > protected-branch-guard AC-1 the rules apply in the order protected-branch, branch-name, force-push, commit-message, human-only"
+      ]
+    },
+    "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts": {
+      "assertions": 11,
+      "sha256": "62952986775e40d44b47b40efbd997b13f81a340995967b08fd6fa8e96cf9a26",
+      "skip_markers": 0,
+      "tests": [
+        "round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted backtick holding a double quote and a closing pair is nested subshells whose push is denied",
+        "round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the same shape after echo $(( is a substitution of nested subshells whose push is denied",
+        "round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted dollar-paren substitution holding a double quote and a closing pair is nested subshells whose push is denied",
+        "round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted dollar-paren substitution holding a double-quoted closing parenthesis is nested subshells whose push is denied",
+        "round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a single-quoted closing parenthesis stays a unit and the push after it is denied",
+        "round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the push of the nested subshells is among the scanned commands",
+        "round1 f-443de50c472a parameter expansion inside arithmetic text > a closing pair inside a parameter expansion pattern is counted as bash counts it, so a git word there is never allowed",
+        "round1 f-443de50c472a parameter expansion inside arithmetic text > plain arithmetic with a parameter expansion stays arithmetic",
+        "round1 f-c587ffc1702a closing bracket inside a backtick > a closing bracket inside a backtick of a legacy arithmetic expansion does not end it and the substitution is scanned"
       ]
     },
     "integrations/specsmd/src/hook/guard-hardening-arith.test.ts": {

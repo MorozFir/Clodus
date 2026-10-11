@@ -47,7 +47,10 @@ criteria:
 properties:
   - { ref: "arith-substitution-scan#AC-2", test: "integrations/specsmd/src/hook/guard-hardening-arith.test.ts::arith-substitution-scan properties > AC-2 for any quote characters before a substitution in arithmetic text the substitution is inspected" }
   - { ref: "arith-substitution-scan#AC-5", test: "integrations/specsmd/src/hook/guard-hardening-arith.test.ts::arith-substitution-scan properties > AC-5 for any arithmetic construct without a git word or a git substitution the decision equals that of the line without it" }
-extensions: {}
+extensions:
+  "f-77d2d6523ed0": { tests: ["integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted backtick holding a double quote and a closing pair is nested subshells whose push is denied", "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the same shape after echo $(( is a substitution of nested subshells whose push is denied", "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted dollar-paren substitution holding a double quote and a closing pair is nested subshells whose push is denied", "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted dollar-paren substitution holding a double-quoted closing parenthesis is nested subshells whose push is denied", "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a single-quoted closing parenthesis stays a unit and the push after it is denied", "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the push of the nested subshells is among the scanned commands"], epoch: 3 }
+  "f-443de50c472a": { tests: ["integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-443de50c472a parameter expansion inside arithmetic text > a closing pair inside a parameter expansion pattern is counted as bash counts it, so a git word there is never allowed", "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-443de50c472a parameter expansion inside arithmetic text > plain arithmetic with a parameter expansion stays arithmetic"], epoch: 3 }
+  "f-c587ffc1702a": { tests: ["integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-c587ffc1702a closing bracket inside a backtick > a closing bracket inside a backtick of a legacy arithmetic expansion does not end it and the substitution is scanned"], epoch: 3 }
 ```
 
 ## Properties
@@ -101,7 +104,12 @@ name `unresolvable` to any git guard denial, or split; every line is still denie
 
 ## Extensions
 
-none (stage 2)
+Round 1, file `integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts` (9 tests, 5 fail at red). Epoch is the lock epoch in `test-lock.json` plus one (assumed 2 + 1).
+
+- `f-77d2d6523ed0` (epoch 3): closeArithmetic skips a double-quoted string without its nested backticks and `$( )` - `integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted backtick holding a double quote and a closing pair is nested subshells whose push is denied` and 5 more tests of the same describe; 4 fail at red, 2 pass as regression pins (double-quoted closing parenthesis in `$( )`, single-quoted `)`).
+- `f-443de50c472a` (epoch 3): not-reproduced - bash 5.2 counts parentheses inside `${ }` like the current code (`((echo B ${x/))}) )` is a syntax error there); both tests pass at red - `integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-443de50c472a parameter expansion inside arithmetic text > a closing pair inside a parameter expansion pattern is counted as bash counts it, so a git word there is never allowed`.
+- `f-c587ffc1702a` (epoch 3): closeBracket ends `$[ ]` at a `]` inside a backtick - `integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-c587ffc1702a closing bracket inside a backtick > a closing bracket inside a backtick of a legacy arithmetic expansion does not end it and the substitution is scanned`; fails at red. The `$( )` form of the sketch is not valid bash (bash 5.2 ends `$[ ]` at the first `]` and reports an unexpected EOF), so only the backtick form is tested.
+- `f-4d0552e72d0e`: manual - naming standard (rename of the boolean `unclosed` to an is/has name); not testable by behavior; checked at CP-C by reading `arithmeticSubstitutions` in `shell.ts`.
 
 ## Amendments (lock epoch 2)
 

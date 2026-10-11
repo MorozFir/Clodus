@@ -116,6 +116,57 @@ const baseName = (word: string): string =>
 const HEREDOC_OPERATOR =
   /<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([A-Za-z0-9_][\w-]*))/y;
 
+// EN: Index just after the backtick that closes the backtick substitution opened at `open`, or -1. A backslash escapes the
+// EN: next character, so an escaped backtick does not close it.
+// RU: Индекс сразу после обратной кавычки, закрывающей подстановку, открытую в `open`, либо -1. Обратная косая черта
+// RU: экранирует следующий символ, поэтому экранированная обратная кавычка её не закрывает.
+function skipBacktick(text: string, open: number): number {
+  let index = open + 1;
+  while (index < text.length) {
+    if (text[index] === "\\") {
+      index += 2;
+    } else if (text[index] === "`") {
+      return index + 1;
+    } else {
+      index += 1;
+    }
+  }
+  return -1;
+}
+
+// EN: Index just after the `"` that closes a double-quoted string whose text starts at `start` (just after the opening
+// EN: quote), or -1. As in bash, a backslash skips the next character, and a backtick substitution, `$( )` and `${ }`
+// EN: inside are skipped as units: their own quotes and parentheses do not end the string.
+// RU: Индекс сразу после `"`, закрывающей строку в двойных кавычках, текст которой начинается с `start` (после открывающей
+// RU: кавычки), либо -1. Как в bash, обратная косая черта пропускает следующий символ, а обратные кавычки, `$( )` и
+// RU: `${ }` внутри пропускаются целиком: их кавычки и скобки строку не заканчивают.
+function closeDoubleQuote(text: string, start: number): number {
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === '"') {
+      return index + 1;
+    }
+    let end = index + 1;
+    if (char === "`") {
+      end = skipBacktick(text, index);
+    } else if (char === "$" && text[index + 1] === "(") {
+      end = closeParen(text, index + 2);
+    } else if (char === "$" && text[index + 1] === "{") {
+      end = closeBrace(text, index + 2);
+    }
+    if (end === -1) {
+      return -1;
+    }
+    index = end;
+  }
+  return -1;
+}
+
 // EN: Index just after the closing `))` of an arithmetic expansion whose text starts at `start` (just after both opening
 // EN: parentheses), or -1 when the text is not arithmetic. As in bash, the text is arithmetic only when the `)` that
 // EN: closes the second opening parenthesis is directly followed by another `)`; otherwise the parentheses are nested
@@ -133,7 +184,7 @@ function closeArithmetic(text: string, start: number): number {
       index += 2;
       continue;
     }
-    if (char === "'" || char === "`") {
+    if (char === "'") {
       const end = text.indexOf(char, index + 1);
       if (end === -1) {
         return -1;
@@ -141,15 +192,15 @@ function closeArithmetic(text: string, start: number): number {
       index = end + 1;
       continue;
     }
-    if (char === '"') {
-      index += 1;
-      while (index < text.length && text[index] !== '"') {
-        index += text[index] === "\\" ? 2 : 1;
-      }
-      if (index >= text.length) {
+    if (char === "`" || char === '"') {
+      const end =
+        char === "`"
+          ? skipBacktick(text, index)
+          : closeDoubleQuote(text, index + 1);
+      if (end === -1) {
         return -1;
       }
-      index += 1;
+      index = end;
       continue;
     }
     if (char === "$" && text[index + 1] === "(") {
@@ -220,6 +271,14 @@ function closeBracket(text: string, start: number): number {
       index = end === -1 ? text.length : end + 1;
       continue;
     }
+    if (char === "`") {
+      const end = skipBacktick(text, index);
+      if (end === -1) {
+        return -1;
+      }
+      index = end;
+      continue;
+    }
     if (char === "[") {
       depth += 1;
     } else if (char === "]") {
@@ -279,11 +338,11 @@ function arithmeticSubstitutions(
 ): {
   readonly found: string[];
   readonly rest: string;
-  readonly unclosed: boolean;
+  readonly hasUnclosed: boolean;
 } {
   const found: string[] = [];
   let rest = "";
-  let unclosed = false;
+  let hasUnclosed = false;
   // EN: Start of the text not yet moved to the rest; the substitutions are cut out of it.
   // RU: Начало текста, ещё не перенесённого в остаток; из него вырезаются подстановки.
   let kept = from;
@@ -297,7 +356,7 @@ function arithmeticSubstitutions(
     if (char === "`") {
       const close = text.indexOf("`", index + 1);
       if (close === -1 || close >= to) {
-        unclosed = true;
+        hasUnclosed = true;
         break;
       }
       found.push(text.slice(index + 1, close));
@@ -312,7 +371,7 @@ function arithmeticSubstitutions(
         if (end !== -1 && end <= to) {
           const nested = arithmeticSubstitutions(text, index + 3, end - 2);
           found.push(...nested.found);
-          unclosed = unclosed || nested.unclosed;
+          hasUnclosed = hasUnclosed || nested.hasUnclosed;
           rest += `${text.slice(kept, index)} ${nested.rest} `;
           kept = end;
           index = end;
@@ -321,7 +380,7 @@ function arithmeticSubstitutions(
       }
       const close = closeParen(text, index + 2);
       if (close === -1 || close > to) {
-        unclosed = true;
+        hasUnclosed = true;
         break;
       }
       found.push(text.slice(index + 2, close - 1));
@@ -332,7 +391,7 @@ function arithmeticSubstitutions(
     }
     index += 1;
   }
-  return { found, rest: rest + text.slice(kept, to), unclosed };
+  return { found, rest: rest + text.slice(kept, to), hasUnclosed };
 }
 
 // EN: Base-N constants of arithmetic (`16#gh`, `36#git`): digits after `#` are not words.
@@ -381,11 +440,8 @@ function closeParen(text: string, start: number): number {
       continue;
     }
     if (char === '"') {
-      index += 1;
-      while (index < text.length && text[index] !== '"') {
-        index += text[index] === "\\" ? 2 : 1;
-      }
-      index += 1;
+      const end = closeDoubleQuote(text, index + 1);
+      index = end === -1 ? text.length : end;
       continue;
     }
     // EN: Arithmetic and parameter expansions are not command context: `<<` there is a shift or pattern text.
@@ -629,9 +685,13 @@ function scan(text: string): Scan {
   // EN: Registers the substitutions found in the arithmetic text `text[from, to)`.
   // RU: Регистрирует подстановки, найденные в арифметическом тексте `text[from, to)`.
   const arithmetic = (from: number, to: number): void => {
-    const { found, rest, unclosed } = arithmeticSubstitutions(text, from, to);
+    const { found, rest, hasUnclosed } = arithmeticSubstitutions(
+      text,
+      from,
+      to,
+    );
     substitutions.push(...found);
-    if (unclosed) {
+    if (hasUnclosed) {
       unparsable = true;
     }
     if (hasGitWord(rest.replace(BASE_CONSTANT, " "))) {

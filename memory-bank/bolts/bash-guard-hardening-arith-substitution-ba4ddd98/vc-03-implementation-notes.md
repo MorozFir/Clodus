@@ -40,3 +40,12 @@ None from the plan.
 ## Dependencies Added
 
 None.
+
+## Fix round 1
+
+Files: `integrations/specsmd/src/hook/shell.ts` only.
+
+- f-77d2d6523ed0: new helpers `skipBacktick` (backtick pair with backslash escapes) and `closeDoubleQuote` (backslash skips the next character; backtick, `$( )` via `closeParen` and `${ }` via `closeBrace` inside the string are skipped as units before the closing quote). `closeArithmetic` uses them for double quotes and backticks; single quotes stay plain pairs. `closeParen` uses `closeDoubleQuote` instead of its own double-quote loop. `${ }` paren counting outside quotes is unchanged.
+- f-c587ffc1702a: `closeBracket` skips backtick pairs through `skipBacktick`; only the backtick form is handled (the `$( )` form is not valid bash).
+- f-4d0552e72d0e: `unclosed` of `arithmeticSubstitutions` renamed `hasUnclosed` at all uses.
+- Check: `npx vitest run integrations/specsmd/src/hook` passes (36 files, 1033 tests). No dependencies added; no conflicts raised.

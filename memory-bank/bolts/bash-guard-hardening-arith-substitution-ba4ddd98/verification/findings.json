@@ -96,7 +96,7 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
       "confidence": 0.75,
       "fingerprint": "443de50c472a96c44980f1f34b20a514c1dd587febd321e13973314cfbda0df5",
@@ -112,6 +112,12 @@
         {
           "at": "2026-10-11T22:26:51Z",
           "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:52:49Z",
+          "detail": "not-reproduced",
           "event": "voted",
           "round": 1
         }
@@ -183,7 +189,7 @@
       "severity_reported": "medium",
       "status": "OPEN",
       "verification": {
-        "status": "unverified",
+        "status": "not-reproduced",
         "votes": [
           {
             "lens": "independent",
@@ -354,6 +360,12 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T22:52:49Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted backtick holding a double quote and a closing pair is nested subshells whose push is denied, integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the same shape after echo $(( is a substitution of nested subshells whose push is denied, integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted dollar-paren substitution holding a double quote and a closing pair is nested subshells whose push is denied, integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the push of the nested subshells is among the scanned commands",
+          "event": "linked-test",
+          "round": 1
         }
       ],
       "id": "f-77d2d6523ed0",
@@ -427,7 +439,12 @@
       "reporters": [
         "functional"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted backtick holding a double quote and a closing pair is nested subshells whose push is denied",
+        "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > a double-quoted dollar-paren substitution holding a double quote and a closing pair is nested subshells whose push is denied",
+        "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the push of the nested subshells is among the scanned commands",
+        "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-77d2d6523ed0 quoted substitution inside arithmetic text > the same shape after echo $(( is a substitution of nested subshells whose push is denied"
+      ],
       "resolution": null,
       "severity": "high",
       "severity_reported": "high",
@@ -455,6 +472,18 @@
         {
           "at": "2026-10-11T22:25:12Z",
           "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:52:49Z",
+          "detail": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-c587ffc1702a closing bracket inside a backtick > a closing bracket inside a backtick of a legacy arithmetic expansion does not end it and the substitution is scanned",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:52:49Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
           "round": 1
         }
       ],
@@ -509,13 +538,15 @@
       "reporters": [
         "edge-case"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts::round1 f-c587ffc1702a closing bracket inside a backtick > a closing bracket inside a backtick of a legacy arithmetic expansion does not end it and the substitution is scanned"
+      ],
       "resolution": null,
       "severity": "low",
       "severity_reported": "low",
       "status": "OPEN",
       "verification": {
-        "status": "unverified",
+        "status": "confirmed",
         "votes": []
       }
     }
