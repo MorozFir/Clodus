@@ -182,10 +182,10 @@ describe("additive check of a runner to scan transition", () => {
 
 describe("additive check of runner names on a changed file", () => {
   it("a runner-omitted name still present in the scan is not removed", async () => {
-    // EN: The new runner list omits "skipped one" (skipped in this epoch) but the file still declares it.
-    // RU: Новый список средства запуска не содержит "skipped one" (тест пропущен в этой эпохе), но файл его объявляет.
+    // EN: The new runner list omits "skipped one" (conditionally skipped in this epoch) but the file still declares it.
+    // RU: Новый список средства запуска не содержит "skipped one" (тест условно пропущен в этой эпохе), но файл его объявляет.
     const content =
-      'it("one", () => { expect(1).toBe(1); });\nit("skipped one", () => { expect(2).toBe(2); });\n';
+      'it("one", () => { expect(1).toBe(1); });\nit.skipIf(true)("skipped one", () => { expect(2).toBe(2); });\n';
     const cwd = makeRepo({ "a.test.ts": content });
     const previous = previousLock({
       "a.test.ts": lockedFile(EARLIER, ["one", "skipped one"], "runner"),
@@ -202,10 +202,10 @@ describe("additive check of runner names on a changed file", () => {
   });
 
   it("a deleted runner-listed test is still a violation", async () => {
-    // EN: "gone" is deleted from the file (absent from the list and the scan); "skipped one" is only omitted by the list.
-    // RU: "gone" удален из файла (нет ни в списке, ни в разборе); "skipped one" лишь отсутствует в списке.
+    // EN: "gone" is deleted from the file (absent from the list and the scan); "skipped one" is conditionally skipped and only omitted by the list.
+    // RU: "gone" удален из файла (нет ни в списке, ни в разборе); "skipped one" условно пропущен и лишь отсутствует в списке.
     const content =
-      'it("one", () => { expect(1).toBe(1); });\nit("skipped one", () => { expect(2).toBe(2); });\n';
+      'it("one", () => { expect(1).toBe(1); });\nit.skipIf(true)("skipped one", () => { expect(2).toBe(2); });\n';
     const cwd = makeRepo({ "a.test.ts": content });
     const previous = previousLock({
       "a.test.ts": lockedFile(

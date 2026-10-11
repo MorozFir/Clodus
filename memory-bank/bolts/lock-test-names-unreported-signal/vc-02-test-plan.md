@@ -111,3 +111,7 @@ None.
 - `f-7f6001277672` (epoch 2): non-literal each-suite name keeps comments and line breaks - `integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of each-suite title normalisation > drops comments and collapses whitespace runs of a multi-line title expression`
 - `f-1ff5c5ba34e6` (epoch 2): unreported-tests problem copies raw test ids into a CLI line - `integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts::green stability problem text > an unreported id with a line break gives a single-line problem that still names it`
 - `f-3f4f0914f0d2` (epoch 2): oneLine keeps terminal control sequences of the output tail - `integrations/specsmd/src/gate/loop/lock-command-control-chars.test.ts::lock command warnings with control characters > a list failure with terminal control characters prints warnings without them`
+
+## Amendments
+
+- Conflict `c-c0530f5d8fec` (resolved test-wrong, approved by Egor Morozov): in `integrations/specsmd/src/gate/tests/lock-carried.test.ts`, describe "additive check of runner names on a changed file", the fixture call `it("skipped one", ...)` became `it.skipIf(true)("skipped one", ...)` in both tests, with comments updated (conditionally skipped). Test titles and assertions are unchanged; criteria `carried-f-e4234643ed2a#AC-1` (refined) and `#AC-3` (added) per the plan.
