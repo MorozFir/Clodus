@@ -90,3 +90,27 @@ None.
 - The latency test of `hook-spawn.test.ts` failed once under a machine load average above 30 and passes at normal load.
 - `parseCommandLine` and `parseCommandLineOrdered` differ only in the order of substitution commands; the write guard of
   `bash-rules.ts` still uses the former order and does not use the scope information.
+
+## Fix round 1
+
+Files changed: `integrations/specsmd/src/hook/shell.ts`, `integrations/specsmd/src/hook/git-rules.ts`. No dependency added.
+
+Decisions:
+
+- f-14056386fa69: `closeParen` of `shell.ts` recognises heredoc operators (`<<`, `<<-`, plain, single- or double-quoted
+  delimiter; `<<<` excluded) and, at the next newline, skips the body lines up to the delimiter line (tabs stripped for
+  `<<-`). Quotes and parentheses in a body no longer affect the quote state or the depth, so the line stays parsable.
+- f-32db5d9f828e: a single `&` creates one subshell frame shared by all commands of the list, inserted after the frames
+  of the enclosing levels. The per-command isolation of the list was removed, so a `cd` of the list moves the later
+  commands of the same list and ends with the list.
+- f-d8ed68ef6cc8, f-785358f1125f: `checkResolvable` calls a new helper `dynamicBranchOperand`. It returns the dynamic
+  branch operand of `git rebase` (from `rebaseForm`) and of `git branch` in every mode except listing; such a line is
+  denied with rule `unresolvable`, in the same form as for checkout and switch.
+- f-55aa048f53a0, f-b7e5d72f49bb: `commitSources` reports `edit` (`-e`, `--edit`, `--no-edit`, `e` in short clusters).
+  The cut at the scissors line for `--cleanup=scissors` applies only with the editor. For `--cleanup=strip` without the
+  editor the scissors line is replaced by a comment line before validation, so only comment lines are removed and the
+  text after it is validated. The shared rule in `src/git/rules/commit-message.ts` is unchanged.
+- f-4623f4a55c9b, f-63a279829456: for `git pull` the refspec destinations are checked with `fetchProblem` before the
+  current-branch check; the deny reason text is the one of fetch.
+
+Deviations from the plan: none. Conflicts raised: none.

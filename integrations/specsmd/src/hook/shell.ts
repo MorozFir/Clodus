@@ -107,11 +107,19 @@ const newFrame = (): number => {
 const baseName = (word: string): string =>
   word.slice(word.lastIndexOf("/") + 1);
 
-// EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution.
-// RU: Индекс сразу после скобки, закрывающей `$(`; текст с позиции `start` находится внутри подстановки.
+// EN: Heredoc operator at a position: `<<` or `<<-`, blanks, then a plain, single- or double-quoted delimiter.
+// RU: Оператор heredoc в позиции: `<<` или `<<-`, пробелы, затем разделитель без кавычек, в одинарных или двойных кавычках.
+const HEREDOC_OPERATOR =
+  /<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([A-Za-z0-9_][\w-]*))/y;
+
+// EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
+// EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.
+// RU: Индекс сразу после скобки, закрывающей `$(`; текст с позиции `start` находится внутри подстановки. Тела heredoc,
+// RU: объявленные внутри, пропускаются целиком, поэтому кавычки и скобки в теле не учитываются.
 function closeParen(text: string, start: number): number {
   let depth = 1;
   let index = start;
+  const heredocs: { delimiter: string; stripTabs: boolean }[] = [];
   while (index < text.length) {
     const char = text[index];
     if (char === "\\") {
@@ -129,6 +137,38 @@ function closeParen(text: string, start: number): number {
         index += text[index] === "\\" ? 2 : 1;
       }
       index += 1;
+      continue;
+    }
+    if (char === "<" && text[index + 1] === "<" && text[index + 2] !== "<") {
+      HEREDOC_OPERATOR.lastIndex = index;
+      const operator = HEREDOC_OPERATOR.exec(text);
+      if (operator !== null) {
+        heredocs.push({
+          delimiter: operator[2] ?? operator[3] ?? operator[4] ?? "",
+          stripTabs: operator[1] === "-",
+        });
+        index += operator[0].length;
+        continue;
+      }
+    }
+    if (char === "\n" && heredocs.length > 0) {
+      index += 1;
+      for (const heredoc of heredocs.splice(0)) {
+        while (index < text.length) {
+          let lineEnd = text.indexOf("\n", index);
+          if (lineEnd === -1) {
+            lineEnd = text.length;
+          }
+          const raw = text.slice(index, lineEnd);
+          index = Math.min(lineEnd + 1, text.length);
+          if (
+            (heredoc.stripTabs ? raw.replace(/^\t+/, "") : raw) ===
+            heredoc.delimiter
+          ) {
+            break;
+          }
+        }
+      }
       continue;
     }
     if (char === "(") {
@@ -494,13 +534,21 @@ function scan(text: string): Scan {
         index += 2;
         continue;
       }
-      // EN: A single `&` runs the whole list in the background, in a subshell.
-      // RU: Одиночный `&` запускает весь список в фоне, в подоболочке.
-      for (const frame of level.listFrames) {
-        isolated.add(frame);
-      }
-      for (const command of level.listCommands) {
-        command.background = true;
+      // EN: A single `&` runs the whole list in the background in one subshell: the commands of the list share a scope,
+      // EN: so a `cd` of the list moves the later commands of the same list and ends with the list.
+      // RU: Одиночный `&` запускает весь список в фоне в одной подоболочке: команды списка делят одну область, поэтому
+      // RU: `cd` списка влияет на последующие команды этого же списка и заканчивается вместе с ним.
+      if (level.listCommands.length > 0) {
+        const shared = newFrame();
+        isolated.add(shared);
+        let enclosing = 0;
+        for (let at: Level | null = level; at.parent !== null; at = at.parent) {
+          enclosing += 1;
+        }
+        for (const command of level.listCommands) {
+          command.frames.splice(enclosing, 0, shared);
+          command.background = true;
+        }
       }
       breakList();
       index += 1;

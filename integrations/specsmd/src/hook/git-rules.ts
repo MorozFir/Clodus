@@ -1969,6 +1969,9 @@ async function checkProtected(
     config.protected_branches.includes(rebase.branch)
       ? rebase.branch
       : undefined;
+  // EN: `git pull` hands its refspecs to fetch, so a protected destination is refused like in fetch.
+  // RU: `git pull` передает refspec в fetch, поэтому защищенное назначение запрещается так же, как у fetch.
+  const pulled = sub === "pull" ? fetchProblem(git, config) : null;
   if (sub === "branch") {
     reason = await checkBranchRefs(run, inv, git, config);
   } else if (sub === "push") {
@@ -1977,6 +1980,8 @@ async function checkProtected(
     reason = await updateRefProblem(run, inv, git, config);
   } else if (sub === "fetch") {
     reason = fetchProblem(git, config);
+  } else if (pulled !== null) {
+    reason = pulled;
   } else if (rebased !== undefined) {
     reason = `git rebase would rewrite the protected branch "${rebased}"`;
   } else if (rebase?.updateRefs === true) {
@@ -2016,6 +2021,24 @@ const unresolvable = (inv: Invocation, text: string): Decision =>
     `${text}: ${shown(inv.command.words)}; write the subcommand and the branch literally so the line can be checked`,
   );
 
+// EN: The dynamic branch operand of `git rebase`, or of `git branch` when it deletes, moves, copies or forces a branch.
+// RU: Динамический операнд-ветка `git rebase` либо `git branch`, когда он удаляет, переименовывает, копирует или принудительно меняет ветку.
+function dynamicBranchOperand(git: GitCall): string | undefined {
+  if (git.sub === "rebase") {
+    const branch = rebaseForm(git).branch;
+    return branch !== undefined && DYNAMIC_TEXT.test(branch)
+      ? branch
+      : undefined;
+  }
+  if (git.sub === "branch") {
+    const form = branchForm(git.rest);
+    return form.mode === "list"
+      ? undefined
+      : form.operands.find((name) => DYNAMIC_TEXT.test(name));
+  }
+  return undefined;
+}
+
 // EN: A git line is denied when its subcommand, the branch operand of a switching command or an option that decides over a
 // EN: protected branch cannot be resolved statically.
 // RU: Строка git запрещается, если подкоманду, операнд-ветку переключающей команды или опцию, влияющую на защищенную ветку,
@@ -2048,6 +2071,13 @@ async function checkResolvable(
         `the branch operand ${JSON.stringify(target)} is produced by an expansion and is not known before the shell runs`,
       );
     }
+  }
+  const dynamicBranch = dynamicBranchOperand(git);
+  if (dynamicBranch !== undefined) {
+    return unresolvable(
+      inv,
+      `the branch operand ${JSON.stringify(dynamicBranch)} is produced by an expansion and is not known before the shell runs`,
+    );
   }
   const universe = OPTION_UNIVERSES[git.sub];
   if (universe === undefined) {
@@ -2192,6 +2222,9 @@ interface CommitSources {
   // EN: Value of `--cleanup`, when given.
   // RU: Значение `--cleanup`, если оно задано.
   readonly cleanup: Word | undefined;
+  // EN: `-e` or `--edit` is in effect: git opens the editor and applies the cleanup of the editor session.
+  // RU: Действует `-e` или `--edit`: git открывает редактор и применяет очистку сеанса редактора.
+  readonly edit: boolean;
   // EN: An option that takes a message source has no value (for example `-F` followed by a process substitution).
   // RU: У опции, задающей источник сообщения, нет значения (например, `-F` перед подстановкой процесса).
   readonly missing: boolean;
@@ -2205,6 +2238,7 @@ function commitSources(args: readonly Word[]): CommitSources {
   const sources: Source[] = [];
   let cleanup: Word | undefined;
   let missing = false;
+  let edit = false;
   for (let position = 0; position < args.length; position += 1) {
     const word = args[position];
     const arg = word?.value ?? "";
@@ -2213,6 +2247,11 @@ function commitSources(args: readonly Word[]): CommitSources {
     }
     if (arg.startsWith("--")) {
       const { name, value: attached } = longOption(arg, COMMIT_OPTIONS);
+      if (name === "--edit") {
+        edit = true;
+      } else if (arg === "--no-edit") {
+        edit = false;
+      }
       const kind =
         name === "--message"
           ? "text"
@@ -2242,6 +2281,9 @@ function commitSources(args: readonly Word[]): CommitSources {
     } else if (arg.startsWith("-") && arg.length > 1) {
       for (let at = 1; at < arg.length; at += 1) {
         const letter = arg.charAt(at);
+        if (letter === "e") {
+          edit = true;
+        }
         if (!COMMIT_VALUE_LETTERS.has(letter)) {
           continue;
         }
@@ -2269,7 +2311,7 @@ function commitSources(args: readonly Word[]): CommitSources {
       }
     }
   }
-  return { sources, cleanup, missing };
+  return { sources, cleanup, edit, missing };
 }
 
 // EN: Standard input given to the commit by a heredoc or a here-string, or why it is not available.
@@ -2578,13 +2620,21 @@ async function checkCommitMessage(
     const joined = [...parts, ...trailers].join("\n\n");
     const lines = joined.split(/\r?\n/);
     const cut = lines.indexOf(SCISSORS_LINE);
-    const result = validateCommitMessage(
-      cleanup.mode === "scissors" && cut !== -1
+    // EN: Without the editor git does not apply the scissors cut: `scissors` acts as `whitespace` and `strip` removes
+    // EN: only comment lines, so a scissors line stays in the message (as a comment line for `strip`).
+    // RU: Без редактора git не применяет отсечение по ножницам: `scissors` действует как `whitespace`, а `strip` убирает
+    // RU: только строки-комментарии, поэтому строка ножниц остается в сообщении (для `strip` - как комментарий).
+    const text =
+      cleanup.mode === "scissors" && found.edit && cut !== -1
         ? lines.slice(0, cut).join("\n")
-        : joined,
-      loaded.config,
-      { cleanup: cleanup.mode === "strip" ? "strip" : "message" },
-    );
+        : cleanup.mode === "strip" && !found.edit
+          ? lines
+              .map((line) => (line === SCISSORS_LINE ? "# scissors" : line))
+              .join("\n")
+          : joined;
+    const result = validateCommitMessage(text, loaded.config, {
+      cleanup: cleanup.mode === "strip" ? "strip" : "message",
+    });
     return result.ok ? null : fail(result.problems.join("; "));
   } catch (error) {
     return fail(
