@@ -179,7 +179,16 @@ criteria:
   "deferred-findings-git-cli#EC-25": { manual: "test-only addition (src/git/commands/status-findings-sources.test.ts, uncommitted record in the inception worktree); it passes with the current code, so it is an unplanned regression test; checked by the functional verifier" }
   "deferred-findings-git-cli#EC-26": { manual: "already fixed by an earlier bolt: status reads bolt.md through SourceReader.document, which reports an unreadable or malformed file as a warning naming the path (status.ts has no readBolts); src/git/commands/hardening-status.test.ts holds two unplanned regression tests that pass at red; disposition recorded at CP-C with this evidence" }
 properties: []
-extensions: {}
+extensions:
+  "f-57a9a81a9067":
+    tests:
+      - "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path with a space and a trailing tab is scanned under the decoded path"
+      - "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path without a space and with a trailing tab is scanned under the decoded path"
+    epoch: 2
+  "f-0e13eb3f24f7":
+    tests:
+      - "integrations/specsmd/src/git/commands/hardening-record-type.test.ts::record commit of integrate under a commit.types list without docs > deferred-findings-git-cli#AC-2 f-0e13eb3f24f7 local-merge integrate exits 0 and keeps the merge and the generated record commit"
+    epoch: 2
 ```
 
 ## Properties
@@ -226,3 +235,8 @@ Changed in place, procedural, reported at CP-B. Test ids of the changed tests th
 - Also renamed (word `Co-Authored-By`/`Co-authored-by` in titles and labels replaced by `co-author`, so the plain grep of `src/git` is empty): the integrate-extra-findings test `... a --verification text matching Co-Authored-By is refused ...` (-> `matching co-author`), the labels `Co-Authored-By trailer`, `a Co-Authored-By trailer`, `a Co-authored-by trailer` of `rules/commit-message.test.ts` and `a # Co-Authored-By line` of `rules/commit-message-findings.test.ts`.
 - `src/git/commands/status-findings-sources.test.ts` was re-formatted by prettier in one existing call; ids unchanged.
 - Plan wording not testable as written: none; the finding f-002c01c38cf2 part about a run killed by a signal is accepted in the plan and has no test.
+
+## Extensions
+
+- `f-57a9a81a9067` (epoch 2): Quoted +++ header with a space is not decoded: git appends a tab - `integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path with a space and a trailing tab is scanned under the decoded path`, `integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path without a space and with a trailing tab is scanned under the decoded path`
+- `f-0e13eb3f24f7` (epoch 2): Integration record commit 'docs(...)' is refused when commit.types lacks docs - `integrations/specsmd/src/git/commands/hardening-record-type.test.ts::record commit of integrate under a commit.types list without docs > deferred-findings-git-cli#AC-2 f-0e13eb3f24f7 local-merge integrate exits 0 and keeps the merge and the generated record commit`
