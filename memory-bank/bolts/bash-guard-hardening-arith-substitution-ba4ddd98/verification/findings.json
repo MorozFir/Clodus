@@ -1,0 +1,541 @@
+{
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "05dd8dc8e89b14eef2dcfc0a96b7867e0c9caeef9ffa844028271b81e54951bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fcd2f7ff08fb",
+      "history": [
+        {
+          "at": "2026-10-11T22:25:12Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:26:51Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:26:51Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-05dd8dc8e89b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "scan now sets unparsable for every subshell level still open at the end of the text, which no criterion or plan item asks for (the plan only names an unclosed $( or backtick in arithmetic text); it changes observable decisions: read-only roles are denied such lines and checkGit denies them with rule unresolvable when a git invocation is present.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/shell.ts:986-990",
+            "role": "source"
+          },
+          {
+            "note": "plan parts 1-3 do not list it",
+            "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:17-24",
+            "role": "spec"
+          }
+        ],
+        "impact": "Fail-closed on input that is a bash syntax error, so no valid command is expected to be affected; it would matter only if a valid construct leaves a level open in this scanner, which was not found.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 990,
+          "line_start": 986,
+          "snippet": "for (let at: Level | null = level; at !== null; at = at.parent) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Record the unclosed-subshell rule in the plan or notes as a deliberate fail-closed decision with a test, or drop it if not wanted.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(parseCommandLine('(git status').unparsable).toBe(true); // new behavior; confirm it is intended and record it in the plan"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "arith-substitution-scan#EC-3",
+        "title": "Any unclosed subshell `(` now marks the whole line unparsable",
+        "trigger": "`(git status` or `a=(1 2` as a whole line: before the change parsed without unparsable; now unparsable, so a read-only role gets the 'cannot be parsed' denial and the main session gets git guard [unresolvable] for `(git status`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-05dd8dc8e89b.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "443de50c472a96c44980f1f34b20a514c1dd587febd321e13973314cfbda0df5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "01a304fb4efe",
+      "history": [
+        {
+          "at": "2026-10-11T22:25:12Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:26:51Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-443de50c472a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "closeArithmetic skips quoted strings, backticks and $( ) as units but counts every ( and ) inside a ${ } or $[ ] expansion, while bash's lexer reads those expansions as matched units, so the arithmetic-versus-subshell decision can differ from bash and command text bash runs is read as arithmetic text and never becomes a command.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard belongs here: if (char === \"$\" && text[index + 1] === \"{\") { const end = closeBrace(text, index + 2); if (end === -1) return -1; index = end; continue; } and the same with closeBracket for \"$[\".",
+            "ref": "integrations/specsmd/src/hook/shell.ts:136-162",
+            "role": "missing-guard"
+          },
+          {
+            "note": "scan takes the closeArithmetic result as the end of the arithmetic command and skips the text to it.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:804-818",
+            "role": "source"
+          },
+          {
+            "note": "Only git words in the skipped text set isAmbiguous; other words of that text produce no command.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:631-640",
+            "role": "sink"
+          },
+          {
+            "note": "The write guard and readOnlyProblem iterate parsed.commands only.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:868-886",
+            "role": "sink"
+          },
+          {
+            "note": "The comment states the decision follows bash.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:119-126",
+            "role": "spec"
+          }
+        ],
+        "impact": "For such a line parseCommandLine returns fewer commands than bash runs: git words in the misread text are still denied through isAmbiguous, but the read-only role allowlist and the write guard in checkBash see nothing for non-git commands there. The input is unusual and deliberate, so medium; raise it if the security role shows a realistic attacker, lower it if bash 5.2 turns out to count these parentheses too (not executed here, see unknowns).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 170,
+          "line_start": 163,
+          "snippet": "if (char === \"(\") {",
+          "symbol": "closeArithmetic"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make closeArithmetic skip ${ } and $[ ] expansions as units, as it already does for quotes, backticks and $( ), so the arithmetic-or-subshell decision matches bash; add regression cases with unbalanced parentheses inside an expansion.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { describe, expect, it } from \"vitest\";\nimport { parseCommandLine } from \"./shell.js\";\n\ndescribe(\"closeArithmetic skips parameter expansions as units\", () => {\n  it(\"a ) inside ${ } does not close the arithmetic text\", () => {\n    // bash reads ${x/))} as one unit, so the first group closes before the space and the line is nested subshells\n    const parsed = parseCommandLine(\"((cat a ${x/))}) )\");\n    expect(parsed.commands.map((c) => c.words[0])).toContain(\"cat\");\n  });\n  it(\"plain arithmetic with a parameter expansion stays arithmetic\", () => {\n    expect(parseCommandLine(\"(( ${#a[@]} + 1 ))\").commands).toEqual([]);\n  });\n});"
+        },
+        "rule": "arith-substitution-scan#AC-3",
+        "severity": "medium",
+        "spec_ref": "arith-substitution-scan#AC-3",
+        "title": "closeArithmetic counts parentheses inside ${ } and $[ ], unlike bash",
+        "trigger": "A (( at command start whose text holds a parameter expansion with an unbalanced ) or ( in its pattern, for example a ${x/...} pattern that contains ), so the counted ) closes the second opening parenthesis next to another ) inside the braces, while bash closes the group elsewhere and re-reads the line as nested subshells."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-443de50c472a.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4d0552e72d0eaf1ce7be042e76ac6a9b28c9f8831e95f5781f8b698e248131c1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "06f2519adcae",
+      "history": [
+        {
+          "at": "2026-10-11T22:25:12Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-4d0552e72d0e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The bolt adds the boolean result field and local `unclosed` to arithmeticSubstitutions, while the coding standards require boolean names with an is/has/can prefix, the same rule AC-6 applied to `ambiguous`.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/shell.ts:282",
+            "role": "source"
+          },
+          {
+            "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`).",
+            "ref": "memory-bank/standards/coding-standards.md:64",
+            "role": "rule"
+          }
+        ],
+        "impact": "Naming inconsistency in the same module whose boolean was just renamed for this rule; no behavior impact.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 282,
+          "line_start": 282,
+          "snippet": "readonly unclosed: boolean;",
+          "symbol": "arithmeticSubstitutions"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name the field and local with an is/has prefix, for example `isUnclosed` or `hasUnclosed`.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#naming-conventions",
+        "severity": "low",
+        "spec_ref": "arith-substitution-scan#AC-6",
+        "title": "New boolean field `unclosed` lacks an is/has/can prefix",
+        "trigger": "Reading arithmeticSubstitutions' return type at shell.ts:282 and its destructuring at shell.ts:632."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "67846d1b6d5474e2b3072a416c48856674c38e77e7e4ef106a7625bf35bb8e37",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "92e06130019f",
+      "history": [
+        {
+          "at": "2026-10-11T22:25:12Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-67846d1b6d54",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "redundant-test-case",
+        "claim": "The lock-epoch-2 amendment replaced the gh obfuscation lines with lines identical to ones already in the same expectation list, so those entries add no coverage.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:79-81",
+            "role": "test"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:104-105",
+            "role": "test"
+          }
+        ],
+        "impact": "No behavior is untested by this; the lists suggest more cases than they check.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts",
+          "line_end": 81,
+          "line_start": 81,
+          "snippet": "\"((cd sub) && (g\\\\it push --force origin main))\",",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use a distinct obfuscation in each replaced line (for example `g\\i\\t`, `\"gi\"t`) so each entry checks a separate shape.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "arith-substitution-scan#AC-3",
+        "title": "Amended gh lines duplicate existing git lines exactly",
+        "trigger": "guard-hardening-parens-round1.test.ts:79 and :81 are the same string; :104 and :105 are the same; likewise the replaced lines in round2 and round3 duplicate their neighbours."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "77d2d6523ed00e18f1b021104e41cba5ec78160bbe1afea33a69119679693b25",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4662c7c01598",
+      "history": [
+        {
+          "at": "2026-10-11T22:25:12Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T22:26:51Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-77d2d6523ed0",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "closeArithmetic skips a double-quoted string up to the first unescaped '\"' without parsing the backticks or $( ) nested in it as bash does, so for a double-quoted backtick that holds a '\"' it declares arithmetic at a '))' that bash reads inside the backtick; the scan then reads the rest as a double-quoted word with an unclosed backtick and swallows the following git command, so AC-2 (quoted backtick followed by a git command is inspected or denied) and AC-3 (the (( classification follows bash) both fail for this shape, and the notes claim 'closeArithmetic follows bash for the choice between arithmetic and nested subshells' (vc-03-implementation-notes.md:12) does not hold.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "double-quoted string skipped to the first '\"', nested backtick and $( ) not parsed",
+            "ref": "integrations/specsmd/src/hook/shell.ts:144-153",
+            "role": "missing-guard"
+          },
+          {
+            "note": "adjacent )) inside the backtick accepted as the arithmetic close",
+            "ref": "integrations/specsmd/src/hook/shell.ts:165-168",
+            "role": "source"
+          },
+          {
+            "note": "unclosed backtick inside double quotes swallows the rest of the line into one word without a substitution",
+            "ref": "integrations/specsmd/src/hook/shell.ts:741-747",
+            "role": "sink"
+          },
+          {
+            "note": "no invocation found -> ALLOW before the unparsable denial",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3072",
+            "role": "sink"
+          },
+          {
+            "note": "quoted backtick tests never put a '\"' inside a double-quoted backtick",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:185-197",
+            "role": "test"
+          },
+          {
+            "note": "AC-2 text",
+            "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:33",
+            "role": "spec"
+          },
+          {
+            "note": "falsified claim that closeArithmetic follows bash",
+            "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-03-implementation-notes.md:12",
+            "role": "spec"
+          }
+        ],
+        "impact": "A forced push to a protected branch (or any git/gh command) passes the git guard for the main session and for non-read-only callers; read-only roles are still denied through the unparsable rule (bash-rules.ts:825-830). The same input was allowed at base_commit, but the bolt rewrote exactly this double-quote branch of closeArithmetic to meet AC-2/AC-3; severity would be critical if bash's double-quote parse is confirmed to behave as traced (not executed here, see unknowns).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 153,
+          "line_start": 144,
+          "snippet": "while (index < text.length && text[index] !== '\"') {",
+          "symbol": "closeArithmetic"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Parse double-quoted strings in closeArithmetic the way bash's parse_matched_pair does (backticks and $( ) inside double quotes are skipped as units before the closing '\"' is searched), and make an unclosed backtick or $( inside a double-quoted word in scan register the remaining text as a substitution, as the unquoted branches at shell.ts:819-842 now do, so a hidden command fails closed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"AC-2 a double-quoted backtick holding a double quote does not hide a following git command\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      '(( \"`echo \"))\"`\" ) ; git push --force origin main )',\n      'echo $(( \"`echo \"))\"`\" ) ; git push --force origin main )',\n      '(( \"$(echo \"))\")\" ) ; git push --force origin main )',\n    ],\n    GIT_GUARD_DENIAL,\n  );\n  // bash reads these as nested subshells / a command substitution: not arithmetic\n  expect(hasWords('(( \"`echo \"))\"`\" ) ; git push --force origin main )', PUSH_WORDS)).toBe(true);\n});"
+        },
+        "rule": "arith-substitution-scan#AC-2",
+        "severity": "high",
+        "spec_ref": "arith-substitution-scan#AC-2",
+        "title": "Double-quoted backtick holding a quote ends (( early and hides a git push",
+        "trigger": "checkGit or checkBash (main session) on `(( \"`echo \"))\"`\" ) ; git push --force origin main )` or `echo $(( \"`echo \"))\"`\" ) ; git push --force origin main )`. Trace: closeArithmetic(text,2) skips `\"`echo \"` (shell.ts:144-153), sees `))` and returns arithmetic (shell.ts:168); arithmeticSubstitutions finds the backtick unclosed inside [from,to) and only sets unparsable (shell.ts:297-301); scan resumes at `\"`\" ) ; git push ...`, the double-quote branch meets a backtick with no closing backtick and appends the whole remainder to one word without registering a substitution (shell.ts:741-747); the only command has words[0] = '`\" ) ; git push --force origin main )', toolOf finds no git, invocations is empty and checkGit returns ALLOW before the unparsable check (git-rules.ts:3069-3072). Bash: parse_matched_pair reads the backtick inside the double quotes as a unit (`echo \"))\"`), the first `)` after the string is followed by a space, so the line is nested subshells and `git push --force origin main` runs. Expected: denied (push rule or unresolvable); observed by trace: allowed."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-77d2d6523ed0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "c587ffc1702a67dd066b0d97551747a0a1e4abdbd68dad7d82bd4e3bfe183881",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7e7ae2a21583",
+      "history": [
+        {
+          "at": "2026-10-11T22:25:12Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-c587ffc1702a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "closeBracket does not skip $( ), backticks or ${ } as units, so a ] inside a command substitution ends the $[ ] text early; arithmeticSubstitutions then reports the substitution as unclosed and the line becomes unparsable instead of having its substitution inspected.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Skip \"$(\" with closeParen and backticks with indexOf before counting brackets, as closeArithmetic now does.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:209-222",
+            "role": "missing-guard"
+          },
+          {
+            "note": "$[ ] goes through closeBracket and then arithmetic().",
+            "ref": "integrations/specsmd/src/hook/shell.ts:793-803",
+            "role": "source"
+          },
+          {
+            "note": "Writer roles only get a warning on unparsable.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:825-834",
+            "role": "sink"
+          }
+        ],
+        "impact": "Read-only roles are denied (fail closed) and git words fail closed through isAmbiguous; for writer roles checkBash only logs that the line cannot be parsed, so a command inside that substitution gets no write-guard check. Present at base_commit; this bolt made it unparsable where before it was silent.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 230,
+          "line_start": 223,
+          "snippet": "if (char === \"[\") {",
+          "symbol": "closeBracket"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Give closeBracket the same unit skipping as closeArithmetic (quotes with escapes, backticks, $( ), ${ }).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"$[ ] with a ] inside a substitution is inspected\", () => {\n  const parsed = parseCommandLine(\"echo $[ $(echo ]) + 1 ]\");\n  expect(parsed.unparsable).toBe(false);\n  expect(parsed.commands.some((c) => c.words[0] === \"echo\" && c.words[1] === \"]\")).toBe(true);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "closeBracket ends $[ ] at a ] inside $( ) or backticks",
+        "trigger": "A $[ ] whose text holds a command substitution containing ], for example $[ $(echo ]) + 1 ]."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 1,
+      "reasons": [
+        "open-load-bearing",
+        "repro-required"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

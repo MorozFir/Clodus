@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 1,
+  "finding": "f-77d2d6523ed0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:144-153",
+      "note": "closeArithmetic skips a double-quoted string to the next '\"' without treating a backtick inside it as a unit, so for (( \"`echo \"))\"`\" ) ... the string ends at the '\"' before '))'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:165-168",
+      "note": "the following '))' (inside the backtick for bash) closes depth 1 adjacent and is returned as the arithmetic end"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:297-301",
+      "note": "the backtick in the arithmetic span has no close before 'to', so only unclosed/unparsable is set"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:741-747",
+      "note": "scan resumes in the double-quote branch, meets a backtick with no closing backtick and appends the rest of the line, including git push --force origin main, to one word without registering a substitution"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3081",
+      "note": "no git invocation is collected, so checkGit returns ALLOW before the unparsable denial at 3073"
+    },
+    {
+      "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:33-34",
+      "note": "AC-2 requires a quoted backtick followed by a git command in arithmetic text to be inspected or denied; AC-3 requires the (( classification to follow bash"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether closeArithmetic treats a double-quoted backtick holding a '\"' as a unit before searching for the adjacent '))'. Tracing (( \"`echo \"))\"`\" ) ; git push --force origin main ) through shell.ts:144-168 returns arithmetic at the '))' inside the backtick, shell.ts:297-301 and 741-747 then leave the git push inside one non-command word with no substitution, and git-rules.ts:3069-3072 returns ALLOW before the unparsable denial. This contradicts AC-2 (the line holds a quoted backtick in what the guard classifies as arithmetic text, followed by a git command that is neither inspected nor denied) and AC-3 (bash parses backticks inside double quotes as units, so the line is nested subshells); the base-commit closeArithmetic misclassified the same way, but the bolt rewrote this branch specifically to meet AC-2/AC-3, so the miss is load-bearing for this bolt."
+}
