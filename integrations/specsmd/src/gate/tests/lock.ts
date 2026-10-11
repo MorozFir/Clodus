@@ -495,8 +495,30 @@ async function existsAt(
 }
 
 /**
- * EN: Whether a removed file is known: it exists at the base commit or at the commit of an earlier `upstream` entry that lists it.
- * RU: Известен ли удаленный файл: он есть в базовом коммите или в коммите более раннего элемента `upstream`, который его перечисляет.
+ * EN: Whether the history of `commit` contains a commit that touches `path`; any git failure is thrown.
+ * RU: Есть ли в истории `commit` коммит, затрагивающий `path`; любой сбой git выбрасывается.
+ */
+async function inHistory(
+  options: CreateUpstreamLockOptions,
+  path: string,
+): Promise<boolean> {
+  const argv = ["git", "log", "-1", "--format=%H", options.commit, "--", path];
+  const result = await exec(argv, {
+    cwd: options.cwd,
+    env: GIT_ENV,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  if (result.status !== 0) {
+    throw new GitError(argv, result.status, result.stderr);
+  }
+  return result.stdout.trim() !== "";
+}
+
+/**
+ * EN: Whether a removed file is known: it exists at the base commit, at the commit of an earlier `upstream` entry that lists it, or in the history of the ref.
+ * RU: Известен ли удаленный файл: он есть в базовом коммите, в коммите более раннего элемента `upstream`, который его перечисляет, или в истории ссылки.
  */
 async function existedBefore(
   options: CreateUpstreamLockOptions,
@@ -517,7 +539,7 @@ async function existedBefore(
       return true;
     }
   }
-  return false;
+  return inHistory(options, path);
 }
 
 /**

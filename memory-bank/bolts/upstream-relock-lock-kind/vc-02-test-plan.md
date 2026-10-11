@@ -125,6 +125,15 @@ extensions:
     tests:
       - "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock git read failure > rejects with a GitError when the ref blob cannot be read"
     epoch: 5
+  "f-60f1db440d1f":
+    tests:
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts::createUpstreamLock file taken in before epoch 1 > accepts the removal of a file merged from the base branch before the first lock and deleted by the base branch later"
+      - "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts::createUpstreamLock file taken in before epoch 1 > still refuses a removed bolt-authored file that never appears in the ref history"
+    epoch: 6
+  "f-a59011846bc5":
+    tests:
+      - "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts::lock --upstream spelled through an expansion inside a role run > denies every expanded spelling with the human-only message and keeps the result of plain lock"
+    epoch: 6
 ```
 
 ## Properties
@@ -147,6 +156,8 @@ None.
 - `f-81735e3a3763` (epoch 5): Ambiguous ref is accepted when core.warnAmbiguousRefs is false - `integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts::aidlc-gate lock --upstream round 2 > refuses an ambiguous ref with exit 2 although warnAmbiguousRefs is false and writes nothing`
 - `f-e261cf5719e2` (epoch 5): Ambiguous ref is accepted when core.warnAmbiguousRefs is false (same defect) - `integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts::aidlc-gate lock --upstream round 2 > refuses an ambiguous ref with exit 2 although warnAmbiguousRefs is false and writes nothing`
 - `f-64ebc224d3b4` (epoch 5): Git read failure in createUpstreamLock is a plain Error, not GitError - `integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts::createUpstreamLock git read failure > rejects with a GitError when the ref blob cannot be read`
+- `f-60f1db440d1f` (epoch 6): Removal of a test file that entered the lock through a merge before epoch 1 is refused - `integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts::createUpstreamLock file taken in before epoch 1 > accepts the removal of a file merged from the base branch before the first lock and deleted by the base branch later`, `integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts::createUpstreamLock file taken in before epoch 1 > still refuses a removed bolt-authored file that never appears in the ref history` (the second test is a guard and passes on the current code)
+- `f-a59011846bc5` (epoch 6): Role run can run lock --upstream by spelling --upstream through shell expansion - `integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts::lock --upstream spelled through an expansion inside a role run > denies every expanded spelling with the human-only message and keeps the result of plain lock`
 
 ## Amendments
 

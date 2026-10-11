@@ -72,3 +72,11 @@ Files changed: `integrations/specsmd/src/gate/tests/lock.ts`, `integrations/spec
 - `existsAt` and `blobAt` throw `GitError` (argv, status, stderr of git) instead of a plain `Error`.
 - No new dependencies, no deviations from the plan, no conflicts raised.
 
+
+## Round 4
+
+Files changed: `integrations/specsmd/src/gate/tests/lock.ts`, `integrations/specsmd/src/hook/bash-rules.ts`.
+
+- `lock.ts`: new helper `inHistory` runs `git log -1 --format=%H <commit> -- <path>` (argument array, git environment, timeout). `existedBefore` falls back to it after the base-commit and earlier-upstream-entry checks, so a removed file whose path appears in the ref history is accepted. A non-zero git status raises `GitError`. A bolt-authored file never in the ref history is still refused with the base-commit message.
+- `bash-rules.ts`: `humanOnlyCommand` returns `lock --upstream` for an `aidlc-gate` call containing `lock` when any argument contains `upstream`, `$` or a backtick (previously only `--upstream` and `--upstream=`). Plain `lock` is unchanged.
+- No new dependencies, no deviations from the plan, no conflicts raised.

@@ -226,3 +226,16 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
   assertion; red-2-2 exit 0 (linked f-64ebc224d3b4, f-81735e3a3763, f-9652a394f548, f-ad8b5b29f9e2, f-e261cf5719e2);
   lock epoch 5 (extension).
   Green-2-1 exit 0, reviewed tree 77350ae6d69d.
+- Round 3: ingest fixed f-64ebc224d3b4, f-81735e3a3763, f-9652a394f548, f-ad8b5b29f9e2, f-e261cf5719e2. New confirmed:
+  f-60f1db440d1f (medium, ac-not-met, load-bearing: removal of a file that entered the lock through a merge before
+  epoch 1), f-a59011846bc5 (medium: role run spells --upstream through shell expansion past the guard),
+  f-ae9b3272607e (needs decision: a ref containing the bolt's own commits); advisory low f-66b3d0d4bdba.
+- f-ae9b3272607e deferred by Egor Morozov (delegated policy, recommended option: defer together with f-56876a0d3753 as
+  one ref-ancestry follow-up). Decide then escalated `budget`; extra round 1 of 1 granted by Egor Morozov (delegated
+  policy: prefer fixing the load-bearing finding over deferring). Round 4, epoch 6.
+- Fix contract for round 4: a removed file absent from the ref is also accepted when the ref's history contains the path
+  (`git log -1 --format=%H <commit> -- <path>` non-empty), i.e. the base branch once had it and deleted it; a bolt-authored
+  file never in the ref's history stays refused. The guard denies a role-run `aidlc-gate lock` whose arguments contain a
+  word with `$` or a backtick, or a word containing `upstream`.
+- Extra round: red-3-1 exit 0 (linked f-60f1db440d1f, f-a59011846bc5); lock epoch 6 (extension).
+  Green-3-1 exit 0, reviewed tree 9b67c4cbda13.
