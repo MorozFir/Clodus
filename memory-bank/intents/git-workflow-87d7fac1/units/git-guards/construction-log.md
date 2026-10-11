@@ -28,7 +28,7 @@ last_updated: 2026-10-10T14:38:00Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | git-guards-bash-rules-87d7fac1 | 5 | ⏳ in-progress | +commit-message-cleanup-modes |
-| git-guards-repo-hooks-87d7fac1 | 2 | [ ] planned | - |
+| git-guards-repo-hooks-87d7fac1 | 2 | ✅ complete | +owned paths git-rules.ts, git-rules*.test.ts, git/cli.ts (finding f-462c435791aa) |
 
 ## Execution History
 
@@ -40,6 +40,12 @@ last_updated: 2026-10-10T14:38:00Z
 | 2026-10-10T17:10:00Z | git-guards-bash-rules-87d7fac1 | stage-complete | implement -> verify; conflict c-a183dd0cd921 resolved test-wrong (git status in read-only role test), two stale fixture entries amended, lock epoch 2; green gate passed |
 | 2026-10-10T19:05:00Z | git-guards-bash-rules-87d7fac1 | stage-complete | verify -> report; 3 rounds, 1 extra round; decision done (clean); 42 findings: 10 fixed, 1 refuted, 31 accepted or deferred |
 | 2026-10-10T19:25:00Z | git-guards-bash-rules-87d7fac1 | completed | All 5 stages done; CP-C approved by Egor Morozov; complete-check exit 0; bolt-complete.cjs ran |
+| 2026-10-11T01:18:00Z | git-guards-repo-hooks-87d7fac1 | started | Stage 1: plan |
+| 2026-10-11T01:36:00Z | git-guards-repo-hooks-87d7fac1 | stage-complete | plan -> test; CP-A approved by Egor Morozov (standing delegation); owned_paths extended (git-rules.ts, git-rules*.test.ts, git/cli.ts); loop re-initialised once to snapshot stub_files and the githooks production glob |
+| 2026-10-11T02:20:00Z | git-guards-repo-hooks-87d7fac1 | stage-complete | test -> implement; red gate exit 0 (92 planned tests), lock epoch 1, CP-B approved by Egor Morozov (standing delegation) |
+| 2026-10-11T05:40:00Z | git-guards-repo-hooks-87d7fac1 | stage-complete | implement -> verify; green gate passed at attempt 2 of round 0 (attempt 1 failed in coverage under host load, one run killed for memory) |
+| 2026-10-11T12:30:00Z | git-guards-repo-hooks-87d7fac1 | stage-complete | verify -> report; 2 rounds, 1 extra round; decision done (clean); 19 findings: 4 fixed, 3 refuted, 12 accepted or deferred |
+| 2026-10-11T12:41:55Z | git-guards-repo-hooks-87d7fac1 | completed | All 5 stages done; CP-C approved by Egor Morozov (standing delegation); complete-check exit 0; bolt-complete.cjs ran |
 
 ## Notes
 

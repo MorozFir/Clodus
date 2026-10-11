@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 2,
+  "finding": "f-67367c024222",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2023-2032",
+      "note": "environmentProblem denies a GIT_CONFIG_PARAMETERS/GIT_CONFIG_KEY_<n> assignment only when its literal text matches /core\\.hookspath/i; no isProtectedKey (include.path, includeIf.*.path) and no DYNAMIC_TEXT check, unlike configProblem at line 1990"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1895-1902",
+      "note": "isProtectedKey already treats include.path and includeIf.<cond>.path as protected for -c and git config, but environmentProblem does not use it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:138-139",
+      "note": "only words before the command word of the same simple command are collected as assignments, so a $K value stays unexpanded text and an earlier export statement is not attached to the git command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:641-673",
+      "note": "collect() builds each git Invocation from its own command.assignments only; export commands earlier in the line contribute nothing"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2076-2082",
+      "note": "with a null environmentProblem and no other matching sub-check, checkHooksConfig returns null (no hooks-config denial)"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:48",
+      "note": "EC-5 requires GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> assignments naming core.hooksPath before a git command to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether environmentProblem catches GIT_CONFIG_* settings that reach core.hooksPath through an include, a variable value, or an earlier export. Lines 2024-2027 match only the literal text core.hookspath in the git command's own assignments, and those assignments come only from words before the git word (shell.ts:138-139, collect at 641-673), so GIT_CONFIG_KEY_0=$K after K=core.hooksPath, GIT_CONFIG_KEY_0=include.path, and an export earlier in the line all give null and no hooks-config denial at 2076-2082. This leaves EC-5 incomplete for command-scope settings that do name core.hooksPath at runtime, and it is inconsistent with isProtectedKey (1895-1902), which the -c and git config paths already apply; medium fits because push stays human-only and the direct literal forms are denied."
+}

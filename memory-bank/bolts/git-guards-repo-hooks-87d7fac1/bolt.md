@@ -3,15 +3,31 @@ id: git-guards-repo-hooks-87d7fac1
 unit: git-guards
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - repository-git-hooks
   - install-git-hooks
-created: 2026-10-09T11:50:00Z
-started: null
-completed: null
+created: 2026-10-09T11:50:00.000Z
+started: 2026-10-11T01:18:00.000Z
+work_branch: feature/git-workflow--construction--git-guards-repo-hooks--git-workflow-87d7fac1
+completed: "2026-10-11T12:41:55Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T01:36:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-11T02:20:00.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-11T05:40:00.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-11T12:30:00.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T12:41:55Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - git-guards-bash-rules-87d7fac1
   - git-cli-delivery-87d7fac1
@@ -31,6 +47,22 @@ owned_paths:
   - integrations/specsmd/src/bin/aidlc-hook.ts
   - integrations/specsmd/src/git/commands/hooks*.ts
   - integrations/specsmd/src/bin/aidlc-git.ts
+  - integrations/specsmd/src/hook/git-rules.ts
+  - integrations/specsmd/src/hook/git-rules*.test.ts
+  - integrations/specsmd/src/git/cli.ts
+verification:
+  profiles:
+    ts:
+      production_globs:
+        - integrations/specsmd/src/**/*.ts
+        - integrations/specsmd/githooks/*
+  stub_files:
+    - integrations/specsmd/src/hook/git-hook.ts
+    - integrations/specsmd/src/git/commands/hooks.ts
+    - integrations/specsmd/src/git/cli.ts
+    - integrations/specsmd/githooks/commit-msg
+    - integrations/specsmd/githooks/pre-commit
+    - integrations/specsmd/githooks/pre-push
 ---
 
 # Bolt: git-guards-repo-hooks-87d7fac1
