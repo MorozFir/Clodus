@@ -5,142 +5,61 @@
 ## Summary
 
 - **Bolt:** `research-gateway-guard`
-- **Rounds:** 1
+- **Rounds:** 2
 - **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 1
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 14 |
-| FIXED | 0 |
+| OPEN | 10 |
+| FIXED | 6 |
 | REFUTED | 1 |
-| ACCEPTED | 0 |
+| ACCEPTED | 6 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 1 |
 | medium | 2 |
-| low | 11 |
-| info | 1 |
+| low | 18 |
+| info | 2 |
 
 ### Rounds
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
-| 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
+| 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
 
 ## Open load-bearing
 
-### f-f622643304ed
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `internal/research/guard/secrets.go:29 (DefaultRules)`
-- **Title:** Generic assignment rule misses prefixed names like DB\_PASSWORD or OPENAI\_API\_KEY
-- **Spec:** `outbound-secret-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
-### f-933f688dde41
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `internal/research/guard/secrets.go:29 (DefaultRules)`
-- **Title:** Unquoted key=value secrets, the usual query-string form, are not detected
-- **Spec:** `outbound-secret-guard#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-384210d8e9c1
+### f-b5715580929a
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/router/router.go:205 (Route)`
-- **Title:** Local-only with no enabled provider does not state local-only
-- **Spec:** `local-only-and-audit#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-ba616226b4a7
-
-- **Status:** OPEN
-- **Severity:** medium -> low
-- **Confidence:** 0.7
-- **Roles:** security
-- **Location:** `internal/research/guard/module.go:20 (NewDetectorFromSettings)`
-- **Title:** Repository config can silently switch off the secret and fragment guards
-- **Spec:** `outbound-secret-guard#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-eee2c13e7f3d
-
-- **Status:** OPEN
-- **Severity:** medium -> low
 - **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/guard.go:76 (CheckQuery)`
-- **Title:** Fragment index failure turns every search into 'rejected' with the cause lost
-- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Roles:** security
+- **Location:** `internal/research/config/config.go:114 (isBroad)`
+- **Title:** Allow-list breadth check passes targeted patterns that suppress whole secret classes
+- **Spec:** `outbound-secret-guard#EC-1`
 - **Tests:** none
 - **Resolution:** none
 
 ## Open advisory
 
-### f-58b0530bd6eb
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/fragments.go:351 (containsFragment)`
-- **Title:** Fragment scan cost grows with query length, unbounded and under the index lock
-- **Spec:** `outbound-code-fragment-guard#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-0942b7799717
+### f-174bff6c750f
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `internal/research/guard/fragments.go:59 (List)`
-- **Title:** Fragment index covers only the working-directory subtree of the repository
-- **Spec:** `outbound-code-fragment-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-1e3b952c8e8f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/observer.go:50 (NewAuditObserver)`
-- **Title:** Local provider audited as external when its DNS lookup fails in the observer
-- **Spec:** `local-default#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-580534345fdb
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/fragments.go:274 (refreshFile)`
-- **Title:** Edited file with unchanged size and mtime keeps its old index text
-- **Spec:** `outbound-code-fragment-guard#AC-3`
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/secrets_extension_test.go:84 (TestDetector_UnquotedAssignmentsAreFlagged)`
+- **Title:** Unquoted-secret tests accept any non-empty rule id
+- **Spec:** `outbound-secret-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
@@ -156,15 +75,15 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-7683cae65bd3
+### f-60c0cef7708d
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `internal/research/module.go:2`
-- **Title:** Russian package comment not updated with the English one
-- **Spec:** none
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:459 (occursIn)`
+- **Title:** Invalid UTF-8 at the end of a tracked file makes the fragment scan panic
+- **Spec:** `outbound-code-fragment-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
@@ -180,33 +99,139 @@
 - **Tests:** none
 - **Resolution:** none
 
-### f-aac97bd9c236
+### f-9fe1407d50c1
 
 - **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/guard/guard.go:105 (CheckQuery)`
+- **Title:** Implementation notes still state the index error is not a verdict
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** none
+
+### f-e0ef3f3a2331
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:69 (List)`
+- **Title:** Files inside git submodules are never indexed
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-e3c2fc58afb2
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/secrets.go:24 (mixedValue)`
+- **Title:** Letter-and-digit filter of the unquoted secret rule is never exercised
+- **Spec:** `outbound-secret-guard#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+### f-f5881e3bfc7e
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/secrets.go:37`
+- **Title:** Generic secret rules flag identifiers like tokenizer\_class with plain values
+- **Spec:** `outbound-secret-guard#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+### f-b32944c7ee5b
+
+- **Status:** OPEN
+- **Severity:** info -> info
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:62 (List)`
+- **Title:** Fragment guard is a silent no-op when the workspace is not a repository
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+## Fixed
+
+### f-f622643304ed
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `internal/research/guard/secrets.go:29 (DefaultRules)`
+- **Title:** Generic assignment rule misses prefixed names like DB\_PASSWORD or OPENAI\_API\_KEY
+- **Spec:** `outbound-secret-guard#AC-1`
+- **Tests:** `internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithQuotedValuesAreFlagged`, `internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithShortQuotedValuesAreClean`
+- **Resolution:** fixed by gate in round 2
+
+### f-58b0530bd6eb
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:351 (containsFragment)`
+- **Title:** Fragment scan cost grows with query length, unbounded and under the index lock
+- **Spec:** `outbound-code-fragment-guard#EC-1`
+- **Tests:** `internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanHonoursContext`, `internal/research/guard/fragments_extension_test.go::TestIndex_LongQueryScanIsBounded`
+- **Resolution:** fixed by gate in round 2
+
+### f-0942b7799717
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `internal/research/guard/fragments.go:59 (List)`
+- **Title:** Fragment index covers only the working-directory subtree of the repository
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** `internal/research/guard/git_source_extension_test.go::TestGitSource_SubdirectoryIndexFindsSiblingFragment`, `internal/research/guard/git_source_extension_test.go::TestGitSource_SubdirectoryListsWholeRepository`
+- **Resolution:** fixed by gate in round 2
+
+### f-1e3b952c8e8f
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/observer.go:50 (NewAuditObserver)`
+- **Title:** Local provider audited as external when its DNS lookup fails in the observer
+- **Spec:** `local-default#AC-1`
+- **Tests:** `internal/research/guard/observer_extension_test.go::TestAuditObserver_CancelledContextKeepsLocalProviderUnaudited`
+- **Resolution:** fixed by gate in round 2
+
+### f-7683cae65bd3
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `internal/research/module.go:2`
+- **Title:** Russian package comment not updated with the English one
+- **Spec:** none
+- **Tests:** `internal/research/module_doc_test.go::TestModule_PackageCommentNamesGuardInBothLanguages`
+- **Resolution:** fixed by gate in round 2
+
+### f-aac97bd9c236
+
+- **Status:** FIXED
 - **Severity:** low -> low
 - **Confidence:** 0.8
 - **Roles:** security
 - **Location:** `internal/research/guard/secrets.go:66 (allowed)`
 - **Title:** Allow-list matched against whole greedy rule span hides URL credentials
 - **Spec:** `outbound-secret-guard#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-3a6f26d2d992
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/fragments.go:243 (refresh)`
-- **Title:** Index truncation at the total limit is silent and order-dependent
-- **Spec:** `outbound-code-fragment-guard#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-## Fixed
-
-none
+- **Tests:** `internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchesSecretValueOnly`, `internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchingTheValueSuppressesURLCredentials`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -224,7 +249,77 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-933f688dde41
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `internal/research/guard/secrets.go:29 (DefaultRules)`
+- **Title:** Unquoted key=value secrets, the usual query-string form, are not detected
+- **Spec:** `outbound-secret-guard#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
+
+### f-384210d8e9c1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/router/router.go:205 (Route)`
+- **Title:** Local-only with no enabled provider does not state local-only
+- **Spec:** `local-only-and-audit#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Accepted by human at verify round 1: documented limitation, bounded by design
+
+### f-580534345fdb
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:274 (refreshFile)`
+- **Title:** Edited file with unchanged size and mtime keeps its old index text
+- **Spec:** `outbound-code-fragment-guard#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Accepted by human at verify round 1: documented limitation, bounded by design
+
+### f-ba616226b4a7
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `internal/research/guard/module.go:20 (NewDetectorFromSettings)`
+- **Title:** Repository config can silently switch off the secret and fragment guards
+- **Spec:** `outbound-secret-guard#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
+
+### f-eee2c13e7f3d
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/guard.go:76 (CheckQuery)`
+- **Title:** Fragment index failure turns every search into 'rejected' with the cause lost
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
+
+### f-3a6f26d2d992
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:243 (refresh)`
+- **Title:** Index truncation at the total limit is silent and order-dependent
+- **Spec:** `outbound-code-fragment-guard#EC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Accepted by human at verify round 1: documented limitation, bounded by design
 
 ## Pre-existing
 
