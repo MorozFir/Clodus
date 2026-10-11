@@ -41,7 +41,7 @@ func newCommand(get serviceGetter) cli.Command {
 	for i := range searchClasses {
 		group.AddCommand(searchCommand(get, i))
 	}
-	group.AddCommand(fetchCommand(get), validateReportCommand(get), saveReportCommand(get))
+	group.AddCommand(fetchCommand(get))
 	return cli.Command{Group: groupTitle, Cmd: group}
 }
 

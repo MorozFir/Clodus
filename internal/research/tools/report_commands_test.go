@@ -285,6 +285,8 @@ func TestReportCLI_UsageErrorsExitWithCode2(t *testing.T) {
 		stdout, _, err := runReportCLI(t, e.h, jsonOf(t, reportDoc()), args...)
 
 		requireCLIFailure(t, err)
+		assert.NotContains(t, err.Error(), "unknown flag", "the subcommand and its flags exist")
+		assert.NotContains(t, err.Error(), "unknown command", "the subcommand exists")
 		assert.Equal(t, cli.ExitUsage, cli.ExitCode(err), "usage errors exit with code 2, got %v", err)
 		assert.Empty(t, stdout)
 		assert.NoDirExists(t, filepath.Join(e.work, "memory-bank"))

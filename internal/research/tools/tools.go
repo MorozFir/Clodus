@@ -72,15 +72,15 @@ func fixedService(svc *Service) serviceGetter {
 	return func() (*Service, error) { return svc, nil }
 }
 
-// EN: NewTools builds the research MCP tools (web, docs, code, paper search, fetch, report validation and saving) over the service.
-// RU: NewTools строит MCP-инструменты исследований (поиск web, docs, code, paper, загрузка, проверка и сохранение отчета) поверх сервиса.
+// EN: NewTools builds the five research MCP tools (web, docs, code, paper search and fetch) over the service.
+// RU: NewTools строит пять MCP-инструментов исследований (поиск web, docs, code, paper и загрузка) поверх сервиса.
 func NewTools(svc *Service) []mcp.Tool {
 	get := fixedService(svc)
 	list := make([]mcp.Tool, 0, len(searchClasses)+1)
 	for i := range searchClasses {
 		list = append(list, searchTool(get, i))
 	}
-	return append(list, fetchTool(get), validateReportTool(get), saveReportTool(get))
+	return append(list, fetchTool(get))
 }
 
 // EN: searchTool builds the search tool of the class at index i of searchClasses.
@@ -190,9 +190,7 @@ func toolOptions() []fx.Option {
 	for i := range searchClasses {
 		opts = append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return searchTool(src.Service, i) }))
 	}
-	opts = append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return fetchTool(src.Service) }))
-	opts = append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return validateReportTool(src.Service) }))
-	return append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return saveReportTool(src.Service) }))
+	return append(opts, mcp.AsTool(func(src *Source) mcp.Tool { return fetchTool(src.Service) }))
 }
 
 // EN: Module is the fx module of the research tools and commands.

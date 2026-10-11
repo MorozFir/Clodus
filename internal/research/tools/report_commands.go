@@ -40,3 +40,10 @@ func saveReportCommand(_ serviceGetter) *cobra.Command {
 	cmd.Flags().Bool("json", false, "print the tool result as one JSON line")
 	return cmd
 }
+
+// EN: NewReportCommands builds the report subcommands; they are not part of the research group yet, the implementation wires them in.
+// RU: NewReportCommands строит подкоманды отчетов; в группу research они пока не входят, их подключит реализация.
+func NewReportCommands(svc *Service) []*cobra.Command {
+	get := fixedService(svc)
+	return []*cobra.Command{validateReportCommand(get), saveReportCommand(get)}
+}

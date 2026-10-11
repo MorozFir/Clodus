@@ -39,6 +39,7 @@ owned_paths:
   - internal/research/tools/commands.go
   - internal/research/tools/tools_test.go
   - internal/research/tools/commands_test.go
+  - internal/research/module_test.go
 verification:
   profile: go
   stub_files:

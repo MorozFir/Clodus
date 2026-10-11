@@ -16,18 +16,14 @@ are covered: bad JSON, unknown fields, bad confidence, bad timestamps, bad lines
 nonexistent session, invalid report on save, slug validation, exclusive-create race, overwrite, unwritable directory, stdin and file input of the CLI, usage
 errors, audit event, no report content in the audit log.
 
-Two existing tests are amended as planned: `tools/tools_test.go::TestTools_AvailableInReadOnlyMode` (read-only keeps `research_validate_report`, drops
-`research_save_report`) and `tools/commands_test.go::TestCLI_CommandGroupAndSubcommands` (adds `validate`, `save`).
+Four existing tests are amended (the last two with the approved procedural extension):  `tools/tools_test.go::TestTools_AvailableInReadOnlyMode` (read-only keeps `research_validate_report`, drops
+`research_save_report`) and `tools/commands_test.go::TestCLI_CommandGroupAndSubcommands` (adds `validate`, `save`), `internal/research/module_test.go::TestModule_RegistersProvidersToolsCommandsAndMigration` (the two report tools are registered, `research_save_report` is the only write tool) and `internal/research/module_test.go::TestModule_CLIGroupIsResearch` (subcommands include `validate`, `save`).
 
-Against the stubs every new behavioral test fails by assertion or by the sentinel (no build error, panic or timeout). Tests that pass against the stubs
-because the stubs already carry the real contract: the schema tests (`schema_test.go`, the embedded schema is a real file), `TestReportTools_ListedWithStrictSchemas`,
-`TestReportTools_OnlySaveIsAWriteTool`, `TestReportTools_ValidateRejectsMalformedArguments`, `TestReportTools_SaveRejectsMalformedArguments` (strict tool schemas
-are registered by the stubs), and the two amended existing tests. The tests were also run against a throwaway reference implementation (kept outside the
-repository, not part of the bolt): all new tests passed there, `-race` clean, 94% (report) and 86% (tools) statement coverage from in-process tests.
+Against the stubs every planned test fails by assertion or by the sentinel (no build error, panic or timeout), including the schema tests (the stub
+`schema.ReportSchema` is empty), the tool listing, read-only and subcommand tests (the stubs do not register the new tools and commands) and the four amended
+existing tests. The tests were also run against a throwaway reference implementation (kept outside the repository, not part of the bolt): all new tests
+passed there, `-race` clean, 94% (report) and 86% (tools) statement coverage from in-process tests.
 
-Known conflict outside the amended files: `internal/research/module_test.go` (`TestModule_RegistersProvidersToolsCommandsAndMigration` asserts that no
-research tool is a write tool, `TestModule_CLIGroupIsResearch` lists exactly five subcommands) fails as soon as the new tool and commands are registered; it
-needs the same kind of amendment as the two files above.
 
 ## Tests
 
@@ -40,7 +36,7 @@ needs the same kind of amendment as the two files above.
 - `internal/research/report/property_test.go` - three property tests with fixed seeds (report-schema-and-validation#AC-4, citation-verification#AC-2, AC-4) - 3 tests
 - `internal/research/tools/report_tools_test.go` - MCP tools `research_validate_report` and `research_save_report`: strict schemas, write flag, validation result, verify and fix over a recorded fetch log and the working directory, save, suffix, overwrite, rejection, unwritable directory, audit events without report content (report-schema-and-validation#AC-2; citation-verification#AC-1..AC-4; report-persistence#AC-1) - 15 tests
 - `internal/research/tools/report_commands_test.go` - CLI `research validate` and `research save`: file and stdin input, exit codes, JSON equals the tool result, verify, fix and session flag, usage errors, unreadable input, audit events (report-schema-and-validation#AC-2; citation-verification#AC-1, AC-4; report-persistence#AC-1) - 12 tests
-- `internal/research/tools/tools_test.go`, `internal/research/tools/commands_test.go` - two amended existing tests (listing in read-only mode, subcommand listing)
+- `internal/research/tools/tools_test.go`, `internal/research/tools/commands_test.go`, `internal/research/module_test.go` - four amended existing tests (listing in read-only mode, subcommand listing, module tool and command registration)
 
 ## Stubs
 
@@ -50,11 +46,11 @@ needs the same kind of amendment as the two files above.
 - `internal/research/report/verify.go` - reasons, `CitationFailure`, `VerifyOptions`, `VerifyResult`; `Verify` returns `ErrNotImplemented`
 - `internal/research/report/source.go` - `Page`, `Source`, `NewFetchLogSource`; `Lookup` returns `ErrNotImplemented`
 - `internal/research/report/persist.go` - `SaveOptions`, `ErrInvalidSlug`; `Save`, `Load` return `ErrNotImplemented`
-- `internal/research/schema/schema.go` - embeds `report.schema.json` (real)
+- `internal/research/schema/schema.go` - `ReportSchema` is an empty `[]byte`; the contract file `report.schema.json` is on disk and is embedded by the implementation
 - `internal/research/tools/report_service.go` - input and output types, `Service.ValidateReport`, `Service.SaveReport` return `ErrNotImplemented` (tools-package sentinel)
-- `internal/research/tools/report_tools.go` - both tools with real strict schemas; handlers decode and call the service
-- `internal/research/tools/report_commands.go` - `validate` and `save` with their flags; `RunE` returns `ErrNotImplemented`, argument count is not enforced yet
-- `internal/research/tools/tools.go`, `internal/research/tools/commands.go` - register the two tools (`research_save_report` with `Write: true`) and the two subcommands
+- `internal/research/tools/report_tools.go` - both tools with real strict schemas (handlers decode and call the service); `NewReportTools` is not wired into `NewTools`
+- `internal/research/tools/report_commands.go` - `validate` and `save` with their flags; `RunE` returns `ErrNotImplemented`, argument count is not enforced yet; `NewReportCommands` is not wired into the research group
+- `internal/research/tools/tools.go`, `internal/research/tools/commands.go` - unchanged in the stub phase; the implementation registers the two tools (`research_save_report` with `Write: true`) and the two subcommands
 
 ## Traceability
 
@@ -87,6 +83,8 @@ criteria:
       - "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateReportsMalformedJSONAsInvalidReport"
       - "internal/research/tools/report_commands_test.go::TestReportCLI_ValidateJSONEqualsMCPResult"
       - "internal/research/tools/tools_test.go::TestTools_AvailableInReadOnlyMode"
+      - "internal/research/module_test.go::TestModule_RegistersProvidersToolsCommandsAndMigration"
+      - "internal/research/module_test.go::TestModule_CLIGroupIsResearch"
       - "internal/research/tools/commands_test.go::TestCLI_CommandGroupAndSubcommands"
   "report-schema-and-validation#AC-3":
     tests:
@@ -148,6 +146,8 @@ criteria:
       - "internal/research/tools/report_commands_test.go::TestReportCLI_VerifyFailuresExitWithCode1AndFixRepairs"
   "report-persistence#AC-1":
     tests:
+      - "internal/research/module_test.go::TestModule_RegistersProvidersToolsCommandsAndMigration"
+      - "internal/research/module_test.go::TestModule_CLIGroupIsResearch"
       - "internal/research/report/persist_test.go::TestSave_WritesFrontmatterAndMarkdownBody"
       - "internal/research/report/persist_test.go::TestSave_CreatesMissingDirectories"
       - "internal/research/report/persist_test.go::TestSave_FrontmatterKeepsHostileQuestionIntact"

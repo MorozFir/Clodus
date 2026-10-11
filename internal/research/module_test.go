@@ -121,9 +121,12 @@ func TestModule_RegistersProvidersToolsCommandsAndMigration(t *testing.T) {
 	names := make([]string, 0, len(in.Tools))
 	for _, tool := range in.Tools {
 		names = append(names, tool.Name)
-		assert.False(t, tool.Write, "%s does not write outside the local cache", tool.Name)
+		assert.Equal(t, tool.Name == "research_save_report", tool.Write, "%s: only research_save_report writes outside the local cache", tool.Name)
 	}
-	assert.Subset(t, names, []string{"research_web_search", "research_docs_search", "research_code_search", "research_paper_search", "research_fetch"})
+	assert.Subset(t, names, []string{
+		"research_web_search", "research_docs_search", "research_code_search", "research_paper_search", "research_fetch",
+		"research_validate_report", "research_save_report",
+	})
 
 	command, _, err := in.Root.Find([]string{"research"})
 	require.NoError(t, err)
@@ -186,5 +189,5 @@ func TestModule_CLIGroupIsResearch(t *testing.T) {
 	for _, sub := range found.Cmd.Commands() {
 		names = append(names, sub.Name())
 	}
-	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch"}, names)
+	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch", "validate", "save"}, names)
 }
