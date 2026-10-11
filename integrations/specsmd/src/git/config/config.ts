@@ -481,3 +481,23 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
   }
   return validate(document ?? {}, root);
 }
+
+// EN: Stub until implementation; the parameters are unused on purpose.
+// RU: Заглушка до реализации; параметры намеренно не используются.
+class NotImplementedError extends Error {
+  constructor() {
+    super("NotImplementedError");
+    this.name = "NotImplementedError";
+  }
+}
+
+/**
+ * EN: Validates a parsed `git.yaml` document against the schema and the `worktree_root` confinement; returns the
+ * EN: effective configuration (the validation that `loadGitConfig` runs).
+ * RU: Проверяет разобранный документ `git.yaml` по схеме и ограничению `worktree_root`; возвращает действующую
+ * RU: конфигурацию (проверку, которую выполняет `loadGitConfig`).
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function validateGitConfig(_raw: unknown, _root: string): GitConfig {
+  throw new NotImplementedError();
+}

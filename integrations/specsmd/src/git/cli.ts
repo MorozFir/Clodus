@@ -8,7 +8,13 @@ import { GIT_EXIT } from "../shared/exit-codes.js";
 import { loadGitConfig } from "./config/config.js";
 import { refusing, repositoryRoot } from "./commands/common.js";
 import { createCommitCommand } from "./commands/commit.js";
+import { createConfigCommand } from "./commands/config-init.js";
+import { createFinishCommand } from "./commands/finish.js";
+import { createHotfixCommand } from "./commands/hotfix.js";
 import { createIntegrateCommand } from "./commands/integrate.js";
+import { createPrCommand } from "./commands/pr.js";
+import { createPublishCommand } from "./commands/publish.js";
+import { createReleaseCommand } from "./commands/release.js";
 import { createStartCommands } from "./commands/start.js";
 import type { GitCliDeps } from "./commands/start-context.js";
 import { createStatusCommand } from "./commands/status.js";
@@ -184,6 +190,12 @@ export function createGitCli(deps: GitCliDeps = {}): CliSpec {
       createCommitCommand(),
       createIntegrateCommand(deps),
       createStatusCommand(),
+      createFinishCommand(deps),
+      createPrCommand(deps),
+      createPublishCommand(deps),
+      createReleaseCommand(deps),
+      createHotfixCommand(deps),
+      createConfigCommand(),
     ],
   };
 }

@@ -69,3 +69,4 @@ last_updated: 2026-10-10T18:10:00Z
 | 2026-10-10T23:36:30Z | git-cli-commits-87d7fac1 | completed | CP-C approved by Egor Morozov; complete-check exit 0; bolt-complete.cjs |
 | 2026-10-10T23:40:00Z | git-cli-delivery-87d7fac1 | started | Stage 1: plan |
 | 2026-10-10T23:52:00Z | git-cli-delivery-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov; owned_paths extended with integrate*.ts, config/config.ts, config/config.test.ts, cli.ts, cli.test.ts, test-helpers.ts; follow-ups f-47e8296872f5, f-dd1e650bf393, f-d17382744bf2 planned) |
+| 2026-10-11T00:30:00Z | git-cli-delivery-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 306 tests; lock epoch 1; CP-B approved by Egor Morozov) |

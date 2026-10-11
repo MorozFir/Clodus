@@ -253,3 +253,137 @@ describe("aidlc-git commit and integrate registration", () => {
     expect(result.out).toMatch(/--verification .*\(repeatable\)/);
   });
 });
+
+// EN: Registration of the delivery commands of bolt git-cli-delivery-87d7fac1 in the command tree.
+// RU: Регистрация команд доставки болта git-cli-delivery-87d7fac1 в дереве команд.
+describe("aidlc-git delivery commands registration", () => {
+  it("registration the top-level help lists intent, pr, publish, release, hotfix and config", async () => {
+    const { repo } = makeRepoWithRemote();
+    const result = await runGitCli(repo, ["--help"]);
+    expect(result.code).toBe(0);
+    for (const name of [
+      "intent",
+      "pr",
+      "publish",
+      "release",
+      "hotfix",
+      "config",
+    ]) {
+      expect(result.out).toMatch(new RegExp(`^ {2}${name}\\b`, "m"));
+    }
+  });
+
+  it.each([
+    { label: "intent", argv: ["intent", "--help"], names: ["finish"] },
+    { label: "pr", argv: ["pr", "--help"], names: ["prepare"] },
+    {
+      label: "release",
+      argv: ["release", "--help"],
+      names: ["start", "finish"],
+    },
+    { label: "hotfix", argv: ["hotfix", "--help"], names: ["start", "finish"] },
+    { label: "config", argv: ["config", "--help"], names: ["init"] },
+  ])(
+    "registration $label --help lists its subcommands",
+    async ({ argv, names }) => {
+      const { repo } = makeRepoWithRemote();
+      const result = await runGitCli(repo, argv);
+      expect(result.code).toBe(0);
+      for (const name of names) {
+        expect(result.out).toMatch(new RegExp(`^ {2}${name}\\b`, "m"));
+      }
+    },
+  );
+
+  it.each([
+    {
+      label: "intent finish",
+      argv: ["intent", "finish", "--help"],
+      options: ["--summary", "--breaking", "--verification", "--no-fetch"],
+    },
+    {
+      label: "pr prepare",
+      argv: ["pr", "prepare", "--help"],
+      options: [
+        "--intent",
+        "--summary",
+        "--breaking",
+        "--verification",
+        "--no-fetch",
+      ],
+    },
+    {
+      label: "publish",
+      argv: ["publish", "--help"],
+      options: ["--intent", "--release", "--hotfix", "--confirm"],
+    },
+    {
+      label: "release start",
+      argv: ["release", "start", "--help"],
+      options: ["--version"],
+    },
+    {
+      label: "release finish",
+      argv: ["release", "finish", "--help"],
+      options: [
+        "--version",
+        "--summary",
+        "--breaking",
+        "--verification",
+        "--no-fetch",
+      ],
+    },
+    {
+      label: "hotfix start",
+      argv: ["hotfix", "start", "--help"],
+      options: ["--name"],
+    },
+    {
+      label: "hotfix finish",
+      argv: ["hotfix", "finish", "--help"],
+      options: [
+        "--version",
+        "--name",
+        "--summary",
+        "--breaking",
+        "--verification",
+        "--no-fetch",
+      ],
+    },
+    {
+      label: "config init",
+      argv: ["config", "init", "--help"],
+      options: [
+        "--commit-type",
+        "--scope",
+        "--body-required",
+        "--forbidden-pattern",
+        "--language",
+        "--style",
+      ],
+    },
+  ])(
+    "registration $label --help lists its options",
+    async ({ argv, options }) => {
+      const { repo } = makeRepoWithRemote();
+      const result = await runGitCli(repo, argv);
+      expect(result.code).toBe(0);
+      expect(result.out).toContain(
+        `Usage: aidlc-git ${argv.slice(0, -1).join(" ")}`,
+      );
+      for (const option of options) {
+        expect(result.out).toContain(option);
+      }
+    },
+  );
+
+  it("registration the repeatable options are marked as repeatable in the help", async () => {
+    const { repo } = makeRepoWithRemote();
+    const finish = await runGitCli(repo, ["intent", "finish", "--help"]);
+    expect(finish.out).toMatch(/--breaking .*\(repeatable\)/);
+    expect(finish.out).toMatch(/--verification .*\(repeatable\)/);
+    const init = await runGitCli(repo, ["config", "init", "--help"]);
+    expect(init.out).toMatch(/--commit-type .*\(repeatable\)/);
+    expect(init.out).toMatch(/--forbidden-pattern .*\(repeatable\)/);
+  });
+});
