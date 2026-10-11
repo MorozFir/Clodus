@@ -192,7 +192,10 @@ describe("lock skip markers hidden by formatting", () => {
     const scan = scanTestFile(
       "a.test.ts",
       'test.runIf (cond)("y", () => { expect(1).toBe(1); });\n',
-      { assertion_patterns: ["expect("], skip_patterns: [...defaultSkipPatterns()] },
+      {
+        assertion_patterns: ["expect("],
+        skip_patterns: [...defaultSkipPatterns()],
+      },
     );
     expect(scan.skip_markers).toBe(1);
   });

@@ -512,7 +512,10 @@ export function scanTestFile(
   return {
     tests: [...new Set(scanned.names)].sort(),
     assertions: countOccurrences(lexed.code, profile.assertion_patterns),
-    skip_markers: countOccurrences(compactCode(lexed.code), profile.skip_patterns),
+    skip_markers: countOccurrences(
+      compactCode(lexed.code),
+      profile.skip_patterns,
+    ),
     unresolved_titles: scanned.unresolved,
   };
 }
