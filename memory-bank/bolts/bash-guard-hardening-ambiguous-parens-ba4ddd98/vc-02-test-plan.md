@@ -44,6 +44,7 @@ extensions:
   "f-9e3dc75dab8f": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-9e3dc75dab8f a double-quoted fragment of the git word in an adjacent-pair subshell is denied with the unresolvable rule"], epoch: 2 }
   "f-f4e156713374": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-f4e156713374 an escaped or quote-split git word after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 2 }
   "f-a1166eb2878c": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-a1166eb2878c a double-quoted fragment of the git word after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 2 }
+  "f-d6714928d5b9": { tests: ["integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied with the unresolvable rule", "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git word split by a line continuation after an open parameter expansion at a newline is denied with the unresolvable rule"], epoch: 3 }
 ```
 
 ## Properties
@@ -80,3 +81,10 @@ Verify-loop extensions (round 1, epoch 2), finding -> tests, file `integrations/
 Unplanned regression tests in the same file (pass now, guard against over-denial; not linked to a finding):
 `f-3cf0e2e88a25 regression: quotes in arithmetic text without a git word stay allowed`,
 `f-f4e156713374 regression: quotes after an open parameter expansion without a git word stay allowed`.
+
+Verify-loop extensions (round 2, epoch 3), finding -> tests, file `integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts`:
+
+- `f-d6714928d5b9` (epoch 3): git or gh word split by a backslash-newline line continuation, in an adjacent-pair subshell and after an open `${` at a newline - `integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git or gh word split by a line continuation in an adjacent-pair subshell is denied with the unresolvable rule`, `integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts::guard-hardening-parens-round2 > f-d6714928d5b9 a git word split by a line continuation after an open parameter expansion at a newline is denied with the unresolvable rule`
+
+Unplanned regression test in the same file (passes now, guards against over-denial; not linked to a finding):
+`f-d6714928d5b9 regression: arithmetic text with a line continuation and no git word stays allowed`.
