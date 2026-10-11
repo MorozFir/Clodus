@@ -3,25 +3,32 @@ id: upstream-relock-lock-kind
 unit: upstream-relock
 intent: gate-upstream-relock
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - upstream-lock-epoch
-created: 2026-10-11T19:43:09Z
-started: 2026-10-11T19:46:15Z
-completed: null
-current_stage: verify
+created: 2026-10-11T19:43:09.000Z
+started: 2026-10-11T19:46:15.000Z
+completed: "2026-10-11T23:52:18Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T19:55:00Z
+    completed: 2026-10-11T19:55:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T20:05:00Z
+    completed: 2026-10-11T20:05:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T21:22:00Z
+    completed: 2026-10-11T21:22:00.000Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-11T23:55:00.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T23:52:18.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts: []
-enables_bolts: [upstream-relock-docs]
+enables_bolts:
+  - upstream-relock-docs
 requires_units: []
 blocks: true
 complexity:

@@ -125,6 +125,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T23:51:02Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-23e42f4d7bea",
@@ -189,10 +195,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Gap closed in round 2: lock-upstream-round1.test.ts asserts acceptance of a non-additive modified file equal to the ref (passes; not reproduced).",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -202,6 +214,94 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "306bd61451fda8f036dcd0052cfe802b11b0b5596d69a04dfaad3a09683ddc1e",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "8c04248be441",
+      "history": [
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:59Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-306bd61451fd",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The ref-history fallback accepts a removed locked file whenever any commit in the ref's history touched the path, so a test file the bolt authored at a path that the base branch had deleted before base_commit can be removed through the upstream form.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "any commit touching the path counts, including ones older than base_commit",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:501-517",
+            "role": "missing-guard"
+          },
+          {
+            "note": "removal accepted when existedBefore is true",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:620-627",
+            "role": "sink"
+          },
+          {
+            "note": "guard test uses a path never in the ref history",
+            "ref": "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts:138-159",
+            "role": "test"
+          }
+        ],
+        "impact": "A bolt-authored locked test can leave the lock without a conflict; the f-9b4874ce9c46 protection holds only for paths never seen in the ref history. Requires a reused path and a human approval, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 542,
+          "line_start": 542,
+          "snippet": "return inHistory(options, path);",
+          "symbol": "existedBefore"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Limit the history check to commits after the base commit (for example `git log -1 <base>..<commit> -- <path>` showing a deletion), so only a deletion the merge brought in is accepted.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses removal of a bolt-authored file at a path the ref deleted before the base commit\", async () => {\n  const cwd = makeRepo({ ...BASE, \"x.test.ts\": source([\"old\"]) });\n  gitSync(cwd, \"rm\", \"-q\", \"x.test.ts\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"dev deletes x\");\n  const base = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  writeFiles(cwd, { \"x.test.ts\": source([\"mine\"]) });\n  const epoch1 = await lockOf(cwd);\n  const commit = branchUp(cwd, base);\n  rmSync(join(cwd, \"x.test.ts\"));\n  await expect(createUpstreamLock(options(cwd, epoch1, commit, base))).rejects.toBeInstanceOf(LockRefusedError);\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-1",
+        "severity": "low",
+        "spec_ref": "upstream-lock-epoch#AC-1",
+        "title": "Removal of a bolt-authored test at a path the ref history once had is accepted",
+        "trigger": "Base branch history contains old/x.test.ts, deleted before base_commit B. The bolt creates a new old/x.test.ts (its own tests), epoch 1 locks it; later the implementer deletes it and the owner runs `aidlc-gate lock --upstream origin/dev --approved-by h`. blobAt is null, existsAt(B) is false, no upstream entry lists it, but `git log -1 <commit> -- old/x.test.ts` returns the old commit, so the removal is accepted although the merge did not remove it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Combine with the ref-ancestry follow-up: accept a history-based removal only when the path was deleted by a commit of the ref that is not on the bolt branch.",
+        "kind": "deferred",
+        "rationale": "A bolt that recreates a test at a path the base branch once had and then deletes it is rare; the removal is still a human-approved upstream epoch recorded with ref and commit.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -420,7 +520,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "60f1db440d1f12b45fe1b8ea597af03bf02a359015cab3e784e29f623dcb4f10",
       "first_round": 3,
@@ -443,11 +543,16 @@
           "detail": "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts::createUpstreamLock file taken in before epoch 1 > accepts the removal of a file merged from the base branch before the first lock and deleted by the base branch later",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-60f1db440d1f",
       "last_seen_round": 3,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -509,10 +614,16 @@
       "repro_tests": [
         "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts::createUpstreamLock file taken in before epoch 1 > accepts the removal of a file merged from the base branch before the first lock and deleted by the base branch later"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -632,7 +743,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "66b3d0d4bdba2bd6768e21796546f4757fbccb2ad5113bc75302898799c4c723",
       "first_round": 3,
@@ -643,10 +754,22 @@
           "at": "2026-10-11T22:53:41Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:51:01Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-66b3d0d4bdba",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -692,10 +815,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "An unreadable verification directory also breaks state.json, which is read first; the misleading message is limited to an access failure of test-lock.json alone.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -820,6 +949,99 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9363ce4aaf735cef4277619df32542d174996536b68f98b881f6f487a983c189",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "1c7fea74b7fe",
+      "history": [
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:58Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-9363ce4aaf73",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The widened match treats every aidlc-gate lock call with a word containing 'upstream', '$' or a backtick as the human-only upstream form, so plain lock for a bolt id containing 'upstream' (such as this bolt, upstream-relock-lock-kind) or with a quoted variable is now denied for role runs, contrary to 'plain lock keeps its current treatment'.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "any word containing upstream, $ or a backtick",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:151-159",
+            "role": "sink"
+          },
+          {
+            "note": "plain lock is tested only with a BOLT id that does not contain upstream",
+            "ref": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts:103-109",
+            "role": "test"
+          },
+          {
+            "note": "claim 'Plain `lock` is unchanged'",
+            "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-03-implementation-notes.md:81",
+            "role": "spec"
+          },
+          {
+            "note": "plain lock keeps its current treatment",
+            "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:28",
+            "role": "spec"
+          }
+        ],
+        "impact": "Role runs of bolts whose id contains 'upstream', or that pass ids through variables, lose plain lock and get a misleading human-only message. Low because plain lock is normally run from the main session; the round-4 fix contract chose this wide match, so the trade-off is for the bolt owner.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 155,
+          "line_start": 155,
+          "snippet": "word.includes(\"upstream\") || word.includes(\"$\") || word.includes(\"`\"),",
+          "symbol": "humanOnlyCommand"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether plain lock from role runs must stay allowed for such words; if so, restrict the match to option words (starting with '-') that contain 'upstream' or expansion syntax, or deny only words that cannot be inspected rather than any word containing 'upstream'.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps plain lock allowed for a role run whose bolt id contains upstream\", async () => {\n  expect(await verdict(\"aidlc-gate lock --bolt upstream-relock-lock-kind\", sub(\"implementer\"))).toBe(\"allow\");\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-5",
+        "severity": "low",
+        "spec_ref": "upstream-lock-epoch#AC-5",
+        "title": "Plain lock from a role run is denied when any word contains 'upstream' or '$'",
+        "trigger": "Implementer subagent runs `aidlc-gate lock --bolt upstream-relock-lock-kind` or `aidlc-gate lock --bolt \"$BOLT\"`: before round 4 both were allowed (bash-rules-upstream.test.ts:107 asserts allow for plain lock); now bash-rules.ts:155 matches and the call is denied with 'aidlc-gate lock --upstream records a human decision'. The notes line vc-03-implementation-notes.md:81 says 'Plain `lock` is unchanged'."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Roles do not run aidlc-gate lock (the main session runs lock); denying a role-run lock that carries upstream, $ or a backtick errs on the safe side of the human-only rule.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1068,11 +1290,11 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
-      "confidence": 0.8,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
       "fingerprint": "a59011846bc505dae1e11fa3ca314c70debf9ec4d16a529d6c74d2e3191bbc43",
       "first_round": 3,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "8671ea00fb09",
       "history": [
         {
@@ -1091,11 +1313,22 @@
           "detail": "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts::lock --upstream spelled through an expansion inside a role run > denies every expanded spelling with the human-only message and keeps the result of plain lock",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:56Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-a59011846bc5",
-      "last_seen_round": 3,
-      "load_bearing": true,
+      "last_seen_round": 4,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1104,8 +1337,8 @@
           "gain": "re-lock weakened or replaced test files with a forged human approval, defeating the test lock"
         },
         "category": "capability-escalation",
-        "claim": "The human-only guard for lock --upstream compares unexpanded words with the literal --upstream, so an implementer run can bypass it with an expansion such as --upstream$U and re-lock edited test files under a forged approved_by.",
-        "confidence": 0.8,
+        "claim": "The round-4 guard denies lock only when a parsed word equals 'lock' and another word contains 'upstream', '$' or a backtick. A role run can still reach runUpstreamLock by spelling the subcommand through an expansion (lo${U}ck, $'lock', \"$L\") or by building --upstream with brace expansion (--up{stream=HEAD,stream=HEAD}), and then re-lock edited tests under a forged approved_by.",
+        "confidence": 0.85,
         "evidence": [
           {
             "note": "--upstream / --approved-by taken from argv with no check of who runs the command",
@@ -1113,37 +1346,32 @@
             "role": "source"
           },
           {
-            "note": "only literal '--upstream' or '--upstream=' words are recognized",
-            "ref": "integrations/specsmd/src/hook/bash-rules.ts:149-154",
+            "note": "requires the literal word 'lock' and a word containing 'upstream', '$' or a backtick; lock spelled through expansion and brace-built --upstream are not matched",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:151-158",
             "role": "missing-guard"
           },
           {
-            "note": "the human-only check is applied to parsed, unexpanded words",
-            "ref": "integrations/specsmd/src/hook/bash-rules.ts:850-856",
-            "role": "missing-guard"
-          },
-          {
-            "note": "only $( is treated as a substitution; $VAR stays literal in the word",
+            "note": "only $( and backticks are special; $VAR, ${VAR}, $'..' and {a,b} stay literal in the word",
             "ref": "integrations/specsmd/src/hook/shell.ts:285-299",
             "role": "missing-guard"
           },
           {
-            "note": "a modified file equal to the ref blob skips the additive check; the ref may be any commit, including the bolt's own HEAD",
-            "ref": "integrations/specsmd/src/gate/tests/lock.ts:612-614",
+            "note": "modified file equal to the ref blob is accepted without the additive check; ref may be HEAD",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:636",
             "role": "sink"
           },
           {
-            "note": "approved_by recorded from the argument",
-            "ref": "integrations/specsmd/src/gate/tests/lock.ts:648",
+            "note": "new lock written with the argv approved_by",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:410",
             "role": "sink"
           },
           {
-            "note": "only literal spellings are tested",
-            "ref": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts:33-39",
+            "note": "only expansions inside the --upstream word are tested",
+            "ref": "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts:33-37",
             "role": "test"
           }
         ],
-        "impact": "The implementer can replace locked tests (the TDD oracle) with weaker versions and record a human approval that never happened; the next green tamper step passes because the lock itself was rewritten, so the test-lock hash backstop named in the bash-rules.ts header does not apply to this command. Medium because it needs a deliberate evasion by the model and the same expansion gap exists for the older human-only commands; high if the hook is meant to be the only protection of human-only gate commands.",
+        "impact": "The implementer replaces locked tests with weaker versions and records a human approval that never happened; the green tamper check passes because the lock itself is rewritten. Medium as triaged in round 3 (needs deliberate evasion by the model; the same deny-list approach also guards the older human-only commands); high if the hook is the only protection of human-only gate commands.",
         "location": {
           "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
           "line_end": 410,
@@ -1153,17 +1381,17 @@
         },
         "needs_decision": false,
         "origin": "introduced",
-        "recommendation": "Make the human-only decision for gate commands fail closed in role runs: when a gate invocation contains words with unresolved expansions ($, backticks) or the line is unparsable, deny it for callers with agentId, or deny any lock invocation from a role run whose words could expand to --upstream; consider the same treatment for the other human-only gate commands.",
+        "recommendation": "Fail closed for role runs: deny any aidlc-gate invocation from a caller with agentId whose arguments contain an unresolved expansion character ($, backtick, {, *, ?, [) or whose first positional is not a literal known subcommand, and deny --approved-by in role runs regardless of the subcommand spelling; or add a non-hook check in runUpstreamLock (for example an environment marker set only for subagent sessions) so the command refuses itself in role runs.",
         "repro": {
           "kind": "test",
           "language": "ts",
-          "sketch": "// in bash-rules-upstream.test.ts\nit(\"denies lock --upstream spelled through an expansion in a role run\", async () => {\n  for (const command of [\n    `aidlc-gate lock --bolt ${BOLT} --upstream$U origin/dev --approved-by me`,\n    `aidlc-gate lock --bolt ${BOLT} --ups${'${X}'}tream=origin/dev --approved-by me`,\n  ]) {\n    expect(await verdict(command, sub(\"implementer\")), command).toMatch(/^deny/);\n  }\n});"
+          "sketch": "// in bash-rules-upstream-round3.test.ts, reuse verdict()/sub()\nit(\"denies lock --upstream when lock or the option is built by other expansions\", async () => {\n  for (const command of [\n    `aidlc-gate lo\\${U}ck --bolt ${BOLT} --upstream HEAD --approved-by x`,\n    `aidlc-gate $'lock' --bolt ${BOLT} --upstream HEAD --approved-by x`,\n    `aidlc-gate lock --bolt ${BOLT} --up{stream=HEAD,stream=HEAD} --approved-by x`,\n  ]) {\n    expect(await verdict(command, sub(\"implementer\")), command).toMatch(/^deny.*records a human decision/);\n  }\n});"
         },
         "rule": "CWE-284",
         "severity": "medium",
         "spec_ref": "upstream-lock-epoch#AC-5",
         "title": "Role run can run lock --upstream by spelling --upstream through shell expansion",
-        "trigger": "Inside the implementer subagent run (caller.agentId set, role null), in phase implementing: edit a locked test file to weaken it, commit it (HEAD), then run: aidlc-gate lock --bolt <id> --upstream$U HEAD --approved-by \"Egor Morozov\" with U unset. The shell parser keeps '--upstream$U' literally (shell.ts appends '$' not followed by '(' as a plain character), humanOnlyCommand sees neither '--upstream' nor '--upstream=' and returns null, so checkBash allows the command; bash expands the word to --upstream. runUpstreamLock resolves HEAD, the modified file equals HEAD:<path>, so createUpstreamLock accepts it without the additive check and writeLock stores the new epoch with approved_by 'Egor Morozov'. Expected: the hook denies the command as human-only."
+        "trigger": "Inside the implementer subagent run (caller.agentId set, role null), phase implementing: weaken a locked test and commit it. Then run either (a) aidlc-gate lo${U}ck --bolt <id> --upstream HEAD --approved-by \"Egor Morozov\" with U unset: the parser keeps the word 'lo${U}ck' literally (shell.ts:285 only treats '$(' as special), args.includes(\"lock\") at bash-rules.ts:152 is false, humanOnlyCommand returns null, bash expands the word to 'lock'; or (b) aidlc-gate lock --bolt <id> --up{stream=HEAD,stream=HEAD} --approved-by x: no word contains 'upstream', '$' or a backtick ('--up{stream=...' breaks the substring), bash brace-expands it to two identical --upstream=HEAD options and strict parseArgs keeps the last value. checkBash allows both; runUpstreamLock (commands-gates.ts:450 onward) resolves HEAD, the committed file equals HEAD:<path> and skips the additive check (lock.ts:636), and writeLock stores the new epoch with the given approved_by. Expected: the hook denies the command as human-only (AC-5)."
       },
       "reporters": [
         "security"
@@ -1171,10 +1399,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts::lock --upstream spelled through an expansion inside a role run > denies every expanded spelling with the human-only message and keeps the result of plain lock"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Harden the human-only guard of aidlc-gate for role runs: deny any role-run aidlc-gate invocation whose words carry unexpanded shell syntax ($, backtick, braces, ANSI-C quotes) or that is started through env, npx, sudo or another launcher, for every human-only command including lock --upstream (follow-up fix bolt of the gate).",
+        "kind": "deferred",
+        "rationale": "The hook guard is best effort by design (tdd-verified-construction-bolt Known Limitations); the remaining spellings rely on shell expansion or launchers that every human-only gate command (resume, checkpoint, abort, conflict resolve) shares, so the fix belongs to a general guard hardening rather than to the upstream form; the literal forms are denied and tested.",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1205,10 +1439,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:51:02Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-aad1cff49883",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1254,10 +1500,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Test-quality gap in a locked test; the refusal path is also covered by exit code 3 and the unchanged state assertions of the same test.",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1496,6 +1748,108 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "b7a4f18dfea2ed9cdce47bd4bc9d0581f806ee647258043cd238c0c31c071916",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "7779ce1a6444",
+      "history": [
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:57Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-b7a4f18dfea2",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the implementer role run (model) or content that steers it",
+          "gain": "run human-only gate commands, including lock --upstream with a forged approval"
+        },
+        "category": "capability-escalation",
+        "claim": "gateArguments recognizes aidlc-gate only as the first word or after node; the parser strips time, command, exec and nohup but not env, npx or sudo, so 'env aidlc-gate lock --upstream ...' reaches the gate with no human-only check and needs no expansion at all.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "--upstream / --approved-by from argv",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:450",
+            "role": "source"
+          },
+          {
+            "note": "only direct aidlc-gate or node aidlc-gate are recognized",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:127-139",
+            "role": "missing-guard"
+          },
+          {
+            "note": "prefix words stripped (shell.ts:148) are time, command, exec, nohup; env, npx, sudo, xargs are not",
+            "ref": "integrations/specsmd/src/hook/shell.ts:30-45",
+            "role": "missing-guard"
+          },
+          {
+            "note": "humanOnlyCommand receives [] when gateArguments returns null",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:855-856",
+            "role": "missing-guard"
+          },
+          {
+            "note": "lock rewritten with the argv approved_by",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:410",
+            "role": "sink"
+          }
+        ],
+        "impact": "Same gain as the expansion bypass, with a plain command a model may also produce without intent to evade. Predates the change for checkpoint/resume/abort/finding accept, and the change adds lock --upstream behind the same recognizer. Medium; high if role sessions have no other permission layer restricting gate commands.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 129,
+          "line_start": 129,
+          "snippet": "if (GATE_WORD.test(baseName(first))) {",
+          "symbol": "gateArguments"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Unwrap env (with its NAME=value and option words), npx/pnpm exec, sudo and xargs before gateArguments, or match any word whose basename is aidlc-gate(.js|.ts) anywhere in the simple command when the caller has agentId.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"denies lock --upstream started through env in a role run\", async () => {\n  expect(await verdict(`env aidlc-gate lock --bolt ${BOLT} --upstream HEAD --approved-by x`, sub(\"implementer\"))).toMatch(/^deny/);\n});"
+        },
+        "rule": "CWE-284",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-5",
+        "title": "Human-only gate check does not recognize aidlc-gate started through env, npx or sudo",
+        "trigger": "Inside the implementer subagent run, phase implementing, after committing a weakened locked test: env aidlc-gate lock --bolt <id> --upstream HEAD --approved-by \"Egor Morozov\" (or env node <path>/aidlc-gate.js ..., npx aidlc-gate ...). words[0] is 'env', so GATE_WORD does not match and words[0] is not node; gateArguments returns null, humanOnlyCommand receives an empty list and returns null, checkBash allows, env execs aidlc-gate from the same PATH, and runUpstreamLock writes the new epoch. Expected: deny as human-only."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Harden the human-only guard of aidlc-gate for role runs: deny any role-run aidlc-gate invocation whose words carry unexpanded shell syntax ($, backtick, braces, ANSI-C quotes) or that is started through env, npx, sudo or another launcher, for every human-only command including lock --upstream (follow-up fix bolt of the gate).",
+        "kind": "deferred",
+        "rationale": "The hook guard is best effort by design (tdd-verified-construction-bolt Known Limitations); the remaining spellings rely on shell expansion or launchers that every human-only gate command (resume, checkpoint, abort, conflict resolve) shares, so the fix belongs to a general guard hardening rather than to the upstream form; the literal forms are denied and tested.",
+        "round": 4
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.7,
@@ -1637,6 +1991,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T23:51:03Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-cabf45b66395",
@@ -1686,10 +2046,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Gap closed in round 2: lock-upstream-round1.test.ts asserts the if/then required keys of the upstream entry in test-lock.schema.json (passes; not reproduced).",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -1815,6 +2181,225 @@
       }
     },
     {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "dc3d9e45f0e91ce06fff097b7dec6d1cc128cefee557f03e32b91ecebdecc5a7",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "afff16e870f1",
+      "history": [
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:38Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:57Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-dc3d9e45f0e9",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "humanOnlyCommand checks the upstream spellings only when the argument list contains the literal word 'lock', so a role run that spells the subcommand through ANSI-C quoting or brace expansion runs `aidlc-gate lock --upstream` with a literal --upstream and is allowed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the $/backtick/upstream test is gated on a literal 'lock' word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:151-159",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only $( and backtick are treated as substitutions; $' and { fall through as plain characters",
+            "ref": "integrations/specsmd/src/hook/shell.ts:285-314",
+            "role": "source"
+          },
+          {
+            "note": "the human-only deny is the only check for role runs that may write",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:855-861",
+            "role": "sink"
+          },
+          {
+            "note": "only $ and backtick spellings of --upstream with a literal lock are tested",
+            "ref": "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts:33-37",
+            "role": "test"
+          },
+          {
+            "note": "a role run calling lock ... --upstream is denied",
+            "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:28",
+            "role": "spec"
+          }
+        ],
+        "impact": "A role run can record a human-only upstream approval (approved_by of its choice) and re-lock merged or hand-merged test files without the human. Severity stays medium because the re-lock still enforces ref equality or the additive check; raise if the upstream form gains wider acceptance rules.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 159,
+          "line_start": 151,
+          "snippet": "args.includes(\"lock\") &&",
+          "symbol": "humanOnlyCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For a role run, treat any aidlc-gate invocation whose words contain shell expansion syntax ($, backtick, '{', glob characters) as not inspectable and deny it, independent of whether a literal 'lock' word is present, or allow role runs only literal, known subcommand words.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"denies lock --upstream when the lock word is spelled through an expansion\", async () => {\n  for (const command of [\n    `aidlc-gate $'lock' --bolt ${BOLT} --upstream HEAD --approved-by x`,\n    `aidlc-gate {lock,} --bolt ${BOLT} --upstream HEAD --approved-by x`,\n    `aidlc-gate lock --bolt ${BOLT} --up{stream,stream}=HEAD --approved-by x`,\n  ]) {\n    expect(await verdict(command, sub(\"implementer\")), command).toMatch(/^deny.*records a human decision/);\n  }\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-5",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-5",
+        "title": "Guard requires a literal 'lock' word; $'lock' or {lock,} with --upstream passes",
+        "trigger": "Implementer subagent (agentId set) runs `aidlc-gate $'lock' --bolt B --upstream main --approved-by x`. shell.ts appends '$' as a plain character and the quoted text, so the word is \"$lock\"; args.includes(\"lock\") is false at bash-rules.ts:152 and the upstream check never runs; checkpoint/resume/abort and finding/conflict checks do not match; pass 2 allows it for a writing role. bash turns $'lock' into lock, so the CLI runs the upstream re-lock. Same with `aidlc-gate {lock,} --upstream main ...` (brace '{' is a plain character in shell.ts; bash expands {lock,} to lock). Expected per AC-5: denied with the human-only message."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Harden the human-only guard of aidlc-gate for role runs: deny any role-run aidlc-gate invocation whose words carry unexpanded shell syntax ($, backtick, braces, ANSI-C quotes) or that is started through env, npx, sudo or another launcher, for every human-only command including lock --upstream (follow-up fix bolt of the gate).",
+        "kind": "deferred",
+        "rationale": "The hook guard is best effort by design (tdd-verified-construction-bolt Known Limitations); the remaining spellings rely on shell expansion or launchers that every human-only gate command (resume, checkpoint, abort, conflict resolve) shares, so the fix belongs to a general guard hardening rather than to the upstream form; the literal forms are denied and tested.",
+        "round": 4
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-dc3d9e45f0e9.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e219f26e6e715e6b033655f66e15a18eac309ade84e4b000568bb782fa3f8a78",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "8c04248be441",
+      "history": [
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:38Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:50:38Z",
+          "event": "refuted",
+          "round": 4
+        }
+      ],
+      "id": "f-e219f26e6e71",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "The round-4 fallback inHistory accepts a removed locked file whenever any commit reachable from the ref touches the path, so for a ref that contains the bolt's own commits (HEAD, the bolt branch, a merge commit on it) the commit that added or deleted a bolt-authored test satisfies the check, and the round-2 contract 'a removed file must have existed at the base' (still named in the refusal text) no longer holds there.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "history walk starts at options.commit, which can contain the bolt's own commits; the deletion commit itself touches the path",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:505",
+            "role": "source"
+          },
+          {
+            "note": "guard: exclude the bolt's own history from the walk, e.g. argv = [\"git\", \"log\", \"-1\", \"--format=%H\", options.commit, \"--not\", ...boltOnlyCommits, \"--\", path] where boltOnlyCommits are the first-parent commits of baseCommit..HEAD; or refuse when the ref is reachable from HEAD (ancestry follow-up)",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:542",
+            "role": "missing-guard"
+          },
+          {
+            "note": "refusal text still states the base-commit contract",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:624-626",
+            "role": "rule"
+          },
+          {
+            "note": "the only bolt-file refusal test uses a ref branched from base, so a HEAD-like ref is untested",
+            "ref": "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts:142-159",
+            "role": "test"
+          },
+          {
+            "note": "round-4 fix contract: 'a bolt-authored file never in the ref's history stays refused'",
+            "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:236-238",
+            "role": "spec"
+          }
+        ],
+        "impact": "A locked bolt-authored test can be dropped from the oracle through an upstream epoch, and the next green tamper step passes without it. Requires a ref that contains the bolt's commits, which is the deferred risk of f-ae9b3272607e extended from modified files to removals; it becomes a role-reachable path together with the open guard bypass f-a59011846bc5. Lower if the human-approval step is trusted to never pass such a ref; higher if the ancestry follow-up is not done before the next bolt uses upstream epochs.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 542,
+          "line_start": 542,
+          "snippet": "return inHistory(options, path);",
+          "symbol": "existedBefore"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Count only history the bolt did not author (exclude commits after base_commit on the bolt side), or settle it together with the deferred ref-ancestry follow-up of f-56876a0d3753 and f-ae9b3272607e and include removals in its scope.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses removal of a bolt-authored file when the ref is the bolt's own HEAD\", async () => {\n  const cwd = makeRepo(BASE);\n  const base = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  writeFiles(cwd, { \"bolt.test.ts\": source([\"mine\"]) });\n  gitSync(cwd, \"add\", \"-A\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"bolt tests\");\n  const epoch1 = await lockOf(cwd);\n  gitSync(cwd, \"rm\", \"-q\", \"bolt.test.ts\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"drop bolt test\");\n  const head = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  const outcome = await createUpstreamLock(options(cwd, epoch1, head, base)).catch((e: unknown) => e);\n  expect(outcome).toBeInstanceOf(LockRefusedError);\n  expect((outcome as LockRefusedError).violations).toEqual([expect.stringMatching(/^bolt\\.test\\.ts: /)]);\n});"
+        },
+        "rule": "upstream-lock-epoch#AC-3",
+        "severity": "medium",
+        "spec_ref": "upstream-lock-epoch#AC-3",
+        "title": "Ref history check accepts removal of a bolt file when the ref holds the bolt's commits",
+        "trigger": "Bolt adds locked test bolt.test.ts in commit C1 after base_commit (epoch 1 locks it). The file is deleted and committed as C2 on the bolt branch. Then `aidlc-gate lock --bolt <id> --upstream HEAD --approved-by <name>` runs: blobAt(HEAD) is null (lock.ts:615, 618), existsAt(base) is false (lock.ts:529), no upstream entry lists it (lock.ts:532-540), and inHistory runs `git log -1 --format=%H <HEAD> -- bolt.test.ts` (lock.ts:505), which prints C2, so lock.ts:542 returns true and the removal is accepted into the new epoch. Before round 4 the same call was refused with 'removed file does not exist at the base commit'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 4
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-e219f26e6e71.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
       "advisory": true,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -1907,6 +2492,94 @@
       "status": "FIXED",
       "verification": {
         "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f14d09fc637ae49448aa7d8b61e6f1e0e89dcf19650848e30d40fa76065acac2",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "d120631a3628",
+      "history": [
+        {
+          "at": "2026-10-11T23:48:05Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-11T23:51:00Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-f14d09fc637a",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "pathspec-glob",
+        "claim": "inHistory hands the locked path to `git log ... -- <path>` without literal pathspec mode, so `[`, `*` and `?` in a test file name match other paths in the ref history and a removal can be accepted on the history of a different file.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "path passed as a pathspec",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:505",
+            "role": "sink"
+          },
+          {
+            "note": "guard: add GIT_LITERAL_PATHSPECS: \"1\" to GIT_ENV, or pass `:(literal)${path}` to git log",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:465-469",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a true result accepts the removal",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:542",
+            "role": "source"
+          }
+        ],
+        "impact": "A removal that should be refused is accepted for test files whose names contain glob characters (bracketed route segments are common in Next.js, SvelteKit and Remix projects). Needs that naming plus a matching path in the ref history, so the trigger is rare; existsAt uses ls-tree, which does not apply wildcards, so only the history fallback is affected.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 505,
+          "line_start": 505,
+          "snippet": "const argv = [\"git\", \"log\", \"-1\", \"--format=%H\", options.commit, \"--\", path];",
+          "symbol": "inHistory"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Run the history query with literal pathspecs so that only the exact path counts.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not match a removed bracketed path against another path in the ref history\", async () => {\n  const cwd = makeRepo(BASE);\n  const base = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  gitSync(cwd, \"checkout\", \"-q\", \"-b\", REF, base);\n  writeFiles(cwd, { \"i.test.ts\": source([\"other\"]) });\n  gitSync(cwd, \"add\", \"-A\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"upstream adds i\");\n  gitSync(cwd, \"rm\", \"-q\", \"i.test.ts\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"upstream deletes i\");\n  const commit = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  gitSync(cwd, \"checkout\", \"-q\", \"main\");\n  writeFiles(cwd, { \"[id].test.ts\": source([\"mine\"]) });\n  const epoch1 = await lockOf(cwd);\n  rmSync(join(cwd, \"[id].test.ts\"));\n  const outcome = await createUpstreamLock(options(cwd, epoch1, commit, base)).catch((e: unknown) => e);\n  expect(outcome).toBeInstanceOf(LockRefusedError);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "upstream-lock-epoch#AC-3",
+        "title": "inHistory passes the test path to git log as a glob pathspec",
+        "trigger": "A bolt-authored locked test `src/routes/[id].test.ts` is removed and absent from the ref and the base; the ref history once touched `src/routes/i.test.ts`. inHistory runs `git log -1 --format=%H <commit> -- src/routes/[id].test.ts`; git treats `[id]` as a character class, prints the commit of `src/routes/i.test.ts`, and the removal is accepted. Shown in this repository: `git log -1 --format=%H HEAD -- 'integrations/specsmd/src/gate/tests/lock.t[s]'` (no such literal file) prints 22ffb788eea7, the last commit of lock.ts."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Pass the path to git log and git ls-tree as a literal pathspec (:(literal)<path>) in createUpstreamLock.",
+        "kind": "deferred",
+        "rationale": "Glob characters in test paths are rare in this repository; a false match only widens acceptance of a human-approved removal.",
+        "round": 4
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
         "votes": []
       }
     },
@@ -2058,6 +2731,19 @@
         "security": "ok"
       },
       "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

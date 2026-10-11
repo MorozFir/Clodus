@@ -239,3 +239,9 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
   word with `$` or a backtick, or a word containing `upstream`.
 - Extra round: red-3-1 exit 0 (linked f-60f1db440d1f, f-a59011846bc5); lock epoch 6 (extension).
   Green-3-1 exit 0, reviewed tree 9b67c4cbda13.
+- Round 4: ingest fixed f-60f1db440d1f; f-a59011846bc5 still present (guard bypass through expansion of `lock` itself).
+  Decide escalated `decision-needed` with no round left; dispositions by Egor Morozov (delegated policy): deferred the
+  guard bypasses f-a59011846bc5, f-dc3d9e45f0e9, f-b7a4f18dfea2 to a general guard-hardening follow-up (gap shared by
+  all human-only gate commands; hook is best effort by design), deferred f-306bd61451fd and f-f14d09fc637a, accepted
+  f-9363ce4aaf73, f-66b3d0d4bdba, f-aad1cff49883, f-23e42f4d7bea, f-cabf45b66395; resumed; decide `done` (clean).
+- CP-C: approved by Egor Morozov (delegated policy, recommended option "Approve").

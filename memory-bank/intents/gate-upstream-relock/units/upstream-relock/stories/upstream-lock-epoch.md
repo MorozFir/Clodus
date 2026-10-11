@@ -2,11 +2,11 @@
 id: upstream-lock-epoch
 unit: upstream-relock
 intent: gate-upstream-relock
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T19:43:09Z
+created: 2026-10-11T19:43:09.000Z
 assigned_bolt: upstream-relock-lock-kind
-implemented: false
+implemented: true
 ---
 
 # Story: upstream-lock-epoch
