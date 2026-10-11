@@ -3,13 +3,13 @@ id: research-gateway-fetch-charset
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - fetch-charset-and-truncation
-created: 2026-10-10T14:31:23Z
-started: 2026-10-10T19:40:00Z
-completed: null
-current_stage: plan
+created: 2026-10-10T14:31:23.000Z
+started: 2026-10-10T19:40:00.000Z
+completed: "2026-10-11T15:01:54Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - research-gateway-routing
@@ -28,7 +28,6 @@ work_branch: feature/researcher-agent--construction--research-gateway-fetch-char
 owned_paths:
   - internal/research/fetch/*.go
   - internal/research/fetch/testdata/**
-  # extension approved at CP-A (2026-10-10): recordPage passes Truncated to the fetch log (AC-6/AC-7)
   - internal/research/tools/service.go
   - internal/research/tools/fetch_truncated_log_test.go
 verification:

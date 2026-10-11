@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 5 |
+| OPEN | 0 |
 | FIXED | 2 |
 | REFUTED | 1 |
-| ACCEPTED | 1 |
+| ACCEPTED | 6 |
 
 | Severity | Count |
 |---|---|
@@ -41,53 +41,7 @@ none
 
 ## Open advisory
 
-### f-175d000f1329
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `internal/research/fetch/charset.go:147 (sniffLegacy)`
-- **Title:** Notes claim undeclared pages in an unlisted charset fall back to windows-1252
-- **Spec:** `fetch-charset-and-truncation#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c8e620acf09e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/fetch/charset.go:133 (sniffLegacy)`
-- **Title:** Sniff window that starts at a lone symbol byte ties and picks windows-1251
-- **Spec:** `fetch-charset-and-truncation#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-dad5830feb38
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/fetch/charset_declared_test.go:27 (TestFetch_DeclaredCharsetFromHeaderWins)`
-- **Title:** Traceability omits the declared-charset and ISO-8859-1 tests of AC-1 and AC-3
-- **Spec:** `fetch-charset-and-truncation#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-8994dfb37a10
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/research/fetch/charset.go:21 (sniffSample)`
-- **Title:** sniffSample comment still describes the leading bytes of the body
-- **Spec:** `fetch-charset-and-truncation#AC-3`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -131,6 +85,54 @@ none
 
 ## Accepted/Deferred
 
+### f-175d000f1329
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `internal/research/fetch/charset.go:147 (sniffLegacy)`
+- **Title:** Notes claim undeclared pages in an unlisted charset fall back to windows-1252
+- **Spec:** `fetch-charset-and-truncation#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: low/info advisory; deferred at CP-C (follow-up: fetch charset polish)
+
+### f-5ae779b3fcb2
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.82
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/charset.go:97 (decodeWith)`
+- **Title:** Cut inside a GB18030 four-byte or ISO-2022-JP escape leaves residue
+- **Spec:** `fetch-charset-and-truncation#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: low/info advisory; deferred at CP-C (follow-up: fetch charset polish)
+
+### f-c8e620acf09e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/charset.go:133 (sniffLegacy)`
+- **Title:** Sniff window that starts at a lone symbol byte ties and picks windows-1251
+- **Spec:** `fetch-charset-and-truncation#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: low/info advisory; deferred at CP-C (follow-up: fetch charset polish)
+
+### f-dad5830feb38
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/fetch/charset_declared_test.go:27 (TestFetch_DeclaredCharsetFromHeaderWins)`
+- **Title:** Traceability omits the declared-charset and ISO-8859-1 tests of AC-1 and AC-3
+- **Spec:** `fetch-charset-and-truncation#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: low/info advisory; deferred at CP-C (follow-up: fetch charset polish)
+
 ### f-1a5221cd0290
 
 - **Status:** ACCEPTED
@@ -143,19 +145,21 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: info; approved deferral (follow-up: research-gateway-fetch-charset follow-up: treat replacement-encoding labels (iso-2022-kr, hz-gb-2312, csiso2022kr) as undeclared charset)
 
+### f-8994dfb37a10
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/fetch/charset.go:21 (sniffSample)`
+- **Title:** sniffSample comment still describes the leading bytes of the body
+- **Spec:** `fetch-charset-and-truncation#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: low/info advisory; deferred at CP-C (follow-up: fetch charset polish)
+
 ## Pre-existing
 
-### f-5ae779b3fcb2
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.82
-- **Roles:** edge-case
-- **Location:** `internal/research/fetch/charset.go:97 (decodeWith)`
-- **Title:** Cut inside a GB18030 four-byte or ISO-2022-JP escape leaves residue
-- **Spec:** `fetch-charset-and-truncation#AC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Suppressed
 
