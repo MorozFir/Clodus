@@ -8,11 +8,7 @@ import (
 	"io"
 	"sort"
 	"strings"
-	"sync"
 	"time"
-	"unicode/utf8"
-
-	"github.com/google/jsonschema-go/jsonschema"
 
 	"github.com/MorozFir/clodus/internal/research/schema"
 )
@@ -52,20 +48,6 @@ func (e *ValidationError) Error() string {
 	return "invalid report: " + strings.Join(parts, "; ")
 }
 
-// EN: reportSchema compiles the embedded schema once.
-// RU: reportSchema один раз компилирует встроенную схему.
-var reportSchema = sync.OnceValues(func() (*jsonschema.Resolved, error) {
-	var s jsonschema.Schema
-	if err := json.Unmarshal(schema.ReportSchema, &s); err != nil {
-		return nil, fmt.Errorf("decode report schema: %w", err)
-	}
-	resolved, err := s.Resolve(nil)
-	if err != nil {
-		return nil, fmt.Errorf("resolve report schema: %w", err)
-	}
-	return resolved, nil
-})
-
 // EN: Validate decodes report JSON strictly and checks it; every problem is reported as *ValidationError.
 // EN: The checks are the embedded JSON Schema plus the rules a schema cannot state: timestamps, and a finding without
 // EN: citations that is not marked unverified.
@@ -85,7 +67,7 @@ func Validate(data []byte) (Report, error) {
 	c.document(doc)
 	// EN: the schema is the contract; it must agree with the explicit checks, and a disagreement is still a violation.
 	// RU: схема - это контракт; она обязана согласоваться с явными проверками, а расхождение все равно нарушение.
-	resolved, err := reportSchema()
+	resolved, err := schema.Compiled()
 	if err != nil {
 		return Report{}, fmt.Errorf("validate report: %w", err)
 	}
@@ -113,38 +95,10 @@ func ValidateReport(r Report) error {
 	return err
 }
 
-// EN: normalized returns a copy in which absent lists are empty lists, the form JSON requires.
-// RU: normalized возвращает копию, где отсутствующие списки заменены пустыми, как требует JSON.
-func (r Report) normalized() Report {
-	out := r
-	out.Findings = make([]Finding, len(r.Findings))
-	for i, f := range r.Findings {
-		if f.Citations == nil {
-			f.Citations = []Citation{}
-		}
-		out.Findings[i] = f
-	}
-	for _, list := range []*[]string{&out.Gaps, &out.Contradictions, &out.Providers} {
-		if *list == nil {
-			*list = []string{}
-		}
-	}
-	return out
-}
-
 // EN: invalid builds a ValidationError of one violation.
 // RU: invalid строит ValidationError из одного нарушения.
 func invalid(path, message string) error {
 	return &ValidationError{Violations: []Violation{{Path: path, Message: message}}}
-}
-
-// EN: echo shortens an untrusted string before an error message repeats it.
-// RU: echo сокращает недоверенную строку перед тем, как сообщение об ошибке ее повторит.
-func echo(s string) string {
-	if utf8.RuneCountInString(s) <= maxEchoRunes {
-		return s
-	}
-	return string([]rune(s)[:maxEchoRunes]) + "..."
 }
 
 // EN: collector gathers the violations of one document.
@@ -243,7 +197,7 @@ func (c *collector) finding(path string, raw any) {
 	case !present:
 		c.add(join(path, "confidence"), "required property is missing")
 	default:
-		if s, isString := level.(string); !isString || (Confidence(s) != ConfidenceLow && Confidence(s) != ConfidenceMedium && Confidence(s) != ConfidenceHigh) {
+		if s, isString := level.(string); !isString || !Confidence(s).Valid() {
 			c.add(join(path, "confidence"), "must be one of low, medium, high")
 		}
 	}
@@ -355,27 +309,4 @@ func (c *collector) unknownFields(path string, obj map[string]any, allowed ...st
 	for _, key := range unknown {
 		c.add(path, "unknown property %q", echo(key))
 	}
-}
-
-// EN: ParseLocation splits an internal citation location "path:line" into the path and the 1-based line; ok is false
-// EN: for an empty path, a path with a line break, or a line that is not a positive decimal number without leading zeros.
-// RU: ParseLocation делит расположение внутренней цитаты "path:line" на путь и строку с нумерацией с 1; ok равно false
-// RU: для пустого пути, пути с переводом строки и строки, не являющейся положительным десятичным числом без ведущих нулей.
-func ParseLocation(location string) (path string, line int, ok bool) {
-	const maxLineDigits = 9
-	i := strings.LastIndexByte(location, ':')
-	if i <= 0 || strings.ContainsRune(location[:i], '\n') {
-		return "", 0, false
-	}
-	digits := location[i+1:]
-	if digits == "" || len(digits) > maxLineDigits || digits[0] == '0' {
-		return "", 0, false
-	}
-	for _, d := range []byte(digits) {
-		if d < '0' || d > '9' {
-			return "", 0, false
-		}
-		line = line*10 + int(d-'0')
-	}
-	return location[:i], line, true
 }

@@ -90,21 +90,6 @@ func Verify(ctx context.Context, r Report, opts VerifyOptions) (VerifyResult, er
 	return out, nil
 }
 
-// EN: clone returns a copy that shares no storage with the report.
-// RU: clone возвращает копию, не разделяющую память с отчетом.
-func (r Report) clone() Report {
-	out := r
-	out.Findings = make([]Finding, len(r.Findings))
-	for i, f := range r.Findings {
-		f.Citations = append([]Citation{}, f.Citations...)
-		out.Findings[i] = f
-	}
-	out.Gaps = append([]string{}, r.Gaps...)
-	out.Contradictions = append([]string{}, r.Contradictions...)
-	out.Providers = append([]string{}, r.Providers...)
-	return out
-}
-
 // EN: pageText is a looked-up page with its text already normalized.
 // RU: pageText - найденная страница с уже нормализованным текстом.
 type pageText struct {

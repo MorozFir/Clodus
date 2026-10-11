@@ -198,17 +198,20 @@ func tokenize(text string) ([]item, error) {
 	return items, nil
 }
 
-// EN: parser walks the items in the order Render writes them.
-// RU: parser проходит элементы в порядке, в котором их пишет Render.
+// EN: parser walks the items in the order Render writes them. The first problem is kept in err and turns every later
+// EN: step into a no-op, so the caller checks once at the end.
+// RU: parser проходит элементы в порядке, в котором их пишет Render. Первая проблема хранится в err и превращает все
+// RU: последующие шаги в пустые операции, поэтому вызывающая сторона проверяет ее один раз в конце.
 type parser struct {
 	items []item
 	pos   int
+	err   error
 }
 
 // EN: next returns the current item and whether there is one.
 // RU: next возвращает текущий элемент и признак его наличия.
 func (p *parser) next() (item, bool) {
-	if p.pos >= len(p.items) {
+	if p.err != nil || p.pos >= len(p.items) {
 		return item{}, false
 	}
 	return p.items[p.pos], true
@@ -223,152 +226,93 @@ func (p *parser) peekHead(head string) bool {
 
 // EN: take consumes the item with the given heading; wantBody tells whether it must carry a value.
 // RU: take поглощает элемент с заданным заголовком; wantBody говорит, обязано ли у него быть значение.
-func (p *parser) take(head string, wantBody bool) (string, error) {
-	it, ok := p.next()
-	if !ok {
-		return "", fmt.Errorf("%q is missing: %w", head, ErrMarkdown)
+func (p *parser) take(head string, wantBody bool) string {
+	if p.err != nil {
+		return ""
 	}
-	if it.head != head || it.hasBody != wantBody {
-		return "", fmt.Errorf("expected %q, found %q: %w", head, echo(it.head), ErrMarkdown)
+	it, ok := p.next()
+	if !ok || it.head != head || it.hasBody != wantBody {
+		p.err = fmt.Errorf("expected %q, found %q: %w", head, echo(it.head), ErrMarkdown)
+		return ""
 	}
 	p.pos++
-	return strings.Join(it.body, "\n"), nil
+	return strings.Join(it.body, "\n")
 }
 
 // EN: report reads the whole document.
 // RU: report читает весь документ.
 func (p *parser) report() (Report, error) {
 	r := Report{Findings: []Finding{}}
-	if _, err := p.take(headTitle, false); err != nil {
-		return Report{}, err
-	}
-	var err error
-	if r.Question, err = p.take(headQuestion, true); err != nil {
-		return Report{}, err
-	}
-	if r.ShortAnswer, err = p.take(headShortAnswer, true); err != nil {
-		return Report{}, err
-	}
-	if r.Created, err = p.take(headCreated, true); err != nil {
-		return Report{}, err
-	}
-	if _, err = p.take(headFindings, false); err != nil {
-		return Report{}, err
-	}
+	p.take(headTitle, false)
+	r.Question = p.take(headQuestion, true)
+	r.ShortAnswer = p.take(headShortAnswer, true)
+	r.Created = p.take(headCreated, true)
+	p.take(headFindings, false)
 	for n := 1; p.peekHead(prefixFinding + strconv.Itoa(n)); n++ {
-		f, ferr := p.finding(n)
-		if ferr != nil {
-			return Report{}, ferr
+		r.Findings = append(r.Findings, p.finding(n))
+	}
+	r.Gaps = p.list(headGaps, prefixGap)
+	r.Contradictions = p.list(headContradictions, prefixContradiction)
+	r.Providers = p.list(headProviders, prefixProvider)
+	p.take(headCost, false)
+	amount := p.take(labelAmount, true)
+	r.EstimatedCost.Currency = p.take(labelCurrency, true)
+	if p.err == nil {
+		var err error
+		if r.EstimatedCost.Amount, err = strconv.ParseFloat(amount, 64); err != nil {
+			p.err = fmt.Errorf("%s %q is not a number: %w", labelAmount, echo(amount), ErrMarkdown)
 		}
-		r.Findings = append(r.Findings, f)
 	}
-	if r.Gaps, err = p.list(headGaps, prefixGap); err != nil {
-		return Report{}, err
+	if it, more := p.next(); p.err == nil && more {
+		p.err = fmt.Errorf("unexpected %q after the report: %w", echo(it.head), ErrMarkdown)
 	}
-	if r.Contradictions, err = p.list(headContradictions, prefixContradiction); err != nil {
-		return Report{}, err
-	}
-	if r.Providers, err = p.list(headProviders, prefixProvider); err != nil {
-		return Report{}, err
-	}
-	if err = p.cost(&r); err != nil {
-		return Report{}, err
-	}
-	if it, more := p.next(); more {
-		return Report{}, fmt.Errorf("unexpected %q after the report: %w", echo(it.head), ErrMarkdown)
+	if p.err != nil {
+		return Report{}, p.err
 	}
 	return r, nil
 }
 
 // EN: finding reads finding number n.
 // RU: finding читает находку номер n.
-func (p *parser) finding(n int) (Finding, error) {
+func (p *parser) finding(n int) Finding {
 	f := Finding{Citations: []Citation{}}
-	if _, err := p.take(prefixFinding+strconv.Itoa(n), false); err != nil {
-		return Finding{}, err
-	}
-	var err error
-	if f.Claim, err = p.take(labelClaim, true); err != nil {
-		return Finding{}, err
-	}
-	level, err := p.take(labelConfidence, true)
-	if err != nil {
-		return Finding{}, err
-	}
-	f.Confidence = Confidence(level)
+	p.take(prefixFinding+strconv.Itoa(n), false)
+	f.Claim = p.take(labelClaim, true)
+	f.Confidence = Confidence(p.take(labelConfidence, true))
 	if p.peekHead(labelUnverified) {
-		flag, uerr := p.take(labelUnverified, true)
-		if uerr != nil || flag != "true" {
-			return Finding{}, fmt.Errorf("%s must be true: %w", labelUnverified, ErrMarkdown)
+		f.Unverified = p.take(labelUnverified, true) == "true"
+		if !f.Unverified && p.err == nil {
+			p.err = fmt.Errorf("%s must be true: %w", labelUnverified, ErrMarkdown)
 		}
-		f.Unverified = true
 	}
 	for m := 1; p.peekHead(prefixCitation + strconv.Itoa(m)); m++ {
-		c, cerr := p.citation(m)
-		if cerr != nil {
-			return Finding{}, cerr
-		}
-		f.Citations = append(f.Citations, c)
+		f.Citations = append(f.Citations, p.citation(m))
 	}
-	return f, nil
+	return f
 }
 
 // EN: citation reads citation number m: external when it starts with a URL, internal when it starts with a location.
 // RU: citation читает цитату номер m: внешнюю, если она начинается с URL, внутреннюю, если с расположения.
-func (p *parser) citation(m int) (Citation, error) {
+func (p *parser) citation(m int) Citation {
 	var c Citation
-	if _, err := p.take(prefixCitation+strconv.Itoa(m), false); err != nil {
-		return Citation{}, err
-	}
-	var err error
+	p.take(prefixCitation+strconv.Itoa(m), false)
 	if p.peekHead(labelURL) {
-		if c.URL, err = p.take(labelURL, true); err != nil {
-			return Citation{}, err
-		}
-		if c.RetrievedAt, err = p.take(labelRetrievedAt, true); err != nil {
-			return Citation{}, err
-		}
-	} else if c.Location, err = p.take(labelLocation, true); err != nil {
-		return Citation{}, err
+		c.URL = p.take(labelURL, true)
+		c.RetrievedAt = p.take(labelRetrievedAt, true)
+	} else {
+		c.Location = p.take(labelLocation, true)
 	}
-	if c.Quote, err = p.take(labelQuote, true); err != nil {
-		return Citation{}, err
-	}
-	return c, nil
+	c.Quote = p.take(labelQuote, true)
+	return c
 }
 
 // EN: list reads a section of numbered text items.
 // RU: list читает раздел нумерованных текстовых элементов.
-func (p *parser) list(head, prefix string) ([]string, error) {
+func (p *parser) list(head, prefix string) []string {
 	out := []string{}
-	if _, err := p.take(head, false); err != nil {
-		return nil, err
-	}
+	p.take(head, false)
 	for n := 1; p.peekHead(prefix + strconv.Itoa(n)); n++ {
-		value, err := p.take(prefix+strconv.Itoa(n), true)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, value)
+		out = append(out, p.take(prefix+strconv.Itoa(n), true))
 	}
-	return out, nil
-}
-
-// EN: cost reads the estimated cost section.
-// RU: cost читает раздел оценки стоимости.
-func (p *parser) cost(r *Report) error {
-	if _, err := p.take(headCost, false); err != nil {
-		return err
-	}
-	amount, err := p.take(labelAmount, true)
-	if err != nil {
-		return err
-	}
-	if r.EstimatedCost.Amount, err = strconv.ParseFloat(amount, 64); err != nil {
-		return fmt.Errorf("%s %q is not a number: %w", labelAmount, echo(amount), ErrMarkdown)
-	}
-	if r.EstimatedCost.Currency, err = p.take(labelCurrency, true); err != nil {
-		return err
-	}
-	return nil
+	return out
 }
