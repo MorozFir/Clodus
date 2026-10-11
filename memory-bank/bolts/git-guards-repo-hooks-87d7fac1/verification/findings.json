@@ -4,6 +4,111 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "124fcc11e1207c7b335708f1115abbbf5cb8f7d863970401f999862186e0c0c0",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "98f99116fd8f",
+      "history": [
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-124fcc11e120",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The section check of configProblem tests the old and the new name of a rename only against PROTECTED_SECTIONS (core, aidlc), so renaming an unprotected section to include or includeIf.<condition> produces the include.path key that the round-1 fix protects in isProtectedKey, and the guard allows both steps.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: treat the section roots \"include\" and \"includeif\" as protected for rename targets, e.g. const PROTECTED_SECTIONS = new Set([\"core\", \"aidlc\", \"include\", \"includeif\"]); (or check only names.slice(1) of a rename against the include roots if removing an include section should stay allowed)",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1971-1978",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the round-1 fix protects include.path and includeIf.<condition>.path as keys, not as sections",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1895-1902",
+            "role": "source"
+          },
+          {
+            "note": "step 1 `git config foo.path <file>` is an allowed write of an unprotected key",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1986-1992",
+            "role": "sink"
+          },
+          {
+            "note": "the round-1 repro covers rename into core and aidlc only",
+            "ref": "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts:60-75",
+            "role": "test"
+          }
+        ],
+        "impact": "The repository hooks stop running for later commits through the Bash guard, the same effect as f-b6a373cdfe55 by a two-step route the fix did not close. Medium because push stays human-only; it would be high if the hooks were the only control on a publishing path. Removing an include section (remove-section include) only disables an include and is not harmful, so the check needs at least the new name of a rename.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1830,
+          "line_start": 1830,
+          "snippet": "const PROTECTED_SECTIONS = new Set([\"core\", \"aidlc\"]);",
+          "symbol": "PROTECTED_SECTIONS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the section check cover every section whose keys the guard protects: a rename whose new name is include or includeIf.<condition> is denied like a write of include.path.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"denies rename-section into include and includeIf in every spelling\", async () => {\n  const root = makeProject();\n  const commands = [\n    \"git config rename-section foo include\",\n    \"git config --rename-section foo include\",\n    \"git config rename-section foo INCLUDE\",\n    \"git config rename-section foo includeIf.onbranch:feature/x\",\n    \"git config --rename-section foo includeif.gitdir:/tmp/\",\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, \"hooks-config\"));\n});"
+        },
+        "rule": "install-git-hooks#EC-4",
+        "severity": "medium",
+        "spec_ref": "install-git-hooks#EC-4",
+        "title": "rename-section into include or includeIf creates an include.path the guard allows",
+        "trigger": "Step 1: `git config foo.path /tmp/x.cfg` (key foo.path, isProtectedKey false at git-rules.ts:1990, allow); /tmp/x.cfg contains `[core]\\n\\thooksPath = /dev/null`. Step 2: `git config rename-section foo include` (or `git config --rename-section foo include`, or `rename-section foo includeIf.onbranch:feature/x`): names = [\"foo\", \"include\"] at git-rules.ts:1968-1970, neither root is in PROTECTED_SECTIONS and neither has dynamic text, so `hit` is undefined and configProblem returns null at 1976-1977; checkGit allows. The local config now holds `[include] path = /tmp/x.cfg` after the [core] section, so the included core.hooksPath wins. Expected: step 2 denied with rule hooks-config, as `git config include.path /tmp/x.cfg` is."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT_CONFIG_* environment forms); the Bash guard is best effort and hooks status reports a changed installation",
+        "kind": "deferred",
+        "rationale": "Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-124fcc11e120.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
       "confidence": 0.9,
       "fingerprint": "1837d68ef390adf62c672568b10083ea813f921ea2aa4cf56767f5e4af624b80",
       "first_round": 1,
@@ -92,6 +197,125 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "27375a093bccb0e60c4e96eae5449540c9468af67c96fe629a734d9e0f8c9403",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "148e4bcc5808",
+      "history": [
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-27375a093bcc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a role run or main session, steered by its task or by repository content",
+          "gain": "removes or overrides core.hooksPath through the Bash guard, disabling the repository hooks"
+        },
+        "category": "parser-differential",
+        "claim": "configProblem recognises --unset-all, --remove-section, --rename-section, --file, --type and --comment only when spelled in full, while git config (parse-options) accepts any unambiguous prefix, so abbreviated forms that remove or rewrite core.hooksPath are classified as reads or as writes of an unrelated key and allowed.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Bash command line of any caller reaches configProblem(git.rest) for git config",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2076-2081",
+            "role": "source"
+          },
+          {
+            "note": "exact Set lookup of write options; no prefix matching",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1928",
+            "role": "missing-guard"
+          },
+          {
+            "note": "--remove-section/--rename-section and value-taking options matched only by full name",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1930-1937",
+            "role": "missing-guard"
+          },
+          {
+            "note": "--edit is matched by prefix with isLong, showing the intended abbreviation handling",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1929",
+            "role": "rule"
+          },
+          {
+            "note": "writes false or wrong key leads to null, i.e. allow",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1986-1992",
+            "role": "sink"
+          },
+          {
+            "note": "EC-4 denies --unset-all, --remove-section of core and any scope option",
+            "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47",
+            "role": "spec"
+          }
+        ],
+        "impact": "The model disables or redirects the repository hooks through the Bash guard that EC-4 requires to deny it, after which indirect commits (the documented backstop case) on protected branches or with forbidden message content are no longer refused locally. Medium because push stays human-only; it would be high if the hooks were the only control on a publishing path.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1937,
+          "line_start": 1927,
+          "snippet": "write = write || CONFIG_WRITE_OPTIONS.has(name);",
+          "symbol": "configProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve each long option of git config by unambiguous prefix against the full option list (as isLong already does for --edit) before classifying it, or deny any git config invocation whose long option is not an exact known name.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('denies abbreviated git config long options on core.hooksPath', async () => {\n  const root = makeProject();\n  const commands = [\n    'git config --unset-a core.hooksPath',\n    'git config --remove-sec core',\n    'git config --rename-sec foo core',\n    'git config --fil .git/config core.hooksPath /dev/null',\n    'git config --ty path core.hooksPath /dev/null',\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, 'hooks-config'));\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "install-git-hooks#EC-4",
+        "title": "hooks-config matches git config long options only by full name; git accepts abbreviations",
+        "trigger": "A role run executes `git config --unset-a core.hooksPath` (name '--unset-a' is not in CONFIG_WRITE_OPTIONS, keyed.length is 1, read and write are false, so writes is false and configProblem returns null; git runs --unset-all), or `git config --remove-sec core` (section stays null, key 'core', no write; git removes the whole [core] section), or `git config --fil .git/config core.hooksPath /dev/null` / `git config --ty path core.hooksPath /dev/null` (the abbreviated value option is not in CONFIG_WITH_VALUE, so its value '.git/config' / 'path' becomes the key and the protected key core.hooksPath is never examined). Each returns allow from checkGit; expected: hooks-config denial as for the full spellings. The same function already treats --edit with isLong(name, \"--edit\", 4), and bypassProblem treats --no-verify by prefix, so the abbreviation rule is known but not applied to the other options."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT_CONFIG_* environment forms); the Bash guard is best effort and hooks status reports a changed installation",
+        "kind": "deferred",
+        "rationale": "Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-27375a093bcc.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "2896a14619185443b8243bc019bce43389904e426866a8d7e6f6bf75015d1a7a",
       "first_round": 1,
@@ -108,10 +332,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:24Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-2896a1461918",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -152,16 +388,136 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Assert usage text in the missing message-file test",
+        "kind": "deferred",
+        "rationale": "Weak oracle of a test that also checks the exit code; behaviour verified by functional review",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
           {
             "lens": "independent",
             "ref": "round-1/triage/f-2896a1461918.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "67367c024222ca450be6250ae0c2e63036801bff4ddb9818b09fc6808bf421c0",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ee84ec5dcaab",
+      "history": [
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-67367c024222",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a role run or main session",
+          "gain": "runs git commands from that command line with the repository hooks disabled"
+        },
+        "category": "capability-escalation",
+        "claim": "environmentProblem denies only assignments written directly before the git word whose literal text contains core.hooksPath, so the same command-scope configuration set through include.path, through a shell variable, or through `export` earlier in the same command line is allowed and disables the hooks.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "assignments before the command word are collected as dequoted text, variables unexpanded",
+            "ref": "integrations/specsmd/src/hook/shell.ts:138-139",
+            "role": "source"
+          },
+          {
+            "note": "only core.hookspath literal is matched; include.path, includeIf.*.path and $ references pass",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2024-2027",
+            "role": "missing-guard"
+          },
+          {
+            "note": "export/declare commands are skipped; their environment is not attributed to later git invocations",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:641-673",
+            "role": "missing-guard"
+          },
+          {
+            "note": "null reason leads to no hooks-config denial",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2076-2082",
+            "role": "sink"
+          },
+          {
+            "note": "EC-5: GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> naming core.hooksPath are denied",
+            "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:48",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every git process started from that command line (including indirect ones such as scripts or xargs, the backstop case) runs without the repository hooks. Medium because push stays human-only and the direct git commit is still checked by the other Bash guard rules; the export form belongs to the same class as the accepted residual f-792316542899 if the bolt owner treats it as outside the guard.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 2032,
+          "line_start": 2023,
+          "snippet": "/core\\.hookspath/i.test(item),",
+          "symbol": "environmentProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply isProtectedKey (and the dynamic-text check) to GIT_CONFIG_KEY_<n> values and GIT_CONFIG_PARAMETERS entries, and deny GIT_CONFIG_COUNT/KEY/PARAMETERS set through export, declare or env anywhere in the inspected command line, or record the export/env forms explicitly as residual by design.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('denies GIT_CONFIG_* forms that reach core.hooksPath indirectly', async () => {\n  const root = makeProject();\n  const commands = [\n    \"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0=/tmp/x.cfg git commit -m 'feat(x): y'\",\n    \"GIT_CONFIG_PARAMETERS=\\\"'include.path'='/tmp/x.cfg'\\\" git status\",\n    \"K=core.hooksPath; GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=$K GIT_CONFIG_VALUE_0=/dev/null git commit -m 'feat(x): y'\",\n    \"export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null; git commit -m 'feat(x): y'\",\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, 'hooks-config'));\n});"
+        },
+        "rule": "CWE-184",
+        "severity": "medium",
+        "spec_ref": "install-git-hooks#EC-5",
+        "title": "GIT_CONFIG_* environment check misses include.path, variable values and export",
+        "trigger": "Any of: (1) `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0=/tmp/x.cfg git commit -m 'feat(x): y'` with /tmp/x.cfg setting core.hooksPath=/dev/null (the regex at line 2027 tests only core.hookspath); (2) `K=core.hooksPath; GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=$K GIT_CONFIG_VALUE_0=/dev/null git commit ...` (the assignment text is '$K', no DYNAMIC_TEXT check); (3) `export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null; git commit ...` (the git invocation carries no assignments; collect() at line 641-673 does not track export). Command-scope configuration is read after the local scope, so it overrides the installed core.hooksPath. Each is allowed by checkGit; expected: hooks-config denial as for the literal assignment form EC-5 names."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT_CONFIG_* environment forms); the Bash guard is best effort and hooks status reports a changed installation",
+        "kind": "deferred",
+        "rationale": "Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-67367c024222.independent.json",
             "verdict": "confirm"
           }
         ]
@@ -462,7 +818,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "7bc97a60a6952516f641cd0d4760b09eb7f9e2c67929ca8833faae2d7478251b",
       "first_round": 1,
@@ -479,10 +835,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-7bc97a60a695",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -538,10 +906,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Recognise the merge editor template and localized templates in commit-msg cleanup resolution (with f-89600ed36b46)",
+        "kind": "deferred",
+        "rationale": "Heuristic of D8 covers the editor commit template; a default merge message is refused by the validator",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -750,6 +1124,115 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8f0912731756065116830ecc2f1b3c3cf4e2ffeba0150cc54dcc3ab88cc6e453",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "765692f6c2ce",
+      "history": [
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-8f0912731756",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a role run or main session",
+          "gain": "overrides core.hooksPath through an included config file and disables the repository hooks"
+        },
+        "category": "parser-differential",
+        "claim": "The section check protects only the core and aidlc sections, so a section with an unprotected name holding `path = <file>` can be renamed to `include` or `includeIf.<cond>`, producing an include.path entry that the direct key check denies.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command line reaches configProblem",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2076-2081",
+            "role": "source"
+          },
+          {
+            "note": "PROTECTED_SECTIONS = core, aidlc; include and includeif missing",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1830",
+            "role": "missing-guard"
+          },
+          {
+            "note": "include.path and includeIf.*.path are protected keys, so the rule intends to block includes",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1895-1901",
+            "role": "rule"
+          },
+          {
+            "note": "returns null (allow) when no protected section is named",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1976-1978",
+            "role": "sink"
+          }
+        ],
+        "impact": "Same as the direct include.path form fixed for f-b6a373cdfe55: the repository hooks stop running for later commits; hooks status reports 'changed' only when someone runs it. Medium because push stays human-only.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1975,
+          "line_start": 1971,
+          "snippet": "PROTECTED_SECTIONS.has(name.split(\".\")[0] ?? name) ||",
+          "symbol": "configProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat include and includeIf.* as protected section names for remove-section and rename-section (both old and new name), consistent with isProtectedKey.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('denies renaming a section into include or includeIf', async () => {\n  const root = makeProject();\n  const commands = [\n    'git config rename-section foo include',\n    'git config --rename-section foo include',\n    'git config rename-section foo includeIf.onbranch:feature/x',\n    'git config --rename-section foo includeif.gitdir:/tmp/',\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, 'hooks-config'));\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "install-git-hooks#EC-4",
+        "title": "rename-section into include or includeIf creates include.path unchecked",
+        "trigger": "A role run writes x.cfg with `[core]\\n\\thooksPath = /dev/null`, then runs `git config foo.path /tmp/x.cfg` (key foo.path, not protected, allowed) and `git config rename-section foo include` (or `--rename-section foo include`, or `rename-section foo includeIf.onbranch:feature/x`): names are ['foo', 'include'], PROTECTED_SECTIONS.has('include') is false and DYNAMIC_TEXT does not match, so configProblem returns null. The renamed [include] section sits after [core] in .git/config, so the included core.hooksPath is read last and wins. Expected: denied, because the effect equals `git config include.path /tmp/x.cfg`, which the rule denies since round 1."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT_CONFIG_* environment forms); the Bash guard is best effort and hooks status reports a changed installation",
+        "kind": "deferred",
+        "rationale": "Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-8f0912731756.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "b6a373cdfe5563ec89cf74413867b64b0f7e551fc15e8771fcb35376f1cf40f8",
       "first_round": 1,
@@ -772,11 +1255,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 denies writes of include.path and includeIf.*.path, also through git -c, integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 keeps reads of include.path allowed while the write is denied",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b6a373cdfe55",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -833,10 +1321,16 @@
         "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 denies writes of include.path and includeIf.*.path, also through git -c",
         "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 keeps reads of include.path allowed while the write is denied"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -850,7 +1344,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "c941fb3d7a3a25ca31543497c1aa3220885939dcb8029b1c7a1123f8e866c248",
       "first_round": 1,
@@ -873,11 +1367,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-c941fb3d7a3a denies remove-section and rename-section of core and aidlc in every spelling",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-c941fb3d7a3a",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -948,10 +1447,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-c941fb3d7a3a denies remove-section and rename-section of core and aidlc in every spelling"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -965,7 +1470,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.7,
       "fingerprint": "d1d9f9e6649e83732b7bd1698dfcb8b828a8f6a868a27efcbf682e87fc1aa13c",
       "first_round": 1,
@@ -982,10 +1487,28 @@
           "detail": "unverified",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:13Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-d1d9f9e6649e",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1045,16 +1568,22 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Template line planted by the author only changes cleanup to what git itself would apply for an editor message; documented in D8, unverified by triage",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": [
           {
             "lens": "independent",
-            "ref": "round-1/triage/f-d1d9f9e6649e.independent.json",
+            "ref": "round-2/triage/f-d1d9f9e6649e.independent.json",
             "verdict": "unverified"
           }
         ]
@@ -1062,7 +1591,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "d4effd77dc0eeeca78e3b893a559af7a50f48d70fc13486c95495a2bfaebb2b5",
       "first_round": 1,
@@ -1085,11 +1614,16 @@
           "detail": "integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on main when git symbolic-ref exits 128, integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on a topic branch when git symbolic-ref exits 2",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-d4effd77dc0e",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1137,10 +1671,16 @@
         "integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on a topic branch when git symbolic-ref exits 2",
         "integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on main when git symbolic-ref exits 128"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1154,7 +1694,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "e57f04fc4503510e983e59a4fd31712d5a51e7d4ab03305c95f484a1bff852b0",
       "first_round": 1,
@@ -1177,11 +1717,16 @@
           "detail": "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-e57f04fc4503 denies git config unset with --value and other options before the key",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-e57f04fc4503",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1238,16 +1783,122 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-e57f04fc4503 denies git config unset with --value and other options before the key"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
           {
             "lens": "independent",
             "ref": "round-1/triage/f-e57f04fc4503.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f84eb06f57e34aaaf58b17a74748c41edb3632cd243501ecf9af03ba1d1ef418",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ee84ec5dcaab",
+      "history": [
+        {
+          "at": "2026-10-11T12:38:20Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:13Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T12:41:23Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-f84eb06f57e3",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "environmentProblem still matches only the text core.hooksPath in GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> assignments, so the include.path and includeIf.<condition>.path keys that the round-1 fix protects for git -c and --config-env pass through the environment form of the same command-scope configuration.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: for GIT_CONFIG_KEY_<n>=<key> test isProtectedKey(<key>); for GIT_CONFIG_PARAMETERS test the text with /core\\.hookspath|aidlc\\.hooksinstalled|include\\.path|includeif\\..*\\.path/i",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2023-2031",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the -c / --config-env form uses isProtectedKey and denies include.path",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2011-2015",
+            "role": "source"
+          },
+          {
+            "note": "environment cases exercise only core.hooksPath and unrelated keys",
+            "ref": "integrations/specsmd/src/hook/git-rules-hooks.test.ts:175-182",
+            "role": "test"
+          }
+        ],
+        "impact": "One commit (or any git command) runs without the repository hooks through the Bash guard; the f-b6a373cdfe55 recommendation named these variables explicitly. Medium for the same reason as the parent finding (push stays human-only); lower if the team treats environment-variable configuration as out of the guard's scope.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 2027,
+          "line_start": 2027,
+          "snippet": "/core\\.hookspath/i.test(item),",
+          "symbol": "environmentProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same protected-key predicate to the environment form as to git -c and --config-env, so every command-scope route to include.path, includeIf.<condition>.path, core.hooksPath and the marker is denied alike.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"denies include.path set through the GIT_CONFIG_* environment\", async () => {\n  const root = makeProject();\n  const commands = [\n    \"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0=/tmp/x.cfg git commit -m 'feat(x): y'\",\n    \"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=includeIf.onbranch:feature/x.path GIT_CONFIG_VALUE_0=/tmp/x.cfg git status\",\n    \"GIT_CONFIG_PARAMETERS=\\\"'include.path'='/tmp/x.cfg'\\\" git status\",\n    \"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=aidlc.hooksInstalled GIT_CONFIG_VALUE_0=x git status\",\n  ];\n  expect(await verdicts(root, commands)).toEqual(all(commands, \"hooks-config\"));\n});"
+        },
+        "rule": "install-git-hooks#EC-4",
+        "severity": "medium",
+        "spec_ref": "install-git-hooks#EC-4",
+        "title": "GIT_CONFIG_KEY_<n> and GIT_CONFIG_PARAMETERS with include.path are allowed",
+        "trigger": "Bash command `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0=/tmp/x.cfg git commit -m 'feat(x): y'` (or `GIT_CONFIG_PARAMETERS=\"'include.path'='/tmp/x.cfg'\" git commit -m 'feat(x): y'`) with /tmp/x.cfg setting core.hooksPath = /dev/null: the assignment matches /^GIT_CONFIG_(?:PARAMETERS|KEY_[0-9]+)=/ but not /core\\.hookspath/i at git-rules.ts:2026-2027, environmentProblem returns null, globalConfigProblem sees no -c, the commit has no bypass flag, and checkGit allows. git reads command-scope configuration last and follows its include, so the commit runs without the repository hooks. `git -c include.path=/tmp/x.cfg commit ...` is denied by the same fix, so the two equivalent forms disagree."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT_CONFIG_* environment forms); the Bash guard is best effort and hooks status reports a changed installation",
+        "kind": "deferred",
+        "rationale": "Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-f84eb06f57e3.independent.json",
             "verdict": "confirm"
           }
         ]
@@ -1371,6 +2022,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

@@ -5,22 +5,22 @@
 ## Summary
 
 - **Bolt:** `git-guards-repo-hooks-87d7fac1`
-- **Rounds:** 1
-- **Last decision:** escalate (decision-needed)
+- **Rounds:** 2
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 11 |
-| FIXED | 0 |
+| OPEN | 0 |
+| FIXED | 4 |
 | REFUTED | 3 |
-| ACCEPTED | 0 |
+| ACCEPTED | 12 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
-| medium | 5 |
+| medium | 10 |
 | low | 9 |
 | info | 0 |
 
@@ -28,7 +28,8 @@
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
-| 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 1 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -36,143 +37,61 @@ none
 
 ## Needs decision
 
-### f-1837d68ef390
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/commands/hooks.ts:198 (runUninstall)`
-- **Title:** hooks uninstall removes a stale marker when core.hooksPath is unset
-- **Spec:** `install-git-hooks#EC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6a63b234e8d2
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/githooks/pre-commit:11`
-- **Title:** One install activates fail-closed hooks in every linked worktree, built or not
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-792316542899
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `integrations/specsmd/githooks/pre-commit:16`
-- **Title:** Hook bodies and the built entry live in the model-writable work tree
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-89600ed36b46
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/git-hook.ts:40 (TEMPLATE_LINE)`
-- **Title:** Merge editor template is not recognised as git's editor template line
-- **Spec:** `repository-git-hooks#EC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-7bc97a60a695
+none
 
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/git-hook.ts:106 (resolveCleanup)`
-- **Title:** commit-msg treats git's merge editor buffer and localized templates as cleanup message
-- **Spec:** `repository-git-hooks#AC-1`
-- **Tests:** none
-- **Resolution:** none
+## Fixed
 
 ### f-b6a373cdfe55
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** medium -> medium
 - **Confidence:** 0.8
 - **Roles:** security
 - **Location:** `integrations/specsmd/src/hook/git-rules.ts:1826 (PROTECTED_CONFIG_KEYS)`
 - **Title:** hooks-config does not cover include.path, which sets core.hooksPath indirectly
 - **Spec:** `install-git-hooks#EC-4`
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 denies writes of include.path and includeIf.*.path, also through git -c`, `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 keeps reads of include.path allowed while the write is denied`
+- **Resolution:** fixed by gate in round 2
 
 ### f-c941fb3d7a3a
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** medium -> medium
 - **Confidence:** 0.85
 - **Roles:** security
 - **Location:** `integrations/specsmd/src/hook/git-rules.ts:1956 (configProblem)`
 - **Title:** hooks-config misses git config rename-section/remove-section and --value forms
 - **Spec:** `install-git-hooks#EC-4`
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-c941fb3d7a3a denies remove-section and rename-section of core and aidlc in every spelling`
+- **Resolution:** fixed by gate in round 2
 
 ### f-e57f04fc4503
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** medium -> medium
 - **Confidence:** 0.8
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/hook/git-rules.ts:1956 (configProblem)`
 - **Title:** hooks-config misses \`git config remove-section\|rename-section\` and \`--value \<pattern\>\`
 - **Spec:** `install-git-hooks#EC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2896a1461918
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/git-hook.test.ts:803 (aidlc-hook git-hook usage)`
-- **Title:** Missing message-file test does not check that usage is printed
-- **Spec:** `repository-git-hooks#EC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-d1d9f9e6649e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/hook/git-hook.ts:106 (resolveCleanup)`
-- **Title:** commit-msg infers strip cleanup from a template line the author can plant
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-e57f04fc4503 denies git config unset with --value and other options before the key`
+- **Resolution:** fixed by gate in round 2
 
 ### f-d4effd77dc0e
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** low -> low
 - **Confidence:** 0.7
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/hook/git-hook.ts:205 (preCommit)`
 - **Title:** pre-commit accepts on any symbolic-ref failure, not only a detached HEAD
 - **Spec:** `repository-git-hooks#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-## Fixed
-
-none
+- **Tests:** `integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on a topic branch when git symbolic-ref exits 2`, `integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on main when git symbolic-ref exits 128`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -214,7 +133,149 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-124fcc11e120
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1830 (PROTECTED_SECTIONS)`
+- **Title:** rename-section into include or includeIf creates an include.path the guard allows
+- **Spec:** `install-git-hooks#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard (follow-up: Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT\_CONFIG\_\* environment forms); the Bash guard is best effort and hooks status reports a changed installation)
+
+### f-27375a093bcc
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1927 (configProblem)`
+- **Title:** hooks-config matches git config long options only by full name; git accepts abbreviations
+- **Spec:** `install-git-hooks#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard (follow-up: Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT\_CONFIG\_\* environment forms); the Bash guard is best effort and hooks status reports a changed installation)
+
+### f-67367c024222
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:2023 (environmentProblem)`
+- **Title:** GIT\_CONFIG\_\* environment check misses include.path, variable values and export
+- **Spec:** `install-git-hooks#EC-5`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard (follow-up: Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT\_CONFIG\_\* environment forms); the Bash guard is best effort and hooks status reports a changed installation)
+
+### f-7bc97a60a695
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-hook.ts:106 (resolveCleanup)`
+- **Title:** commit-msg treats git's merge editor buffer and localized templates as cleanup message
+- **Spec:** `repository-git-hooks#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Heuristic of D8 covers the editor commit template; a default merge message is refused by the validator (follow-up: Recognise the merge editor template and localized templates in commit-msg cleanup resolution (with f-89600ed36b46))
+
+### f-8f0912731756
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:1971 (configProblem)`
+- **Title:** rename-section into include or includeIf creates include.path unchecked
+- **Spec:** `install-git-hooks#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard (follow-up: Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT\_CONFIG\_\* environment forms); the Bash guard is best effort and hooks status reports a changed installation)
+
+### f-f84eb06f57e3
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:2027 (environmentProblem)`
+- **Title:** GIT\_CONFIG\_KEY\_\<n\> and GIT\_CONFIG\_PARAMETERS with include.path are allowed
+- **Spec:** `install-git-hooks#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Extra round used for the three direct bypasses; remaining forms are indirect, best-effort gaps of the Bash guard (follow-up: Bash guard hooks-config parsing hardening (option abbreviations, rename-section into include, GIT\_CONFIG\_\* environment forms); the Bash guard is best effort and hooks status reports a changed installation)
+
+### f-1837d68ef390
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/commands/hooks.ts:198 (runUninstall)`
+- **Title:** hooks uninstall removes a stale marker when core.hooksPath is unset
+- **Spec:** `install-git-hooks#EC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Removing a stale marker when core.hooksPath is unset is the intended cleanup of uninstall; status already reports the missing state before uninstall
+
+### f-2896a1461918
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/git-hook.test.ts:803 (aidlc-hook git-hook usage)`
+- **Title:** Missing message-file test does not check that usage is printed
+- **Spec:** `repository-git-hooks#EC-7`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Weak oracle of a test that also checks the exit code; behaviour verified by functional review (follow-up: Assert usage text in the missing message-file test)
+
+### f-6a63b234e8d2
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/githooks/pre-commit:11`
+- **Title:** One install activates fail-closed hooks in every linked worktree, built or not
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Local scope is shared by linked worktrees by design (D1, D3); installation is explicit (follow-up: Documentation of the shared core.hooksPath scope and the build prerequisite in git-workflow-docs-guides-87d7fac1)
+
+### f-792316542899
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/githooks/pre-commit:16`
+- **Title:** Hook bodies and the built entry live in the model-writable work tree
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Hooks live in the work tree by design; detecting content changes of the hook files is out of scope (follow-up: Residual risk named in the plan security surface; remote branch protection and hooks status are the mitigation)
+
+### f-89600ed36b46
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/git-hook.ts:40 (TEMPLATE_LINE)`
+- **Title:** Merge editor template is not recognised as git's editor template line
+- **Spec:** `repository-git-hooks#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Same root cause as f-7bc97a60a695; a default merge message is refused by the validator anyway (follow-up: Merge editor template recognition together with f-7bc97a60a695 in a follow-up bolt)
+
+### f-d1d9f9e6649e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/git-hook.ts:106 (resolveCleanup)`
+- **Title:** commit-msg infers strip cleanup from a template line the author can plant
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Template line planted by the author only changes cleanup to what git itself would apply for an editor message; documented in D8, unverified by triage
 
 ## Pre-existing
 

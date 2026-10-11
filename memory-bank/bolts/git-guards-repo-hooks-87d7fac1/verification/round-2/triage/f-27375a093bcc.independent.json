@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 2,
+  "finding": "f-27375a093bcc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1926-1937",
+      "note": "write, section and value-skip classification use exact Set/name equality; only --edit goes through isLong prefix matching"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1841-1856",
+      "note": "CONFIG_WITH_VALUE and CONFIG_WRITE_OPTIONS hold only full spellings"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1980-1992",
+      "note": "--unset-a core.hooksPath leaves keyed.length 1 with write false, and --fil .git/config makes '.git/config' the key, so both return null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2071-2081",
+      "note": "configProblem is the only hooks-config check for git config; bypassProblem returns null for sub config"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2165-2183",
+      "note": "no other rule in checkGit inspects git config, so the result is ALLOW"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47",
+      "note": "EC-4 requires --unset-all, --remove-section of core and scope options to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether abbreviated long options of git config, which git's parse-options accepts (the installed git ran `git grep --line-num --fixed-str` as --line-number/--fixed-strings), slip past configProblem. Lines 1927-1937 match --unset-all, --remove-section, --rename-section, --file and --type only by exact name, so `git config --unset-a core.hooksPath` gives writes=false at 1986 and `git config --fil .git/config core.hooksPath /dev/null` makes '.git/config' the key at 1982, and both return null and reach ALLOW at 2183. EC-4 in vc-01-plan.md:47 requires these write forms to be denied, so the guard misses the criterion for abbreviated spellings; the code was added by this bolt, and medium fits because push stays human-only."
+}
