@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 4,
+  "finding": "f-7e1afdfb8c33",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82-92", "note": "the raw Bash tool command string goes to checkBash unfiltered" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-822", "note": "checkBash calls checkGit and parseCommandLine on the raw text" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064", "note": "no parsed git invocation returns ALLOW before the unparsable check" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:726-739", "note": "a leading (( with no words is taken as arithmetic and skipped when closeArithmetic succeeds" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:133-139", "note": "depth drops 2->1 at `echo a )` and rises again, so the final `))` closes at depth 0 and is accepted" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:239-286", "note": "only $( ) and backquote texts are registered from the arithmetic text, so `git push --force origin main` is dropped" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:704-713", "note": "the same skip for the $(( expansion form" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a command string controlled by the model session reaches closeArithmetic through the scan branches and leaves the git command unregistered. pre-tool-use.ts:86 passes the raw Bash command to checkBash, which calls checkGit and parseCommandLine; at the start of the text scan takes the `((` branch at shell.ts:726-737, closeArithmetic at shell.ts:133-139 only checks for an adjacent `)` when depth reaches 0, so `(( echo a ) ; git push --force origin main ; ( echo b ))` is accepted as arithmetic, and arithmeticSubstitutions registers no command, which leads to ALLOW at git-rules.ts:3062-3064. The path is reachable from ordinary Bash tool input with no guard in between, and the base commit has no closeArithmetic, so this round introduced the gap."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-785358f1125f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2043-2051",
+      "note": "checkResolvable denies a dynamic branch operand only when git.sub is checkout or switch; for branch and rebase it falls through to the option-universe check, which denies only together with an unclear option (2056-2059)."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1726-1735",
+      "note": "checkBranchRefs matches delete/move/copy/force-create operands against protected_branches by literal string equality, so \"$B\" never matches and the function returns null."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1845",
+      "note": "rebaseForm takes the branch operand verbatim."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1966-1971",
+      "note": "rebased is set only for a literal protected name; a dynamic operand leads to the current-branch check at 1986-1999, which looks at the current branch and not at the branch rebase will rewrite."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:308-311",
+      "note": "the lexer marks $NAME dynamic but leaves the text in the word, so the operand reaches the rules as the literal string \"$B\"."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:23",
+      "note": "AC-2: a git command line whose branch operand cannot be resolved statically is denied with a git guard reason."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a branch operand produced by an expansion is denied for git branch -D/-m/-c/-f and git rebase <upstream> <branch>, as AC-2 asks for any git command line. checkResolvable (git-rules.ts:2043-2051) checks the dynamic branch operand only for checkout and switch, while checkBranchRefs (1726-1735) and the rebase check (1966-1971) compare operands with protected_branches literally, so \"$B\" passes and the rule list at 3033-3040 ends in ALLOW. The criterion is therefore not met for these subcommands, and medium fits because only the local branch is affected and remote protection still applies."
+}

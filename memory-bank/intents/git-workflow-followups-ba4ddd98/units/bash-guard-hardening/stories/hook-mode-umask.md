@@ -2,11 +2,11 @@
 id: hook-mode-umask
 unit: bash-guard-hardening
 intent: git-workflow-followups-ba4ddd98
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T13:30:00Z
+created: 2026-10-11T13:30:00.000Z
 assigned_bolt: bash-guard-hardening-parsing-ba4ddd98
-implemented: false
+implemented: true
 ---
 
 # Story: hook-mode-umask
