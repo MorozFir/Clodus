@@ -1,7 +1,10 @@
 package guard_test
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"strings"
 	"testing"
@@ -159,15 +162,20 @@ func TestCheckQuery_SecretReportedBeforeCodeFragment(t *testing.T) {
 }
 
 func TestCheckQuery_FragmentIndexErrorIsReturned(t *testing.T) {
+	const cause = "repository is unavailable"
 	src := newMemSource("store.go", ledgerSource)
-	src.listErr = fmt.Errorf("repository is unavailable")
-	g := newGuard(t, src, 80, guard.Settings{})
+	src.listErr = errors.New(cause)
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	g := guard.New(newDetector(t), guard.NewIndex(src, 80), guard.NewPolicy(guard.Settings{}, endpointsOf()), guard.WithLogger(logger))
 
 	err := g.CheckQuery(t.Context(), webQuery(frag(ledgerSource, 10, 90)))
 
-	require.Error(t, err)
-	assert.ErrorContains(t, err, "repository is unavailable")
-	assert.NotErrorIs(t, err, guard.ErrViolation, "an unreadable repository is an error, not a verdict")
+	// EN: An unreadable repository is fail-closed: a reasoned violation without the internal cause; the cause is logged.
+	// RU: Нечитаемый репозиторий - fail-closed: violation с причиной без внутренней причины; причина уходит в лог.
+	requireViolation(t, err, "guard-unavailable", "guard-unavailable")
+	assert.NotContains(t, err.Error(), cause)
+	assert.Contains(t, logs.String(), cause)
 }
 
 func TestCheckFetch_SecretInQueryStringRejected(t *testing.T) {
