@@ -1,0 +1,247 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "c7a46fcf75418c724a6303a0bbc134181431fb6e",
+  "reviewed_tree": "870bdbf4da2c6e378d2e14dcb8f9e84c4867b265",
+  "coverage": [
+    { "file": "internal/app/guard_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/app/research_test.go", "verdict": "reviewed", "note": "amendment of approved conflict c-e78e5541626d (test-wrong); assertions stay specific" },
+    { "file": "internal/audit/audit.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/audit/provider_fields_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/config/config.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/config/guard_config_test.go", "verdict": "reviewed", "note": "test names and mapping checked; assertions skimmed" },
+    { "file": "internal/research/guard/decorator_router_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/endpoints_test.go", "verdict": "reviewed", "note": "test names and mapping checked" },
+    { "file": "internal/research/guard/fragments.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/fragments_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/git_source_test.go", "verdict": "reviewed", "note": "test names and mapping checked" },
+    { "file": "internal/research/guard/guard.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/guard_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/helpers_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/module.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/module_test.go", "verdict": "reviewed", "note": "test names and mapping checked" },
+    { "file": "internal/research/guard/observer.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/observer_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/policy.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/policy_test.go", "verdict": "reviewed", "note": "test names and mapping checked" },
+    { "file": "internal/research/guard/property_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/secrets.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/secrets_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/settings.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/settings_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/module.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/module_test.go", "verdict": "reviewed", "note": "test names and mapping checked" },
+    { "file": "internal/research/router/observer.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/router/observer_fx_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/router/observer_property_test.go", "verdict": "reviewed", "note": "test names and mapping checked" },
+    { "file": "internal/research/router/observer_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/router/reason_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/router/router.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/fetchguard.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/fetchguard_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/research-gateway-guard/bolt.md", "verdict": "skipped", "note": "bolt metadata, no behavior" },
+    { "file": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md", "verdict": "reviewed", "note": "criteria source" },
+    { "file": "memory-bank/bolts/research-gateway-guard/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability source" },
+    { "file": "memory-bank/bolts/research-gateway-guard/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing; claims checked" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/conflicts.json", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/gates/green-0-1.json", "verdict": "reviewed", "note": "coverage and heuristics; special-casing hits are common identifiers and import paths" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate-generated report" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate-generated report" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/state.json", "verdict": "skipped", "note": "gate-generated state" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/test-lock.json", "verdict": "skipped", "note": "gate-generated lock" }
+  ],
+  "ac_verdicts": [
+    { "ref": "outbound-secret-guard#AC-1", "verdict": "not_compliant", "evidence": ["internal/research/guard/secrets.go:29", "internal/research/guard/guard.go:70-75", "internal/research/guard/guard_test.go:181-188", "internal/research/guard/decorator_router_test.go:63-76"] },
+    { "ref": "outbound-secret-guard#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:70-83", "internal/research/guard/guard_test.go:221-233", "internal/research/guard/decorator_router_test.go:78-89", "internal/research/guard/property_test.go:79-98"] },
+    { "ref": "outbound-secret-guard#AC-3", "verdict": "needs_human_verification", "evidence": ["internal/research/guard/guard.go:88-98", "internal/research/guard/secrets.go:29", "internal/research/guard/guard_test.go:311-353", "internal/research/guard/decorator_router_test.go:283-295"] },
+    { "ref": "outbound-secret-guard#EC-1", "verdict": "compliant", "evidence": ["internal/research/guard/secrets.go:53-72", "internal/research/guard/module.go:18-28", "internal/research/config/config.go:82-92", "internal/research/guard/secrets_test.go:115-138"] },
+    { "ref": "outbound-code-fragment-guard#AC-1", "verdict": "compliant", "evidence": ["internal/research/guard/fragments.go:194-218", "internal/research/guard/guard.go:76-82", "internal/research/guard/fragments_test.go:26-66", "internal/research/guard/guard_test.go:250-259", "internal/research/guard/decorator_router_test.go:91-99"] },
+    { "ref": "outbound-code-fragment-guard#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/fragments.go:198-201", "internal/research/guard/guard_test.go:273-289"] },
+    { "ref": "outbound-code-fragment-guard#AC-3", "verdict": "compliant", "evidence": ["internal/research/guard/fragments.go:230-258", "internal/research/guard/fragments.go:264-301", "internal/research/guard/fragments_test.go:93-175"] },
+    { "ref": "outbound-code-fragment-guard#EC-1", "verdict": "compliant", "evidence": ["internal/research/guard/fragments.go:277-290", "internal/research/guard/fragments.go:305-320", "internal/research/guard/fragments_test.go:177-254"] },
+    { "ref": "local-only-and-audit#AC-1", "verdict": "compliant", "evidence": ["internal/research/guard/policy.go:71-74", "internal/research/guard/guard.go:89-91", "internal/research/guard/decorator_router_test.go:101-117", "internal/research/guard/decorator_router_test.go:259-281", "internal/app/guard_test.go:290-304"] },
+    { "ref": "local-only-and-audit#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/observer.go:44-71", "internal/audit/audit.go:124-126", "internal/research/guard/observer_test.go:59-109", "internal/research/guard/observer_test.go:210-240"] },
+    { "ref": "local-only-and-audit#AC-3", "verdict": "compliant", "evidence": ["internal/research/guard/policy.go:75-77", "internal/research/guard/decorator_router_test.go:144-155"] },
+    { "ref": "local-default#AC-1", "verdict": "compliant", "evidence": ["internal/research/guard/policy.go:85-127", "internal/research/guard/observer.go:50", "internal/research/guard/decorator_router_test.go:119-131", "internal/research/guard/observer_test.go:169-181"] },
+    { "ref": "local-default#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/policy.go:89-119", "internal/research/guard/property_test.go:317", "internal/research/guard/decorator_router_test.go:101-117"] },
+    { "ref": "local-default#AC-3", "verdict": "compliant", "evidence": ["internal/research/guard/policy.go:86-88", "internal/research/guard/settings_test.go:63-68", "internal/research/guard/endpoints_test.go:14"] },
+    { "ref": "carry-over#AC-1", "verdict": "compliant", "evidence": ["internal/research/router/router.go:293-313", "internal/research/guard/decorator_router_test.go:157-196", "internal/research/guard/property_test.go:233"] },
+    { "ref": "router-hooks#AC-1", "verdict": "compliant", "evidence": ["internal/research/router/router.go:266-275", "internal/research/router/router.go:343", "internal/research/router/reason_test.go:30-86"] },
+    { "ref": "router-hooks#AC-2", "verdict": "compliant", "evidence": ["internal/research/router/router.go:278-286", "internal/research/router/router.go:322-331", "internal/research/router/observer_test.go:56-154", "internal/research/router/observer_fx_test.go:30-58"] },
+    { "ref": "router-hooks#AC-3", "verdict": "compliant", "evidence": ["internal/research/router/router.go:278-286", "internal/research/router/observer.go:58-88", "internal/research/router/observer_test.go:156-181", "internal/research/router/observer_fx_test.go:60-94"] },
+    { "ref": "audit-fields#AC-1", "verdict": "compliant", "evidence": ["internal/audit/audit.go:63-68", "internal/audit/audit.go:124-126", "internal/audit/provider_fields_test.go:30-70"] },
+    { "ref": "fetch-guard#AC-1", "verdict": "compliant", "evidence": ["internal/research/tools/service.go:271-274", "internal/research/tools/service.go:286-299", "internal/research/tools/fetchguard_test.go:71-150"] },
+    { "ref": "settings#AC-1", "verdict": "compliant", "evidence": ["internal/research/config/config.go:68", "internal/research/config/config.go:82-92", "internal/research/config/guard_config_test.go:12-72"] },
+    { "ref": "settings#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/settings.go:23-29", "internal/research/guard/settings_test.go:27-88", "internal/research/module.go:25"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "outbound-secret-guard#AC-1",
+      "title": "Generic assignment rule misses prefixed names like DB_PASSWORD or OPENAI_API_KEY",
+      "claim": "The generic-secret-assignment pattern starts with \\b before the keyword, so a variable name in which the keyword follows an underscore (DB_PASSWORD, OPENAI_API_KEY, GITHUB_TOKEN, client_secret, access_token) never matches, and a quoted secret assigned to such a name leaves the machine unflagged unless it also has a vendor prefix.",
+      "trigger": "CheckQuery with Text `why does DB_PASSWORD=\"Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8\" fail` (or `OPENAI_API_KEY=\"sk-proj-Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8\"`): \\b between `_` and `P` does not hold in RE2 (both are word characters), no other default rule matches, CheckQuery returns nil and the router calls the provider with the secret; expected rejection with secret-detected:generic-secret-assignment.",
+      "impact": "Credentials pasted from .env files or CI configuration, the most common form in developer questions, reach external search providers; the plan describes the rule as a generic api_key|secret|token|password assignment, which these lines are. Severity would drop if the bolt owner decides that only names that start with the keyword are in scope.",
+      "location": { "file": "internal/research/guard/secrets.go", "line_start": 29, "line_end": 29, "symbol": "DefaultRules", "snippet": "{\"generic-secret-assignment\", `(?i)\\b(?:api[_-]?key|secret|token|passwd|password)\\w*[\"']?\\s*[:=]\\s*[\"'][^\"'\\s]{20,}[\"']`}," },
+      "evidence": [
+        { "ref": "internal/research/guard/secrets.go:29", "role": "missing-guard", "note": "\\b before the keyword alternation; \\w* allows suffixes but nothing allows a prefix" },
+        { "ref": "internal/research/guard/guard.go:71-75", "role": "sink", "note": "a query field without a rule match passes the secret scan" },
+        { "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:115-116", "role": "spec", "note": "generic api_key|secret|token|password = \"<20+ chars>\" assignment" },
+        { "ref": "internal/research/guard/helpers_test.go:32", "role": "test", "note": "the only generic fixture starts with api_key at a word boundary" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "outbound-secret-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckQuery_PrefixedSecretAssignmentRejected(t *testing.T) {\n\tg := newGuard(t, newMemSource(), 80, guard.Settings{})\n\tfor _, text := range []string{\n\t\t\"why does DB_PASSWORD=\\\"\" + \"Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8\" + \"\\\" fail\",\n\t\t\"OPENAI_API_KEY=\\\"\" + \"sk-proj-Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8\" + \"\\\"\",\n\t\t\"client_secret: \\\"\" + \"Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8\" + \"\\\"\",\n\t} {\n\t\trequireViolation(t, g.CheckQuery(t.Context(), webQuery(text)), guard.ReasonSecretDetected, \"secret-detected:generic-secret-assignment\")\n\t}\n}"
+      },
+      "recommendation": "Let the generic rule accept keyword names with a prefix (for example an identifier part ending in the keyword) while keeping the 20-character value bound, and add fixtures for underscore-prefixed names.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "outbound-secret-guard#AC-3",
+      "title": "Unquoted key=value secrets, the usual query-string form, are not detected",
+      "claim": "Readings differ on what counts as a secret in a URL query string: (a) only strings a default rule matches, which the code implements (vendor-prefixed tokens, userinfo credentials, quoted assignments), or (b) gitleaks-style detection that also flags unquoted parameter assignments such as ?api_key=<value> or ?client_secret=<value>, and unprefixed provider keys such as sk-proj-/sk-ant-; under reading (b) the guard lets these URLs and queries through.",
+      "trigger": "research_fetch with url `https://api.example.test/v1/items?api_key=Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8`: the generic rule requires an opening quote before the value, no vendor rule matches, CheckFetch returns nil and the fetch is made; reading (b) expects `fetch rejected: secret-detected:<rule>`.",
+      "impact": "Under reading (b), a key passed as a plain query parameter, the common way to authenticate to a web API, goes to the fetched host and the request log of any intermediary; under reading (a) the behavior is as planned. The bolt owner decides whether the rule set must cover unquoted assignments.",
+      "location": { "file": "internal/research/guard/secrets.go", "line_start": 29, "line_end": 29, "symbol": "DefaultRules", "snippet": "{\"generic-secret-assignment\", `(?i)\\b(?:api[_-]?key|secret|token|passwd|password)\\w*[\"']?\\s*[:=]\\s*[\"'][^\"'\\s]{20,}[\"']`}," },
+      "evidence": [
+        { "ref": "internal/research/guard/secrets.go:29", "role": "missing-guard", "note": "value must be enclosed in quotes" },
+        { "ref": "internal/research/guard/guard.go:92-96", "role": "sink", "note": "raw and decoded URL scanned only with the default rules" },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:21", "role": "spec", "note": "gitleaks-style rule" },
+        { "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:115-116", "role": "spec", "note": "plan lists the generic assignment with a quoted value" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "outbound-secret-guard#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckFetch_UnquotedKeyParameterRejected(t *testing.T) {\n\tg := newGuard(t, newMemSource(), 80, guard.Settings{})\n\terr := g.CheckFetch(t.Context(), \"https://api.example.test/v1/items?api_key=\"+\"Zx9Qw3Er5Ty7Ui1Op2As4Df6Gh8\")\n\tvar v *guard.Violation\n\trequire.ErrorAs(t, err, &v)\n\tassert.Equal(t, guard.ReasonSecretDetected, v.Reason)\n}"
+      },
+      "recommendation": "Have the bolt owner choose the reading; under (b) extend the rule set with an unquoted key=value assignment rule bounded by length (and optionally entropy) and with the provider key prefixes the project itself uses.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-behavior",
+      "rule": "local-only-and-audit#AC-1",
+      "title": "Local-only with no enabled provider does not state local-only",
+      "claim": "With security.local_only true and no enabled provider for the class, the search tools return ErrNoProvider whose text names the class but not local-only, while the criterion requires the result of any research tool to state local-only.",
+      "trigger": "Configuration with security.local_only: true and no research provider enabled for class web; research_web_search returns `no provider ... web` without `local-only`.",
+      "impact": "No external request is made, so only the wording is affected; a user in a closed network cannot tell from the result that local-only mode is the reason. The plan records this as a residual for CP-C.",
+      "location": { "file": "internal/research/router/router.go", "line_start": 205, "line_end": 207, "symbol": "Route", "snippet": "return Result{}, fmt.Errorf(\"%w %s\", ErrNoProvider, q.Class)" },
+      "evidence": [
+        { "ref": "internal/research/router/router.go:206", "role": "sink", "note": "error text without the policy reason" },
+        { "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:259-260", "role": "spec", "note": "residual recorded for CP-C" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "local-only-and-audit#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// app.Run with security.local_only: true and no provider: expect stderr to contain \"local-only\"."
+      },
+      "recommendation": "Bolt owner decides at CP-C whether the no-provider case must mention local-only; if so, add the mode to the tool error text when local-only is on.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "router-hooks#AC-2",
+      "title": "Observation of a cancelled provider attempt is untested",
+      "claim": "No test drives a request cancellation during the provider call with an observer registered, so the Outcome{Reason: cancelled, Called: true} report and the errors.Join of call and observer errors are unobserved.",
+      "trigger": "Remove the observation of cancelled attempts (observeAttempt returning nil for every callErr): all mapped tests still pass, and a cancelled external call loses its audit line.",
+      "impact": "A regression would drop the audit line of a provider call that happened before the client cancelled; the main served/failed/rejected paths are tested.",
+      "location": { "file": "internal/research/router/router.go", "line_start": 350, "line_end": 350, "symbol": "attempt", "snippet": "return provider.Response{}, Outcome{Reason: ReasonCancelled, Called: true}, 0, fmt.Errorf(\"search with provider %s: %w\", desc.ID, cerr)" },
+      "evidence": [
+        { "ref": "internal/research/router/router.go:322-331", "role": "missing-guard", "note": "observeAttempt branch for callErr with Called" },
+        { "ref": "internal/research/router/observer_test.go:56-181", "role": "test", "note": "no cancellation case" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "router-hooks#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// provider double cancels the request context inside Search; assert one observer call with Outcome{Reason: \"cancelled\", Called: true} and that Route returns context.Canceled."
+      },
+      "recommendation": "Add a router test that cancels during the provider call and asserts the observed outcome and the returned error.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "outbound-code-fragment-guard#EC-1",
+      "title": "Binary sniff limit untested; late-nul.txt fixture has no NUL byte",
+      "claim": "The fixture named late-nul.txt holds plain ledgerSource without any NUL byte, so no test checks that a NUL only after the first 8 KiB keeps a file indexed or that the sniff window is bounded.",
+      "trigger": "Change isBinary to search the whole content: TestIndex_SkipsBinaryFiles still passes.",
+      "impact": "Only the bound of the binary detection is unobserved; skipping a file with an early NUL byte is tested.",
+      "location": { "file": "internal/research/guard/fragments_test.go", "line_start": 194, "line_end": 194, "symbol": "TestIndex_SkipsBinaryFiles", "snippet": "\"late-nul.txt\", ledgerSource," },
+      "evidence": [
+        { "ref": "internal/research/guard/fragments.go:314-320", "role": "missing-guard", "note": "8 KiB sniff window" },
+        { "ref": "internal/research/guard/fragments_test.go:190-202", "role": "test", "note": "" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "src := newMemSource(\"late-nul.txt\", ledgerSource+strings.Repeat(\"x\", 9000)+\"\\x00\")\n// expect Find(frag(ledgerSource, 0, 90)) to hit late-nul.txt"
+      },
+      "recommendation": "Give the late-NUL fixture an actual NUL byte after 8 KiB and assert that it is still indexed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#comments",
+      "title": "Russian package comment not updated with the English one",
+      "claim": "The English package comment of internal/research now names the outbound guard, while the Russian line still lists only configuration, providers, router, fetch and tools.",
+      "trigger": "Read internal/research/module.go lines 1-2.",
+      "impact": "The bilingual comment pair no longer says the same thing; no runtime effect.",
+      "location": { "file": "internal/research/module.go", "line_start": 2, "line_end": 2, "symbol": null, "snippet": "// RU: Пакет research собирает модули шлюза исследований: конфигурацию, провайдеров, маршрутизатор, загрузку страниц и инструменты." },
+      "evidence": [
+        { "ref": "internal/research/module.go:1-2", "role": "source", "note": "EN line updated, RU line unchanged" },
+        { "ref": "memory-bank/standards/coding-standards.md:33-34", "role": "rule", "note": "All comments and docstrings bilingual: English line first, Russian line second" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Update the Russian line to mention the outbound guard.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the audit observer write an external-call line for a self-hosted provider whose base URL is a host name when the request context is already cancelled?",
+      "why_unresolved": "internal/research/guard/observer.go:50 calls Policy.IsLocal with the request context; with a cancelled context the resolver lookup likely fails and the provider counts as not local. Depends on net.Resolver behavior with a cancelled context; not executed. Edge-case role may want to check."
+    },
+    {
+      "question": "Is returning code-fragment:<repository path> to MCP clients acceptable under the MCP boundary rule that tool results carry no internal paths?",
+      "why_unresolved": "coding-standards.md:133 forbids paths in MCP results, while the story criterion requires the file path in the rejection; the story was treated as the governing requirement."
+    },
+    {
+      "question": "Is the process working directory always the repository root?",
+      "why_unresolved": "guard.Module builds the index over GitSource{Dir: \".\"} (internal/research/guard/module.go:40); in a subdirectory git ls-files lists only that subtree. The app also resolves .clodus relative to the working directory, so this matches the existing convention, but no document states it."
+    }
+  ]
+}
