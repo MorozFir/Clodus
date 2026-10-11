@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "07b9d07ec77c3a06f6eca6b31f8b4ef9a4a2f3e0b2ecf0c9dc3e904ba8da2e86",
       "first_round": 2,
@@ -26,11 +26,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a git commit after a shift or a pattern text that looks like a heredoc is judged on the protected branch",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-07b9d07ec77c",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -101,10 +106,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-07b9d07ec77c a git commit after a shift or a pattern text that looks like a heredoc is judged on the protected branch"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -128,7 +139,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "0e0c10db2cadbb853ee9904206b1b4f9b30ac6f75df78a3626496bfac438c01d",
       "first_round": 2,
@@ -151,6 +162,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-0e0c10db2cad",
@@ -211,10 +227,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-0e0c10db2cad every accepted abbreviation of --no-edit after -e validates the whole message"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -341,7 +363,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "1c334d8f774a7cb0e33c0f4071db5138bd175cc2834fb1f8bab50c7d887bcdb4",
       "first_round": 2,
@@ -364,11 +386,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a git branch with a dynamic start point or copy source stays allowed",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-1c334d8f774a",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -435,16 +462,139 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-1c334d8f774a git branch with a dynamic start point or copy source stays allowed"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
           {
             "lens": "independent",
             "ref": "round-2/triage/f-1c334d8f774a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "2637582556d38117d4ef4ccfdf22bf6d83661939ce9652ce57f812215484378a",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "78a20339fc98",
+      "history": [
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T18:55:54Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        }
+      ],
+      "id": "f-2637582556d3",
+      "last_seen_round": 3,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "run git commands the Bash guard denies, or a writing command from a read-only role, without the guard seeing them"
+        },
+        "category": "parser-differential",
+        "claim": "Fix round 2 excludes only `$((` and `${` from heredoc detection; inside a `(( ))` arithmetic command (and the `$[ ]` arithmetic form) closeParen and the inner scan still read `<<WORD` as a heredoc operator and skip the following lines up to WORD, which bash executes as ordinary commands.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "only `$((` and `${` are skipped; `((` command, `for ((`, `$[` are not",
+            "ref": "integrations/specsmd/src/hook/shell.ts:210-223",
+            "role": "missing-guard"
+          },
+          {
+            "note": "<< registered as a heredoc in arithmetic command context",
+            "ref": "integrations/specsmd/src/hook/shell.ts:230-241",
+            "role": "source"
+          },
+          {
+            "note": "lines up to the delimiter skipped unparsed",
+            "ref": "integrations/specsmd/src/hook/shell.ts:242-261",
+            "role": "sink"
+          },
+          {
+            "note": "inner/top-level scan also takes << as a heredoc after `((`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:683-699",
+            "role": "sink"
+          },
+          {
+            "note": "skipHeredocs drops the body lines",
+            "ref": "integrations/specsmd/src/hook/shell.ts:587-592",
+            "role": "sink"
+          },
+          {
+            "note": "checkGit sees only the parsed commands",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3065",
+            "role": "sink"
+          }
+        ],
+        "impact": "A session steered by repository or retrieved content can run any git command the Bash guard denies and, for a read-only review role, a writing command next to allowlisted ones (bash-rules.ts:822-850 only check the parsed commands). The substitution form goes through the heredoc skip the bolt added to closeParen; the top-level form predates the bolt, so a fix limited to closeParen leaves the class open. Remote protection and repository hooks remain as backstops for git, the read-only allowlist has none.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 241,
+          "line_start": 230,
+          "snippet": "if (char === \"<\" && text[index + 1] === \"<\") {",
+          "symbol": "closeParen"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat `((` at command position (including `for ((`) and `$[` as arithmetic text in both closeParen and scan, so no heredoc is registered inside; or fail closed by marking a line unparsable whenever a heredoc delimiter is announced after an unclosed `((`.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"<< inside a (( )) arithmetic command does not hide the next line\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = 'x=$(echo; (( 1 <<EOF ))\\ngit push --force origin main\\nEOF\\n)';\n  expect(await decide(project, command)).toMatch(GIT_GUARD_DENIAL);\n  const top = '(( 1 <<EOF ))\\ngit push --force origin main\\nEOF';\n  expect(await decide(project, top)).toMatch(GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "closeParen and scan take << inside a (( )) arithmetic command as a heredoc and hide lines",
+        "trigger": "A command line such as `x=$(echo; (( 1 <<EOF ))` newline `git push --force origin main` newline `EOF` newline `)`. closeParen does not special-case `((` without `$` (shell.ts:210-223 only match `$((` and `${`), so line 230 registers heredoc EOF and lines 242-261 skip the git push line; the substitution text is re-scanned, where `(` only opens levels (shell.ts:605-613) and `<<` becomes a pending heredoc (shell.ts:683-699) whose body is skipped at the newline (shell.ts:587-592). parseCommandLineOrdered returns no git invocation for the hidden line. bash parses `(( 1 <<EOF ))` as an arithmetic command (shift), runs `git push --force origin main`, then fails on the command EOF. The same text without the surrounding `$( )` is hidden by scan alone, unchanged since base_commit."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-3/triage/f-2637582556d3.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-3/triage/f-2637582556d3.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-3/triage/f-2637582556d3.defenses.json",
             "verdict": "confirm"
           }
         ]
@@ -982,7 +1132,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "6354f9f2b6c5d70e40e107979a003b1459094e9349f362c5cedf8276c78537d7",
       "first_round": 2,
@@ -1005,6 +1155,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-6354f9f2b6c5",
@@ -1061,10 +1216,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-6354f9f2b6c5 an abbreviated --no-edit after -e decides like the full spelling"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1565,6 +1726,97 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "a9d368c972d2052570fdd64868761b5ae4ba19d136156a96684c71a19dac0286",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "728752ea327f",
+      "history": [
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-a9d368c972d2",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "parser-differential",
+        "claim": "Fix round 2 takes heredoc detection out of $(( )) and ${ } only; in a bare arithmetic command `(( ... ))`, an arithmetic for loop `for (( ... ))` and the legacy `$[ ... ]` expansion, both scan and closeParen still read `<<WORD` as a heredoc operator, so the lines up to a line equal to WORD are skipped although bash reads `<<` there as a left shift and runs those lines.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "`((` is read as two subshell openings; no arithmetic context is tracked",
+            "ref": "integrations/specsmd/src/hook/shell.ts:605-613",
+            "role": "source"
+          },
+          {
+            "note": "guard snippet: track an arithmetic depth when `((` opens a command (and for `for ((` and `$[`), and inside it append `<` and `>` as text like the braceDepth branch at 545-551; equivalently, before this branch: if (arithDepth > 0) { append(char, true); index += 1; continue; }",
+            "ref": "integrations/specsmd/src/hook/shell.ts:683-699",
+            "role": "missing-guard"
+          },
+          {
+            "note": "body skip consumes the following lines up to the delimiter without parsing them",
+            "ref": "integrations/specsmd/src/hook/shell.ts:427-447",
+            "role": "sink"
+          },
+          {
+            "note": "closeParen also recognises `<<` after a bare `((` inside a substitution; only `$((` is skipped at 210-216",
+            "ref": "integrations/specsmd/src/hook/shell.ts:230-241",
+            "role": "sink"
+          },
+          {
+            "note": "no git invocation found, line allowed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3063",
+            "role": "sink"
+          },
+          {
+            "note": "A bare `((` arithmetic command ... keeps its previous behavior",
+            "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md:125",
+            "role": "spec"
+          }
+        ],
+        "impact": "The Bash guard does not see git commands or redirects that follow such a line, so protected-branch, push and commit-message rules and the read-only allowlist are skipped for them. The form is unusual in ordinary use and the base parser already behaved this way, so it is recorded as predates_change; vc-03-implementation-notes.md:125 says it was left as is. It would be higher if a confirmed security finding treats the class as in scope for this bolt, since the sibling f-07b9d07ec77c was confirmed high.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 699,
+          "line_start": 695,
+          "snippet": "heredoc: op === \"<<\" || op === \"<<-\",",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Treat `((` at command position (including `for ((`) and `$[` as arithmetic context in scan and closeParen, as is already done for `$((`: `<` and `>` there are text, never a redirect or heredoc operator. Where the context cannot be told, mark the line unparsable instead of skipping lines.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a shift in a bare arithmetic command does not hide the next lines\", async () => {\n  const project = makeProject(\"dev\");\n  const commands = [\n    `(( y = 1 << true ))\\n${COMMIT_Y}\\ntrue`,\n    `for (( i = 1 << true; i < 0; i++ )); do :; done\\n${COMMIT_Y}\\ntrue`,\n    `echo $[1 << true]\\n${COMMIT_Y}\\ntrue`,\n    `echo \"$( (( y = 1 << true ))\\n${COMMIT_Y}\\ntrue\\n)\"`,\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"protected-branch\"));\n});\n\nit(\"parseCommandLineOrdered keeps the line after a bare (( shift\", () => {\n  const parsed = parseCommandLineOrdered(\"(( y = 1 << true ))\\ngit push origin main\\ntrue\");\n  expect(parsed.commands.some((c) => c.words[0] === \"git\")).toBe(true);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "<< inside a bare (( )) or $[ ] arithmetic is still read as a heredoc and hides lines",
+        "trigger": "The three-line command `(( y = 1 << true ))` / `git push origin main` / `true` on a topic branch, or `git commit -m 'feat(x): y'` as the middle line on dev. scan: the two `(` open levels (shell.ts:605-613), `<<` sets pending with heredoc true (shell.ts:683-699), `true` becomes the delimiter in endWord (shell.ts:313-317), and at the newline skipHeredocs (shell.ts:587-592, 427-447) consumes the git line up to the line `true`. parseCommandLineOrdered returns only the command `y = 1`, so checkGit returns ALLOW at git-rules.ts:3062-3063. The same lines wrapped in `echo \"$( ... )\"` are skipped by closeParen (shell.ts:230-261, no `$` before `((`) and again by the inner scan. Expected: the git line is parsed and judged by its rule (protected-branch)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
       "confidence": 0.7,
       "fingerprint": "ab38f2d33e8fe9936036deb048bb1a9b3e27464e573671a3e3cbef903534ce1a",
       "first_round": 2,
@@ -1958,7 +2210,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "cb13b5fcda39b48b71fdc4e176d8faff36f7c4cd2e240bd84723ab548595a4ed",
       "first_round": 2,
@@ -1975,10 +2227,22 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-11T18:56:02Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
         }
       ],
       "id": "f-cb13b5fcda39",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2029,10 +2293,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Low; test-quality note. The move mode is covered by the round 2 test that denies a dynamic source operand with the unresolvable rule.",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": []
@@ -2162,7 +2432,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "db956c5568fc07c7efecbd339b68a9ae0f087557d9f87f44a362d800c58c5b6a",
       "first_round": 2,
@@ -2185,6 +2455,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-db956c5568fc",
@@ -2246,10 +2521,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round2.test.ts::round 2 repro tests > f-db956c5568fc a protected-branch commit after a here-string in a substitution is still denied by its rule"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -2346,6 +2627,96 @@
         "status": "unverified",
         "votes": []
       }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ff0eb924e95297651f5ae164bed9192606a9376c0c5002f10df756e9af2e7b8c",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "aba79551069c",
+      "history": [
+        {
+          "at": "2026-10-11T18:53:52Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-ff0eb924e952",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "run git commands the Bash guard denies, or a writing command from a read-only role, without the guard seeing them"
+        },
+        "category": "parser-differential",
+        "claim": "scan starts a comment at any `#` that begins a word, but inside a `${ }` parameter expansion and inside arithmetic text bash does not recognise comments, so the remainder of the line, including commands after `}` or a command substitution inside the arithmetic, runs unseen by the guard.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "`${` tracked but blanks inside it still end the word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:536-541",
+            "role": "source"
+          },
+          {
+            "note": "comment start not suppressed while braceDepth > 0 or inside arithmetic text",
+            "ref": "integrations/specsmd/src/hook/shell.ts:594-597",
+            "role": "missing-guard"
+          },
+          {
+            "note": "braceDepth never reset when its `}` is skipped; following redirects read as text",
+            "ref": "integrations/specsmd/src/hook/shell.ts:542-551",
+            "role": "sink"
+          },
+          {
+            "note": "redirect write check of the read-only allowlist relies on parsed redirects",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:717-721",
+            "role": "sink"
+          },
+          {
+            "note": "guard decisions run over the parsed commands only",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-850",
+            "role": "sink"
+          }
+        ],
+        "impact": "A read-only review role can run writing commands and any role can run git commands the guard denies. The comment handling is unchanged since base_commit, so the finding is recorded as pre-existing; the braceDepth leak added in fix round 2 extends it to following lines but gives no capability beyond the single-line form.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 597,
+          "line_start": 594,
+          "snippet": "if (char === \"#\" && !inWord) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Do not start a comment while inside `${ }` (braceDepth > 0) or arithmetic text, and reset or fail closed on braceDepth at the end of the line; a `#` that may be a comment inside an open expansion can mark the line unparsable.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"# inside ${ } does not hide the rest of the line\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, 'ls ${x:- #}; git push --force origin main')).toMatch(GIT_GUARD_DENIAL);\n  expect(await decide(project, 'echo $(( 1 # $(git push --force origin main) ))')).toMatch(GIT_GUARD_DENIAL);\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "# after a blank inside ${ } or $(( )) is read as a comment and hides the rest of the line",
+        "trigger": "`ls ${x:- #}; git push --force origin main`: scan appends `${x:-` (shell.ts:536-541), the blank ends the word (shell.ts:582-585), and `#` with inWord false skips to the end of the line (shell.ts:594-597); bash expands `${x:- #}` to ` #` and runs the git push. Arithmetic variant: `echo $(( 1 # $(git push --force origin main) ))` - the substitution text is re-scanned and the inner `#` hides `$(git push ...)`, while bash performs command substitution inside arithmetic before evaluating it. Since fix round 2 the skipped `}` also leaves braceDepth above zero (shell.ts:542-551 has no reset at a newline or command end), so `<` and `>` on all following lines are read as word text and their redirects disappear (for example `cat a > locked.test.ts` on the next line)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
     }
   ],
   "rounds": [
@@ -2375,6 +2746,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "budget"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
