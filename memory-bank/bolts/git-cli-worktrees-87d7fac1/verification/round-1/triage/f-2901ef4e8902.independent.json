@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-2901ef4e8902",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:348-352",
+      "note": "rawRequired that is not an array becomes [] and non-string entries are filtered out, then notIntegrated receives the reduced list; no refusal for a malformed value."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.ts:168-170",
+      "note": "get() returns the plain YAML value, so `requires_bolts: core-base-1a2b3c4d` arrives as a string."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:251-279",
+      "note": "notIntegrated only checks ids in the given list, so an empty list yields no missing bolts and start proceeds to worktree creation at line 358-360."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/start-stage-and-bolt-branches.md:23",
+      "note": "AC requires exit 3 naming every required bolt that is not integrated."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a scalar or mixed-type requires_bolts value is refused or silently reduced before the dependency check. start.ts:349-351 maps a non-array to [] and drops non-string entries, and get() at frontmatter.ts:169 returns the raw YAML scalar, so notIntegrated sees no required bolts and bolt start creates the worktree. A declared prerequisite is thus ignored, contrary to the exit-3 requirement of the story at line 23, and low severity fits since it needs a malformed bolt.md; the cited evidence line shows the recommended guard rather than the current code, but the defect is present at the symbol."
+}

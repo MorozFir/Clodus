@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 2,
+  "finding": "f-f84eb06f57e3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2023-2032",
+      "note": "environmentProblem denies a GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> assignment only when its text matches /core\\.hookspath/i, so GIT_CONFIG_KEY_0=include.path or includeIf.<cond>.path returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1895-1902",
+      "note": "isProtectedKey covers include.path and includeIf.<cond>.path but is not used by environmentProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2011-2015",
+      "note": "the -c / --config-env form applies isProtectedKey and denies include.path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2071-2081",
+      "note": "checkHooksConfig has no other check on environment assignments; with no -c, not git config and no bypass flag the command is allowed"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:48",
+      "note": "EC-5 requires denying GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> routes to core.hooksPath; an include.path to a file that sets core.hooksPath reaches the same setting"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether environmentProblem protects the same keys as the -c / --config-env path. Lines 2024-2028 match only the literal text core.hookspath, while globalConfigProblem at 2013 uses isProtectedKey (1895-1902) which also covers include.path and includeIf.<cond>.path, and checkHooksConfig (2076-2080) has no other check on assignments. A GIT_CONFIG_KEY_0=include.path or GIT_CONFIG_PARAMETERS include.path assignment before git commit is therefore allowed, which leaves an indirect environment route to core.hooksPath open even though EC-5 and the round-1 fix are meant to close it."
+}

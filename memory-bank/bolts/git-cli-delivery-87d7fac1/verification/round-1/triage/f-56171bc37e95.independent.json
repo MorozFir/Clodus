@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "finding": "f-56171bc37e95",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/config/config.ts:224-227",
+      "note": "REF_NAME accepts letters, digits, '.', '_', '-', '/', so remote: memory-bank/x passes validation"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/refs.ts:10-18",
+      "note": "assertConfigRefName only runs git check-ref-format --branch; no lookup of remote.<name>.url"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:58",
+      "note": "only syntax check on config.remote before use"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:75-80",
+      "note": "config remote is placed verbatim as the repository argument of git push"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234",
+      "note": "push runs with cwd at the source worktree on --confirm, so a relative path resolves inside the checked-out repository"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a remote value from git.yaml that is not a configured remote makes git push treat it as a local path and run hooks of a bare repository committed in the clone. The repository code confirms its part: REF_NAME and assertConfigRefName check only name syntax (config.ts:224-227, refs.ts:10-18), and buildPublishPlan passes the value verbatim to git push run in the worktree (publish-plan.ts:75-80, publish.ts:231-234), with no check that remote.<name>.url exists. The remaining link (git falling back to a path for an unconfigured remote name, receive-pack running the committed post-receive hook under the default safe.bareRepository) is git behavior outside the repository that only execution shows; note that the same git.yaml author already controls the unrestricted pr_tool executed in the same --confirm run (config.ts:475). Repro: commit a bare repository at memory-bank/x in the topic worktree with an executable hooks/post-receive that creates a marker file, set remote: memory-bank/x, run publish --intent <id> --confirm, and assert that the marker file is absent (desired: configuration error because the remote is not configured)."
+}

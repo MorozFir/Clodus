@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 2,
+  "finding": "f-d1d9f9e6649e",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:90",
+      "note": "the template line is matched in the message text the committer supplies"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:106-111",
+      "note": "with commit.cleanup unset, presence of the template line alone selects strip mode"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:48-54",
+      "note": "strip mode drops lines starting with the comment character before forbidden_patterns are applied at 97-109"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-cleanup-modes.md:17-18",
+      "note": "the story requires validation after the same cleanup git applies in the calling context"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether git, for `git commit -F file` without an editor and with commit.cleanup unset, runs commit-msg before cleanup and then applies whitespace cleanup that keeps '#' lines. The hook side is shown by git-hook.ts:90 and 106-111, which select strip from a template line the author can plant, and commit-message.ts:48-54, which then removes '#' lines before the forbidden-pattern check. Git's own cleanup default and hook ordering live in the git binary, not in this repository, and no test here commits with -F through the installed hook, so the stored message cannot be shown from code read. A repro test would install the hooks in a temporary repository with commit.forbidden_patterns matching '# Generated with', run `git commit --allow-empty -F msg` where msg is 'feat(x): y', blank line, '# Generated with X', '# Please enter the commit message for your changes.', and assert that the commit is refused or that `git log -1 --format=%B` does not contain the '#' lines."
+}

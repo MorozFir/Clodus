@@ -246,6 +246,106 @@ patches:
       .claude/agents/specsmd-master-agent.md: c9019906644acf129593f9e477476bfac32a7fcb7cc35b5583bbf78f46f4c05a
       .claude/agents/specsmd-operations-agent.md: d0eacd0ae469c6aaae72bfbf93d7669bceb80c42d4c960eacd5ce3e4a0e5d09b
     upstreamable: false
+  - id: ordinal-ids-cleanup
+    file: vendor/specsmd/patches/ordinal-ids-cleanup.patch
+    summary: Replace ordinal id examples, reject ordinal ids in scripts, document hashed id formats
+    rationale: CLAUDE.md section 4, R10 (FR-3)
+    targets:
+      - .specsmd/aidlc/README.md
+      - .specsmd/aidlc/agents/inception-agent.md
+      - .specsmd/aidlc/memory-bank.yaml
+      - .specsmd/aidlc/scripts/artifact-validator.cjs
+      - .specsmd/aidlc/scripts/bolt-complete.cjs
+      - .specsmd/aidlc/skills/construction/bolt-list.md
+      - .specsmd/aidlc/skills/construction/bolt-replan.md
+      - .specsmd/aidlc/skills/construction/navigator.md
+      - .specsmd/aidlc/skills/inception/bolt-plan.md
+      - .specsmd/aidlc/skills/inception/intent-create.md
+      - .specsmd/aidlc/skills/inception/story-create.md
+      - .specsmd/aidlc/skills/inception/units.md
+      - .specsmd/aidlc/templates/construction/bolt-template.md
+    base_sha256:
+      .specsmd/aidlc/README.md: a417cd87132188017eca837e63a73aea8805faed7f0a5958fa0dcd8bea7b150b
+      .specsmd/aidlc/agents/inception-agent.md: 69ca071997bb14a3bc39280ee727d7dba6b3bf38337115f3220bc121e30ceed6
+      .specsmd/aidlc/memory-bank.yaml: 8031223ef24d5d1579add678f4d13b1d6895dfbf4af44515421b9162fd2fc61e
+      .specsmd/aidlc/scripts/artifact-validator.cjs: 4c0c5dcffd79ea07ece1a07da24e2d5a018a9487ee98b4199a99f85bf4152c1a
+      .specsmd/aidlc/scripts/bolt-complete.cjs: b6b06204010f7a9abdf85379b73808fc85c27e67aea0005767a1c38ad2f46dfe
+      .specsmd/aidlc/skills/construction/bolt-list.md: e0927775758e7d239528772bbbcfc4423293f8c891383e17b5a9197ddcae69c7
+      .specsmd/aidlc/skills/construction/bolt-replan.md: 1f729cfeadd406caa8dbf84399ee7ec61b1afbebac0b1223635daf3ff65fcd2d
+      .specsmd/aidlc/skills/construction/navigator.md: 63b39f57fd0f87cc8a37f5fbe65c64e1e267d6995d356ce5186c9c911cabfc8a
+      .specsmd/aidlc/skills/inception/bolt-plan.md: 830c764d81475244c00c98f971202d5da32d68368b69ec28ee63296230e5165d
+      .specsmd/aidlc/skills/inception/intent-create.md: 788d4c2d3ca86b9c7e5c6762498d61cf72321453c79cf8848d598ff85a4b8545
+      .specsmd/aidlc/skills/inception/story-create.md: b2bef9430f49ca5045b55c4972af46a6dac3057e9273c8fb8a638f17f3c38512
+      .specsmd/aidlc/skills/inception/units.md: d19a8c113c94577512c3430069c5f3561ae7438838c2066a80861938bdc0500d
+      .specsmd/aidlc/templates/construction/bolt-template.md: 95392ab3418a22db6d9b4482191bdd4cdd756e49dd8ee5d13c31307e289bcd60
+    result_sha256:
+      .specsmd/aidlc/README.md: 9e6af6fe1b43b166b3c0ee62b5c7b50c3822f4df89cba4252c05b52f0cf9fb67
+      .specsmd/aidlc/agents/inception-agent.md: f9cb4887ed50000d23129415b02139c975b22b57c30c355b7f99df8108525ad6
+      .specsmd/aidlc/memory-bank.yaml: 46653f2dfe7f9c9b06b9a7f1816cdf5ecf1ea0832410e99c473744c242e04868
+      .specsmd/aidlc/scripts/artifact-validator.cjs: 29d6049e8212ed39e7de0ac9bb59931d9f89131e8b9826ac7f8f6f0a4889ac1b
+      .specsmd/aidlc/scripts/bolt-complete.cjs: c23f47240760ea55e576fc0d0a090c92c7a08ed958dbfa52794905ffd34c0da5
+      .specsmd/aidlc/skills/construction/bolt-list.md: 9ab085b58f277bd0027a65b0097ca4cb8e63a3efa43ca660a7c2a19f2a1b0f2b
+      .specsmd/aidlc/skills/construction/bolt-replan.md: 3b392a8b37e83e0f6043f674c51b374b551c70e8fd55e7917f105579f527a80c
+      .specsmd/aidlc/skills/construction/navigator.md: b0859b17999d7986865ae27d2b9e5fa9ca7c8cc79d5fb9e4c622e6b26e274b2e
+      .specsmd/aidlc/skills/inception/bolt-plan.md: 449645a96be5e69f58453d3364e2dc9b377ea63ac7913b32950c115e69d9c2b1
+      .specsmd/aidlc/skills/inception/intent-create.md: 0820e62076a4955e490c9c12374911ddc3f3c2f6b597a31bc9da159115a53a5a
+      .specsmd/aidlc/skills/inception/story-create.md: 49af3b85d0455c7dd043c9c82670aedf14fbbd01802e0e12d9ae3ef9b54389cd
+      .specsmd/aidlc/skills/inception/units.md: 82e21922e4b136d9ce5099ac0948f9648305d8614a4e753dea7eb8b038cf503a
+      .specsmd/aidlc/templates/construction/bolt-template.md: 0755df39f6f88dd9a1cb21dca108ca025af3df48e02e289c78cec7e4c4528abe
+    upstreamable: false
+  - id: git-workflow-wiring
+    file: vendor/specsmd/patches/git-workflow-wiring.patch
+    summary: Replace prose git instructions of skills and scripts with aidlc-git calls, add commit rules step to project-init
+    rationale: "FR-18, FR-21, R8: skills call the aidlc-git command surface; bolt-complete runs the completion commit and integrate; deferred findings of the ordinal cleanup"
+    targets:
+      - .specsmd/aidlc/scripts/artifact-validator.cjs
+      - .specsmd/aidlc/scripts/bolt-complete.cjs
+      - .specsmd/aidlc/skills/construction/bolt-replan.md
+      - .specsmd/aidlc/skills/construction/bolt-start.md
+      - .specsmd/aidlc/skills/inception/bolt-plan.md
+      - .specsmd/aidlc/skills/inception/intent-create.md
+      - .specsmd/aidlc/skills/inception/requirements.md
+      - .specsmd/aidlc/skills/inception/review.md
+      - .specsmd/aidlc/skills/inception/story-create.md
+      - .specsmd/aidlc/skills/inception/units.md
+      - .specsmd/aidlc/skills/master/analyze-context.md
+      - .specsmd/aidlc/skills/master/project-init.md
+      - .specsmd/aidlc/skills/master/route-request.md
+      - .specsmd/aidlc/skills/operations/build.md
+      - .specsmd/aidlc/templates/construction/bolt-template.md
+    base_sha256:
+      .specsmd/aidlc/scripts/artifact-validator.cjs: 29d6049e8212ed39e7de0ac9bb59931d9f89131e8b9826ac7f8f6f0a4889ac1b
+      .specsmd/aidlc/scripts/bolt-complete.cjs: c23f47240760ea55e576fc0d0a090c92c7a08ed958dbfa52794905ffd34c0da5
+      .specsmd/aidlc/skills/construction/bolt-replan.md: 3b392a8b37e83e0f6043f674c51b374b551c70e8fd55e7917f105579f527a80c
+      .specsmd/aidlc/skills/construction/bolt-start.md: bb54ce118fba889a17efeefc774a90e25a850b1fdfecc5cef39694a2a959a049
+      .specsmd/aidlc/skills/inception/bolt-plan.md: 449645a96be5e69f58453d3364e2dc9b377ea63ac7913b32950c115e69d9c2b1
+      .specsmd/aidlc/skills/inception/intent-create.md: 0820e62076a4955e490c9c12374911ddc3f3c2f6b597a31bc9da159115a53a5a
+      .specsmd/aidlc/skills/inception/requirements.md: 1ecd547b8ff2b01bdbd7da84a2b28b0b5253ce818f418b2b38309c853b88d208
+      .specsmd/aidlc/skills/inception/review.md: 61d3414775e595758915dbc91012545f15a38a047100f97b625b3877c03b177d
+      .specsmd/aidlc/skills/inception/story-create.md: 49af3b85d0455c7dd043c9c82670aedf14fbbd01802e0e12d9ae3ef9b54389cd
+      .specsmd/aidlc/skills/inception/units.md: 82e21922e4b136d9ce5099ac0948f9648305d8614a4e753dea7eb8b038cf503a
+      .specsmd/aidlc/skills/master/analyze-context.md: bfb479553d1858f75dcf49f9a0a463b7c127d9e991f74b0d5f586802083b9373
+      .specsmd/aidlc/skills/master/project-init.md: 26e87de590e30a2c5469df6e21bdd5d1717dfe6a78fab3a7e15e59d5bffbca1b
+      .specsmd/aidlc/skills/master/route-request.md: c56166aea9b0b853e1175c6d34d55e017f5c3e0ea701d715e667861b5027961d
+      .specsmd/aidlc/skills/operations/build.md: 5c37a3b1d730f72eb25af94d5764dd9933eb8cd52721a93905ef8e5bfe19215f
+      .specsmd/aidlc/templates/construction/bolt-template.md: 0755df39f6f88dd9a1cb21dca108ca025af3df48e02e289c78cec7e4c4528abe
+    result_sha256:
+      .specsmd/aidlc/scripts/artifact-validator.cjs: df9c4a9a423ecc8a3b6bfa718981a037942f139ed86db54a4708a5d88de0d9ba
+      .specsmd/aidlc/scripts/bolt-complete.cjs: 128f9d8846a5090b88b4909e59999f9bb77e92bb0e2548bbb9a980c6375ca7c0
+      .specsmd/aidlc/skills/construction/bolt-replan.md: a4f51ac9156e3a65688e6f5fb0e1d869c4535999d03c802e78719a9c8f63000f
+      .specsmd/aidlc/skills/construction/bolt-start.md: cd0a4195c94d5a71dc0dd43dcd667e4f717f9ed39f3abd2b7ed00ac638f75777
+      .specsmd/aidlc/skills/inception/bolt-plan.md: ce9426d56dcb7b6dec6d66e438f7578697bf9ea3d1eb9232312e4a5f325a0f8f
+      .specsmd/aidlc/skills/inception/intent-create.md: db247b65e97492dc2fbea96a0fcca6fb1d8c63127483d7d49b88bb978ff208ee
+      .specsmd/aidlc/skills/inception/requirements.md: 2e588ff72786c3ba3a953674946b25085e6667d45bf377e85b32363973023ac1
+      .specsmd/aidlc/skills/inception/review.md: b948424e0a866e105c67183beb12cb420601a35d5679ef36143896bf165cde90
+      .specsmd/aidlc/skills/inception/story-create.md: 16ed8a3f7b5fe01c012d74cb91ced1d42172c59536838cd437c03a4f00995bb4
+      .specsmd/aidlc/skills/inception/units.md: 95efafcdf3d6b8f5e6718fc03d37e0765365faa354a7aad5668c98cda240cec6
+      .specsmd/aidlc/skills/master/analyze-context.md: 9f891e5038c0845442d5c0f9611a562f5b486558269359029c2b2aeed775612c
+      .specsmd/aidlc/skills/master/project-init.md: 305f4d07271c102ca4a7e464b97cae99face163158c6625b409903f419bfbf13
+      .specsmd/aidlc/skills/master/route-request.md: 2636c9c67c95af02678e4d4bfab7ec87f9a241b2e3212e56afe55c1162e635e2
+      .specsmd/aidlc/skills/operations/build.md: 6a431966807172cbcaac422587d7c06bb777b1ec5c2e11e1764baa729282e1cb
+      .specsmd/aidlc/templates/construction/bolt-template.md: a661141360a600790aa89a719d7da240d9035c051fefda3236c0bb93d806bdcd
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 1,
+  "finding": "f-9048adf5a360",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {"ref": "integrations/specsmd/src/git/ids/check.ts:79-84", "note": "bolt target sets inBranchTrees: false, so the observed behavior is as described"},
+    {"ref": "integrations/specsmd/src/git/ids/check.ts:278-316", "note": "bolt and intent ids are searched in the current tree, the remote base ls-tree, every local and remote branch name and every worktree branch"},
+    {"ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/check-id-uniqueness.md:23", "note": "AC-2 lists the current tree, <remote>/<base> ls-tree, a local or remote branch name and a worktree branch; no other branch trees"},
+    {"ref": "CLAUDE.md:57-58", "note": "project rule: check memory-bank/ and any branch via git branch -a and git ls-tree of dev"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bolt or intent id that exists only in the tree of a non-base branch must be reported taken. check.ts:79-84 and 292-316 do restrict bolt and intent checks to the current tree, the remote base tree, branch names and worktree branches, which matches AC-2 point by point: it names a branch name, not a branch tree, and only units and stories (AC-4) extend the tree search to branches. The behavior is therefore a design scope question the finding itself marks needs_decision, not a breach of check-id-uniqueness#AC-2."
+}

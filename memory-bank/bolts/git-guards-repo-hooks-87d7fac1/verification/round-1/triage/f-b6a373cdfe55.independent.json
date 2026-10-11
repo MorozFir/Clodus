@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-b6a373cdfe55",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1826-1829", "note": "Protected set holds only core.hookspath and aidlc.hooksinstalled; include.path and includeIf.*.path are absent." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1892-1893", "note": "isProtectedKey is an exact set lookup on the lowercased key." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1962-1968", "note": "git config include.path ../x.cfg is a write (two operands) but is allowed because the key is not protected and has no $ or backtick." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1987-1991", "note": "git -c include.path=/abs/x.cfg passes because only isProtectedKey is checked." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2047-2058", "note": "checkHooksConfig has no other check that would catch an include of a file setting core.hooksPath." },
+    { "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47", "note": "EC-4 targets git config forms that write core.hooksPath (deferred finding f-462c435791aa)." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the hooks-config rule recognizes an include of a config file as a change of core.hooksPath. configProblem and globalConfigProblem decide only by exact lookup in PROTECTED_CONFIG_KEYS (lines 1826-1829, 1892-1893, 1966, 1989), and nothing in git-rules.ts handles include.path or includeIf, so both `git config include.path ../x.cfg` and `git -c include.path=/abs/x.cfg commit` are allowed. The effective core.hooksPath therefore changes outside aidlc-git hooks, which defeats the intent of EC-4 even though its enumeration names only the direct key; the rule did not exist at base_commit, and medium fits because push stays human-only."
+}

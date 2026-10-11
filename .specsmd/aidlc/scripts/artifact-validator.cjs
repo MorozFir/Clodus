@@ -72,12 +72,25 @@ function updateFrontmatter(content, newFrontmatter) {
  * Regex patterns for naming conventions
  */
 const patterns = {
-    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug} (legacy 001-name also matches)
+    // Ordinal names (all digits or digits followed by "-") are rejected by `ordinal`.
+    // Порядковые имена (только цифры или цифры с "-") отклоняются шаблоном `ordinal`.
+    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug}-{intent-hash}
     unit: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}
     story: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,    // {story-slug}
-    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}
+    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}-{intent-hash}
+    // Ordinal name: digits only or digits plus dash.
+    // Порядковое имя: только цифры или цифры с дефисом.
+    ordinal: /^\d+(?:-|$)/,
     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
 };
+
+/**
+ * Check that a name passes the naming rules and is not an ordinal name
+ * Проверяет, что имя проходит правила именования и не является порядковым
+ */
+function isAcceptedName(pattern, name) {
+    return typeof name === 'string' && pattern.test(name) && !patterns.ordinal.test(name);
+}
 
 class ArtifactValidator {
     constructor(memoryBankPath = 'memory-bank') {
@@ -111,13 +124,13 @@ class ArtifactValidator {
         if (await fs.pathExists(INTENTS_DIR)) {
             const intentDirs = await fs.readdir(INTENTS_DIR);
             for (const dir of intentDirs) {
-                if (!patterns.intent.test(dir)) {
+                if (!patterns.intent.test(dir) || patterns.ordinal.test(dir)) {
                     this.addResult({
                         type: 'naming',
                         severity: 'error',
                         file: path.join(INTENTS_DIR, dir),
                         rule: 'intent.folder-pattern',
-                        message: `Intent folder "${dir}" doesn't match {intent-slug} pattern (kebab-case)`,
+                        message: `Intent folder "${dir}" doesn't match {intent-slug}-{intent-hash} pattern (kebab-case slug, no ordinal prefix)`,
                         fixable: false
                     });
                     issues++;
@@ -129,13 +142,13 @@ class ArtifactValidator {
         if (await fs.pathExists(BOLTS_DIR)) {
             const boltDirs = await fs.readdir(BOLTS_DIR);
             for (const dir of boltDirs) {
-                if (!patterns.bolt.test(dir)) {
+                if (!patterns.bolt.test(dir) || patterns.ordinal.test(dir)) {
                     this.addResult({
                         type: 'naming',
                         severity: 'error',
                         file: path.join(BOLTS_DIR, dir),
                         rule: 'bolt.folder-pattern',
-                        message: `Bolt folder "${dir}" doesn't match {unit-slug}-{bolt-slug} pattern (kebab-case)`,
+                        message: `Bolt folder "${dir}" doesn't match {unit-slug}-{bolt-slug}-{intent-hash} pattern (kebab-case slug, no ordinal prefix)`,
                         fixable: false
                     });
                     issues++;
@@ -152,13 +165,13 @@ class ArtifactValidator {
                     const unitDirs = await fs.readdir(unitsDir);
                     for (const unitDir of unitDirs) {
                         // Check unit folder pattern
-                        if (!patterns.unit.test(unitDir)) {
+                        if (!patterns.unit.test(unitDir) || patterns.ordinal.test(unitDir)) {
                             this.addResult({
                                 type: 'naming',
                                 severity: 'error',
                                 file: path.join(unitsDir, unitDir),
                                 rule: 'unit.folder-pattern',
-                                message: `Unit folder "${unitDir}" doesn't match {unit-slug} pattern (kebab-case)`,
+                                message: `Unit folder "${unitDir}" doesn't match {unit-slug} pattern (kebab-case slug, no ordinal prefix)`,
                                 fixable: false
                             });
                             issues++;
@@ -171,13 +184,13 @@ class ArtifactValidator {
                             for (const storyFile of storyFiles) {
                                 if (path.extname(storyFile) === '.md') {
                                     const basename = path.basename(storyFile, '.md');
-                                    if (!patterns.story.test(basename)) {
+                                    if (!patterns.story.test(basename) || patterns.ordinal.test(basename)) {
                                         this.addResult({
                                             type: 'naming',
                                             severity: 'error',
                                             file: path.join(storiesDir, storyFile),
                                             rule: 'story.file-pattern',
-                                            message: `Story file "${storyFile}" doesn't match {story-slug}.md pattern (kebab-case)`,
+                                            message: `Story file "${storyFile}" doesn't match {story-slug}.md pattern (kebab-case slug, no ordinal prefix)`,
                                             fixable: false
                                         });
                                         issues++;
@@ -455,7 +468,7 @@ class ArtifactValidator {
         for (const result of this.results) {
             if (!result.fixable) continue;
 
-            if (result.rule === 'story.id-matches-filename') {
+            if (result.rule === 'story.id-matches-filename' && isAcceptedName(patterns.story, result.expected)) {
                 const content = await fs.readFile(result.file, 'utf8');
                 const frontmatter = extractFrontmatter(content);
                 if (frontmatter) {
@@ -464,12 +477,13 @@ class ArtifactValidator {
                     if (newContent) {
                         await fs.writeFile(result.file, newContent, 'utf8');
                         console.log(`  ${colors.green}✓${colors.reset} Fixed story ID: ${result.file}`);
+                        result.fixed = true;
                         fixed++;
                     }
                 }
             }
 
-            if (result.rule === 'bolt.id-matches-folder') {
+            if (result.rule === 'bolt.id-matches-folder' && isAcceptedName(patterns.bolt, result.expected)) {
                 const content = await fs.readFile(result.file, 'utf8');
                 const frontmatter = extractFrontmatter(content);
                 if (frontmatter) {
@@ -478,6 +492,7 @@ class ArtifactValidator {
                     if (newContent) {
                         await fs.writeFile(result.file, newContent, 'utf8');
                         console.log(`  ${colors.green}✓${colors.reset} Fixed bolt ID: ${result.file}`);
+                        result.fixed = true;
                         fixed++;
                     }
                 }
@@ -492,6 +507,7 @@ class ArtifactValidator {
                     if (newContent) {
                         await fs.writeFile(result.file, newContent, 'utf8');
                         console.log(`  ${colors.green}✓${colors.reset} Fixed timestamp: ${result.file}`);
+                        result.fixed = true;
                         fixed++;
                     }
                 }
@@ -580,8 +596,10 @@ async function main() {
         validator.toConsole();
     }
 
-    const hasErrors = validator.results.some(r => r.severity === 'error');
-    process.exit(hasErrors && !shouldFix ? 1 : 0);
+    // EN: An error counts as resolved only when --fix repaired it; the exit code is non-zero while any error remains.
+    // RU: Ошибка считается устраненной, только если ее исправил --fix; код выхода ненулевой, пока осталась ошибка.
+    const hasErrors = validator.results.some(r => r.severity === 'error' && r.fixed !== true);
+    process.exit(hasErrors ? 1 : 0);
 }
 
 if (require.main === module) {

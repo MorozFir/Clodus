@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 3,
+  "finding": "f-1a6ecc0d7103",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:413-422",
+      "note": "bolt start writes the bolt git block only into bolt.md under record.worktree, the new bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:139-149",
+      "note": "topic start writes the requirements.md git block only into the inception worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:211-216",
+      "note": "stage start writes the updated block only into the new stage worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:85-100",
+      "note": "readBolts reads bolt.md only under the current repository root"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:194-197",
+      "note": "a bolt.md without a git block yields no entry, so a bolt started from the topic tree is omitted there"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:224-248",
+      "note": "requirements.md is read from the current root; with no block the intent is reported legacy"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:137-140",
+      "note": "readIntentGit refuses as legacy when the current tree's requirements.md has no block, as stage start from the topic worktree does right after topic start"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:18-22",
+      "note": "AC-1 expects topic, integrated and unmerged bolts of an intent listed; purpose is to see where the work of an intent lives"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-01-plan.md:76",
+      "note": "EC-1 'in the current tree' governs which intents are enumerated, not where git blocks are read from"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether status can show the unmerged bolts of an intent when their git blocks are written only into each new worktree. start.ts:413-422, 139-149 and 211-216 write the blocks only into the new worktree, and status.ts:85-100 and 224-248 read only the current root, so from the topic worktree a started bolt's bolt.md has no block and status.ts:194-197 drops it; parallel unmerged bolts never appear together in one run. The story's AC-1 and purpose and plan EC-1 (which only fixes intent enumeration) do not settle which tree status should read from, so the ambiguity is real as stated and needs an owner decision."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-0acd2b19546d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:208-215",
+      "note": "stage start selects a provider afresh, then writes the copied block with only the stage branch and worktree; the intent-wide provider key is left as recorded by topic start"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:148",
+      "note": "topic start records a single provider for the intent"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:167-175",
+      "note": "each run picks the provider through selectProvider, so the provider can differ between topic start and stage start"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:154-164",
+      "note": "every stage entry reports the intent-wide provider value"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:22",
+      "note": "AC-1 requires each branch to be listed with its provider"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the provider shown for a stage branch can differ from the provider that created its worktree. ProviderSession.open selects a provider on each run (start-context.ts:167-175), but runStageStart writes only the stage branch and worktree keys over the copied block (start.ts:211-215), and status reports the single block provider for every stage entry (status.ts:162). When topic start fell back to git and stage start ran with Orca, or the other way round, status lists the operations branch with the wrong provider, which fails report-git-status AC-1; the removal impact is not reachable in this tree because removal only uses the in-session record (start-context.ts:228), but the status defect alone fits medium."
+}

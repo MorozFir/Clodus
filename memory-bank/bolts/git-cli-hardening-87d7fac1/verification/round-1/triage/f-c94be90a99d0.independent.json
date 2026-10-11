@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 1,
+  "finding": "f-c94be90a99d0",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:171-176",
+      "note": "body is the UTF-8 decoded file text after the frontmatter, with no NUL check"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.test.ts:158-164",
+      "note": "the parser keeps a body containing \\u0000 intact, so a NUL reaches the plan"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-64",
+      "note": "gh shape now passes request.body as an argv element after --body (base used --body-file request.file)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:107-122",
+      "note": "the only pre-push argv check is the byte size, no NUL check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:306-313",
+      "note": "after the size check runSteps executes the pushes before the merge-request step"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:242-268",
+      "note": "a throw from exec at the merge-request step becomes PublishStepError after push steps are already done"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:67-74",
+      "note": "spawn(program, args) with argv array; behavior on NUL inside args is decided by the Node runtime, not repository code"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a NUL byte in the MR/PR body, now passed as an argv element to the gh-shaped pr_tool call, makes the merge-request step fail only after the branch and tag pushes have run. The repository code confirms that a NUL survives parsing (frontmatter.test.ts:158-164), reaches argv at publish-plan.ts:63 with only a size guard before the pushes (publish-plan.ts:107-122, publish.ts:306-313), and that a throw from exec at that step stops publish after the pushes (publish.ts:242-268). Whether Node's spawn rejects the argument with ERR_INVALID_ARG_VALUE, as the finding says, or the body gets silently cut at the NUL, depends on Node runtime code that is not in the repository. A repro test would put an MR/PR file whose body contains \\u0000, run `publish --intent <id> --confirm` against a bare remote with a stub pr_tool, and expect exit 3 with the topic branch absent on the remote."
+}

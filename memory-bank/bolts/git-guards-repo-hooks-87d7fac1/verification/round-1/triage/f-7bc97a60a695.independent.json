@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-7bc97a60a695",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:40-41",
+      "note": "the only editor marker is the English sentence of the commit template; the installed /usr/bin/git holds the different merge sentence 'Please enter a commit message to explain why this merge is necessary,' (grep -a on the binary)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:106-111",
+      "note": "with commit.cleanup unset, any buffer without that sentence (merge editor, translated template) resolves to mode message"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:47-54",
+      "note": "comment lines and the scissors tail are removed only in mode strip"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:93-95",
+      "note": "body_required is satisfied by the kept template comment lines in mode message"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:30",
+      "note": "EC-1 requires that a line git removes is ignored and a file holding git's editor template is validated as strip"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:168",
+      "note": "D9: commit-msg runs for merges"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resolveCleanup recognizes git editor buffers other than the English commit template when commit.cleanup is unset. TEMPLATE_LINE at git-hook.ts:40-41 matches only 'Please enter the commit message for your changes.', the installed git binary carries a different merge sentence, and git-hook.ts:106-111 then selects mode message, in which commit-message.ts:47-54 removes no comment line so the template comments satisfy body_required at line 93 and a -v diff enters the forbidden-pattern text. EC-1 (vc-01-plan.md:30) asks that lines git removes are ignored, so the merge-editor and translated-template cases are judged on lines git does not keep, a real secondary-path defect at medium."
+}

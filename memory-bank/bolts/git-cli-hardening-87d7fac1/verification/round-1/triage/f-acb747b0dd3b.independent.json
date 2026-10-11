@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 1,
+  "finding": "f-acb747b0dd3b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:223-232",
+      "note": "only the inception record is removed; the main repository worktree and the work worktree are left untouched"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/test-helpers.ts:484-505",
+      "note": "makeRepoWithRemote commits REQUIREMENTS_PATH on main in env.repo, which stays a registered worktree with a readable record"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/test-helpers.ts:516-527",
+      "note": "the work worktree is branched from TOPIC before topicStartLayout removes the record, so it also holds a readable record"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:79-108",
+      "note": "any readable record in another worktree makes chosen defined, so the no-record refusal with the skipped list at 101-107 is not thrown"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:339-345",
+      "note": "the exit 3 and the skipped worktree path the test observes come from the pre-merge record check"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the EC-20 test reaches the no-record refusal of readIntegrationIntent or a different refusal. The fixture keeps a readable requirements.md in env.repo (committed on main by makeRepoWithRemote) and in the work worktree branched before topicStartLayout, so the fallback loop at integrate-resolve.ts:79-100 finds a record and the throw at 101-107 is skipped, while the observed exit 3 with the skipped path comes from assertRecordReachable at integrate.ts:339-345. The EC-20 clause about the refusal when no record is found has no test, the main skip-and-use behavior is covered by the first test, so the reported low level fits."
+}

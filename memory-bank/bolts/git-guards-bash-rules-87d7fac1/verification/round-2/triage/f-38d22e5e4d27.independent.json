@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-38d22e5e4d27",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1272-1280",
+      "note": "REBASE_WITH_VALUE holds exact option names only; --ont and --root are not handled"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1288-1300",
+      "note": "operands collected by skipping exact value options; branch is always operands[1], so `--onto feature/x --root dev` yields [dev] and branch undefined"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1329-1345",
+      "note": "with rebasedProtected undefined the else branch judges only the current branch, which is feature/x and not protected, so reason stays null and the command is allowed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether rebasedProtected identifies the rebased branch when it is the only operand (under --root) or when --onto is abbreviated. Lines 1288-1297 take operands[1] unconditionally and skip values only for exact option names, so `git rebase --onto feature/x --root dev` gives operands [dev] and falls to the current-branch check at 1332-1345, which passes on feature/x; no other rebase rule exists in the hook. The protected branch dev is rewritten locally from a non-protected branch, the same harm class as f-bf63893bc6d0, and medium fits since push stays human-only."
+}

@@ -131,7 +131,9 @@ Organize stories for bolt planning:
    **Read naming convention from `.specsmd/aidlc/memory-bank.yaml`**
 
    Format: `{story-slug}.md`
-   - `{story-slug}` = Kebab-case story title without a numeric prefix (e.g., `user-can-login`)
+   - `{story-slug}` = Kebab-case story title without a numeric prefix and without a hash (e.g., `user-can-login`)
+   - Only the intent id carries a hash (created with `aidlc-git id new`); stories are slug-only
+   - Before creating a story file, check that the slug is free: `aidlc-git id check --kind story --id <story-slug> --intent <intent-id> --unit <unit-slug>`
 
    **DO NOT** create a single `stories.md` file with all stories
 
@@ -177,8 +179,8 @@ Add/update this section in the unit's `unit-brief.md`:
 
 ### Stories
 
-- [ ] **AUTH-001**: User signup - Must - Planned
-- [ ] **AUTH-002**: User login - Must - Planned
+- [ ] **user-signup**: User signup - Must - Planned
+- [ ] **user-login**: User login - Must - Planned
 ```
 
 This ensures each unit-brief shows its story count at a glance.
@@ -260,6 +262,16 @@ This ensures each unit-brief shows its story count at a glance.
    - Gaps: {list any missing}
    ```
 
+### 8. Commit the Stories
+
+Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+```text
+aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+```
+
+An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+
 ---
 
 ## Output
@@ -281,9 +293,9 @@ This ensures each unit-brief shows its story count at a glance.
 - **Could-have stories**: {n}
 
 ### Artifacts Created (one file per story)
-✅ `{unit-path}/stories/001-{title-slug}.md`
-✅ `{unit-path}/stories/002-{title-slug}.md`
-✅ `{unit-path}/stories/003-{title-slug}.md`
+✅ `{unit-path}/stories/{story-slug}-a.md`
+✅ `{unit-path}/stories/{story-slug}-b.md`
+✅ `{unit-path}/stories/{story-slug}-c.md`
 
 ### Estimated Bolt Coverage
 - Stories can be grouped into ~{n} bolts

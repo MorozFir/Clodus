@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 1,
+  "finding": "f-a095da03edfb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:50",
+      "note": "EC-21 covers an unreadable or malformed bolt.md or git: block of the work worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:339-356",
+      "note": "stage branch added by the bolt: a non-ENOENT read error of the work worktree requirements.md throws RefusalError (previously .catch(() => undefined) at base)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:235-246",
+      "note": "the only EC-21 test breaks bolt.md of a bolt work worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:197-211",
+      "note": "the only malformed requirements.md fixture is written to another worktree for EC-20, not the inception work worktree"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-02-test-plan.md:167-169",
+      "note": "test plan maps EC-21 only to the bolt.md test"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test drives integrate --stage with a malformed requirements.md in the stage work worktree to the refusal the bolt added at integrate-resolve.ts:347-356. The single EC-21 test at hardening-integrate.test.ts:236-245 breaks only bolt.md, the only broken requirements.md fixture (line 209) sits in an unrelated worktree for EC-20, and no integrate test file contains a malformed-record or 'cannot read' case for the stage path. The stage clause of EC-21 is therefore untested while the bolt case is observed, which matches the reported low severity under the coverage rule."
+}
