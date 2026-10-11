@@ -1,7 +1,7 @@
 ---
 stage: implement
 bolt: git-skill-wiring-skills-87d7fac1
-created: 2026-10-11T09:30:00Z
+created: 2026-10-11T01:49:00Z
 ---
 
 # Implementation Notes - git-skill-wiring
@@ -36,7 +36,7 @@ the same files and in `CLAUDE.md`. All changes of upstream-named files are recor
 
 ## Decisions
 
-- **Git step of `bolt-complete.cjs`**: runs only when `bolt.md` has `git.branch`; `commit` and `integrate` are both run and both exit codes are printed, even when the first fails, because the status updates are already written and the report must show both results. Exit 1 if either failed. The executable comes from `AIDLC_GIT_BIN` (default `aidlc-git`), started by `spawnSync` with an argument array and no shell; a call that cannot start counts as exit -1.
+- **Git step of `bolt-complete.cjs`**: runs only when `bolt.md` has `git.branch`; `commit` runs in the bolt worktree and `integrate` in the topic worktree recorded as `git.topic_worktree`; when the commit fails or story updates had errors, `integrate` is skipped and printed as skipped, together with the retry commands. Both exit codes are printed. Exit 1 if either failed or was skipped (fix round 1). The executable comes from `AIDLC_GIT_BIN` (default `aidlc-git`), started by `spawnSync` with an argument array and no shell; a call that cannot start counts as exit -1.
 - **Bolt id validation**: kebab-case slug regex plus the existing ordinal check, executed before any path is built; this also rejects `.` and `..`.
 - **Story resolution**: all story files are resolved first; any missing file gives exit 1 with no write, so the bolt stays `in-progress` and a rerun works.
 - **Argument parsing**: `--last-stage` and `--summary` are read by position lookup in `process.argv`; the previous lookup by property name never worked.

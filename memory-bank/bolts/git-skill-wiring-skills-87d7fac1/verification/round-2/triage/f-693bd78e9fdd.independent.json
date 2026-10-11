@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 2,
+  "finding": "f-693bd78e9fdd",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/wire-construction-skills.md:22-23",
+      "note": "AC-1 and AC-2 require step 10 and bolt-complete.cjs to call the completion commit and integrate --bolt and report their exit codes; nothing about a pr-mode follow-up"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:637-640",
+      "note": "integrate --bolt is called in the topic worktree and its exit code is reported via runGit; a non-zero exit adds a retry command"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:557-566",
+      "note": "runGit spawns aidlc-git with stdio inherit, so the pr-mode title and body are printed to the operator, and prints the exit code"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:368-407",
+      "note": "pr mode by design prepares the MR/PR title and body with no merge and exit 0"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:151-155",
+      "note": "FR-9: with bolt_integration: pr integrate prepares an MR/PR instead of merging"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:235-243",
+      "note": "FR-18 for step 10 and bolt-complete.cjs asks only for the completion commit and integrate --bolt calls"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether step 10 and bolt-complete.cjs must treat a successful pr-mode integrate as incomplete and print aidlc-git pr / publish follow-ups. The script calls integrate --bolt in the topic worktree, inherits its stdout so the prepared MR/PR title and body are shown, and reports the exit code (bolt-complete.cjs:557-566, 637-640), while integrate.ts:368-407 returns exit 0 in pr mode exactly as FR-9 prescribes. AC-1/AC-2 of wire-construction-skills and FR-18 require only these calls and exit-code reporting, and the claim that no MR/PR text is prepared is wrong, so the requested pr-mode guidance is an enhancement outside the cited criterion."
+}

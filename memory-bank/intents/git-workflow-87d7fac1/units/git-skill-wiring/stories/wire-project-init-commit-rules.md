@@ -2,11 +2,11 @@
 id: wire-project-init-commit-rules
 unit: git-skill-wiring
 intent: git-workflow-87d7fac1
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:12:56Z
+created: 2026-10-09T12:12:56.000Z
 assigned_bolt: git-skill-wiring-skills-87d7fac1
-implemented: false
+implemented: true
 ---
 
 # Story: wire-project-init-commit-rules
