@@ -1,0 +1,124 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "gate-report-history-attempts-ba4ddd98",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "a6fea6f37979e28621c5a2d02a13498e81271ac0",
+  "reviewed_tree": "19b55b8bf5ea94c3ce1335d154d7e351d73e46ed",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "runRed/runGreen number = max(counter, highest file) + 1; failAttempt now receives the report number. Paths walked: pass, fail below limit, fail at limit, fail above limit after a CP-B reject, findings mode, missing and unreadable gates directory. Two gate runs cannot interleave because of locked(ctx, ...)." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "reviewed", "note": "rejectCheckpoint: counter + 1 is equal to the old max(counter, usedRed) on every path without a resume (each passing red writes the next file), so the deleted raise is not a lost contract; numbering is re-established by runRed. Missing-lock guard and nested rollback error with AggregateError cause checked." },
+    { "file": "integrations/specsmd/src/gate/loop/context.ts", "verdict": "reviewed", "note": "highestNumbered: ENOENT -> 0, other readdir errors -> ConditionError naming the directory; prefix regex-escaped; 'red-1-' cannot match 'red-10-*'; names other than <prefix><digits>.json ignored." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gate-report-history.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts", "verdict": "reviewed", "note": "repro tests of the round-1 findings" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-followups.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/bolt.md", "verdict": "skipped", "note": "bolt metadata, no code paths" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md", "verdict": "skipped", "note": "read as spec input, no code paths" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-02-test-plan.md", "verdict": "skipped", "note": "spec input, no code paths" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-03-implementation-notes.md", "verdict": "skipped", "note": "notes, no code paths" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/conflicts.json", "verdict": "skipped", "note": "generated loop artifact" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/findings.json", "verdict": "skipped", "note": "previous ledger, read as input" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-1.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-2.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-3.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-4.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-1-1.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/red-0-1.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/red-1-1.json", "verdict": "skipped", "note": "generated gate report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/edge-case.json", "verdict": "skipped", "note": "previous review report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/functional.json", "verdict": "skipped", "note": "previous review report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/security.json", "verdict": "skipped", "note": "previous review report" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/triage/f-0ba092aa72ab.independent.json", "verdict": "skipped", "note": "triage verdict" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/triage/f-4ab2dc79048e.independent.json", "verdict": "skipped", "note": "triage verdict" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/triage/f-f4b252e588c6.independent.json", "verdict": "skipped", "note": "triage verdict" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/state.json", "verdict": "skipped", "note": "generated loop state" },
+    { "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/test-lock.json", "verdict": "skipped", "note": "generated lock" },
+    { "file": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/gate-report-history/construction-log.md", "verdict": "skipped", "note": "log, no code paths" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-0ba092aa72ab", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:90 summary uses reportNumber (the disk-derived attempt passed at :274 and :519); repro test commands-gate-report-history-fixes.test.ts:128-130" },
+    { "id": "f-4ab2dc79048e", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:90 names the report attempt and the budget separately" },
+    { "id": "f-c32b3570d00c", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:369 raises the counter by one instead of to the highest file number; test commands-gate-report-history-fixes.test.ts:168-178" },
+    { "id": "f-ed25a9fcad92", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:369 `[redKey]: (state.attempts[redKey] ?? 0) + 1`; next red after reject exits 3 (fixes test :177)" },
+    { "id": "f-f4b252e588c6", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts:206-207 assert both injected failure messages; the original EC-3 test at commands-checkpoint-reject-followups.test.ts:150-152 is unchanged but no longer the only oracle" },
+    { "id": "f-ff4f10b6dad3", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/context.ts:255-262 wraps non-ENOENT readdir errors in ConditionError naming the directory; the checkpoint --reject path still fails earlier on mkdir, reported separately" }
+  ],
+  "findings": [
+    {
+      "category": "misleading-message",
+      "rule": "checkpoint-reject-followups#EC-1",
+      "title": "Escalation summary reports a used budget above the limit after a CP-B reject",
+      "claim": "A CP-B reject raises the red counter by one without an escalation check, so when the counter already sits at limit - 1 the next failed red escalates with a summary such as `attempt budget 3 of 2 used`, a budget count larger than the limit it is measured against.",
+      "trigger": "max_red_attempts 2: red fails once (red-0-1, counter 1, exit 3), red passes (red-0-2), lock, checkpoint --name tests --reject -> counter 2; the next red fails -> failAttempt counts 3 >= 2, exit 6, state.escalation.summary = `red gate failed on attempt 3 (attempt budget 3 of 2 used)`. Expected: a summary that does not state more of the budget used than the limit (for example `attempt budget 2 of 2 used` or `attempt budget exhausted (limit 2)`).",
+      "impact": "The human handling the escalation reads a budget that exceeds its own limit and may suspect a counting defect or misjudge how many failures occurred (two failed runs, one consumed passing red). Message only; the escalation decision and exit code are correct. Would rise if a consumer parses the `N of M` figures.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+        "line_start": 90,
+        "line_end": 90,
+        "symbol": "failAttempt",
+        "snippet": "summary: `${gate} gate failed on attempt ${String(reportNumber)} (attempt budget ${String(attempts)} of ${String(limit)} used)`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:369", "role": "source", "note": "reject adds one to the counter without comparing it to max_red_attempts" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:78-85", "role": "source", "note": "the failed red adds one more; escalation only on attempts >= limit, so the counter can be limit + 1 here" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:90", "role": "missing-guard", "note": "guard: `attempt budget ${String(Math.min(attempts, limit))} of ${String(limit)} used` or word it as `attempt budget exhausted (limit ${String(limit)})`" },
+        { "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md:33", "role": "spec", "note": "EC-1: after a CP-B reject that consumed one passing red, the summary must not overstate failures" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-reject-followups#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"budget in the summary never exceeds the limit after a CP-B reject\", async () => {\n  const project = new Project({ loop: { max_red_attempts: 2 } });\n  await toAuthoring(project);\n  project.setTests([passing(\"splits by heading\"), passing(\"joins parts\")], 0);\n  expect((await project.run(\"red\", \"--bolt\", BOLT)).code).toBe(3);\n  project.setTests([failing(\"splits by heading\", \"AssertionError: x\"), failing(\"joins parts\", \"NotImplementedError: j\")], 1);\n  await project.must(\"red\", \"--bolt\", BOLT);\n  await project.must(\"lock\", \"--bolt\", BOLT);\n  await project.must(\"checkpoint\", \"--bolt\", BOLT, \"--name\", \"tests\", \"--reject\", \"--reason\", \"r\", \"--approved-by\", \"hana\");\n  project.setTests([passing(\"splits by heading\"), passing(\"joins parts\")], 0);\n  expect((await project.run(\"red\", \"--bolt\", BOLT)).code).toBe(6);\n  expect(project.state().escalation?.summary).not.toMatch(/budget 3 of 2/);\n});"
+      },
+      "recommendation": "Word the exhausted-budget summary so that the used figure never exceeds the limit (cap it, or state that the budget is exhausted together with the limit), keeping the report attempt number as it is.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unwrapped-error",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "checkpoint --reject fails with a raw errno when gates is not a directory",
+      "claim": "rejectCheckpoint calls mkdir on the gates directory before the wrapped highestNumbered scan, so when verification/gates is a regular file the reject fails with a bare `EEXIST`/`ENOTDIR` errno error instead of the ConditionError naming the directory that red and green now produce.",
+      "trigger": "Phase locking, verification/gates replaced by a regular file; `aidlc-gate checkpoint --bolt <id> --name tests --reject --reason r --approved-by hana` -> mkdir(gatesDir, { recursive: true }) throws `EEXIST: file already exists, mkdir '.../verification/gates'`, mapped as an internal error.",
+      "impact": "The reviewer gets an unclassified error and an internal-failure exit code for the same condition that red and green report as a named condition error; state is unchanged, so nothing is lost. Rare in practice because the gate creates the directory itself. This is the checkpoint --reject part of the claim of f-ff4f10b6dad3, which the fix covered only for red and green.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+        "line_start": 362,
+        "line_end": 362,
+        "symbol": "rejectCheckpoint",
+        "snippet": "await mkdir(ctx.paths.gatesDir, { recursive: true });"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:362", "role": "missing-guard", "note": "wrap: `try { await mkdir(...) } catch (error) { throw new ConditionError(`gate reports directory ${repoPath(ctx, ctx.paths.gatesDir)} cannot be created`, { cause: error }); }`" },
+        { "ref": "integrations/specsmd/src/gate/loop/context.ts:255-262", "role": "source", "note": "the wrapped scan that red and green use; never reached by the reject in this trigger" },
+        { "ref": "memory-bank/standards/coding-standards.md:123-125", "role": "rule", "note": "typed `Error` classes with `cause` (TS); wrap with context" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "predates_change",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"checkpoint --reject with a regular file instead of the gates directory names the path\", async () => {\n  const project = new Project();\n  await project.toLocked();\n  replaceGatesWithFile(project);\n  const result = await rejectTests(project);\n  expect(result.code, result.stderr).toBe(3);\n  expect(result.stderr).toContain(GATES);\n  expect(result.stderr).not.toMatch(/EEXIST|ENOTDIR/);\n});"
+      },
+      "recommendation": "Map a failure to create the gates directory in the reject to the same typed condition error that names the directory, as highestNumbered does for red and green.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the orchestrator distinguish the new ConditionError (exit 3) of an unreadable gates directory in red/green from an ordinary failed gate (also exit 3)? No report is written and no attempt is counted, so a loop that reruns on exit 3 would repeat without consuming budget.",
+      "why_unresolved": "The orchestrator's handling of exit 3 without a `report` field lives in agent prompts outside the reviewed diff; the plan does not specify the exit code for this case."
+    },
+    {
+      "question": "Does fs.promises.mkdir with recursive: true on a path that is a regular file throw EEXIST or ENOTDIR on the project's Node version?",
+      "why_unresolved": "Only allowlisted read-only commands are available, so the call was not executed; either code is a raw errno error, which is the finding."
+    }
+  ]
+}
