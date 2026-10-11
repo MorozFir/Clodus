@@ -69,6 +69,28 @@ criteria:
     tests:
       - "integrations/specsmd/src/gate/tests/lock-go-helpers.test.ts::createLock with a dynamic t.Run in a helper of another file > a table helper in another test file gives the names of the run"
       - "integrations/specsmd/src/gate/tests/lock-go-helpers.test.ts::createLock with a dynamic test that fails before its loop > falls back to scan with unresolved titles and a warning"
+extensions:
+  "f-4c9397a295ec":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::packageDynamicRuns for a test file inside a utility package > a test file next to the dynamic helper of its own package is dynamic"
+      - "integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a test of the utility package itself is locked with the names of the run"
+      - "integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a utility package test that cannot be run falls back to scan with the test counted"
+    epoch: 2
+  "f-712fe5aa3cd7":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::packageDynamicRuns for a test file inside a utility package > a test file next to the dynamic helper of its own package is dynamic"
+      - "integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a test of the utility package itself is locked with the names of the run"
+      - "integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a utility package test that cannot be run falls back to scan with the test counted"
+    epoch: 2
+  "f-5280d89c61fc":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::findDynamicRuns for helpers named like Go entry points > a helper with a Fuzz prefix and a lower-case continuation in a test file is a helper"
+      - "integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::findDynamicRuns for helpers named like Go entry points > a helper with an Example prefix in a utility file widens its importers"
+    epoch: 2
+  "f-0344c63c053f":
+    tests:
+      - "integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::packageDynamicRuns with comments in import blocks > an import block with a parenthesis in a comment still widens the importer"
+    epoch: 2
 properties:
   - { ref: "go-subtest-owner-ranges#AC-2", test: "integrations/specsmd/src/gate/tests/go-helpers.test.ts::findDynamicRuns owner range properties > literal tests with dynamic runs in benchmarks, fuzz targets and examples have no dynamic functions" }
 ```
@@ -83,7 +105,13 @@ None. EC-2 is covered by the `it.skipIf(!HAS_GO)` guard of every test that runs 
 
 ## Extensions
 
-None.
+Round 1 repro tests (epoch 2), in `go-helpers-round1.test.ts` and `lock-go-helpers-round1.test.ts`; new fixtures `testdata/go-subtests/selfpkg/`. All fail against the current code on an assertion.
+
+- `f-4c9397a295ec` (epoch 2): Test file inside a utility package is not widened - `integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::packageDynamicRuns for a test file inside a utility package > a test file next to the dynamic helper of its own package is dynamic`; `integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a test of the utility package itself is locked with the names of the run`; `integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a utility package test that cannot be run falls back to scan with the test counted`
+- `f-712fe5aa3cd7` (epoch 2): Test file inside a utility package is not widened (same defect) - `integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::packageDynamicRuns for a test file inside a utility package > a test file next to the dynamic helper of its own package is dynamic`; `integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a test of the utility package itself is locked with the names of the run`; `integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts::createLock for a test file inside a utility package > a utility package test that cannot be run falls back to scan with the test counted`
+- `f-5280d89c61fc` (epoch 2): Helpers named like Fuzz/Example/Test entry points - `integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::findDynamicRuns for helpers named like Go entry points > a helper with a Fuzz prefix and a lower-case continuation in a test file is a helper`; `integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::findDynamicRuns for helpers named like Go entry points > a helper with an Example prefix in a utility file widens its importers`
+- `f-0344c63c053f` (epoch 2): Import block parsing stops at a ')' inside a comment - `integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts::packageDynamicRuns with comments in import blocks > an import block with a parenthesis in a comment still widens the importer`
+
 
 ## Delegated Decisions
 

@@ -121,6 +121,25 @@ Test files (new, owned by the test author):
 
 The test author sets the final titles; test ids follow `<repo-relative file>::<titles joined with " > ">`.
 
+## Approved Deviations
+
+- 2026-10-11, round 1 escalation `decision-needed` (approved by Egor Morozov under delegated full automation,
+  recommended options):
+  - `f-68f65c17f663` (info, decision): accepted. A widened function that fails without subtests makes the whole file
+    fall back to the scan with `unresolved_titles` and a warning (decision 5); fail-safe, names are never dropped
+    silently, and the lock does not model mixed runner/scan names in one file.
+  - `f-26d1db88a0fb` (info, decision): deferred to `lock-test-names-docs` - document that test utility packages are
+    detected only when they match the go profile `test_globs`.
+  - Resume without an extra round; decision `fix` (round 2) for the confirmed findings:
+    - `f-4c9397a295ec`, `f-712fe5aa3cd7` (medium, load-bearing `ac-not-met`): decision 3 is widened - the directory
+      of a non-`_test.go` file with a helper call is a helper directory too, so the `_test.go` files of the utility
+      package itself are widened like importers.
+    - `f-5280d89c61fc` (low, fixed in the same round): decision 1 is narrowed to the `go test` naming rule - a
+      `Benchmark`/`Fuzz`/`Example`/`Test` prefix names a benchmark, fuzz target, example or test only when the next
+      character is not a lower-case letter (`FuzzyCases` is an ordinary function); owner ranges apply in `_test.go`
+      files only, in other Go files every dynamic call is a helper call.
+    - `f-0344c63c053f` (low, fixed in the same round): import paths are read from source with comments removed.
+
 ## Properties
 
 - `go-subtest-owner-ranges#AC-2`: For any Go file content with literal-only `t.Run` calls in test functions and any
