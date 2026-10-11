@@ -270,6 +270,8 @@ Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git di
 aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
 ```
 
+An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+
 ---
 
 ## Output

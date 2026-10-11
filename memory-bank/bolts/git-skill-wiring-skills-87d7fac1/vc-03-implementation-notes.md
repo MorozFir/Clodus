@@ -51,7 +51,18 @@ None. The upstream-wide behavior of `updateUnitStatus` (matching by unit only) i
 
 ## Conflicts Raised
 
-None.
+c-6780cfd0ece5 (fix round 1): see the Fix Round 1 section; resolved as test-wrong.
+
+## Fix Round 1
+
+- `bolt-complete.cjs`: `commit` runs in the start directory (the bolt worktree); `integrate` runs in `git.topic_worktree` read from the intent's `requirements.md`. A missing or non-directory value prints the key name, skips `integrate` and exits 1 (f-28143bc2e40a, f-bb2cc428cc01). `integrate` is skipped and reported when the completion commit failed (f-d9d077f6ab67); the git step is skipped when story updates had errors (f-b375b2b8f305); the validated folder id is passed to `aidlc-git` instead of the frontmatter id (f-e465ef5b8f12); an option followed by another flag or by nothing exits 1 (f-968662b450a3); a failed git step prints the exact retry commands (f-7cc1606960d0).
+- `bolt-start.md`: step 9 skips `aidlc-git commit` for a bolt without a `git:` block (f-758a5306fc8e); step 10 documents the working directories, the skip rules and the retry commands.
+- `requirements.md`, `units.md`, `story-create.md`, `bolt-plan.md`, `review.md`: the inception commit is skipped for an intent without a `git:` block. `bolt-plan.md` step 10 also commits `memory-bank/bolts` with a plain `git add` and `git commit -F` (Conventional Commit `docs(<intent-id>): plan bolts of unit <unit-slug>`) until the CLI covers bolt directories in the inception stage commit (f-27b9620de452).
+- `review.md`: `integrate --stage inception` runs from `git.topic_worktree`, not the inception worktree (f-61f8c3ab31ca); the commit is skipped when there is nothing to commit (f-a9e84869e47d).
+- `project-init.md`: states that a repeated `--commit-type` or `--forbidden-pattern` replaces the whole default list (f-962fe48e5358).
+- `build.md`: `release finish` is described as tag plus MR/PR files without a merge (f-9a64e1265e2a).
+- Conflict c-6780cfd0ece5 (construction fixtures lacked `git.topic_worktree`) was resolved as test-wrong; the fixtures were amended by the test author.
+- The patch `git-workflow-wiring` was re-recorded; `aidlc-sync verify` exits 0. Full suite: 171 files, 3232 tests pass; lint clean.
 
 ## Green Gate
 

@@ -133,6 +133,8 @@ Then call the command with the chosen options; omit an option to keep its defaul
 aidlc-git config init [--commit-type <type>]... [--scope required|optional] [--body-required] [--forbidden-pattern <regex>]... [--language en|ru|any] [--style "<text>"]
 ```
 
+A repeated `--commit-type` or `--forbidden-pattern` option replaces the whole default list, so pass the default values too when you only want to add one.
+
 An existing `memory-bank/git.yaml` is kept: when the file exists, the command exits 3 and changes nothing, so report that the current rules stay in force and edit the file by hand to change them. The commit steps of the inception and construction skills follow `commit.style` and `commit.language` of this file.
 
 ---

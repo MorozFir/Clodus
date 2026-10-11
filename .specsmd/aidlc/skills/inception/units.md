@@ -236,6 +236,8 @@ Present proposed decomposition with their assigned requirements:
    aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
    ```
 
+   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+
 ### 8. Validate Independence
 
 For each unit, verify:

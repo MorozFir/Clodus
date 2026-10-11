@@ -199,7 +199,11 @@ Ready to start construction?
    aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
    ```
 
-2. Merge the inception branch into the topic branch:
+   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit` and the merge below, and tell the user that nothing was committed or integrated.
+
+   When `git status --porcelain` shows nothing to commit, skip the commit and continue with the integrate step.
+
+2. Merge the inception branch into the topic branch. Run the call from the topic worktree recorded in `git.topic_worktree` of `requirements.md`, not the inception worktree (the command refuses to merge a branch from its own worktree):
 
    ```text
    aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"

@@ -316,11 +316,22 @@ Check the plan against:
 
 ### 10. Commit the Bolt Plan
 
-Stage the artifacts with `git add memory-bank/bolts memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
 
 ```text
 aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
 ```
+
+An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+
+The bolt directories are outside the stage paths of `aidlc-git commit`. Until the command covers `memory-bank/bolts` in the inception stage commit, commit them with a plain commit: write a Conventional Commit message `docs(<intent-id>): plan bolts of unit <unit-slug>` to a message file, then run:
+
+```text
+git add -- memory-bank/bolts
+git commit -F <message-file>
+```
+
+Do this before `review` integrates the inception stage, so that the inception worktree is clean. Skip it for an intent without a `git:` block.
 
 ---
 

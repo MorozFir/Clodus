@@ -88,7 +88,7 @@ The version tag comes from the release flow, not from the commit hash. Start the
 aidlc-git release start --version <semver>
 ```
 
-When the build and the deploy are verified, finish the release (merge, tag and MR/PR rules are applied by the command):
+When the build and the deploy are verified, finish the release. The command only creates the version tag and writes the MR/PR files; it does not merge, the merge into `main` and `dev` goes through the MR/PR:
 
 ```text
 aidlc-git release finish --version <semver> --summary "<summary>"
