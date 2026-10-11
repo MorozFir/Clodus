@@ -7,10 +7,13 @@ status: in-progress
 stories:
   - conditional-skip-lock-markers
 created: 2026-10-11T14:33:55Z
-started: 2026-10-11T15:10:00Z
+started: 2026-10-11T14:36:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T14:37:16Z
+    artifact: vc-01-plan.md
 requires_bolts: [lock-test-names-unreported-signal]
 enables_bolts: [lock-test-names-docs]
 requires_units: []
