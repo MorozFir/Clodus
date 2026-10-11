@@ -103,6 +103,7 @@ stateDiagram-v2
   planning --> test_authoring: CP-A, phase
   test_authoring --> locking: red пройден
   locking --> implementing: lock, CP-B
+  locking --> test_authoring: checkpoint --reject (CP-B)
   implementing --> verifying: green пройден
   verifying --> triaging: ingest
   triaging --> deciding: tally
@@ -122,7 +123,7 @@ stateDiagram-v2
 | Фаза | Вход по | Разрешенные записи |
 |------|---------|--------------------|
 | `planning` | `aidlc-gate init` | документы bolt |
-| `test-authoring` | `aidlc-gate phase --set test-authoring` после CP-A | glob тестов, `stub_files`, документы bolt |
+| `test-authoring` | `aidlc-gate phase --set test-authoring` после CP-A или `aidlc-gate checkpoint --name tests --reject` (CP-B) | glob тестов, `stub_files`, документы bolt |
 | `locking` | прохождению красного шлюза | нет; только `aidlc-gate lock` |
 | `implementing` | `aidlc-gate checkpoint --name tests` (CP-B) или `aidlc-gate lock` расширения | glob production-кода, `vc-03-implementation-notes.md` |
 | `verifying` | прохождению зеленого шлюза | выходной файл раунда каждой роли верификатора |
@@ -308,6 +309,20 @@ stateDiagram-v2
 | CP-A | Plan | список критериев, glob области, планируемую трассируемость, ручные критерии, переопределения | `aidlc-gate checkpoint --bolt <id> --name plan --approved-by <name>` |
 | CP-B | Test | список тестов, красные свидетельства по каждому тесту, трассируемость, ручные критерии: тесты становятся оракулом приемки | `aidlc-gate checkpoint --bolt <id> --name tests --approved-by <name>` |
 | CP-C | Report | отчет о проверке, решения по оставшимся замечаниям | `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>` |
+
+Ответ «Need changes» в контрольной точке записывается командой
+`aidlc-gate checkpoint --bolt <id> --name plan|tests|report --reject --reason <text> --approved-by <name>`; `--reason`
+обязателен. Каждый отказ добавляет в историю запись `checkpoint-rejected` с
+`detail: "<name> rejected by <approver>: <reason>"`, а контрольная точка остается незаписанной, поэтому позже ее можно
+утвердить.
+
+| Контрольная точка | Требуемая фаза | Действие отказа |
+|-------------------|----------------|-----------------|
+| CP-A | `planning` | фаза остается `planning` |
+| CP-B | `locking`, CP-B не записана | фаза `test-authoring`; `verification/test-lock.json` переносится в `verification/gates/test-lock-rejected-<round>-<n>.json` (следующий свободный `<n>`; без архива, если `lock` еще не выполнялся); эпоха блокировки 0; запуск red за отклоненной блокировкой считается использованной попыткой, поэтому следующий `red` получает новый номер попытки, ни один отчет red не перезаписывается, и `loop.max_red_attempts` его учитывает |
+| CP-C | `reporting` | фаза остается `reporting` |
+
+В любой другой фазе отказ завершается с кодом `2`, называет требуемую фазу и ничего не меняет.
 
 Варианты при эскалации (фаза `awaiting-human`; сводка для контрольной точки берется из
 `aidlc-gate decide --bolt <id> --json`):

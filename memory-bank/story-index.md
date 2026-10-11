@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 76
-- **Generated**: 76
-- **Last updated**: 2026-10-08T17:54:15Z
+- **Total stories**: 83
+- **Generated**: 83
+- **Last updated**: 2026-10-09T12:42:17Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -109,14 +109,26 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ---
 
+## gate-checkpoint-reject-eaffd9bd
+
+### gate-checkpoint-reject-eaffd9bd / checkpoint-reject
+
+- [x] **reject-tests-checkpoint.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `aidlc-gate checkpoint --name tests --reject` to reopen test authoring - Must
+- [x] **reject-plan-and-report-checkpoints.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --name plan|report --reject` to record a rejection without changing the phase - Must
+- [x] **record-checkpoint-rejection.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): every rejection recorded in the loop state history and reflected by `status` and `next` - Must
+- [x] **guard-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --reject` to be human-only - Must
+- [x] **document-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-docs-eaffd9bd`): the bolt type definition and the loop guides to describe the reject command - Must
+- [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
+- [x] **root-vitest-config.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-vitest-root-eaffd9bd`): gate test commands run from the root collect only the package tests - Must
+
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 76
+- **Generated**: 81
 - **In Progress**: 0
 - **Completed**: 76
 
 ## Stories by Priority
 
-- **Must**: 63
+- **Must**: 70
 - **Should**: 13

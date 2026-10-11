@@ -1203,7 +1203,7 @@ root of 2.2.
 aidlc-gate init        --bolt <id>
 aidlc-gate status      --bolt <id> [--json]
 aidlc-gate phase       --bolt <id> --set <phase>
-aidlc-gate checkpoint  --bolt <id> --name plan|tests|report --approved-by <name>
+aidlc-gate checkpoint  --bolt <id> --name plan|tests|report --approved-by <name> [--reject --reason <text>]
 aidlc-gate red         --bolt <id> [--findings]
 aidlc-gate lock        --bolt <id>
 aidlc-gate green       --bolt <id>
