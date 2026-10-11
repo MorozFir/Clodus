@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-c941fb3d7a3a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1921-1928",
+      "note": "only --remove-section/--rename-section set the section mode; the value skip applies only to CONFIG_WITH_VALUE"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1841-1849",
+      "note": "CONFIG_WITH_VALUE has no --value, so in `unset --value . core.hooksPath` the pattern '.' becomes an operand"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1949-1954",
+      "note": "rename checks only operands[0], the old section name, so `--rename-section foo core` passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1956-1968",
+      "note": "only set/unset count as subcommands; `remove-section core` gives key 'remove-section' and '.' becomes the key after unset, neither protected, so the function returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:40",
+      "note": "DYNAMIC_TEXT matches only $ or backtick, so it does not catch these keys"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47",
+      "note": "EC-4 requires denial of --rename-section/--remove-section of core and config set|unset forms"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:117",
+      "note": "property: any git config write form of core.hooksPath SHALL be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that configProblem allows git config forms that remove, rename into or unset core.hooksPath. Tracing the code: `remove-section core` gives key 'remove-section', `unset --value . core.hooksPath` gives key '.' because --value is missing from CONFIG_WITH_VALUE (1841-1849), and `--rename-section foo core` checks only the old name 'foo' (1950); in all three cases line 1966 returns null. EC-4 (vc-01-plan.md:47, 117) requires every write form of core.hooksPath to be denied, including section changes of core and the set|unset forms, so the criterion is not met for these inputs and medium fits a bypass of the local hooks while push stays human-only."
+}

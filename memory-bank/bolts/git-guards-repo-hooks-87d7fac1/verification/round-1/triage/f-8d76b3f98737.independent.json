@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-8d76b3f98737",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:44",
+      "note": "install-git-hooks#EC-1 asks install to refuse (exit 3) when the githooks directory or one of the three hook files is missing; it names no refusal for non-executable files"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:46",
+      "note": "EC-3 assigns the not-executable case to hooks status as state incomplete with exit 3"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/hooks.ts:166-171",
+      "note": "install refuses on files.missing, matching EC-1"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/hooks.ts:257-266",
+      "note": "status reports notExecutable files as incomplete, matching EC-3"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether install-git-hooks#EC-1 requires install to refuse hook files that are not executable. EC-1 at vc-01-plan.md:44 lists only a missing directory or missing hook file as refusal cases, while EC-3 at vc-01-plan.md:46 handles the non-executable case through hooks status as incomplete; hooks.ts:166-171 and hooks.ts:257-266 implement exactly that split. The described behavior exists, but the cited criterion does not ask for it, so it is a design suggestion rather than a defect against EC-1."
+}

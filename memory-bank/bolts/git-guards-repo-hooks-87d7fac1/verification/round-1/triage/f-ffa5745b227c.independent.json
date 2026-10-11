@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-ffa5745b227c",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/repository-git-hooks.md:17",
+      "note": "The story asks for exactly the tracked commit-msg, pre-commit and pre-push hooks; pre-merge-commit is not part of the requested hook set."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/repository-git-hooks.md:23",
+      "note": "AC-2 is scoped to the pre-commit hook on main or dev when the developer commits; it does not name git merge or a merge-commit hook."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/repository-git-hooks.md:33",
+      "note": "Technical note fixes the deliverable as sh wrappers in integrations/specsmd/githooks/ calling aidlc-hook git-hook <name> for the listed hooks."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:33",
+      "note": "HOOK_NAMES is commit-msg, pre-commit, pre-push, matching the story's hook set exactly."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:200-219",
+      "note": "preCommit refuses a commit on a protected branch, which meets AC-2 as written for git commit."
+    },
+    {
+      "ref": "/usr/share/git-core/templates/hooks/pre-merge-commit.sample:4-12",
+      "note": "Installed git's sample says git merge calls pre-merge-commit and delegates to pre-commit explicitly, so the factual part of the claim holds; the gap is outside the specified hook set."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether AC-2 requires local merge commits on main or dev to be refused, not only commits made with git commit. The story asks for exactly commit-msg, pre-commit and pre-push (lines 17 and 33), AC-2 is phrased as 'Given pre-commit ... When I commit' (line 23), and git-hook.ts:33 with preCommit at 200-219 implements that hook set and refuses commits on protected branches. The git sample hook shows that git merge runs pre-merge-commit and not pre-commit, so the observation is correct, but covering git merge would mean adding a fourth hook the criterion does not ask for; whether to add one is a scope decision, not an unmet AC-2."
+}

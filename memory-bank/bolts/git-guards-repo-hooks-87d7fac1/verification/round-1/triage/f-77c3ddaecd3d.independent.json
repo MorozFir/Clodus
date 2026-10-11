@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-77c3ddaecd3d",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:49",
+      "note": "install-git-hooks#EC-6 (the finding's spec_ref): calls of aidlc-git hooks themselves are not blocked by the Bash guard"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:157-158",
+      "note": "D5 denies core.hooksPath and --no-verify; it names uninstall as the developer's way but adds no caller restriction on the guard"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/install-git-hooks.md:24",
+      "note": "the only uninstall criterion: remove the setting only if it points to our directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules-hooks.test.ts:236-253",
+      "note": "EC-6 test pins allow for aidlc-git hooks uninstall, as the plan requires"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:871-876",
+      "note": "read-only review roles are still denied aidlc-git by the allowlist, so 'every caller' overstates the reach"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the spec reserves aidlc-git hooks uninstall to the developer so that the Bash guard must deny it to role runs. The finding's own spec_ref, install-git-hooks#EC-6 at vc-01-plan.md:49, requires that calls of aidlc-git hooks are not blocked by the guard, D5 at lines 157-158 only adds the core.hooksPath and --no-verify denials, and story AC-3 constrains uninstall only to our directory; read-only review roles are anyway blocked by bash-rules.ts:871-876. The allow behavior is what the plan specifies, so the finding is a proposal to change the spec rather than a defect against it."
+}

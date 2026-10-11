@@ -68,7 +68,11 @@ properties:
   - { ref: "repository-git-hooks#EC-3", test: "integrations/specsmd/src/hook/git-hook.test.ts::pre-push hook > property: protected heads are refused and tags are accepted for any ids" }
   - { ref: "install-git-hooks#AC-2", test: "integrations/specsmd/src/git/commands/hooks.test.ts::hooks install > install-git-hooks AC-2 property: for any foreign core.hooksPath the command exits 3 and every configuration scope stays byte-identical" }
   - { ref: "install-git-hooks#EC-4", test: "integrations/specsmd/src/hook/git-rules-hooks.test.ts::hooks-config: git config > install-git-hooks EC-4 property: for any case variant of the key and any value a write form is denied and a read form is allowed" }
-extensions: {}
+extensions:
+  "f-c941fb3d7a3a": { tests: ["integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-c941fb3d7a3a denies remove-section and rename-section of core and aidlc in every spelling"], epoch: 2 }
+  "f-e57f04fc4503": { tests: ["integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-e57f04fc4503 denies git config unset with --value and other options before the key"], epoch: 2 }
+  "f-b6a373cdfe55": { tests: ["integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 denies writes of include.path and includeIf.*.path, also through git -c", "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 keeps reads of include.path allowed while the write is denied"], epoch: 2 }
+  "f-d4effd77dc0e": { tests: ["integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on main when git symbolic-ref exits 128", "integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on a topic branch when git symbolic-ref exits 2"], epoch: 2 }
 ```
 
 ## Properties
@@ -88,4 +92,7 @@ together with their denied counterparts.
 
 ## Extensions
 
-None at test authoring.
+- `f-c941fb3d7a3a` (epoch 2): remove-section / rename-section of core bypass - `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-c941fb3d7a3a denies remove-section and rename-section of core and aidlc in every spelling`
+- `f-e57f04fc4503` (epoch 2): git config unset/set with options before the key bypass - `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-e57f04fc4503 denies git config unset with --value and other options before the key`
+- `f-b6a373cdfe55` (epoch 2): include.path writes not protected - `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 denies writes of include.path and includeIf.*.path, also through git -c`; `integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts::hooks-config review round 1 > review-r1 f-b6a373cdfe55 keeps reads of include.path allowed while the write is denied`
+- `f-d4effd77dc0e` (epoch 2): pre-commit fails open on symbolic-ref error - `integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on main when git symbolic-ref exits 128`; `integrations/specsmd/src/hook/git-hook-r1.test.ts::pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on a topic branch when git symbolic-ref exits 2`

@@ -1,8 +1,23 @@
 {
-  "amendments": [],
+  "amendments": [
+    {
+      "epoch": 2,
+      "files": [
+        "integrations/specsmd/src/hook/git-hook-r1.test.ts",
+        "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts"
+      ],
+      "findings": [
+        "f-b6a373cdfe55",
+        "f-c941fb3d7a3a",
+        "f-d4effd77dc0e",
+        "f-e57f04fc4503"
+      ],
+      "kind": "extension"
+    }
+  ],
   "bolt": "git-guards-repo-hooks-87d7fac1",
-  "created": "2026-10-11T01:38:25.453Z",
-  "epoch": 1,
+  "created": "2026-10-11T12:23:27.014Z",
+  "epoch": 2,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -2163,6 +2178,15 @@
         "checkpoint --reject is human-only > allows every --reject form in the main session"
       ]
     },
+    "integrations/specsmd/src/hook/git-hook-r1.test.ts": {
+      "assertions": 4,
+      "sha256": "3f49b86c4dee463bbf63343a36e4e9c528098a9f647de33a7aa8122888fd170a",
+      "skip_markers": 0,
+      "tests": [
+        "pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on main when git symbolic-ref exits 128",
+        "pre-commit fails closed on a symbolic-ref error > review-r1 f-d4effd77dc0e refuses a commit on a topic branch when git symbolic-ref exits 2"
+      ]
+    },
     "integrations/specsmd/src/hook/git-hook-wrappers.test.ts": {
       "assertions": 42,
       "sha256": "9a7b81e1b55597cbaf58f713aa73452cbd196061de850366da3b04e811b67f10",
@@ -2269,6 +2293,17 @@
         "findings: protected branch operands and push (protected-branch-guard) > f-398fed092526 property: a push to a protected ref is denied from any current branch",
         "findings: publishing and global options (human-only-publish-guard AC-1) > f-1ded85b670c9 gh pr new is denied for a role run like gh pr create",
         "findings: publishing and global options (human-only-publish-guard AC-1) > f-c299f2cac7b2 a global option with a value does not hide the subcommand"
+      ]
+    },
+    "integrations/specsmd/src/hook/git-rules-hooks-r1.test.ts": {
+      "assertions": 4,
+      "sha256": "885225b1083b84c608e1dc6142e8a1688c0b536f7c5ab98cebe7a3d885d5d25c",
+      "skip_markers": 0,
+      "tests": [
+        "hooks-config review round 1 > review-r1 f-c941fb3d7a3a denies remove-section and rename-section of core and aidlc in every spelling",
+        "hooks-config review round 1 > review-r1 f-e57f04fc4503 denies git config unset with --value and other options before the key",
+        "hooks-config review round 1 > review-r1 f-b6a373cdfe55 denies writes of include.path and includeIf.*.path, also through git -c",
+        "hooks-config review round 1 > review-r1 f-b6a373cdfe55 keeps reads of include.path allowed while the write is denied"
       ]
     },
     "integrations/specsmd/src/hook/git-rules-hooks.test.ts": {
