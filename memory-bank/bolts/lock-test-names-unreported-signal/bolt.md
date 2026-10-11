@@ -3,28 +3,33 @@ id: lock-test-names-unreported-signal
 unit: lock-test-names
 intent: gate-test-scan-each
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - unreported-locked-tests-signal
-created: 2026-10-09T20:09:24Z
-started: 2026-10-11T13:00:41Z
-completed: null
-current_stage: report
+created: 2026-10-09T20:09:24.000Z
+started: 2026-10-11T13:00:41.000Z
+completed: "2026-10-11T14:32:06Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T13:12:00Z
+    completed: 2026-10-11T13:01:42.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T13:40:00Z
+    completed: 2026-10-11T13:07:13.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T16:28:34Z
+    completed: 2026-10-11T13:28:34.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-11T14:35:00Z
+    completed: 2026-10-11T14:29:54.000Z
     artifact: review-findings.md
-requires_bolts: [lock-test-names-runner-list]
-enables_bolts: [lock-test-names-docs]
+  - name: report
+    completed: 2026-10-11T14:32:06.000Z
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - lock-test-names-runner-list
+enables_bolts:
+  - lock-test-names-docs
 requires_units: []
 blocks: true
 complexity:
