@@ -14,6 +14,12 @@
           "at": "2026-10-10T23:29:44Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T14:49:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
         }
       ],
       "id": "f-1a5221cd0290",
@@ -68,10 +74,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "research-gateway-fetch-charset follow-up: treat replacement-encoding labels (iso-2022-kr, hz-gb-2312, csiso2022kr) as undeclared charset",
+        "kind": "deferred",
+        "rationale": "info; approved deferral",
+        "round": 1
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -90,11 +102,23 @@
           "at": "2026-10-10T23:29:44Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T23:30:46Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:52:10Z",
+          "detail": "internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithInvalidBytesBeforeCharsetIsDecoded, internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithCaseExpandingLetterBeforeCharsetIsDecoded, internal/research/fetch/charset_round1_test.go::TestFetch_PropertyMetaContentBytesNeverPanic",
+          "event": "linked-test",
+          "round": 1
         }
       ],
       "id": "f-3c72f2a7232e",
       "last_seen_round": 1,
-      "load_bearing": false,
+      "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -158,14 +182,24 @@
       "reporters": [
         "edge-case"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithCaseExpandingLetterBeforeCharsetIsDecoded",
+        "internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithInvalidBytesBeforeCharsetIsDecoded",
+        "internal/research/fetch/charset_round1_test.go::TestFetch_PropertyMetaContentBytesNeverPanic"
+      ],
       "resolution": null,
       "severity": "medium",
       "severity_reported": "medium",
       "status": "OPEN",
       "verification": {
-        "status": "unverified",
-        "votes": []
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3c72f2a7232e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -181,11 +215,23 @@
           "at": "2026-10-10T23:29:44Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-10T23:30:46Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:52:10Z",
+          "detail": "internal/research/fetch/charset_round1_test.go::TestFetch_UndeclaredLegacyTextAfterLongASCIIHeadIsSniffed",
+          "event": "linked-test",
+          "round": 1
         }
       ],
       "id": "f-57764475dfa8",
       "last_seen_round": 1,
-      "load_bearing": false,
+      "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -249,14 +295,22 @@
       "reporters": [
         "edge-case"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "internal/research/fetch/charset_round1_test.go::TestFetch_UndeclaredLegacyTextAfterLongASCIIHeadIsSniffed"
+      ],
       "resolution": null,
       "severity": "medium",
       "severity_reported": "medium",
       "status": "OPEN",
       "verification": {
-        "status": "unverified",
-        "votes": []
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-57764475dfa8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -271,6 +325,17 @@
         {
           "at": "2026-10-10T23:29:44Z",
           "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T23:30:46Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-10T23:30:46Z",
+          "event": "refuted",
           "round": 1
         }
       ],
@@ -326,13 +391,25 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "REFUTED",
       "verification": {
-        "status": "unverified",
-        "votes": []
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a5fc5e9a0885.independent.json",
+            "verdict": "refute"
+          }
+        ]
       }
     },
     {
@@ -429,6 +506,11 @@
   ],
   "rounds": [
     {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
       "roles": {
         "edge-case": "ok",
         "functional": "ok",

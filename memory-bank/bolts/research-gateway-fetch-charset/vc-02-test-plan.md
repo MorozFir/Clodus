@@ -108,7 +108,9 @@ properties:
   - { ref: "fetch-charset-and-truncation#AC-4", test: "internal/research/fetch/truncation_flag_test.go::TestFetch_PropertyTruncatedIffTextIncomplete" }
   - { ref: "fetch-charset-and-truncation#AC-2", test: "internal/research/fetch/charset_undeclared_test.go::TestFetch_PropertyUndeclaredValidUTF8PlainIsUnchanged" }
   - { ref: "fetch-charset-and-truncation#AC-6", test: "internal/research/fetch/log_truncated_test.go::TestLog_PropertyEntriesReturnRecordedTruncated" }
-extensions: {}
+extensions:
+  "f-3c72f2a7232e": { tests: ["internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithInvalidBytesBeforeCharsetIsDecoded", "internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithCaseExpandingLetterBeforeCharsetIsDecoded", "internal/research/fetch/charset_round1_test.go::TestFetch_PropertyMetaContentBytesNeverPanic"], epoch: 3 }
+  "f-57764475dfa8": { tests: ["internal/research/fetch/charset_round1_test.go::TestFetch_UndeclaredLegacyTextAfterLongASCIIHeadIsSniffed"], epoch: 3 }
 ```
 
 ## Properties
@@ -123,7 +125,11 @@ None.
 
 ## Extensions
 
-None yet; the verify loop adds entries.
+Round 1, lock epoch 3 (new test file only; existing tests unchanged):
+
+- `f-3c72f2a7232e` (epoch 3): `charsetParam` slices the original string by an index computed on its lower-cased copy; panic or wrong label with invalid UTF-8 or case-expanding letters before `charset` - `internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithInvalidBytesBeforeCharsetIsDecoded`, `internal/research/fetch/charset_round1_test.go::TestFetch_MetaContentWithCaseExpandingLetterBeforeCharsetIsDecoded`, `internal/research/fetch/charset_round1_test.go::TestFetch_PropertyMetaContentBytesNeverPanic` (property, seed 20261041, 300 contents; the panic is recovered and reported as an assertion error)
+- `f-57764475dfa8` (epoch 3): `sniffLegacy` scores only the first 32 KiB, so Shift_JIS and ISO-8859-1 text after a 40 KiB ASCII head is decoded as windows-1251 - `internal/research/fetch/charset_round1_test.go::TestFetch_UndeclaredLegacyTextAfterLongASCIIHeadIsSniffed` (subtests `ShiftJISPlain`, `ShiftJISHTML`, `ISO88591Plain`, `ISO88591HTML`)
+- `f-dad5830feb38` (documentation only, no repro test, no extension entry): the declared-charset guards `charset_declared_test.go::TestFetch_DeclaredCharsetFromHeaderWins`, `::TestFetch_DeclaredCharsetFromBOMWins`, `::TestFetch_DeclaredCharsetFromMetaWins` belong to `fetch-charset-and-truncation#AC-1`, and `charset_undeclared_test.go::TestFetch_UndeclaredISO88591HTMLIsSniffed`, `::TestFetch_UndeclaredISO88591PlainIsSniffed` belong to `fetch-charset-and-truncation#AC-3`. They pass today and must keep passing, so they stay outside the traceability block, which lists only tests that fail before the fix; the new `f-57764475dfa8` test covers the ISO-8859-1 branch of AC-3 with a failing case.
 
 Amendment (conflict `c-cbc03bb3a611`, test-wrong): in `charset_undeclared_test.go` the helper-created and table-driven dynamic subtests (names with spaces) were replaced by separate top-level tests and literal subtest names. Assertions are unchanged. `TestFetch_UndeclaredWindows1251IsSniffed` became `...Windows1251HTMLIsSniffed` and `...Windows1251PlainIsSniffed`; `TestFetch_UndeclaredShiftJISIsSniffed` became `...ShiftJISHTMLIsSniffed` and `...ShiftJISPlainIsSniffed`; `TestFetch_UndeclaredISO88591IsSniffed` and `TestFetch_UndeclaredShortUTF8Cyrillic` were split the same way.
 
