@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 2,
+  "finding": "f-cda06b267291",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:582-593",
+      "note": "a modified file whose bytes differ from <ref>:<path> is refused only by its additive violations, as the finding describes"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:25",
+      "note": "AC-2: a modified locked file differing from <ref>:<path> is accepted if the additive check passes and refused otherwise; no condition that the ref changed the file or that the ref is an ancestor of HEAD"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:36-39",
+      "note": "FR acceptance: a modified file differing from <ref>:<path> is accepted only when the additive check passes; refusal grounds for modified files are additive failures only"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:41-43",
+      "note": "plan step 3 specifies the same rule for modified files"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:149-153",
+      "note": "Security Surface sets the additive check as the bar for files the merge did not bring verbatim, behind a human-only approval recorded in approved_by"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the upstream re-lock must refuse a modified locked file that the ref did not change relative to base_commit, or whose ref is not merged into HEAD. lock.ts:582-593 accepts such a file when additiveViolations reports nothing for it, which is exactly the rule of story AC-2 (line 25), requirements.md:36-39 and plan step 3, and the plan's Security Surface (lines 149-153) names the additive check as the accepted bar for non-verbatim files under human approval. The code meets the cited criterion; requiring a base_commit-difference or ancestry check is a new requirement that would be a spec decision, not a defect of this bolt."
+}

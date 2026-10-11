@@ -2,7 +2,8 @@
 // RU: Блокировка тестов, эпохи только с добавлением, обнаружение подмены, сигнал подгонки (п. 4.13 дизайна).
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { AidlcError } from "../../shared/errors.js";
+import { AidlcError, GitError } from "../../shared/errors.js";
+import { exec } from "../../shared/exec.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Hex } from "../../shared/hash.js";
@@ -72,6 +73,23 @@ export interface CreateLockOptions {
   /** EN: Timeout of the list command in milliseconds. RU: Таймаут команды перечня в миллисекундах. */
   readonly timeoutMs?: number;
   /** EN: Receives every warning of the lock (fallback to the scan, source transitions). RU: Получает каждое предупреждение блокировки (возврат к разбору, смена источника). */
+  readonly onWarning?: (message: string) => void;
+}
+
+export interface CreateUpstreamLockOptions {
+  readonly cwd: string;
+  readonly bolt: string;
+  readonly config: EffectiveConfig;
+  readonly previous: TestLock;
+  /** EN: The ref as given. RU: Ссылка в заданном виде. */
+  readonly ref: string;
+  /** EN: The resolved full object id. RU: Разрешенный полный идентификатор объекта. */
+  readonly commit: string;
+  readonly approvedBy: string;
+  /** EN: The base commit of the bolt; a removed file must exist there. RU: Базовый коммит болта; удаленный файл должен в нем существовать. */
+  readonly baseCommit?: string;
+  readonly now?: () => Date;
+  readonly timeoutMs?: number;
   readonly onWarning?: (message: string) => void;
 }
 
@@ -266,7 +284,7 @@ function additiveViolations(
  * RU: `go test -json`; файл, имена которого получить нельзя, сохраняет разбор и считает свои динамические вызовы.
  */
 async function applyGoSubtestNames(
-  options: CreateLockOptions,
+  options: Pick<CreateLockOptions, "cwd" | "config" | "timeoutMs">,
   files: Record<string, LockedFile>,
   warn: (message: string) => void,
 ): Promise<void> {
@@ -318,24 +336,17 @@ async function applyGoSubtestNames(
 }
 
 /**
- * EN: Creates epoch 1, or the next epoch when `previous` is given. Later epochs are additive-only unless an approved amendment covers the file.
- * RU: Создает эпоху 1 или следующую эпоху при заданном `previous`. Последующие эпохи только добавляют, если файл не покрыт утвержденной поправкой.
+ * EN: Snapshot of the work tree test files with runner-listed names (static scan as the fallback) and the names of conditionally skipped tests.
+ * RU: Снимок файлов тестов рабочего дерева с именами от средства запуска (при сбое - статический разбор) и именами условно пропускаемых тестов.
  */
-export async function createLock(
-  options: CreateLockOptions,
-): Promise<TestLock> {
-  const { redReport, previous } = options;
-  if (redReport.gate !== "red" || !redReport.ok) {
-    throw new LockRefusedError("cannot lock tests", [
-      "the red gate has not passed",
-    ]);
-  }
-  if (previous !== undefined && previous.bolt !== options.bolt) {
-    throw new LockRefusedError("cannot lock tests", [
-      `previous lock belongs to bolt ${previous.bolt}`,
-    ]);
-  }
-  const warn = options.onWarning ?? (() => undefined);
+async function currentSnapshot(
+  options: Pick<CreateLockOptions, "cwd" | "config" | "timeoutMs">,
+  previous: TestLock | undefined,
+  warn: (message: string) => void,
+): Promise<{
+  files: Record<string, LockedFile>;
+  conditionalNames: Map<string, readonly string[]>;
+}> {
   const listing = await listTestNames({
     cwd: options.cwd,
     profile: options.config.profile_config,
@@ -357,6 +368,33 @@ export async function createLock(
   if (options.config.profile_config.report_format === "go-test-json") {
     await applyGoSubtestNames(options, files, warn);
   }
+  return { files, conditionalNames };
+}
+
+/**
+ * EN: Creates epoch 1, or the next epoch when `previous` is given. Later epochs are additive-only unless an approved amendment covers the file.
+ * RU: Создает эпоху 1 или следующую эпоху при заданном `previous`. Последующие эпохи только добавляют, если файл не покрыт утвержденной поправкой.
+ */
+export async function createLock(
+  options: CreateLockOptions,
+): Promise<TestLock> {
+  const { redReport, previous } = options;
+  if (redReport.gate !== "red" || !redReport.ok) {
+    throw new LockRefusedError("cannot lock tests", [
+      "the red gate has not passed",
+    ]);
+  }
+  if (previous !== undefined && previous.bolt !== options.bolt) {
+    throw new LockRefusedError("cannot lock tests", [
+      `previous lock belongs to bolt ${previous.bolt}`,
+    ]);
+  }
+  const warn = options.onWarning ?? (() => undefined);
+  const { files, conditionalNames } = await currentSnapshot(
+    options,
+    previous,
+    warn,
+  );
   const created = (options.now ?? (() => new Date()))().toISOString();
   const base = {
     schema: "aidlc-test-lock/v1" as const,
@@ -422,6 +460,229 @@ export async function createLock(
     };
   }
   return { ...base, epoch, amendments: [...previous.amendments, entry] };
+}
+
+const GIT_ENV = {
+  GIT_OPTIONAL_LOCKS: "0",
+  GIT_TERMINAL_PROMPT: "0",
+  LC_ALL: "C",
+};
+
+/**
+ * EN: Whether `path` names an entry in the tree of `commit`; any git failure other than absence is thrown with its stderr.
+ * RU: Есть ли `path` в дереве `commit`; любой сбой git, кроме отсутствия, выбрасывается вместе с его stderr.
+ */
+async function existsAt(
+  options: CreateUpstreamLockOptions,
+  commit: string,
+  path: string,
+): Promise<boolean> {
+  const result = await exec(["git", "ls-tree", commit, "--", path], {
+    cwd: options.cwd,
+    env: GIT_ENV,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  if (result.status !== 0) {
+    throw new GitError(
+      ["git", "ls-tree", commit, "--", path],
+      result.status,
+      result.stderr,
+    );
+  }
+  return result.stdout.trim() !== "";
+}
+
+/**
+ * EN: Whether the history of `commit` contains a commit that touches `path`; any git failure is thrown.
+ * RU: Есть ли в истории `commit` коммит, затрагивающий `path`; любой сбой git выбрасывается.
+ */
+async function inHistory(
+  options: CreateUpstreamLockOptions,
+  path: string,
+): Promise<boolean> {
+  const argv = ["git", "log", "-1", "--format=%H", options.commit, "--", path];
+  const result = await exec(argv, {
+    cwd: options.cwd,
+    env: GIT_ENV,
+    ...(options.timeoutMs === undefined
+      ? {}
+      : { timeoutMs: options.timeoutMs }),
+  });
+  if (result.status !== 0) {
+    throw new GitError(argv, result.status, result.stderr);
+  }
+  return result.stdout.trim() !== "";
+}
+
+/**
+ * EN: Whether a removed file is known: it exists at the base commit, at the commit of an earlier `upstream` entry that lists it, or in the history of the ref.
+ * RU: Известен ли удаленный файл: он есть в базовом коммите, в коммите более раннего элемента `upstream`, который его перечисляет, или в истории ссылки.
+ */
+async function existedBefore(
+  options: CreateUpstreamLockOptions,
+  previous: TestLock,
+  baseCommit: string,
+  path: string,
+): Promise<boolean> {
+  if (await existsAt(options, baseCommit, path)) {
+    return true;
+  }
+  for (const entry of previous.amendments) {
+    if (
+      entry.kind === "upstream" &&
+      entry.commit !== undefined &&
+      entry.files.includes(path) &&
+      (await existsAt(options, entry.commit, path))
+    ) {
+      return true;
+    }
+  }
+  return inHistory(options, path);
+}
+
+/**
+ * EN: Bytes of `path` in the commit, or `null` when the commit has no such file; other git failures are thrown.
+ * RU: Байты `path` в коммите либо `null`, если в коммите нет такого файла; прочие сбои git выбрасываются.
+ */
+async function blobAt(
+  options: CreateUpstreamLockOptions,
+  path: string,
+): Promise<Buffer | null> {
+  if (!(await existsAt(options, options.commit, path))) {
+    return null;
+  }
+  const result = await exec(
+    ["git", "cat-file", "blob", `${options.commit}:${path}`],
+    {
+      cwd: options.cwd,
+      env: GIT_ENV,
+      ...(options.timeoutMs === undefined
+        ? {}
+        : { timeoutMs: options.timeoutMs }),
+    },
+  );
+  if (result.status !== 0) {
+    throw new GitError(
+      ["git", "cat-file", "blob", `${options.commit}:${path}`],
+      result.status,
+      result.stderr,
+    );
+  }
+  return result.stdoutBytes;
+}
+
+/**
+ * EN: Creates the next epoch of kind `upstream` for the test files that a merge of `ref` added, changed or removed.
+ * EN: An added or removed file must match the commit exactly; a modified file must match it or pass the additive check.
+ * RU: Создает следующую эпоху вида `upstream` для файлов тестов, которые слияние `ref` добавило, изменило или удалило.
+ * RU: Добавленный или удаленный файл должен точно совпадать с коммитом; измененный - совпадать с ним или пройти проверку добавления.
+ */
+export async function createUpstreamLock(
+  options: CreateUpstreamLockOptions,
+): Promise<TestLock> {
+  const { previous } = options;
+  if (previous.bolt !== options.bolt) {
+    throw new LockRefusedError("cannot re-lock tests", [
+      `previous lock belongs to bolt ${previous.bolt}`,
+    ]);
+  }
+  const warn = options.onWarning ?? (() => undefined);
+  const { files, conditionalNames } = await currentSnapshot(
+    options,
+    previous,
+    warn,
+  );
+  const added = Object.keys(files).filter((path) => !(path in previous.files));
+  const removed = Object.keys(previous.files).filter(
+    (path) => !(path in files),
+  );
+  const modified = Object.keys(files).filter(
+    (path) =>
+      path in previous.files &&
+      previous.files[path]?.sha256 !== files[path]?.sha256,
+  );
+  const changed = [...added, ...removed, ...modified].sort();
+  if (changed.length === 0) {
+    throw new LockRefusedError("cannot re-lock tests", [
+      `nothing to re-lock: no test file differs from epoch ${String(previous.epoch)}`,
+    ]);
+  }
+  const additive = additiveViolations(previous, files, conditionalNames);
+  const refused: string[] = [];
+  for (const path of changed) {
+    const blob = await blobAt(options, path);
+    const entry = files[path];
+    if (removed.includes(path)) {
+      if (blob !== null) {
+        refused.push(`${path}: removed file is present in ${options.ref}`);
+      } else if (
+        options.baseCommit !== undefined &&
+        !(await existedBefore(options, previous, options.baseCommit, path))
+      ) {
+        refused.push(
+          `${path}: removed file does not exist at the base commit ${options.baseCommit}`,
+        );
+      }
+    } else if (added.includes(path)) {
+      if (blob === null) {
+        refused.push(`${path}: added file is absent from ${options.ref}`);
+      } else if (entry !== undefined && sha256Hex(blob) !== entry.sha256) {
+        refused.push(`${path}: added file differs from ${options.ref}`);
+      }
+    } else if (
+      blob === null ||
+      (entry !== undefined && sha256Hex(blob) !== entry.sha256)
+    ) {
+      // EN: A hand-merged file is accepted when it is additive against the previous epoch.
+      // RU: Файл, слитый вручную, принимается, если он только добавляет относительно предыдущей эпохи.
+      refused.push(
+        ...additive
+          .filter((item) => item.file === path)
+          .map((item) => item.message),
+      );
+    }
+  }
+  if (refused.length > 0) {
+    throw new LockRefusedError("upstream lock refused", refused);
+  }
+  const transitions = sourceTransitions(previous, files);
+  for (const transition of transitions) {
+    if (transition.from === "runner") {
+      warn(
+        `${transition.file}: names source changed from runner to scan; test names are not compared`,
+      );
+    }
+  }
+  const nameChanges = unchangedNameChanges(previous, files);
+  for (const file of nameChanges) {
+    warn(
+      `${file}: file is unchanged but its test names differ from the lock; names are not compared`,
+    );
+  }
+  const epoch = previous.epoch + 1;
+  const entry: LockAmendment = {
+    epoch,
+    kind: "upstream",
+    ref: options.ref,
+    commit: options.commit,
+    approved_by: options.approvedBy,
+    files: changed,
+    ...(transitions.length === 0 ? {} : { source_transitions: transitions }),
+    ...(nameChanges.length === 0
+      ? {}
+      : { unchanged_name_changes: nameChanges }),
+  };
+  return {
+    schema: "aidlc-test-lock/v1",
+    bolt: options.bolt,
+    epoch,
+    created: (options.now ?? (() => new Date()))().toISOString(),
+    test_globs: options.config.profile_config.test_globs,
+    files,
+    amendments: [...previous.amendments, entry],
+  };
 }
 
 /**
@@ -607,11 +868,23 @@ export function validateTestLock(value: unknown): string[] {
       "files",
       "source_transitions",
       "unchanged_name_changes",
+      "ref",
+      "commit",
     ]);
     if (entry !== null) {
       shape.required(entry, ["epoch", "kind", "files"], path);
       shape.integer(entry.epoch, `${path}.epoch`, 2);
-      shape.oneOf(entry.kind, `${path}.kind`, ["extension", "amendment"]);
+      shape.oneOf(entry.kind, `${path}.kind`, [
+        "extension",
+        "amendment",
+        "upstream",
+      ]);
+      if (entry.kind === "upstream") {
+        shape.required(entry, ["ref", "commit", "approved_by"], path);
+        shape.string(entry.ref, `${path}.ref`);
+        shape.string(entry.commit, `${path}.commit`);
+        shape.string(entry.approved_by, `${path}.approved_by`);
+      }
       shape.strings(entry.files, `${path}.files`);
       if (entry.findings !== undefined) {
         shape.strings(entry.findings, `${path}.findings`);

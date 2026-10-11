@@ -1,9 +1,10 @@
 // EN: Handlers of red, lock and green: the test gates of the test-gates library wired to the loop state (design 4.5, 4.6, 4.14).
 // RU: Обработчики red, lock и green: тестовые ворота из библиотеки test-gates, связанные с состоянием цикла (дизайн 4.5, 4.6, 4.14).
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
+import { exec } from "../../shared/exec.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
 import {
@@ -19,6 +20,7 @@ import type { Ledger } from "../ledger/types.js";
 import { validateGateReport } from "../tests/gate-report.js";
 import {
   createLock,
+  createUpstreamLock,
   LockInvalidError,
   namesSourceOf,
   readLock,
@@ -40,6 +42,7 @@ import {
   escalated,
   loadState,
   locked,
+  nonBlank,
   nowOf,
   openContext,
   repoPath,
@@ -327,10 +330,138 @@ async function readRedReport(
   return value as GateReport;
 }
 
+/**
+ * EN: Resolves a ref to a full commit id; a ref that starts with a dash or names no commit is a usage error.
+ * RU: Разрешает ссылку в полный идентификатор коммита; ссылка с дефисом в начале или без коммита - ошибка использования.
+ */
+async function resolveCommit(
+  root: string,
+  ref: string,
+  timeoutMs: number,
+): Promise<string> {
+  if (ref.startsWith("-") || ref.trim() === "") {
+    throw new UsageError(`invalid ref ${ref}: a ref must not start with "-"`);
+  }
+  const result = await exec(
+    [
+      "git",
+      "-c",
+      "core.warnAmbiguousRefs=true",
+      "rev-parse",
+      "--verify",
+      `${ref}^{commit}`,
+    ],
+    {
+      cwd: root,
+      timeoutMs,
+      env: { GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" },
+    },
+  );
+  const commit = result.stdout.trim();
+  if (result.status !== 0 || commit === "") {
+    throw new UsageError(`unknown ref ${ref}: it does not name a commit`);
+  }
+  // EN: git warns on stderr when several refs match the name; the choice would depend on the ref order.
+  // RU: git предупреждает в stderr, когда имени соответствует несколько ссылок; выбор зависел бы от порядка ссылок.
+  if (/is ambiguous/.test(result.stderr)) {
+    throw new UsageError(
+      `ambiguous ref ${ref}: it matches more than one ref, give a full ref name or a commit id`,
+    );
+  }
+  return commit;
+}
+
+async function runUpstreamLock(
+  cmd: CommandContext,
+  clock: Clock,
+  ref: string,
+  approvedBy: string,
+): Promise<CommandOutcome> {
+  const ctx = await openContext(cmd, clock);
+  return locked(ctx, async () => {
+    const state = await loadState(ctx);
+    requirePhase(state, ["awaiting-human", "implementing"], "lock --upstream");
+    const timeoutMs = await commandTimeout(ctx, cmd);
+    const commit = await resolveCommit(ctx.root, ref, timeoutMs);
+    const hasFile = await access(ctx.paths.lockPath).then(
+      () => true,
+      () => false,
+    );
+    if (state.lock_epoch === 0 || !hasFile) {
+      throw new ConditionError(
+        "no test lock to re-lock: the tests have not been locked yet",
+      );
+    }
+    const previous = await readLock(ctx.paths.lockPath);
+    const warnings: string[] = [];
+    const lock = await createUpstreamLock({
+      cwd: ctx.root,
+      bolt: ctx.bolt,
+      config: state.config,
+      previous,
+      ref,
+      commit,
+      approvedBy,
+      baseCommit: state.base_commit,
+      now: ctx.clock,
+      timeoutMs,
+      onWarning: (message) => warnings.push(message),
+    });
+    await writeLock(ctx.paths.lockPath, lock);
+    const entry = lock.amendments[lock.amendments.length - 1];
+    const files = entry?.files ?? [];
+    // EN: The epoch is not a phase transition: the event is logged and `updated` keeps its value.
+    // RU: Эпоха не является сменой фазы: событие записывается, а `updated` сохраняет прежнее значение.
+    const next: LoopState = {
+      ...logEvent(
+        { ...state, lock_epoch: lock.epoch },
+        nowOf(ctx),
+        "lock",
+        `upstream epoch ${String(lock.epoch)} from ${ref}, ${String(files.length)} file(s)`,
+      ),
+      updated: state.updated,
+    };
+    await saveState(ctx, next);
+    return reply(ctx, next, "lock", {
+      artifacts: [
+        repoPath(ctx, ctx.paths.lockPath),
+        repoPath(ctx, ctx.paths.statePath),
+      ],
+      result: {
+        epoch: lock.epoch,
+        kind: "upstream",
+        ref,
+        commit,
+        files,
+        warnings,
+      },
+      lines: [
+        `lock epoch ${String(lock.epoch)} (upstream ${ref}), ${String(files.length)} test file(s) re-locked`,
+        ...warnings.map((message) => `warning: ${message}`),
+      ],
+    });
+  });
+}
+
 export async function runLock(
   cmd: CommandContext,
   clock: Clock,
 ): Promise<CommandOutcome> {
+  const upstream = cmd.getString("upstream");
+  const approver = cmd.getString("approved-by");
+  if (upstream !== undefined || approver !== undefined) {
+    if (upstream === undefined || approver === undefined) {
+      throw new UsageError(
+        "--upstream and --approved-by are used together: lock --upstream <ref> --approved-by <name>",
+      );
+    }
+    return runUpstreamLock(
+      cmd,
+      clock,
+      upstream,
+      nonBlank(approver, "--approved-by"),
+    );
+  }
   const ctx = await openContext(cmd, clock);
   return locked(ctx, async () => {
     const state = await loadState(ctx);

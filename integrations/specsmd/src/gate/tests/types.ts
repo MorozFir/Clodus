@@ -134,9 +134,11 @@ export interface LockedFile {
 
 export interface LockAmendment {
   readonly epoch: number;
-  readonly kind: "extension" | "amendment";
+  readonly kind: "extension" | "amendment" | "upstream";
   readonly findings?: readonly string[];
   readonly conflict?: string;
+  readonly ref?: string;
+  readonly commit?: string;
   readonly approved_by?: string;
   readonly files: readonly string[];
   readonly source_transitions?: readonly {

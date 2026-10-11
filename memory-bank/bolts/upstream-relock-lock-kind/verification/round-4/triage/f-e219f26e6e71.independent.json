@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 4,
+  "finding": "f-e219f26e6e71",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:501-543",
+      "note": "existedBefore falls back to inHistory, which accepts a removal when `git log -1 <commit> -- <path>` is non-empty; the mechanics the finding describes are present"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:26",
+      "note": "AC-3 (the cited spec_ref) refuses only a removed file that is present in <ref>; it sets no base-commit requirement for removals"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24",
+      "note": "AC-1 accepts files removed exactly as in <ref>; in the trigger the file is absent from HEAD, so the removal matches the ref"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:236-238",
+      "note": "round-4 fix contract accepts a removal when the ref's history contains the path and refuses only files never in that history; in the trigger the path is in HEAD's history"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:233-235",
+      "note": "refs containing the bolt's own commits (f-ae9b3272607e) were deferred by decision to the ref-ancestry follow-up"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a removal of a bolt-authored file must be refused when the ref is HEAD or another ref that contains the bolt's commits. The code does accept it through inHistory (lock.ts:505, 542), but AC-3 (story line 26) refuses only a removed file that is present in the ref, and the round-4 contract (plan 236-238) defines acceptance as the ref's history containing the path, which is true in the trigger. Refs that contain the bolt's own commits are the deferred ancestry follow-up (plan 233-235), so the behavior breaks neither the cited criterion nor the fix contract as written."
+}

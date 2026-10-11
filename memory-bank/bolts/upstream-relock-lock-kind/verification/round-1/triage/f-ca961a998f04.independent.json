@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-ca961a998f04",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:342-357",
+      "note": "resolveCommit passes the typed ref to git rev-parse --verify --quiet <ref>^{commit} with no refs/heads or refs/remotes restriction, no full-refname resolution and stderr unused; only the exit status and stdout decide"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:371-394",
+      "note": "the resolved commit is handed to createUpstreamLock with no ancestor-of-HEAD or other check of the commit"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:535-546",
+      "note": "a modified file whose blob at the commit equals the work-tree hash skips the additive check; only a differing file is checked against the previous epoch"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:467-481",
+      "note": "blobAt reads <commit>:<path>, so whatever commit rev-parse returned is the oracle for the equality shortcut"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:29-30",
+      "note": "ref is recorded as given and commit is the resolved commit of <ref>; the spec does not say how a name that exists as both tag and branch resolves"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on git resolving a short name such as dev to a tag or refs/dev in preference to refs/heads/dev, so that an implementer-created ref supplies the commit used by the equality shortcut. The repository code confirms every other link: resolveCommit (commands-gates.ts:342-357) accepts any name rev-parse resolves without restricting or reporting the full refname, and createUpstreamLock (lock.ts:535-546) skips the additive check for a file equal to that commit's blob. The decisive precedence of tags over branches is git behaviour outside the repository, known here only from documentation, so the code read cannot settle it. A repro test needs a repo with branch dev at commit A and a tag dev at commit B whose locked test file has fewer tests; with the work tree at B's file, lock --upstream dev must be refused or resolve to A, and the claim holds if the lock is written with commit B."
+}
