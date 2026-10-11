@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanupTempDirs,
+  gitSync,
   makeRepo,
   makeTempDir,
   writeFiles,
@@ -467,6 +468,7 @@ describe("worktree_root", () => {
 
   it("follow-up-worktree-root AC-1 a command run with a root outside the parent directory exits 7 naming worktree_root", async () => {
     const area = areaWithRoot("/");
+    gitSync(area.repo, "init", "-q", "-b", "main");
     const result = await runGitCli(area.repo, [
       "id",
       "check",

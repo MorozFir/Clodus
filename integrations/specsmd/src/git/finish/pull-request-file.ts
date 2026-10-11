@@ -1,17 +1,15 @@
-/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/require-await */
-// EN: Stub bodies until implementation; parameters are unused on purpose.
-// RU: Заглушки до реализации; параметры намеренно не используются.
-import type { Change } from "../messages/changes.js";
+import { mkdir, readFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import { FrontmatterDocument } from "../../shared/frontmatter.js";
+import { writeAtomic } from "../../shared/fs-atomic.js";
+import { EncodingError, FrontmatterError } from "../../shared/errors.js";
+import { RefusalError } from "../errors.js";
+import { renderChangeList, type Change } from "../messages/changes.js";
 
 // EN: The prepared MR/PR file: Markdown with the frontmatter `aidlc-merge-request/v1`.
 // RU: Подготовленный файл MR/PR: Markdown с frontmatter `aidlc-merge-request/v1`.
 
-class NotImplementedError extends Error {
-  constructor() {
-    super("NotImplementedError");
-    this.name = "NotImplementedError";
-  }
-}
+const SCHEMA = "aidlc-merge-request/v1";
 
 /**
  * EN: What an MR/PR file belongs to; release and hotfix have one file per target.
@@ -49,19 +47,43 @@ export interface ComposeInput {
  * EN: Path of the file relative to the work tree root.
  * RU: Путь файла относительно корня рабочего дерева.
  */
-export function mergeRequestPath(_selector: MergeRequestSelector): string {
-  throw new NotImplementedError();
+export function mergeRequestPath(selector: MergeRequestSelector): string {
+  switch (selector.kind) {
+    case "topic":
+      return `memory-bank/intents/${selector.intent}/merge-request.md`;
+    case "release":
+      return `memory-bank/releases/${selector.version}/to-${selector.target}.md`;
+    case "hotfix":
+      return `memory-bank/hotfixes/${selector.name}/to-${selector.target}.md`;
+  }
 }
+
+const bullets = (items: readonly string[]): string =>
+  items.length === 0 ? "None." : items.map((item) => `- ${item}`).join("\n");
 
 /**
  * EN: Title `merge(<scope>): merge <source> into <target>` and the body with the four sections.
  * RU: Заголовок `merge(<scope>): merge <source> into <target>` и тело с четырьмя разделами.
  */
-export function composeMergeRequest(_input: ComposeInput): {
+export function composeMergeRequest(input: ComposeInput): {
   title: string;
   body: string;
 } {
-  throw new NotImplementedError();
+  const summary = input.summary?.trim() ?? "";
+  const list = renderChangeList(input.changes);
+  const sections: [string, string][] = [
+    [
+      "Summary",
+      summary === "" ? `Merge ${input.source} into ${input.target}.` : summary,
+    ],
+    ["Changes per module", list === "" ? "None." : list],
+    ["Breaking changes", bullets(input.breaking)],
+    ["Verification", bullets(input.verification)],
+  ];
+  return {
+    title: `merge(${input.scope}): merge ${input.source} into ${input.target}`,
+    body: `${sections.map(([name, text]) => `## ${name}\n\n${text}`).join("\n\n")}\n`,
+  };
 }
 
 /**
@@ -69,10 +91,38 @@ export function composeMergeRequest(_input: ComposeInput): {
  * RU: Атомарно записывает файл по абсолютному пути `path`, создавая каталоги.
  */
 export async function writeMergeRequestFile(
-  _path: string,
-  _file: MergeRequestFile,
+  path: string,
+  file: MergeRequestFile,
 ): Promise<void> {
-  throw new NotImplementedError();
+  const document = FrontmatterDocument.parse("---\n---\n");
+  document.set("schema", SCHEMA);
+  document.set("source", file.source);
+  document.set("target", file.target);
+  document.set("title", file.title);
+  if (file.tag !== undefined) {
+    document.set("tag", file.tag);
+  }
+  await mkdir(dirname(path), { recursive: true });
+  await writeAtomic(
+    path,
+    Buffer.concat([document.toBytes(), Buffer.from(`\n${file.body}`, "utf8")]),
+  );
+}
+
+// EN: A string value of the frontmatter; any other type is refused (exit 3).
+// RU: Строковое значение frontmatter; значение другого типа отклоняется (код 3).
+function textOf(
+  document: FrontmatterDocument,
+  key: string,
+  path: string,
+): string {
+  const value = document.get(key);
+  if (typeof value !== "string" || value === "") {
+    throw new RefusalError(
+      `${path}: frontmatter key ${key} must be a non-empty string`,
+    );
+  }
+  return value;
 }
 
 /**
@@ -80,7 +130,48 @@ export async function writeMergeRequestFile(
  * RU: Читает файл; отсутствующий файл или неверная схема отклоняются (код 3).
  */
 export async function readMergeRequestFile(
-  _path: string,
+  path: string,
 ): Promise<MergeRequestFile> {
-  throw new NotImplementedError();
+  let bytes: Buffer;
+  try {
+    bytes = await readFile(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new RefusalError(`MR/PR file ${path} does not exist`, {
+        cause: error,
+      });
+    }
+    throw error;
+  }
+  let document: FrontmatterDocument;
+  try {
+    document = FrontmatterDocument.parse(bytes, { file: path });
+  } catch (error) {
+    if (error instanceof FrontmatterError || error instanceof EncodingError) {
+      throw new RefusalError(
+        `MR/PR file ${path} is not readable: ${error.message}`,
+        {
+          cause: error,
+        },
+      );
+    }
+    throw error;
+  }
+  if (document.get("schema") !== SCHEMA) {
+    throw new RefusalError(`MR/PR file ${path}: schema must be ${SCHEMA}`);
+  }
+  const tag = document.get("tag");
+  if (tag !== undefined && (typeof tag !== "string" || tag === "")) {
+    throw new RefusalError(
+      `${path}: frontmatter key tag must be a non-empty string`,
+    );
+  }
+  const body = document.body.toString("utf8");
+  return {
+    source: textOf(document, "source", path),
+    target: textOf(document, "target", path),
+    title: textOf(document, "title", path),
+    body: body.startsWith("\n") ? body.slice(1) : body,
+    ...(tag === undefined ? {} : { tag }),
+  };
 }

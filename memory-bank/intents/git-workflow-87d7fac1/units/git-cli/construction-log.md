@@ -70,3 +70,5 @@ last_updated: 2026-10-10T18:10:00Z
 | 2026-10-10T23:40:00Z | git-cli-delivery-87d7fac1 | started | Stage 1: plan |
 | 2026-10-10T23:52:00Z | git-cli-delivery-87d7fac1 | stage-complete | plan → test (CP-A approved by Egor Morozov; owned_paths extended with integrate*.ts, config/config.ts, config/config.test.ts, cli.ts, cli.test.ts, test-helpers.ts; follow-ups f-47e8296872f5, f-dd1e650bf393, f-d17382744bf2 planned) |
 | 2026-10-11T00:30:00Z | git-cli-delivery-87d7fac1 | stage-complete | test → implement (red-0-2 exit 0, 306 tests; lock epoch 1; CP-B approved by Egor Morozov) |
+| 2026-10-11T00:45:00Z | git-cli-delivery-87d7fac1 | conflict | c-02e01645cb16 resolved test-wrong by Egor Morozov (test ran id check outside a git repository); lock epoch 2 |
+| 2026-10-11T01:10:00Z | git-cli-delivery-87d7fac1 | stage-complete | implement → verify (green-0-1 exit 0) |
