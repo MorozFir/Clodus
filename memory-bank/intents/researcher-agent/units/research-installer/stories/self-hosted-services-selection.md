@@ -14,7 +14,7 @@ implemented: false
 ## User Story
 
 **As a** developer installing Clodus
-**I want** to choose which self-hosted services to run: SearXNG, Crawl4AI, Firecrawl
+**I want** to choose whether to run self-hosted SearXNG (the only self-hosted service in the first release)
 **So that** search and page extraction work locally without paid services
 
 ## Acceptance Criteria
@@ -26,7 +26,7 @@ implemented: false
 
 ## Technical Notes
 
-- SearXNG with JSON output enabled; Firecrawl self-hosted is AGPL-3.0 and runs only as a separate container.
+- SearXNG with JSON output enabled (mounted settings.yml), loopback bind. Crawl4AI and Firecrawl are not offered in the first release (decision report 2026-10-11).
 
 ## Dependencies
 

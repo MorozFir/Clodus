@@ -61,6 +61,7 @@ status: complete
 | 2026-10-10T13:00:00Z | Self-hosted benchmark candidates: SearXNG, Crawl4AI, Firecrawl self-hosted (AGPL-3.0, separate service) | Developer decision | Yes |
 | 2026-10-10T13:00:00Z | Cost accounting and budgets replaced by rate-limit accounting for free public APIs | Developer decision | Yes |
 | 2026-10-10T13:30:00Z | Semantic Scholar excluded from candidates and providers | Developer decision | Yes |
+| 2026-10-11T00:00:00Z | Decision report approved: web SearXNG+local; docs DeepWiki, Context7, SearXNG; code DeepWiki, GitHub; papers arXiv, SearXNG (gap); Crawl4AI/Firecrawl/OpenAlex/Crossref not in first release; gap threshold 50% | Benchmark run 20261010T173330Z-dac3ad, agreement 94% | Yes |
 
 ## Scope Changes
 
