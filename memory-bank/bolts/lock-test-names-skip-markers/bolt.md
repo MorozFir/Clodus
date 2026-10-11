@@ -3,13 +3,13 @@ id: lock-test-names-skip-markers
 unit: lock-test-names
 intent: gate-test-scan-each
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - conditional-skip-lock-markers
 created: 2026-10-11T14:33:55Z
-started: null
+started: 2026-10-11T15:10:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: [lock-test-names-unreported-signal]
 enables_bolts: [lock-test-names-docs]
@@ -21,6 +21,9 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 work_branch: fix/gate-test-scan-each--construction--lock-test-names-skip-markers--gate-test-scan-each
+verification:
+  profile: ts
+  stub_files: []
 ---
 
 ## Bolt: lock-test-names-skip-markers
@@ -46,7 +49,7 @@ skip markers, regex-aware suite bounds in the static scanner, message-by-message
 
 - `integrations/specsmd/src/gate/tests/lock.ts` (`additiveViolations`, `createLock`; not the go branch)
 - `integrations/specsmd/src/gate/tests/test-scan.ts`
-- `integrations/specsmd/src/gate/config.ts` (skip patterns)
+- `integrations/specsmd/src/gate/tests/config.ts` (skip patterns; the planned path `src/gate/config.ts` does not exist)
 - `integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts`
 
 ### Dependencies
