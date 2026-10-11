@@ -39,6 +39,7 @@ last_updated: 2026-10-11T13:23:00Z
 | 2026-10-11T15:46:38Z | bash-guard-hardening-parsing-ba4ddd98 | conflict | c-4cb2a0a1e789 resolved test-wrong by Egor Morozov (standing delegation): git-rules-findings-r3.test.ts expected a prefix-less reason, EC-14 requires the git guard prefix; lock epoch 2 |
 | 2026-10-11T15:46:38Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | implement (green gate exit 0) -> verify |
 | 2026-10-11T16:12:41Z | bash-guard-hardening-parsing-ba4ddd98 | verify-round-1 | 15 findings (high 2 load-bearing, medium, low); escalation decision-needed resolved by Egor Morozov (standing delegation): accepted f-4e5494fe4393, f-6c5888cdaff3, f-bb1412b7e80b, f-99f69a9a7575, f-e083e84cdc2a, f-618d74f9cf25, f-bc0fa296ded9 with rationale; decision fix for f-14056386fa69, f-32db5d9f828e, f-d8ed68ef6cc8, f-55aa048f53a0, f-b7e5d72f49bb |
+| 2026-10-11T16:55:25Z | bash-guard-hardening-parsing-ba4ddd98 | verify-round-2 | round 1 findings fixed (8); 8 new findings; accepted by Egor Morozov (standing delegation): f-ab38f2d33e8f, f-83cb472e6ab1; decision fix for f-07b9d07ec77c (high), f-1c334d8f774a, f-db956c5568fc, f-6354f9f2b6c5, f-0e0c10db2cad, f-cb13b5fcda39 |
 
 ## Git events
 

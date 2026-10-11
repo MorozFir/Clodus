@@ -4,6 +4,203 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "07b9d07ec77c3a06f6eca6b31f8b4ef9a4a2f3e0b2ecf0c9dc3e904ba8da2e86",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "735e08a1fa9c",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T16:54:59Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-07b9d07ec77c",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "run git commands the Bash guard denies, or a writing command from a read-only role, without the guard seeing them"
+        },
+        "category": "parser-differential",
+        "claim": "The heredoc skip added to closeParen in fix round 1 recognises a `<<WORD` sequence anywhere inside a command substitution, including arithmetic `$(( ))` and parameter expansion `${ }` where bash reads `<<` as a shift or as pattern text, so lines that bash runs as ordinary commands are consumed as a heredoc body by closeParen and again by the inner scan, and no guard sees them.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "closeParen tracks only depth, quotes and backslashes; no arithmetic, parameter expansion or comment context",
+            "ref": "integrations/specsmd/src/hook/shell.ts:120-123",
+            "role": "source"
+          },
+          {
+            "note": "<< recognised as a heredoc operator in any context of the substitution",
+            "ref": "integrations/specsmd/src/hook/shell.ts:142-153",
+            "role": "missing-guard"
+          },
+          {
+            "note": "lines up to the delimiter are skipped without being parsed",
+            "ref": "integrations/specsmd/src/hook/shell.ts:154-173",
+            "role": "sink"
+          },
+          {
+            "note": "inner scan also takes << as a heredoc, so the re-parse of the substitution text skips the same lines",
+            "ref": "integrations/specsmd/src/hook/shell.ts:576-592",
+            "role": "source"
+          },
+          {
+            "note": "no invocation found, the line is allowed",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3052-3056",
+            "role": "sink"
+          },
+          {
+            "note": "read-only allowlist and completion gate see only the parsed commands",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-850",
+            "role": "sink"
+          }
+        ],
+        "impact": "A session steered by repository or retrieved content can run any git command the Bash guard denies (protected-branch writes, hook configuration changes, commit-message rule) and, for a read-only review role, a writing command behind an allowlisted command. The same context-blind heredoc detection already exists at top level in scan (shell.ts:576-592, unchanged), so the class predates the bolt; the changed lines add the substitution form. Remote protection and the repository hooks remain as backstops for git; the read-only allowlist has none.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 153,
+          "line_start": 142,
+          "snippet": "if (char === \"<\" && text[index + 1] === \"<\" && text[index + 2] !== \"<\") {",
+          "symbol": "closeParen"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Recognise a heredoc operator in closeParen and scan only in command context: not inside `$((`/`((` arithmetic, `${ }` expansions or comments. Fail closed where the context cannot be told: when a heredoc skip consumes a line that bash may read as code, mark the line unparsable so checkGit and the read-only allowlist deny it. Close the top-level form in scan in the same change, otherwise the class stays open.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "closeParen treats << inside $(( )) or ${ } of a substitution as a heredoc and hides the following lines",
+        "trigger": "A command line in which a `$((` arithmetic expansion (or a `${...}` expansion inside `$(`) contains `<<` followed by a word, a newline comes before the closing parentheses, and the next lines up to a line equal to that word hold a git command the guard denies, with the closing parentheses after that line. closeParen (shell.ts:142-153) pushes a heredoc for the word and on the newline (shell.ts:154-173) skips every line up to the word; the inner text is re-scanned by parseAt, whose scan (shell.ts:576-592, 336-356) also takes `<<` as a heredoc operator and skips the same lines. parseCommandLineOrdered returns no git invocation, so checkGit allows (git-rules.ts:3052-3056), and checkBash runs the read-only allowlist only over the visible commands (bash-rules.ts:822-850). bash ends the arithmetic at the closing parentheses and executes the hidden lines. At base_commit closeParen stopped at the closing parentheses, so the following lines were parsed as top-level commands and checked."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-2/triage/f-07b9d07ec77c.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-2/triage/f-07b9d07ec77c.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-2/triage/f-07b9d07ec77c.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "0e0c10db2cadbb853ee9904206b1b4f9b30ac6f75df78a3626496bfac438c01d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "95246c113ac9",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-0e0c10db2cad",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "commit text the commit-message rule forbids past the Bash guard"
+        },
+        "category": "parser-differential",
+        "claim": "commitSources resolves long options with abbreviations but resets edit only when the word is exactly `--no-edit`; an abbreviation that git accepts for `--no-edit` after `-e` keeps edit true, and checkCommitMessage then validates only the text above a scissors line while git, without an editor, keeps the whole message.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "resolveLongName maps an abbreviated --no-<name> to its full negated name",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1333-1335",
+            "role": "source"
+          },
+          {
+            "note": "compare the resolved `name` with --no-edit instead of the raw word",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2252",
+            "role": "missing-guard"
+          },
+          {
+            "note": "scissors cut applied when found.edit is true",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2627-2629",
+            "role": "sink"
+          }
+        ],
+        "impact": "The Bash guard allows a commit message the rule forbids. The commit-msg hook validates the message file in mode message (no template line) and still rejects it, so the defect sits behind another guard; it would be medium where the repository hooks are not installed.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 2254,
+          "line_start": 2250,
+          "snippet": "} else if (arg === \"--no-edit\") {",
+          "symbol": "commitSources"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use the resolved option name for both --edit and --no-edit.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an abbreviated --no-edit after -e disables the scissors cut\", async () => {\n  const project = makeProject(\"feature/x\");\n  const scissors = \"# ------------------------ >8 ------------------------\";\n  const command = `git commit --cleanup=scissors -e --no-edi -m \"feat(x): y\" -m \"${scissors}\" -m \"${TRAILER_UC}: Bot\"`;\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "low",
+        "spec_ref": "guard-parsing-deferred-findings#EC-11",
+        "title": "Abbreviated --no-edit leaves edit set, so the scissors cut is applied although git opens no editor",
+        "trigger": "On a topic branch: git commit --cleanup=scissors -e followed by an abbreviation of --no-edit (for example --no-edi), -m with a valid subject, -m with the scissors line and -m with text the commit-message rule forbids. longOption resolves the abbreviation to --no-edit, but line 2252 compares `arg`, so edit stays true; line 2628 cuts at the scissors line and the forbidden text is not validated. git applies the last edit option, opens no editor and stores the whole text."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "14056386fa69527757491c2f7a130e338c8367b8081d401329f81f166bd0ac19",
       "first_round": 1,
@@ -26,11 +223,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with an apostrophe stays an allowed commit message, integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with a closing parenthesis and quotes stays an allowed commit message, integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a forbidden trailer in a heredoc body with an apostrophe is denied by the commit-message rule",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-14056386fa69",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -94,10 +296,16 @@
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with a closing parenthesis and quotes stays an allowed commit message",
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-14056386fa69 a heredoc body with an apostrophe stays an allowed commit message"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -112,6 +320,109 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "1c334d8f774a7cb0e33c0f4071db5138bd175cc2834fb1f8bab50c7d887bcdb4",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "8ec261c4183f",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T16:54:59Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-1c334d8f774a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "dynamicBranchOperand checks every operand of git branch in create, copy and force-create mode, so a dynamic start point (a commit, not a branch that is changed) or a dynamic copy source makes an ordinary branch creation fail as unresolvable, although round 1 allowed it and AC-2 names only the branch operand.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "every operand of a non-list git branch is tested",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2033-2038",
+            "role": "source"
+          },
+          {
+            "note": "create mode keeps <name> and <start-point> in operands",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1497-1504",
+            "role": "source"
+          },
+          {
+            "note": "guard snippet: const changed = form.mode === \"create\" ? form.operands.slice(0, 1) : form.mode === \"copy\" ? form.operands.slice(-1) : form.operands; return changed.find((name) => DYNAMIC_TEXT.test(name)); (the same positions checkBranchRefs uses)",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1729-1735",
+            "role": "missing-guard"
+          },
+          {
+            "note": "denied with rule unresolvable",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2075-2081",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2 requires denial of a dynamic branch operand, not of a start point",
+            "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:23",
+            "role": "spec"
+          },
+          {
+            "note": "only literal counterparts tested; no create with a dynamic start point",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts:153-157",
+            "role": "test"
+          }
+        ],
+        "impact": "Agents and developers creating a topic or work branch from a computed base commit get a false denial and must inline the commit id. The checkBranchRefs decision only ever looks at operands[0] for create (git-rules.ts:1733-1734) and the last operand for copy (1731-1732), so these operands never decided over a protected branch. Medium because it is a regression of a secondary but ordinary path with a workaround; lower if dynamic start points are deliberately out of scope.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 2037,
+          "line_start": 2037,
+          "snippet": ": form.operands.find((name) => DYNAMIC_TEXT.test(name));",
+          "symbol": "dynamicBranchOperand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Test for an expansion only the operands that name a branch git changes: the new name for create and force-create, the destination for copy, all names for delete and move.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a dynamic start point of git branch does not make the line unresolvable\", async () => {\n  const project = makeProject(\"feature/x\");\n  const commands = [\n    'git branch feature/z \"$(git merge-base HEAD main)\"',\n    'git branch feature/z \"$SHA\"',\n    'git branch -f feature/y \"$SHA\"',\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"allow\"));\n  // the changed branch stays guarded\n  expect(summary(await decide(project, 'git branch -f \"$B\" HEAD'))).not.toBe(\"allow\");\n  expect(summary(await decide(project, 'git branch -c feature/y \"$B\"'))).toBe(\"unresolvable\");\n});"
+        },
+        "rule": "guard-parsing-deferred-findings#AC-2",
+        "severity": "medium",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "git branch <topic> \"$START\" is now denied: start point treated as branch",
+        "trigger": "On feature/x: `git branch feature/z \"$(git merge-base HEAD origin/dev)\"`, `git branch --track feature/z \"origin/$BASE\"` or `git branch -f feature/z \"$SHA\"`. branchForm gives mode create with operands [\"feature/z\", \"$(...)\"] (git-rules.ts:1497-1504); dynamicBranchOperand finds the second operand at git-rules.ts:2037 and checkResolvable denies with rule unresolvable (2075-2081). The branch that is created or moved, feature/z, is literal and passes branch-name; git would only read the start point."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-1c334d8f774a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "32db5d9f828e151a9426d2c15b900897926ec466e980e2f2dab5041d103889c1",
       "first_round": 1,
@@ -134,11 +445,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd followed by a commit in a background list moves the commit to the new directory, integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd to a topic branch repository before a background commit stays allowed",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-32db5d9f828e",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -196,10 +512,16 @@
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd followed by a commit in a background list moves the commit to the new directory",
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-32db5d9f828e a cd to a topic branch repository before a background commit stays allowed"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -213,7 +535,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "4623f4a55c9b56810fadb549f3ed4a356f78d818357bb1d0722717d483871ffd",
       "first_round": 1,
@@ -236,6 +558,11 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-4623f4a55c9b git pull with a protected refspec destination is denied from a topic branch",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-4623f4a55c9b",
@@ -292,10 +619,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-4623f4a55c9b git pull with a protected refspec destination is denied from a topic branch"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "predates",
         "votes": [
@@ -419,7 +752,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "55aa048f53a07d09882c989ced58999d5eb7ce944ce1e8ba630625fa7b2bba22",
       "first_round": 1,
@@ -448,11 +781,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-55aa048f53a0",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -504,10 +842,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-55aa048f53a0 --cleanup=scissors with -m validates the text after a scissors line"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -607,8 +951,84 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "6354f9f2b6c5d70e40e107979a003b1459094e9349f362c5cedf8276c78537d7",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "95246c113ac9",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-6354f9f2b6c5",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "commitSources resets edit only for the exact spelling `--no-edit`. longOption resolves an abbreviation such as `--no-ed` to `--no-edit` (resolveLongName, git-rules.ts:1333-1335), but the branch compares `arg`, not `name`, so `-e --no-ed` keeps edit=true and the guard applies the editor-only scissors cut although git (which accepts the abbreviated negation) opens no editor.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "compares the raw argument",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2250-2253",
+            "role": "sink"
+          },
+          {
+            "note": "abbreviated --no- forms resolve to --no-<option>",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1333-1335",
+            "role": "source"
+          },
+          {
+            "note": "notes claim --no-edit is recognised",
+            "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md:109",
+            "role": "spec"
+          }
+        ],
+        "impact": "Abbreviated option decides differently from the full spelling, contrary to EC-1; the commit-msg hook validates the full -m text with mode message and still rejects, so the hook is the backstop. Low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 2253,
+          "line_start": 2250,
+          "snippet": "} else if (arg === \"--no-edit\") {",
+          "symbol": "commitSources"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Compare the resolved name (`name === \"--no-edit\"`) instead of the raw argument.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"EC-1 an abbreviated --no-edit decides like the full spelling\", async () => {\n  const project = makeProject();\n  const tail = `--cleanup=scissors -m \"feat(x): y\" -m \"${SCISSORS}\" -m \"${TRAILER_UC}: Bot\"`;\n  expect(summary(await decide(project, `git commit -e --no-ed ${tail}`))).toBe(summary(await decide(project, `git commit -e --no-edit ${tail}`)));\n  expect(summary(await decide(project, `git commit -e --no-ed ${tail}`))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "guard-parsing-deferred-findings#EC-1",
+        "severity": "low",
+        "spec_ref": "guard-parsing-deferred-findings#EC-1",
+        "title": "Abbreviated --no-edit does not reset the editor flag of the commit",
+        "trigger": "`git commit -e --no-ed --cleanup=scissors -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"<forbidden attribution trailer>\"`: edit stays true (git-rules.ts:2250-2253), line 2628 cuts at the scissors line and the guard allows; git without the editor treats scissors as whitespace and records the trailer."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "63a27982945622662ff7d80d21432592ff877c27efee5d23264c5ab24e9c7ded",
       "first_round": 1,
@@ -631,11 +1051,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-63a279829456",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -691,10 +1116,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-63a279829456 git pull from the local repository into dev is denied like fetch"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -794,7 +1225,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "785358f1125f1d895fd690a1238773211cd8354f9db4a477031cbd13ebe46307",
       "first_round": 1,
@@ -817,11 +1248,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-785358f1125f a dynamic branch operand of branch -m and rebase with an upstream is denied with a git guard reason",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-785358f1125f",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -878,10 +1314,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-785358f1125f a dynamic branch operand of branch -m and rebase with an upstream is denied with a git guard reason"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -891,6 +1333,99 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "83cb472e6ab102e43a4c2b5f500b45cc20814f172645d8a4434c2abc18096062",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "a6a9ec513f0c",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T16:55:17Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-83cb472e6ab1",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The round 1 fix removes the scissors cut for strip only when no editor runs. With -e/--edit and strip the guard passes the joined text to validateCommitMessage in strip mode, which truncates at the scissors line (commit-message.ts:48-49). git truncates at the scissors line only for --cleanup=scissors with the editor or for --verbose; strip with the editor and without -v removes only comment lines, so text after a scissors line is committed unvalidated.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "strip with edit keeps the scissors line and strip validation cuts at it",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2627-2637",
+            "role": "sink"
+          },
+          {
+            "note": "strip mode truncates at the scissors line",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:48-49",
+            "role": "sink"
+          },
+          {
+            "note": "-e sets edit",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2284-2285",
+            "role": "source"
+          },
+          {
+            "note": "strip cases are tested without the editor only",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts:196-206",
+            "role": "test"
+          }
+        ],
+        "impact": "False allow of a forbidden trailer or body by the Bash guard; the commit-msg hook infers strip from the editor template and has the same cut (accepted f-bb1412b7e80b), so there is no backstop for this form. Needs an editor override such as GIT_EDITOR=true; stays low unless such forms are common in sessions.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 2637,
+          "line_start": 2627,
+          "snippet": ": cleanup.mode === \"strip\" && !found.edit",
+          "symbol": "checkCommitMessage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Cut at the scissors line only for scissors with the editor or when -v/--verbose is given; for strip otherwise replace the scissors line by a comment line regardless of the editor.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"EC-11 --cleanup=strip with the editor and without -v validates the text after a scissors line\", async () => {\n  const project = makeProject();\n  const command = `git commit -e --cleanup=strip -m \"feat(x): y\" -m \"${SCISSORS}\" -m \"${TRAILER_UC}: Bot\"`;\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+        },
+        "rule": "guard-parsing-deferred-findings#EC-11",
+        "severity": "low",
+        "spec_ref": "guard-parsing-deferred-findings#EC-11",
+        "title": "--cleanup=strip with the editor still cuts the scissors tail that git keeps",
+        "trigger": "Session on feature/x: `GIT_EDITOR=true git commit -e --cleanup=strip -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"<forbidden attribution trailer>\"`. commitSources sets edit=true (git-rules.ts:2284-2285), line 2630 is false because found.edit, text = joined, strip mode cuts at the scissors line and validates only `feat(x): y`; checkGit allows. git (non-verbose, editor a no-op) strips the comment line and records the trailer."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Low; combination of -e, --cleanup=strip and a scissors line is a git quirk outside the covered forms; the commit-msg hook validates the stored message.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -984,8 +1519,105 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "ab38f2d33e8fe9936036deb048bb1a9b3e27464e573671a3e3cbef903534ce1a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7d58680b7f7d",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T16:55:17Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ab38f2d33e8f",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model session steered by repository or retrieved content",
+          "gain": "delete, rewrite or switch to a local protected branch without a merge request"
+        },
+        "category": "parser-differential",
+        "claim": "checkResolvable and dynamicBranchOperand treat an operand as dynamic only when it holds `$` or a backquote (DYNAMIC_TEXT, git-rules.ts:41); a brace expansion such as an alternatives list is expanded by bash into a protected branch name while the guard compares the unexpanded word literally with protected_branches.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "braces are appended as ordinary word characters, no expansion",
+            "ref": "integrations/specsmd/src/hook/shell.ts:596",
+            "role": "source"
+          },
+          {
+            "note": "add unquoted `{...,...}` / `{a..b}` and glob characters to the dynamic test, or expand braces statically",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:41",
+            "role": "missing-guard"
+          },
+          {
+            "note": "dynamic branch operand check relies on DYNAMIC_TEXT",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2026-2040",
+            "role": "sink"
+          },
+          {
+            "note": "checkout and switch target check relies on DYNAMIC_TEXT",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2066-2073",
+            "role": "sink"
+          }
+        ],
+        "impact": "A local protected branch can be deleted, rewritten or switched to without a merge request, the case AC-2 means to deny for operands not known statically. Literal comparison existed at base_commit, so this predates the bolt; the new unresolvable rule narrows dynamic text to two characters. Remote protection keeps it at low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 41,
+          "line_start": 41,
+          "snippet": "const DYNAMIC_TEXT = /[$`]/;",
+          "symbol": "DYNAMIC_TEXT"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Record in the parser whether a word had an unquoted brace expansion or glob character, and treat such branch operands as unresolvable.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-436",
+        "severity": "low",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "Branch operands built by brace expansion are treated as static literals",
+        "trigger": "On a topic branch, a git branch delete, a git rebase <upstream> <branch> or a checkout whose branch operand is written as a brace expansion whose expansion includes a protected branch name. DYNAMIC_TEXT does not match, checkBranchRefs and the rebase check compare the literal word, and the line is allowed; bash passes the protected name to git."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Low; brace expansion of a branch operand is an obfuscated form of a best-effort guard; direct literals, variables and command substitutions are denied, and the pre-push hook refuses pushes to protected refs.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "b7e5d72f49bb469981ddd9b959876f3ea6a117ca777d81b4bf2269fa20938fe3",
       "first_round": 1,
@@ -1014,11 +1646,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b7e5d72f49bb",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1076,10 +1713,16 @@
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb --cleanup=strip with -m validates the text after a scissors line",
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-b7e5d72f49bb a scissors line in a message file read with -F is validated as a whole without the editor"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1270,8 +1913,84 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "cb13b5fcda39b48b71fdc4e176d8faff36f7c4cd2e240bd84723ab548595a4ed",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "71e43b76c85a",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-cb13b5fcda39",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The f-785358f1125f test asserts only a generic git guard denial for `git branch -m \"$B\" old`. The new name `old` is not a valid work branch name, so checkBranchName (createdNames returns the last operand of a move, git-rules.ts:1527-1528) denies it regardless of dynamicBranchOperand; if the move mode were dropped from dynamicBranchOperand, the assertion would still pass.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "GIT_GUARD_DENIAL only",
+            "ref": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts:159-170",
+            "role": "test"
+          },
+          {
+            "note": "move target is checked as a created name",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1527-1528",
+            "role": "source"
+          },
+          {
+            "note": "invalid name denied by branch-name",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2137-2141",
+            "role": "sink"
+          }
+        ],
+        "impact": "The main AC-2 behaviour for branch delete and rebase is asserted with rule `unresolvable` at guard-hardening-round1.test.ts:135-151; only the move clause is unobserved. Low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts",
+          "line_end": 163,
+          "line_start": 163,
+          "snippet": "'git branch -m \"$B\" old',",
+          "symbol": "f-785358f1125f a dynamic branch operand of branch -m and rebase with an upstream is denied with a git guard reason"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use a valid new name and assert the rule id `unresolvable`.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"AC-2 a dynamic source branch of branch -m is unresolvable\", async () => {\n  const project = makeProject();\n  expect(summary(await decide(project, 'git branch -m \"$B\" feature/z'))).toBe(\"unresolvable\");\n});"
+        },
+        "rule": "guard-parsing-deferred-findings#AC-2",
+        "severity": "low",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "branch -m case of the dynamic operand test is satisfied by the branch-name rule",
+        "trigger": "Remove the move handling of dynamicBranchOperand (git-rules.ts:2033-2038): `git branch -m \"$B\" old` is still denied with rule branch-name, the test stays green, while `git branch -m \"$B\" feature/z` (B=dev) would rename dev unchecked."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "d8ed68ef6cc831e24295dbf133149711b7fe0a651f4fec8c723cb7a1e2862642",
       "first_round": 1,
@@ -1294,11 +2013,16 @@
           "detail": "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-d8ed68ef6cc8 a dynamic branch operand of rebase, branch or push is denied with a git guard reason",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-d8ed68ef6cc8",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1365,10 +2089,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/guard-hardening-round1.test.ts::round 1 repro tests > f-d8ed68ef6cc8 a dynamic branch operand of rebase, branch or push is denied with a git guard reason"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1378,6 +2108,87 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "db956c5568fc07c7efecbd339b68a9ae0f087557d9f87f44a362d800c58c5b6a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "735e08a1fa9c",
+      "history": [
+        {
+          "at": "2026-10-11T16:52:36Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-db956c5568fc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "The `<<<` exclusion at shell.ts:142 only applies at the first `<`; one character later `<<` followed by a non-`<` matches HEREDOC_OPERATOR, so the here-string word becomes a heredoc delimiter and the next newline inside the substitution skips the rest of the text, closeParen returns -1 and the line is denied as unparsable.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard snippet: if (char === \"<\" && text.startsWith(\"<<<\", index)) { index += 3; continue; } before the heredoc check",
+            "ref": "integrations/specsmd/src/hook/shell.ts:142-153",
+            "role": "missing-guard"
+          },
+          {
+            "note": "body skip runs to the end of the text when the delimiter line is never found",
+            "ref": "integrations/specsmd/src/hook/shell.ts:154-173",
+            "role": "sink"
+          },
+          {
+            "note": "-1 from closeParen sets unparsable",
+            "ref": "integrations/specsmd/src/hook/shell.ts:411-417",
+            "role": "sink"
+          },
+          {
+            "note": "unparsable git line denied as unresolvable",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3057-3065",
+            "role": "sink"
+          }
+        ],
+        "impact": "False denial with a misleading 'unterminated quote or substitution' reason for a statically readable line. Needs a here-string and a newline inside the same substitution, which is rare, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 142,
+          "line_start": 142,
+          "snippet": "if (char === \"<\" && text[index + 1] === \"<\" && text[index + 2] !== \"<\") {",
+          "symbol": "closeParen"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Skip a `<<<` operator as a whole in closeParen so neither of its `<` characters can start a heredoc.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a here-string inside a multi-line substitution is not a heredoc\", () => {\n  const command = \"git commit -m \\\"$(cat <<< 'feat(x): y'\\n)\\\"\";\n  expect(parseCommandLineOrdered(command).unparsable).toBe(false);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "guard-parsing-deferred-findings#AC-2",
+        "title": "closeParen reads the second '<' of a here-string <<< as a heredoc",
+        "trigger": "A multi-line substitution holding a here-string, for example the two-line command `git commit -m \"$(cat <<< 'feat(x): y'` / `)\"`. At the first `<` text[index+2] is `<`, so index advances by one; at the second `<` text[index+2] is ` `, HEREDOC_OPERATOR matches `<< 'feat(x): y'`, the newline then skips lines looking for `feat(x): y`, reaches the end, closeParen returns -1 (shell.ts:184), scan sets unparsable (shell.ts:412-417) and checkGit denies (git-rules.ts:3057-3065). Expected: here-strings have no body; the line parses as at round 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1487,6 +2298,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "fix",
+      "load_bearing_open": 1,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
