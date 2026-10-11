@@ -11,11 +11,14 @@ stories:
 created: 2026-10-09T12:40:00Z
 started: 2026-10-10T18:00:00Z
 completed: null
-current_stage: test
+current_stage: implement
 stages_completed:
   - name: plan
     completed: 2026-10-10T19:30:00Z
     artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-11T12:00:00Z
+    artifact: vc-02-test-plan.md
 requires_bolts:
   - research-gateway-routing
 enables_bolts:
@@ -81,7 +84,7 @@ Deliver the stories below; touch only the owned paths listed in the frontmatter.
 ## Stages
 
 - [x] **1. plan (CP-A) → vc-01-plan.md**
-- [ ] **2. test (CP-B) → tests, vc-02-test-plan.md, test lock**
+- [x] **2. test (CP-B) → tests, vc-02-test-plan.md, test lock**
 - [ ] **3. implement → source, vc-03-implementation-notes.md**
 - [ ] **4. verify → verification rounds, review-findings.md**
 - [ ] **5. report (CP-C) → vc-04-verification-report.md**
