@@ -7,7 +7,7 @@ updated: 2026-10-11T13:29:00Z
 git:
   topic_branch: fix/gate-round-budget
   base_branch: dev
-  topic_worktree: workspaces/Clodus/fix-gate-round-budget
+  topic_worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget
   inception_branch: fix/gate-round-budget--inception--gate-round-budget-0d16ae8f
   operations_branch: null
 ---
