@@ -68,15 +68,21 @@ export function parseVitestList(
   return result;
 }
 
-// EN: Failure reason with the last lines of the command output appended when there are any.
-// RU: Причина сбоя с добавленными последними строками вывода команды, если они есть.
+// EN: Text on one line: every line break with its surrounding blanks becomes a single space.
+// RU: Текст в одну строку: каждый перевод строки с соседними пробелами заменяется одним пробелом.
+function oneLine(text: string): string {
+  return text.replace(/\s*[\r\n]+\s*/g, " ").trim();
+}
+
+// EN: Failure reason with the last lines of the command output appended on the same line when there are any.
+// RU: Причина сбоя с добавленными в той же строке последними строками вывода команды, если они есть.
 function withOutput(reason: string, outputTail: string): string {
-  const tail = outputTail.trim();
+  const tail = oneLine(outputTail);
   return tail === "" ? reason : `${reason}: ${tail}`;
 }
 
 function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return oneLine(error instanceof Error ? error.message : String(error));
 }
 
 /**
@@ -138,7 +144,7 @@ export async function listTestNames(options: {
   } catch (error) {
     const reason =
       error instanceof ConfigError
-        ? error.message
+        ? oneLine(error.message)
         : `commands.list output is invalid: ${describeError(error)}`;
     return { ok: false, reason };
   }

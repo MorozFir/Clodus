@@ -159,6 +159,26 @@ function titleQuote(code: string, from: number): number | null {
   const at = from + (lead?.[0].length ?? 0);
   return QUOTES.includes(code.charAt(at)) ? at : null;
 }
+
+// EN: End offset of the first argument that starts at `from`: the first top-level comma or the closing parenthesis.
+// RU: Смещение конца первого аргумента, начинающегося в `from`: первая запятая верхнего уровня или закрывающая скобка.
+function argumentEnd(code: string, from: number): number {
+  let depth = 0;
+  for (let k = from; k < code.length; k += 1) {
+    const c = code.charAt(k);
+    if (c === "(" || c === "[" || c === "{") {
+      depth += 1;
+    } else if (c === ")" || c === "]" || c === "}") {
+      if (depth === 0) {
+        return k;
+      }
+      depth -= 1;
+    } else if (c === "," && depth === 0) {
+      return k;
+    }
+  }
+  return code.length;
+}
 const GO_FUNC = /\bfunc\s+(Test\w*)\s*\(\s*\w+\s+\*testing\.T\s*\)/g;
 const GO_RUN = /\b\w+\.Run\s*\(\s*(["`])/g;
 
@@ -197,6 +217,25 @@ function jsTests(
       // RU: Нелитеральное название each-вызова нельзя определить статически.
       if (each) {
         unresolved += 1;
+        // EN: A suite level with a non-literal title stays in the names as the title expression written in the file.
+        // RU: Уровень набора с нелитеральным названием остается в именах как выражение названия, записанное в файле.
+        if (match[1] === "describe" || match[1] === "suite") {
+          const end = argumentEnd(lexed.code, argsAt);
+          const callback = /(=>|\))\s*\{/.exec(lexed.code.slice(end));
+          const range =
+            callback === null
+              ? null
+              : bodyRange(lexed.code, end + callback.index);
+          const expression = content.slice(argsAt, end).trim();
+          if (range !== null && expression !== "") {
+            nodes.push({
+              name: expression,
+              start: range[0],
+              end: range[1],
+              test: false,
+            });
+          }
+        }
       }
       continue;
     }
