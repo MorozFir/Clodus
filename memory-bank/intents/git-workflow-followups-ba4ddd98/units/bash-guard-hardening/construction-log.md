@@ -34,6 +34,8 @@ last_updated: 2026-10-11T13:23:00Z
 | 2026-10-11T13:18:30Z | bash-guard-hardening-parsing-ba4ddd98 | started | Stage 1: plan |
 | 2026-10-11T13:23:00Z | bash-guard-hardening-parsing-ba4ddd98 | checkpoint | CP-A approved by Egor Morozov (standing delegation, recommended option); owned_paths set |
 | 2026-10-11T13:23:00Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | plan -> test |
+| 2026-10-11T14:20:27Z | bash-guard-hardening-parsing-ba4ddd98 | checkpoint | CP-B approved by Egor Morozov (standing delegation): red gate exit 0, 56 planned tests fail by assertion, lock epoch 1 |
+| 2026-10-11T14:20:27Z | bash-guard-hardening-parsing-ba4ddd98 | stage-complete | test -> implement |
 
 ## Git events
 
