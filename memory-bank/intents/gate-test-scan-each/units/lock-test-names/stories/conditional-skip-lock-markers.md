@@ -2,11 +2,11 @@
 id: conditional-skip-lock-markers
 unit: lock-test-names
 intent: gate-test-scan-each
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T14:33:55Z
+created: 2026-10-11T14:33:55.000Z
 assigned_bolt: lock-test-names-skip-markers
-implemented: false
+implemented: true
 ---
 
 # Story: conditional-skip-lock-markers

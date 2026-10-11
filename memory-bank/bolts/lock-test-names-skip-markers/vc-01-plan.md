@@ -152,3 +152,8 @@ The test author sets the final titles; test ids follow `<repo-relative file>::<t
   - f-d608fb54c989: boolean names with is/has prefixes; f-425d5c2abd52: implementation notes corrected.
   - To be deferred at CP-C: f-1cf8b0bc692b (fail-closed: refused with an amendment path), f-b2f61e539d53 (moving a
     marker between tests keeps the count; per-test skip tracking is a separate change).
+- Round 2 escalation `decision-needed` (f-ada403c4b7b2): accepted by Egor Morozov (delegated policy): fail-closed for
+  running bolts, recoverable through an amendment. Medium findings f-58b495357c21, f-1cf8b0bc692b, f-b2f61e539d53 and
+  lows f-a5240ebf8a6a, f-20bcab5ff5fa deferred with follow-ups (extra rounds exhausted, none load-bearing); fixed or
+  not-reproduced lows accepted; decide then returned `done` (clean). Details in `vc-04-verification-report.md`.
+- CP-C: approved by Egor Morozov (delegated policy, option "Approve").

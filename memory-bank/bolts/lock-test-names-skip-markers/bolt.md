@@ -3,25 +3,33 @@ id: lock-test-names-skip-markers
 unit: lock-test-names
 intent: gate-test-scan-each
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - conditional-skip-lock-markers
-created: 2026-10-11T14:33:55Z
-started: 2026-10-11T14:36:00Z
-completed: null
-current_stage: verify
+created: 2026-10-11T14:33:55.000Z
+started: 2026-10-11T14:36:00.000Z
+completed: "2026-10-11T18:48:50Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T14:37:16Z
+    completed: 2026-10-11T14:37:16.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T14:43:28Z
+    completed: 2026-10-11T14:43:28.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-11T16:10:17Z
+    completed: 2026-10-11T16:10:17.000Z
     artifact: vc-03-implementation-notes.md
-requires_bolts: [lock-test-names-unreported-signal]
-enables_bolts: [lock-test-names-docs]
+  - name: verify
+    completed: 2026-10-11T18:48:45.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-11T18:48:50.000Z
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - lock-test-names-unreported-signal
+enables_bolts:
+  - lock-test-names-docs
 requires_units: []
 blocks: true
 complexity:

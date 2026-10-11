@@ -22,7 +22,8 @@ a second, regex-blanked view only for call, argument and body bounds. Locked tes
   in `conditionalTestNames`; other files are scanned as before. Go code untouched.
 - [x] `integrations/specsmd/src/gate/tests/test-scan.ts` - the lexer gains a regex-literal mode that produces a
   `structure` view (regex contents blanked); `jsTests` uses it for `closeParen`, `argumentEnd`, `bodyRange` and the
-  callback search. Heads, titles, assertion and skip counts, catch-all counts and literal extraction keep the old views.
+  callback search. Heads, titles, assertion counts, catch-all counts and literal extraction keep the old views; skip counts use the
+  compact view added in fix round 1.
 
 ## Decisions
 
@@ -54,7 +55,8 @@ None.
 
 ## Developer Notes
 
-Skip patterns remain literal substrings; `it.skipIf (` with a space is not counted.
+Skip patterns are literal substrings matched on the compact code view (fix round 1), so `it.skipIf (` with a space is
+counted; a project pattern that itself contains such a blank does not match (f-71678f89efe6, accepted).
 
 ## Green Gate Attempts
 
