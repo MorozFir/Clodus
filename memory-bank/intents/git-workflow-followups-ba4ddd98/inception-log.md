@@ -20,6 +20,7 @@ live Orca check).
 |-----------|-------|--------|----------|--------|
 | 2026-10-11T13:11:00Z | branch-created | fix/git-workflow-followups | /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups | bbb56d2202ef51b823619907a39098b2358380a3 |
 | 2026-10-11T13:11:00Z | branch-created | fix/git-workflow-followups--inception--git-workflow-followups-ba4ddd98 | /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-inception-git-workflow-followups-ba4ddd98 | bbb56d2202ef51b823619907a39098b2358380a3 |
+| 2026-10-11T13:13:49Z | stage-integrated | fix/git-workflow-followups--inception--git-workflow-followups-ba4ddd98 | /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-inception-git-workflow-followups-ba4ddd98 | 5bf102030a93fc226b7ea3f262e8318db34a9c32 |
 
 ## Decision Log
 

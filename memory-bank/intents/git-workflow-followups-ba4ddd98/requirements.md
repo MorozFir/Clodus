@@ -14,6 +14,7 @@ git:
   operations_worktree: null
   provider: orca
   inception_provider: orca
+  inception_integrated_commit: 5bf102030a93fc226b7ea3f262e8318db34a9c32
 ---
 
 # Requirements: git-workflow-followups-ba4ddd98
