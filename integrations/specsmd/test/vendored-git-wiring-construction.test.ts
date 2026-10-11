@@ -114,6 +114,10 @@ function makeProject(options: BoltOptions = {}): {
 } {
   const root = makeTempDir("aidlc-wiring-");
   const bolt = writeBolt(root, options);
+  // EN: integrate runs in the topic worktree recorded in requirements.md; it must be an existing directory.
+  // RU: integrate запускается в worktree topic, записанном в requirements.md; это должен быть существующий каталог.
+  const topic = join(root, "topic-worktree");
+  mkdirSync(topic, { recursive: true });
   put(
     root,
     `memory-bank/intents/${INTENT}/units/${UNIT}/stories/${STORY}.md`,
@@ -127,7 +131,7 @@ function makeProject(options: BoltOptions = {}): {
   put(
     root,
     `memory-bank/intents/${INTENT}/requirements.md`,
-    `---\nintent: ${INTENT}\nstatus: in-progress\n---\n\n# Requirements\n`,
+    `---\nintent: ${INTENT}\nstatus: in-progress\ngit:\n  topic_branch: feature/rag-indexer\n  topic_worktree: ${JSON.stringify(topic)}\n---\n\n# Requirements\n`,
   );
   return { root, bolt };
 }

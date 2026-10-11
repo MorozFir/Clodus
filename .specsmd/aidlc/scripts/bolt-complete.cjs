@@ -164,6 +164,7 @@ const colors = {
 const MEMORY_BANK_DIR = 'memory-bank';
 const BOLTS_DIR = path.join(MEMORY_BANK_DIR, 'bolts');
 const INTENTS_DIR = path.join(MEMORY_BANK_DIR, 'intents');
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Extract frontmatter from a markdown file
@@ -537,17 +538,25 @@ async function updateIntentStatus(bolt) {
 }
 
 /**
- * Run one `aidlc-git` call and report its exit code
- * Запускает один вызов `aidlc-git` и сообщает его код выхода
+ * Quote a value for the retry commands that are printed for the user
+ * Экранирует значение для команд повтора, которые печатаются пользователю
+ */
+function shellQuote(value) {
+    return `'${String(value).replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * Run one `aidlc-git` call in a directory and report its exit code
+ * Запускает один вызов `aidlc-git` в каталоге и сообщает его код выхода
  *
  * EN: The executable comes from AIDLC_GIT_BIN; arguments are an argv array, no shell is involved.
  *     A call that cannot start counts as a failure.
  * RU: Исполняемый файл берется из AIDLC_GIT_BIN; аргументы - массив argv, оболочка не используется.
  *     Вызов, который не удалось запустить, считается неудачным.
  */
-function runGit(label, args) {
+function runGit(label, args, cwd) {
     const executable = process.env.AIDLC_GIT_BIN || 'aidlc-git';
-    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false });
+    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false, cwd });
     const code = typeof result.status === 'number' ? result.status : -1;
     if (result.error) {
         console.error(`${colors.red}Error:${colors.reset} cannot run ${executable}: ${result.error.message}`);
@@ -558,28 +567,87 @@ function runGit(label, args) {
 }
 
 /**
+ * Read git.topic_worktree of the intent's requirements.md
+ * Читает git.topic_worktree из requirements.md интента
+ *
+ * EN: Returns { path } for an existing directory, or { missing } with the reason.
+ * RU: Возвращает { path } для существующего каталога или { missing } с причиной.
+ */
+async function readTopicWorktree(intent) {
+    const requirementsPath = path.join(INTENTS_DIR, intent, 'requirements.md');
+    if (!await fs.pathExists(requirementsPath)) {
+        return { missing: `git.topic_worktree: ${requirementsPath} not found` };
+    }
+    const frontmatter = extractFrontmatter(await fs.readFile(requirementsPath, 'utf8'));
+    const topic = frontmatter && frontmatter.git ? frontmatter.git.topic_worktree : undefined;
+    if (typeof topic !== 'string' || topic === '') {
+        return { missing: `git.topic_worktree is not recorded in ${requirementsPath}` };
+    }
+    const stat = await fs.stat(topic).catch(() => null);
+    if (!stat || !stat.isDirectory()) {
+        return { missing: `git.topic_worktree "${topic}" in ${requirementsPath} is not a directory` };
+    }
+    return { path: topic };
+}
+
+/**
  * Commit the completion state and merge the bolt branch when the bolt has a recorded branch
  * Коммитит состояние завершения и сливает ветку болта, если у болта записана ветка
  *
- * EN: Returns the exit codes of both calls, or null when the bolt has no `git:` block with `branch`.
- * RU: Возвращает коды выхода обоих вызовов или null, если у болта нет блока `git:` с `branch`.
+ * EN: `commit` runs in the start directory (the bolt worktree); `integrate` runs in git.topic_worktree.
+ *     Returns null when the bolt has no `git:` block with `branch`, otherwise { ok } after printing the
+ *     report and, on failure, the exact retry commands. `boltId` is the validated folder id.
+ * RU: `commit` запускается в стартовом каталоге (worktree болта); `integrate` - в git.topic_worktree.
+ *     Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok } после печати отчета и,
+ *     при неудаче, точных команд повтора. `boltId` - проверенный id каталога.
  */
-function gitCompletion(bolt, summary) {
+async function gitCompletion(bolt, boltId, summary) {
     const block = bolt.frontmatter.git;
     if (!block || typeof block.branch !== 'string' || block.branch === '') {
         return null;
     }
 
     const intent = bolt.frontmatter.intent;
-    const boltId = bolt.id;
-    const commit = runGit('commit', [
-        'commit', '--intent', String(intent), '--bolt', boltId,
+    if (typeof intent !== 'string' || !SLUG.test(intent)) {
+        console.error(`${colors.red}Error:${colors.reset} intent "${intent}" of the bolt is not a kebab-case slug; git step skipped`);
+        return { ok: false };
+    }
+
+    const commitArgs = [
+        'commit', '--intent', intent, '--bolt', boltId,
         '--stage', 'complete', '--summary', summary
-    ]);
-    const integrate = runGit('integrate', [
-        'integrate', '--intent', String(intent), '--bolt', boltId, '--summary', summary
-    ]);
-    return { commit, integrate };
+    ];
+    const integrateArgs = [
+        'integrate', '--intent', intent, '--bolt', boltId, '--summary', summary
+    ];
+    const retry = [];
+    const quoted = args => ['aidlc-git', ...args].map(shellQuote).join(' ');
+
+    const commit = runGit('commit', commitArgs, process.cwd());
+    if (commit !== 0) {
+        retry.push(quoted(commitArgs));
+        console.log(`${colors.red}aidlc-git integrate skipped (the completion commit failed)${colors.reset}`);
+        retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
+    } else {
+        const topic = await readTopicWorktree(intent);
+        if (topic.missing) {
+            console.error(`${colors.red}Error:${colors.reset} ${topic.missing}; aidlc-git integrate skipped`);
+            retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
+        } else {
+            const integrate = runGit('integrate', integrateArgs, topic.path);
+            if (integrate !== 0) {
+                retry.push(`(cd ${shellQuote(topic.path)} && ${quoted(integrateArgs)})`);
+            }
+        }
+    }
+
+    if (retry.length > 0) {
+        console.log(`\n${colors.yellow}The bolt is complete in memory-bank, the git step is not. Run the missing commands:${colors.reset}`);
+        for (const command of retry) {
+            console.log(`  ${command}`);
+        }
+    }
+    return { ok: retry.length === 0 };
 }
 
 /**
@@ -665,8 +733,13 @@ async function boltMarkComplete(boltId, lastStage, summary) {
 
         // Step 6: Commit the completion state and merge the bolt branch
         // Шаг 6: Коммит состояния завершения и слияние ветки болта
-        const gitCodes = gitCompletion(bolt, summary);
-        const gitFailed = gitCodes !== null && (gitCodes.commit !== 0 || gitCodes.integrate !== 0);
+        let gitFailed = false;
+        if (storyResults.errors > 0) {
+            console.log(`${colors.yellow}Git step skipped: ${storyResults.errors} story update error(s)${colors.reset}`);
+        } else {
+            const gitResult = await gitCompletion(bolt, boltId, summary);
+            gitFailed = gitResult !== null && !gitResult.ok;
+        }
 
         return storyResults.errors > 0 || gitFailed ? 1 : 0;
 
@@ -680,11 +753,18 @@ async function boltMarkComplete(boltId, lastStage, summary) {
 // EN: Arguments: <bolt-id> [--last-stage <stage-name>] [--summary <text>].
 // RU: Аргументы: <bolt-id> [--last-stage <stage-name>] [--summary <text>].
 const boltId = process.argv[2];
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// EN: Value of an option; a missing value or a following flag is a usage error (exit 1).
+// RU: Значение опции; отсутствующее значение или следующий флаг - ошибка использования (код 1).
 function optionValue(name) {
     const at = process.argv.indexOf(name, 3);
-    return at < 0 ? null : (process.argv[at + 1] ?? null);
+    if (at < 0) return null;
+    const value = process.argv[at + 1];
+    if (value === undefined || value.startsWith('--')) {
+        console.error(`${colors.red}Error:${colors.reset} Option ${name} needs a value`);
+        process.exit(1);
+    }
+    return value;
 }
 
 if (!boltId) {
