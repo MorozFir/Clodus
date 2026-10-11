@@ -27,7 +27,7 @@ last_updated: 2026-10-10T14:38:30Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | git-skill-wiring-ordinal-cleanup-87d7fac1 | replace-ordinal-examples, reject-numeric-ids-in-scripts, hashed-id-rules-in-project-docs | ⏳ in-progress | - |
-| git-skill-wiring-skills-87d7fac1 | wire-inception-skills, wire-construction-skills, wire-operations-and-master-skills, wire-project-init-commit-rules | [ ] planned | - |
+| git-skill-wiring-skills-87d7fac1 | wire-inception-skills, wire-construction-skills, wire-operations-and-master-skills, wire-project-init-commit-rules | ⏳ in-progress | - |
 
 ## Execution History
 
@@ -38,6 +38,7 @@ last_updated: 2026-10-10T14:38:30Z
 | 2026-10-10T15:05:00Z | git-skill-wiring-ordinal-cleanup-87d7fac1 | stage-complete | test → implement (CP-B approved by Egor Morozov) |
 | 2026-10-10T15:20:00Z | git-skill-wiring-ordinal-cleanup-87d7fac1 | stage-complete | implement → verify (green gate passed) |
 | 2026-10-10T18:10:00Z | git-skill-wiring-ordinal-cleanup-87d7fac1 | completed | All 5 stages done (CP-C approved by Egor Morozov) |
+| 2026-10-11T08:00:00Z | git-skill-wiring-skills-87d7fac1 | started | Stage 1: plan |
 
 ## Notes
 

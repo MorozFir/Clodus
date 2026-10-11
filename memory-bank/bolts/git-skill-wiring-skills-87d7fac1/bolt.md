@@ -3,16 +3,16 @@ id: git-skill-wiring-skills-87d7fac1
 unit: git-skill-wiring
 intent: git-workflow-87d7fac1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - wire-inception-skills
   - wire-construction-skills
   - wire-operations-and-master-skills
   - wire-project-init-commit-rules
 created: 2026-10-09T11:50:00Z
-started: null
+started: 2026-10-11T08:00:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - git-cli-delivery-87d7fac1
@@ -28,11 +28,22 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 executor: sonnet
+work_branch: feature/git-workflow--construction--git-skill-wiring-skills--git-workflow-87d7fac1
+verification:
+  profile: ts
+  production_globs:
+    - vendor/specsmd/patches/**
+    - vendor/specsmd/UPSTREAM.yaml
+    - .specsmd/aidlc/**
+    - CLAUDE.md
+  thresholds:
+    changed_line_coverage: 0
 owned_paths:
   - vendor/specsmd/patches/**
   - vendor/specsmd/UPSTREAM.yaml
   - .specsmd/aidlc/**
   - integrations/specsmd/test/vendored-git-wiring*.test.ts
+  - CLAUDE.md
 ---
 
 # Bolt: git-skill-wiring-skills-87d7fac1
