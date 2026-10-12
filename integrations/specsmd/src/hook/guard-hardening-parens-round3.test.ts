@@ -90,7 +90,7 @@ describe("guard-hardening-parens-round3", () => {
       [
         "((cd sub) && (echo \"'\\x\"; git'' push --force origin main))",
         "((cd sub) && (echo \"\\\\\"; git'' push --force origin main))",
-        "((cd sub) && (echo \"'\\x\"; g\"\"it push --force origin main))",
+        '((cd sub) && (echo "\'\\x"; g""it push --force origin main))',
       ],
       GIT_GUARD_DENIAL,
     );
@@ -103,7 +103,7 @@ describe("guard-hardening-parens-round3", () => {
       [
         "x=$(( '1' + 2 ))",
         "((cd sub) && (echo '`'; echo b; echo '`'))",
-        "((cd sub) && (echo \"'\\x\"; echo b))",
+        '((cd sub) && (echo "\'\\x"; echo b))',
       ],
       "allow",
     );

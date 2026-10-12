@@ -177,7 +177,9 @@ describe("round 2 repro tests", () => {
   it("f-6354f9f2b6c5 an abbreviated --no-edit after -e decides like the full spelling", async () => {
     const project = makeProject("feature/x");
     const tail = `--cleanup=scissors -m "feat(x): y" -m "${SCISSORS}" -m "${TRAILER_UC}: Bot"`;
-    const full = summary(await decide(project, `git commit -e --no-edit ${tail}`));
+    const full = summary(
+      await decide(project, `git commit -e --no-edit ${tail}`),
+    );
     expect(full).toBe("commit-message");
     for (const spelling of ["--no-ed", "--no-e"]) {
       expect(

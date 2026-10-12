@@ -202,7 +202,7 @@ describe("arith-substitution-scan AC-2", () => {
       project,
       [
         "echo $(( '$(git rev-list --count HEAD)' ))",
-        "echo $(( \"'\" + $(git rev-list --count HEAD) ))",
+        'echo $(( "\'" + $(git rev-list --count HEAD) ))',
         "echo $(( '\\' + $(git rev-list --count HEAD) ))",
       ],
       "allow",
@@ -312,9 +312,7 @@ describe("arith-substitution-scan EC-3", () => {
       `echo $(( 1 + \`${PUSH} ))`,
       `(( x = $(${PUSH} ))`,
     ]) {
-      expect(await decide(project, command), command).toMatch(
-        GIT_GUARD_DENIAL,
-      );
+      expect(await decide(project, command), command).toMatch(GIT_GUARD_DENIAL);
     }
   });
 });
@@ -328,8 +326,9 @@ describe("arith-substitution-scan AC-3", () => {
     expect(hasWords("(( echo a ) ; echo b ; ( echo c ))", ["echo", "b"])).toBe(
       true,
     );
-    expect(flags(parseCommandLine("((cd sub) && (echo hi))")).isAmbiguous)
-      .toBeUndefined();
+    expect(
+      flags(parseCommandLine("((cd sub) && (echo hi))")).isAmbiguous,
+    ).toBeUndefined();
   });
 
   it("AC-3 nested subshells with a git command are judged by the git rules, not denied as ambiguous", async () => {
@@ -418,7 +417,10 @@ describe("arith-substitution-scan AC-4", () => {
 
   it("AC-4 a read-only role may run allowlisted commands inside adjacent-paren subshells", async () => {
     const ctx = makeRoleContext();
-    for (const command of ["((git diff) && (ls))", "((cat src/x.ts) | (wc -l))"]) {
+    for (const command of [
+      "((git diff) && (ls))",
+      "((cat src/x.ts) | (wc -l))",
+    ]) {
       expect(await roleDecision(ctx, command), command).toBe("allow");
     }
   });
@@ -510,7 +512,11 @@ describe("arith-substitution-scan EC-6", () => {
 
   it("EC-6 text after a closed arithmetic construct is judged by the git rules", async () => {
     const project = makeProject();
-    await expectAll(project, ["echo $(( 1 )) git push origin feature/x"], "allow");
+    await expectAll(
+      project,
+      ["echo $(( 1 )) git push origin feature/x"],
+      "allow",
+    );
     await expectAll(
       project,
       [`echo $(( 1 )); ${PUSH}`, `x=$(( 16#gh )); ${PUSH}`],
@@ -550,7 +556,7 @@ describe("arith-substitution-scan properties", () => {
       "'a'",
       '"a"',
       "'\\'",
-      "\"'\"",
+      '"\'"',
       "'\"'",
       "'' ''",
       "' \" '",
@@ -600,10 +606,8 @@ describe("arith-substitution-scan properties", () => {
     const pairs: fc.Arbitrary<
       (expression: string) => readonly [string, string]
     > = fc.constantFrom(
-      (expression: string) =>
-        [`echo $(( ${expression} ))`, "echo 1"] as const,
-      (expression: string) =>
-        [`echo $[ ${expression} ]`, "echo 1"] as const,
+      (expression: string) => [`echo $(( ${expression} ))`, "echo 1"] as const,
+      (expression: string) => [`echo $[ ${expression} ]`, "echo 1"] as const,
       (expression: string) => [`(( ${expression} ))`, ":"] as const,
       (expression: string) =>
         [`x=$(( ${expression} )); git status`, "x=1; git status"] as const,

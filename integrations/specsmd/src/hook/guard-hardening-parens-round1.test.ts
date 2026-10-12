@@ -65,7 +65,6 @@ async function expectAll(
   }
 }
 
-
 // EN: Updated in bolt bash-guard-hardening-arith-substitution: `((a) && (b))` is nested subshells in bash, so the
 // EN: commands inside are scanned and denied by the git rules; the rule name is not fixed to `unresolvable`.
 // RU: Обновлено в болте bash-guard-hardening-arith-substitution: `((a) && (b))` в bash - вложенные подоболочки, поэтому
@@ -90,7 +89,7 @@ describe("guard-hardening-parens-round1", () => {
       project,
       [
         "((cd sub) && (g''it push --force origin main))",
-        "((cd sub) && (gi\"\"t push --force origin main))",
+        '((cd sub) && (gi""t push --force origin main))',
       ],
       GIT_GUARD_DENIAL,
     );
@@ -136,7 +135,7 @@ describe("guard-hardening-parens-round1", () => {
       [
         'echo $(( "1" + 2 ))',
         "echo $(( '1' + 2 ))",
-        "echo $(( 1 + 2 )) \"x\"",
+        'echo $(( 1 + 2 )) "x"',
         "((cd sub) && (ec\\ho b))",
       ],
       "allow",

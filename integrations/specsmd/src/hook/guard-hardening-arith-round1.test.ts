@@ -88,9 +88,7 @@ describe("round1 f-77d2d6523ed0 quoted substitution inside arithmetic text", () 
   it("the push of the nested subshells is among the scanned commands", () => {
     const command = `(( "\`echo "))"\`" ) ; ${PUSH} )`;
     expect(hasWords(command, PUSH_WORDS)).toBe(true);
-    expect(
-      hasWords(`(( "$(echo "))")" ) ; ${PUSH} )`, PUSH_WORDS),
-    ).toBe(true);
+    expect(hasWords(`(( "$(echo "))")" ) ; ${PUSH} )`, PUSH_WORDS)).toBe(true);
   });
 });
 
@@ -101,9 +99,9 @@ describe("round1 f-443de50c472a parameter expansion inside arithmetic text", () 
     // RU: bash 5.2 тоже считает скобки внутри `${ }`: эта строка там синтаксическая ошибка и ничего не выполняется,
     // RU: поэтому решение защиты может быть любым отказом, но не разрешением.
     const root = makeProject();
-    expect(
-      await decide(root, `((${PUSH} \${x/))}) )`),
-    ).toMatch(/^deny: git guard \[[a-z-]+\]:/);
+    expect(await decide(root, `((${PUSH} \${x/))}) )`)).toMatch(
+      /^deny: git guard \[[a-z-]+\]:/,
+    );
   });
 
   it("plain arithmetic with a parameter expansion stays arithmetic", () => {

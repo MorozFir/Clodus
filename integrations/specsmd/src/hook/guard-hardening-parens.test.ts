@@ -196,11 +196,7 @@ describe("ambiguous-paren-fail-closed", () => {
       ],
       "allow",
     );
-    await expectAll(
-      project,
-      [`echo $(( $(${PUSH}) + 1 ))`],
-      GIT_GUARD_DENIAL,
-    );
+    await expectAll(project, [`echo $(( $(${PUSH}) + 1 ))`], GIT_GUARD_DENIAL);
   });
 
   it("EC-2 identifiers that merely contain the letters of git or gh are allowed", async () => {
@@ -219,11 +215,7 @@ describe("ambiguous-paren-fail-closed", () => {
 
   it("EC-3 a quoted command substitution inside $(( )) is denied", async () => {
     const project = makeProject();
-    await expectAll(
-      project,
-      [`echo $(( '$(${PUSH})' ))`],
-      GIT_GUARD_DENIAL,
-    );
+    await expectAll(project, [`echo $(( '$(${PUSH})' ))`], GIT_GUARD_DENIAL);
   });
 
   it("EC-4 a parameter expansion open at a newline in a text with a git or gh word is denied with the unresolvable rule", async () => {
@@ -257,17 +249,18 @@ describe("ambiguous-paren-fail-closed", () => {
     const words = fc.constantFrom("git", "gh");
     const pads = fc.constantFrom("", " ", "  ");
     const operands = fc.constantFrom("1", "a", "i + 2", "(3 * 4)");
-    const forms: fc.Arbitrary<(word: string, pad: string, operand: string) => string> =
-      fc.constantFrom(
-        (word: string, pad: string, operand: string) =>
-          `echo $((${pad}${word} + ${operand}${pad}))`,
-        (word: string, pad: string, operand: string) =>
-          `echo $[${pad}${operand} + ${word}${pad}]`,
-        (word: string, pad: string, operand: string) =>
-          `((${pad}${word} = ${operand}${pad}))`,
-        (word: string, pad: string, operand: string) =>
-          `x=$((${pad}${operand} * ${word}${pad}))`,
-      );
+    const forms: fc.Arbitrary<
+      (word: string, pad: string, operand: string) => string
+    > = fc.constantFrom(
+      (word: string, pad: string, operand: string) =>
+        `echo $((${pad}${word} + ${operand}${pad}))`,
+      (word: string, pad: string, operand: string) =>
+        `echo $[${pad}${operand} + ${word}${pad}]`,
+      (word: string, pad: string, operand: string) =>
+        `((${pad}${word} = ${operand}${pad}))`,
+      (word: string, pad: string, operand: string) =>
+        `x=$((${pad}${operand} * ${word}${pad}))`,
+    );
     await assertProperty(
       fc.asyncProperty(
         forms,
@@ -294,18 +287,17 @@ describe("ambiguous-paren-fail-closed", () => {
       "x = (1 << 2)",
       "n % 7",
     );
-    const pairs: fc.Arbitrary<(expression: string) => readonly [string, string]> =
-      fc.constantFrom(
-        (expression: string) =>
-          [`echo $(( ${expression} ))`, "echo 1"] as const,
-        (expression: string) =>
-          [`echo $[ ${expression} ]`, "echo 1"] as const,
-        (expression: string) => [`(( ${expression} ))`, ":"] as const,
-        (expression: string) =>
-          [`(( ${expression} ))\ngit status`, ":\ngit status"] as const,
-        (expression: string) =>
-          [`x=$(( ${expression} )); git status`, "x=1; git status"] as const,
-      );
+    const pairs: fc.Arbitrary<
+      (expression: string) => readonly [string, string]
+    > = fc.constantFrom(
+      (expression: string) => [`echo $(( ${expression} ))`, "echo 1"] as const,
+      (expression: string) => [`echo $[ ${expression} ]`, "echo 1"] as const,
+      (expression: string) => [`(( ${expression} ))`, ":"] as const,
+      (expression: string) =>
+        [`(( ${expression} ))\ngit status`, ":\ngit status"] as const,
+      (expression: string) =>
+        [`x=$(( ${expression} )); git status`, "x=1; git status"] as const,
+    );
     await assertProperty(
       fc.asyncProperty(pairs, expressions, async (pair, expression) => {
         const [withConstruct, without] = pair(expression);
