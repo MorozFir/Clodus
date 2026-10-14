@@ -303,3 +303,15 @@ refuted). Decisions, taken by the recommended option:
 - Test strength (`f-35a98a31cad9`): the doctor tests assert the full deciding-layer value (tier, effort and model
   provenance) for at least one row, in JSON and plain output.
 - `f-970fd6cad5a8` (launcher root resolution): deferred; all `aidlc-*` launchers share the pattern at the base commit.
+
+## Round 2 Decisions (Egor Morozov, delegated; no extra round left)
+
+`aidlc-gate decide` escalated round 2 with `decision-needed` (5 new low advisory findings, none load-bearing; 10
+round 1 findings FIXED). Dispositions, taken by the recommended option:
+
+- D30 (`f-1c9b3b6c0c7c`, `f-faac6f0a7496`): D21 stays strict: `freeze --force` does not overwrite an
+  `assignment.json` whose ownership cannot be read (invalid or unreadable file); the error names the file. Deferred:
+  a hint to remove the file by hand.
+- `f-1d84cfda9fec` (future `discovered_at`), `f-e10b7f9b203f` (unlistable bolts directory), `f-f11e68adfaa7` (linked
+  `memory-bank` ancestor): deferred with follow-ups recorded in the ledger.
+- `f-35a98a31cad9`: accepted (not reproduced; the round 1 extension test asserts the full deciding layer).
