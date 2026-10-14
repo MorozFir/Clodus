@@ -11,7 +11,7 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: [stability-scope-bolt-tests-e4146226]
+requires_bolts: [ stability-scope-bolt-tests-e4146226 ]
 enables_bolts: []
 requires_units: []
 blocks: true
@@ -21,6 +21,12 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 work_branch: fix/gate-stability-scope--construction--stability-scope-docs--gate-stability-scope-e4146226
+git:
+  provider: orca
+  branch: fix/gate-stability-scope--construction--stability-scope-docs--gate-stability-scope-e4146226
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-stability-scope-construction-stability-scope-docs-gate-stability-scope-e4146226
+  base_commit: 7e5428989b0fa0197e8e059c3c6a8eb4503f38d4
+  integrated_commit: null
 ---
 
 ## Bolt: stability-scope-docs-e4146226
