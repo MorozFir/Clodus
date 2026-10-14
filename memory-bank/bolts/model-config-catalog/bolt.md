@@ -10,8 +10,11 @@ stories:
 created: 2026-10-09T12:52:00Z
 started: 2026-10-14T16:00:33Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T16:08:00Z
+    artifact: vc-01-plan.md
 requires_bolts: [model-config-schema]
 enables_bolts: [model-resolution-core]
 requires_units: []
