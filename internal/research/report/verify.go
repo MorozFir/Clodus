@@ -225,6 +225,12 @@ func readLines(files fs.FS, path string) []string {
 	return lines
 }
 
+// EN: dottedCapitalI maps U+0130 to the plain capital I, because full case folding turns it into i followed by a
+// EN: combining dot, which would keep it from matching the letter i.
+// RU: dottedCapitalI заменяет U+0130 обычной заглавной I, так как полная свертка регистра превращает ее в i с
+// RU: комбинируемой точкой, и она не совпала бы с буквой i.
+var dottedCapitalI = strings.NewReplacer("\u0130", "I")
+
 // EN: normalize applies full Unicode case folding (so that "STRASSE" matches "Straße") and collapses every run of whitespace, including line breaks and the non-breaking space,
 // EN: to one space; leading and trailing whitespace is dropped. The pass is linear in the length of the text.
 // RU: normalize сворачивает регистр и заменяет каждую последовательность пробельных символов, включая переводы строк и
@@ -233,7 +239,7 @@ func normalize(s string) string {
 	var sb strings.Builder
 	sb.Grow(len(s))
 	pendingSpace := false
-	for _, r := range cases.Fold().String(s) {
+	for _, r := range cases.Fold().String(dottedCapitalI.Replace(s)) {
 		if unicode.IsSpace(r) {
 			pendingSpace = sb.Len() > 0
 			continue

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -175,8 +176,12 @@ func (c *collector) document(doc any) {
 	for _, key := range []string{"gaps", "contradictions", "providers"} {
 		if items, ok := c.list("", obj, key); ok {
 			for i, item := range items {
-				if s, isString := item.(string); !isString || s == "" {
+				s, isString := item.(string)
+				switch {
+				case !isString || s == "":
 					c.add(fmt.Sprintf("%s[%d]", key, i), "must be a non-empty string")
+				case hasBareCR(s):
+					c.add(fmt.Sprintf("%s[%d]", key, i), "must not contain a carriage return that is not followed by a line feed")
 				}
 			}
 		}
@@ -290,6 +295,8 @@ func (c *collector) citation(path string, raw any) {
 				c.add(join(path, "location"), "must be path:line with a line of 1 or more")
 			} else if strings.HasPrefix(loc, "./") {
 				c.add(join(path, "location"), "path must not start with ./; write it relative to the working directory")
+			} else if !cleanLocation(loc) {
+				c.add(join(path, "location"), "relative path must not have empty or . segments or .. after the first segment")
 			}
 		}
 		c.text(path, obj, "quote")
@@ -307,6 +314,10 @@ func (c *collector) text(path string, obj map[string]any, key string) (string, b
 	s, ok := raw.(string)
 	if !ok || s == "" {
 		c.add(join(path, key), "must be a non-empty string")
+		return "", false
+	}
+	if hasBareCR(s) {
+		c.add(join(path, key), "must not contain a carriage return that is not followed by a line feed")
 		return "", false
 	}
 	return s, true
@@ -353,4 +364,39 @@ func (c *collector) unknownFields(path string, obj map[string]any, allowed ...st
 	for _, key := range unknown {
 		c.add(path, "unknown property %q", echo(key))
 	}
+}
+
+// EN: hasBareCR reports whether s holds a carriage return that is not followed by a line feed.
+// RU: hasBareCR сообщает, содержит ли s возврат каретки, за которым не следует перевод строки.
+func hasBareCR(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\r' && (i+1 == len(s) || s[i+1] != '\n') {
+			return true
+		}
+	}
+	return false
+}
+
+// EN: cleanLocation reports whether the path of a location is absolute or a clean relative path: no empty or "."
+// EN: segments and no ".." segment except a leading run (Verify reports such an escape as an invalid location).
+// RU: cleanLocation сообщает, что путь расположения абсолютный либо чистый относительный: без пустых сегментов и ".",
+// RU: а ".." допускается только в начале (такой выход за каталог Verify сообщает как недопустимое расположение).
+func cleanLocation(location string) bool {
+	path, _, ok := ParseLocation(location)
+	if !ok {
+		return false
+	}
+	if filepath.IsAbs(path) {
+		return true
+	}
+	segments := strings.Split(path, "/")
+	for len(segments) > 0 && segments[0] == ".." {
+		segments = segments[1:]
+	}
+	for _, seg := range segments {
+		if seg == "" || seg == "." || seg == ".." {
+			return false
+		}
+	}
+	return len(segments) > 0
 }

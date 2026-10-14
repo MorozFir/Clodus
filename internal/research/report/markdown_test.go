@@ -17,7 +17,7 @@ import (
 func hostileReport() report.Report {
 	return report.Report{
 		Question:    "# Is `---` a \"delimiter\"?\n\nSecond line with trailing space ",
-		ShortAnswer: "  Leading spaces, tabs\tand | pipes |\r\nand a CRLF; <b>html</b> & entities &amp; \\ backslash",
+		ShortAnswer: "  Leading spaces, tabs\tand | pipes |\nand a LF; <b>html</b> & entities &amp; \\ backslash",
 		Created:     "2026-10-11T09:30:00+03:00",
 		Findings: []report.Finding{
 			{

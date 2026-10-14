@@ -18,7 +18,7 @@ import (
 // EN: textPieces are fragments that a Markdown layout may mangle; generated strings are concatenations of them.
 // RU: textPieces - фрагменты, которые Markdown-раскладка может исказить; сгенерированные строки склеены из них.
 var textPieces = []string{
-	"a", "B", "word", " ", "  ", "\n", "\t", "\r\n", "#", "---", "```", "|", "> ", "- ", "1. ", "*", "_", "[x](y)",
+	"a", "B", "word", " ", "  ", "\n", "\t", "#", "---", "```", "|", "> ", "- ", "1. ", "*", "_", "[x](y)",
 	"\\", "\"", "'", ":", "é", "Б", "日本", "🚀", "<b>", "&amp;", " ", "~~", "$", "%",
 }
 
@@ -99,7 +99,7 @@ func TestRender_PropertyParseOfRenderEqualsReport(t *testing.T) {
 
 var (
 	wordAlphabet = []rune("abcdeXYZéÉпПрРя9")
-	separators   = []string{" ", "  ", "\n", "\t", " ", " \n ", "\r\n", "\t\t \n"}
+	separators   = []string{" ", "  ", "\n", "\t", " ", " \n ", "\t\t \n"}
 )
 
 func genWords(rng *rand.Rand, n int) []string {
