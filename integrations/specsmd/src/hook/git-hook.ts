@@ -201,6 +201,28 @@ function branchProblem(
   return null;
 }
 
+// EN: Sentinel error of a body that is not implemented yet.
+// RU: Сентинельная ошибка тела, которое еще не реализовано.
+class NotImplementedError extends Error {
+  public constructor(what: string) {
+    super(`NotImplementedError: ${what}`);
+    this.name = "NotImplementedError";
+  }
+}
+
+/**
+ * EN: First staged path that names the personal settings file (exact match, or case-folded when `ignoreCase`), or `null`.
+ * RU: Первый индексированный путь, который называет файл личных настроек (точное совпадение либо без учета регистра при `ignoreCase`), или `null`.
+ */
+export function stagedLocalSettings(
+  paths: readonly string[],
+  ignoreCase: boolean,
+): string | null {
+  throw new NotImplementedError(
+    `stagedLocalSettings(${String(paths.length)} paths, ignoreCase ${String(ignoreCase)})`,
+  );
+}
+
 async function preCommit(
   config: GitConfig,
   io: GitHookIo,
