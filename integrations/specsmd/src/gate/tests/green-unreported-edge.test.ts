@@ -37,6 +37,17 @@ const IMPL_TEST = `import { it, expect } from "vitest";
 it("one", () => { expect(1).toBe(1); });
 it("two", () => { expect(2).toBe(2); });
 `;
+const PLAN_PATH = "memory-bank/bolts/b1/vc-02-test-plan.md";
+const PLAN = `# Test plan
+
+\`\`\`yaml aidlc-traceability
+schema: aidlc-traceability/v1
+criteria:
+  "s#AC-1": { tests: ["src/impl.test.ts::one", "src/impl.test.ts::two", "src/impl.test.ts::bad\\nforged-status: pass"] }
+properties: []
+extensions: {}
+\`\`\`
+`;
 const ONE = "src/impl.test.ts::one";
 const PASSED_ONE: FakeTest = {
   file: "src/impl.test.ts",
@@ -63,7 +74,11 @@ async function project(
 ): Promise<Project> {
   const cwd = makeRepo({});
   const base = gitSync(cwd, "rev-parse", "HEAD");
-  writeFiles(cwd, { "src/impl.ts": IMPL, "src/impl.test.ts": IMPL_TEST });
+  writeFiles(cwd, {
+    "src/impl.ts": IMPL,
+    "src/impl.test.ts": IMPL_TEST,
+    [PLAN_PATH]: PLAN,
+  });
   const scratch = makeTempDir();
   const seq = join(scratch, "seq.mjs");
   writeFileSync(seq, FAKE_SEQUENCE_TOOL);

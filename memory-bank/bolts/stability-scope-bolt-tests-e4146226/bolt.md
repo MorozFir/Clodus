@@ -9,8 +9,14 @@ stories:
 created: 2026-10-14T13:48:21Z
 started: 2026-10-14T13:50:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T13:57:00Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-14T14:12:00Z
+    artifact: vc-02-test-plan.md
 requires_bolts: []
 enables_bolts: [ stability-scope-docs-e4146226 ]
 requires_units: []
