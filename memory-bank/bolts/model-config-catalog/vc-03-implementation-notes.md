@@ -51,3 +51,13 @@ None.
 ## Developer Notes
 
 `orca_agent` is a key of the client descriptor schema defined by design 2.2 and appears in the YAML for that reason.
+
+## Round 1 fixes
+
+Files changed: `integrations/specsmd/src/models/catalog/definition.ts`.
+
+- The frontmatter block is parsed with `parseDocument` of the `yaml` package (core schema); trailing comments and quoted values are handled by the parser. A frontmatter with YAML errors yields no model.
+- A leading U+FEFF before the opening `---` is accepted by the frontmatter pattern.
+- The `model` value is used only when it is a string, is not `inherit`, does not start with `-` and matches `MODEL_ID_PATTERN`; otherwise the result is null.
+- A failure to read an existing definition path (for example a directory in place of the file) is rethrown as `ModelConfigError` naming the file, exit code 5, with the original error as cause.
+- No new dependency; no other file touched.

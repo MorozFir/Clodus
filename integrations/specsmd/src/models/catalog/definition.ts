@@ -2,7 +2,9 @@
 // RU: Запасное разрешение ролей `verify.*` по frontmatter их определений.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseDocument } from "yaml";
 import { MODEL_ID_PATTERN } from "../config/check.js";
+import { ModelConfigError } from "../config/errors.js";
 import type { Complexity } from "../config/scales.js";
 import { stageDefault } from "./catalogue.js";
 import type { Catalogue, DefinitionResolution } from "./types.js";
@@ -12,8 +14,10 @@ import type { Catalogue, DefinitionResolution } from "./types.js";
 export const ROLE_PREFIX = "aidlc-";
 
 const VERIFY_STAGE = /^verify\.([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
-const MODEL_LINE = /^model:[ \t]*(\S+)[ \t]*$/m;
+const FRONTMATTER = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/;
+// EN: Value of `model:` that selects the client default instead of a concrete model.
+// RU: Значение `model:`, выбирающее модель клиента по умолчанию, а не конкретную модель.
+const INHERIT = "inherit";
 
 // EN: `aidlc-test-author` -> `verify.test-author`.
 // RU: `aidlc-test-author` -> `verify.test-author`.
@@ -39,9 +43,26 @@ export function readDefinitionModel(
   if (!existsSync(file)) {
     return null;
   }
-  const frontmatter = FRONTMATTER.exec(readFileSync(file, "utf8"))?.[1];
-  const model = MODEL_LINE.exec(frontmatter ?? "")?.[1];
-  return model !== undefined && MODEL_ID_PATTERN.test(model) ? model : null;
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (error) {
+    throw new ModelConfigError(
+      file,
+      [{ path: "", message: "cannot read the role definition" }],
+      { cause: error },
+    );
+  }
+  const frontmatter = FRONTMATTER.exec(text)?.[1] ?? "";
+  const document = parseDocument(frontmatter, { schema: "core" });
+  const model: unknown =
+    document.errors.length === 0 ? document.get("model") : null;
+  return typeof model === "string" &&
+    model !== INHERIT &&
+    !model.startsWith("-") &&
+    MODEL_ID_PATTERN.test(model)
+    ? model
+    : null;
 }
 
 /**
