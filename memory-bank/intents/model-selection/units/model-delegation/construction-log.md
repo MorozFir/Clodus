@@ -1,0 +1,29 @@
+---
+unit: model-delegation
+intent: model-selection
+created: 2026-10-14T20:05:00Z
+last_updated: 2026-10-14T20:12:00Z
+---
+
+# Construction Log: model-delegation
+
+## Original Plan
+
+**From Inception**: 3 bolts planned
+**Planned Date**: 2026-10-09T12:52:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| model-delegation-executors | executor-selection, orca-worker-launch, subagent-model-guard-hook, delegation-e2e-scenarios | tdd-verified-construction-bolt |
+| model-delegation-run-records | run-record-log, subagent-usage-capture, bolt-model-summary, cost-quality-report | tdd-verified-construction-bolt |
+| model-delegation-aidlc-wiring | bolt-plan-complexity-step, construction-stage-delegation, verification-loop-role-models, session-model-recommendation, init-model-discovery-step, project-model-rules-wiring | simple-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Execution History
+
+- **2026-10-14T20:05:00Z**: model-delegation-run-records started - Stage 1: plan
+- **2026-10-14T20:13:00Z**: model-delegation-run-records stage-complete - plan → test (CP-A approved by Egor Morozov, delegated)

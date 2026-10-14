@@ -3,17 +3,20 @@ id: model-delegation-run-records
 unit: model-delegation
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - run-record-log
   - subagent-usage-capture
   - bolt-model-summary
   - cost-quality-report
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-14T20:05:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T20:13:00Z
+    artifact: vc-01-plan.md
 requires_bolts: [model-resolution-cli]
 enables_bolts: [model-delegation-aidlc-wiring]
 requires_units: [model-resolution]
@@ -33,6 +36,24 @@ models:
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-run-records--model-selection
+verification:
+  profiles:
+    ts:
+      production_globs:
+        - integrations/specsmd/src/**/*.ts
+        - integrations/specsmd/src/schema/model-run.schema.json
+  stub_files:
+    - integrations/specsmd/src/models/runs/types.ts
+    - integrations/specsmd/src/models/runs/log.ts
+    - integrations/specsmd/src/models/runs/transcript.ts
+    - integrations/specsmd/src/models/runs/capture.ts
+    - integrations/specsmd/src/models/runs/summary.ts
+    - integrations/specsmd/src/models/runs/commands.ts
+    - integrations/specsmd/src/models/report/report.ts
+    - integrations/specsmd/src/schema/model-run.schema.json
+    - integrations/specsmd/src/models/cli/main.ts
+    - integrations/specsmd/src/hook/types.ts
+    - integrations/specsmd/src/hook/input.ts
 ---
 
 ## Bolt: model-delegation-run-records
