@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 182
-- **Generated**: 182
-- **Last updated**: 2026-10-14T14:44:45Z
+- **Total stories**: 183
+- **Generated**: 183
+- **Last updated**: 2026-10-14T15:48:16Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -115,6 +115,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **catalogue-coverage-check.md** ✅ GENERATED (model-config, bolt `model-config-catalog`): a test that every stage used by AI-DLC agent definitions, skills and bolt types is in the catalogue and every ... - Must
 - [x] **client-profiles.md** ✅ GENERATED (model-config, bolt `model-config-schema`): client profiles that map each tier to ordered candidate models and abstract effort to client effort values - Must
 - [x] **local-settings-commit-guard.md** ✅ GENERATED (model-config, bolt `model-config-schema`): the personal settings file to stay out of git - Must
+- [ ] **local-settings-pre-commit.md** (model-config, bolt `model-config-local-precommit`): pre-commit hook refuses commits that stage the personal settings file - Must
 - [x] **personal-settings-file.md** ✅ GENERATED (model-config, bolt `model-config-schema`): a git-ignored `memory-bank/model-selection.local.yaml` with my client, executor, available/unavailable models ... - Must
 - [x] **project-rules-file.md** ✅ GENERATED (model-config, bolt `model-config-schema`): a committed `memory-bank/model-selection.yaml` (`aidlc-models/v1`) with client overrides, stage overrides, con... - Must
 - [x] **tier-effort-scales.md** ✅ GENERATED (model-config, bolt `model-config-schema`): ordered tier, effort and complexity scales with comparison helpers - Must
@@ -269,7 +270,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 161
+- **Must**: 162
 - **Should**: 21
 
 ## gate-test-scan-each
