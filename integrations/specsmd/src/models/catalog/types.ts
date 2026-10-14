@@ -3,24 +3,6 @@
 import type { ClientDescriptor } from "../config/types.js";
 import type { Complexity, Effort, Tier } from "../config/scales.js";
 
-// EN: Sentinel raised by function bodies that are not implemented yet.
-// RU: Сентинел, который выбрасывают еще не реализованные тела функций.
-export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`not implemented: ${what}`);
-    this.name = "NotImplementedError";
-  }
-}
-
-// EN: Raises the sentinel; the arguments are accepted so stub parameters stay used.
-// RU: Выбрасывает сентинел; аргументы принимаются, чтобы параметры заглушек оставались использованными.
-export function notImplemented(
-  what: string,
-  ...args: readonly unknown[]
-): never {
-  throw new NotImplementedError(`${what}/${String(args.length)}`);
-}
-
 export interface StageEntry {
   readonly tier?: Tier;
   readonly by_complexity?: Readonly<Record<Complexity, Tier>>;
