@@ -3,32 +3,35 @@ id: model-delegation-executors
 unit: model-delegation
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - executor-selection
   - orca-worker-launch
   - subagent-model-guard-hook
   - delegation-e2e-scenarios
-created: 2026-10-09T12:52:00Z
-started: 2026-10-14T19:54:46Z
-completed: null
-current_stage: report
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T19:54:46.000Z
+completed: "2026-10-14T22:07:38Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-14T20:02:00Z
+    completed: 2026-10-14T20:02:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-14T20:20:00Z
+    completed: 2026-10-14T20:20:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-14T21:05:00Z
+    completed: 2026-10-14T21:05:00.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-15T00:00:00Z
+    completed: 2026-10-14T21:56:00.000Z
     artifact: review-findings.md
-requires_bolts: [model-resolution-cli]
-enables_bolts: [model-delegation-aidlc-wiring]
-requires_units: [model-resolution]
+requires_bolts:
+  - model-resolution-cli
+enables_bolts:
+  - model-delegation-aidlc-wiring
+requires_units:
+  - model-resolution
 blocks: false
 complexity:
   avg_complexity: 3
@@ -40,8 +43,9 @@ models:
     level: high
     source: rubric
     score: 11
-    risk: [security]
-    rationale: "score 11 (3+2+3+3), risk security -> high"
+    risk:
+      - security
+    rationale: score 11 (3+2+3+3), risk security -> high
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-executors--model-selection

@@ -1,7 +1,7 @@
 ---
 stage: report
 bolt: model-delegation-executors
-created: 2026-10-15T00:05:00Z
+created: 2026-10-14T21:55:00Z
 ---
 
 # Verification Report - model-delegation
