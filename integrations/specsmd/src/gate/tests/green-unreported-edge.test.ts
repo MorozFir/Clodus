@@ -198,10 +198,7 @@ describe("green stability skipped locked tests", () => {
 
 describe("green stability problem text", () => {
   it("an unreported id with a line break gives a single-line problem that still names it", async () => {
-    const p = await project(
-      "runner",
-      "bad\nforged-status: pass",
-    );
+    const p = await project("runner", "bad\nforged-status: pass");
     setReruns(p, [
       [PASSED_ONE, PASSED_TWO],
       [PASSED_ONE, PASSED_TWO],
