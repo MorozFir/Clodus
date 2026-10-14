@@ -5,6 +5,7 @@ import { AidlcError, ExecError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
 import { stageDefault } from "../catalog/catalogue.js";
 import { BOLTS_DIR, contextFor, loadLayers } from "../cli/context.js";
+import { ModelsInputError } from "../cli/errors.js";
 import { resolveForCommand } from "../cli/resolve.js";
 import { ModelConfigError } from "../config/errors.js";
 import { effectiveProfile } from "../resolve/resolve.js";
@@ -39,6 +40,11 @@ export const LAUNCH_TIMEOUT_MS = 600_000;
 export async function delegateStage(
   options: DelegateOptions,
 ): Promise<ExecutorDecision> {
+  // EN: An empty or blank brief path is rejected before anything is resolved.
+  // RU: Пустой путь к заданию отклоняется до любого разрешения.
+  if (options.spec !== undefined && options.spec.trim() === "") {
+    throw new ModelsInputError("--spec must not be empty");
+  }
   const assignment = await resolveForCommand({
     cwd: options.cwd,
     stage: options.stage,
@@ -54,6 +60,7 @@ export async function delegateStage(
   const executor = layers.personal.executor;
   const wantsProbe =
     !interactive &&
+    descriptor.executor_kinds.includes("orca") &&
     options.sessionModel !== assignment.model &&
     executor !== "subagent";
   const probe = wantsProbe
@@ -142,7 +149,11 @@ export async function launchOrca(
     );
   }
   if (result.status !== 0) {
-    const line = result.stderr.split("\n")[0]?.trim() ?? "";
+    const line =
+      result.stderr
+        .split("\n")
+        .map((text) => text.trim())
+        .find((text) => text !== "") ?? "";
     throw new AidlcError(
       "model-delegation-launch",
       `orca worker-start failed: exited ${String(result.status ?? result.signal)}${line === "" ? "" : `: ${line}`}`,

@@ -85,7 +85,7 @@ export async function checkAgentCall(
       other.client_effort !== reference.client_effort
     ) {
       return deny(
-        `${type} would run on different models for the active bolts: ${first.bolt} -> ${reference.model}, ${view.bolt} -> ${other.model}`,
+        `${type} would run on different models for the active bolts: ${first.bolt} -> model ${reference.model} effort ${show(reference.client_effort)}, ${view.bolt} -> model ${other.model} effort ${show(other.client_effort)}`,
       );
     }
   }

@@ -39,6 +39,15 @@ hook, cli and catalogue tests pass; build, typecheck and lint report nothing.
 
 None. `subagent-model-guard-hook#AC-4` stays manual (D9).
 
+## Round 1 fixes
+
+- `f-06f095403e22`: `launchOrca` reports the first non-empty trimmed stderr line of a failed start.
+- `f-196e8c0b7d07`: `delegateStage` probes Orca only when the client descriptor `executor_kinds` contains `orca`, in addition to the earlier conditions.
+- `f-e3eb20bd0ea2`: `delegateStage` throws `ModelsInputError` (exit 5) for an empty or whitespace-only `--spec` before resolution, so nothing is probed, resolved into argv or run.
+- `f-e6e26d187fc2`: the cross-bolt mismatch deny reason in `agent-rules.ts` names model and client effort of each bolt (a null effort prints as `null`).
+- D11 (deviation from the first D8 wording, now amended): an `effort` different from a non-null client effort is denied whether or not `model` is given; the implementation already behaved so and a test locks it.
+- D12: the end-to-end scenario of the hook with `updatedInput` lives in `test/models-e2e/hook-agent.test.ts`; no production change.
+
 ## Conflicts Raised
 
 None.
