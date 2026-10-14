@@ -5,16 +5,16 @@
 ## Summary
 
 - **Bolt:** `round-budget-gate-0d16ae8f`
-- **Rounds:** 2
+- **Rounds:** 3
 - **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 4 |
-| FIXED | 2 |
+| OPEN | 0 |
+| FIXED | 3 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 3 |
 
 | Severity | Count |
 |---|---|
@@ -30,6 +30,7 @@
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -41,53 +42,7 @@ none
 
 ## Open advisory
 
-### f-879cd561a67e
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-control.ts:198 (runResume)`
-- **Title:** --fix accepts OPEN findings that workSets never counts as work
-- **Spec:** `fix-round-on-selected-findings#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2ba507fb4b23
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/loop/commands-budget.test.ts:1`
-- **Title:** Notes state that commands-budget.test.ts is not a test file, but it is
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-66c95d5873fc
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.65
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/decide.ts:73 (decideTermination)`
-- **Title:** First fix round after done always escalates as no-progress when work remains
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-ac2d4004f856
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/commands-budget.ts:67 (runBudget)`
-- **Title:** Sum of limit and added amount is not checked to be a safe integer
-- **Spec:** `raise-loop-budget#AC-3`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -102,6 +57,18 @@ none
 - **Spec:** `fix-round-on-selected-findings#AC-3`
 - **Tests:** `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding`
 - **Resolution:** fixed by gate in round 2
+
+### f-879cd561a67e
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-control.ts:198 (runResume)`
+- **Title:** --fix accepts OPEN findings that workSets never counts as work
+- **Spec:** `fix-round-on-selected-findings#AC-1`
+- **Tests:** `integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that needs a decision`, `integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that predates the change`, `integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects an advisory finding`
+- **Resolution:** fixed by gate in round 3
 
 ### f-fd48d5a8226d
 
@@ -121,7 +88,41 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-2ba507fb4b23
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/loop/commands-budget.test.ts:1`
+- **Title:** Notes state that commands-budget.test.ts is not a test file, but it is
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Wording of the implementation notes corrected; the test file name is declared as a test file
+
+### f-66c95d5873fc
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/decide.ts:73 (decideTermination)`
+- **Title:** First fix round after done always escalates as no-progress when work remains
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low severity; deferred by human decision (follow-up: round budget polish)
+
+### f-ac2d4004f856
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/commands-budget.ts:67 (runBudget)`
+- **Title:** Sum of limit and added amount is not checked to be a safe integer
+- **Spec:** `raise-loop-budget#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Info severity; deferred by human decision (follow-up: round budget polish)
 
 ## Pre-existing
 
