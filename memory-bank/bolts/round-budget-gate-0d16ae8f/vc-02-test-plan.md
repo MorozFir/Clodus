@@ -63,6 +63,12 @@ extensions:
       - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding"
       - "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked"
     epoch: 5
+  "f-879cd561a67e":
+    tests:
+      - "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that predates the change"
+      - "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects an advisory finding"
+      - "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that needs a decision"
+    epoch: 6
 ```
 
 ## Properties
@@ -78,3 +84,4 @@ behaviour and fails at red on the new `status.selected_for_fix` field, which mus
 
 - `f-fd48d5a8226d` (epoch 5): `red --findings` does not require a repro test for a selected finding - `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked`
 - `f-75e2002d0700` (epoch 5): `red --findings` does not require a repro test for a selected finding - `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding`, `integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked`
+- `f-879cd561a67e` (epoch 6): `resume --extra-round --fix` accepts findings outside the work set - `integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that predates the change`, `integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects an advisory finding`, `integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that needs a decision`
