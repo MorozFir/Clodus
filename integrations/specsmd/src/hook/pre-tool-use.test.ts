@@ -441,6 +441,20 @@ describe("state is not modified", () => {
   });
 });
 
+describe("local settings guard without an active bolt", () => {
+  it("local settings add is denied without an active bolt", async () => {
+    const root = makeRepo({});
+    for (const command of [
+      "git add memory-bank/model-selection.local.yaml",
+      "git add -f memory-bank/model-selection.local.yaml",
+    ]) {
+      const decision = await decide(bashTool(root, command));
+      expect(decision).toContain("deny");
+      expect(decision).toContain("memory-bank/model-selection.local.yaml");
+    }
+  });
+});
+
 describe("git rules without an active bolt (git-guards wiring)", () => {
   function repoOn(branch: string): string {
     const root = realpathSync(makeRepo({}));

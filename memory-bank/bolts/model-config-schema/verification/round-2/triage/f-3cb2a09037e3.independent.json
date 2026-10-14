@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 2,
+  "finding": "f-3cb2a09037e3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-126",
+      "note": "-C with an absolute or relative target sets the add directory to that path, so it stays non-null for a sibling work tree"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:357",
+      "note": "a non-null directory always goes to absoluteHit"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:367-368",
+      "note": "return rel !== null && relativeHit(rel, force, mode); - outside the session root counts as no hit"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worktree.ts:162-163",
+      "note": "relativeToRoot returns null for a canonical path outside the root"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:53-56",
+      "note": "no work tree root for the cwd returns ALLOW before checkLocalSettingsAdd runs"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:24",
+      "note": "AC-2: git add or git add -f of memory-bank/model-selection.local.yaml is denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a pathspec that resolves outside the session work tree root is treated as a hit when it names memory-bank/model-selection.local.yaml of another work tree. For `git -C <sibling worktree> add -f memory-bank/model-selection.local.yaml`, parseAdd sets the directory to the sibling (lines 120-126), relativeToRoot returns null (worktree.ts:162-163), and absoluteHit returns false (line 368), so checkLocalSettingsAdd allows; with a cwd outside any repository pre-tool-use.ts:53-56 allows before the guard runs, and the file is new in this bolt (absent at 0d37cfe). A forced add of the file by its exact name is therefore allowed in a realistic multi-worktree flow, contrary to AC-2, and medium fits since it needs the session to address a different work tree."
+}

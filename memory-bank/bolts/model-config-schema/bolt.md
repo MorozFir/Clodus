@@ -3,20 +3,31 @@ id: model-config-schema
 unit: model-config
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - tier-effort-scales
   - client-profiles
   - project-rules-file
   - personal-settings-file
   - local-settings-commit-guard
-created: 2026-10-09T12:52:00Z
-started: null
-completed: null
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-09T12:59:47.000Z
+completed: "2026-10-14T15:46:22Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-09T13:04:09.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-09T13:34:04.000Z
+    artifact: vc-02-test-plan.md
+  - name: report
+    completed: "2026-10-14T15:46:22Z"
+    artifact: completion-stage-report.md
 requires_bolts: []
-enables_bolts: [model-config-catalog, model-resolution-core]
+enables_bolts:
+  - model-config-catalog
+  - model-resolution-core
 requires_units: []
 blocks: false
 complexity:
@@ -29,10 +40,20 @@ models:
     level: medium
     source: rubric
     score: 6
-    risk: [security]
-    rationale: "score 6 (2+1+1+2), risk security -> medium"
+    risk:
+      - security
+    rationale: score 6 (2+1+1+2), risk security -> medium
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/config/scales.ts
+    - integrations/specsmd/src/models/config/profiles.ts
+    - integrations/specsmd/src/models/config/project.ts
+    - integrations/specsmd/src/models/config/personal.ts
+    - integrations/specsmd/src/models/config/errors.ts
+    - integrations/specsmd/src/models/config/types.ts
+    - integrations/specsmd/src/hook/local-settings-rule.ts
 work_branch: feature/model-selection--construction--model-config-schema--model-selection
 ---
 

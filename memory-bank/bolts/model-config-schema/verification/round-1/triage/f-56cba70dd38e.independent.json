@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-56cba70dd38e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:147-152",
+      "note": "The loop moves cwd on every simple command whose first word is 'cd', never reads simple.frames, and does not track pushd."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:132-137",
+      "note": "nextDirectory changes cwd only for exactly two words, so 'cd -P memory-bank' and 'cd -- memory-bank' leave cwd at the root."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:25-29",
+      "note": "The parser marks commands inside a subshell with frames, stating that a cd inside a scope does not outlive it."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:944-950",
+      "note": "'(' and ')' end the current command and open or close a scope level, so '(cd src && ls)' yields a 'cd src' simple command inside a frame."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-129",
+      "note": "With the wrong cwd, rel becomes 'src/memory-bank/model-selection.local.yaml' or 'model-selection.local.yaml'; neither namesFile nor coversFile matches, so the add is allowed."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:831-842",
+      "note": "No other git add guard follows: after an allow, only checkGit runs, and git-rules has no add/stage handling for this file."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:25",
+      "note": "AC-2 requires a deny for git add -f of the file; edge case at line 44 requires a path relative to a subdirectory to be normalized and denied."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the guard tracks the working directory only through two-word 'cd' and ignores subshell frames, pushd and cd options, so a forced add of the personal file in a compound command resolves against the wrong directory and passes. checkLocalSettingsAdd (local-settings-rule.ts:147-152) moves cwd on any 'cd' regardless of simple.frames, and nextDirectory (132-137) ignores cd with options, so '(cd src && ls) && git add -f memory-bank/model-selection.local.yaml' and 'cd -P memory-bank && git add -f model-selection.local.yaml' yield rel paths that evaluate (120-129) does not match, and no later rule in checkBash denies them. AC-2 and its subdirectory edge case are therefore not met for these compound forms; medium fits because the bypass needs a compound command around a forced add."
+}

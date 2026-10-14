@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-27eea9ef1911",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:121-123",
+      "note": "Approved decision D4 commits to a schema test that the design 2.3 and 2.4 example files satisfy the published JSON Schemas."
+    },
+    {
+      "ref": "integrations/specsmd/src/schema/models-project.schema.json:3",
+      "note": "Schema added by the bolt with $id aidlc-models/v1; a search of the package finds no test that reads models-project.schema.json or models-local.schema.json."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/project.test.ts:49-91",
+      "note": "AC-1 tests check the schema id constant and that the loader validates the design 2.3 example; none loads the JSON Schema file."
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-schema/vc-02-test-plan.md:59",
+      "note": "Traceability for project-rules-file#AC-1 lists only loader tests, no schema test."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/project-rules-file.md:24",
+      "note": "AC-1 main behavior (example validates and returns typed rules) is about the loader and is covered by assertions."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test checks the design examples against models-project.schema.json and models-local.schema.json as plan D4 promised. A search of integrations/specsmd finds the schema files referenced only by their own $id lines, and the AC-1 tests in project.test.ts and personal.test.ts exercise the hand-written loaders only. The D4 schema test is missing, so the published schemas can drift from the loader unnoticed, while the main AC-1 behavior stays asserted, which matches the reported low severity."
+}

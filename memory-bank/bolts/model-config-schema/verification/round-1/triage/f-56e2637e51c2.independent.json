@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-56e2637e51c2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:60-68",
+      "note": "the Bash command string goes to checkLocalSettingsAdd, and only a deny from it blocks the call"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:75-87",
+      "note": "parseAdd sets force for -f and pushes ':(top)memory-bank/model-selection.local.yaml' or ':/memory-bank' into paths as is"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worktree.ts:156-165",
+      "note": "relativeToRoot joins the operand to cwd literally, so ':(top)memory-bank' and ':' are kept as ordinary path segments"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worktree.ts:104-126",
+      "note": "resolveReal keeps a missing segment lexically, so the magic prefix stays in the relative path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:93-111",
+      "note": "namesFile needs exact equality, the parent-prefix test fails, and GLOB_CHARS /[*?[\\]{}]/ has no ':' or '(', so coversFile returns false at line 103"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-129",
+      "note": "evaluate finds no match and returns false, so checkLocalSettingsAdd returns ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2397-2410",
+      "note": "the git rules list add as a harmless subcommand, so no later guard denies it"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:25",
+      "note": "AC-2 requires denying git add -f of the file"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a forced git add with a magic pathspec such as ':(top)memory-bank/model-selection.local.yaml' or ':/memory-bank' gets past the guard. relativeToRoot and resolveReal keep the magic prefix as a literal path segment, namesFile needs an exact match, and coversFile returns false at line 103 because GLOB_CHARS has no ':' or '(', so evaluate allows the command and git-rules treats add as harmless. Git still applies the magic and stages the ignored file, so AC-2 is not met for these spellings; low severity fits the reported impact."
+}
