@@ -127,6 +127,28 @@ export function workSets(
   };
 }
 
+// EN: Why a selected finding does not count as work in the decide work set, or null when it does.
+// RU: Почему выбранное замечание не считается работой в наборе decide, либо null, если считается.
+export function notWorkReason(
+  ledger: Ledger,
+  finding: LedgerFinding,
+): string | null {
+  const sets = workSets(ledger, [finding.id]);
+  if (
+    [...sets.loadBearing, ...sets.reproRequired].some(
+      (item) => item.id === finding.id,
+    )
+  ) {
+    return null;
+  }
+  if (finding.report.origin !== "introduced") {
+    return "it predates the change (origin is not introduced)";
+  }
+  if (finding.advisory) return "it is advisory";
+  if (finding.needs_decision) return "it needs decision from a human";
+  return `its verification status is ${finding.verification.status}`;
+}
+
 export function buildDecideInput(
   ledger: Ledger,
   state: LoopState,

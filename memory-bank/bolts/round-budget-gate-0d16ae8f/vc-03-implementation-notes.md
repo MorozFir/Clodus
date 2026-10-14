@@ -55,3 +55,9 @@ None.
 
 - `src/gate/loop/commands-budget.test.ts` is a valid test file (the earlier note that it held a JSON list of test names is obsolete); it covers raise-loop-budget AC-1..4 and AC-6.
 - Existing tests that fail because of the planned behavior and need an amendment: `state.test.ts` (round trip now returns the two empty arrays), `report.test.ts` golden file (new report fields), `gate-cli.test.ts` (command list contains `budget`). `hook/git-hook-wrappers.test.ts` fails on file mode 0o775 and is unrelated.
+
+## Fix round: finding f-879cd561a67e (resume --fix selection)
+
+- `integrations/specsmd/src/gate/loop/decide.ts`: added exported `notWorkReason(ledger, finding)`. It reuses `workSets` with the finding selected and returns null when the finding is load-bearing or repro-required; otherwise it returns the reason (predates the change, advisory, needs decision, or the verification status).
+- `integrations/specsmd/src/gate/loop/commands-control.ts`: the `--fix` validation loop in `runResume` throws a `UsageError` naming the finding id and the reason when `notWorkReason` is not null. State is left unchanged.
+- No dependencies added. Locked tests: `commands-resume-selection.test.ts` (3 tests) pass.

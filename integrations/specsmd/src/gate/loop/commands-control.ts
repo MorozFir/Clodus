@@ -6,7 +6,11 @@ import { readFrontmatter, writeFrontmatter } from "../../shared/frontmatter.js";
 import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
 import { accept, recordDecision } from "../ledger/ledger.js";
 import { openConflicts, readConflicts } from "./conflicts.js";
-import { buildDecideInput, decideTermination } from "./decide.js";
+import {
+  buildDecideInput,
+  decideTermination,
+  notWorkReason,
+} from "./decide.js";
 import {
   escalated,
   loadState,
@@ -198,6 +202,14 @@ export async function runResume(
           if (found.status !== "OPEN") {
             throw new UsageError(
               `--fix: finding ${id} is ${found.status}, only OPEN findings can be selected`,
+            );
+          }
+          // EN: A finding outside the decide work set would never be fixed, so the selection is rejected.
+          // RU: Замечание вне набора работ decide не будет исправлено, поэтому выбор отклоняется.
+          const reason = notWorkReason(ledger, found);
+          if (reason !== null) {
+            throw new UsageError(
+              `--fix: finding ${id} cannot be selected, ${reason}`,
             );
           }
         }
