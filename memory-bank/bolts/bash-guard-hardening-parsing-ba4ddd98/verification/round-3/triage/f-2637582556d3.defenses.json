@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 3,
+  "finding": "f-2637582556d3",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:210-223",
+      "note": "closeParen skips only `$((` and `${` as non-command context; a bare `((` falls through"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:230-261",
+      "note": "`<<EOF` inside `(( ))` is pushed as a heredoc and the following lines up to EOF are skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:605-613",
+      "note": "scan treats each `(` of `((` as a subshell level, with no arithmetic special case"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:683-699",
+      "note": "`<<` becomes a pending heredoc in scan"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:305-317",
+      "note": "endWord registers the next word EOF as heredoc delimiter"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:427-447",
+      "note": "skipHeredocs drops the body lines, the git push line included, without setting unparsable"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3065",
+      "note": "no git invocation parsed means ALLOW; the unparsable denial is checked only after that and is not set here anyway"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-856",
+      "note": "checkBash consults only parsed commands and checkGit; no raw-text fallback for git"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding turns on whether any check between the raw command and checkGit stops `<<WORD` inside a `(( ))` arithmetic command from being taken as a heredoc that hides the next lines. closeParen excepts only `$((` and `${` (shell.ts:210-223), scan has no arithmetic case for `((` (shell.ts:605-613, 683-699), skipHeredocs drops the body without marking the line unparsable (shell.ts:427-447), and checkGit returns ALLOW when no git invocation was parsed (git-rules.ts:3060-3064), with checkBash adding no raw-text check (bash-rules.ts:819-856). No defense exists on this path, so a `git push --force origin main` line placed after `(( 1 <<EOF ))` reaches bash unseen by the git guard, both inside `$( )` and at top level, and high fits a git-guard bypass of the main session."
+}

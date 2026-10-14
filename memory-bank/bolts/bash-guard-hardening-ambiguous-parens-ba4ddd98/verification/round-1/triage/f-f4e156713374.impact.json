@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "finding": "f-f4e156713374",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/shell.ts:304", "note": "GIT_WORD needs a contiguous git or gh, so the raw text with g\\it and no gh does not match" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:707-711", "note": "${ raises braceDepth to 1" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:799-810", "note": "at the newline the ambiguity flag is set only if GIT_WORD matches the whole text; braceDepth is then reset to 0 and the command ended" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:814-817", "note": "with braceDepth 0 and no open word the # line is skipped to its end, so the $( ) on it is never passed to substitution()" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3072", "note": "not ambiguous and no git invocation collected -> ALLOW" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-856", "note": "checkGit is the only git control in checkBash; the remaining ls passes the write guard" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2943-2944", "note": "--no-verify is denied only for parsed git invocations, so the hidden payload can also skip the githooks/pre-push backstop" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an open ${ whose following line spells git with an escape is still judged, or whether the hidden substitution runs unseen. At the newline GIT_WORD fails on the raw text (shell.ts:304, 802), braceDepth resets (shell.ts:805), the # line is dropped as a comment (shell.ts:814-817), and checkGit returns ALLOW with no invocation (git-rules.ts:3069-3071). The hidden payload is never parsed, so it can be git push --force --no-verify origin main, which also gets past the repository pre-push hook; high fits an ordinary bypass of the git guard and AC-4."
+}

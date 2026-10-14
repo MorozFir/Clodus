@@ -45,6 +45,19 @@ export interface FakeOrcaOptions {
   readonly createModes?: readonly CreateMode[];
   /** EN: Revision for the `other-head` mode. RU: Ревизия для режима `other-head`. */
   readonly otherHead?: string;
+  /**
+   * EN: Asynchronous removal like the live runtime (`removed: true, removing: true`): `remove` resolves at once, the
+   * EN: worktree registration and directory disappear after `delayMs` (the branch with them unless `keepsBranch`);
+   * EN: with `never` the worktree stays for ever. Without this option the removal is synchronous.
+   * RU: Асинхронное удаление, как в настоящей среде (`removed: true, removing: true`): `remove` завершается сразу,
+   * RU: регистрация и каталог worktree исчезают через `delayMs` (вместе с веткой, если не задано `keepsBranch`);
+   * RU: при `never` worktree остается навсегда. Без этой опции удаление синхронное.
+   */
+  readonly removal?: {
+    readonly delayMs?: number;
+    readonly never?: boolean;
+    readonly keepsBranch?: boolean;
+  };
 }
 
 export type FakeOrcaCall =
@@ -71,7 +84,30 @@ export class FakeOrca implements OrcaClient {
   readonly calls: FakeOrcaCall[] = [];
   readonly created: OrcaWorktree[] = [];
 
+  private readonly pending: Promise<void>[] = [];
+
   constructor(private readonly options: FakeOrcaOptions) {}
+
+  /**
+   * EN: Resolves when every delayed removal has finished.
+   * RU: Завершается, когда закончены все отложенные удаления.
+   */
+  async settled(): Promise<void> {
+    await Promise.all(this.pending);
+  }
+
+  /**
+   * EN: Raw `--json` reply of `orca worktree create` for `worktree` in the shape of the live runtime.
+   * RU: Исходный ответ `--json` команды `orca worktree create` для `worktree` в форме настоящей среды.
+   */
+  createReply(
+    worktree: OrcaWorktree | undefined = this.created.at(-1),
+  ): string {
+    if (worktree === undefined) {
+      throw new Error("no worktree was created by the fake");
+    }
+    return renderOrcaCreateReply(worktree);
+  }
 
   /** EN: Options of the `create` calls in order. RU: Параметры вызовов `create` по порядку. */
   get createCalls(): OrcaCreateOptions[] {
@@ -149,8 +185,30 @@ export class FakeOrca implements OrcaClient {
     // EN: The branch checked out now, which may have been renamed after the creation.
     // RU: Ветка, выбранная сейчас; после создания она могла быть переименована.
     const branch = gitSync(path, "rev-parse", "--abbrev-ref", "HEAD");
-    gitSync(this.options.repo, "worktree", "remove", "--force", path);
-    gitSync(this.options.repo, "branch", "-D", branch);
+    const removal = this.options.removal;
+    const finish = (): void => {
+      gitSync(this.options.repo, "worktree", "remove", "--force", path);
+      if (removal?.keepsBranch !== true) {
+        gitSync(this.options.repo, "branch", "-D", branch);
+      }
+    };
+    if (removal === undefined) {
+      finish();
+    } else if (removal.never !== true) {
+      this.pending.push(
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            try {
+              finish();
+            } catch {
+              // EN: The repository was already removed by the test cleanup; the removal has nothing left to do.
+              // RU: Репозиторий уже удален очисткой теста; удалению делать нечего.
+            }
+            resolve();
+          }, removal.delayMs ?? 0);
+        }),
+      );
+    }
     return Promise.resolve();
   }
 
@@ -187,4 +245,82 @@ export function recordingGit(): { run: GitRun; calls: string[][] } {
     };
   };
   return { run, calls };
+}
+
+/**
+ * EN: Raw `--json` reply of `orca worktree create` in the shape recorded from the live runtime (Orca 1.4.224): the
+ * EN: envelope `id`, `ok`, `result`, `_meta`; `result.worktree` with the branch as `refs/heads/<name>`.
+ * RU: Исходный ответ `--json` команды `orca worktree create` в форме, записанной в настоящей среде (Orca 1.4.224):
+ * RU: оболочка `id`, `ok`, `result`, `_meta`; `result.worktree` с веткой в виде `refs/heads/<name>`.
+ */
+export function renderOrcaCreateReply(worktree: OrcaWorktree): string {
+  const branch = worktree.branch.startsWith("refs/heads/")
+    ? worktree.branch
+    : `refs/heads/${worktree.branch}`;
+  const git = {
+    path: worktree.path,
+    head: worktree.head,
+    branch,
+    isBare: false,
+    isMainWorktree: false,
+  };
+  return `${JSON.stringify(
+    {
+      id: "fake-create",
+      ok: true,
+      result: {
+        worktree: {
+          id: `fake-repo::${worktree.path}`,
+          path: worktree.path,
+          head: worktree.head,
+          branch,
+          isBare: false,
+          isMainWorktree: false,
+          displayName: worktree.path.split("/").at(-1) ?? "",
+          baseRef: "HEAD",
+          parentWorktreeId: null,
+          childWorktreeIds: [],
+          lineage: null,
+          workspaceLineage: null,
+          git,
+        },
+        lineage: null,
+        workspaceLineage: null,
+        warnings: [],
+        catalogVersion: { epoch: "fake-epoch", sequence: 1 },
+      },
+      _meta: { runtimeId: "fake-runtime" },
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+/**
+ * EN: Decision of the opt-in live test: it runs only with `AIDLC_GIT_LIVE_ORCA=1` and a reachable runtime; `status` is
+ * EN: not called while the variable is not `1`, and a failing `status` means unreachable.
+ * RU: Решение необязательного живого теста: он выполняется только при `AIDLC_GIT_LIVE_ORCA=1` и доступной среде;
+ * RU: `status` не вызывается, пока переменная не равна `1`, а сбой `status` означает недоступность.
+ */
+export async function liveOrcaDecision(
+  env: NodeJS.ProcessEnv,
+  orca: Pick<OrcaClient, "status">,
+): Promise<{ readonly run: boolean; readonly reason: string }> {
+  if (env["AIDLC_GIT_LIVE_ORCA"] !== "1") {
+    return { run: false, reason: "AIDLC_GIT_LIVE_ORCA is not set to 1" };
+  }
+  try {
+    const status = await orca.status();
+    return status.reachable
+      ? { run: true, reason: "the Orca runtime is reachable" }
+      : {
+          run: false,
+          reason: `the Orca runtime is not reachable: ${status.reason ?? "no reason"}`,
+        };
+  } catch (error) {
+    return {
+      run: false,
+      reason: `the Orca runtime status failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }

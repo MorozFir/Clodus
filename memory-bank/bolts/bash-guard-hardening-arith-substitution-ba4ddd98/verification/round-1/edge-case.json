@@ -1,0 +1,98 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "135c83985587bca2a89dd65dc7e782841c0e08df",
+  "reviewed_tree": "4e60d508404e8c8444d179f78e6e52d121c6278e",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "closeArithmetic, arithmeticSubstitutions, BASE_CONSTANT, scan (unclosed $( and backtick, unclosed subshell level), parseAt rename read in full" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "new read-only isAmbiguous deny in checkBash; readOnlyProblem and matchesProfile read for the allowlist path" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "field rename only; checkGit order read: isAmbiguous deny, then ALLOW when no git invocation is collected, then unparsable deny" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts", "verdict": "skipped", "note": "test file; test quality is the functional role's scope" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts", "verdict": "skipped", "note": "test file updated for the reclassification (AC-3)" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts", "verdict": "skipped", "note": "test file updated for the field rename" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts", "verdict": "skipped", "note": "test file updated for the reclassification (AC-3)" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts", "verdict": "skipped", "note": "test file updated for the reclassification (AC-3)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "arith-substitution-scan#AC-3",
+      "title": "closeArithmetic counts parentheses inside ${ } and $[ ], unlike bash",
+      "claim": "closeArithmetic skips quoted strings, backticks and $( ) as units but counts every ( and ) inside a ${ } or $[ ] expansion, while bash's lexer reads those expansions as matched units, so the arithmetic-versus-subshell decision can differ from bash and command text bash runs is read as arithmetic text and never becomes a command.",
+      "trigger": "A (( at command start whose text holds a parameter expansion with an unbalanced ) or ( in its pattern, for example a ${x/...} pattern that contains ), so the counted ) closes the second opening parenthesis next to another ) inside the braces, while bash closes the group elsewhere and re-reads the line as nested subshells.",
+      "impact": "For such a line parseCommandLine returns fewer commands than bash runs: git words in the misread text are still denied through isAmbiguous, but the read-only role allowlist and the write guard in checkBash see nothing for non-git commands there. The input is unusual and deliberate, so medium; raise it if the security role shows a realistic attacker, lower it if bash 5.2 turns out to count these parentheses too (not executed here, see unknowns).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 163,
+        "line_end": 170,
+        "symbol": "closeArithmetic",
+        "snippet": "if (char === \"(\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:136-162", "role": "missing-guard", "note": "Guard belongs here: if (char === \"$\" && text[index + 1] === \"{\") { const end = closeBrace(text, index + 2); if (end === -1) return -1; index = end; continue; } and the same with closeBracket for \"$[\"." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:804-818", "role": "source", "note": "scan takes the closeArithmetic result as the end of the arithmetic command and skips the text to it." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:631-640", "role": "sink", "note": "Only git words in the skipped text set isAmbiguous; other words of that text produce no command." },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:868-886", "role": "sink", "note": "The write guard and readOnlyProblem iterate parsed.commands only." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:119-126", "role": "spec", "note": "The comment states the decision follows bash." }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "arith-substitution-scan#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { describe, expect, it } from \"vitest\";\nimport { parseCommandLine } from \"./shell.js\";\n\ndescribe(\"closeArithmetic skips parameter expansions as units\", () => {\n  it(\"a ) inside ${ } does not close the arithmetic text\", () => {\n    // bash reads ${x/))} as one unit, so the first group closes before the space and the line is nested subshells\n    const parsed = parseCommandLine(\"((cat a ${x/))}) )\");\n    expect(parsed.commands.map((c) => c.words[0])).toContain(\"cat\");\n  });\n  it(\"plain arithmetic with a parameter expansion stays arithmetic\", () => {\n    expect(parseCommandLine(\"(( ${#a[@]} + 1 ))\").commands).toEqual([]);\n  });\n});"
+      },
+      "recommendation": "Make closeArithmetic skip ${ } and $[ ] expansions as units, as it already does for quotes, backticks and $( ), so the arithmetic-or-subshell decision matches bash; add regression cases with unbalanced parentheses inside an expansion.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "closeBracket ends $[ ] at a ] inside $( ) or backticks",
+      "claim": "closeBracket does not skip $( ), backticks or ${ } as units, so a ] inside a command substitution ends the $[ ] text early; arithmeticSubstitutions then reports the substitution as unclosed and the line becomes unparsable instead of having its substitution inspected.",
+      "trigger": "A $[ ] whose text holds a command substitution containing ], for example $[ $(echo ]) + 1 ].",
+      "impact": "Read-only roles are denied (fail closed) and git words fail closed through isAmbiguous; for writer roles checkBash only logs that the line cannot be parsed, so a command inside that substitution gets no write-guard check. Present at base_commit; this bolt made it unparsable where before it was silent.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 223,
+        "line_end": 230,
+        "symbol": "closeBracket",
+        "snippet": "if (char === \"[\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:209-222", "role": "missing-guard", "note": "Skip \"$(\" with closeParen and backticks with indexOf before counting brackets, as closeArithmetic now does." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:793-803", "role": "source", "note": "$[ ] goes through closeBracket and then arithmetic()." },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:825-834", "role": "sink", "note": "Writer roles only get a warning on unparsable." }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "predates_change",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"$[ ] with a ] inside a substitution is inspected\", () => {\n  const parsed = parseCommandLine(\"echo $[ $(echo ]) + 1 ]\");\n  expect(parsed.unparsable).toBe(false);\n  expect(parsed.commands.some((c) => c.words[0] === \"echo\" && c.words[1] === \"]\")).toBe(true);\n});"
+      },
+      "recommendation": "Give closeBracket the same unit skipping as closeArithmetic (quotes with escapes, backticks, $( ), ${ }).",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does bash 5.2 read ${ } as a matched unit while deciding whether (( text is arithmetic, and does it treat single quotes inside (( )) as quoting at that stage?",
+      "why_unresolved": "The hook allowlist for this role blocks running bash, so the reading comes from the parser source, not from execution; the confidence of the first finding depends on it."
+    },
+    {
+      "question": "Is it intended that checkGit returns ALLOW before checking unparsable when no git invocation is collected (git-rules.ts:3069-3072), so that lines left unparsable by unclosed arithmetic substitutions reach only the checkBash warning for writer roles?",
+      "why_unresolved": "The design comment at bash-rules.ts:831-833 says the write guard covers only the parsable part; whether that is meant to hold for arithmetic text is a policy question, not visible in the code."
+    }
+  ]
+}

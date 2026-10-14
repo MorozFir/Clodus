@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatError } from "../../shared/errors.js";
@@ -169,4 +169,37 @@ export async function readBoltRecord(
     git: parseGitBlock(document.get("git")),
     file,
   };
+}
+
+/**
+ * EN: Ids of the bolts in `tree` whose `bolt.md` names `intent`; directories with a name that is not a valid
+ * EN: identifier and unreadable or invalid records are skipped.
+ * RU: Идентификаторы болтов в `tree`, чей `bolt.md` указывает `intent`; каталоги с именем, не являющимся допустимым
+ * RU: идентификатором, и нечитаемые либо неверные записи пропускаются.
+ */
+export async function listIntentBolts(
+  tree: string,
+  intent: string,
+): Promise<string[]> {
+  let names: string[];
+  try {
+    names = await readdir(join(tree, "memory-bank", "bolts"));
+  } catch {
+    return [];
+  }
+  const found: string[] = [];
+  for (const name of names.sort()) {
+    if (!UNIT.test(name)) {
+      continue;
+    }
+    try {
+      if ((await readBoltRecord(tree, name))?.intent === intent) {
+        found.push(name);
+      }
+    } catch {
+      // EN: An unreadable or invalid record is not part of the commit; its files are reported as warnings.
+      // RU: Нечитаемая или неверная запись не входит в коммит; ее файлы попадают в предупреждения.
+    }
+  }
+  return found;
 }

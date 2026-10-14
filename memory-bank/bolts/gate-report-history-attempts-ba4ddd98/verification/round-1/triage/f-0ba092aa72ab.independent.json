@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "gate-report-history-attempts-ba4ddd98",
+  "round": 1,
+  "finding": "f-0ba092aa72ab",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:77",
+      "note": "failAttempt numbers the escalation from the budget counter state.attempts[key] + 1"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:204-210",
+      "note": "resume drops the escalation counter key, so the counter restarts at 1 after resume"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:451-455",
+      "note": "the report attempt is max(counter, highest report on disk) + 1, i.e. 3 and 4 after a resume following two failures"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:89",
+      "note": "summary reads `failed on attempt <counter>`, wording changed by this bolt from `failed N times`"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:516",
+      "note": "the same run prints the disk-derived attempt number"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the escalation summary and the report file can carry different attempt numbers after a resume. resume deletes the counter key (commands-control.ts:204-210), so failAttempt computes 1 and 2 at commands-gates.ts:77, while runGreen numbers the reports 3 and 4 from disk at lines 451-455 and prints attempt 4 at line 516; line 89, reworded by this bolt from `failed N times` to `failed on attempt N`, then says attempt 2. The summary therefore names an attempt that matches the pre-resume report green-0-2 rather than the escalating green-0-4, a misleading message with no wrong state, which fits the reported low severity."
+}

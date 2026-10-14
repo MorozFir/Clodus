@@ -1,0 +1,176 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "135c83985587bca2a89dd65dc7e782841c0e08df",
+  "reviewed_tree": "4e60d508404e8c8444d179f78e6e52d121c6278e",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "new read-only isAmbiguous denial at 837; checkGit (called at 860) already denies every isAmbiguous line, so the new check changes only the message" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "field rename only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts", "verdict": "reviewed", "note": "36 tests; could not be run (vitest is not on the role allowlist), green gate reports pass" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts", "verdict": "reviewed", "note": "gh lines replaced by exact duplicates of existing git lines" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "closeArithmetic, arithmeticSubstitutions, scan, parseAt" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/bolt.md", "verdict": "skipped", "note": "bolt state artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md", "verdict": "reviewed", "note": "criteria source" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block and amendments" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing; claim checked" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/conflicts.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/green-0-1.json", "verdict": "reviewed", "note": "gate steps and heuristics; heuristic literals are generic words or criterion examples, no special-casing found" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/state.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/test-lock.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/construction-log.md", "verdict": "skipped", "note": "log artifact" }
+  ],
+  "ac_verdicts": [
+    { "ref": "arith-substitution-scan#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:165-168", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:127-140"] },
+    { "ref": "arith-substitution-scan#AC-2", "verdict": "not_compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:144-153", "integrations/specsmd/src/hook/shell.ts:741-747", "integrations/specsmd/src/hook/git-rules.ts:3069-3072", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:185-197"] },
+    { "ref": "arith-substitution-scan#AC-3", "verdict": "not_compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:144-153", "integrations/specsmd/src/hook/shell.ts:812-816", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:323-374"] },
+    { "ref": "arith-substitution-scan#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:165-168", "integrations/specsmd/src/hook/bash-rules.ts:878-884", "integrations/specsmd/src/hook/bash-rules.ts:837-841", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:400-424"] },
+    { "ref": "arith-substitution-scan#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:340", "integrations/specsmd/src/hook/shell.ts:637", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:459-498", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:589-620"] },
+    { "ref": "arith-substitution-scan#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:37", "integrations/specsmd/src/hook/shell.ts:348-349", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:523-542"] },
+    { "ref": "arith-substitution-scan#EC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:291-335", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:237-270"] },
+    { "ref": "arith-substitution-scan#EC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:309-331", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:274-294"] },
+    { "ref": "arith-substitution-scan#EC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:322-326", "integrations/specsmd/src/hook/shell.ts:819-826", "integrations/specsmd/src/hook/git-rules.ts:3073-3080", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:298-319"] },
+    { "ref": "arith-substitution-scan#EC-4", "verdict": "needs_human_verification", "evidence": ["memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-02-test-plan.md:44", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:378-396"] },
+    { "ref": "arith-substitution-scan#EC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/bash-rules.ts:837-841", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:428-455"] },
+    { "ref": "arith-substitution-scan#EC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:637", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:502-519"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "arith-substitution-scan#AC-2",
+      "title": "Double-quoted backtick holding a quote ends (( early and hides a git push",
+      "claim": "closeArithmetic skips a double-quoted string up to the first unescaped '\"' without parsing the backticks or $( ) nested in it as bash does, so for a double-quoted backtick that holds a '\"' it declares arithmetic at a '))' that bash reads inside the backtick; the scan then reads the rest as a double-quoted word with an unclosed backtick and swallows the following git command, so AC-2 (quoted backtick followed by a git command is inspected or denied) and AC-3 (the (( classification follows bash) both fail for this shape, and the notes claim 'closeArithmetic follows bash for the choice between arithmetic and nested subshells' (vc-03-implementation-notes.md:12) does not hold.",
+      "trigger": "checkGit or checkBash (main session) on `(( \"`echo \"))\"`\" ) ; git push --force origin main )` or `echo $(( \"`echo \"))\"`\" ) ; git push --force origin main )`. Trace: closeArithmetic(text,2) skips `\"`echo \"` (shell.ts:144-153), sees `))` and returns arithmetic (shell.ts:168); arithmeticSubstitutions finds the backtick unclosed inside [from,to) and only sets unparsable (shell.ts:297-301); scan resumes at `\"`\" ) ; git push ...`, the double-quote branch meets a backtick with no closing backtick and appends the whole remainder to one word without registering a substitution (shell.ts:741-747); the only command has words[0] = '`\" ) ; git push --force origin main )', toolOf finds no git, invocations is empty and checkGit returns ALLOW before the unparsable check (git-rules.ts:3069-3072). Bash: parse_matched_pair reads the backtick inside the double quotes as a unit (`echo \"))\"`), the first `)` after the string is followed by a space, so the line is nested subshells and `git push --force origin main` runs. Expected: denied (push rule or unresolvable); observed by trace: allowed.",
+      "impact": "A forced push to a protected branch (or any git/gh command) passes the git guard for the main session and for non-read-only callers; read-only roles are still denied through the unparsable rule (bash-rules.ts:825-830). The same input was allowed at base_commit, but the bolt rewrote exactly this double-quote branch of closeArithmetic to meet AC-2/AC-3; severity would be critical if bash's double-quote parse is confirmed to behave as traced (not executed here, see unknowns).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 144,
+        "line_end": 153,
+        "symbol": "closeArithmetic",
+        "snippet": "while (index < text.length && text[index] !== '\"') {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:144-153", "role": "missing-guard", "note": "double-quoted string skipped to the first '\"', nested backtick and $( ) not parsed" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:165-168", "role": "source", "note": "adjacent )) inside the backtick accepted as the arithmetic close" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:741-747", "role": "sink", "note": "unclosed backtick inside double quotes swallows the rest of the line into one word without a substitution" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3072", "role": "sink", "note": "no invocation found -> ALLOW before the unparsable denial" },
+        { "ref": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:185-197", "role": "test", "note": "quoted backtick tests never put a '\"' inside a double-quoted backtick" },
+        { "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:33", "role": "spec", "note": "AC-2 text" },
+        { "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-03-implementation-notes.md:12", "role": "spec", "note": "falsified claim that closeArithmetic follows bash" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "arith-substitution-scan#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"AC-2 a double-quoted backtick holding a double quote does not hide a following git command\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      '(( \"`echo \"))\"`\" ) ; git push --force origin main )',\n      'echo $(( \"`echo \"))\"`\" ) ; git push --force origin main )',\n      '(( \"$(echo \"))\")\" ) ; git push --force origin main )',\n    ],\n    GIT_GUARD_DENIAL,\n  );\n  // bash reads these as nested subshells / a command substitution: not arithmetic\n  expect(hasWords('(( \"`echo \"))\"`\" ) ; git push --force origin main )', PUSH_WORDS)).toBe(true);\n});"
+      },
+      "recommendation": "Parse double-quoted strings in closeArithmetic the way bash's parse_matched_pair does (backticks and $( ) inside double quotes are skipped as units before the closing '\"' is searched), and make an unclosed backtick or $( inside a double-quoted word in scan register the remaining text as a substitution, as the unquoted branches at shell.ts:819-842 now do, so a hidden command fails closed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#naming-conventions",
+      "title": "New boolean field `unclosed` lacks an is/has/can prefix",
+      "claim": "The bolt adds the boolean result field and local `unclosed` to arithmeticSubstitutions, while the coding standards require boolean names with an is/has/can prefix, the same rule AC-6 applied to `ambiguous`.",
+      "trigger": "Reading arithmeticSubstitutions' return type at shell.ts:282 and its destructuring at shell.ts:632.",
+      "impact": "Naming inconsistency in the same module whose boolean was just renamed for this rule; no behavior impact.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 282,
+        "line_end": 282,
+        "symbol": "arithmeticSubstitutions",
+        "snippet": "readonly unclosed: boolean;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:282", "role": "source", "note": "" },
+        { "ref": "memory-bank/standards/coding-standards.md:64", "role": "rule", "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`)." }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "arith-substitution-scan#AC-6",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Name the field and local with an is/has prefix, for example `isUnclosed` or `hasUnclosed`.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "scope-creep",
+      "rule": null,
+      "title": "Any unclosed subshell `(` now marks the whole line unparsable",
+      "claim": "scan now sets unparsable for every subshell level still open at the end of the text, which no criterion or plan item asks for (the plan only names an unclosed $( or backtick in arithmetic text); it changes observable decisions: read-only roles are denied such lines and checkGit denies them with rule unresolvable when a git invocation is present.",
+      "trigger": "`(git status` or `a=(1 2` as a whole line: before the change parsed without unparsable; now unparsable, so a read-only role gets the 'cannot be parsed' denial and the main session gets git guard [unresolvable] for `(git status`.",
+      "impact": "Fail-closed on input that is a bash syntax error, so no valid command is expected to be affected; it would matter only if a valid construct leaves a level open in this scanner, which was not found.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 986,
+        "line_end": 990,
+        "symbol": "scan",
+        "snippet": "for (let at: Level | null = level; at !== null; at = at.parent) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:986-990", "role": "source", "note": "" },
+        { "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:17-24", "role": "spec", "note": "plan parts 1-3 do not list it" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "arith-substitution-scan#EC-3",
+      "repro": { "kind": "test", "language": "ts", "sketch": "expect(parseCommandLine('(git status').unparsable).toBe(true); // new behavior; confirm it is intended and record it in the plan" },
+      "recommendation": "Record the unclosed-subshell rule in the plan or notes as a deliberate fail-closed decision with a test, or drop it if not wanted.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "redundant-test-case",
+      "rule": null,
+      "title": "Amended gh lines duplicate existing git lines exactly",
+      "claim": "The lock-epoch-2 amendment replaced the gh obfuscation lines with lines identical to ones already in the same expectation list, so those entries add no coverage.",
+      "trigger": "guard-hardening-parens-round1.test.ts:79 and :81 are the same string; :104 and :105 are the same; likewise the replaced lines in round2 and round3 duplicate their neighbours.",
+      "impact": "No behavior is untested by this; the lists suggest more cases than they check.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts",
+        "line_start": 81,
+        "line_end": 81,
+        "symbol": null,
+        "snippet": "\"((cd sub) && (g\\\\it push --force origin main))\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:79-81", "role": "test", "note": "" },
+        { "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:104-105", "role": "test", "note": "" }
+      ],
+      "severity": "info",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "arith-substitution-scan#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Use a distinct obfuscation in each replaced line (for example `g\\i\\t`, `\"gi\"t`) so each entry checks a separate shape.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does bash 5.2 parse `(( \"`echo \"))\"`\" ) ; git push --force origin main )` as nested subshells and run the git push (backtick inside double quotes read as a unit by parse_matched_pair)?",
+      "why_unresolved": "The role's Bash hook denied executing bash and node (echo, npx off the read-only allowlist), so neither the shell nor the vitest suite could be run; the verdict rests on reading shell.ts and on the bash parser behavior as recalled."
+    },
+    {
+      "question": "Is the read-only isAmbiguous denial at bash-rules.ts:837-841 meant to be load-bearing? checkGit (called at bash-rules.ts:860) already denies every isAmbiguous line for every caller, so removing 837-841 would change only the message and no test would notice.",
+      "why_unresolved": "Design intent; behavior is correct either way."
+    },
+    {
+      "question": "EC-4 is marked manual although automated tests for it exist (guard-hardening-arith.test.ts:378-396) and only pass already at red; should the traceability map them instead of a manual entry?",
+      "why_unresolved": "Traceability policy decision for the bolt owner."
+    }
+  ]
+}

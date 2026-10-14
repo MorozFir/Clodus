@@ -1,0 +1,93 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 3,
+  "role": "functional",
+  "base_commit": "135c83985587bca2a89dd65dc7e782841c0e08df",
+  "reviewed_tree": "583d5152183ef5b850ff33dba994153b69eaf1c4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "unchanged since round 2; read-only isAmbiguous denial at 837" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "field rename at 3061; ALLOW without invocation at 3069-3072 before the unparsable check" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts", "verdict": "reviewed", "note": "unchanged; extension tests pass in a run of this review" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts", "verdict": "reviewed", "note": "new in fix round 2: three repro tests for f-698502b35b4e; each assertion observes the scanned commands or the protected-branch denial; ran -t \"round2 f-698502b35b4e\": 3 passed, 0 failed" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts", "verdict": "reviewed", "note": "unchanged; ran -t \"arith-substitution-scan|round1 f-|round2 f-\": 58 passed, 0 failed" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts", "verdict": "reviewed", "note": "duplicate lines 79/81 still present (f-67846d1b6d54)" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts", "verdict": "reviewed", "note": "unchanged since round 2" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts", "verdict": "reviewed", "note": "unchanged since round 2" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts", "verdict": "reviewed", "note": "unchanged since round 2" },
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "fix round 2 adds the $[ ] unit to closeDoubleQuote (161-162); traced its callers closeArithmetic (197-206) and closeParen (444-447) and the scan double-quote branch (761-823), which does not share the new rule" }
+  ],
+  "ac_verdicts": [
+    { "ref": "arith-substitution-scan#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:216-222", "integrations/specsmd/src/hook/shell.ts:944-952", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:127-140"] },
+    { "ref": "arith-substitution-scan#AC-2", "verdict": "not_compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:781-818", "integrations/specsmd/src/hook/shell.ts:933-937", "integrations/specsmd/src/hook/shell.ts:161-162", "integrations/specsmd/src/hook/git-rules.ts:3069-3072", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:144-233"] },
+    { "ref": "arith-substitution-scan#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:180-227", "integrations/specsmd/src/hook/shell.ts:143-170", "integrations/specsmd/src/hook/shell.ts:866-880", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:323-374", "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts:57-71"] },
+    { "ref": "arith-substitution-scan#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:866-880", "integrations/specsmd/src/hook/bash-rules.ts:837", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:400-424"] },
+    { "ref": "arith-substitution-scan#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:401", "integrations/specsmd/src/hook/shell.ts:699-701", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:459-498", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:589-620"] },
+    { "ref": "arith-substitution-scan#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:37", "integrations/specsmd/src/hook/shell.ts:407-417", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:523-542", "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-02-test-plan.md:67-69"] },
+    { "ref": "arith-substitution-scan#EC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:352-396", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:237-270"] },
+    { "ref": "arith-substitution-scan#EC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:370-393", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:274-294"] },
+    { "ref": "arith-substitution-scan#EC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:358-363", "integrations/specsmd/src/hook/shell.ts:383-387", "integrations/specsmd/src/hook/shell.ts:696-698", "integrations/specsmd/src/hook/shell.ts:881-889", "integrations/specsmd/src/hook/git-rules.ts:3073-3080", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:298-319"] },
+    { "ref": "arith-substitution-scan#EC-4", "verdict": "needs_human_verification", "evidence": ["memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-02-test-plan.md:44", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:378-396"] },
+    { "ref": "arith-substitution-scan#EC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/bash-rules.ts:837", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:428-455"] },
+    { "ref": "arith-substitution-scan#EC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:401", "integrations/specsmd/src/hook/shell.ts:699-701", "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:502-519"] }
+  ],
+  "previous": [
+    { "id": "f-05dd8dc8e89b", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:1048-1052 still marks any open subshell level unparsable (refuted; fail-closed on invalid input)" },
+    { "id": "f-443de50c472a", "state": "cannot-tell", "evidence": "integrations/specsmd/src/hook/shell.ts:180-227 still counts ( and ) inside an unquoted ${ }; the test plan records bash 5.2 counting them the same way (not reproduced) and guard-hardening-arith-round1.test.ts:98-111 pins a denial; bash could not be run by this role" },
+    { "id": "f-44b345e0fabb", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:189-195 closeArithmetic still closes every single-quoted string at the next ', with no $'...' escape handling" },
+    { "id": "f-49a23910be31", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:208-215 still skips $( ) as a unit in closeArithmetic; accepted by the bolt owner, not re-reported" },
+    { "id": "f-4d0552e72d0e", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:343 readonly hasUnclosed: boolean" },
+    { "id": "f-67846d1b6d54", "state": "still-present", "evidence": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:79 and :81 are the same string" },
+    { "id": "f-698502b35b4e", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:161-162 closeDoubleQuote skips $[ ] through closeBracket; for the repro line closeArithmetic now returns -1 at 221 (the ) after the string is followed by a space); guard-hardening-arith-round2.test.ts:57-71 pass in a run of this review (3 passed). The sibling gap in the scan double-quote branch is reported as a new finding" },
+    { "id": "f-77d2d6523ed0", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:197-206 closeArithmetic skips double-quoted strings through closeDoubleQuote; repro tests guard-hardening-arith-round1.test.ts:58-94 pass in a run of this review" },
+    { "id": "f-8b22b3413b0b", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:898 const close = text.indexOf(\"`\", index + 1); still ignores a backslash-escaped backtick" },
+    { "id": "f-bdab274eb1bf", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:804 and :898 and :359 still close a backtick substitution with indexOf" },
+    { "id": "f-c587ffc1702a", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:276-283 closeBracket skips backtick pairs through skipBacktick" }
+  ],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "severity": "high",
+      "confidence": 0.8,
+      "title": "scan ends a double-quoted string at a quote inside $[ ], so a quoted # inside it comments out a following git push",
+      "claim": "The scan double-quote branch handles $(( )), $( ) and backticks inside the string but not a legacy $[ ] expansion, so the first \" inside \"$[ ... ]\" ends the string for the guard while bash reads $[ ] as one unit there (the rule the bolt just added to closeDoubleQuote at shell.ts:161-162 for f-698502b35b4e). Text inside the expansion is then read as unquoted command text; a quoted ` #` there starts a comment and hides the rest of the line, so a git command after the arithmetic text is neither inspected nor denied (arith-substitution-scan#AC-2: quote characters in arithmetic text must not decide what is skipped; the same shape in the nested-subshell form of arith-substitution-scan#AC-3).",
+      "trigger": "Main session checkGit on `false && echo \"$[ \" #\" ]\" ; git push --force origin main`. Trace: the double-quote branch (shell.ts:768-818) sees `$` followed by `[`, which matches neither the $(( check at 781 nor the $( check at 790 nor the backtick at 803, appends `$[ ` and closes the string at the next \" (770-773); the following space ends the word (913-916); `#` with inWord false and braceDepth 0 starts a comment to the end of the text (933-937). Commands: [false], [echo, \"$[ \"]; no git invocation, so checkGit returns ALLOW (git-rules.ts:3069-3072). Bash: inside the double quotes $[ \" #\" ] is one unit, the string ends after ], `;` separates, echo is skipped by `false &&`, and git push --force origin main runs. The nested-subshell form `(( \"$[ \" #\" ]\" ) ; git push --force origin main )` gives the same: closeArithmetic correctly returns -1 (shell.ts:221), scan opens two levels and the comment swallows the rest; the open levels make the line unparsable (1048-1052), but checkGit allows it before the unparsable check. Expected: denied (push rule or unresolvable). Observed by trace: allowed.",
+      "impact": "A forced push to a protected branch, or any git or gh command, passes the git guard for the main session and writer roles; the write guard and the read-only allowlist likewise never see a non-git command after the comment (with allowlisted commands before it, a read-only role is allowed when the line is not unparsable, as in the first trigger). The scan double-quote branch is unchanged since base_commit, so the gap predates the bolt; it is reported because it is the scan-side half of the root cause the bolt fixed in closeDoubleQuote in fix round 2. Lower to medium if bash is shown not to read $[ ] as a unit inside double quotes (bash not executed by this role).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 790,
+        "line_end": 790,
+        "symbol": "scan",
+        "snippet": "if (inner === \"$\" && text[index + 1] === \"(\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:781-818", "role": "missing-guard", "note": "Guard: before the $( check, `if (inner === \"$\" && text[index + 1] === \"[\") { const end = closeBracket(text, index + 2); if (end !== -1) { arithmetic(index + 2, end - 1); buffer += text.slice(index, end); index = end; continue; } }`, mirroring the unquoted branch at 855-865." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:933-937", "role": "sink", "note": "A # at word start outside ${ } comments out the rest of the line." },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:3069-3072", "role": "sink", "note": "No invocation found: ALLOW before the unparsable check." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:161-162", "role": "spec", "note": "closeDoubleQuote now skips $[ ] as a unit inside a double-quoted string, as bash does; scan does not." },
+        { "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:33", "role": "spec", "note": "AC-2: quote characters in arithmetic text followed by a git command: inspected or denied, no quote-parity toggling decides what is skipped." }
+      ],
+      "recommendation": "Skip $[ ] inside double-quoted strings in scan as a unit through closeBracket and register it with arithmetic(), as the unquoted branch at shell.ts:855-865 does, so string boundaries in scan agree with closeDoubleQuote; add the two triggers to the AC-2 tests.",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// in guard-hardening-arith-round2.test.ts style (makeProject, decide, hasWords, PUSH, PUSH_WORDS)\nit(\"a quoted comment character inside a double-quoted legacy arithmetic expansion does not hide a push\", async () => {\n  const root = makeProject();\n  for (const command of [\n    `false && echo \"$[ \" #\" ]\" ; ${PUSH}`,\n    `(( \"$[ \" #\" ]\" ) ; ${PUSH} )`,\n  ]) {\n    expect(hasWords(command, PUSH_WORDS), command).toBe(true);\n    expect(await decide(root, command), command).toMatch(/^deny: git guard \\[[a-z-]+\\]/);\n  }\n});"
+      },
+      "rule": "arith-substitution-scan#AC-2",
+      "spec_ref": "arith-substitution-scan#AC-2",
+      "origin": "predates_change",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the shell that runs the Bash tool read `\"$[ \" #\" ]\"` as one double-quoted word, as the new finding assumes? The bolt and f-698502b35b4e assume bash 5.2 parse_matched_pair semantics; the session shell of this workspace is zsh.",
+      "why_unresolved": "This role may not run bash or zsh; only the profile test command is allowlisted, and no test file could be added to execute parseCommandLine on the trigger, so the guard side is a code trace."
+    },
+    {
+      "question": "The vc-03 fix round 2 claim that a `\"` or `))` inside $[ ] no longer ends the string or the arithmetic holds for closeDoubleQuote and closeArithmetic, but not for the scan double-quote branch (shell.ts:768-818). Is that branch intended to share closeDoubleQuote's unit rules for $( ) and backticks as well (f-bdab274eb1bf covers the backtick part)?",
+      "why_unresolved": "Design intent for the bolt owner; the notes do not claim scan was changed, so it is not recorded as a false claim."
+    }
+  ]
+}

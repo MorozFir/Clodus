@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 133
-- **Generated**: 133
-- **Last updated**: 2026-10-11T19:00:20Z
+- **Total stories**: 142
+- **Generated**: 142
+- **Last updated**: 2026-10-14T13:24:56Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -178,19 +178,39 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### gate-upstream-relock / upstream-relock
 
-- [ ] **upstream-lock-epoch.md** (upstream-relock, bolt `upstream-relock-lock-kind`): `lock --upstream` epoch, acceptance rules, guard, schema - Must
-- [ ] **document-upstream-relock.md** (upstream-relock, bolt `upstream-relock-docs`): procedure and rules in the verification guide - Must
+- [x] **upstream-lock-epoch.md** (upstream-relock, bolt `upstream-relock-lock-kind`): `lock --upstream` epoch, acceptance rules, guard, schema - Must
+- [x] **document-upstream-relock.md** (upstream-relock, bolt `upstream-relock-docs`): procedure and rules in the verification guide - Must
+
+## git-workflow-followups-ba4ddd98
+
+### git-workflow-followups-ba4ddd98 / bash-guard-hardening
+
+- [x] **guard-parsing-deferred-findings.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): every deferred finding of the Bash guard and repository hooks closed or accepted with a test - Must
+- [x] **hook-mode-umask.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): the hook file mode test passes with any checkout umask - Must
+- [x] **ambiguous-paren-fail-closed.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-ambiguous-parens-ba4ddd98`): git commands hidden in ambiguous `((` constructs are denied - Must
+- [x] **arith-substitution-scan.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-arith-substitution-ba4ddd98`): arithmetic text is scanned the way bash reads it - Must
+
+### git-workflow-followups-ba4ddd98 / gate-report-history
+
+- [x] **gate-report-attempt-numbers.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): gate report files never overwritten after resume - Must
+- [x] **checkpoint-reject-followups.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): the findings deferred by bolt checkpoint-reject-gate-eaffd9bd fixed - Must
+
+### git-workflow-followups-ba4ddd98 / orca-live-check
+
+- [x] **orca-provider-live-smoke.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): the Orca provider checked against a live runtime - Must
+- [x] **inception-commit-paths.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): inception stage commit includes the planned bolts and the story index - Must
+- [x] **bolt-complete-launcher.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-launcher-ba4ddd98`): `bolt-complete.cjs` finds `aidlc-git` of this repository without PATH setup - Must
 
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 131
+- **Generated**: 142
 - **In Progress**: 0
-- **Completed**: 131
+- **Completed**: 142
 
 ## Stories by Priority
 
-- **Must**: 119
+- **Must**: 128
 - **Should**: 14
 
 ## gate-test-scan-each

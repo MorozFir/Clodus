@@ -1,0 +1,106 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "ba2e22a6398ef931d3156c0c1a885dec8a619e3e",
+  "reviewed_tree": "901ae69c933de5de49b5185c97c4f2d0db1acf3e",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "arithmeticSubstitutions, GIT_WORD, scan (arithmetic closure, newline with open ${), parseAt propagation traced" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "checkGit ambiguous denial; checkBash in bash-rules.ts reaches it on both paths (bash-rules.ts:820, :853)" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts", "verdict": "reviewed", "note": "15 tests; oracles assert the reason prefix; tests could not be executed (runner commands blocked for this role), green-0-1.json reports them passing" }
+  ],
+  "ac_verdicts": [
+    { "ref": "ambiguous-paren-fail-closed#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:749-762", "integrations/specsmd/src/hook/shell.ts:579-585", "integrations/specsmd/src/hook/git-rules.ts:3061-3068", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:72-82"] },
+    { "ref": "ambiguous-paren-fail-closed#AC-2", "verdict": "needs_human_verification", "evidence": ["memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-02-test-plan.md:33", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:84-97", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:281-311", "integrations/specsmd/src/hook/shell.ts:304"] },
+    { "ref": "ambiguous-paren-fail-closed#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:245-300", "integrations/specsmd/src/hook/shell.ts:304", "integrations/specsmd/src/hook/shell.ts:664-672", "integrations/specsmd/src/hook/shell.ts:727-748", "integrations/specsmd/src/hook/git-rules.ts:3061-3068", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:99-114", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:248-279"] },
+    { "ref": "ambiguous-paren-fail-closed#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:799-805", "integrations/specsmd/src/hook/shell.ts:260-267", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:116-140"] },
+    { "ref": "ambiguous-paren-fail-closed#EC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:123-148", "integrations/specsmd/src/hook/shell.ts:664-672", "integrations/specsmd/src/hook/shell.ts:1036-1045", "integrations/specsmd/src/hook/shell.ts:1071-1074", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:142-180"] },
+    { "ref": "ambiguous-paren-fail-closed#EC-2", "verdict": "needs_human_verification", "evidence": ["memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-02-test-plan.md:37", "integrations/specsmd/src/hook/shell.ts:277-295", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:182-211"] },
+    { "ref": "ambiguous-paren-fail-closed#EC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:260-267", "integrations/specsmd/src/hook/shell.ts:277-295", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:213-220"] },
+    { "ref": "ambiguous-paren-fail-closed#EC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/shell.ts:799-805", "integrations/specsmd/src/hook/guard-hardening-parens.test.ts:222-246"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "ambiguous-paren-fail-closed#EC-1",
+      "title": "\"git or gh as a word\" read as literal text; quote- or escape-split names pass",
+      "claim": "EC-1 and AC-3 (\"text contains git or gh words\") can mean either a literal word in the source text, which GIT_WORD checks, or a shell word after quote and escape removal; under the second reading a hidden git command written as g''it or g\\it inside an adjacent-pair (( )) construct is allowed, so the bolt owner has to choose the reading.",
+      "trigger": "((cd sub) && (g''it push --force origin main)): closeArithmetic (shell.ts:123-148) closes it as an adjacent pair, arithmeticSubstitutions leaves rest = \"cd sub) && (g'''it push ...\", GIT_WORD finds no match, ambiguous stays false, no command is collected and checkGit returns ALLOW (git-rules.ts:3069-3071). The same holds for (g\\it push ...) and for ($(echo gi)t push ...), where the substitution text is removed from rest. Outside the (( construct the scanner joins g''it into the word git and the git rules judge it.",
+      "impact": "Under the literal reading (implemented, and what the tests check) the criteria hold. Under the shell-word reading, which matches the story goal that parser gaps fail closed, the same AC-1 class of hidden command is allowed through a one-character spelling change; this would be high if a shell the guard protects runs the subshell reading. Bash itself parses an adjacent (( )) pair as arithmetic and runs nothing, which keeps this at medium.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 304,
+        "line_end": 304,
+        "symbol": null,
+        "snippet": "const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:260-267", "role": "missing-guard", "note": "quoted text is appended to rest with its quotes, so g''it does not form a git word" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:255-258", "role": "missing-guard", "note": "backslash escapes are appended verbatim (g\\it)" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:288-294", "role": "missing-guard", "note": "substitution text is removed from rest, so $(echo gi)t leaves only t" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:579-585", "role": "sink", "note": "ambiguous is set only on a GIT_WORD match in rest" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:3061-3071", "role": "sink", "note": "no ambiguous flag and no invocation found -> ALLOW" },
+        { "ref": "memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md:29", "role": "spec", "note": "EC-1: denied when the text holds git or gh as a word" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "ambiguous-paren-fail-closed#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"EC-1 adjacent-pair forms with a quote- or escape-split git name are denied\", async () => {\n  const project = makeProject();\n  await expectAll(project, [\n    \"((cd sub) && (g''it push --force origin main))\",\n    \"((cd sub) && (g\\\\it push --force origin main))\",\n    \"((cd sub) && ($(echo gi)t push --force origin main))\",\n  ], UNRESOLVABLE_DENIAL);\n});"
+      },
+      "recommendation": "Have the bolt owner decide the reading. If the shell-word reading applies, treat any adjacent-pair (( or $(( text that contains quotes, backslashes or command substitutions as ambiguous when it also contains command separators, or match the word after removing quotes and escapes, and add the trigger lines above as tests.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#naming-conventions",
+      "title": "New boolean field ambiguous lacks the is/has/can prefix",
+      "claim": "The new boolean field ParsedCommandLine.ambiguous (and the Scan field and local of the same name) has no is/has/can prefix, which the naming conventions require for booleans.",
+      "trigger": "Read of the public interface ParsedCommandLine at shell.ts:37 and Scan at shell.ts:102.",
+      "impact": "Naming only; no behavior is affected. The neighbouring pre-existing field unparsable follows the same unprefixed pattern, so renaming one without the other trades the rule for inconsistency; the bolt owner may prefer to accept the existing convention.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 37,
+        "line_end": 37,
+        "symbol": "ParsedCommandLine",
+        "snippet": "readonly ambiguous?: boolean;"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:64", "role": "rule", "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`)." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:102", "role": "source", "note": "Scan.ambiguous: boolean" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Name the field with a boolean prefix (for example isAmbiguous), or record that the parser result keeps the unprefixed style of unparsable.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the 15 tests of guard-hardening-parens.test.ts pass on the reviewed tree?",
+      "why_unresolved": "The hook allowlist blocked npx/npm for this role, so the tests were not run here; green-0-1.json (reviewed_tree 901ae69) reports exit 0, no failing tests and 3 stable runs, and the verdicts rely on that report plus tracing."
+    },
+    {
+      "question": "Should $[ ] inside double quotes also set the ambiguous flag?",
+      "why_unresolved": "The plan property for AC-3 (vc-01-plan.md, Properties) names $[ among the constructs, but the double-quote loop (shell.ts:644-706) handles only $(( and $(, so echo \"$[ git + 1 ]\" is allowed. No command can hide there ($[ cannot be read as a subshell and $( inside it is still inspected), and AC-3 itself names only (( and $((, so no finding was written."
+    },
+    {
+      "question": "Is the missing index advance after the single-quote branch of arithmeticSubstitutions intended?",
+      "why_unresolved": "At shell.ts:260-267 the branch appends the quoted segment and then falls through, so the opening quote is appended again and the closing quote is later treated as a new opening quote; rest therefore holds duplicated text. Tracing found no case where this changes the decision (the appended pieces are bounded by quote characters, so no new git word forms), so it is noted here rather than reported."
+    },
+    {
+      "question": "Should the AC-2 property test be listed in the traceability properties?",
+      "why_unresolved": "vc-01-plan.md lists an AC-2 property and guard-hardening-parens.test.ts:281 implements it, but the aidlc-traceability block maps AC-2 as manual and lists only the AC-3 property; AC-2 is not worded as an invariant, so no missing-property-test finding applies."
+    }
+  ]
+}

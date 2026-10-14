@@ -36,6 +36,19 @@ export interface ResolvedWork {
   readonly recorded: boolean;
 }
 
+/**
+ * EN: A target whose work branch no longer exists although its integration is recorded in the topic branch: the state
+ * EN: after a completed integration; nothing is left to merge or remove.
+ * RU: Цель, рабочей ветки которой уже нет, хотя интеграция записана в ветке topic: состояние после завершенной
+ * RU: интеграции; сливать и удалять больше нечего.
+ */
+export interface IntegratedWork {
+  readonly state: "branch-gone";
+  readonly branch: string;
+  /** EN: Recorded integration commit. RU: Записанный коммит интеграции. */
+  readonly integratedCommit: string;
+}
+
 export interface ResolvedTopic {
   readonly topic: string;
   readonly worktree: string;
@@ -250,7 +263,7 @@ export async function resolveWorkBranch(
   intent: string,
   target: IntegrationTarget,
   topic: ResolvedTopic,
-): Promise<ResolvedWork> {
+): Promise<ResolvedWork | IntegratedWork> {
   const { root, config } = environment;
   const { block } = await readIntegrationIntent(environment, intent, target);
   let unit: string | undefined;
@@ -301,11 +314,12 @@ export async function resolveWorkBranch(
   }
   if (!(await branchExists(defaultGitRun, root, branch))) {
     const integrated = await recordedIntegration(intent, target, topic);
-    throw new RefusalError(
-      integrated === null
-        ? `work branch ${branch} of ${target.kind} ${target.id} does not exist; nothing merged`
-        : `${target.kind} ${target.id} is already integrated (commit ${integrated}); work branch ${branch} no longer exists`,
-    );
+    if (integrated === null) {
+      throw new RefusalError(
+        `work branch ${branch} of ${target.kind} ${target.id} does not exist; nothing merged`,
+      );
+    }
+    return { state: "branch-gone", branch, integratedCommit: integrated };
   }
   const entry = (await listGitWorktrees(defaultGitRun, root)).find(
     (item) => item.branch === branch,

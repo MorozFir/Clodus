@@ -40,6 +40,7 @@ import { workSets } from "./decide.js";
 import {
   ConditionError,
   escalated,
+  highestNumbered,
   loadState,
   locked,
   nonBlank,
@@ -76,6 +77,7 @@ function failAttempt(
   limit: number,
   now: string,
   gate: "red" | "green",
+  reportNumber: number,
 ): { state: LoopState; escalated: boolean } {
   const attempts = (state.attempts[key] ?? 0) + 1;
   const counted: LoopState = {
@@ -89,7 +91,7 @@ function failAttempt(
     state: escalated(counted, now, {
       kind: "attempts",
       reasons: [`${gate}-attempts-exhausted`],
-      summary: `${gate} gate failed ${String(attempts)} times (limit ${String(limit)})`,
+      summary: `${gate} gate failed on attempt ${String(reportNumber)} (attempt budget ${String(attempts)} of ${String(limit)} used)`,
       counter: key,
     }),
     escalated: true,
@@ -213,7 +215,17 @@ export async function runRed(
     );
     const round = state.round;
     const key = `red-${String(round)}`;
-    const attempt = (state.attempts[key] ?? 0) + 1;
+    // EN: The report number follows the files on disk, so a counter reset never reuses a number.
+    // RU: Номер отчета следует за файлами на диске, поэтому сброс счетчика не переиспользует номер.
+    const attempt =
+      Math.max(
+        state.attempts[key] ?? 0,
+        await highestNumbered(
+          ctx.paths.gatesDir,
+          `${key}-`,
+          repoPath(ctx, ctx.paths.gatesDir),
+        ),
+      ) + 1;
     const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runRedGate({
       cwd: ctx.root,
@@ -263,6 +275,7 @@ export async function runRed(
         state.config.loop.max_red_attempts,
         now,
         "red",
+        attempt,
       );
       await saveState(ctx, failed.state);
       return reply(ctx, failed.state, "red", {
@@ -581,7 +594,17 @@ export async function runGreen(
     }
     const round = state.round;
     const key = `green-${String(round)}`;
-    const attempt = (state.attempts[key] ?? 0) + 1;
+    // EN: The report number follows the files on disk, so a counter reset never reuses a number.
+    // RU: Номер отчета следует за файлами на диске, поэтому сброс счетчика не переиспользует номер.
+    const attempt =
+      Math.max(
+        state.attempts[key] ?? 0,
+        await highestNumbered(
+          ctx.paths.gatesDir,
+          `${key}-`,
+          repoPath(ctx, ctx.paths.gatesDir),
+        ),
+      ) + 1;
     const timeoutMs = await commandTimeout(ctx, cmd);
     const outcome = await runGreenGate({
       cwd: ctx.root,
@@ -635,6 +658,7 @@ export async function runGreen(
         state.config.loop.max_green_attempts,
         now,
         "green",
+        attempt,
       );
       await saveState(ctx, failed.state);
       return reply(ctx, failed.state, "green", {

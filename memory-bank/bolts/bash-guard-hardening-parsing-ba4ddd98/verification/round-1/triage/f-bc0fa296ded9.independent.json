@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-bc0fa296ded9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1836-1847",
+      "note": "updateRefs is derived only from the --update-refs/--no-update-refs flag and git.settings"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:561-566",
+      "note": "git.settings holds only -c and --config-env values from the git command words; environment assignments are never added"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2871-2880",
+      "note": "GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> keys are compared only with isProtectedKey"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2604-2607",
+      "note": "protected keys are core.hookspath and aidlc.hooksinstalled, so rebase.updateRefs from the environment is not denied by hooks-config either"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1980-1984",
+      "note": "the protected-branch denial for update-refs fires only on rebase.updateRefs === true from rebaseForm"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether rebase.updateRefs set through GIT_CONFIG_* environment forms or an earlier git config write in the line reaches the update-refs check of rebaseForm. rebaseForm reads only the flag and git.settings, which parseGitCall fills from -c/--config-env words alone, while environmentProblem matches environment keys only against core.hooksPath, the marker and include keys, so GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=rebase.updateRefs GIT_CONFIG_VALUE_0=true git rebase -i HEAD~2 on a topic branch is not denied by either rule. The deferred finding f-dffeceb144e6 asked to fail closed when rebase.updateRefs is enabled, and the gap is real; low severity fits because harm needs a protected tip inside the rebased range."
+}
