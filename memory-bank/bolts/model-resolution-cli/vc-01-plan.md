@@ -274,3 +274,32 @@ ownership), sections 4, 5 and 8, decisions D1-D17 of bolt `model-resolution-core
 framework `src/shared/cli.ts`, `src/shared/frontmatter.ts` and exit codes `GATE_EXIT` (3 fail, 5 config).
 Deferred finding `f-8e6efecf638c` stays with a model-config follow-up (not owned here). New skills or agent files
 are not added, so `src/models/catalog/coverage.ts` needs no new mapping.
+
+## Round 1 Decisions (extra round granted by Egor Morozov, delegated)
+
+`aidlc-gate decide` escalated round 1 with `decision-needed` (13 low findings, none load-bearing; `f-4f69c2dc090f`
+refuted). Decisions, taken by the recommended option:
+
+- D21 (`f-321359990129`): reading B. `freeze --bolt` reads an existing `models/assignment.json` through
+  `readFrozenAssignment(dir, id)` before refusing or replacing it, so a file of another bolt is refused with exit 5
+  naming the file and the `bolt` key, with or without `--force`.
+- D22 (`f-6660349d84c4`): doctor warnings are command output. In plain mode they are printed after the table on
+  stdout under a `Warnings:` heading, independent of the log level; in JSON they stay in `warnings`.
+- D23 (`f-7137f36c4a9d`): the both-fields warning (`executor ignored, models.pin wins`) applies to every bolt
+  regardless of status; the legacy-only warning stays limited to `planned` and `in-progress` bolts (story AC-4).
+- D24 (`f-518524a7410c`): doctor classifies the legacy `executor` field with the same presence rule as `readBoltPin`
+  (absent, `null` and empty string are not present).
+- D25 (`f-27279a3f2d89`): `--risk` flags are validated as command input before the rubric runs; an unknown flag exits
+  5 with a message naming `--risk` and the flag, not `bolt.md`.
+- D26 (`f-5c856f621f01`): a symbolic link at `memory-bank/bolts/<id>` or at its `bolt.md` is refused with exit 5
+  naming the path, before any read or write, for every command that takes `--bolt` (D15 extended).
+- D27 (`f-61bd8069d5a0`): an unparseable `discovered_at` produces the doctor warning
+  `client <client>: discovered_at is not a valid date`.
+- D28 (`f-d5e5df8c287c`, `f-d6cca16db7dd`): an unknown bolt `type` in `freeze` is reported with the bolt file path
+  (D6), exit 5.
+- D29 (`f-dae8af43b826`, predates): every filesystem failure of the freeze write (directory creation, temporary file,
+  write, link, atomic rename) is wrapped in `ModelConfigError` naming the target path with the original error as
+  `cause` (exit 5).
+- Test strength (`f-35a98a31cad9`): the doctor tests assert the full deciding-layer value (tier, effort and model
+  provenance) for at least one row, in JSON and plain output.
+- `f-970fd6cad5a8` (launcher root resolution): deferred; all `aidlc-*` launchers share the pattern at the base commit.

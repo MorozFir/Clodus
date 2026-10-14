@@ -1,0 +1,262 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "0a3cb92ca836faacafd359e74b13cf0ac80a7e1d",
+  "reviewed_tree": "22bd7477f83fc5bc6f1da3e1c7fdcb52f6578737",
+  "coverage": [
+    { "file": "integrations/specsmd/bin/aidlc-models", "verdict": "reviewed", "note": "Same structure as bin/aidlc-gate (plan: identical launcher); git-toplevel root lookup is the shared pattern, not reported." },
+    { "file": "integrations/specsmd/package.json", "verdict": "reviewed", "note": "bin entry only." },
+    { "file": "integrations/specsmd/src/bin/aidlc-models.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/complexity.test.ts", "verdict": "reviewed", "note": "Read as call sites only; test quality is the functional role's." },
+    { "file": "integrations/specsmd/src/models/cli/complexity.ts", "verdict": "reviewed", "note": "Empty --risk, duplicate flags, models: null, --reason without --set, frozen-by-symlink paths are handled." },
+    { "file": "integrations/specsmd/src/models/cli/context.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/doctor.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/cli/doctor.ts", "verdict": "reviewed", "note": "Hiding resolution errors of rows when nothing is discovered is allowed by plan D9; unreadable bolt files as warnings is allowed by D10." },
+    { "file": "integrations/specsmd/src/models/cli/errors.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/freeze.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/cli/freeze.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/launcher.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/cli/legacy.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "reviewed", "note": "resolve --json failure prints no JSON on stdout; allowed by plan D3 (stdout holds no assignment, stderr carries the error)." },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/cli/resolve.ts", "verdict": "reviewed", "note": "Levenshtein and close-match filter checked for empty key and empty catalogue key list." },
+    { "file": "integrations/specsmd/src/models/cli/test-helpers.ts", "verdict": "reviewed", "note": "Temp dirs cleaned through shared cleanupTempDirs." },
+    { "file": "integrations/specsmd/src/models/complexity/rubric.ts", "verdict": "reviewed", "note": "null risk now treated as absent (D17)." },
+    { "file": "integrations/specsmd/src/models/resolve/carried-findings.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/resolve/freeze.ts", "verdict": "reviewed", "note": "Symlink refusal and bolt-id check reviewed; ENOTDIR on a regular-file models path handled in refuseSymlink." },
+    { "file": "integrations/specsmd/src/models/resolve/pin.test.ts", "verdict": "reviewed", "note": "Call sites only." },
+    { "file": "integrations/specsmd/src/models/resolve/pin.ts", "verdict": "reviewed", "note": "Unknown executor ignored with a note is the story edge case legacy-executor-pin EC-1 ('executor value not a known model of the client -> pin ignored with a note')." },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "reviewed", "note": "pin(legacy) provenance only on the explicit-model path; definition and profile paths keep their own provenance, as intended (D13)." },
+    { "file": "integrations/specsmd/src/models/resolve/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-edge-case-auditor.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-finding-refuter.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-functional-verifier.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-implementer.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-security-verifier.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-test-author.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.specsmd/aidlc/model-catalog.yaml", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/alpha/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/both-fields/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/done-bolt/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/frozen-bolt/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/legacy-planned/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/no-block-bolt/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/rubric-bolt/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/unknown-exec/bolt.md", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/model-selection.local.yaml", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/model-selection.yaml", "verdict": "skipped", "note": "Test fixture data." },
+    { "file": "memory-bank/bolts/model-resolution-cli/bolt.md", "verdict": "skipped", "note": "Bolt process artifact, no executable code." },
+    { "file": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md", "verdict": "reviewed", "note": "Read as the specification of intended behavior (D1-D20)." },
+    { "file": "memory-bank/bolts/model-resolution-cli/vc-02-test-plan.md", "verdict": "skipped", "note": "Bolt process artifact." },
+    { "file": "memory-bank/bolts/model-resolution-cli/vc-03-implementation-notes.md", "verdict": "skipped", "note": "Bolt process artifact." },
+    { "file": "memory-bank/bolts/model-resolution-cli/verification/conflicts.json", "verdict": "skipped", "note": "Gate artifact." },
+    { "file": "memory-bank/bolts/model-resolution-cli/verification/gates/green-0-1.json", "verdict": "skipped", "note": "Gate artifact." },
+    { "file": "memory-bank/bolts/model-resolution-cli/verification/gates/red-0-1.json", "verdict": "skipped", "note": "Gate artifact." },
+    { "file": "memory-bank/bolts/model-resolution-cli/verification/state.json", "verdict": "skipped", "note": "Gate artifact." },
+    { "file": "memory-bank/bolts/model-resolution-cli/verification/test-lock.json", "verdict": "skipped", "note": "Gate artifact." },
+    { "file": "memory-bank/intents/model-selection/units/model-resolution/construction-log.md", "verdict": "skipped", "note": "Process log." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unwrapped-error",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "freeze: mkdir/open failures escape as internal error (exit 1)",
+      "claim": "In freezeBolt the mkdir of the models directory and the open of the temporary file run outside the try that wraps errors, so ENOTDIR/EEXIST/EACCES/EROFS/ENOSPC from them escape as a raw Node error and the command exits 1 with 'internal error' instead of a ModelConfigError (exit 5) naming the target, unlike the link failure that D18 wraps.",
+      "trigger": "memory-bank/bolts/<id>/models exists as a regular file (refuseSymlink returns on ENOTDIR for models/assignment.json, existsSync is false, resolution succeeds) and `aidlc-models freeze --bolt <id>` runs: mkdir(models, {recursive:true}) throws EEXIST raw. Same with a read-only bolt directory: open(temporary, 'wx') throws EACCES raw.",
+      "impact": "The orchestrator receives exit 1 ('internal error') instead of the documented configuration exit 5 (plan D20: 5 configuration / already frozen), so it cannot tell a repository problem from a tool defect. No data is lost. Would rise to medium if callers branch on exit 5 to stop a bolt.",
+      "location": { "file": "integrations/specsmd/src/models/resolve/freeze.ts", "line_start": 133, "line_end": 154, "symbol": "freezeBolt", "snippet": "await mkdir(dirname(file), { recursive: true });" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:133", "role": "sink", "note": "mkdir outside any wrapping try" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:154", "role": "missing-guard", "note": "open() precedes the try at line 155; guard: move `open` and the `mkdir` call inside a try that rethrows `new ModelConfigError(file, [{ path: \"\", message: `cannot create the file: ${reason}` }], { cause: error })`" },
+        { "ref": "integrations/specsmd/src/shared/errors.ts:235-237", "role": "sink", "note": "non-AidlcError maps to EXIT_ERROR 1" },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context" },
+        { "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:193-194", "role": "spec", "note": "D18 wraps only the link failure" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "carried-findings#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('models path that is a regular file exits 5 naming the path', async () => {\n  const root = makeRoot();\n  writeIn(root, 'memory-bank/bolts/alpha/models', 'not a directory');\n  const run = await runIn(root, ['freeze', '--bolt', 'alpha']);\n  expect(run.code).toBe(5);\n  expect(run.stderr).toContain('memory-bank/bolts/alpha/models');\n  expect(run.stderr).not.toContain('internal error');\n});"
+      },
+      "recommendation": "Wrap every filesystem failure of the freeze write (mkdir, open, write, link, atomic rename) in a ModelConfigError naming the target path with the original error as cause.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "legacy-executor-pin#AC-2",
+      "title": "Pin-reader warnings are computed but never emitted by resolve/freeze",
+      "claim": "loadBolt returns readBoltPin's warning 'executor ignored, models.pin wins' in LoadedBolt.warnings, but no command reads that field, so resolve and freeze drop it; the only remaining signal is doctor's own scan, which covers only bolts with status planned or in-progress.",
+      "trigger": "A bolt.md with both `executor: model-a` and `models.pin: { model: model-b }` whose status is missing or not planned/in-progress (for example a draft bolt): `aidlc-models resolve --stage <k> --bolt <id>` and `freeze --bolt <id>` print no warning, and doctor skips it because `started` is false.",
+      "impact": "The bolt owner is never told the executor field is ignored, so the field keeps a misleading meaning. No wrong model is chosen (models.pin is used as specified). Lower if the field is intentionally unused; higher if doctor is expected to cover every bolt.",
+      "location": { "file": "integrations/specsmd/src/models/cli/context.ts", "line_start": 228, "line_end": 228, "symbol": "loadBolt", "snippet": "warnings: read.pin.warnings," },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/cli/context.ts:228", "role": "source", "note": "warnings stored; grep shows no other consumer of `.warnings` in src/models/cli" },
+        { "ref": "integrations/specsmd/src/models/cli/resolve.ts:111", "role": "missing-guard", "note": "bolt.warnings ignored; guard: `for (const w of bolt.warnings) context.logger.warn(`bolt ${bolt.id}: ${w}`)` in resolve and freeze" },
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:143", "role": "sink", "note": "doctor skips bolts that are not planned/in-progress" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "legacy-executor-pin#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('resolve warns when executor is ignored in favour of models.pin', async () => {\n  const root = makeRoot();\n  const run = await runIn(root, ['resolve', '--stage', STAGES[0], '--bolt', 'both-fields']);\n  expect(run.code).toBe(0);\n  expect(run.stderr).toContain('executor ignored, models.pin wins');\n});"
+      },
+      "recommendation": "Emit LoadedBolt.warnings on stderr (plain) or in the result (JSON envelope) from resolve and freeze, or remove the field if doctor is the only intended channel.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "doctor warns about an empty executor that the pin reader ignores",
+      "claim": "doctor's bolt scan treats any non-null `executor` as present, while readBoltPin treats `executor: \"\"` as absent, so doctor reports 'legacy executor field; use models.pin' (or 'executor ignored, models.pin wins') for a field the resolver never reads.",
+      "trigger": "A planned bolt.md with `executor: \"\"` (or `executor:` set to an empty string by a template) and no models.pin; `aidlc-models doctor` prints `bolt <id>: legacy executor field; use models.pin` while `resolve --bolt <id>` uses no legacy pin and no note.",
+      "impact": "A spurious warning in doctor output; no resolution impact. Same divergence class: doctor's `pinned` check is `isRecord(models.pin)` instead of the validated pin of readBoltModels.",
+      "location": { "file": "integrations/specsmd/src/models/cli/doctor.ts", "line_start": 143, "line_end": 147, "symbol": "boltWarnings", "snippet": "if (!started || executor === undefined || executor === null) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:143", "role": "missing-guard", "note": "guard: add `|| executor === \"\"`, or derive the warning from readBoltPin(data, ...).warnings / .legacy" },
+        { "ref": "integrations/specsmd/src/models/resolve/pin.ts:58-59", "role": "spec", "note": "pin reader: executor !== undefined && executor !== null && executor !== \"\"" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "doctor-command#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('doctor does not warn about an empty executor', async () => {\n  const root = makeRoot();\n  writeIn(root, 'memory-bank/bolts/empty-exec/bolt.md', '---\\nid: empty-exec\\ntype: tdd-verified-construction-bolt\\nstatus: planned\\nexecutor: \"\"\\n---\\n');\n  const run = await runIn(root, ['doctor', '--json']);\n  expect(parseJson(run.stdout).warnings).not.toContainEqual(expect.stringContaining('bolt empty-exec'));\n});"
+      },
+      "recommendation": "Use the same presence rule as readBoltPin (ideally call it) when doctor classifies legacy executor fields.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Invalid --risk value is reported as an error in bolt.md",
+      "claim": "parseRisk output from the command line is validated by assessComplexity, whose issues use file 'bolt.md' and path models.complexity.risk; withBoltFile then rewraps them with the real bolt file path, so a bad CLI flag is reported as invalid content of bolt.md.",
+      "trigger": "`aidlc-models complexity --bolt alpha --risk secruity` prints `.../memory-bank/bolts/alpha/bolt.md: invalid model configuration\\n  models.complexity.risk[0]: unknown risk flag \"secruity\"`, though bolt.md is valid and untouched.",
+      "impact": "The user is sent to edit bolt.md instead of fixing the option. Exit code 5 is correct; message only.",
+      "location": { "file": "integrations/specsmd/src/models/cli/complexity.ts", "line_start": 111, "line_end": 120, "symbol": "complexityCommand", "snippet": ": parseRisk(risk)," },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/cli/complexity.ts:118", "role": "source", "note": "CLI flags passed to the bolt-file validator" },
+        { "ref": "integrations/specsmd/src/models/complexity/rubric.ts:86-89", "role": "sink", "note": "issue path models.complexity.risk[i], file bolt.md" },
+        { "ref": "integrations/specsmd/src/models/cli/context.ts:230-231", "role": "sink", "note": "rewrap with the bolt file path" },
+        { "ref": "integrations/specsmd/src/models/cli/complexity.ts:118", "role": "missing-guard", "note": "guard: validate parseRisk(risk) against RISK_FLAGS first and throw `new ModelsInputError(`invalid --risk flag ...; expected one of ${RISK_FLAGS.join(\", \")}`)`" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('unknown --risk flag names the option, not bolt.md', async () => {\n  const root = makeRoot();\n  const run = await runIn(root, ['complexity', '--bolt', 'rubric-bolt', '--risk', 'secruity']);\n  expect(run.code).toBe(5);\n  expect(run.stderr).toContain('--risk');\n  expect(run.stderr).not.toContain('bolt.md');\n});"
+      },
+      "recommendation": "Validate --risk flags as command input (ModelsInputError naming --risk) before calling the rubric.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "resolve-command#AC-3",
+      "title": "freeze: unknown bolt type error names the constant bolt.md",
+      "claim": "freezeBolt throws ModelConfigError('bolt.md', type: unknown bolt type) from boltTypeStages, and the freeze command calls it outside withBoltFile, so the message does not name the real bolt file, contrary to plan D6.",
+      "trigger": "bolt.md with `type: custom-bolt` (passes loadBolt's non-empty check) and `aidlc-models freeze --bolt <id>`: stderr reads `error: bolt.md: invalid model configuration\\n  type: unknown bolt type \"custom-bolt\"`.",
+      "impact": "With many bolts the user cannot tell which file is meant from the message alone (the bolt id is on the command line, so low).",
+      "location": { "file": "integrations/specsmd/src/models/cli/freeze.ts", "line_start": 33, "line_end": 40, "symbol": "freezeCommand", "snippet": "const frozen = await freezeBolt({" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:74", "role": "source", "note": "constant file name" },
+        { "ref": "integrations/specsmd/src/models/cli/freeze.ts:33", "role": "missing-guard", "note": "guard: validate `boltTypeStages(bolt.type)` inside `withBoltFile(bolt.file, ...)` before freezeBolt" },
+        { "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:135-137", "role": "spec", "note": "D6: for bolt.md the message names the bolt file path" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "resolve-command#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('unknown bolt type names the bolt file', async () => {\n  const root = makeRoot();\n  patchIn(root, 'memory-bank/bolts/alpha/bolt.md', (t) => t.replace(/^type: .*$/m, 'type: custom-bolt'));\n  const run = await runIn(root, ['freeze', '--bolt', 'alpha']);\n  expect(run.code).toBe(5);\n  expect(run.stderr).toContain('memory-bank/bolts/alpha/bolt.md');\n});"
+      },
+      "recommendation": "Report bolt-type errors with the bolt file path, for example by checking the type through withBoltFile before freezing.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": null,
+      "title": "doctor skips the staleness warning for an unparseable discovered_at",
+      "claim": "discovered_at is validated only as a string; Date.parse of a non-date string yields NaN, `NaN > maxAge` is false, and the staleness check silently passes.",
+      "trigger": "model-selection.yaml with `discovery: { max_age_days: 30 }` and `clients.claude-code.discovered_at: \"2026-13-45\"` (or \"last week\"): doctor prints no staleness warning and no warning about the malformed date.",
+      "impact": "Stale discovery goes unreported; models may be outdated. The staleness story (discovery-staleness-check) belongs to a later bolt, so low.",
+      "location": { "file": "integrations/specsmd/src/models/cli/doctor.ts", "line_start": 186, "line_end": 189, "symbol": "clientWarnings", "snippet": "const days = Math.floor((Date.now() - Date.parse(at)) / DAY_MS);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/config/profiles.ts:220-221", "role": "source", "note": "only checkString" },
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:186", "role": "missing-guard", "note": "guard: `const parsed = Date.parse(at); if (Number.isNaN(parsed)) warnings.push(`client ${client}: discovered_at is not a date`); else ...`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('doctor warns about an unparseable discovered_at', async () => {\n  const root = makeRoot();\n  patchIn(root, PROJECT_REL, (t) => t.replace(/discovered_at: .*/, 'discovered_at: \"not-a-date\"'));\n  const run = await runIn(root, ['doctor', '--json']);\n  expect(parseJson(run.stdout).warnings).toContainEqual(expect.stringContaining('discovered_at'));\n});"
+      },
+      "recommendation": "Treat an unparseable discovered_at as a warning (or reject it in the loader) instead of skipping the age check.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "doctor-command#AC-4",
+      "title": "doctor warnings vanish with --log-level error or AIDLC_LOG_LEVEL=error",
+      "claim": "In plain mode doctor's warnings, which are part of its result (AC-4: 'a warning lists it'), are written through context.logger.warn and are therefore filtered out when the log level is error.",
+      "trigger": "`AIDLC_LOG_LEVEL=error aidlc-models doctor` (or `--log-level error`) with a planned bolt carrying `executor:`: the table prints, the legacy executor warning does not; `--json` still lists it.",
+      "impact": "In environments that lower log verbosity (CI), doctor silently loses its configuration warnings in text mode. Whether warnings are result or log is a design choice.",
+      "location": { "file": "integrations/specsmd/src/models/cli/doctor.ts", "line_start": 260, "line_end": 264, "symbol": "doctorCommand", "snippet": "context.logger.warn(warning);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:262", "role": "sink", "note": "" },
+        { "ref": "integrations/specsmd/src/shared/log.ts:43-55", "role": "source", "note": "level from --log-level, then AIDLC_LOG_LEVEL" },
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:260", "role": "missing-guard", "note": "guard: append a `warnings:` section to the text output, or write warnings to stderr unconditionally" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "doctor-command#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('doctor shows warnings regardless of log level', async () => {\n  const root = makeRoot();\n  const run = await runIn(root, ['doctor', '--log-level', 'error']);\n  expect(run.stdout + run.stderr).toContain('legacy executor field');\n});"
+      },
+      "recommendation": "Decide whether doctor warnings are command output; if so, print them independently of the log level.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can `aidlc-models complexity` and `aidlc-models freeze` run concurrently on the same bolt (isFrozen check at complexity.ts:96 precedes the bolt.md write at :135, so a freeze between them freezes the old level)?",
+      "why_unresolved": "Orchestrator call order for these commands is not specified in the plan; reported only as a question."
+    },
+    {
+      "question": "Should `resolve --bolt <id> --client <other>` against a bolt frozen for a different client return the frozen client silently (resolve.ts core frozen path) or fail/warn?",
+      "why_unresolved": "Frozen-wins behavior predates this bolt and the plan does not address the --client override against a frozen assignment."
+    },
+    {
+      "question": "Does Node's recursive mkdir on a path that exists as a regular file raise EEXIST (assumed for finding unwrapped-error) on every supported Node version?",
+      "why_unresolved": "Not executed; the hook allows only read-only commands and no existing test covers the case. The open()/EACCES trigger of the same finding does not depend on it."
+    }
+  ]
+}
