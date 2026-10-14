@@ -1,19 +1,65 @@
 // EN: Model usage summary table of `bolt.md` between fixed markers (decisions D8, D9).
 // RU: Сводная таблица использования моделей в `bolt.md` между фиксированными маркерами (решения D8, D9).
+import { writeAtomic } from "../../shared/fs-atomic.js";
+import { readBoltDocument } from "../cli/context.js";
 import type { ProjectRules } from "../config/types.js";
+import { priceOf } from "../report/report.js";
 import type { RunRecord } from "./types.js";
-
-// EN: Sentinel of a stub body; the implementation replaces the stub.
-// RU: Сигнальная ошибка тела-заглушки; реализация заменяет заглушку.
-class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`${what} is not implemented`);
-    this.name = "NotImplementedError";
-  }
-}
 
 export const SUMMARY_START = "<!-- aidlc-models:summary:start -->";
 export const SUMMARY_END = "<!-- aidlc-models:summary:end -->";
+
+const SECTION_TITLE = "### Model Usage";
+const HEADER =
+  "| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |";
+const SEPARATOR = "| --- | --- | --- | --- | --- | --- | --- | --- |";
+const NO_DELEGATIONS = "| no delegations | | | | | 0 | 0 | 0.0000 |";
+
+// EN: Cells of a row: stage, executor, tier, model, effort.
+// RU: Ячейки строки: стадия, исполнитель, уровень, модель, усилие.
+type RowKey = readonly [string, string, string, string, string];
+
+const cell = (text: string): string => text.replaceAll("|", "\\|");
+
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+function keyOf(record: RunRecord): RowKey {
+  return [
+    record.stage,
+    record.executor,
+    record.tier ?? "-",
+    record.observed_model ?? record.model ?? "-",
+    record.effort ?? "-",
+  ];
+}
+
+function rowOf(
+  key: RowKey,
+  group: readonly RunRecord[],
+  prices: ProjectRules["prices"],
+): string {
+  const known = group.filter(
+    (record) =>
+      record.usage.input_tokens !== null && record.usage.output_tokens !== null,
+  );
+  const tokens = known.reduce(
+    (sum, record) =>
+      sum +
+      (record.usage.input_tokens ?? 0) +
+      (record.usage.output_tokens ?? 0),
+    0,
+  );
+  const costs = group.map((record) => priceOf(record, prices));
+  const cost = costs.some((value) => value === null)
+    ? "unknown"
+    : costs.reduce<number>((sum, value) => sum + (value ?? 0), 0).toFixed(4);
+  return `| ${[
+    ...key.map(cell),
+    String(group.length),
+    known.length === 0 ? "unknown" : String(tokens),
+    cost,
+  ].join(" | ")} |`;
+}
 
 /**
  * EN: The table (header, separator, rows; no trailing newline) of the records with prices of `prices`.
@@ -23,9 +69,25 @@ export function renderModelSummary(
   records: readonly RunRecord[],
   prices: ProjectRules["prices"],
 ): string {
-  throw new NotImplementedError(
-    `renderModelSummary/${String(records.length)}/${String(Object.keys(prices).length)}`,
-  );
+  const groups = new Map<string, { key: RowKey; group: RunRecord[] }>();
+  for (const record of records) {
+    const key = keyOf(record);
+    const id = JSON.stringify(key);
+    const entry = groups.get(id) ?? { key, group: [] };
+    entry.group.push(record);
+    groups.set(id, entry);
+  }
+  const rows = [...groups.values()]
+    .sort((a, b) => {
+      const index = a.key.findIndex((part, i) => part !== b.key[i]);
+      return index === -1 ? 0 : compare(a.key[index] ?? "", b.key[index] ?? "");
+    })
+    .map(({ key, group }) => rowOf(key, group, prices));
+  return [
+    HEADER,
+    SEPARATOR,
+    ...(rows.length === 0 ? [NO_DELEGATIONS] : rows),
+  ].join("\n");
 }
 
 /**
@@ -33,23 +95,35 @@ export function renderModelSummary(
  * RU: Заменяет содержимое между маркерами тела таблицей, иначе дописывает раздел `### Model Usage`.
  */
 export function applyModelSummary(body: string, table: string): string {
-  throw new NotImplementedError(
-    `applyModelSummary/${String(body.length)}/${String(table.length)}`,
-  );
+  const start = body.indexOf(SUMMARY_START);
+  const end = body.indexOf(SUMMARY_END);
+  const once =
+    start !== -1 &&
+    start === body.lastIndexOf(SUMMARY_START) &&
+    end === body.lastIndexOf(SUMMARY_END) &&
+    start + SUMMARY_START.length <= end;
+  if (once) {
+    return `${body.slice(0, start + SUMMARY_START.length)}\n${table}\n${body.slice(end)}`;
+  }
+  const separator = body === "" ? "" : body.endsWith("\n") ? "\n" : "\n\n";
+  return `${body}${separator}${SECTION_TITLE}\n\n${SUMMARY_START}\n${table}\n${SUMMARY_END}\n`;
 }
 
 /**
  * EN: Writes the summary into the body of the bolt file atomically; the frontmatter stays byte-identical.
  * RU: Атомарно записывает сводку в тело файла болта; frontmatter остается побайтно прежним.
  */
-export function writeBoltSummary(
+export async function writeBoltSummary(
   boltFile: string,
   records: readonly RunRecord[],
   prices: ProjectRules["prices"],
 ): Promise<void> {
-  return Promise.reject(
-    new NotImplementedError(
-      `writeBoltSummary/${boltFile}/${String(records.length)}/${String(Object.keys(prices).length)}`,
-    ),
+  const document = await readBoltDocument(boltFile);
+  const bytes = document.toBytes();
+  const head = bytes.subarray(0, bytes.length - document.body.length);
+  const body = applyModelSummary(
+    document.body.toString("utf8"),
+    renderModelSummary(records, prices),
   );
+  await writeAtomic(boltFile, Buffer.concat([head, Buffer.from(body, "utf8")]));
 }

@@ -17,7 +17,7 @@ with run logs, and transcripts); `src/models/runs/test-helpers.ts` holds the bui
 
 One expectation of an earlier bolt changes because the commands `record`, `summary` and `report` are registered in
 `src/models/cli/main.ts`: `src/models/cli/resolve.test.ts` ("command line exposes the four commands and rejects wrong
-usage") lists seven commands instead of four. The test title is unchanged.
+usage") checks that the four model-resolution-cli commands are present (expect.arrayContaining). The test title is unchanged.
 
 Defined by the stubs (the contract for the implementation): the shapes `QualitySignals`, `CostRow`, `UsageUnknownRow`,
 `BaselineResult`, `ReportTotals`, `Report` and `ReportInput` in `src/models/report/report.ts`. `--json` of `report`
@@ -201,3 +201,10 @@ a check against a live Orca runtime is outside this bolt.
 ## Extensions
 
 None yet.
+
+## Amendments
+
+Conflict `c-fe2ca997d518` (resolved test-wrong, Egor Morozov, delegated) led to two amendments; titles unchanged:
+
+- `integrations/specsmd/src/models/runs/record.test.ts` ("rejects bad targets, stage keys, token counts and option combinations with exit 5"): `rec(["--input-tokens", "-1"])` became `rec(["--input-tokens=-1"])`, because `parseArgs` in strict mode rejects a separate value that starts with `-` as a usage error (exit 2) before the command runs; the `=` form reaches the validation of D6 (exit 5).
+- `integrations/specsmd/src/models/cli/resolve.test.ts` ("command line exposes the four commands and rejects wrong usage"): the command list assertion is `expect.arrayContaining(["complexity", "doctor", "freeze", "resolve"])` (shared amendment for all parallel bolts; replaces the seven-name list).

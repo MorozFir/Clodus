@@ -1,0 +1,23 @@
+{
+  "bolt": "model-delegation-run-records",
+  "conflicts": [
+    {
+      "created": "2026-10-14T20:44:39Z",
+      "id": "c-fe2ca997d518",
+      "reason": "Plan D6 says non-negative integer token options are rejected with exit 5 and the test passes the separate arguments '--input-tokens -1'; the shared command line framework (src/shared/cli.ts, outside the owned paths) parses with node:util parseArgs strict, which rejects a string option value starting with a dash as ambiguous and the framework maps that to a usage error with exit 2 before any command code runs, so exit 5 is unreachable inside the owned files. Either the test should use '--input-tokens=-1' or the plan should accept exit 2.",
+      "ref": "run-record-log#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-14T20:45:01Z",
+        "files": [
+          "integrations/specsmd/src/models/runs/record.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/runs/record.test.ts::record command > rejects bad targets, stage keys, token counts and option combinations with exit 5"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

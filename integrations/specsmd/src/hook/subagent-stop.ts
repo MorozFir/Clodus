@@ -13,6 +13,10 @@ import {
 import { logEvent } from "../gate/loop/state.js";
 import type { PendingOutput } from "../gate/loop/types.js";
 import { extractTraceability } from "../gate/tests/traceability.js";
+import {
+  STAGE_OF_AGENT_TYPE,
+  captureSubagentUsage,
+} from "../models/runs/capture.js";
 import { discoverActive, type GuardView } from "./active.js";
 import type { HookEnv } from "./pre-tool-use.js";
 import { mutateState } from "./state-update.js";
@@ -150,15 +154,19 @@ function outputProblem(
   return null;
 }
 
-/**
- * EN: Blocks the first stop of a verifier or refuter run whose output is missing or invalid; allows every other stop.
- * RU: Блокирует первую остановку запуска верификатора или рефьютера с отсутствующим или невалидным выходным файлом;
- * RU: остальные остановки разрешает.
- */
-export async function subagentStop(
+// EN: The decision and whether the stop marked the role `failed` (the second stop without a valid output).
+// RU: Решение и признак того, что остановка пометила роль как `failed` (вторая остановка без валидного вывода).
+interface StopOutcome {
+  readonly decision: StopDecision;
+  readonly failed: boolean;
+}
+
+const PLAIN_ALLOW: StopOutcome = { decision: ALLOW_STOP, failed: false };
+
+async function decideStop(
   input: HookInput,
   env: HookEnv,
-): Promise<StopDecision> {
+): Promise<StopOutcome> {
   const role = roleOfAgentType(input.agentType);
   const agentId = input.agentId;
   if (
@@ -167,11 +175,11 @@ export async function subagentStop(
     !RUN_ID.test(agentId) ||
     input.cwd === undefined
   ) {
-    return ALLOW_STOP;
+    return PLAIN_ALLOW;
   }
   const root = findWorktreeRoot(input.cwd);
   if (root === null) {
-    return ALLOW_STOP;
+    return PLAIN_ALLOW;
   }
   for (const view of discoverActive(root, env.stderr)) {
     const entry = expectation(view, agentId, role);
@@ -180,7 +188,7 @@ export async function subagentStop(
     }
     const problem = outputProblem(root, view, entry);
     if (problem === null) {
-      return ALLOW_STOP;
+      return PLAIN_ALLOW;
     }
     let decision: StopDecision = ALLOW_STOP;
     try {
@@ -215,9 +223,66 @@ export async function subagentStop(
       env.stderr(
         `aidlc-hook: cannot take the verification lock or write the state of ${agentId} (${error instanceof Error ? error.message : String(error)}); the stop is allowed to avoid a loop\n`,
       );
-      return ALLOW_STOP;
+      return PLAIN_ALLOW;
     }
-    return decision;
+    return { decision, failed: decision.kind === "allow" };
   }
-  return ALLOW_STOP;
+  return PLAIN_ALLOW;
+}
+
+// EN: Records the run of an allowed stop of an `aidlc-*` subagent in the log of the first active bolt; errors go to stderr.
+// RU: Записывает запуск разрешенной остановки субагента `aidlc-*` в журнал первого активного болта; ошибки идут в stderr.
+async function captureUsage(
+  input: HookInput,
+  env: HookEnv,
+  failed: boolean,
+): Promise<void> {
+  const agentType = input.agentType;
+  if (
+    agentType === undefined ||
+    !Object.hasOwn(STAGE_OF_AGENT_TYPE, agentType) ||
+    input.cwd === undefined
+  ) {
+    return;
+  }
+  try {
+    const root = findWorktreeRoot(input.cwd);
+    const view =
+      root === null ? undefined : discoverActive(root, () => undefined)[0];
+    if (root === null || view === undefined) {
+      return;
+    }
+    await captureSubagentUsage({
+      root,
+      bolt: view.bolt,
+      agentType,
+      ...(input.agentTranscriptPath === undefined
+        ? {}
+        : { transcriptPath: input.agentTranscriptPath }),
+      outcome: failed ? "failed" : "completed",
+      now: env.now,
+    });
+  } catch (error) {
+    env.stderr(
+      `aidlc-hook: cannot record the usage of ${agentType} (${error instanceof Error ? error.message : String(error)})\n`,
+    );
+  }
+}
+
+/**
+ * EN: Blocks the first stop of a verifier or refuter run whose output is missing or invalid; allows every other stop.
+ * EN: An allowed stop of an `aidlc-*` subagent also appends its run record (usage) to the log of the first active bolt.
+ * RU: Блокирует первую остановку запуска верификатора или рефьютера с отсутствующим или невалидным выходным файлом;
+ * RU: остальные остановки разрешает. Разрешенная остановка субагента `aidlc-*` также дописывает запись запуска (расход)
+ * RU: в журнал первого активного болта.
+ */
+export async function subagentStop(
+  input: HookInput,
+  env: HookEnv,
+): Promise<StopDecision> {
+  const { decision, failed } = await decideStop(input, env);
+  if (decision.kind === "allow") {
+    await captureUsage(input, env, failed);
+  }
+  return decision;
 }

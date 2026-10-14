@@ -338,7 +338,7 @@ describe("record command", () => {
         "unknown stage",
         ["record", "--bolt", BOLT, "--stage", "verify.implementr", ...tail],
       ],
-      ["negative tokens", rec(["--input-tokens", "-1"])],
+      ["negative tokens", rec(["--input-tokens=-1"])],
       ["fractional tokens", rec(["--output-tokens", "1.5"])],
       ["text tokens", rec(["--input-tokens", "many"])],
       ["failure without a failed outcome", rec(["--failure", "other"])],
