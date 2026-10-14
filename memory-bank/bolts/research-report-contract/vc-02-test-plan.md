@@ -181,7 +181,16 @@ properties:
   - { ref: "report-schema-and-validation#AC-4", test: "internal/research/report/property_test.go::TestRender_PropertyParseOfRenderEqualsReport" }
   - { ref: "citation-verification#AC-2", test: "internal/research/report/property_test.go::TestVerify_PropertyNormalizedSubstringIsFound" }
   - { ref: "citation-verification#AC-4", test: "internal/research/report/property_test.go::TestVerify_PropertyFixLeavesAValidReportWithoutFailingCitations" }
-extensions: {}
+extensions:
+  "f-514e6b60028b": { tests: ["internal/research/report/review_round1_test.go::TestVerify_DotSlashLocationIsConsistentWithValidate", "internal/research/tools/review_round1_test.go::TestReportTools_ValidateKeepsAcceptedLocationsVerifiable/dot_slash_prefix", "internal/research/tools/review_round1_test.go::TestReportTools_ValidateKeepsAcceptedLocationsVerifiable/absolute_path_inside_the_working_directory"], epoch: 3 }
+  "f-563d066d8d4b": { tests: ["internal/research/report/review_round1_test.go::TestVerify_FullCaseFoldingMatchesQuote"], epoch: 3 }
+  "f-bcd41c0099e1": { tests: ["internal/research/tools/review_round1_test.go::TestReportTools_ValidateAcceptsSavedMarkdown/service", "internal/research/tools/review_round1_test.go::TestReportTools_ValidateAcceptsSavedMarkdown/command"], epoch: 3 }
+  "f-b6b2c34bdf99": { tests: ["internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_research_directory", "internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_memory-bank_directory", "internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_target_file"], epoch: 3 }
+  "f-f641b22a608e": { tests: ["internal/research/report/review_round1_test.go::TestRender_BareCarriageReturnDoesNotStartNewLines"], epoch: 3 }
+  "f-724a445fd2ac": { tests: ["internal/research/report/review_round1_unix_test.go::TestVerify_InternalCitationOfNamedPipeReturnsPromptly"], epoch: 3 }
+  "f-dfad1c3d5f82": { tests: ["internal/research/report/review_round1_test.go::TestCheckSlug_TooLongSlugIsInvalid", "internal/research/tools/review_round1_test.go::TestReportTools_SaveTooLongSlugIsClientError"], epoch: 3 }
+  "f-850f2595a8d7": { tests: ["internal/research/report/review_round1_test.go::TestParse_SavedDocumentThatViolatesReportRulesIsRefused/Parse", "internal/research/report/review_round1_test.go::TestParse_SavedDocumentThatViolatesReportRulesIsRefused/Load"], epoch: 3 }
+  "f-dab4c8a02f3e": { tests: ["internal/research/report/review_round1_test.go::TestValidate_OutOfRangeAmountIsReportedAtItsPath"], epoch: 3 }
 ```
 
 ## Properties
@@ -196,4 +205,12 @@ none
 
 ## Extensions
 
-none
+- `f-514e6b60028b` (epoch 3): Internal citation './path:N' or absolute in-tree path validates but fails verification - `internal/research/report/review_round1_test.go::TestVerify_DotSlashLocationIsConsistentWithValidate`, `internal/research/tools/review_round1_test.go::TestReportTools_ValidateKeepsAcceptedLocationsVerifiable/dot_slash_prefix`, `internal/research/tools/review_round1_test.go::TestReportTools_ValidateKeepsAcceptedLocationsVerifiable/absolute_path_inside_the_working_directory`
+- `f-563d066d8d4b` (epoch 3): Quote matching uses simple case folding instead of full folding - `internal/research/report/review_round1_test.go::TestVerify_FullCaseFoldingMatchesQuote`
+- `f-bcd41c0099e1` (epoch 3): Validate entry points reject a saved Markdown report - `internal/research/tools/review_round1_test.go::TestReportTools_ValidateAcceptsSavedMarkdown/service`, `internal/research/tools/review_round1_test.go::TestReportTools_ValidateAcceptsSavedMarkdown/command`
+- `f-b6b2c34bdf99` (epoch 3): Save writes through symlinked memory-bank/research - `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_research_directory`, `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_memory-bank_directory`, `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_target_file`
+- `f-f641b22a608e` (epoch 3): Bare CR in a value breaks out of the indented block - `internal/research/report/review_round1_test.go::TestRender_BareCarriageReturnDoesNotStartNewLines`
+- `f-724a445fd2ac` (epoch 3): Internal citation naming a FIFO blocks verification - `internal/research/report/review_round1_unix_test.go::TestVerify_InternalCitationOfNamedPipeReturnsPromptly`
+- `f-dfad1c3d5f82` (epoch 3): Over-long slug is an internal error - `internal/research/report/review_round1_test.go::TestCheckSlug_TooLongSlugIsInvalid`, `internal/research/tools/review_round1_test.go::TestReportTools_SaveTooLongSlugIsClientError`
+- `f-850f2595a8d7` (epoch 3): No test covers refusal of an edited saved file (guard test, passes on current code) - `internal/research/report/review_round1_test.go::TestParse_SavedDocumentThatViolatesReportRulesIsRefused/Parse`, `internal/research/report/review_round1_test.go::TestParse_SavedDocumentThatViolatesReportRulesIsRefused/Load`
+- `f-dab4c8a02f3e` (epoch 3): Out-of-range amount reported as 'not a JSON document' - `internal/research/report/review_round1_test.go::TestValidate_OutOfRangeAmountIsReportedAtItsPath`
