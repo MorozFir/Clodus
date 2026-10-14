@@ -35,6 +35,15 @@ key that is not a plain role segment; `resolveFromDefinition` returns `{ stage, 
 - `integrations/specsmd/src/models/catalog/definition.ts` - `ROLE_PREFIX` (final value), functions raise the sentinel
 - `integrations/specsmd/src/models/catalog/coverage.ts` - empty `STAGE_MAPPING` and `NON_STAGE_SKILLS`, functions raise the sentinel
 
+## Extensions
+
+- `f-617bb7caaaf1` (epoch 2): frontmatter model is YAML (comment, quotes) - `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 trailing yaml comment is not part of the model`, `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 double quoted model value is read`, `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 single quoted model value is read`
+- `f-f64783aa2d90` (epoch 2): BOM before frontmatter - `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f64783aa2d90 byte order mark before the frontmatter is ignored`
+- `f-a03fd44bed5a` (epoch 2): model inherit is no model - `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-a03fd44bed5a inherit means no definition model`
+- `f-ae4fcbd7bdec` (epoch 2): leading dash is not a model - `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-ae4fcbd7bdec model value starting with a dash is not a model`
+- `f-f40e0f8219e6` (epoch 2): unreadable definition path - `integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f40e0f8219e6 unreadable definition path is a config error`
+- `f-8023012700e7` (epoch 2): all role files match the catalogue (may already pass) - `integrations/specsmd/src/models/catalog/coverage-findings.test.ts::coverage findings > f-8023012700e7 every role definition file matches the catalogue at medium`
+
 ## Traceability
 
 The gates read exactly one fenced block with the info string `yaml aidlc-traceability` from this file, so keep a
@@ -58,4 +67,11 @@ criteria:
 properties:
   - { ref: "built-in-stage-catalogue#EC-1", test: "integrations/specsmd/src/models/catalog/catalogue.test.ts::built-in catalogue > any string outside the key form fails naming the key (property)" }
   - { ref: "built-in-stage-catalogue#AC-1", test: "integrations/specsmd/src/models/catalog/catalogue.test.ts::built-in catalogue > stage defaults stay on the scales for every key and complexity (property)" }
+extensions:
+  "f-617bb7caaaf1": { tests: ["integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 trailing yaml comment is not part of the model", "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 double quoted model value is read", "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 single quoted model value is read"], epoch: 2 }
+  "f-f64783aa2d90": { tests: ["integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f64783aa2d90 byte order mark before the frontmatter is ignored"], epoch: 2 }
+  "f-a03fd44bed5a": { tests: ["integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-a03fd44bed5a inherit means no definition model"], epoch: 2 }
+  "f-ae4fcbd7bdec": { tests: ["integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-ae4fcbd7bdec model value starting with a dash is not a model"], epoch: 2 }
+  "f-f40e0f8219e6": { tests: ["integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f40e0f8219e6 unreadable definition path is a config error"], epoch: 2 }
+  "f-8023012700e7": { tests: ["integrations/specsmd/src/models/catalog/coverage-findings.test.ts::coverage findings > f-8023012700e7 every role definition file matches the catalogue at medium"], epoch: 2 }
 ```

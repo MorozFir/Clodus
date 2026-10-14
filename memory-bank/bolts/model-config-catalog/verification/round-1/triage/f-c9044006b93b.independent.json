@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-catalog",
+  "round": 1,
+  "finding": "f-c9044006b93b",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/catalog/definition.ts:24-45", "note": "documented contract of readDefinitionModel: null for a missing file, a missing or malformed value, or a non-role key" },
+    { "ref": "integrations/specsmd/src/models/catalog/definition.ts:47-63", "note": "resolveFromDefinition documented to return null for any other stage or when the definition has no model" },
+    { "ref": "memory-bank/intents/model-selection/units/model-config/stories/built-in-stage-catalogue.md:25", "note": "AC-2 only requires the six well-formed verify.* definitions to resolve with source definition; it says nothing about malformed definitions" },
+    { "ref": "memory-bank/bolts/model-config-catalog/vc-01-plan.md:103-105", "note": "D6: the bolt delivers the fallback returning null; the error reporting stays in model-resolution-core (design 2.5)" },
+    { "ref": "memory-bank/intents/model-selection/design.md:131-132", "note": "design 2.5 defines only the resolution for verify.* and the exit-3 failure for other stages, no distinct malformed-definition error" },
+    { "ref": "integrations/specsmd/src/models/catalog/definition.test.ts:55-63", "note": "a definition without a model line yielding null is the locked, specified behavior" },
+    { "ref": "memory-bank/standards/coding-standards.md:121-123", "note": "the error-handling standard names the error type pattern only; it does not forbid an absent-value null return" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resolveFromDefinition must distinguish a malformed or missing verify.* definition from a non-verify stage instead of returning null. The code does collapse these cases into null (definition.ts:34-44, 61-63), but that is the documented contract of both functions, the plan D6 contract that leaves error reporting to model-resolution-core, and a behavior asserted by definition.test.ts:55-63. Neither AC-2, design 2.5 nor the error-handling standard asks this bolt for a typed error on a malformed definition, and the misleading resolver message the impact describes belongs to a caller that does not exist yet, so the finding asks for behavior the spec does not require."
+}
