@@ -6,8 +6,8 @@
 
 - **Bolt:** `research-report-contract`
 - **Rounds:** 2
-- **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 0
+- **Last decision:** escalate (no-progress)
+- **Open load-bearing:** 1
 
 | Status | Count |
 |---|---|
@@ -29,17 +29,9 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
-| 2 | security: ok, functional: ok, edge-case: ok | none | none | none | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 1 | none |
 
 ## Open load-bearing
-
-none
-
-## Needs decision
-
-none
-
-## Open advisory
 
 ### f-0cc75d5f96ab
 
@@ -52,6 +44,12 @@ none
 - **Spec:** `report-schema-and-validation#AC-4`
 - **Tests:** none
 - **Resolution:** none
+
+## Needs decision
+
+none
+
+## Open advisory
 
 ### f-8b0e3e16290e
 
