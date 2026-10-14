@@ -2,7 +2,7 @@
 unit: model-resolution
 intent: model-selection
 created: 2026-10-14T17:08:16Z
-last_updated: 2026-10-14T19:12:19Z
+last_updated: 2026-10-14T19:50:18Z
 ---
 
 # Construction Log: model-resolution
@@ -45,6 +45,8 @@ last_updated: 2026-10-14T19:12:19Z
 | 2026-10-14T18:39:19Z | model-resolution-cli | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated) |
 | 2026-10-14T18:51:13Z | model-resolution-cli | stage-complete | test → implement (red-0-1 pass 50/50: 43 not-implemented, 7 assertion; lock epoch 1; CP-B approved by Egor Morozov, delegated) |
 | 2026-10-14T19:12:19Z | model-resolution-cli | stage-complete | implement → verify (conflicts c-f029d7722e3b, c-ed4f6cacb8d2 test-wrong, lock epochs 2-3; green-0-1 pass) |
+| 2026-10-14T19:50:02Z | model-resolution-cli | stage-complete | verify → report: round 1 escalate decision-needed, extra round fixed 10 findings (lock epoch 4, green-1-1), round 2 escalate decision-needed, settled (D30, 4 deferred, 1 accepted), decide done clean; 1 refuted, 7 accepted (1 accepted, 6 deferred) by Egor Morozov (delegated) |
+| 2026-10-14T19:50:18Z | model-resolution-cli | complete | CP-C approved by Egor Morozov (delegated); complete-check pass; all 5 stages done |
 
 ## Execution Summary
 
@@ -52,11 +54,12 @@ last_updated: 2026-10-14T19:12:19Z
 |--------|-------|
 | Original bolts planned | 3 |
 | Current bolt count | 3 |
-| Bolts completed | 1 |
-| Bolts in progress | 1 |
-| Bolts remaining | 2 |
+| Bolts completed | 2 |
+| Bolts in progress | 0 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes
 
 - model-resolution-core: six findings deferred to model-resolution-cli (f-de6043f7f488, f-08711a3c1662, f-0ad91d573339, f-a32bc594cc22, f-f964e9e29bfe) and to a model-config follow-up (f-8e6efecf638c); see the bolt's review-findings.md.
+- model-resolution-cli: carried findings f-de6043f7f488, f-08711a3c1662, f-0ad91d573339, f-a32bc594cc22, f-f964e9e29bfe fixed (D14-D18); six low findings deferred (launcher root resolution, freeze hint for an unreadable assignment, future discovered_at, unlistable bolts directory, linked memory-bank ancestor); see the bolt's review-findings.md.
