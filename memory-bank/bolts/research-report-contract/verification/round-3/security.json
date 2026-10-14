@@ -1,0 +1,59 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-report-contract",
+  "round": 3,
+  "role": "security",
+  "base_commit": "ea1e009a2b0ddc3e75a51e1c37236ba469f784a6",
+  "reviewed_tree": "f143326e64280b6476171349062a1413818757b5",
+  "coverage": [
+    { "file": "internal/research/report/types.go", "verdict": "no-sink", "note": "unchanged since round 2: types, echo truncation and ParseLocation; ParseLocation output reaches fs.FS only through verify.go, which adds fs.ValidPath and os.Root" },
+    { "file": "internal/research/report/source.go", "verdict": "no-sink", "note": "unchanged since round 2; read-only lookup over the fetch log of one session; session ids are random (precedent G2)" },
+    { "file": "internal/research/report/persist.go", "verdict": "candidate", "note": "unchanged since round 2; Save stays confined by os.Root (openSaveRoot persist.go:151-171, Root.MkdirAll/OpenFile O_EXCL/Rename/Remove); frontmatter values are JSON-quoted (persist.go:209-217); Load passes content to Parse, which now converts CRLF to LF before stripFrontmatter and still ends in ValidateReport; no new sink" },
+    { "file": "internal/research/report/markdown.go", "verdict": "candidate", "note": "round-3 change re-checked against the round-1 CR breakout: block() now only maps CRLF to LF (markdown.go:95, 112); the bare-CR case is closed by Render calling ValidateReport first (markdown.go:52), and every free-text field (question, short_answer, created, claim, url, retrieved_at, location, quote, currency via collector.text; gaps, contradictions, providers via the list check) rejects a CR not followed by LF (validate.go:183, 319); confidence is an enum, amount is formatted by strconv; CommonMark has no other line terminators, so every rendered value line carries the indent. Parse leaves bare CR inside body lines but its result goes through ValidateReport (markdown.go:147) and is refused" },
+    { "file": "internal/research/report/validate.go", "verdict": "candidate", "note": "hasBareCR added to collector.text and to the string-list loop; cleanLocation allows absolute paths and a leading run of .. segments, but reads still go through verify.go relative(), fs.ValidPath and root.FS, so no escape follows from the relaxed rule; strict decoding unchanged" },
+    { "file": "internal/research/report/verify.go", "verdict": "candidate", "note": "only dottedCapitalI (U+0130 -> I before cases.Fold) added; no effect on which files are read; checkInternal still refuses non-ValidPath paths (verify.go:158) and reads through the supplied fs.FS (root.FS from report_service.go:145); the accepted quote-match oracle f-6aca329d7630 is still present, accepted, not re-reported; per-file 4 MiB cap (resource-exhaustion exclusion)" },
+    { "file": "internal/research/schema/report.schema.json", "verdict": "no-sink", "note": "embedded constant schema; the new location pattern is compiled by github.com/google/jsonschema-go, which uses Go regexp (RE2, linear), so no catastrophic backtracking" },
+    { "file": "internal/research/schema/schema.go", "verdict": "no-sink", "note": "compiles the embedded schema once; no input" },
+    { "file": "internal/research/tools/report_service.go", "verdict": "candidate", "note": "unchanged since round 2; save passes Root: cwd (report_service.go:193); verifyCitations opens os.Root on os.Getwd() (report_service.go:141-153); parseReport routes ---/# inputs to report.Parse (report_service.go:117), which now accepts CRLF documents and still ends in ValidateReport" },
+    { "file": "internal/research/tools/report_tools.go", "verdict": "no-sink", "note": "unchanged since round 2; save tool keeps Write: true and is filtered under --read-only" },
+    { "file": "internal/research/tools/report_commands.go", "verdict": "no-sink", "note": "unchanged since round 2; CLI arguments trusted (precedent G3); CLI save goes through Service.SaveReport and gets the same root confinement" },
+    { "file": "internal/research/tools/tools.go", "verdict": "no-sink", "note": "registration only" },
+    { "file": "internal/research/tools/commands.go", "verdict": "no-sink", "note": "subcommand wiring only" },
+    { "file": "internal/research/module_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/helpers_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/markdown_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/persist_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/property_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/review_round1_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/review_round1_unix_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/review_round2_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/source_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/validate_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/verify_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/schema/review_round2_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/schema/schema_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/commands_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/report_commands_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/report_tools_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/review_round1_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/review_round2_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/tools_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-b6b2c34bdf99", "state": "resolved", "evidence": "persist.go unchanged in round 3: Save opens os.Root at Root=cwd (internal/research/report/persist.go:166, internal/research/tools/report_service.go:193) and creates, renames and removes only through the root (persist.go:138, 231, 261, 264, 274)" },
+    { "id": "f-f641b22a608e", "state": "resolved", "evidence": "The round-3 change drops the CR-to-CRLF mapping (internal/research/report/markdown.go:95) but Render validates first (markdown.go:52) and validation now refuses a CR not followed by LF in every text field and list item (internal/research/report/validate.go:183, 319-321), so no value with a bare CR reaches block(); CRLF is split at LF (markdown.go:112) and each line gets the indent" },
+    { "id": "f-6aca329d7630", "state": "still-present", "evidence": "internal/research/report/verify.go:169 still matches a caller-chosen quote against any regular workspace file read through root.FS with no deny-list at verify.go:158; accepted by Egor Morozov, not re-reported" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Is memory-bank/research loaded into tool sessions (RAG indexing, wiki, agent context) by any component?",
+      "why_unresolved": "No loader for that directory exists in this tree; if one is added, persisted text from fetched pages becomes a prompt-injection path that rendering alone does not neutralize."
+    },
+    {
+      "question": "Will serve gain an HTTP transport exposing research_validate_report to remote clients?",
+      "why_unresolved": "No HTTP transport is present in internal/mcp; with one, the accepted quote-match oracle (f-6aca329d7630) and the explicit session_id lookup would cross a principal boundary and need re-assessment."
+    }
+  ]
+}
