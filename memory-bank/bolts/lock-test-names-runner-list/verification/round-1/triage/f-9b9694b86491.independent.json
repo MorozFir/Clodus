@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "finding": "f-9b9694b86491",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:193-203",
+      "note": "names are compared only when the source is the same and the file sha256 changed; a byte-identical file skips the name check"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:273-280",
+      "note": "a name difference in an unchanged file is warned and recorded as unchanged_name_changes"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/requirements.md:82-83",
+      "note": "FR-5: for a file whose hash is unchanged, names are not compared regardless of the source; the event is noted as unchanged_name_changes and a warning"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-01-plan.md:148-153",
+      "note": "approved requirement change by the bolt owner mandating exactly this exemption"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/additive-check-name-source.md:25",
+      "note": "AC-2 requires a violation when a test is removed from the file itself, which changes its hash"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the additive check must flag runner-listed names that disappear from a test file whose bytes are unchanged. lock.ts:193-195 skips the name comparison for an unchanged sha256 and lock.ts:273-280 records it as a warning and unchanged_name_changes, which is exactly what FR-5 (requirements.md:82-83) and the approved requirement change in vc-01-plan.md:148-153 prescribe. The cited AC-2 asks for a violation only when a test is removed from the file, so the behavior matches the spec and the reported gap is a request to change an approved requirement rather than a defect against it."
+}

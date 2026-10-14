@@ -59,7 +59,13 @@
 | `mutation_format` | нет | `mutation-testing-json` | Формат отчета команды мутационного тестирования |
 | `sentinel` | да | нет | Имя ошибки, которое красный шлюз принимает как `not-implemented` (`NotImplementedError`, `ErrNotImplemented`) |
 | `assertion_patterns` | нет | `assert.`, `require.`, `t.Error`, `t.Fatal`, `expect(` | Подстроки, которые блокировка считает проверками |
-| `skip_patterns` | нет | `t.Skip`, `.skip(`, `.only(`, `.todo(`, `xit(` | Подстроки, которые блокировка считает маркерами пропуска |
+| `skip_patterns` | нет | `t.Skip`, `.skip(`, `.only(`, `.todo(`, `xit(`, `.skipIf(`, `.runIf(` | Подстроки, которые блокировка считает маркерами пропуска; сопоставляются с компактным представлением кода (см. ниже) |
+
+`assertion_patterns` и `skip_patterns` - буквальные подстроки, которые считаются в коде тестового файла с
+затертыми комментариями и содержимым строк. Маркеры пропуска считаются в компактном представлении этого кода, из
+которого удалены пробелы перед `.` и `(` и после `.`, поэтому `it.skipIf (x)`, `it.skipIf/**/(x)` и `it . skipIf(x)`
+считаются как `.skipIf(`. Поэтому шаблон проекта, который сам содержит пробел перед `(` или рядом с `.`, никогда не
+совпадает; пишите шаблоны без пробелов.
 
 ### 3.3 Команды
 
@@ -74,6 +80,7 @@
 | `test_selected` | красный шлюз, повторные запуски стабильности | `{out}`, `{regex}` шаблон имени теста, `{packages}` пакеты Go (только целым аргументом) |
 | `coverage` | шаг зеленого шлюза `coverage` | `{dir}` или `{out}` |
 | `mutation` | шаг зеленого шлюза `mutation` | `{out}`; измененные файлы передаются в `AIDLC_CHANGED_FILES` (по одному пути в строке) |
+| `list` | `aidlc-gate lock`: имена тестов блокировки без запуска тестов ([цикл, 7.1](loop.md#test-names-of-the-lock)); необязательна, отсутствие равно `null` | `{out}` файл списка |
 
 Профиль `ts` этого репозитория:
 
@@ -95,10 +102,25 @@ ts:
     test_selected: [npx, vitest, run, --reporter=json, "--outputFile={out}", -t, "{regex}"]
     coverage: [npx, vitest, run, --coverage, --coverage.reporter=lcov, "--coverage.reportsDirectory={dir}"]
     mutation: null
+    list: [npx, vitest, list, "--json={out}"]
   report_format: vitest-json
   coverage_format: lcov
   sentinel: NotImplementedError
 ```
+
+`commands.list` по профилям:
+
+| Профиль | `commands.list` | Имена блокировки |
+|---------|-----------------|------------------|
+| `ts` | `[npx, vitest, list, "--json={out}"]` | имена, которые `vitest list` выводит для каждого загружаемого им тестового файла, без запуска тестов; файлы вне списка разбираются статически |
+| `go` | `null` | `go test -list` выводит только тесты верхнего уровня, поэтому у профиля нет команды списка: имена берутся из статического разбора, а подтесты с динамическим именем `t.Run` - из запуска `go test -json` командой `test_selected` ([цикл, 7.1](loop.md#test-names-of-the-lock)) |
+
+Команда списка запускается из корня репозитория один раз на каждый `aidlc-gate lock` как массив аргументов с
+таймаутом команд из раздела 3.7. Она должна завершиться с кодом `0` и записать в `{out}` JSON-массив записей со
+строковыми `name` и `file`; записи с файлом вне репозитория отбрасываются. Команду поддерживает только формат отчета
+`vitest-json`. Отсутствующий инструмент, ненулевой код завершения, таймаут, отсутствующий или неверный выходной файл
+не прерывают блокировку: каждый файл разбирается статически, а блокировка выводит предупреждение с причиной. Команда
+профиля `ts` опирается на корневой `vitest.config.ts` репозитория.
 
 Вспомогательные файлы тестов (хелперы, обвязки) и конфигурация запуска тестов входят в `test_globs`: они определяют,
 что доказывают тесты, поэтому пишутся только в тестовых фазах и хешируются блокировкой вместе с тестами.
@@ -142,7 +164,7 @@ ts:
 ### 3.6 Модель доверия к командам
 
 Каждая команда в `memory-bank/verification.yaml` (`build`, `typecheck`, `lint`, `test`, `test_selected`, `coverage`,
-`mutation`) и каждая команда, заданная переопределениями `verification:` в `bolt.md`, — доверенный входной ввод
+`mutation`, `list`) и каждая команда, заданная переопределениями `verification:` в `bolt.md`, — доверенный входной ввод
 репозитория. `aidlc-gate` запускает эти команды с правами пользователя, который его запустил, без песочницы. Команды —
 массивы аргументов и не передаются в shell: это исключает ошибки экранирования, но не ограничивает действия
 запущенной программы.
@@ -150,8 +172,8 @@ ts:
 Рекомендации для ревью:
 
 - Проверяйте изменение `memory-bank/verification.yaml` или ключа `verification:` в `bolt.md` как изменение
-  исполняемого кода: оно определяет, какие программы запустятся при следующих `aidlc-gate init`, `red`, `green` или
-  `checkpoint tests`.
+  исполняемого кода: оно определяет, какие программы запустятся при следующих `aidlc-gate init`, `red`, `lock`, `green`
+  или `checkpoint tests`.
 - Читайте эти файлы до запуска `aidlc-gate` в репозитории или ветке, автором которых вы не являетесь.
 - Ограничивайте команды инструментами, которые проект уже использует; избегайте команд, загружающих или
   устанавливающих программы, и абсолютных путей к программам вне репозитория.
@@ -161,7 +183,8 @@ ts:
 ### 3.7 Таймаут команд
 
 `timeouts.command_ms` - таймаут в миллисекундах каждого командного шага, который запускают `aidlc-gate red` и
-`aidlc-gate green` (build, typecheck, lint, test, stability, coverage, mutation). Это параметр среды выполнения, а не
+`aidlc-gate green` (build, typecheck, lint, test, stability, coverage, mutation), и команд, которые запускает
+`aidlc-gate lock` для получения имен тестов (`list` и `test_selected` для подтестов Go). Это параметр среды выполнения, а не
 правило проверки: шлюз читает его при каждом запуске и не сохраняет в снимок конфигурации, сделанный при `init`, поэтому
 изменение действует и на уже работающие циклы.
 
@@ -236,7 +259,7 @@ Global options:
 | `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | переходы без команды-владельца | Только `planning -> test-authoring` (после CP-A) и `deciding -> extending-tests`; другие переходы завершаются с кодом `2` и называют команду-владельца; текущая фаза — без изменений |
 | `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>`, необязательный `--reject` с `--reason <text>` | `planning`, `locking`, `reporting` | Записывает CP-A, CP-B (устанавливает `implementing`) или CP-C; с `--reject` записывает отказ (CP-B: возврат в `test-authoring`, см. раздел 12 руководства по циклу) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` с `--findings` | Красный шлюз; пишет `gates/red-<round>-<attempt>.json` |
-| `aidlc-gate lock` | `--bolt <id>` | `locking` (после прохождения красного шлюза), `extending-tests` | Эпоха 1, расширение или исправление `test-lock.json`; расширение и исправление устанавливают `implementing` |
+| `aidlc-gate lock` | `--bolt <id>` | `locking` (после прохождения красного шлюза), `extending-tests` | Эпоха 1, расширение или исправление `test-lock.json`; расширение и исправление устанавливают `implementing`; результат содержит `warnings` (выводятся и строками `warning:`) и `names_sources` (число файлов блокировки по источнику имен) |
 | `aidlc-gate green` | `--bolt <id>` | `implementing` | Зеленый шлюз; пишет `gates/green-<round>-<attempt>.json`; прохождение устанавливает `verifying` |
 | `aidlc-gate conflict` | `--bolt <id>`, `--test <test-id>`, `--ref <criterion>`, `--reason <text>` | `implementing` | Записывает конфликт спецификации и теста в `conflicts.json`; устанавливает `awaiting-human` |
 | `aidlc-gate conflict resolve` | `--bolt <id>`, `--conflict <c-id>`, `--as <test-wrong\|spec-wrong\|implementation-wrong>`, `--approved-by <name>` | `awaiting-human` | `test-wrong`: `extending-tests` с правом исправления; `spec-wrong`: прерывание, следующий шаг `bolt-replan`; `implementation-wrong`: `implementing` |
@@ -415,6 +438,10 @@ Global options:
 | `aidlc-gate: run "npm ci" at the repository root` (код завершения `5`) | `dist/` отсутствует | выполнить `npm ci` в корне репозитория |
 | `bolt <id> has type simple-construction-bolt; aidlc-gate works only with tdd-verified-construction-bolt` (код завершения `2`) | команда шлюза для типа bolt из upstream | указать `type: tdd-verified-construction-bolt` до старта bolt |
 | `lock <path> is held by pid <pid>; gave up after <ms> ms` (код завершения `1`) | красный или зеленый шлюз держит `verification/.lock` | дождаться завершения шлюза или увеличить `AIDLC_GATE_LOCK_TIMEOUT_MS` |
+| `warning: test names come from the static scan: <reason>` (`aidlc-gate lock`) | `commands.list` не задана, завершилась с ошибкой, превысила таймаут или не записала валидный вывод | ожидаемо для профиля `go`; иначе исправить команду списка (запустить ее вручную из корня репозитория) и повторить блокировку, пока фаза это позволяет |
+| `warning: <file>: Go subtest names come from the static scan: <reason>` (`aidlc-gate lock`) | запуск `go test -json` для динамических имен `t.Run` не удался или динамический тест не отчитал подтесты | исправить сборку или тест, который останавливается до цикла по таблице; до этого файл блокируется с `names_source: scan` и `unresolved_titles` |
+| `<file>: names source changed from runner to scan on a changed file; test names cannot be compared` (код завершения `3`) | измененный файл блокировки потерял имена от средства запуска (сбой списка, файл больше не в списке) | восстановить команду списка и повторить блокировку или записать конфликт, чтобы исправление покрыло файл |
+| `stability: locked tests not reported by the runner: <ids>; re-lock the test names or amend them through aidlc-gate conflict` (код завершения `3`) | заблокированные id отсутствуют во всех отчетах повторных запусков стабильности (`unreported_tests`) | заново заблокировать имена (расширение в цикле исправлений) или записать конфликт для исправления; это не нестабильность |
 
 Общие проверки:
 

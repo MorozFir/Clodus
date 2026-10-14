@@ -1,0 +1,258 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "84cfdca83d70323c12487108865217c4bf34d9dc",
+  "reviewed_tree": "dd53d8958da0b3b44794d4efa08098b094f5518a",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "reviewed", "note": "stability step traced through classify.ts (classifyOne: skipped and unfinished map to missing); EC-1 (no report -> all ids flaky, problem recorded) is allowed by the story edge-case table and matches green.ts:315-319 and :337" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "additiveViolations, snapshotTestFiles, createLock; scan names dedupe via test-scan.ts:357, runner names via lock.ts:117" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "reviewed", "note": "jsTests, argumentEnd, lex offsets (code has the same length as content)" },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.ts", "verdict": "reviewed", "note": "oneLine applied to output tail, error message and ConfigError message; timeout reason is a constant" },
+    { "file": "integrations/specsmd/src/gate/tests/gate-report.ts", "verdict": "reviewed", "note": "validator matches the schema; reports without the key stay valid" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "reviewed", "note": "stub file, type only" },
+    { "file": "integrations/specsmd/src/schema/gate-report.schema.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fail-multiline.mjs", "verdict": "reviewed", "note": "fixture" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported.test.ts", "verdict": "reviewed", "note": "read for the covered paths only" },
+    { "file": "integrations/specsmd/src/gate/tests/gate-report-unreported.test.ts", "verdict": "reviewed", "note": "read for the covered paths only" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-carried.test.ts", "verdict": "reviewed", "note": "skipped-test case uses a plain it(...) title, not skipIf/runIf" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-each-suite.test.ts", "verdict": "reviewed", "note": "read for the covered paths only" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts", "verdict": "reviewed", "note": "read for the covered paths only" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/bolt.md", "verdict": "skipped", "note": "bolt artifact, no code paths" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md", "verdict": "reviewed", "note": "criteria and interface contract" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan, no code paths" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/vc-03-implementation-notes.md", "verdict": "skipped", "note": "notes, no code paths" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/green-0-2.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/verification/state.json", "verdict": "skipped", "note": "loop state" },
+    { "file": "memory-bank/bolts/lock-test-names-unreported-signal/verification/test-lock.json", "verdict": "skipped", "note": "generated lock; read the fs-atomic.test.ts entry only" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "carried-f-e4234643ed2a#AC-1",
+      "title": "Scan fallback for runner-omitted names misses skipIf/runIf tests",
+      "claim": "The removal check now accepts a runner-omitted name only when the static scan records it, but the scanner's JS_CALL pattern does not match `it.skipIf(cond)(\"name\", ...)` or `it.runIf(cond)(...)`, so exactly the skipIf/runIf case the criterion names still yields a \"test removed\" violation.",
+      "trigger": "Previous epoch: a.test.ts runner names [\"one\", \"skipped one\"]; new content `it(\"one\", ...); it.skipIf(true)(\"skipped one\", ...)` with the file changed; the runner list returns [\"one\"]. scanTestFile records only \"one\" (the modifier list at test-scan.ts:131 has no skipIf/runIf, so the call is not matched), stillScanned lacks \"skipped one\" and createLock throws `a.test.ts: test removed \"skipped one\"`.",
+      "impact": "An extension lock of a file with a conditionally skipped test (e.g. integrations/specsmd/src/shared/fs-atomic.test.ts:269, skipped when the gate runs as root) is refused and needs a conflict amendment; the carried finding stays open for its stated case. Raised if the runner list really omits skipIf tests in common CI environments.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 215,
+        "line_end": 218,
+        "symbol": "additiveViolations",
+        "snippet": "namesSourceOf(after) === \"runner\" ? (scanNames.get(path) ?? []) : [];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:130-131", "role": "missing-guard", "note": "modifier chain is skip|only|todo|concurrent|sequential|fails|each|for; a guard would also accept `.skipIf(...)`/`.runIf(...)` followed by a second call holding the title, as the `.each` branch at :199-213 does for its table" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:215-218", "role": "sink", "note": "only names found by the scan escape the removal violation" },
+        { "ref": "integrations/specsmd/src/shared/fs-atomic.test.ts:269", "role": "source", "note": "real skipIf test in the repository" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock-carried.test.ts:187-188", "role": "test", "note": "the oracle uses plain it(\"skipped one\"), so the skipIf form is untested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "carried-f-e4234643ed2a#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a runner-omitted skipIf test is not reported as removed\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nit.skipIf(true)(\"skipped one\", () => { expect(2).toBe(2); });\\n';\n  const cwd = makeRepo({ \"a.test.ts\": content });\n  const previous = previousLock({ \"a.test.ts\": lockedFile(EARLIER, [\"one\", \"skipped one\"], \"runner\") });\n  const result = await attempt(cwd, configWith(listCommand(cwd, [\"one\"])), previous);\n  expect(result.violations).toEqual([]);\n});"
+      },
+      "recommendation": "Make the static scan record titles of skipIf/runIf calls (title in the second call), or otherwise make the scan names cover every conditionally skipped form the runner may omit.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": "carried-f-e4234643ed2a#AC-2",
+      "title": "Locked test moved into dead code escapes the removal check",
+      "claim": "Any name the static scan still sees in the new content suppresses the \"test removed\" violation, so a locked test that no longer runs at all (moved into an uncalled helper or an `if (false)` block) is dropped from the lock without a violation, a skip marker or a stability rerun.",
+      "trigger": "Previous epoch runner names [\"one\", \"two\"]; new content keeps `it(\"two\", () => { expect(2).toBe(2); })` but inside `function unused() { ... }` that is never called; the runner list returns [\"one\"]; the scan still records \"two\" (it does not know about reachability), assertions and skip markers are unchanged, so createLock accepts epoch 2 with tests [\"one\"]. green only reruns names in the new lock, so \"two\" is never checked again.",
+      "impact": "The additive check, which guards the oracle against weakening between epochs, no longer catches the removal of a locked test whose literal call stays in the file. Raised if the test author role can run lock extensions unattended; lowered if every extension is reviewed by a human.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 218,
+        "line_end": 218,
+        "symbol": "additiveViolations",
+        "snippet": "if (!after.tests.includes(test) && !stillScanned.includes(test)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:213-224", "role": "sink", "note": "a name present in the scan is never a violation, whatever the reason the runner omitted it" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:231-236", "role": "missing-guard", "note": "only an increase of skip markers is checked; a guard could require that a runner-omitted, still-scanned name is accompanied by a skip-type modifier on its call, or record it as an accepted omission in the amendment entry so the omission is visible" },
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:86-110", "role": "sink", "note": "stability reruns only the names stored in the new lock" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "carried-f-e4234643ed2a#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a locked test moved into dead code is still a violation\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nfunction unused() { it(\"two\", () => { expect(2).toBe(2); }); }\\n';\n  const cwd = makeRepo({ \"a.test.ts\": content });\n  const previous = previousLock({ \"a.test.ts\": lockedFile(EARLIER, [\"one\", \"two\"], \"runner\") });\n  const result = await attempt(cwd, configWith(listCommand(cwd, [\"one\"])), previous);\n  expect(result.violations).toEqual(['a.test.ts: test removed \"two\"']);\n});"
+      },
+      "recommendation": "Limit the exemption to names whose call is conditionally skipped (skip/skipIf/runIf/todo form), or surface every exempted name in the lock amendment entry so the omission is recorded and reviewable.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "unreported-locked-tests-signal#AC-1",
+      "title": "Skipped locked test reported as not-in-report with a re-lock hint",
+      "claim": "classifyOne maps a test that is in the report with status skipped (and an unfinished test without timeout or panic) to class missing, so a locked test that runs as skipped in every rerun lands in unreported_tests with reason not-in-report and the message tells the owner to re-lock names that are correct.",
+      "trigger": "A changed test file with locked id `src/shared/fs-atomic.test.ts::withLock > fails with a typed error and no partial state on a read-only directory` (it.skipIf(process.getuid?.() === 0)) and the gate running as root: every rerun reports the test as skipped -> class missing -> unreported, problem `re-lock the test names or amend them`.",
+      "impact": "The gate still fails, but the report states a false reason and points the bolt owner to a re-lock that does not fix a runtime skip; with the scan gap of the first finding the suggested re-lock is refused too. Raised if conditional skips are common in the project's CI.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 335,
+        "line_end": 336,
+        "symbol": "runGreenGate",
+        "snippet": "if (reported > 0 && [...classes].every((name) => name === \"missing\")) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/classify.ts:105-106", "role": "source", "note": "skipped -> missing with message \"test was skipped, not executed\"" },
+        { "ref": "integrations/specsmd/src/gate/tests/classify.ts:126", "role": "source", "note": "unfinished without timeout/panic -> missing" },
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:335", "role": "missing-guard", "note": "guard: keep the classification message per run and treat only \"planned test is not in the report\" as not-in-report; a skipped test gets its own reason or stays flaky" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "unreported-locked-tests-signal#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// fake test_selected command writes a vitest JSON report where the locked test has status \"skipped\" in all three reruns\nexpect(report.unreported_tests ?? []).toEqual([]);\nexpect(report.problems?.some((p) => p.includes(\"re-lock\"))).toBe(false);"
+      },
+      "recommendation": "Distinguish an id absent from the report from one present but skipped or unfinished; only the absent case is a naming mismatch.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "carried-f-b2ff9320ab87#AC-1",
+      "title": "Unreported-tests problem copies raw test ids into a CLI line",
+      "claim": "The new stability problem joins locked ids verbatim, and runner-listed titles can contain line breaks, so the `green gate failed` CLI line can be split into several lines, the same class the bolt fixed for lock warnings.",
+      "trigger": "A locked runner name from `it(\"a\\nforged-status: pass\", ...)` (vitest list returns the title with a real line break) in a changed test file whose rerun selection does not report it; the problem string and the line at commands-gates.ts:514 contain the line break.",
+      "impact": "Misleading CLI output for the orchestrator reading the line; the JSON report stays correct. Low because the title must contain a line break.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 352,
+        "line_end": 352,
+        "symbol": "runGreenGate",
+        "snippet": "`stability: locked tests not reported by the runner: ${unreported.map((item) => item.test).join(\", \")}; re-lock the test names or amend them through aidlc-gate conflict`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:514", "role": "sink", "note": "problems joined into one text line" },
+        { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:74", "role": "missing-guard", "note": "the same oneLine normalization (or JSON-quoting of each id) would close it" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "unreported-locked-tests-signal#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Quote or normalize each id when building the problem text.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "carried-f-295197454861#AC-1",
+      "title": "Non-literal each-suite name keeps comments and line breaks",
+      "claim": "The suite name is sliced from the raw content, so comments inside the title argument and line breaks of a multi-line title expression become part of the locked test names.",
+      "trigger": "`describe.each(rows)(\\n  format(\\n    row,\\n  ) /* title */,\\n  () => { it(\"a\", ...) })` is scanned; the name becomes `format(\\n    row,\\n  ) /* title */ > a` with embedded line breaks (argumentEnd works on the blanked code, but the slice uses content).",
+      "impact": "Scan-sourced lock names with line breaks reach selection patterns, the gate report and CLI lines; the name also changes when only a comment changes. Low: needs a multi-line or commented title expression in a scan-sourced file.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 229,
+        "line_end": 229,
+        "symbol": "jsTests",
+        "snippet": "const expression = content.slice(argsAt, end).trim();"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:13-15", "role": "source", "note": "lexed.code blanks comments; content keeps them" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:229", "role": "missing-guard", "note": "guard: build the name from content with comment ranges removed and whitespace runs collapsed, e.g. `.replace(/\\s+/g, \" \")` after dropping comment offsets taken from lexed.code" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "carried-f-295197454861#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const scan = scanTestFile(\"a.test.ts\", 'describe.each(rows)(\\n  fmt(\\n    r,\\n  ) /* t */,\\n  () => { it(\"a\", () => {}); });\\n', profile);\nexpect(scan.tests.every((name) => !/[\\r\\n]/.test(name) && !name.includes(\"/*\"))).toBe(true);"
+      },
+      "recommendation": "Normalize the expression text: drop comments and collapse whitespace into single spaces.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "carried-f-295197454861#AC-1",
+      "title": "Each-suite without inline callback borrows a later block as its body",
+      "claim": "When the callback of a non-literal each-suite is a reference (no inline body), the regex search from the title end finds the next `) {` or `=> {` anywhere later in the file, so tests of an unrelated later describe get the expression as an extra ancestor.",
+      "trigger": "`describe.each(rows)(title, runSuite);\\ndescribe(\"other\", () => { it(\"a\", () => {}); });` is scanned: bodyRange is taken from `describe(\"other\"`'s callback, and the test is recorded as `title > other > a` instead of `other > a`.",
+      "impact": "Wrong scan names for a scan-sourced file, which then never match the runner report and show up as unreported tests in green. Low: needs a referenced suite callback in a file whose names fall back to the scan; the same search exists for literal titles at :256 (pre-existing).",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 224,
+        "line_end": 228,
+        "symbol": "jsTests",
+        "snippet": "const callback = /(=>|\\))\\s*\\{/.exec(lexed.code.slice(end));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:224", "role": "missing-guard", "note": "guard: search only up to the closing parenthesis of the title call (closeParen from argsAt) and require the match to start the second argument" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:273-278", "role": "sink", "note": "ancestors are every node whose range contains the test" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "carried-f-295197454861#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const scan = scanTestFile(\"a.test.ts\", 'describe.each(rows)(title, runSuite);\\ndescribe(\"other\", () => { it(\"a\", () => {}); });\\n', profile);\nexpect(scan.tests).toEqual([\"other > a\"]);"
+      },
+      "recommendation": "Bound the callback search to the arguments of the same call.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "carried-f-b2ff9320ab87#AC-1",
+      "title": "oneLine keeps terminal control sequences of the output tail",
+      "claim": "oneLine replaces only CR/LF runs; ANSI escape sequences (cursor up, erase line), vertical tab, form feed and U+2028/U+2029 from the list command output stay in the single warning line.",
+      "trigger": "The list command fails and prints `\\x1b[1A\\x1b[2Klock epoch 2, 0 test file(s)` on stderr; the warning is one string without CR/LF, but a terminal moves the cursor up and overwrites the previous output line.",
+      "impact": "Visual forging of CLI output on a terminal; parsers that split on CR/LF only are not affected. Info: no demonstrated consumer that renders escapes.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/list-tests.ts",
+        "line_start": 74,
+        "line_end": 74,
+        "symbol": "oneLine",
+        "snippet": "return text.replace(/\\s*[\\r\\n]+\\s*/g, \" \").trim();"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:74", "role": "missing-guard", "note": "guard: also strip C0/C1 control characters and U+2028/U+2029, e.g. `.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+/g, \" \")`" }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "carried-f-b2ff9320ab87#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Remove control characters along with line breaks when flattening command output into a warning.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `vitest list --json` omit tests whose skipIf/runIf condition skips them at collection time?",
+      "why_unresolved": "Runner behaviour was not executed (memory limit); the lock of this bolt lists the skipIf test of fs-atomic.test.ts while not running as root, which says nothing about the root case. The severity of the first finding depends on it."
+    },
+    {
+      "question": "Is the dead-code exemption of the second finding reachable by a role that can run `aidlc-gate lock` without human review of the extension?",
+      "why_unresolved": "Depends on the orchestration policy for extension locks; overlaps with the security role (oracle integrity)."
+    }
+  ]
+}

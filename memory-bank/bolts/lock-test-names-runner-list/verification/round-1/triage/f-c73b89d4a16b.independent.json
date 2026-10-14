@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "finding": "f-c73b89d4a16b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:130-131",
+      "note": "JS_CALL requires `\\s*\\(` after the modifier chain, so `describe.each` followed by a backtick table never matches; the inner `it(\"x\")` is then recorded without the suite level"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:157-161",
+      "note": "titleQuote returns null for any title that does not start with a quote, such as an identifier"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:184-187",
+      "note": "a null title quote hits `continue` before the `unresolved += 1` at line 199, so `it.each([1])(n, ...)` adds 0"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:26",
+      "note": "AC-3 counts `.each` calls whose titles cannot be resolved, without limiting the table form or the title to literals"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-runner-list/vc-01-plan.md:75-81",
+      "note": "the plan contract only recognises `.each(<table>)(<title>, ...)` and counts only literal titles with substitutions or placeholders"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an `.each` call with a tagged-template table or a non-literal title is counted in unresolved_titles. JS_CALL at test-scan.ts:130-131 needs a parenthesis after `.each`, so a backtick table is never matched, and test-scan.ts:184-187 skips an identifier title before the counter at line 199, so both cases give 0 and the tagged-template suite level is dropped. That matches the narrower plan contract (vc-01-plan.md:75-81) but not the wording of AC-3, so the finding holds as an ambiguous criterion that needs the owner's decision, and low fits because only the scan fallback is affected."
+}

@@ -1,0 +1,201 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "337dfaa847978deaaae1613177eff1e21eff7395",
+  "reviewed_tree": "c667fd7a12df28c273956efe516b10610f697a49",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/tests/go-subtests.ts", "verdict": "reviewed", "note": "all paths of scanGoRuns, findDynamicRuns, importPaths, packageDynamicRuns, runDirectory, goSubtestNames. A dynamic function that passes without subtests (empty table or early return) resolves to its bare name: allowed by plan decision 5, not reported." },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "applyGoSubtestNames (changed) and its use of packageDynamicRuns/goSubtestNames; additiveViolations runner-to-scan rule (unchanged) for AC-4. The deleted per-file findDynamicRuns filter is replaced by packageDynamicRuns; no contract dropped." },
+    { "file": "integrations/specsmd/src/gate/tests/go-helpers.test.ts", "verdict": "reviewed", "note": "titles and fixtures read to check which boundary cases are covered" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-go-helpers.test.ts", "verdict": "reviewed", "note": "read for covered cases only" },
+    { "file": "integrations/specsmd/testdata/go-subtests/bench/bench_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/early/early_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/empty/empty_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/helpers/cases_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/helpers/plain_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/helpers/shared_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/skipped/skipped_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/utilpkg/table_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/go-subtests/utilpkg/testutil/testutil.go", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/bolt.md", "verdict": "skipped", "note": "bolt metadata, no executable paths" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/vc-01-plan.md", "verdict": "skipped", "note": "plan; read as spec input" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan document, no executable paths" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/vc-03-implementation-notes.md", "verdict": "skipped", "note": "notes document, no executable paths" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-0-2.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-0-3.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/state.json", "verdict": "skipped", "note": "loop state" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/test-lock.json", "verdict": "skipped", "note": "generated lock" },
+    { "file": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/construction-log.md", "verdict": "skipped", "note": "log document" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "go-subtest-owner-ranges#AC-1",
+      "title": "In-package tests of a test utility package are not widened by its helper",
+      "claim": "A dynamic helper in a non-_test.go file registers only the directory basename for importers and never its own directory, so a _test.go file in the same package that calls the helper without an import keeps functions = [] and is locked with runner-less scan names and unresolved_titles 0, silently without its cases.",
+      "trigger": "Locked files pkg/testutil/testutil.go (`func RunCases(t *testing.T, names []string)` with a dynamic `t.Run(name, ...)`) and pkg/testutil/testutil_test.go (`package testutil`, `func TestRunCases(t *testing.T) { RunCases(t, []string{\"a\", \"b\"}) }`). scanGoRuns of the test file finds no `.Run(` call, its directory is not in helperDirectories (the helper file is not _test.go) and it imports no package named testutil, so packageDynamicRuns returns no entry and no go test run is made.",
+      "impact": "The lock of a Go bolt omits TestRunCases/a and TestRunCases/b without warning and with unresolved_titles 0, which is the silent loss AC-1 forbids; later removal of those cases passes the additive check. Limited to utility packages that test their own helpers in-package (an ordinary layout); would be high if utility packages routinely had in-package table tests in the profiles in use.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+        "line_start": 253,
+        "line_end": 258,
+        "symbol": "packageDynamicRuns",
+        "snippet": "      utilityNames.add(posix.basename(directory));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:254-258", "role": "missing-guard", "note": "Guard: add the directory for every helper file, e.g. `helperDirectories.add(directory); if (!file.endsWith(\"_test.go\")) { utilityNames.add(posix.basename(directory)); }`" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:270", "role": "sink", "note": "`const widened = imported || helperDirectories.has(posix.dirname(file));` is false for the in-package test file" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:103", "role": "source", "note": "RUN_CALL only matches `<ident>.Run(`, so a direct `RunCases(t, ...)` call is not seen in the test file" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-helpers.test.ts:248", "role": "test", "note": "only importer files in other directories are tested" },
+        { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-subtest-owner-ranges.md:24", "role": "spec", "note": "AC-1: never silently locked without its cases" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "go-subtest-owner-ranges#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"an in-package test of a utility package helper is dynamic\", () => {\n  const util = 'package testutil\\nimport \"testing\"\\nfunc RunCases(t *testing.T, names []string) {\\n\\tfor _, n := range names {\\n\\t\\tt.Run(n, func(t *testing.T) {})\\n\\t}\\n}\\n';\n  const own = 'package testutil\\nimport \"testing\"\\nfunc TestRunCases(t *testing.T) {\\n\\tRunCases(t, []string{\"a\", \"b\"})\\n}\\n';\n  const runs = packageDynamicRuns(new Map([\n    [\"pkg/testutil/testutil.go\", util],\n    [\"pkg/testutil/testutil_test.go\", own],\n  ]));\n  expect(runs.get(\"pkg/testutil/testutil_test.go\")?.functions).toEqual([\"TestRunCases\"]);\n  expect(runs.get(\"pkg/testutil/testutil_test.go\")?.calls).toBe(1);\n});"
+      },
+      "recommendation": "Treat a dynamic helper in any locked Go file as a helper of its own package directory as well, so every _test.go file of that directory is widened, in addition to the importer match by last path element.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "go-subtest-owner-ranges#AC-1",
+      "title": "Owner ranges classify functions by name prefix only",
+      "claim": "IGNORED_FUNCTION and TEST_FUNCTION match by prefix without Go's test-name rule and regardless of file kind, so a helper named e.g. FuzzyCases in a _test.go file, or ExampleTable/TestCases(t *testing.T) in a non-_test.go utility file, is treated as an owner range: its dynamic t.Run is dropped or attributed to a non-test, the helper flag stays false, and callers are locked without their cases.",
+      "trigger": "A _test.go file with `func FuzzyCases(t *testing.T, names []string) { for _, n := range names { t.Run(n, func(t *testing.T) {}) } }` and `func TestA(t *testing.T) { FuzzyCases(t, []string{\"a\"}) }`: go test treats FuzzyCases as an ordinary function (the character after `Fuzz` is lower case), but scanGoRuns opens a null range for it, skips the call at line 191-192 and returns functions [] and calls 0. Same for a testutil.go helper named `ExampleTable(t *testing.T, ...)` or `TestCases(t *testing.T)`: in a non-_test.go file these prefixes mean nothing to go test, yet helper stays false and utilityNames gets no entry.",
+      "impact": "TestA/a is missing from the lock with unresolved_titles 0 and no warning. The trigger needs a helper whose name starts with Benchmark, Fuzz, Example or Test, which is uncommon; it becomes medium if shared conformance helpers named Test* with a single *testing.T parameter are used in utility packages.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+        "line_start": 99,
+        "line_end": 99,
+        "symbol": null,
+        "snippet": "const IGNORED_FUNCTION = /^func\\s+(?:Benchmark|Fuzz|Example)\\w*\\s*\\(/gm;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:98", "role": "source", "note": "TEST_FUNCTION also applies to non-_test.go files" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:191-192", "role": "sink", "note": "a call in a null-named range is skipped and neither counted nor a helper call" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:99", "role": "missing-guard", "note": "Guard: require a non-lower-case character after the prefix, e.g. `/^func\\s+(?:Benchmark|Fuzz|Example)(?![a-z])\\w*\\s*\\(/gm`, and in packageDynamicRuns treat any dynamic call of a non-_test.go file as a helper call (`scan.helper || scan.functions.length > 0`)." },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:250-252", "role": "sink", "note": "a utility file whose dynamic call sits in a Test* range is skipped as not a helper" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "go-subtest-owner-ranges#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a helper whose name only starts with Fuzz is a helper\", () => {\n  const src = 'package p\\nimport \"testing\"\\nfunc FuzzyCases(t *testing.T, names []string) {\\n\\tfor _, n := range names {\\n\\t\\tt.Run(n, func(t *testing.T) {})\\n\\t}\\n}\\nfunc TestA(t *testing.T) { FuzzyCases(t, []string{\"a\"}) }\\n';\n  expect(findDynamicRuns(src)).toEqual({ functions: [\"TestA\"], calls: 1 });\n});"
+      },
+      "recommendation": "Bound ignored ranges only for names go test itself treats as benchmarks, fuzz targets and examples, and apply owner ranges only to _test.go files; in other locked Go files every dynamic call is a helper call.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "import-parse-gap",
+      "rule": "go-subtest-owner-ranges#AC-1",
+      "title": "Import block parsing stops at a ')' inside a comment",
+      "claim": "importPaths runs IMPORT_BLOCK on the raw content with `[^)]*`, so a comment containing ')' in an import block ends the block early and the import paths after it are not seen; an importer of a dynamic utility package is then not widened.",
+      "trigger": "A test file with `import (\\n\\t\"testing\" // stdlib (see docs)\\n\\t\"example.com/m/u/testutil\"\\n)` and `func TestA(t *testing.T) { testutil.RunCases(t, nil) }` next to a dynamic u/testutil/testutil.go: the block capture ends at `(see docs`, only \"testing\" is collected, imported is false, and TestA is not dynamic.",
+      "impact": "The importing test is locked without its runner names and with unresolved_titles 0, silently. Needs a parenthesis in a comment above the utility import inside the block, which is rare.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+        "line_start": 101,
+        "line_end": 101,
+        "symbol": null,
+        "snippet": "const IMPORT_BLOCK = /^import\\s*\\(([^)]*)\\)/gm;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:219-229", "role": "sink", "note": "importPaths matches on `content`, not on comment-stripped text" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:265", "role": "missing-guard", "note": "Guard: strip comments before matching, e.g. a comment-only variant of blankGo applied in importPaths, so `)` inside comments cannot close the block." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "go-subtest-owner-ranges#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"an import block with a parenthesis in a comment still widens the importer\", () => {\n  const runs = packageDynamicRuns(new Map([\n    [\"u/testutil/testutil.go\", fixture(\"utilpkg/testutil/testutil.go\")],\n    [\"a/a_test.go\", 'package a\\nimport (\\n\\t\"testing\" // stdlib (see docs)\\n\\t\"example.com/m/u/testutil\"\\n)\\nfunc TestA(t *testing.T) { testutil.RunCases(t, nil) }\\n'],\n  ]));\n  expect(runs.get(\"a/a_test.go\")?.functions).toEqual([\"TestA\"]);\n});"
+      },
+      "recommendation": "Collect import paths from comment-free source so that comments inside import declarations cannot change which imports are seen.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Widened plain tests failing at red make the whole file fall back",
+      "claim": "Functions widened by the directory rule are subject to the 'reported no subtests' rule, so a plain test without any t.Run in a helper directory that fails at red (the normal state when lock runs) turns the outcome of its whole file into ok: false, including the table tests that the run did resolve.",
+      "trigger": "helpers/cases_test.go additionally holds `func TestPlain(t *testing.T) { if Add(1, 2) != 3 { t.Fatal(\"x\") } }` with Add not yet implemented; at lock time the run reports TestPlain as failed with no TestPlain/ events and the file gets reason `TestPlain reported no subtests`, names_source scan.",
+      "impact": "No silent loss: the fallback warns and counts unresolved_titles, which AC-1 allows, and a failing widened function cannot be told apart from a helper caller that stopped early. The cost is that runner names are rarely obtained at red for files that mix plain and helper-driven tests, and a later epoch where such a test fails on a changed file is refused as runner-to-scan until an amendment covers it.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+        "line_start": 422,
+        "line_end": 428,
+        "symbol": "goSubtestNames",
+        "snippet": "      const empty = own.find((name) => {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:271", "role": "source", "note": "widened files take all scan.tests as dynamic functions" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:316", "role": "spec", "note": "createLock requires a passed red gate, i.e. tests fail when the lock is made" },
+        { "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:422-428", "role": "missing-guard", "note": "A narrower rule could be per function instead of per file: keep runner names for resolved functions and count only the empty ones in unresolved_titles; this needs a decision on mixed runner/scan names in one file." }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "go-subtest-owner-ranges#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Record the precision trade-off in the documentation of the Go lock branch, or decide whether per-function fallback is wanted.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Helper packages outside test_globs are never read",
+      "claim": "Only locked .go files are passed to packageDynamicRuns, so a dynamic helper in a utility package whose path does not match test_globs (for example internal/tabletest) is never scanned and its importers are locked without their cases.",
+      "trigger": "Go profile test_globs [\"**/*_test.go\", \"**/testdata/**\", \"**/testutil/**\", \"**/testhelpers/**\"] and a helper package at internal/tabletest/run.go with a dynamic t.Run, imported by pkg/a/a_test.go.",
+      "impact": "Silent loss for helper packages with other names; depends on project layout and profile configuration. Plan decision 3 limits detection to locked files, so this is a scope boundary rather than a defect of the implemented rule.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 263,
+        "line_end": 263,
+        "symbol": "applyGoSubtestNames",
+        "snippet": "    if (path.endsWith(\".go\") && isScanned(path)) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/verification.yaml:28", "role": "spec", "note": "go profile test_globs" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:262-266", "role": "missing-guard", "note": "Possible guard: count a non-standard import of a _test.go file that is not among the scanned files as unresolved, or document the glob requirement." }
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "go-subtest-owner-ranges#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Document that helper packages must match test_globs to be detected, or report unscanned non-standard imports of test files as unresolved.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does a module whose import path does not end with the directory basename (major version suffix such as example.com/testutil/v2 in the module root, or a utility package at the repository root where posix.dirname gives '.') occur in the target projects?",
+      "why_unresolved": "The match by last path element (go-subtests.ts:257, 267) misses these layouts; whether they matter depends on the projects using the go profile, which are not in this repository."
+    },
+    {
+      "question": "Can commands.test_selected include flags such as -count=2 that report the same test name twice?",
+      "why_unresolved": "goSubtestNames uses the first event with the name (go-subtests.ts:423); the configured command for real go profiles is outside the reviewed code."
+    }
+  ]
+}

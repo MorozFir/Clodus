@@ -1,0 +1,1600 @@
+{
+  "bolt": "lock-test-names-unreported-signal",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "119f64afa7d678bea94bb13ef1b836869b536c4477ad619a7265a88e3d3f3487",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3bfdc58b433e",
+      "history": [
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:30:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-119f64afa7d6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unbalanced-delimiter",
+        "claim": "The new callback bound `limit = closeParen(lexed.code, argsAt)` counts parentheses in code where regex literals are not lexed, so an unbalanced `)` in a regex inside a describe body ends the call early and later tests of that describe lose the suite name.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "lex blanks comments and strings only; regex literals stay as code",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:48-94",
+            "role": "source"
+          },
+          {
+            "note": "closeParen counts every ( and ) in code",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:155-169",
+            "role": "sink"
+          },
+          {
+            "note": "describe body range taken from the truncated `bounded` text",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:305-309",
+            "role": "sink"
+          },
+          {
+            "note": "guard: use the bound only to locate the callback start and take the body range from the full code, e.g. `const range = bodyRange(lexed.code, titleEnd + callback.index);` after finding `callback` in `bounded`",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:260",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Wrong static names for scan-sourced files and wrong conditional names: a changed file gets a false `test removed \"s > b\"` violation, green reports a locked scan name as unreported, or a skipIf suite member loses its exemption. Low because the regex must contain an unbalanced `)`; no current occurrence in the repository tests.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 261,
+          "line_start": 260,
+          "snippet": "const limit = closeParen(lexed.code, argsAt) ?? lexed.code.length;",
+          "symbol": "jsTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound only the search for the callback start to the call arguments and compute the body range on the full code, or make the lexer skip regex literals.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a regex literal with a parenthesis keeps the describe ancestor\", () => {\n  const result = scan([\n    'describe(\"s\", () => {',\n    '  it(\"a\", () => { expect(v).toMatch(/\\\\)/); });',\n    '  it(\"b\", () => {});',\n    '});',\n  ]);\n  expect(result.tests).toEqual([\"s > a\", \"s > b\"]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Regex literal with a `)` cuts the describe body and drops its ancestor",
+        "trigger": "Statically scanned file: `describe(\"s\", () => {\\n  it(\"a\", () => { expect(v).toMatch(/\\)/); });\\n  it(\"b\", () => {});\\n});`. The `)` of `/\\)/` stays in lexed.code, closeParen returns right after the `it(\"a\", ...)` call, bodyRange(bounded, ...) returns [open, limit], and test \"b\" is recorded as `b` instead of `s > b`. Before this change bodyRange ran on the full code (braces only) and gave `s > b`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: regex literals in the callback bound (same fix as f-b4925ff79b7f)",
+        "kind": "deferred",
+        "rationale": "Low, advisory; decided by the coordinator, option 1",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.7,
+      "fingerprint": "1ff5c5ba34e6e311025c2f15761d27eb99721b0071552681c9bf5b661afdfb13",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8612740da5a2",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts::green stability problem text > an unreported id with a line break gives a single-line problem that still names it",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-1ff5c5ba34e6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "The new stability problem joins locked ids verbatim, and runner-listed titles can contain line breaks, so the `green gate failed` CLI line can be split into several lines, the same class the bolt fixed for lock warnings.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "problems joined into one text line",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:514",
+            "role": "sink"
+          },
+          {
+            "note": "the same oneLine normalization (or JSON-quoting of each id) would close it",
+            "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:74",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Misleading CLI output for the orchestrator reading the line; the JSON report stays correct. Low because the title must contain a line break.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 352,
+          "line_start": 352,
+          "snippet": "`stability: locked tests not reported by the runner: ${unreported.map((item) => item.test).join(\", \")}; re-lock the test names or amend them through aidlc-gate conflict`,",
+          "symbol": "runGreenGate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Quote or normalize each id when building the problem text.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "carried-f-b2ff9320ab87#AC-1",
+        "severity": "low",
+        "spec_ref": "unreported-locked-tests-signal#AC-2",
+        "title": "Unreported-tests problem copies raw test ids into a CLI line",
+        "trigger": "A locked runner name from `it(\"a\\nforged-status: pass\", ...)` (vitest list returns the title with a real line break) in a changed test file whose rerun selection does not report it; the problem string and the line at commands-gates.ts:514 contain the line break."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts::green stability problem text > an unreported id with a line break gives a single-line problem that still names it"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "2962a53c96cf09d20374d6ab260b9059ac10fa4688f1e3fb2e61aa76499d89d0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2449e347ddd4",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-2962a53c96cf",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "Any name the static scan still sees in the new content suppresses the \"test removed\" violation, so a locked test that no longer runs at all (moved into an uncalled helper or an `if (false)` block) is dropped from the lock without a violation, a skip marker or a stability rerun.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "a name present in the scan is never a violation, whatever the reason the runner omitted it",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:213-224",
+            "role": "sink"
+          },
+          {
+            "note": "only an increase of skip markers is checked; a guard could require that a runner-omitted, still-scanned name is accompanied by a skip-type modifier on its call, or record it as an accepted omission in the amendment entry so the omission is visible",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:231-236",
+            "role": "missing-guard"
+          },
+          {
+            "note": "stability reruns only the names stored in the new lock",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:86-110",
+            "role": "sink"
+          }
+        ],
+        "impact": "The additive check, which guards the oracle against weakening between epochs, no longer catches the removal of a locked test whose literal call stays in the file. Raised if the test author role can run lock extensions unattended; lowered if every extension is reviewed by a human.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 218,
+          "line_start": 218,
+          "snippet": "if (!after.tests.includes(test) && !stillScanned.includes(test)) {",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Limit the exemption to names whose call is conditionally skipped (skip/skipIf/runIf/todo form), or surface every exempted name in the lock amendment entry so the omission is recorded and reviewable.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a locked test moved into dead code is still a violation\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nfunction unused() { it(\"two\", () => { expect(2).toBe(2); }); }\\n';\n  const cwd = makeRepo({ \"a.test.ts\": content });\n  const previous = previousLock({ \"a.test.ts\": lockedFile(EARLIER, [\"one\", \"two\"], \"runner\") });\n  const result = await attempt(cwd, configWith(listCommand(cwd, [\"one\"])), previous);\n  expect(result.violations).toEqual(['a.test.ts: test removed \"two\"']);\n});"
+        },
+        "rule": "carried-f-e4234643ed2a#AC-2",
+        "severity": "medium",
+        "spec_ref": "carried-f-e4234643ed2a#AC-2",
+        "title": "Locked test moved into dead code escapes the removal check",
+        "trigger": "Previous epoch runner names [\"one\", \"two\"]; new content keeps `it(\"two\", () => { expect(2).toBe(2); })` but inside `function unused() { ... }` that is never called; the runner list returns [\"one\"]; the scan still records \"two\" (it does not know about reachability), assertions and skip markers are unchanged, so createLock accepts epoch 2 with tests [\"one\"]. green only reruns names in the new lock, so \"two\" is never checked again."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2962a53c96cf.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.6,
+      "fingerprint": "3f4f0914f0d2e7a592ac2e3328357918cc30e283df099429f377d533725f0db8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "439df3ef90c5",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/loop/lock-command-control-chars.test.ts::lock command warnings with control characters > a list failure with terminal control characters prints warnings without them",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-3f4f0914f0d2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "oneLine replaces only CR/LF runs; ANSI escape sequences (cursor up, erase line), vertical tab, form feed and U+2028/U+2029 from the list command output stay in the single warning line.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "guard: also strip C0/C1 control characters and U+2028/U+2029, e.g. `.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+/g, \" \")`",
+            "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:74",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Visual forging of CLI output on a terminal; parsers that split on CR/LF only are not affected. Info: no demonstrated consumer that renders escapes.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/list-tests.ts",
+          "line_end": 74,
+          "line_start": 74,
+          "snippet": "return text.replace(/\\s*[\\r\\n]+\\s*/g, \" \").trim();",
+          "symbol": "oneLine"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Remove control characters along with line breaks when flattening command output into a warning.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "carried-f-b2ff9320ab87#AC-1",
+        "severity": "info",
+        "spec_ref": "carried-f-b2ff9320ab87#AC-1",
+        "title": "oneLine keeps terminal control sequences of the output tail",
+        "trigger": "The list command fails and prints `\\x1b[1A\\x1b[2Klock epoch 2, 0 test file(s)` on stderr; the warning is one string without CR/LF, but a terminal moves the cursor up and overwrites the previous output line."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/lock-command-control-chars.test.ts::lock command warnings with control characters > a list failure with terminal control characters prints warnings without them"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "4be7d4ca751d7ab3d114b2f8416fa4e63fa2db7faf90015a960cf6460c1c0601",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d1ff4fac41c9",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted it.skipIf name is not removed, integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted test.runIf name is not removed, integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted name inside describe.skipIf is not removed, integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of conditional skip calls > records titles of it.skipIf, test.runIf and tests inside describe.skipIf",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-4be7d4ca751d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The removal check now accepts a runner-omitted name only when the static scan records it, but the scanner's JS_CALL pattern does not match `it.skipIf(cond)(\"name\", ...)` or `it.runIf(cond)(...)`, so exactly the skipIf/runIf case the criterion names still yields a \"test removed\" violation.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "modifier chain is skip|only|todo|concurrent|sequential|fails|each|for; a guard would also accept `.skipIf(...)`/`.runIf(...)` followed by a second call holding the title, as the `.each` branch at :199-213 does for its table",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:130-131",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only names found by the scan escape the removal violation",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:215-218",
+            "role": "sink"
+          },
+          {
+            "note": "real skipIf test in the repository",
+            "ref": "integrations/specsmd/src/shared/fs-atomic.test.ts:269",
+            "role": "source"
+          },
+          {
+            "note": "the oracle uses plain it(\"skipped one\"), so the skipIf form is untested",
+            "ref": "integrations/specsmd/src/gate/tests/lock-carried.test.ts:187-188",
+            "role": "test"
+          }
+        ],
+        "impact": "An extension lock of a file with a conditionally skipped test (e.g. integrations/specsmd/src/shared/fs-atomic.test.ts:269, skipped when the gate runs as root) is refused and needs a conflict amendment; the carried finding stays open for its stated case. Raised if the runner list really omits skipIf tests in common CI environments.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 218,
+          "line_start": 215,
+          "snippet": "namesSourceOf(after) === \"runner\" ? (scanNames.get(path) ?? []) : [];",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the static scan record titles of skipIf/runIf calls (title in the second call), or otherwise make the scan names cover every conditionally skipped form the runner may omit.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a runner-omitted skipIf test is not reported as removed\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nit.skipIf(true)(\"skipped one\", () => { expect(2).toBe(2); });\\n';\n  const cwd = makeRepo({ \"a.test.ts\": content });\n  const previous = previousLock({ \"a.test.ts\": lockedFile(EARLIER, [\"one\", \"skipped one\"], \"runner\") });\n  const result = await attempt(cwd, configWith(listCommand(cwd, [\"one\"])), previous);\n  expect(result.violations).toEqual([]);\n});"
+        },
+        "rule": "carried-f-e4234643ed2a#AC-1",
+        "severity": "medium",
+        "spec_ref": "carried-f-e4234643ed2a#AC-1",
+        "title": "Scan fallback for runner-omitted names misses skipIf/runIf tests",
+        "trigger": "Previous epoch: a.test.ts runner names [\"one\", \"skipped one\"]; new content `it(\"one\", ...); it.skipIf(true)(\"skipped one\", ...)` with the file changed; the runner list returns [\"one\"]. scanTestFile records only \"one\" (the modifier list at test-scan.ts:131 has no skipIf/runIf, so the call is not matched), stillScanned lacks \"skipped one\" and createLock throws `a.test.ts: test removed \"skipped one\"`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted it.skipIf name is not removed",
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted name inside describe.skipIf is not removed",
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted test.runIf name is not removed",
+        "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of conditional skip calls > records titles of it.skipIf, test.runIf and tests inside describe.skipIf"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4be7d4ca751d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5126f70f5e5edbcd35bd6d431d5b4a87df595ba6769b609c0c8ac3f2aa51ff73",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "2957f5e582d9",
+      "history": [
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:29:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:30:46Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-5126f70f5e5e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "The new exemption accepts a runner-omitted locked name whenever its call in the new content is skipIf/runIf, and the default skip patterns do not count `.skipIf(`/`.runIf(`, so rewriting a locked `it(\"x\", ...)` as `it.skipIf(true)(\"x\", ...)` drops it from the lock with no removal, skip-marker or assertion violation and green never reruns it.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "exemption from conditional names of the new content only; nothing compares with whether the call was already conditional in the previous epoch",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:221-226",
+            "role": "sink"
+          },
+          {
+            "note": "any skipIf/runIf condition, including a constant `true`, marks the call conditional",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:221-227",
+            "role": "source"
+          },
+          {
+            "note": "guard: count new conditional skips as skip markers, e.g. `const DEFAULT_SKIP_PATTERNS = [\"t.Skip\", \".skip(\", \".skipIf(\", \".runIf(\", \".only(\", \".todo(\", \"xit(\"];` so lock.ts:239 reports `skip markers increased`; alternatively record every exempted name in the extension amendment entry so it is reviewable",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:48",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the only guard against disabling a still-present test is the skip-marker increase",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:239-244",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EARLIER content (line 34) has no skipIf, the new content adds one, and the oracle expects no violation",
+            "ref": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts:130-135",
+            "role": "test"
+          }
+        ],
+        "impact": "The additive check is the integrity control of the oracle between epochs; before this bolt any runner-omitted name was a removal, now a constant condition disables a locked test silently, with no amendment and no checkpoint. Lowered if every extension lock is reviewed by a human; raised if the test-author role runs lock extensions unattended (full-automation policy). Behaviour is approved by the oracle test lock-carried-conditional.test.ts:130-135 (earlier content has no skipIf), so the fix needs an owner decision.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 226,
+          "line_start": 226,
+          "snippet": "if (!after.tests.includes(test) && !exempt.includes(test)) {",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make a newly introduced conditional skip of a locked test visible to the additive check: count `.skipIf(`/`.runIf(` as skip markers (an increase is a violation unless amended), or list exempted names in the lock amendment entry so a human can see them. Decide together with the oracle test that currently approves the conversion.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"turning a locked plain test into skipIf(true) is reported\", async () => {\n  // previous epoch: EARLIER content with plain it(\"one\") and it(\"two\"), runner names [\"one\", \"two\"], skip_markers 0\n  const content = `${ONE}it.skipIf(true)(\"two\", () => { expect(2).toBe(2); });\\n`;\n  const violations = await violationsOf(content, [\"one\", \"two\"], [\"one\"]);\n  expect(violations.length).toBeGreaterThan(0); // e.g. 'a.test.ts: skip markers increased from 0 to 1'\n});"
+        },
+        "rule": "carried-f-e4234643ed2a#AC-1",
+        "severity": "medium",
+        "spec_ref": "carried-f-e4234643ed2a#AC-1",
+        "title": "Converting a locked test to skipIf(true) disables it without any lock violation",
+        "trigger": "Extension epoch: previous lock entry of a.test.ts (names_source runner) holds [\"one\", \"two\"]; the test author changes `it(\"two\", () => { expect(2).toBe(2); })` to `it.skipIf(true)(\"two\", () => { expect(2).toBe(2); })` and runs `aidlc-gate lock`. The runner list omits \"two\"; conditionalTestNames records \"two\" (test-scan.ts:221-227 sets conditional), so lock.ts:226 skips the removal violation; skip_markers count `.skip(` etc. (config.ts:48) and `.skipIf(` does not contain `.skip(`, so lock.ts:239 sees no increase; assertions are unchanged. Epoch 2 is written with tests [\"one\"]; changedLockedTests in green only reruns locked names, so \"two\" is never executed again."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Fix before the topic PR to dev in a small follow-up bolt: count .skipIf(/.runIf( as skip markers so converting a locked test to a conditional skip is a violation",
+        "kind": "deferred",
+        "rationale": "Extra rounds exhausted (max_extra_rounds 1); decided by the coordinator, option 1",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-5126f70f5e5e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "5b04e9cf04e8313ab558149a81c7e3987512dd6c71061d411a6bb3f3ec6d4991",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "83831f9dda17",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts::green stability skipped locked tests > a locked id reported as skipped in every rerun is not listed as unreported",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-5b04e9cf04e8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "classifyOne maps a test that is in the report with status skipped (and an unfinished test without timeout or panic) to class missing, so a locked test that runs as skipped in every rerun lands in unreported_tests with reason not-in-report and the message tells the owner to re-lock names that are correct.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "skipped -> missing with message \"test was skipped, not executed\"",
+            "ref": "integrations/specsmd/src/gate/tests/classify.ts:105-106",
+            "role": "source"
+          },
+          {
+            "note": "unfinished without timeout/panic -> missing",
+            "ref": "integrations/specsmd/src/gate/tests/classify.ts:126",
+            "role": "source"
+          },
+          {
+            "note": "guard: keep the classification message per run and treat only \"planned test is not in the report\" as not-in-report; a skipped test gets its own reason or stays flaky",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:335",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The gate still fails, but the report states a false reason and points the bolt owner to a re-lock that does not fix a runtime skip; with the scan gap of the first finding the suggested re-lock is refused too. Raised if conditional skips are common in the project's CI.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 336,
+          "line_start": 335,
+          "snippet": "if (reported > 0 && [...classes].every((name) => name === \"missing\")) {",
+          "symbol": "runGreenGate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish an id absent from the report from one present but skipped or unfinished; only the absent case is a naming mismatch.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fake test_selected command writes a vitest JSON report where the locked test has status \"skipped\" in all three reruns\nexpect(report.unreported_tests ?? []).toEqual([]);\nexpect(report.problems?.some((p) => p.includes(\"re-lock\"))).toBe(false);"
+        },
+        "rule": "unreported-locked-tests-signal#AC-1",
+        "severity": "low",
+        "spec_ref": "unreported-locked-tests-signal#AC-1",
+        "title": "Skipped locked test reported as not-in-report with a re-lock hint",
+        "trigger": "A changed test file with locked id `src/shared/fs-atomic.test.ts::withLock > fails with a typed error and no partial state on a read-only directory` (it.skipIf(process.getuid?.() === 0)) and the gate running as root: every rerun reports the test as skipped -> class missing -> unreported, problem `re-lock the test names or amend them`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts::green stability skipped locked tests > a locked id reported as skipped in every rerun is not listed as unreported"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5b04e9cf04e8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "68d382be2b5a4f1ded2ecb1a7430a5d12b97869d9ff35b53a65b2e51a03bc4c8",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "1ccf240f8618",
+      "history": [
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:30:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-68d382be2b5a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When every test of a previously runner-listed file is skipIf/runIf and omitted by the runner, parseVitestList has no entry for the file, snapshotTestFiles falls back to `scan`, and the new runner->scan check refuses the lock, although the exemption for conditionally skipped names was meant to accept it.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "a file appears in the listing only when at least one entry names it",
+            "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:60-67",
+            "role": "source"
+          },
+          {
+            "note": "a path missing from `listed` becomes names_source scan even when the listing succeeded",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:110-120",
+            "role": "source"
+          },
+          {
+            "note": "runner->scan on a changed file is a violation regardless of why the runner had no names",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:209-218",
+            "role": "sink"
+          },
+          {
+            "note": "guard: when the listing succeeded and every scanned name of the file is conditional, treat it as runner with no names, e.g. `const runnerNames = listed?.get(path) ?? (listed !== undefined && isScanned(path) && scan.tests.length > 0 && scan.tests.every((name) => conditional.includes(name)) ? [] : undefined);`",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:110",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The lock extension is refused and needs a conflict amendment for a file the criterion says should pass; the message suggests a list failure that did not happen. Fail-closed, so low; raised if whole-file describe.skipIf on environment conditions is common in the project.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 216,
+          "line_start": 216,
+          "snippet": "message: `${path}: names source changed from runner to scan on a changed file; test names cannot be compared`,",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish a successful listing that omits a file because all its tests are conditionally skipped from a failed listing; keep the file runner-sourced with no names so the conditional exemption applies.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a changed file whose only tests are skipIf and omitted is not refused\", async () => {\n  const content = 'describe.skipIf(true)(\"group\", () => {\\n  it(\"inner\", () => { expect(1).toBe(1); expect(2).toBe(2); });\\n});\\n';\n  // list command returns entries for another file only, so a.test.ts is absent from the listing\n  expect(await violationsOf(content, [\"group > inner\"], [])).toEqual([]);\n});"
+        },
+        "rule": "carried-f-e4234643ed2a#AC-1",
+        "severity": "low",
+        "spec_ref": "carried-f-e4234643ed2a#AC-1",
+        "title": "Changed file whose only tests are conditionally skipped is refused as runner-to-scan",
+        "trigger": "Epoch 1: b.test.ts = `describe.skipIf(!process.env.DB)(\"db\", () => { it(\"reads\", ...) })` locked with names_source runner [\"db > reads\"] (DB set in that session). Extension epoch in a session without DB: the test author edits b.test.ts; `vitest list` succeeds but lists nothing for b.test.ts, so list-tests.ts:60-67 never adds the path, lock.ts:110-118 writes names_source scan, and lock.ts:209-218 pushes `b.test.ts: names source changed from runner to scan on a changed file; test names cannot be compared`. The exemption at lock.ts:221-224 is not reached because it requires `after` to be runner."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: a runner-listed file whose tests are all conditionally skipped keeps runner source instead of runner->scan refusal",
+        "kind": "deferred",
+        "rationale": "Low, advisory; fail-closed, cleared by an amendment; decided by the coordinator, option 1",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "730feadafd4ac7ca7256e9dfea0a58474c712f38aa61800aa2de4ffa2be55e6a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c4214a43ffa7",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of each-suite callback bounds > a referenced callback does not borrow the body of a later describe",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-730feadafd4a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When the callback of a non-literal each-suite is a reference (no inline body), the regex search from the title end finds the next `) {` or `=> {` anywhere later in the file, so tests of an unrelated later describe get the expression as an extra ancestor.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: search only up to the closing parenthesis of the title call (closeParen from argsAt) and require the match to start the second argument",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:224",
+            "role": "missing-guard"
+          },
+          {
+            "note": "ancestors are every node whose range contains the test",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:273-278",
+            "role": "sink"
+          }
+        ],
+        "impact": "Wrong scan names for a scan-sourced file, which then never match the runner report and show up as unreported tests in green. Low: needs a referenced suite callback in a file whose names fall back to the scan; the same search exists for literal titles at :256 (pre-existing).",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 228,
+          "line_start": 224,
+          "snippet": "const callback = /(=>|\\))\\s*\\{/.exec(lexed.code.slice(end));",
+          "symbol": "jsTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the callback search to the arguments of the same call.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const scan = scanTestFile(\"a.test.ts\", 'describe.each(rows)(title, runSuite);\\ndescribe(\"other\", () => { it(\"a\", () => {}); });\\n', profile);\nexpect(scan.tests).toEqual([\"other > a\"]);"
+        },
+        "rule": "carried-f-295197454861#AC-1",
+        "severity": "low",
+        "spec_ref": "carried-f-295197454861#AC-1",
+        "title": "Each-suite without inline callback borrows a later block as its body",
+        "trigger": "`describe.each(rows)(title, runSuite);\\ndescribe(\"other\", () => { it(\"a\", () => {}); });` is scanned: bodyRange is taken from `describe(\"other\"`'s callback, and the test is recorded as `title > other > a` instead of `other > a`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of each-suite callback bounds > a referenced callback does not borrow the body of a later describe"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-730feadafd4a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "7f60012776721a298f17014c2f533d9c6f8f6462c7bc772319cdc460991734a8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1f9a9c72e470",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of each-suite title normalisation > drops comments and collapses whitespace runs of a multi-line title expression",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-7f6001277672",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "The suite name is sliced from the raw content, so comments inside the title argument and line breaks of a multi-line title expression become part of the locked test names.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "lexed.code blanks comments; content keeps them",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:13-15",
+            "role": "source"
+          },
+          {
+            "note": "guard: build the name from content with comment ranges removed and whitespace runs collapsed, e.g. `.replace(/\\s+/g, \" \")` after dropping comment offsets taken from lexed.code",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:229",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Scan-sourced lock names with line breaks reach selection patterns, the gate report and CLI lines; the name also changes when only a comment changes. Low: needs a multi-line or commented title expression in a scan-sourced file.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 229,
+          "line_start": 229,
+          "snippet": "const expression = content.slice(argsAt, end).trim();",
+          "symbol": "jsTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Normalize the expression text: drop comments and collapse whitespace into single spaces.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const scan = scanTestFile(\"a.test.ts\", 'describe.each(rows)(\\n  fmt(\\n    r,\\n  ) /* t */,\\n  () => { it(\"a\", () => {}); });\\n', profile);\nexpect(scan.tests.every((name) => !/[\\r\\n]/.test(name) && !name.includes(\"/*\"))).toBe(true);"
+        },
+        "rule": "carried-f-295197454861#AC-1",
+        "severity": "low",
+        "spec_ref": "carried-f-295197454861#AC-1",
+        "title": "Non-literal each-suite name keeps comments and line breaks",
+        "trigger": "`describe.each(rows)(\\n  format(\\n    row,\\n  ) /* title */,\\n  () => { it(\"a\", ...) })` is scanned; the name becomes `format(\\n    row,\\n  ) /* title */ > a` with embedded line breaks (argumentEnd works on the blanked code, but the slice uses content)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of each-suite title normalisation > drops comments and collapses whitespace runs of a multi-line title expression"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7f6001277672.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "894b09797380bed1cafe1c06d2cc4eb641ffa16f8fbf70095991a2247fa2df34",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2449e347ddd4",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of runner names moved into dead code > a runner-omitted name whose plain call stays in an uncalled function is removed",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-894b09797380",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "test-author session (the model) during the extending-tests phase, or content steering it",
+          "gain": "disable an approved locked test without an amendment or human checkpoint, so a later implementation passes the green gate without meeting it"
+        },
+        "category": "control-regression",
+        "claim": "In an extension re-lock, a runner-sourced locked test that the runner no longer registers is not counted as removed if a static-scan match of the same name is still in the file, so a test can be disabled by making its it() call unreachable without any amendment, skip marker or assertion decrease.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "static-scan names of the edited test file are collected into scanNames",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:101-103",
+            "role": "source"
+          },
+          {
+            "note": "JS_CALL matches it()/test() anywhere in non-comment code, including dead branches and uncalled functions",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:192",
+            "role": "source"
+          },
+          {
+            "note": "any scan match exempts the name; the exemption is not limited to tests the runner actually reports as skipped",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:215-218",
+            "role": "missing-guard"
+          },
+          {
+            "note": "assertion and skip_marker counts are textual and do not change for an unreachable it() call",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:225-236",
+            "role": "missing-guard"
+          },
+          {
+            "note": "extension lock is written and the bolt moves to implementing without a checkpoint",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:397-398",
+            "role": "sink"
+          },
+          {
+            "note": "intended exemption is a skipIf/runIf test skipped in the new epoch; it.skipIf(...)( is not matched by JS_CALL, so the exemption mainly applies to plain it() calls the runner does not register",
+            "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+            "role": "spec"
+          }
+        ],
+        "impact": "The additive-only lock is the guard that keeps a session from weakening approved acceptance tests; this bypass lets a locked test silently stop running, after which the new lock no longer lists it, so neither tamper nor the stability step of the green gate observes it. Medium because it needs the extending-tests phase and a deliberate edit by the test-author session; it would rise if any other phase can re-lock a previous epoch without a human checkpoint.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 218,
+          "line_start": 215,
+          "snippet": "if (!after.tests.includes(test) && !stillScanned.includes(test)) {",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Exempt a runner-omitted name only when there is positive evidence that the test is skipped (for example the runner list reports it with a skip/todo mode, or the scan sees a skip marker on that specific call), or require an amendment for any locked runner name the runner no longer lists.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in lock-carried.test.ts style: previous lock a.test.ts runner names [\"one\", \"two\"]; new content\n// 'it(\"one\", () => { expect(1).toBe(1); });\\nif (false) { it(\"two\", () => { expect(2).toBe(2); }); }\\n'\n// runner list stub returns only [\"one\"]; createLock with previous and no amendment\n// expect(violations).toEqual(['a.test.ts: test removed \"two\"'])  // currently no violation"
+        },
+        "rule": "CWE-693",
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Additive lock accepts a locked test made unreachable while its literal stays",
+        "trigger": "Bolt in phase extending-tests with a runner-sourced lock entry for a.test.ts containing \"returns 403 for guests\". The test-author session edits a.test.ts to wrap that case as `if (false) { it(\"returns 403 for guests\", () => { expect(res.status).toBe(403); }); }` (or moves it into a helper that is never called) and runs `aidlc-gate lock`. vitest list omits the name, scanTestFile still records it (test-scan.ts:192 matches the call by text), assertions and skip_markers are unchanged, and lock.ts:218 suppresses the \"test removed\" violation. Expected: violation `a.test.ts: test removed \"returns 403 for guests\"` unless an amendment covers the file. Observed: the lock is written and the phase moves to implementing (commands-gates.ts:398) without a checkpoint."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of runner names moved into dead code > a runner-omitted name whose plain call stays in an uncalled function is removed"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-894b09797380.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "a47582b08ad04795cc14f3735f0175be7cf35118af94d217bde23c4e3d284e13",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3dcc1a704a9c",
+      "history": [
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:30:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-a47582b08ad0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The criterion requires the JSON warnings array to hold the same messages as the text warning lines, but the test only checks that the counts match and that tail lines start with 'warning: ', so a divergence between the text and JSON messages would pass.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "count only; the two projects run separately",
+            "ref": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts:68",
+            "role": "test"
+          },
+          {
+            "note": "same messages as single lines",
+            "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:34",
+            "role": "spec"
+          }
+        ],
+        "impact": "An untested clause; the main single-line behavior is observed. Low cost because commands-gates.ts:412 derives both from the same array today.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts",
+          "line_end": 68,
+          "line_start": 68,
+          "snippet": "expect(warningLines).toHaveLength(warnings.length);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert that the text warning lines without the 'warning: ' prefix equal the JSON warnings array.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(warningLines.map((line) => line.slice(\"warning: \".length))).toEqual(warnings);"
+        },
+        "rule": "carried-f-b2ff9320ab87#AC-1",
+        "severity": "low",
+        "spec_ref": "carried-f-b2ff9320ab87#AC-1",
+        "title": "Text warning lines are compared with the JSON warnings by count only",
+        "trigger": "A change that prints a shortened or different message in the text line than in result.warnings while keeping one 'warning: ' line per warning."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up bolt: compare text warning lines with the JSON warnings message by message",
+        "kind": "deferred",
+        "rationale": "Low, advisory, test strength only; decided by the coordinator, option 1",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "acb392c9069de2d3682e11ffd14d8edfc884a16f19b51391f7a003eced1ddec6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d1ff4fac41c9",
+      "history": [
+        {
+          "at": "2026-10-11T13:39:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:46:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T13:53:32Z",
+          "detail": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted it.skipIf name is not removed, integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted test.runIf name is not removed, integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted name inside describe.skipIf is not removed, integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of conditional skip calls > records titles of it.skipIf, test.runIf and tests inside describe.skipIf",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-acb392c9069d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The relief for runner-omitted names depends on the static scan recording the name, but the scanner's call pattern does not match `it.skipIf(cond)(...)` / `test.runIf(cond)(...)`, so for the skipIf/runIf case named in the criterion the scan never records the name and the 'test removed' violation is still reported; the code meets only the literal reading (any name the scan records).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "JS_CALL modifiers are skip|only|todo|concurrent|sequential|fails|each|for followed by `(`; `.skipIf(cond)(` and `.runIf(cond)(` match no alternative, so such tests are not recorded",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:130-131",
+            "role": "missing-guard"
+          },
+          {
+            "note": "skip_patterns contain `.skip(` but not `.skipIf(`/`.runIf(`",
+            "ref": "memory-bank/bolts/lock-test-names-unreported-signal/verification/state.json:124-130",
+            "role": "source"
+          },
+          {
+            "note": "the oracle uses a plain `it(\"skipped one\")`, not a skipIf test, so it cannot observe reading B",
+            "ref": "integrations/specsmd/src/gate/tests/lock-carried.test.ts:187-188",
+            "role": "test"
+          },
+          {
+            "note": "criterion names `a skipIf/runIf test skipped in the new epoch` as the case",
+            "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+            "role": "spec"
+          },
+          {
+            "note": "notes call it 'the skip-aware check'",
+            "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-03-implementation-notes.md:30",
+            "role": "spec"
+          }
+        ],
+        "impact": "Reading A (literal: a name the scan records is not removed) is implemented and tested with a plain `it(\"skipped one\")` that the fixture list omits. Reading B (the finding's intent: an environment-dependent skipIf/runIf skip is not read as a removal) is not met: the lock refusal described by finding f-e4234643ed2a still happens for exactly the case it named. Low impact: the refusal is fail-closed and can be cleared with an amendment.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 218,
+          "line_start": 215,
+          "snippet": "namesSourceOf(after) === \"runner\" ? (scanNames.get(path) ?? []) : [];",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether the criterion requires skipIf/runIf coverage; if so, the static scan must recognize `.skipIf(...)(`/`.runIf(...)(` calls (title after the condition call) and the oracle must use such a test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a skipIf test omitted by the runner is not removed\", async () => {\n  const content = 'it(\"one\", () => { expect(1).toBe(1); });\\nit.skipIf(true)(\"slow\", () => { expect(2).toBe(2); });\\n';\n  const cwd = makeRepo({ \"a.test.ts\": content });\n  const previous = previousLock({ \"a.test.ts\": lockedFile(EARLIER, [\"one\", \"slow\"], \"runner\") });\n  const result = await attempt(cwd, configWith(listCommand(cwd, [\"one\"])), previous);\n  expect(result.violations).toEqual([]); // currently ['a.test.ts: test removed \"slow\"']\n});"
+        },
+        "rule": "carried-f-e4234643ed2a#AC-1",
+        "severity": "low",
+        "spec_ref": "carried-f-e4234643ed2a#AC-1",
+        "title": "Skip-aware removal check never applies to skipIf/runIf tests the criterion names",
+        "trigger": "Epoch 1 locks a changed file with names_source runner containing `it.skipIf(process.env.X)(\"slow\", () => { expect(1).toBe(1); })` listed by the runner; in the extension epoch the file content changes and X is set, so `vitest list` omits \"slow\"; the static scan of the new content also lacks \"slow\" because JS_CALL requires `(` right after the modifier chain and `.skipIf` is not a modifier; additiveViolations reports `a.test.ts: test removed \"slow\"`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted it.skipIf name is not removed",
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted name inside describe.skipIf is not removed",
+        "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts::additive check of conditionally skipped runner names > a runner-omitted test.runIf name is not removed",
+        "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts::static scan of conditional skip calls > records titles of it.skipIf, test.runIf and tests inside describe.skipIf"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-acb392c9069d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "afdd911fd9314249701a4bd2e2830455c03a7659266f75cc7abebe1214bae0e1",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "2957f5e582d9",
+      "history": [
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:29:53Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:29:53Z",
+          "event": "refuted",
+          "round": 2
+        }
+      ],
+      "id": "f-afdd911fd931",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "test-author session (the model) during the extending-tests phase, or content steering it",
+          "gain": "disable an approved locked test without an amendment, skip-marker increase or human checkpoint, so a later implementation passes the green gate without meeting it"
+        },
+        "category": "control-regression",
+        "claim": "In an extension re-lock, a runner-sourced locked test whose plain call is rewritten as `it.skipIf(true)(...)` or `it.runIf(false)(...)` is exempt from the \"test removed\" check because the exemption looks only at the new content, and `.skipIf(` / `.runIf(` do not match any skip pattern, so a session can permanently disable an approved test with no violation, amendment or checkpoint.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "skipIf/runIf with any condition, including a constant true/false, marks the call as conditional",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:147",
+            "role": "source"
+          },
+          {
+            "note": "conditional names are computed from the new content only; the previous epoch content or conditional status is not stored or compared",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:104-108",
+            "role": "source"
+          },
+          {
+            "note": "exemption applies even when the locked test was a plain unconditional call in the previous epoch",
+            "ref": "integrations/specsmd/src/gate/tests/lock.ts:221-226",
+            "role": "missing-guard"
+          },
+          {
+            "note": "skip patterns `.skip(`, `.only(`, `.todo(` do not count `.skipIf(`/`.runIf(`, so the skip_markers check at lock.ts:239 does not fire",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:48",
+            "role": "missing-guard"
+          },
+          {
+            "note": "extension lock is written and the bolt moves to implementing without a checkpoint",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:397-398",
+            "role": "sink"
+          },
+          {
+            "note": "locked \"skipped one\" from a content hash where it is plain, rewritten as it.skipIf(true), expects no violation",
+            "ref": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts:130-135",
+            "role": "test"
+          }
+        ],
+        "impact": "The additive-only lock is the guard against weakening approved acceptance tests. After this re-lock the name is no longer in the lock, so the green gate stability step (changedLockedTests) never reruns it and tamper accepts the new hash; an implementation can then pass green without meeting the disabled test. Introduced by this bolt: at base_commit a runner name omitted by the new list was always a removal. Medium because it needs the extending-tests phase and a deliberate edit by the test-author session; it would rise if a re-lock can happen without the later human review of the diff.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/lock.ts",
+          "line_end": 226,
+          "line_start": 221,
+          "snippet": "if (!after.tests.includes(test) && !exempt.includes(test)) {",
+          "symbol": "additiveViolations"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Count `.skipIf(` and `.runIf(` as skip markers (so turning a plain test conditional raises skip_markers), or store the conditional names in the lock entry and exempt a runner-omitted name only when it was already conditional in the previous epoch; otherwise require an amendment.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// lock-carried-conditional.test.ts style: previous lock a.test.ts runner names [\"one\", \"two\"], skip_markers 0\n// new content: ONE + 'it.runIf(false)(\"two\", () => { expect(2).toBe(2); });\\n'\n// runner list returns only [\"one\"]; createLock with previous and no amendment\n// expect(violations.length).toBeGreaterThan(0)  // currently []"
+        },
+        "rule": "CWE-693",
+        "severity": "medium",
+        "spec_ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+        "title": "Additive lock accepts a locked plain test rewritten as it.skipIf(true) without amendment",
+        "trigger": "Bolt in phase extending-tests with a runner-sourced lock entry for a.test.ts holding \"returns 403 for guests\" as a plain `it(\"returns 403 for guests\", ...)`. The test-author session changes only that call to `it.runIf(process.env.NEVER_SET)(\"returns 403 for guests\", () => { expect(res.status).toBe(403); });` and runs `aidlc-gate lock`. The runner list omits the name (the premise of the exemption), conditionalTestNames records it (test-scan.ts:147), lock.ts:226 skips the removal violation, assertions are unchanged, and skip_markers stay equal because DEFAULT_SKIP_PATTERNS (config.ts:48) contains `.skip(` but not `.skipIf(`/`.runIf(`. Expected: `a.test.ts: test removed \"returns 403 for guests\"` unless an amendment covers the file (or at least a skip-marker increase). Observed: the lock is written without the name and the bolt moves to implementing (commands-gates.ts:397-398). The repro test lock-carried-conditional.test.ts:130-135 already exercises this shape: the previous lock holds \"skipped one\" with no evidence it was conditional, and no violation is reported."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-afdd911fd931.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b4925ff79b7f0f50acf5e39eaf113e44d8187ece7f2663096c743f7179cae5ad",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3bfdc58b433e",
+      "history": [
+        {
+          "at": "2026-10-11T14:25:54Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:29:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T14:30:48Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-b4925ff79b7f",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "behavior-regression",
+        "claim": "jsTests now cuts every describe/suite body at the parenthesis that closeParen counts as closing the call, but lex does not blank regex literals, so an unbalanced ')' in a regex inside a literal-titled describe ends the suite early and later tests lose the suite prefix in their scanned names, which the pre-change brace-only bodyRange did not do.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "closeParen counts every '(' and ')' of lexed.code",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:155-169",
+            "role": "source"
+          },
+          {
+            "note": "lex blanks comments and strings only; regex literals keep their parentheses",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:48-94",
+            "role": "missing-guard"
+          },
+          {
+            "note": "literal-titled suites now search the callback and body only in bounded",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:306-308",
+            "role": "sink"
+          },
+          {
+            "note": "bodyRange returns [open, code.length] of the truncated text when the closing brace is past the bound",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:98-115",
+            "role": "sink"
+          },
+          {
+            "note": "the bound is tested only for a referenced callback, not for parentheses inside the body",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts:32-40",
+            "role": "test"
+          }
+        ],
+        "impact": "Scan-sourced lock names become wrong for such files: the green stability step then reports the misnamed ids as unreported (false failure), a scan->scan re-lock of a changed file reports a false \"test removed\" violation, and a conditionally skipped runner name after the cut is not exempt. All failures are fail-closed (blocking or false alarms), not silent acceptance; it would be higher if the misnaming could hide a removal.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+          "line_end": 261,
+          "line_start": 260,
+          "snippet": "const limit = closeParen(lexed.code, argsAt) ?? lexed.code.length;",
+          "symbol": "jsTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the callback search without relying on a raw parenthesis count over unlexed regex literals, for example by keeping the brace-based body range for literal-titled suites and applying the argument bound only where a borrowed later block is possible (non-literal each-suites), or by blanking regex literals in lex.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { scanTestFile } from \"./test-scan.js\";\n\nit(\"a ')' inside a regex literal does not end the enclosing describe\", () => {\n  const content = [\n    'describe(\"g\", () => {',\n    '  it(\"b\", () => { expect(\"x\").toMatch(/\\\\)/); });',\n    '  it(\"c\", () => {});',\n    \"});\",\n    \"\",\n  ].join(\"\\n\");\n  const result = scanTestFile(\"src/x.test.ts\", content, {\n    assertion_patterns: [\"expect(\"],\n    skip_patterns: [\".skip(\"],\n  });\n  expect(result.tests).toEqual([\"g > b\", \"g > c\"]);\n});\n"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Suite body bounded by paren count truncates on a ')' in a regex literal",
+        "trigger": "A test file scanned statically with: describe(\"g\", () => { it(\"b\", () => { expect(s).toMatch(/\\)/); }); it(\"c\", () => {}); }); closeParen reaches depth 0 at the ')' closing it(\"b\", ...), bounded ends there, bodyRange(bounded, ...) returns [open, bounded.length], and test \"c\" is recorded as \"c\" instead of \"g > c\" (and a describe.skipIf body is cut the same way, so its later tests drop out of conditionalTestNames)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Fix before the topic PR to dev in a small follow-up bolt: regex-aware callback bound of each-suites in test-scan.ts",
+        "kind": "deferred",
+        "rationale": "Extra rounds exhausted; scan fallback only; decided by the coordinator, option 1",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-b4925ff79b7f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

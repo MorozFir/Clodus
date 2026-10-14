@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 2,
+  "finding": "f-5126f70f5e5e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:221-232",
+      "note": "exempt list is taken only from the static scan of the new content; a previously runnable locked name now under skipIf/runIf produces no 'test removed' violation"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:104-108",
+      "note": "conditionalNames is filled from conditionalTestNames of the current file bytes only, nothing from the previous epoch"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:147",
+      "note": "JS_CONDITION matches any .skipIf(/.runIf( condition, including a constant true"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:221-227",
+      "note": "any balanced condition sets conditional = true"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/config.ts:48",
+      "note": "default skip patterns do not include .skipIf( or .runIf(, so lock.ts:239-244 sees no skip-marker increase"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts:130-135",
+      "note": "previous lock built from EARLIER content without skipIf; new content adds it.skipIf(true) and the test expects no violations"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+      "note": "AC-1 only forbids the 'test removed' violation; it does not require the conversion to pass every other additive check"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a locked runner-listed test newly wrapped as it.skipIf(true) passes the additive check of an extension lock with no violation at all. lock.ts:221-232 exempts every name the scan of the new content marks conditional (test-scan.ts:221-227, any condition), the skip-marker check at lock.ts:239-244 counts only config.ts:48 patterns which contain neither .skipIf( nor .runIf(, and assertions stay equal, so the oracle at lock-carried-conditional.test.ts:130-135 accepts exactly this conversion from content that had no skipIf. AC-1 (vc-01-plan.md:30) only requires the absence of a 'test removed' violation, so a skip-marker or amendment-based signal would satisfy the spec while closing the gap, and base_commit reported such an omission as a removal (base lock.ts:196-203), so the bypass is introduced by this bolt at the stated medium level."
+}

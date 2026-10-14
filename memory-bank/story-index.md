@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 132
-- **Generated**: 132
-- **Last updated**: 2026-10-10T17:40:00Z
+- **Total stories**: 140
+- **Generated**: 140
+- **Last updated**: 2026-10-14T00:00:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -197,11 +197,24 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 120
+- **Generated**: 140
 - **In Progress**: 0
-- **Completed**: 89
+- **Completed**: 140
 
 ## Stories by Priority
 
-- **Must**: 118
+- **Must**: 126
 - **Should**: 14
+
+## gate-test-scan-each
+
+### gate-test-scan-each / lock-test-names
+
+- [x] **runner-listed-lock-names.md** (lock-test-names, bolt `lock-test-names-runner-list`): the lock records the names the runner lists - Must
+- [x] **lock-names-source-fallback.md** (lock-test-names, bolt `lock-test-names-runner-list`): static fallback with `names_source` and `unresolved_titles` - Must
+- [x] **additive-check-name-source.md** (lock-test-names, bolt `lock-test-names-runner-list`): names compared only within the same source - Must
+- [x] **go-dynamic-subtest-names.md** (lock-test-names, bolt `lock-test-names-go-subtests`): table-driven Go subtests locked with runner names - Must
+- [x] **unreported-locked-tests-signal.md** (lock-test-names, bolt `lock-test-names-unreported-signal`): `unreported_tests` in the green report - Must
+- [x] **conditional-skip-lock-markers.md** (lock-test-names, bolt `lock-test-names-skip-markers`): conditional skips as skip markers, regex-aware suite bounds - Must
+- [x] **go-subtest-owner-ranges.md** (lock-test-names, bolt `lock-test-names-go-helpers`): Go helpers per package, owner ranges, runs without subtests - Must
+- [x] **document-lock-test-names.md** (lock-test-names, bolt `lock-test-names-docs`): verification guides and `verification.yaml` - Must

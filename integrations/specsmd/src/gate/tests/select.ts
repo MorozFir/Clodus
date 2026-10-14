@@ -13,6 +13,10 @@ function escapeRegExp(text: string): string {
  * EN: results are always matched to the planned ids afterwards.
  * RU: Привязанная альтернатива имен тестов и аргументы пакетов для Go; выбор лишь сужает запуск,
  * RU: результаты затем всегда сопоставляются с запланированными идентификаторами.
+ * EN: For vitest ids the name is split on " > ", every part is regex-escaped and the parts are joined with
+ * EN: `(?: | > )`, so a title that itself contains " > " still matches the full name used by `-t`.
+ * RU: Для идентификаторов vitest имя делится по " > ", каждая часть экранируется, части соединяются
+ * RU: через `(?: | > )`, поэтому заголовок с " > " внутри тоже совпадает с полным именем для `-t`.
  */
 export function selectionFor(
   format: ReportFormat,
@@ -34,9 +38,13 @@ export function selectionFor(
       packages: [...packages],
     };
   }
-  const names = new Set(parts.map((part) => part.name.split(" > ").join(" ")));
+  const names = new Set(
+    parts.map((part) =>
+      part.name.split(" > ").map(escapeRegExp).join("(?: | > )"),
+    ),
+  );
   return {
-    regex: `^(?:${[...names].map(escapeRegExp).join("|")})$`,
+    regex: `^(?:${[...names].join("|")})$`,
     packages: [],
   };
 }

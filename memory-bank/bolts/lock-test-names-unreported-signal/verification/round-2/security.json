@@ -1,0 +1,86 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 2,
+  "role": "security",
+  "base_commit": "84cfdca83d70323c12487108865217c4bf34d9dc",
+  "reviewed_tree": "98169db6fffbb9352b76f044acb887204b8aeabc",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-control-chars.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/gate-report-unreported.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/gate-report.ts", "verdict": "no-sink", "note": "validation of unreported_tests; reason and names_source enum-restricted, no sink" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "no-sink", "note": "stability step fails closed on every path: all-absent -> unreported (fail), present but skipped/unfinished -> flaky (fail), no report -> flaky (fail), id missing from classify output -> empty set -> unreported (fail); singleLine escapes C0/C1/U+2028/U+2029 in the problem text" },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.ts", "verdict": "no-sink", "note": "oneLine strips ANSI CSI/OSC/two-char escapes and collapses C0/C1/line separators before runner output reaches lock warnings" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files); its first case (plain locked name now written as it.skipIf(true)) shows the shape of the lock.ts finding" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-carried.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "candidate", "note": "removal exemption for runner-omitted names now limited to skipIf/runIf calls of the new content; the previous epoch is not consulted and .skipIf( is not a skip marker" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-conditional-each.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-each-suite.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "no-sink", "note": "static scanner; marks skipIf/runIf calls and suites as conditional, which feeds the lock.ts finding; suite callback bounded to the same call; non-literal each title taken from comment-free text" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/src/schema/gate-report.schema.json", "verdict": "no-sink", "note": "schema for unreported_tests with additionalProperties false, const and enum values" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fail-control.mjs", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fail-multiline.mjs", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-1ff5c5ba34e6", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/green.ts:399 joins singleLine(item.test), which escapes control characters and line separators" },
+    { "id": "f-2962a53c96cf", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:221-226 no longer exempts any scanned name; only conditionalTestNames of the new content" },
+    { "id": "f-3f4f0914f0d2", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/list-tests.ts:83-89 removes ANSI escapes and collapses C0/C1, DEL, U+2028/U+2029" },
+    { "id": "f-4be7d4ca751d", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:147 JS_CONDITION accepts .skipIf(<expr>)/.runIf(<expr>) in the modifier chain" },
+    { "id": "f-5b04e9cf04e8", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/green.ts:372-373 a test present in the report (skipped or unfinished) is not absent and goes to flaky_tests" },
+    { "id": "f-730feadafd4a", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:261 the callback search is bounded to the arguments of the same call" },
+    { "id": "f-7f6001277672", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:275 the title expression is taken from lexed.plain (comments blanked) with blanks collapsed" },
+    { "id": "f-894b09797380", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:221-226 a plain call left in dead code is a removal now; the conditional-skip variant is reported as a new finding this round" },
+    { "id": "f-acb392c9069d", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:147 skipIf/runIf calls are recorded and listed by conditionalTestNames" }
+  ],
+  "findings": [
+    {
+      "category": "control-regression",
+      "rule": "CWE-693",
+      "title": "Additive lock accepts a locked plain test rewritten as it.skipIf(true) without amendment",
+      "claim": "In an extension re-lock, a runner-sourced locked test whose plain call is rewritten as `it.skipIf(true)(...)` or `it.runIf(false)(...)` is exempt from the \"test removed\" check because the exemption looks only at the new content, and `.skipIf(` / `.runIf(` do not match any skip pattern, so a session can permanently disable an approved test with no violation, amendment or checkpoint.",
+      "trigger": "Bolt in phase extending-tests with a runner-sourced lock entry for a.test.ts holding \"returns 403 for guests\" as a plain `it(\"returns 403 for guests\", ...)`. The test-author session changes only that call to `it.runIf(process.env.NEVER_SET)(\"returns 403 for guests\", () => { expect(res.status).toBe(403); });` and runs `aidlc-gate lock`. The runner list omits the name (the premise of the exemption), conditionalTestNames records it (test-scan.ts:147), lock.ts:226 skips the removal violation, assertions are unchanged, and skip_markers stay equal because DEFAULT_SKIP_PATTERNS (config.ts:48) contains `.skip(` but not `.skipIf(`/`.runIf(`. Expected: `a.test.ts: test removed \"returns 403 for guests\"` unless an amendment covers the file (or at least a skip-marker increase). Observed: the lock is written without the name and the bolt moves to implementing (commands-gates.ts:397-398). The repro test lock-carried-conditional.test.ts:130-135 already exercises this shape: the previous lock holds \"skipped one\" with no evidence it was conditional, and no violation is reported.",
+      "impact": "The additive-only lock is the guard against weakening approved acceptance tests. After this re-lock the name is no longer in the lock, so the green gate stability step (changedLockedTests) never reruns it and tamper accepts the new hash; an implementation can then pass green without meeting the disabled test. Introduced by this bolt: at base_commit a runner name omitted by the new list was always a removal. Medium because it needs the extending-tests phase and a deliberate edit by the test-author session; it would rise if a re-lock can happen without the later human review of the diff.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 221,
+        "line_end": 226,
+        "symbol": "additiveViolations",
+        "snippet": "      if (!after.tests.includes(test) && !exempt.includes(test)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:147", "role": "source", "note": "skipIf/runIf with any condition, including a constant true/false, marks the call as conditional" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:104-108", "role": "source", "note": "conditional names are computed from the new content only; the previous epoch content or conditional status is not stored or compared" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:221-226", "role": "missing-guard", "note": "exemption applies even when the locked test was a plain unconditional call in the previous epoch" },
+        { "ref": "integrations/specsmd/src/gate/tests/config.ts:48", "role": "missing-guard", "note": "skip patterns `.skip(`, `.only(`, `.todo(` do not count `.skipIf(`/`.runIf(`, so the skip_markers check at lock.ts:239 does not fire" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:397-398", "role": "sink", "note": "extension lock is written and the bolt moves to implementing without a checkpoint" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock-carried-conditional.test.ts:130-135", "role": "test", "note": "locked \"skipped one\" from a content hash where it is plain, rewritten as it.skipIf(true), expects no violation" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// lock-carried-conditional.test.ts style: previous lock a.test.ts runner names [\"one\", \"two\"], skip_markers 0\n// new content: ONE + 'it.runIf(false)(\"two\", () => { expect(2).toBe(2); });\\n'\n// runner list returns only [\"one\"]; createLock with previous and no amendment\n// expect(violations.length).toBeGreaterThan(0)  // currently []"
+      },
+      "recommendation": "Count `.skipIf(` and `.runIf(` as skip markers (so turning a plain test conditional raises skip_markers), or store the conditional names in the lock entry and exempt a runner-omitted name only when it was already conditional in the previous epoch; otherwise require an amendment.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "test-author session (the model) during the extending-tests phase, or content steering it",
+        "gain": "disable an approved locked test without an amendment, skip-marker increase or human checkpoint, so a later implementation passes the green gate without meeting it"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `vitest list --json` omit tests whose skipIf condition holds (or runIf condition fails)? If it lists them, the exemption never applies and the finding is moot, because the green stability rerun would classify the test as skipped and fail.",
+      "why_unresolved": "Not run: only one vitest process is allowed and the review role cannot write a fixture file; the bolt plan (vc-01-plan.md:30) asserts the omission."
+    }
+  ]
+}

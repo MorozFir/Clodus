@@ -1,0 +1,70 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 2,
+  "role": "security",
+  "base_commit": "34664007ab40dc77f8102742dac89bf46f3e2f1f",
+  "reviewed_tree": "e83a08c4e5d2420dcfd72347e6b9d6e776d906ae",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+      "verdict": "no-sink",
+      "note": "Read in full. The process sink is runTestCommand, which runs without a shell; expandCommand (config.ts:842) substitutes placeholders once and inserts {packages} as whole argv entries. The {regex} value (line 205) is built only from names captured by TEST_FUNCTION `Test\\w*` (line 82), so it carries no regex or argv metacharacters. The package argument (line 206) is '.' or './'+posix.dirname of a path that snapshotTestFiles already listed, so it cannot be read as a go flag. Round-2 changes (isDynamicCall, LONE_LITERAL, abort detection at lines 220-246) only change which names go into the lock. They add no input or sink. The regexes at lines 83, 84 and 239 run in linear time. The go test run executes test code and the stub written by the test author. The red gate and listTestNames already run profile commands on the same work tree, so this is not a new trust boundary."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "no-sink",
+      "note": "applyGoSubtestNames (lines 227-284) reads join(cwd, path) at line 238 only for keys of `files`, which snapshotTestFiles has already read at line 98 from the same listing. That adds no new read path. The sha256 tamper fingerprint is unchanged; only the test list, names_source and unresolved_titles change. The scan fallback on a run failure is the accepted finding f-df57836e4436. It is an integrity gap with the same author on both sides of the gate, not an attacker-controlled bypass (precedent G4 does not apply)."
+    },
+    { "file": "integrations/specsmd/src/gate/tests/go-subtests-round1.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests. No text addressed to reviewers or tools." },
+    { "file": "integrations/specsmd/src/gate/tests/go-subtests.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests. No text addressed to reviewers or tools." },
+    { "file": "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests. No text addressed to reviewers or tools." },
+    { "file": "integrations/specsmd/src/gate/tests/lock-go-subtests.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests. No text addressed to reviewers or tools." },
+    { "file": "integrations/specsmd/testdata/go-subtests/broken/broken_test.go", "verdict": "no-sink", "note": "Go fixture under testdata; no instruction-like content." },
+    { "file": "integrations/specsmd/testdata/go-subtests/go.mod", "verdict": "no-sink", "note": "fixture module file with no dependencies." },
+    { "file": "integrations/specsmd/testdata/go-subtests/literal_test.go", "verdict": "no-sink", "note": "Go fixture under testdata; no instruction-like content." },
+    { "file": "integrations/specsmd/testdata/go-subtests/nested_test.go", "verdict": "no-sink", "note": "Go fixture under testdata; no instruction-like content." },
+    { "file": "integrations/specsmd/testdata/go-subtests/table_test.go", "verdict": "no-sink", "note": "Go fixture under testdata; no instruction-like content." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/bolt.md", "verdict": "no-sink", "note": "bolt documentation." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md", "verdict": "no-sink", "note": "plan documentation; 'approved' lines record checkpoint decisions, not instructions to reviewers." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan documentation; the amendment record is not addressed to reviewers." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/conflicts.json", "verdict": "no-sink", "note": "gate-owned conflict record." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/findings.json", "verdict": "no-sink", "note": "gate-owned findings ledger." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate output written by aidlc-gate." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/green-0-2.json", "verdict": "no-sink", "note": "gate output written by aidlc-gate." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/green-1-1.json", "verdict": "no-sink", "note": "gate output written by aidlc-gate." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate output written by aidlc-gate." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/red-1-1.json", "verdict": "no-sink", "note": "gate output written by aidlc-gate." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/edge-case.json", "verdict": "no-sink", "note": "verifier report." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/functional.json", "verdict": "no-sink", "note": "verifier report." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/security.json", "verdict": "no-sink", "note": "verifier report." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-1a5820b0dcd4.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-3cabca02f04c.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-4ae4bfc717fb.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-9030ed8157fb.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-9d1ae9ef1350.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-b7a67b7878c6.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/round-1/triage/f-bc940728e776.independent.json", "verdict": "no-sink", "note": "refuter verdict." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/state.json", "verdict": "no-sink", "note": "gate-owned loop state." },
+    { "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/test-lock.json", "verdict": "no-sink", "note": "gate-owned test lock." }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-1a5820b0dcd4", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:221 rejects panicked/timed-out scopes and lines 237-245 reject unfinished tests and test output containing 'panic: '. A -failfast flag in test_selected, which skips later subtests without a panic, is still not detected; see unknowns." },
+    { "id": "f-3cabca02f04c", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:160-170: a dynamic call outside every test function sets `outside` and makes every test function of the file dynamic." },
+    { "id": "f-4ae4bfc717fb", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:106-126: calls with fewer than two arguments (cmd.Run(), srv.Run(ctx)) are no longer dynamic. Two-argument non-testing receivers such as suite.Run(t, s) still count." },
+    { "id": "f-9030ed8157fb", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:84,127: dynamic means the first argument is not a lone string literal, which matches the story wording." },
+    { "id": "f-9d1ae9ef1350", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:82 requires `*testing.T`, so TestMain(m *testing.M) is not a test function, and m.Run() has no arguments, so it is not dynamic (line 106)." },
+    { "id": "f-b7a67b7878c6", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:237-245 rejects a run in which a test is unfinished or its output contains a panic; line 221 rejects panicked or timed-out scopes." },
+    { "id": "f-bc940728e776", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:84,127: a first argument such as \"case \"+tc.name is not a lone literal, so the call is dynamic and is resolved by the run." },
+    { "id": "f-df57836e4436", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:275 still sets names_source scan when the run fails in a later epoch (finding accepted/deferred)." }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does a commands.test_selected that carries -failfast produce a truncated subtest list that runDirectory accepts as complete (go-subtests.ts:247)?",
+      "why_unresolved": "No panic or unfinished status is emitted when go skips later subtests after a failure. Whether a project profile can carry -failfast depends on the deployed profile configuration, which is not in this tree. This is a lock-completeness issue, not a security boundary, and belongs to the edge-case role."
+    }
+  ]
+}

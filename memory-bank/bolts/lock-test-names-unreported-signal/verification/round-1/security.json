@@ -1,0 +1,75 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 1,
+  "role": "security",
+  "base_commit": "84cfdca83d70323c12487108865217c4bf34d9dc",
+  "reviewed_tree": "dd53d8958da0b3b44794d4efa08098b094f5518a",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/gate-report-unreported.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/gate-report.ts", "verdict": "no-sink", "note": "schema validation of the new unreported_tests field; enum-restricted, no sink" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "no-sink", "note": "stability classification fails closed on every path: all-missing -> unreported (fail), no report -> flaky (fail), id absent from classify output -> empty class set -> unreported (fail)" },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.ts", "verdict": "no-sink", "note": "oneLine collapses line breaks in runner output and error text before it reaches lock warnings; hardening against forged output lines" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-carried.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "candidate", "note": "additive lock check now accepts a runner-omitted locked name when the static scan still sees it" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-each-suite.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "no-sink", "note": "static scanner; records it()/test() calls by text regardless of reachability, which feeds the lock.ts finding; non-literal describe.each title kept as source text, no sink" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/src/schema/gate-report.schema.json", "verdict": "no-sink", "note": "schema for unreported_tests with additionalProperties false and enum values" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fail-multiline.mjs", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "control-regression",
+      "rule": "CWE-693",
+      "title": "Additive lock accepts a locked test made unreachable while its literal stays",
+      "claim": "In an extension re-lock, a runner-sourced locked test that the runner no longer registers is not counted as removed if a static-scan match of the same name is still in the file, so a test can be disabled by making its it() call unreachable without any amendment, skip marker or assertion decrease.",
+      "trigger": "Bolt in phase extending-tests with a runner-sourced lock entry for a.test.ts containing \"returns 403 for guests\". The test-author session edits a.test.ts to wrap that case as `if (false) { it(\"returns 403 for guests\", () => { expect(res.status).toBe(403); }); }` (or moves it into a helper that is never called) and runs `aidlc-gate lock`. vitest list omits the name, scanTestFile still records it (test-scan.ts:192 matches the call by text), assertions and skip_markers are unchanged, and lock.ts:218 suppresses the \"test removed\" violation. Expected: violation `a.test.ts: test removed \"returns 403 for guests\"` unless an amendment covers the file. Observed: the lock is written and the phase moves to implementing (commands-gates.ts:398) without a checkpoint.",
+      "impact": "The additive-only lock is the guard that keeps a session from weakening approved acceptance tests; this bypass lets a locked test silently stop running, after which the new lock no longer lists it, so neither tamper nor the stability step of the green gate observes it. Medium because it needs the extending-tests phase and a deliberate edit by the test-author session; it would rise if any other phase can re-lock a previous epoch without a human checkpoint.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 215,
+        "line_end": 218,
+        "symbol": "additiveViolations",
+        "snippet": "if (!after.tests.includes(test) && !stillScanned.includes(test)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:101-103", "role": "source", "note": "static-scan names of the edited test file are collected into scanNames" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:192", "role": "source", "note": "JS_CALL matches it()/test() anywhere in non-comment code, including dead branches and uncalled functions" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:215-218", "role": "missing-guard", "note": "any scan match exempts the name; the exemption is not limited to tests the runner actually reports as skipped" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:225-236", "role": "missing-guard", "note": "assertion and skip_marker counts are textual and do not change for an unreachable it() call" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:397-398", "role": "sink", "note": "extension lock is written and the bolt moves to implementing without a checkpoint" },
+        { "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30", "role": "spec", "note": "intended exemption is a skipIf/runIf test skipped in the new epoch; it.skipIf(...)( is not matched by JS_CALL, so the exemption mainly applies to plain it() calls the runner does not register" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// in lock-carried.test.ts style: previous lock a.test.ts runner names [\"one\", \"two\"]; new content\n// 'it(\"one\", () => { expect(1).toBe(1); });\\nif (false) { it(\"two\", () => { expect(2).toBe(2); }); }\\n'\n// runner list stub returns only [\"one\"]; createLock with previous and no amendment\n// expect(violations).toEqual(['a.test.ts: test removed \"two\"'])  // currently no violation"
+      },
+      "recommendation": "Exempt a runner-omitted name only when there is positive evidence that the test is skipped (for example the runner list reports it with a skip/todo mode, or the scan sees a skip marker on that specific call), or require an amendment for any locked runner name the runner no longer lists.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "test-author session (the model) during the extending-tests phase, or content steering it",
+        "gain": "disable an approved locked test without an amendment or human checkpoint, so a later implementation passes the green gate without meeting it"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `vitest list` include tests marked .skip/.skipIf in its JSON output, which decides whether the stillScanned exemption is needed at all?",
+      "why_unresolved": "Not run: only one vitest process is allowed and the review cannot write a fixture file to check it."
+    },
+    {
+      "question": "The new green problem line (green.ts stability, unreported list) joins locked test ids without collapsing line breaks, while this bolt collapses them in list-tests.ts; is gate problem text printed line-oriented anywhere a session could be misled by a test title containing a newline?",
+      "why_unresolved": "The green reply builder was not traced to the printed output; the exit code still decides the gate, so no finding was raised."
+    }
+  ]
+}

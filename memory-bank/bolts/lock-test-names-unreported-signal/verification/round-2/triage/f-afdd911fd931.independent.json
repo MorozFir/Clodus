@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 2,
+  "finding": "f-afdd911fd931",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+      "note": "the cited criterion requires no \"test removed\" violation when the new runner list omits a locked name and the static scan of the new content records it on a skipIf/runIf call; it sets no condition on the previous epoch"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:162-167",
+      "note": "recorded checkpoint decision: the removal exemption applies to names whose call or enclosing suite is skipIf/runIf, any other runner-omitted name is a removal"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:221-231",
+      "note": "exemption is taken from the conditional names of the new content and removal is reported for every other omitted name, exactly as the criterion states"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:104-108",
+      "note": "conditional names come from the static scan of the new file content"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a runner-omitted locked name that the new content declares through skipIf/runIf, including one that was a plain call in the previous epoch, must still raise \"test removed\". lock.ts:221-231 exempts exactly the names the static scan of the new content records as conditional, and the cited criterion vc-01-plan.md:30 together with the checkpoint decision at vc-01-plan.md:162-167 requires that no violation be reported in that case, without any condition on the previous epoch. The behavior the finding expects (a violation or skip-marker increase for a newly conditional test) contradicts the approved criterion, so the code meets the spec and tightening the exemption is a spec change for a human decision, not a defect of this bolt."
+}
