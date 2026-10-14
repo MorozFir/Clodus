@@ -1,0 +1,108 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "fb32aa9ce4460fbf46575478cc183ff9022ab1bf",
+  "reviewed_tree": "9ad6ac6ab8177c7b6c92813fc98d67db4fee0438",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/decide.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "reviewed", "note": "one-line change to the expected command list" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/state.test.ts", "verdict": "reviewed", "note": "round-trip amendment for the empty defaults" },
+    { "file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-budget.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/report.golden.json", "verdict": "skipped", "note": "golden fixture, path inferred from the diffstat; checked only through the report test" }
+  ],
+  "ac_verdicts": [
+    { "ref": "raise-loop-budget#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-budget.ts:60", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:69"] },
+    { "ref": "raise-loop-budget#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-budget.ts:60", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:146"] },
+    { "ref": "raise-loop-budget#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-budget.ts:38", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:189"] },
+    { "ref": "raise-loop-budget#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-lifecycle.ts:194", "integrations/specsmd/src/gate/loop/report.ts:142", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:262"] },
+    { "ref": "raise-loop-budget#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/hook/bash-rules.ts:142", "integrations/specsmd/src/hook/bash-rules-budget.test.ts:43"] },
+    { "ref": "raise-loop-budget#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/state.ts:413", "integrations/specsmd/src/gate/loop/commands-budget.test.ts:331"] },
+    { "ref": "fix-round-on-selected-findings#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:218", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:144"] },
+    { "ref": "fix-round-on-selected-findings#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:191", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:199"] },
+    { "ref": "fix-round-on-selected-findings#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/decide.ts:105", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:260"] },
+    { "ref": "fix-round-on-selected-findings#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/decide.ts:112", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:338"] },
+    { "ref": "fix-round-on-selected-findings#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:205", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:378"] },
+    { "ref": "fix-round-on-selected-findings#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:205", "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts:426"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "fix-round-on-selected-findings#AC-3",
+      "title": "red --findings does not demand repro tests for findings selected by resume --fix",
+      "claim": "decide counts a selected finding as repro-required, but the red gate in findings mode computes its required set with workSets(ledger) without the stored selection, so a selected finding gets no repro-test requirement where the test-first guarantee is enforced.",
+      "trigger": "A low-severity unverified OPEN finding f is selected with `resume --extra-round --fix f`; `aidlc-gate red --findings` runs with traceability that has no test for f and reports no problem, while `decide` lists f in repro_required.",
+      "impact": "The fix round of a selected finding is not forced to start from a failing repro test (the stated purpose of the story: the same test-first guarantees). The implementer can reach decide without a linked test, and decide keeps returning fix until no-progress or budget escalation. Plan interpretation 6 says the set is the same one `red --findings` demands tests for; the code contradicts this.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+        "line_start": 125,
+        "line_end": 128,
+        "symbol": "applyFindingTests",
+        "snippet": "const sets = workSets(ledger);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:125", "role": "missing-guard", "note": "workSets called without the selected ids from state.selected_for_fix" },
+        { "ref": "integrations/specsmd/src/gate/loop/decide.ts:135", "role": "source", "note": "decide and status do pass the selection" },
+        { "ref": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-01-plan.md:1", "role": "spec", "note": "interpretation 6: same set red --findings demands tests for" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "fix-round-on-selected-findings#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// after fix(project, lowUnverifiedId) run `red --findings` with a traceability block without a test for that id; expect a non-zero exit and a problem text `finding <id> has no repro test` (selected findings are required like load-bearing ones)"
+      },
+      "recommendation": "Pass the stored selection to the work set used by the red gate in findings mode so that selected findings need a repro test there as they do in decide.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Notes state that commands-budget.test.ts is not a test file, but it is",
+      "claim": "vc-03 says the budget test file is a JSON list of names that cannot run; the reviewed tree contains a real test file with the 8 mapped tests that the green report covers.",
+      "trigger": "Read integrations/specsmd/src/gate/loop/commands-budget.test.ts: it starts with imports and defines tests at lines 69-356.",
+      "impact": "The notes mislead readers about the state of the raise-loop-budget tests; no behavior effect.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts",
+        "line_start": 1,
+        "line_end": 1,
+        "symbol": null,
+        "snippet": "// EN: Tests of `aidlc-gate budget` (raise-loop-budget AC-1..4 and AC-6)."
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-03-implementation-notes.md:55", "role": "spec", "note": "the claim" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-budget.test.ts:69", "role": "test", "note": "real test body" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Correct the Developer Notes so they describe the final state of the file.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the golden file path integrations/specsmd/src/gate/report.golden.json correct (the diffstat shows it truncated)?",
+      "why_unresolved": "The diffstat elides the directory; it was not opened."
+    }
+  ]
+}

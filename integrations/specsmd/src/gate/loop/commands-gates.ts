@@ -106,6 +106,7 @@ function applyFindingTests(
   ledger: Ledger,
   report: GateReport,
   now: string,
+  selected: readonly string[] = [],
 ): FindingLinks {
   const result: FindingLinks = {
     ledger,
@@ -122,7 +123,9 @@ function applyFindingTests(
         .filter((id): id is string => id !== null),
     ),
   ].sort();
-  const sets = workSets(ledger);
+  // EN: The stored selection for the fix round widens the required-repro set, as in the decision step.
+  // RU: Сохраненная выборка раунда исправлений расширяет набор "требует repro", как на шаге решения.
+  const sets = workSets(ledger, selected);
   const required = [...sets.loadBearing, ...sets.reproRequired].map(
     (finding) => finding.id,
   );
@@ -246,7 +249,12 @@ export async function runRed(
     let ok = outcome.exitCode === GATE_EXIT.PASS;
     if (ok && findings) {
       const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
-      links = applyFindingTests(ledger, outcome.report, now);
+      links = applyFindingTests(
+        ledger,
+        outcome.report,
+        now,
+        (state.selected_for_fix ?? []).flatMap((item) => item.findings),
+      );
       if (links.problems.length > 0) {
         ok = false;
         problems = [...problems, ...links.problems];

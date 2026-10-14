@@ -104,7 +104,13 @@ describe("persistence", () => {
     expect(text.endsWith("\n")).toBe(true);
     const keys = Object.keys(JSON.parse(text) as object);
     expect(keys).toEqual([...keys].sort());
-    expect(await readLoopState(path)).toEqual(state);
+    // EN: A state written without budget fields reads back with empty defaults.
+    // RU: Состояние, записанное без полей бюджета, читается с пустыми значениями по умолчанию.
+    expect(await readLoopState(path)).toEqual({
+      ...state,
+      budget_history: [],
+      selected_for_fix: [],
+    });
   });
 
   it("raises a state error (exit 4) for a missing, corrupt or invalid file", async () => {

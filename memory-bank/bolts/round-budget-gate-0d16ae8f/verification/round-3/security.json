@@ -1,0 +1,42 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 3,
+  "role": "security",
+  "base_commit": "fb32aa9ce4460fbf46575478cc183ff9022ab1bf",
+  "reviewed_tree": "3410f42838d430ac4a855d097f9dac696cba9a7f",
+  "coverage": [
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "no-sink", "note": "human-only command; amounts validated as positive safe integers, reason and approver non-blank, written only to the state file; no path, shell or network sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "no-sink", "note": "--fix ids are matched against ledger ids by equality and rejected unless OPEN and in the work set; only stored in state; resume is human-only in the hook"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "no-sink", "note": "stored selection only widens the required-repro set; no external sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "no-sink", "note": "status output of limits and history; no sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/decide.ts", "verdict": "no-sink", "note": "pure decision logic over ledger data"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "no-sink", "note": "command registration; budget command is covered by the hook human-only list"},
+    {"file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "no-sink", "note": "report rendering from state; no sink"},
+    {"file": "integrations/specsmd/src/gate/loop/state.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "no-sink", "note": "schema validation of new optional keys with strict key lists; no deserialization with type tags"},
+    {"file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "no-sink", "note": "type declarations"},
+    {"file": "integrations/specsmd/src/hook/bash-rules-budget.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "no-sink", "note": "adds budget to the human-only gate commands, which closes the capability escalation of a role raising its own round limits; matching is by argument position-independent inclusion, so it fails closed"},
+    {"file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "no-sink", "note": "schema data"},
+    {"file": "integrations/specsmd/testdata/verification-gates-loop-control/report.golden.json", "verdict": "no-sink", "note": "golden test data"}
+  ],
+  "previous": [
+    {"id": "f-2ba507fb4b23", "state": "cannot-tell", "evidence": "integrations/specsmd/src/gate/loop/commands-budget.test.ts:1"},
+    {"id": "f-66c95d5873fc", "state": "cannot-tell", "evidence": "integrations/specsmd/src/gate/loop/decide.ts:73"},
+    {"id": "f-75e2002d0700", "state": "cannot-tell", "evidence": "integrations/specsmd/src/gate/loop/commands-control.ts:172"},
+    {"id": "f-879cd561a67e", "state": "cannot-tell", "evidence": "integrations/specsmd/src/gate/loop/commands-control.ts:172"},
+    {"id": "f-ac2d4004f856", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-budget.ts:22"},
+    {"id": "f-fd48d5a8226d", "state": "cannot-tell", "evidence": "integrations/specsmd/src/gate/loop/commands-control.ts:172"}
+  ],
+  "findings": [],
+  "ac_verdicts": [],
+  "unknowns": [
+    {"question": "Do the previous findings from the other roles (functional and edge-case) still hold?", "why_unresolved": "They are not security defects; this role marked them cannot-tell except f-ac2d4004f856, whose overflow guard (safe integer check) is present."}
+  ]
+}

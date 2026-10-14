@@ -3,15 +3,21 @@ id: round-budget-gate-0d16ae8f
 unit: round-budget
 intent: gate-round-budget-0d16ae8f
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - raise-loop-budget
   - fix-round-on-selected-findings
-created: 2026-10-11T13:29:00Z
-started: null
-completed: null
+created: 2026-10-11T13:29:00.000Z
+started: 2026-10-11T13:32:14.000Z
+completed: "2026-10-14T16:57:26Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T13:34:55.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-11T14:22:00.000Z
+    artifact: vc-02-test-plan.md
 requires_bolts: []
 enables_bolts:
   - round-budget-docs-0d16ae8f
@@ -29,9 +35,21 @@ owned_paths:
   - integrations/specsmd/src/schema/loop-state.schema.json
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/src/hook/bash-rules.test.ts
+  - integrations/specsmd/src/hook/bash-rules-budget.test.ts
   - integrations/specsmd/testdata/round-budget-gate-0d16ae8f/**
 verification:
   profile: ts
+  loop:
+    max_rounds: 3
+    max_extra_rounds: 2
+  stub_files:
+    - integrations/specsmd/src/gate/loop/commands-budget.ts
+git:
+  provider: orca
+  branch: fix/gate-round-budget--construction--round-budget-gate--gate-round-budget-0d16ae8f
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget-construction-round-budget-gate-gate-round-budget-0d16ae8f
+  base_commit: fb32aa9ce4460fbf46575478cc183ff9022ab1bf
+  integrated_commit: null
 ---
 
 # Bolt: round-budget-gate-0d16ae8f

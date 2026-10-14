@@ -98,20 +98,55 @@ export interface WorkSets {
 
 // EN: Load-bearing, repro-required and needs-decision findings of the ledger.
 // RU: Несущие, требующие repro и требующие решения замечания журнала.
-export function workSets(ledger: Ledger): WorkSets {
+// EN: Findings in `selected` (chosen for a fix round) join the repro-required set when they are OPEN, introduced,
+// EN: not advisory, need no decision and are `unverified` or `confirmed` without being load-bearing.
+// RU: Замечания из `selected` (выбранные для раунда исправлений) попадают в набор "требует repro", если они OPEN,
+// RU: внесены изменением, не справочные, не требуют решения и `unverified` либо `confirmed` без признака несущего.
+export function workSets(
+  ledger: Ledger,
+  selected: readonly string[] = [],
+): WorkSets {
   const open = ledger.findings.filter((finding) => finding.status === "OPEN");
+  const loadBearing = loadBearingSet(ledger);
+  const bearing = new Set(loadBearing.map((finding) => finding.id));
   return {
-    loadBearing: loadBearingSet(ledger),
+    loadBearing,
     reproRequired: open.filter(
       (finding) =>
+        !bearing.has(finding.id) &&
         finding.report.origin === "introduced" &&
         !finding.advisory &&
         !finding.needs_decision &&
-        finding.verification.status === "unverified" &&
-        isAtLeast(finding.severity, "medium"),
+        ((finding.verification.status === "unverified" &&
+          (isAtLeast(finding.severity, "medium") ||
+            selected.includes(finding.id))) ||
+          (finding.verification.status === "confirmed" &&
+            selected.includes(finding.id))),
     ),
     needsDecision: open.filter((finding) => finding.needs_decision),
   };
+}
+
+// EN: Why a selected finding does not count as work in the decide work set, or null when it does.
+// RU: Почему выбранное замечание не считается работой в наборе decide, либо null, если считается.
+export function notWorkReason(
+  ledger: Ledger,
+  finding: LedgerFinding,
+): string | null {
+  const sets = workSets(ledger, [finding.id]);
+  if (
+    [...sets.loadBearing, ...sets.reproRequired].some(
+      (item) => item.id === finding.id,
+    )
+  ) {
+    return null;
+  }
+  if (finding.report.origin !== "introduced") {
+    return "it predates the change (origin is not introduced)";
+  }
+  if (finding.advisory) return "it is advisory";
+  if (finding.needs_decision) return "it needs decision from a human";
+  return `its verification status is ${finding.verification.status}`;
 }
 
 export function buildDecideInput(
@@ -119,7 +154,10 @@ export function buildDecideInput(
   state: LoopState,
   conflicts: ConflictsFile,
 ): DecideInput {
-  const sets = workSets(ledger);
+  const sets = workSets(
+    ledger,
+    (state.selected_for_fix ?? []).flatMap((item) => item.findings),
+  );
   const entry = ledger.rounds.find((round) => round.round === state.round);
   const previous = state.round_stats.find(
     (stat) => stat.round === state.round - 1,

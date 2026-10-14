@@ -1,0 +1,47 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "fb32aa9ce4460fbf46575478cc183ff9022ab1bf",
+  "reviewed_tree": "3d99d6e134d47af55f0818c27c0a080093aa4b68",
+  "coverage": [
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "reviewed", "note": "operand parsing, final-phase guard and sum walked; unsafe sum still present (f-ac2d4004f856)"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "reviewed", "note": "resume --fix validation and state write walked; origin/advisory/needs_decision still not checked (f-879cd561a67e)"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "applyFindingTests now receives the stored selection from runRed; its only caller passes it"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "reviewed", "note": "status and budgetLines handle absent optional keys; workSets gets the selection"},
+    {"file": "integrations/specsmd/src/gate/loop/decide.ts", "verdict": "reviewed", "note": "workSets dedupes load-bearing ids and widens by selection; no-progress baseline unchanged (f-66c95d5873fc)"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "option declarations only"},
+    {"file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "reviewed", "note": "optional keys defaulted with ?? []"},
+    {"file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "reviewed", "note": "optional key validation and legacy default on load; no gap found"},
+    {"file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "reviewed", "note": "types only"},
+    {"file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "budget added to the human-only word list like resume and abort"},
+    {"file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "reviewed", "note": "optional keys, no gap found"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "skipped", "note": "test file; context only"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts", "verdict": "skipped", "note": "test file; context only"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts", "verdict": "skipped", "note": "test file; context only"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "skipped", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/state.test.ts", "verdict": "skipped", "note": "test file"},
+    {"file": "integrations/specsmd/src/hook/bash-rules-budget.test.ts", "verdict": "skipped", "note": "test file"}
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {"id": "f-2ba507fb4b23", "state": "resolved", "evidence": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-03-implementation-notes.md:56 now calls commands-budget.test.ts a valid test file"},
+    {"id": "f-66c95d5873fc", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/decide.ts:75-76 work >= previousWorkSet compares with the stat of the done round, which has no selection"},
+    {"id": "f-75e2002d0700", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:128 workSets(ledger, selected); caller at commands-gates.ts:252-257 passes the stored selection"},
+    {"id": "f-879cd561a67e", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-control.ts:198 checks only existence and OPEN status, not origin, advisory or needs_decision"},
+    {"id": "f-ac2d4004f856", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-budget.ts:67 rounds + addRounds is not checked for a safe integer"},
+    {"id": "f-fd48d5a8226d", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:252-257 red --findings passes the stored selection to applyFindingTests"}
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the human-only hook match `budget` as a bare word anywhere in the arguments of an aidlc-gate command (for example `--reason budget`)?",
+      "why_unresolved": "The same word match exists for resume, checkpoint and abort; the hook tests were not run because of the memory limit, so a false deny for non-human roles is unconfirmed and low impact."
+    },
+    {
+      "question": "Does the green report 3d99d6e cover commit 358c87f (commands-gates.ts change)?",
+      "why_unresolved": "The tree hash of the report was not compared with HEAD; the changed file appears in the report."
+    }
+  ]
+}

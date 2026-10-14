@@ -6,7 +6,11 @@ import { readFrontmatter, writeFrontmatter } from "../../shared/frontmatter.js";
 import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
 import { accept, recordDecision } from "../ledger/ledger.js";
 import { openConflicts, readConflicts } from "./conflicts.js";
-import { buildDecideInput, decideTermination } from "./decide.js";
+import {
+  buildDecideInput,
+  decideTermination,
+  notWorkReason,
+} from "./decide.js";
 import {
   escalated,
   loadState,
@@ -22,7 +26,13 @@ import {
   type GateContext,
 } from "./context.js";
 import { logEvent, moveTo } from "./state.js";
-import { FINAL_PHASES, PHASES, type LoopState, type Phase } from "./types.js";
+import {
+  FINAL_PHASES,
+  PHASES,
+  type FixSelection,
+  type LoopState,
+  type Phase,
+} from "./types.js";
 
 export async function runDecide(
   cmd: CommandContext,
@@ -140,6 +150,18 @@ export async function runEscalate(
   });
 }
 
+// EN: Parses `--fix`: comma-separated ids, trimmed and deduplicated; an empty item is a usage error.
+// RU: Разбирает `--fix`: идентификаторы через запятую, с обрезкой пробелов и без повторов; пустой элемент - ошибка.
+function parseFixList(value: string): string[] {
+  const items = value.split(",").map((item) => item.trim());
+  if (items.some((item) => item === "")) {
+    throw new UsageError(
+      "--fix must be a list of finding ids without empty items",
+    );
+  }
+  return [...new Set(items)];
+}
+
 export async function runResume(
   cmd: CommandContext,
   clock: Clock,
@@ -150,6 +172,11 @@ export async function runResume(
     "--approved-by",
   );
   const extra = cmd.getFlag("extra-round");
+  const fixOption = cmd.getString("fix");
+  if (fixOption !== undefined && !extra) {
+    throw new UsageError("--fix is valid only together with --extra-round");
+  }
+  const fixIds = fixOption === undefined ? null : parseFixList(fixOption);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     requirePhase(
@@ -165,14 +192,62 @@ export async function runResume(
           "--extra-round continues only after a decide escalation or from reporting",
         );
       }
+      if (fixIds !== null) {
+        const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+        for (const id of fixIds) {
+          const found = ledger.findings.find((finding) => finding.id === id);
+          if (found === undefined) {
+            throw new UsageError(`--fix: finding ${id} is not in the ledger`);
+          }
+          if (found.status !== "OPEN") {
+            throw new UsageError(
+              `--fix: finding ${id} is ${found.status}, only OPEN findings can be selected`,
+            );
+          }
+          // EN: A finding outside the decide work set would never be fixed, so the selection is rejected.
+          // RU: Замечание вне набора работ decide не будет исправлено, поэтому выбор отклоняется.
+          const reason = notWorkReason(ledger, found);
+          if (reason !== null) {
+            throw new UsageError(
+              `--fix: finding ${id} cannot be selected, ${reason}`,
+            );
+          }
+        }
+      }
       if (state.extra_rounds_used >= state.config.loop.max_extra_rounds) {
         throw new UsageError(
-          `no extra round left: ${String(state.extra_rounds_used)} of ${String(state.config.loop.max_extra_rounds)} used`,
+          `no extra round left: ${String(state.extra_rounds_used)} of ${String(state.config.loop.max_extra_rounds)} used` +
+            (fixIds === null
+              ? ""
+              : `; raise the budget first: aidlc-gate budget --bolt ${ctx.bolt} --add-extra-rounds 1 --reason <text> --approved-by <name>`),
         );
       }
       const used = state.extra_rounds_used + 1;
+      const selection: FixSelection[] =
+        fixIds === null
+          ? []
+          : [
+              {
+                round: state.round + 1,
+                findings: fixIds,
+                approved_by: approvedBy,
+                at: now,
+              },
+            ];
       const next = moveTo(
-        { ...state, extra_rounds_used: used, escalation: null },
+        {
+          ...state,
+          extra_rounds_used: used,
+          escalation: null,
+          ...(fixIds === null
+            ? {}
+            : {
+                selected_for_fix: [
+                  ...(state.selected_for_fix ?? []),
+                  ...selection,
+                ],
+              }),
+        },
         "extending-tests",
         now,
         "resume",
