@@ -28,5 +28,6 @@ last_updated: 2026-10-14T19:54:46Z
 | Date | Bolt | Event | Details |
 |------|------|-------|---------|
 | 2026-10-14T19:54:46Z | model-delegation-executors | started | Stage 1: plan |
+| 2026-10-14T20:02:00Z | model-delegation-executors | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated; scope decision on hook files and settings matcher by coordinator) |
 
 ## Notes
