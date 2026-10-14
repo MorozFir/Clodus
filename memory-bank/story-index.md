@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 142
-- **Generated**: 142
+- **Total stories**: 144
+- **Generated**: 144
 - **Last updated**: 2026-10-14T13:24:56Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -201,6 +201,13 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **inception-commit-paths.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): inception stage commit includes the planned bolts and the story index - Must
 - [x] **bolt-complete-launcher.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-launcher-ba4ddd98`): `bolt-complete.cjs` finds `aidlc-git` of this repository without PATH setup - Must
 
+## gate-stability-scope-e4146226
+
+### gate-stability-scope-e4146226 / stability-scope
+
+- [ ] **stability-bolt-tests.md** (stability-scope, bolt `stability-scope-bolt-tests-e4146226`): stability reruns the planned and finding-linked tests of the bolt - Must
+- [ ] **document-stability-scope.md** (stability-scope, bolt `stability-scope-docs-e4146226`): stability set in the verification guide - Must
+
 ## Stories by Status
 
 - **Planned**: 0
@@ -210,7 +217,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ## Stories by Priority
 
-- **Must**: 128
+- **Must**: 130
 - **Should**: 14
 
 ## gate-test-scan-each
