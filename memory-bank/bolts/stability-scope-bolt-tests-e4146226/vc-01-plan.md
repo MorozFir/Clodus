@@ -113,3 +113,7 @@ The test author sets the final titles; ids follow `<repo-relative file>::<titles
   full id as a lock name; resolved `test-wrong` by Egor Morozov (delegated policy: fixture error, implementation and
   criterion agree); lock epoch 2 (amendment).
 - green-0-1 exit 0 (stability 3 runs, 10 tests); reviewed tree 41d96ec14cd6.
+- Round 1: verifiers run one at a time; 5 findings; refuted f-d3ffd97268c7, f-ca5aecb6c2db; decide escalated
+  `decision-needed`. Dispositions by Egor Morozov (delegated policy): deferred f-079379637224 (plan not bound to the
+  lock; fix outside the owned path), accepted f-48ad554ef35f and f-cdeef0c395a4; resumed; decide `done` (clean).
+- CP-C: approved by Egor Morozov (delegated policy, recommended option "Approve"); complete-check exit 0.

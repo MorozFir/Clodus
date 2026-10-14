@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "stability-scope-bolt-tests-e4146226",
+  "round": 1,
+  "finding": "f-d3ffd97268c7",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:32-34",
+      "note": "Interpretation 2, part of the contract: the stability set is <path>::<name> of lock.files keys and tests, and the match is exact string equality."
+    },
+    {
+      "ref": "memory-bank/intents/gate-stability-scope-e4146226/units/stability-scope/stories/stability-bolt-tests.md:25",
+      "note": "AC-2: a planned id that is not in the lock is not selected; a non-canonical plan id is not a lock id."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:112-123",
+      "note": "boltLockedTests builds boltIds from the raw plan ids and keeps a lock entry only on exact match, as the contract states."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:461-468",
+      "note": "Go lock names store t.Run titles with spaces replaced by '_', so a spaced plan id does differ from the lock name."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/classify.ts:83-86",
+      "note": "Red tolerates spaced Go names and posix.normalize of the file; this tolerance predates the bolt and is outside the AC-1 contract."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether green must find a plan id that differs from the lock name, for example a spaced Go subtest title or a ./ prefix, which red accepts through classify.ts:83-86. green.ts:112-123 does compare raw plan ids with lock names, but vc-01-plan.md:32-34 makes exact string equality the contract, and AC-2 (story line 25) requires that a planned id not in the lock is not selected. Leaving out a non-canonical id is therefore the specified behavior, not a breach of AC-1; making red and green agree on canonical ids is a spec change for a human decision, not a defect of this bolt."
+}
