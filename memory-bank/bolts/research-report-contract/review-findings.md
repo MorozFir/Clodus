@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `research-report-contract`
-- **Rounds:** 1
+- **Rounds:** 2
 - **Last decision:** escalate (decision-needed)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 13 |
-| FIXED | 0 |
+| OPEN | 11 |
+| FIXED | 8 |
 | REFUTED | 1 |
-| ACCEPTED | 0 |
+| ACCEPTED | 2 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
-| medium | 2 |
-| low | 11 |
+| medium | 5 |
+| low | 16 |
 | info | 1 |
 
 ### Rounds
@@ -29,6 +29,7 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | none | none | none | none |
 
 ## Open load-bearing
 
@@ -36,77 +37,91 @@ none
 
 ## Needs decision
 
-### f-514e6b60028b
+none
+
+## Open advisory
+
+### f-0cc75d5f96ab
 
 - **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/report/markdown.go:114 (writer.block)`
+- **Title:** A bare CR in a value no longer round-trips: Parse(Render(r)) returns CRLF
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+### f-8b0e3e16290e
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
 - **Roles:** edge-case
-- **Location:** `internal/research/report/verify.go:148 (checkInternal)`
-- **Title:** Location './path:N' or an absolute in-tree path passes validation but fails verify
-- **Spec:** `citation-verification#AC-3`
+- **Location:** `internal/research/report/markdown.go:112 (writer.block)`
+- **Title:** Bare CR in a value comes back as CRLF after Render and Parse
+- **Spec:** `report-schema-and-validation#AC-4`
 - **Tests:** none
 - **Resolution:** none
 
-### f-563d066d8d4b
+### f-93635ee5eca4
 
 - **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `internal/research/report/verify.go:216 (normalize)`
-- **Title:** Case normalization is simple per-rune folding, not full Unicode case folding
-- **Spec:** `citation-verification#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6aca329d7630
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.5
-- **Roles:** security
-- **Location:** `internal/research/report/verify.go:160 (verifier.checkInternal)`
-- **Title:** Internal citation check is a substring oracle over any workspace file
-- **Spec:** `citation-verification#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-bcd41c0099e1
-
-- **Status:** OPEN
-- **Severity:** low -> low
+- **Severity:** medium -> medium
 - **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `internal/research/tools/report_service.go:83 (validateReport)`
-- **Title:** Saved Markdown file cannot be validated through the validate tool or CLI
+- **Roles:** edge-case
+- **Location:** `internal/research/report/markdown.go:157 (stripFrontmatter)`
+- **Title:** Saved report with CRLF line endings fails Parse, Load and validate
 - **Spec:** `report-persistence#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
-## Open advisory
-
-### f-b6b2c34bdf99
+### f-0991ade8c5cb
 
 - **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** security
-- **Location:** `internal/research/report/persist.go:117 (Save)`
-- **Title:** Report save follows symlinked memory-bank/research out of the workspace
-- **Spec:** `report-persistence#AC-1`
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:232 (normalize)`
+- **Title:** Full case folding no longer matches dotted capital I with i
+- **Spec:** `citation-verification#AC-2`
 - **Tests:** none
 - **Resolution:** none
 
-### f-3a05a6fbc1b7
+### f-0ea8fab4e83f
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/schema/report.schema.json:70`
+- **Title:** Report JSON Schema accepts './' locations that the validator now rejects
+- **Spec:** `report-schema-and-validation#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-2d416b24fbbd
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/report/verify.go:188 (readLines)`
-- **Title:** Internal citation past 4 MiB reports quote-not-found, not a truncation reason
-- **Spec:** `citation-verification#AC-3`
+- **Roles:** functional
+- **Location:** `internal/research/report/validate.go:291 (collector.citation)`
+- **Title:** Schema accepts ./path:line locations that Validate now rejects
+- **Spec:** `report-schema-and-validation#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-2fb8c7965385
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/report/verify.go:236 (normalize)`
+- **Title:** Notes Decisions still describe per-rune upper/lower folding and ValidPath-only locations
+- **Spec:** none
 - **Tests:** none
 - **Resolution:** none
 
@@ -122,15 +137,15 @@ none
 - **Tests:** none
 - **Resolution:** none
 
-### f-724a445fd2ac
+### f-74f76b520719
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.75
+- **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `internal/research/report/verify.go:183 (readLines)`
-- **Title:** Internal citation naming a FIFO blocks verification indefinitely
-- **Spec:** none
+- **Location:** `internal/research/report/validate.go:288 (collector.citation)`
+- **Title:** Non-clean relative locations pass validation but always fail verification
+- **Spec:** `citation-verification#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -143,42 +158,6 @@ none
 - **Location:** `internal/research/report/markdown.go:143 (Parse)`
 - **Title:** No test shows that an edited saved file failing validation is refused
 - **Spec:** `report-persistence#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-dab4c8a02f3e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/research/report/validate.go:60 (Validate)`
-- **Title:** Out-of-range amount reported as 'not a JSON document' at path report
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-dfad1c3d5f82
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/report/persist.go:47 (CheckSlug)`
-- **Title:** Over-long explicit slug surfaces as an internal error instead of a client error
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-f641b22a608e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `internal/research/report/markdown.go:108 (writer.block)`
-- **Title:** Bare CR in report values breaks out of the indented block when rendered
-- **Spec:** `report-persistence#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
@@ -196,7 +175,101 @@ none
 
 ## Fixed
 
-none
+### f-b6b2c34bdf99
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `internal/research/report/persist.go:117 (Save)`
+- **Title:** Report save follows symlinked memory-bank/research out of the workspace
+- **Spec:** `report-persistence#AC-1`
+- **Tests:** `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_memory-bank_directory`, `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_research_directory`
+- **Resolution:** fixed by gate in round 2
+
+### f-514e6b60028b
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:148 (checkInternal)`
+- **Title:** Location './path:N' or an absolute in-tree path passes validation but fails verify
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** `internal/research/report/review_round1_test.go::TestVerify_DotSlashLocationIsConsistentWithValidate`, `internal/research/tools/review_round1_test.go::TestReportTools_ValidateKeepsAcceptedLocationsVerifiable/absolute_path_inside_the_working_directory`, `internal/research/tools/review_round1_test.go::TestReportTools_ValidateKeepsAcceptedLocationsVerifiable/dot_slash_prefix`
+- **Resolution:** fixed by gate in round 2
+
+### f-563d066d8d4b
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `internal/research/report/verify.go:216 (normalize)`
+- **Title:** Case normalization is simple per-rune folding, not full Unicode case folding
+- **Spec:** `citation-verification#AC-2`
+- **Tests:** `internal/research/report/review_round1_test.go::TestVerify_FullCaseFoldingMatchesQuote`
+- **Resolution:** fixed by gate in round 2
+
+### f-724a445fd2ac
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:183 (readLines)`
+- **Title:** Internal citation naming a FIFO blocks verification indefinitely
+- **Spec:** none
+- **Tests:** `internal/research/report/review_round1_unix_test.go::TestVerify_InternalCitationOfNamedPipeReturnsPromptly`
+- **Resolution:** fixed by gate in round 2
+
+### f-bcd41c0099e1
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `internal/research/tools/report_service.go:83 (validateReport)`
+- **Title:** Saved Markdown file cannot be validated through the validate tool or CLI
+- **Spec:** `report-persistence#AC-3`
+- **Tests:** `internal/research/tools/review_round1_test.go::TestReportTools_ValidateAcceptsSavedMarkdown/command`, `internal/research/tools/review_round1_test.go::TestReportTools_ValidateAcceptsSavedMarkdown/service`
+- **Resolution:** fixed by gate in round 2
+
+### f-dab4c8a02f3e
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/research/report/validate.go:60 (Validate)`
+- **Title:** Out-of-range amount reported as 'not a JSON document' at path report
+- **Spec:** none
+- **Tests:** `internal/research/report/review_round1_test.go::TestValidate_OutOfRangeAmountIsReportedAtItsPath`
+- **Resolution:** fixed by gate in round 2
+
+### f-dfad1c3d5f82
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/report/persist.go:47 (CheckSlug)`
+- **Title:** Over-long explicit slug surfaces as an internal error instead of a client error
+- **Spec:** none
+- **Tests:** `internal/research/report/review_round1_test.go::TestCheckSlug_TooLongSlugIsInvalid`, `internal/research/tools/review_round1_test.go::TestReportTools_SaveTooLongSlugIsClientError`
+- **Resolution:** fixed by gate in round 2
+
+### f-f641b22a608e
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `internal/research/report/markdown.go:108 (writer.block)`
+- **Title:** Bare CR in report values breaks out of the indented block when rendered
+- **Spec:** `report-persistence#AC-1`
+- **Tests:** `internal/research/report/review_round1_test.go::TestRender_BareCarriageReturnDoesNotStartNewLines`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -214,7 +287,29 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-3a05a6fbc1b7
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:188 (readLines)`
+- **Title:** Internal citation past 4 MiB reports quote-not-found, not a truncation reason
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Internal citation past 4 MiB reports quote-not-found; a distinct truncation reason is tracked with a report size cap. (follow-up: report size cap)
+
+### f-6aca329d7630
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.5
+- **Roles:** security
+- **Location:** `internal/research/report/verify.go:160 (verifier.checkInternal)`
+- **Title:** Internal citation check is a substring oracle over any workspace file
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Local tool operating with the caller's own file authority; substring check over workspace files discloses nothing the caller cannot read.
 
 ## Pre-existing
 
