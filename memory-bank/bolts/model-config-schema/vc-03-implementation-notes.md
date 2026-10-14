@@ -63,3 +63,12 @@ None. The `yaml` package was already a dependency.
 ## Developer Notes
 
 - Full-suite run: the vitest files under `memory-bank/**/*.test.mjs` and fixtures report "No test suite" because they use another runner; two gate loop test files time out only under whole-suite load and pass alone.
+
+## Fix Round 1 (local settings guard)
+
+Findings f-4b7d678ef2b1, f-f329473a7f26, f-56cba70dd38e, f-56e2637e51c2, f-489da6fe5618, f-ca6676758141, f-223ce9a5a884. Only `integrations/specsmd/src/hook/local-settings-rule.ts` changed.
+
+- Pathspecs: a forced add is matched with git semantics (`*` and `?` cross `/`, `[...]` classes, a pattern also matches the parent directories of the file). Pathspec magic is parsed: `:/`, `:(top)`, `:(literal)`, `:(glob)` (matched with the shared glob matcher); exclude magic is skipped; any other magic form is treated as covering when the add is forced.
+- Options: long options are resolved against the list of `git add` options, with unambiguous abbreviations as in git (`--forc`, `--for`, `--al`); `--no-ignore-removal` counts as `--all`; an unknown or ambiguous option counts as both force and all; `--pathspec-from-file` with force is denied.
+- Working directory: `cd` / `pushd` inside a subshell, pipeline element or background list is restored on leaving the scope (same frame logic as in the git rules). `cd` / `pushd` with options or not exactly one static target, `popd` and non-static targets make the directory unknown; with an unknown directory a forced add is denied when its path could be the file, a parent of it or a pattern, and a non-forced add when the path ends like the file path. Unrelated literal forced adds stay allowed.
+- Tests: the four hook test files pass (415 tests); typecheck, eslint and prettier on `src/hook` report nothing. No dependencies added; no conflicts raised.

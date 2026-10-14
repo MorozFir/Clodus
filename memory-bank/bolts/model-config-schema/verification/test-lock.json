@@ -219,11 +219,27 @@
       ],
       "kind": "upstream",
       "ref": "origin/dev"
+    },
+    {
+      "epoch": 5,
+      "files": [
+        "integrations/specsmd/src/hook/local-settings-rule-findings.test.ts"
+      ],
+      "findings": [
+        "f-223ce9a5a884",
+        "f-489da6fe5618",
+        "f-4b7d678ef2b1",
+        "f-56cba70dd38e",
+        "f-56e2637e51c2",
+        "f-ca6676758141",
+        "f-f329473a7f26"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "model-config-schema",
-  "created": "2026-10-14T14:44:56.014Z",
-  "epoch": 4,
+  "created": "2026-10-14T15:08:49.728Z",
+  "epoch": 5,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -4047,6 +4063,54 @@
         "parseHookInput > treats a missing agent_id as the main session"
       ],
       "unresolved_titles": 1
+    },
+    "integrations/specsmd/src/hook/local-settings-rule-findings.test.ts": {
+      "assertions": 39,
+      "names_source": "scan",
+      "sha256": "747306b96050a670f04d8701ced3798f9dae2c0ab0e10ee70b1f904f0f3f0f41",
+      "skip_markers": 0,
+      "tests": [
+        "local settings guard findings: git pathspec globs > allows the unrelated forced add git add -f 'src/*'",
+        "local settings guard findings: git pathspec globs > allows the unrelated forced add git add -f 'src/*.ts'",
+        "local settings guard findings: git pathspec globs > allows the unrelated forced add git add -f src/x.ts",
+        "local settings guard findings: git pathspec globs > denies a forced pathspec glob from a subdirectory that reaches the file",
+        "local settings guard findings: git pathspec globs > denies the forced add git add --force '*.yaml' from the root",
+        "local settings guard findings: git pathspec globs > denies the forced add git add -f '*' from the root",
+        "local settings guard findings: git pathspec globs > denies the forced add git add -f '*.yaml' from the root",
+        "local settings guard findings: git pathspec globs > denies the forced add git add -f '*local*' from the root",
+        "local settings guard findings: git pathspec globs > denies the forced add git add -f '*local.yaml' from the root",
+        "local settings guard findings: git pathspec globs > denies the forced add git add -f 'memory*' from the root",
+        "local settings guard findings: git pathspec globs > denies the forced add git add -f 'memory-bank/*' from the root",
+        "local settings guard findings: option aliases and abbreviations > allows the unrelated add git add --dry-run src/x.ts",
+        "local settings guard findings: option aliases and abbreviations > allows the unrelated add git add -f --intent-to-add src/x.ts",
+        "local settings guard findings: option aliases and abbreviations > allows the unrelated add git add -f --verbose src/x.ts",
+        "local settings guard findings: option aliases and abbreviations > denies git add --for .",
+        "local settings guard findings: option aliases and abbreviations > denies git add --forc --al",
+        "local settings guard findings: option aliases and abbreviations > denies git add --forc --pathspec-from-file=/tmp/p",
+        "local settings guard findings: option aliases and abbreviations > denies git add --forc memory-bank",
+        "local settings guard findings: option aliases and abbreviations > denies git add -f --al",
+        "local settings guard findings: option aliases and abbreviations > denies git add -f --no-ignore-removal",
+        "local settings guard findings: option aliases and abbreviations > denies git add -f --pathspec-from-file /tmp/p",
+        "local settings guard findings: option aliases and abbreviations > denies git add -f --pathspec-from-file=/tmp/p",
+        "local settings guard findings: pathspec magic > allows a forced add of another path spelled with literal magic",
+        "local settings guard findings: pathspec magic > denies a top-anchored pathspec from a subdirectory",
+        "local settings guard findings: pathspec magic > denies the forced add git add -f ':(glob)**/*.local.yaml' from the root",
+        "local settings guard findings: pathspec magic > denies the forced add git add -f ':(literal)memory-bank/model-selection.local.yaml' from the root",
+        "local settings guard findings: pathspec magic > denies the forced add git add -f ':(top)memory-bank' from the root",
+        "local settings guard findings: pathspec magic > denies the forced add git add -f ':(top)memory-bank/model-selection.local.yaml' from the root",
+        "local settings guard findings: pathspec magic > denies the forced add git add -f ':/' from the root",
+        "local settings guard findings: pathspec magic > denies the forced add git add -f ':/memory-bank' from the root",
+        "local settings guard findings: working directory tracking > denies (cd src && ls) && git add -f memory-bank/model-selection.local.yaml",
+        "local settings guard findings: working directory tracking > denies (cd src); git add -f memory-bank/model-selection.local.yaml",
+        "local settings guard findings: working directory tracking > denies cd -- memory-bank && git add -f model-selection.local.yaml",
+        "local settings guard findings: working directory tracking > denies cd -L memory-bank && git add -f model-selection.local.yaml",
+        "local settings guard findings: working directory tracking > denies cd -P memory-bank && git add -f model-selection.local.yaml",
+        "local settings guard findings: working directory tracking > denies pushd memory-bank && git add -f model-selection.local.yaml",
+        "local settings guard findings: working directory tracking > keeps the cwd outside a subshell when the forced add targets another path",
+        "local settings guard findings: working directory tracking > treats the cwd as unknown after cd with an option and denies a forced add that could cover the file",
+        "local settings guard findings: working directory tracking > treats the cwd as unknown after pushd and denies a forced add of a parent directory"
+      ],
+      "unresolved_titles": 0
     },
     "integrations/specsmd/src/hook/local-settings-rule.test.ts": {
       "assertions": 22,
