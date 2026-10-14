@@ -3,16 +3,16 @@ id: model-delegation-executors
 unit: model-delegation
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - executor-selection
   - orca-worker-launch
   - subagent-model-guard-hook
   - delegation-e2e-scenarios
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-14T19:54:46Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: [model-resolution-cli]
 enables_bolts: [model-delegation-aidlc-wiring]
@@ -33,6 +33,19 @@ models:
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-executors--model-selection
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/delegate/types.ts
+    - integrations/specsmd/src/models/delegate/executor.ts
+    - integrations/specsmd/src/models/delegate/orca.ts
+    - integrations/specsmd/src/models/delegate/delegate.ts
+    - integrations/specsmd/src/models/delegate/command.ts
+    - integrations/specsmd/src/models/cli/main.ts
+    - integrations/specsmd/src/hook/agent-rules.ts
+    - integrations/specsmd/src/hook/pre-tool-use.ts
+    - integrations/specsmd/src/hook/types.ts
+    - integrations/specsmd/src/hook/output.ts
+    - integrations/specsmd/src/hook/hook-cli.ts
 ---
 
 ## Bolt: model-delegation-executors
