@@ -402,7 +402,9 @@ describe("resolve command", () => {
     expect(modelsCliSpec.name).toBe("aidlc-models");
     expect(
       modelsCliSpec.commands.map((command) => command.name).sort(),
-    ).toEqual(["complexity", "delegate", "doctor", "freeze", "resolve"]);
+    ).toEqual(
+      expect.arrayContaining(["complexity", "doctor", "freeze", "resolve"]),
+    );
     const root = makeRoot();
     const none = await runIn(root, []);
     expect(none.code).toBe(2);

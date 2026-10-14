@@ -178,7 +178,11 @@ export function makeDelegateRepo(options: FixtureOptions = {}): string {
     : makeHookRepo({ [BOLT]: { phase: "implementing" } }, files);
 }
 
-export type StubMode = "reachable" | "unreachable" | "fail-start";
+export type StubMode =
+  | "reachable"
+  | "unreachable"
+  | "fail-start"
+  | "fail-start-blank";
 
 const STUB_SOURCE = `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -195,6 +199,10 @@ if (argv[0] === "worktree" && argv[1] === "current") {
   process.exit(0);
 }
 if (argv[0] === "orchestration" && argv[1] === "worker-start") {
+  if (mode === "fail-start-blank") {
+    process.stderr.write("\\n  \\nerror: worktree not registered\\n");
+    process.exit(1);
+  }
   if (mode === "fail-start") {
     process.stderr.write("worker refused: no capacity\\nsecond line\\n");
     process.exit(1);
@@ -268,3 +276,10 @@ export function execResult(
     durationMs: 1,
   };
 }
+
+// EN: The fixture catalogue where `client-a` has the `subagent` kind only (no `orca`).
+// RU: Каталог-фикстура, где у `client-a` только вид `subagent` (без `orca`).
+export const CATALOGUE_CLIENT_A_SUBAGENT_ONLY = CATALOGUE_YAML.replace(
+  "executor_kinds: [subagent, orca]\n    orca_agent: worker-a\n    native_model_kind: alias",
+  "executor_kinds: [subagent]\n    native_model_kind: alias",
+);

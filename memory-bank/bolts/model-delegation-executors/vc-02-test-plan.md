@@ -76,7 +76,13 @@ properties:
   - { ref: "orca-worker-launch#AC-1", test: "integrations/specsmd/src/models/delegate/orca.test.ts::orcaLaunchArgs > keeps the spec text and the effort flag for any spec string" }
   - { ref: "orca-worker-launch#AC-3", test: "integrations/specsmd/src/models/delegate/orca.test.ts::checkLaunchValue > exits 5 for any value failing the pattern or starting with a dash" }
   - { ref: "subagent-model-guard-hook#AC-1", test: "integrations/specsmd/src/hook/agent-rules.test.ts::checkAgentCall > keeps every field of the original input in updatedInput" }
-extensions: {}
+extensions:
+  "f-2a5befbc2a6f": { tests: ["integrations/specsmd/src/hook/agent-rules-extra.test.ts::checkAgentCall effort without a model > denies a different effort naming the expected one when the model is absent"], epoch: 2 }
+  "f-2e678f24d980": { tests: ["integrations/specsmd/test/models-e2e/hook-agent.test.ts::agent guard e2e > prints updatedInput with the resolved model and the client effort and keeps the original fields"], epoch: 2 }
+  "f-06f095403e22": { tests: ["integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate failed start > names the first non-empty stderr line when stderr starts with blank lines"], epoch: 2 }
+  "f-196e8c0b7d07": { tests: ["integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate probe for a client without the orca kind > runs no orca probe and adds no unreachable note"], epoch: 2 }
+  "f-e3eb20bd0ea2": { tests: ["integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for an empty string", "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for spaces only", "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for a tab and a space", "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 for an empty spec in a dry run without printing an array"], epoch: 2 }
+  "f-e6e26d187fc2": { tests: ["integrations/specsmd/src/hook/agent-rules-extra.test.ts::checkAgentCall active bolts that differ only in effort > names the model and the effort of each bolt"], epoch: 2 }
 ```
 
 ## Properties
@@ -91,4 +97,9 @@ extensions: {}
 
 ## Extensions
 
-None yet.
+- `f-2a5befbc2a6f` (epoch 2): Agent call without model and with a different effort is not denied (D11; locks the stricter behaviour, expected to pass: not-reproduced) - `integrations/specsmd/src/hook/agent-rules-extra.test.ts::checkAgentCall effort without a model > denies a different effort naming the expected one when the model is absent`
+- `f-2e678f24d980` (epoch 2): no end-to-end check of effort through updatedInput (D12; expected to pass: not-reproduced) - `integrations/specsmd/test/models-e2e/hook-agent.test.ts::agent guard e2e > prints updatedInput with the resolved model and the client effort and keeps the original fields`
+- `f-06f095403e22` (epoch 2): worker-start failure drops stderr when its first line is blank - `integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate failed start > names the first non-empty stderr line when stderr starts with blank lines`
+- `f-196e8c0b7d07` (epoch 2): probe runs for a client without the orca kind - `integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate probe for a client without the orca kind > runs no orca probe and adds no unreachable note`
+- `f-e3eb20bd0ea2` (epoch 2): empty or whitespace-only --spec is not rejected - `integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for an empty string`, `integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for spaces only`, `integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for a tab and a space`, `integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 for an empty spec in a dry run without printing an array`
+- `f-e6e26d187fc2` (epoch 2): cross-bolt deny names models only when the efforts differ - `integrations/specsmd/src/hook/agent-rules-extra.test.ts::checkAgentCall active bolts that differ only in effort > names the model and the effort of each bolt`

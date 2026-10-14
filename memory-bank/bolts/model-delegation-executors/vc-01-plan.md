@@ -239,3 +239,33 @@ none (project defaults; only `verification.stub_files` is set in `bolt.md`)
   `types.ts`; keep the change additive and local); `.claude/settings.json` not edited (D9).
 - Brief of the coordinator: a subcommand registration in `src/models/cli/main.ts` stays minimal (one import and one
   array entry) to keep the topic merge simple.
+
+## Decisions of the Verify Stage
+
+Recorded by Egor Morozov (delegated decision policy: recommended option), round 1, 2026-10-15.
+
+D11. `f-2a5befbc2a6f` (Agent call without `model` but with an `effort` different from a non-null client effort): the
+stricter behaviour of the implementation is kept - the hook denies naming the expected effort, consistent with the
+`model`-present branch and with the story goal "enforce the resolved model and effort". D8 is amended accordingly:
+an `effort` present and different from a non-null `client_effort` is denied whether or not `model` is given. A test
+locks the `model`-absent, `effort`-different case and the implementation notes record the deviation from the first
+wording of D8.
+
+D12. `f-2e678f24d980` (design section 6: effort through `updatedInput` checked in `delegation-e2e-scenarios`): an
+end-to-end scenario is added in this bolt under `test/models-e2e/`: the built hook (`aidlc-hook pre-tool-use` through
+the launcher or `runHook`) runs against the fixture layers with an active bolt, and the printed `updatedInput` carries
+the resolved model and the client effort.
+
+D13. Low findings `f-06f095403e22` (first non-empty stderr line of a failed start), `f-196e8c0b7d07` (probe only when
+the client profile has the `orca` kind), `f-e3eb20bd0ea2` (empty or whitespace-only `--spec` is exit 5),
+`f-e6e26d187fc2` (cross-bolt mismatch reason names model and effort of each bolt) are fixed in the extra round, each
+with a repro test.
+
+D14. `f-5659302e4c78` (info, wording of `executor-selection#AC-2`): deferred to the next inception (qualify AC-2 with
+"personal executor auto or subagent"; criterion for an explicit `executor: orca` with Orca unreachable).
+
+D15. Coordinator-approved shared amendment (all parallel bolts): in `integrations/specsmd/src/models/cli/resolve.test.ts`,
+test `command line exposes the four commands and rejects wrong usage`, the exact-list assertion becomes
+`.toEqual(expect.arrayContaining(["complexity", "doctor", "freeze", "resolve"]))` with the existing
+`expect(modelsCliSpec.commands.map((command) => command.name).sort())`, byte-identical to bolt
+`model-resolution-discovery`; applied through a `test-wrong` conflict and a lock amendment.
