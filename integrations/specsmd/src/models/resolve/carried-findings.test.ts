@@ -268,7 +268,7 @@ describe("carried findings of the resolution core", () => {
     const ok = await runIn(own, [
       "resolve",
       "--stage",
-      "master.route",
+      "verify.implementer",
       "--bolt",
       "alpha",
       "--json",

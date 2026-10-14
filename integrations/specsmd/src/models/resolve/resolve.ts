@@ -22,6 +22,7 @@ import type {
   ModelSource,
   ResolveContext,
 } from "./types.js";
+import { LEGACY_PIN_SOURCE } from "./pin.js";
 
 const DEFAULT_COMPLEXITY: BoltModels["complexity"] = {
   level: "medium",
@@ -30,7 +31,7 @@ const DEFAULT_COMPLEXITY: BoltModels["complexity"] = {
 
 // EN: Client by precedence: option, personal file, project default, first client of the catalogue.
 // RU: Клиент по приоритету: параметр, персональный файл, значение проекта, первый клиент каталога.
-function chooseClient(context: ResolveContext): string {
+export function chooseClient(context: ResolveContext): string {
   const client =
     context.client ??
     context.personal.client ??
@@ -50,7 +51,7 @@ function chooseClient(context: ResolveContext): string {
   return client;
 }
 
-function effectiveProfile(
+export function effectiveProfile(
   context: ResolveContext,
   client: string,
 ): EffectiveProfile {
@@ -122,6 +123,7 @@ export function resolveStage(
   const notes = [clamp.note, explicit.note].filter(
     (note): note is string => note !== null,
   );
+  const boltNotes = context.bolt?.notes ?? [];
 
   const build = (fields: {
     tier: Tier;
@@ -144,7 +146,7 @@ export function resolveStage(
       effort: fields.effortSource,
       model: fields.modelSource,
     },
-    notes: fields.notes,
+    notes: [...fields.notes, ...boltNotes],
     source: fields.source,
   });
 
@@ -167,7 +169,10 @@ export function resolveStage(
       model: explicit.model,
       effort,
       effortSource: source,
-      modelSource: merged.modelSource,
+      modelSource:
+        merged.modelSource === "pin" && context.bolt?.legacyPin === true
+          ? LEGACY_PIN_SOURCE
+          : merged.modelSource,
       source: "resolved",
       notes,
     });
@@ -185,7 +190,15 @@ export function resolveStage(
         ? null
         : checkExplicitModel(fallback.model, project, personal);
     if (accepted?.model == null) {
-      throw discoveryError(stage, clamp.tier, client, accepted?.note ?? null);
+      const dropped = [explicit.note, accepted?.note ?? null].filter(
+        (note): note is string => note !== null,
+      );
+      throw discoveryError(
+        stage,
+        clamp.tier,
+        client,
+        dropped.length === 0 ? null : dropped.join("; "),
+      );
     }
     const { effort, source } = effortFor(clamp.tier);
     return build({
@@ -195,7 +208,7 @@ export function resolveStage(
       effortSource: source,
       modelSource: "definition",
       source: "definition",
-      notes: clamp.note === null ? [] : [clamp.note],
+      notes,
     });
   }
 

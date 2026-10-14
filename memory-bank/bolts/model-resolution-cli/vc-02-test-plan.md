@@ -91,3 +91,8 @@ None.
 ## Extensions
 
 None yet.
+
+## Amendments
+
+- Conflict `c-f029d7722e3b` (resolved as test-wrong): `integrations/specsmd/src/models/cli/complexity.test.ts::complexity command > complexity writes the rubric block and keeps the rest of bolt.md` - the expected rationale for score 7 with the flag `public-interface` is now `score 7 (2+1+2+2), risk public-interface -> medium+1` (design section 4 / rubric), previously `-> high`. The level assertion (`high`) is unchanged.
+- Conflict `c-ed4f6cacb8d2` (resolved as test-wrong): `integrations/specsmd/src/models/resolve/carried-findings.test.ts::carried findings of the resolution core > frozen file of another bolt is refused` - the final positive check after `freeze --bolt alpha` now resolves `verify.implementer` (a stage of the frozen bolt type) instead of `master.route` and expects `source: frozen`. The mismatched-bolt part is unchanged.

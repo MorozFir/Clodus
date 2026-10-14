@@ -1,7 +1,7 @@
 // EN: Frozen per-bolt assignment `models/assignment.json` (`aidlc-model-assignment/v1`).
 // RU: Замороженное назначение болта `models/assignment.json` (`aidlc-model-assignment/v1`).
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { link, mkdir, open, unlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { writeAtomic } from "../../shared/fs-atomic.js";
@@ -16,6 +16,7 @@ import {
 import { ModelConfigError } from "../config/errors.js";
 import { EFFORTS, isComplexity } from "../config/scales.js";
 import { ResolutionError } from "./errors.js";
+import { LEGACY_PIN_SOURCE } from "./pin.js";
 import { resolveStage, serializeAssignment } from "./resolve.js";
 import type { Assignment, FrozenAssignment, ResolveContext } from "./types.js";
 
@@ -50,6 +51,7 @@ const EFFORT_SOURCES: readonly string[] = [
 const MODEL_SOURCES: readonly string[] = [
   "project",
   "pin",
+  LEGACY_PIN_SOURCE,
   "personal",
   "profile",
   "definition",
@@ -93,6 +95,8 @@ export async function freezeBolt(
 ): Promise<FrozenAssignment> {
   const stages = boltTypeStages(options.boltType);
   const file = join(options.boltDir, ASSIGNMENT_FILE);
+  refuseSymlink(dirname(file));
+  refuseSymlink(file);
   if (existsSync(file) && options.force !== true) {
     throw new ModelConfigError(file, [
       {
@@ -164,13 +168,46 @@ async function writeExclusive(file: string, content: string): Promise<void> {
         { cause: error },
       );
     }
-    throw error;
+    throw new ModelConfigError(
+      file,
+      [
+        {
+          path: "",
+          message: `cannot create the file: ${error instanceof Error ? error.message : String(error)}`,
+        },
+      ],
+      { cause: error },
+    );
   } finally {
     await unlink(temporary).catch(() => undefined);
   }
 }
 
 const isString = (value: unknown): value is string => typeof value === "string";
+
+// EN: Refuses a symbolic link at the path; a missing path is fine.
+// RU: Отказывает, если по пути лежит символическая ссылка; отсутствующий путь допустим.
+function refuseSymlink(path: string): void {
+  let linked: boolean;
+  try {
+    linked = lstatSync(path).isSymbolicLink();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return;
+    }
+    throw new ModelConfigError(
+      path,
+      [{ path: "", message: "cannot inspect the path" }],
+      { cause: error },
+    );
+  }
+  if (linked) {
+    throw new ModelConfigError(path, [
+      { path: "", message: "must not be a symbolic link" },
+    ]);
+  }
+}
 
 // EN: Value of the enum, or an issue at the path.
 // RU: Значение перечисления либо замечание по пути.
@@ -263,11 +300,18 @@ function checkProvenance(value: unknown, path: string, issues: Issues): void {
 }
 
 /**
- * EN: The frozen assignment of a bolt directory; `null` for a missing file; an invalid file is a `ModelConfigError`.
- * RU: Замороженное назначение каталога болта; `null`, если файла нет; некорректный файл - `ModelConfigError`.
+ * EN: The frozen assignment of a bolt directory; `null` for a missing file; an invalid file, a symbolic link or a file
+ * EN: of another bolt (when `boltId` is given) is a `ModelConfigError`.
+ * RU: Замороженное назначение каталога болта; `null`, если файла нет; некорректный файл, символическая ссылка или файл
+ * RU: другого болта (если задан `boltId`) - это `ModelConfigError`.
  */
-export function readFrozenAssignment(boltDir: string): FrozenAssignment | null {
+export function readFrozenAssignment(
+  boltDir: string,
+  boltId?: string,
+): FrozenAssignment | null {
   const file = join(boltDir, ASSIGNMENT_FILE);
+  refuseSymlink(dirname(file));
+  refuseSymlink(file);
   if (!existsSync(file)) {
     return null;
   }
@@ -294,6 +338,16 @@ export function readFrozenAssignment(boltDir: string): FrozenAssignment | null {
       if (!isString(value[field])) {
         issues.push({ path: field, message: "must be a string" });
       }
+    }
+    if (
+      boltId !== undefined &&
+      isString(value["bolt"]) &&
+      value["bolt"] !== boltId
+    ) {
+      issues.push({
+        path: "bolt",
+        message: `must be ${JSON.stringify(boltId)}; the file belongs to another bolt`,
+      });
     }
   }
   if (issues.length > 0) {

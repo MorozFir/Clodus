@@ -74,7 +74,7 @@ describe("complexity command", () => {
       source: "rubric",
       score: 7,
       risk: ["public-interface"],
-      rationale: "score 7 (2+1+2+2), risk public-interface -> high",
+      rationale: "score 7 (2+1+2+2), risk public-interface -> medium+1",
       override_reason: null,
     });
     expect(outsideModels(textOf(root, "rubric-bolt"))).toEqual(
