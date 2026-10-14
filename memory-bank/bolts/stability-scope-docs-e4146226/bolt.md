@@ -3,15 +3,25 @@ id: stability-scope-docs-e4146226
 unit: stability-scope
 intent: gate-stability-scope-e4146226
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - document-stability-scope
-created: 2026-10-14T13:48:21Z
-started: null
-completed: null
+created: 2026-10-14T13:48:21.000Z
+started: 2026-10-14T14:24:39.000Z
+completed: "2026-10-14T14:24:43Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [ stability-scope-bolt-tests-e4146226 ]
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T14:24:39.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-14T14:24:39.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: "2026-10-14T14:24:43Z"
+    artifact: completion-stage-test.md
+requires_bolts:
+  - stability-scope-bolt-tests-e4146226
 enables_bolts: []
 requires_units: []
 blocks: true
