@@ -1,7 +1,5 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- stub until implemented / заглушка до реализации */
 // EN: Exact stdout documents of the hook protocol (design 6.3-6.5); one JSON line each.
 // RU: Точные документы stdout протокола хуков (дизайн 6.3-6.5); каждый - одна строка JSON.
-import { NotImplementedError } from "../models/delegate/types.js";
 
 /**
  * EN: Denies a tool call before it runs.
@@ -22,9 +20,15 @@ export function denyDocument(reason: string): string {
  * RU: Разрешает вызов инструмента и заменяет его вход.
  */
 export function updateDocument(
-  _updatedInput: Readonly<Record<string, unknown>>,
+  updatedInput: Readonly<Record<string, unknown>>,
 ): string {
-  throw new NotImplementedError("updateDocument");
+  return `${JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "allow",
+      updatedInput,
+    },
+  })}\n`;
 }
 
 /**

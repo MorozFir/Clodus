@@ -6,17 +6,6 @@ import type { Effort, Tier } from "../config/scales.js";
 import type { ClientDescriptor, ExecutorChoice } from "../config/types.js";
 import type { Assignment } from "../resolve/types.js";
 
-/**
- * EN: Sentinel of a body that is not written yet.
- * RU: Маркер тела, которое еще не написано.
- */
-export class NotImplementedError extends Error {
-  constructor(message = "not implemented") {
-    super(message);
-    this.name = "NotImplementedError";
-  }
-}
-
 export type ExecutorKind = "orca" | "subagent" | "session";
 
 // EN: Result of the Orca probe: reachability and the notes that explain an unreachable runtime.

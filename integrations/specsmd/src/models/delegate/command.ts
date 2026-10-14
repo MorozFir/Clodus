@@ -1,7 +1,27 @@
 // EN: Command `aidlc-models delegate`: executor, launch arguments and recommendation of one stage.
 // RU: Команда `aidlc-models delegate`: исполнитель, аргументы запуска и рекомендация для одной стадии.
 import type { CommandSpec } from "../../shared/cli.js";
-import { NotImplementedError } from "./types.js";
+import { delegateStage, launchOrca } from "./delegate.js";
+import type { ExecutorDecision } from "./types.js";
+
+function decisionText(decision: ExecutorDecision): string {
+  const lines = [`executor ${decision.executor}`];
+  if (decision.argv !== null) {
+    lines.push(`argv ${JSON.stringify(decision.argv)}`);
+  }
+  if (decision.spawn !== null) {
+    lines.push(
+      `spawn model ${decision.spawn.model} effort ${decision.spawn.effort ?? "-"}`,
+    );
+  }
+  if (decision.recommendation !== null) {
+    lines.push(decision.recommendation);
+  }
+  for (const note of decision.notes) {
+    lines.push(`note ${note}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
 
 export const delegateCommand: CommandSpec = {
   name: "delegate",
@@ -39,7 +59,22 @@ export const delegateCommand: CommandSpec = {
       description: "Print the decision; start nothing",
     },
   },
-  run: () => {
-    throw new NotImplementedError("delegate");
+  run: async (context) => {
+    const decision = await delegateStage({
+      cwd: context.cwd,
+      env: context.env,
+      stage: context.requireString("stage"),
+      bolt: context.requireString("bolt"),
+      client: context.getString("client"),
+      sessionModel: context.getString("session-model"),
+      spec: context.getString("spec"),
+    });
+    if (!context.getFlag("dry-run") && decision.executor === "orca") {
+      await launchOrca(decision, { cwd: context.cwd, env: context.env });
+    }
+    return {
+      text: decisionText(decision),
+      result: { ...decision },
+    };
   },
 };

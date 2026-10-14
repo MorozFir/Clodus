@@ -1,6 +1,5 @@
 // EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
-import { checkAgentCall } from "./agent-rules.js";
 import { checkBash } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
@@ -51,11 +50,24 @@ export async function preToolUse(
     if (agentRoot === null) {
       return ALLOW;
     }
-    return checkAgentCall(
-      input,
-      agentRoot,
-      discoverActive(agentRoot, env.stderr),
-    );
+    // EN: An `aidlc-*` role must not run on an unchecked model while a bolt is active, so an internal error denies.
+    // RU: Роль `aidlc-*` не должна работать на непроверенной модели при активном болте, поэтому внутренняя ошибка запрещает.
+    // EN: The rules are imported lazily: they pull the model modules and YAML loading, which would slow every Write and Bash call (latency budget, design 6.5).
+    // RU: Правила импортируются лениво: они тянут модули моделей и загрузку YAML, что замедлило бы каждый вызов Write и Bash (бюджет задержки, дизайн 6.5).
+    try {
+      const { checkAgentCall } = await import("./agent-rules.js");
+      return await checkAgentCall(
+        input,
+        agentRoot,
+        discoverActive(agentRoot, env.stderr),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      env.stderr(`aidlc-hook: internal error in pre-tool-use: ${message}\n`);
+      return deny(
+        `aidlc-hook could not check the Agent call (${message}); it is denied while a bolt is active`,
+      );
+    }
   }
   const isWrite =
     input.toolName !== undefined && WRITE_TOOLS.includes(input.toolName);
