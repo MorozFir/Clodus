@@ -22,7 +22,12 @@ export interface ProbeResult {
   readonly status: ProbeStatus;
   readonly exit_code: number | null;
   readonly reason?:
-    "exit" | "not-installed" | "timeout" | "signal" | "output-limit";
+    | "exit"
+    | "not-installed"
+    | "spawn-error"
+    | "timeout"
+    | "signal"
+    | "output-limit";
 }
 
 export interface CandidateSet {

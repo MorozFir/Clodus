@@ -175,21 +175,45 @@ describe("discovery staleness", () => {
 
   it("unknown-model launch failure names the model and suggests model-setup", async () => {
     const root = makeTempDir("aidlc-models-runs-");
+    // EN: Run records are later than the discovery time of the client.
+    // RU: Записи запусков позже времени discovery клиента.
+    const ts = new Date(NOW - 5 * 60_000).toISOString();
     runFile(root, "memory-bank/bolts/alpha/model-runs.jsonl", [
-      record({ model: "model-z", outcome: "failed", failure: "unknown-model" }),
+      record({
+        ts,
+        model: "model-z",
+        outcome: "failed",
+        failure: "unknown-model",
+      }),
       "{ this line is not json",
       record({
+        ts,
         model: "model-y",
         outcome: "failed",
         notes: ["unknown-model: not found by the client"],
       }),
-      record({ model: "model-w", outcome: "completed" }),
-      record({ model: "model-v", outcome: "failed", failure: "timeout" }),
-      record({ model: "model-z", outcome: "failed", failure: "unknown-model" }),
-      record({ model: "bad id", outcome: "failed", failure: "unknown-model" }),
+      record({ ts, model: "model-w", outcome: "completed" }),
+      record({ ts, model: "model-v", outcome: "failed", failure: "timeout" }),
+      record({
+        ts,
+        model: "model-z",
+        outcome: "failed",
+        failure: "unknown-model",
+      }),
+      record({
+        ts,
+        model: "bad id",
+        outcome: "failed",
+        failure: "unknown-model",
+      }),
     ]);
     runFile(root, "memory-bank/intents/beta/model-runs.jsonl", [
-      record({ model: "model-u", outcome: "failed", failure: "unknown-model" }),
+      record({
+        ts,
+        model: "model-u",
+        outcome: "failed",
+        failure: "unknown-model",
+      }),
     ]);
     const failures = await readUnknownModelFailures(root);
     expect(failures.map((item) => item.model).sort()).toEqual([
@@ -271,8 +295,16 @@ describe("discovery staleness", () => {
       PROJECT_REL,
       projectText({ discoveredAt: daysBefore(Date.now(), 1), maxAgeDays: 30 }),
     );
+    // EN: The run record is later than the discovery time of the client.
+    // RU: Запись запуска позже времени discovery клиента.
+    const ts = new Date(Date.now() - 5 * 60_000).toISOString();
     runFile(root, "memory-bank/bolts/alpha/model-runs.jsonl", [
-      record({ model: "model-z", outcome: "failed", failure: "unknown-model" }),
+      record({
+        ts,
+        model: "model-z",
+        outcome: "failed",
+        failure: "unknown-model",
+      }),
     ]);
     const unknown = await runIn(root, ["doctor", "--json"]);
     expect(unknown.code).toBe(0);

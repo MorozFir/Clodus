@@ -54,3 +54,25 @@ None.
 
 - Two failures outside the bolt: `src/models/cli/resolve.test.ts` (`command line exposes the four commands...`) lists four commands and does not know `discover`; `src/models/cli/launcher.test.ts` expects mode 0755 of `bin/aidlc-models` while the working tree has 0775 (umask). Neither was changed.
 - The doctor warning "discovery has not been run" is now also shown when a client has no discovered models at all, next to the existing "no discovered models" warning.
+
+## Round 1 fixes
+
+Files changed (all under `integrations/specsmd/src/models/discover/`): `discover.ts`, `probe.ts`, `types.ts`, `write.ts`, `staleness.ts`. `cli/discover.ts`, `cli/doctor.ts`, `config/**` and `shared/**` are unchanged.
+
+Decisions applied:
+
+- D14: `checkOptions` in `discover.ts` rejects an `--available` list with no ids (exit 5, nothing written).
+- D15: `staleness.ts` keeps the `ts` of each unknown-model record (latest per client and model; a record without a valid `ts` always stays). A record whose `ts` is not later than a valid `discovered_at` of its client is not reported.
+- D16: `discover.ts` rejects ids in `FORBIDDEN_KEYS` (`config/check.ts`) from candidates (after gathering, before any probe or write) and from `--available`. `buildClientProfile` builds `models` with `Object.fromEntries` (own properties only).
+- D17: `staleness.ts` collects skipped paths: an unreadable `bolts` / `intents` directory, an unreadable run file or one over 8 MiB give `run records <relative path> skipped: <reason>`; `ENOENT` / `ENOTDIR` stay silent.
+- D18: `probe.ts` records `not-installed` only for spawn `ENOENT`; other spawn failures get the new reason `spawn-error` (`types.ts`), value `failed:spawn-error`.
+- D19: `openDocument` in `write.ts` seeds the schema key into an empty document (missing, blank, only comments or `---`), keeping the existing comments, for both writers.
+- D20: `discoveryWarnings` reports unknown-model failures of every client, naming the record client; a record without a client is attributed to the doctor client.
+- D21: `writeProjectDiscovery` and `writePersonalAvailability` run their read-modify-write inside `withLock` on the directory of the target file (`.lock` in `memory-bank/`).
+- D22 concerns tests only; no production change.
+
+Deviations: `readUnknownModelFailures` keeps its signature and result fields; the `ts` is carried by an internal scan function. The lock is per directory, so both files share one lock. No dependency added.
+
+Conflict: `c-0bacb8b3ad95` (`staleness.test.ts` > `unknown-model launch failure names the model and suggests model-setup`, `discovery-staleness-check#AC-2`): record timestamps preceded `discovered_at`, contradicting D15. Resolved as test-wrong; the same data problem in `doctor shows the missing discovery and unknown-model warnings` was fixed with it (lock epoch 5).
+
+Result: `vitest run src/models` 325 passed (36 files); `tsc`, `eslint`, `prettier` on `src/models` clean.

@@ -10,7 +10,7 @@ import {
   type Layers,
 } from "../cli/context.js";
 import { ModelsInputError } from "../cli/errors.js";
-import { MODEL_ID_PATTERN } from "../config/check.js";
+import { FORBIDDEN_KEYS, MODEL_ID_PATTERN } from "../config/check.js";
 import { TIERS } from "../config/scales.js";
 import type { ClientDescriptor } from "../config/types.js";
 import {
@@ -73,10 +73,30 @@ function checkOptions(options: DiscoveryOptions): void {
       "--probe and --available cannot be used together",
     );
   }
+  if (available?.length === 0) {
+    throw new ModelsInputError("--available lists no model ids");
+  }
   for (const id of available ?? []) {
     if (!MODEL_ID_PATTERN.test(id)) {
       throw new ModelsInputError(
         `--available: model id ${JSON.stringify(id)} does not match ${MODEL_ID_PATTERN.source}`,
+      );
+    }
+    if (FORBIDDEN_KEYS.has(id)) {
+      throw new ModelsInputError(
+        `--available: model id ${JSON.stringify(id)} is a reserved key`,
+      );
+    }
+  }
+}
+
+// EN: Rejects candidate ids that the configuration layer forbids as keys, before any probe or write.
+// RU: Отвергает идентификаторы кандидатов, запрещенные слоем конфигурации как ключи, до любой проверки и записи.
+function checkCandidateIds(set: CandidateSet): void {
+  for (const item of set.candidates) {
+    if (FORBIDDEN_KEYS.has(item.id)) {
+      throw new ModelsInputError(
+        `candidate model id ${JSON.stringify(item.id)} is a reserved key`,
       );
     }
   }
@@ -134,6 +154,7 @@ async function gatherCandidates(
         : `no candidates for client ${options.client}: the sources list no models`,
     );
   }
+  checkCandidateIds(set);
   return set;
 }
 

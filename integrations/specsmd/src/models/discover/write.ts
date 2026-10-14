@@ -1,8 +1,9 @@
 // EN: Writers of the project and personal files for model discovery (comments and other keys preserved).
 // RU: Запись файлов проекта и персональных настроек для обнаружения моделей (комментарии и прочие ключи сохраняются).
 import { lstat, readFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { Document, isMap, isScalar, parseDocument } from "yaml";
-import { writeAtomic } from "../../shared/fs-atomic.js";
+import { withLock, writeAtomic } from "../../shared/fs-atomic.js";
 import { ModelConfigError } from "../config/errors.js";
 import { LOCAL_SCHEMA, validatePersonalSettings } from "../config/personal.js";
 import { PROJECT_SCHEMA, validateProjectRules } from "../config/project.js";
@@ -52,13 +53,10 @@ function openDocument(
   text: string | null,
   schema: string,
 ): Document {
-  const document = parseDocument(
-    text === null || text.trim() === "" ? `schema: ${schema}\n` : text,
-    {
-      schema: "core",
-      uniqueKeys: true,
-    },
-  );
+  const document = parseDocument(text ?? "", {
+    schema: "core",
+    uniqueKeys: true,
+  });
   const problem = document.errors[0];
   if (problem !== undefined) {
     throw new ModelConfigError(
@@ -71,6 +69,14 @@ function openDocument(
       },
     );
   }
+  if (document.contents === null || isEmptyScalar(document.contents)) {
+    // EN: A missing or comment-only file starts with its schema key; comments stay.
+    // RU: Отсутствующий файл или файл только с комментариями начинается с ключа схемы; комментарии сохраняются.
+    const seeded = document.createNode({ schema });
+    seeded.commentBefore = document.commentBefore ?? null;
+    document.commentBefore = null;
+    document.contents = seeded as unknown as typeof document.contents;
+  }
   if (!isMap(document.contents)) {
     throw new ModelConfigError(file, [
       { path: "", message: "the document must be a mapping" },
@@ -78,6 +84,9 @@ function openDocument(
   }
   return document;
 }
+
+const isEmptyScalar = (node: unknown): boolean =>
+  isScalar(node) && node.value === null && node.source === "";
 
 const STRINGIFY = { flowCollectionPadding: false, lineWidth: 0 } as const;
 
@@ -176,11 +185,36 @@ async function commit(
   await writeAtomic(file, text);
 }
 
+interface PersonalUpdate {
+  candidates: readonly string[];
+  available: readonly string[];
+  unavailable: readonly string[];
+}
+
+interface PersonalLists {
+  available_models: string[];
+  unavailable_models: string[];
+}
+
+// EN: The read-modify-write below runs under the shared lock of the directory, so overlapping runs apply one by one.
+// RU: Чтение-изменение-запись ниже выполняются под общей блокировкой каталога, поэтому пересекающиеся запуски применяются по очереди.
+
 /**
  * EN: Replaces `clients.<client>` of the project file by the profile.
  * RU: Заменяет `clients.<client>` файла проекта профилем.
  */
-export async function writeProjectDiscovery(
+export function writeProjectDiscovery(
+  file: string,
+  client: string,
+  profile: ClientProfile,
+  options: LoaderOptions,
+): Promise<void> {
+  return withLock(dirname(file), () =>
+    replaceClient(file, client, profile, options),
+  );
+}
+
+async function replaceClient(
   file: string,
   client: string,
   profile: ClientProfile,
@@ -219,15 +253,21 @@ export async function writeProjectDiscovery(
  * EN: Updates `available_models` and `unavailable_models` of the personal file for the candidate set.
  * RU: Обновляет `available_models` и `unavailable_models` персонального файла для набора кандидатов.
  */
-export async function writePersonalAvailability(
+export function writePersonalAvailability(
   file: string,
-  update: {
-    candidates: readonly string[];
-    available: readonly string[];
-    unavailable: readonly string[];
-  },
+  update: PersonalUpdate,
   options: LoaderOptions,
-): Promise<{ available_models: string[]; unavailable_models: string[] }> {
+): Promise<PersonalLists> {
+  return withLock(dirname(file), () =>
+    mergeAvailability(file, update, options),
+  );
+}
+
+async function mergeAvailability(
+  file: string,
+  update: PersonalUpdate,
+  options: LoaderOptions,
+): Promise<PersonalLists> {
   const document = openDocument(file, await readTarget(file), LOCAL_SCHEMA);
   const known = new Set(update.candidates);
   const oldList = (key: string): string[] => {
@@ -284,15 +324,19 @@ export function buildClientProfile(
             level,
           ]),
         ));
-  const models: Record<string, ModelProvenance> = {};
-  for (const item of candidates.candidates) {
-    const probe = probes?.get(item.id);
-    models[item.id] = {
-      source: item.source,
-      probe: probe === undefined ? "skipped" : probeValue(probe),
-      ...(item.effort.length > 0 ? { effort: item.effort } : {}),
-    };
-  }
+  const models = Object.fromEntries(
+    candidates.candidates.map((item): [string, ModelProvenance] => {
+      const probe = probes?.get(item.id);
+      return [
+        item.id,
+        {
+          source: item.source,
+          probe: probe === undefined ? "skipped" : probeValue(probe),
+          ...(item.effort.length > 0 ? { effort: item.effort } : {}),
+        },
+      ];
+    }),
+  );
   return {
     discovered_at: discoveredAt,
     tiers,

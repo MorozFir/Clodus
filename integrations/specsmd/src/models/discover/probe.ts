@@ -49,9 +49,12 @@ async function probeOne(
       return failed(id, "timeout");
     }
     if (error instanceof ExecError) {
+      if (error.code === "exec-output-limit") {
+        return failed(id, "output-limit");
+      }
       return failed(
         id,
-        error.code === "exec-output-limit" ? "output-limit" : "not-installed",
+        error.spawnErrorCode === "ENOENT" ? "not-installed" : "spawn-error",
       );
     }
     throw error;
