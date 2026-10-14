@@ -1,0 +1,307 @@
+{
+  "abort": null,
+  "attempts": {},
+  "base_commit": "7dd2c00894f15ae00c21b74cc02d530e57459f74",
+  "bolt": "model-config-local-precommit",
+  "checkpoints": {
+    "plan": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-14T16:00:35Z"
+    },
+    "report": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-14T16:23:59Z"
+    },
+    "tests": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-14T16:05:44Z"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_extra_rounds": 1,
+      "max_fix_attempts": 2,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "max_rounds": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      }
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/specsmd/src/hook/git-hook.ts"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-10-14T15:59:40Z",
+  "escalation": null,
+  "extra_rounds_used": 0,
+  "history": [
+    {
+      "at": "2026-10-14T15:59:40Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-10-14T16:00:35Z",
+      "detail": "plan approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-14T16:00:35Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-10-14T16:04:20Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-10-14T16:05:25Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-10-14T16:05:44Z",
+      "detail": "tests approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-14T16:05:44Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-14T16:05:59Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-14T16:17:41Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-14T16:19:14Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-14T16:21:35Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-14T16:22:45Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-14T16:22:46Z",
+      "detail": "done: clean",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-10-14T16:23:08Z",
+      "detail": "f-67fc12ecd924 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-14T16:23:08Z",
+      "detail": "f-fdb48c8b2d18 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-14T16:23:08Z",
+      "detail": "f-98c28509c2b6 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-14T16:23:59Z",
+      "detail": "report approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-14T16:24:00Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-10-14T16:17:41.990Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/model-config-local-precommit/verification/gates/green-0-1.json",
+    "reviewed_tree": "a738efb616397ee9edbf094310ea851b16612984",
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 1,
+    "created": "2026-10-14T16:04:20.683Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/model-config-local-precommit/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-10-14T16:04:20.683Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/model-config-local-precommit/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 1,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 1,
+  "round_stats": [
+    {
+      "decision": "done",
+      "load_bearing": 0,
+      "reasons": [
+        "clean"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "updated": "2026-10-14T16:24:00Z"
+}
