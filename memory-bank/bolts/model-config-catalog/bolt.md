@@ -3,14 +3,14 @@ id: model-config-catalog
 unit: model-config
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - built-in-stage-catalogue
   - catalogue-coverage-check
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-14T16:00:33Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: [model-config-schema]
 enables_bolts: [model-resolution-core]
@@ -30,6 +30,12 @@ models:
     rationale: "score 8 (2+2+2+2) -> medium"
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/catalog/types.ts
+    - integrations/specsmd/src/models/catalog/catalogue.ts
+    - integrations/specsmd/src/models/catalog/definition.ts
+    - integrations/specsmd/src/models/catalog/coverage.ts
 work_branch: feature/model-selection--construction--model-config-catalog--model-selection
 ---
 

@@ -28,7 +28,7 @@ last_updated: 2026-10-14T15:46:31Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | model-config-schema | 5 stories | ✅ complete | - |
-| model-config-catalog | 2 stories | [ ] planned | - |
+| model-config-catalog | 2 stories | ⏳ in-progress | - |
 | model-config-local-precommit | 1 story | [ ] planned | added |
 
 ## Execution History
@@ -44,6 +44,7 @@ last_updated: 2026-10-14T15:46:31Z
 | 2026-10-14T15:46:31Z | model-config-schema | resumed | gate fixes merged from dev (PR #5, #7, #8); lock epochs 3-4 upstream origin/dev; green-0-5 pass |
 | 2026-10-14T15:46:31Z | model-config-schema | stage-complete | verify: round 1 done clean, extra round fixed 7 guard findings, round 2 done clean; 16 guard findings deferred to a pre-commit follow-up |
 | 2026-10-14T15:46:31Z | model-config-schema | complete | CP-C approved by Egor Morozov; complete-check pass |
+| 2026-10-14T16:00:33Z | model-config-catalog | started | Stage 1: plan |
 
 ## Execution Summary
 
