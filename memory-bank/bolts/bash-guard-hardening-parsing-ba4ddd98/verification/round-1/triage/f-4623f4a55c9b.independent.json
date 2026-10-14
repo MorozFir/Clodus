@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-4623f4a55c9b",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1978-1979",
+      "note": "fetchProblem is applied only when sub is fetch; pull never reaches it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1985-1999",
+      "note": "pull falls into the current-branch branch; on an unprotected current branch reason stays null, so refspec destinations of pull are not checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1656-1665",
+      "note": "pull is a guarded subcommand handled only through protectedProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1705-1714",
+      "note": "protectedProblem checks pull operands only when the current branch is protected"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1397-1411",
+      "note": "at base_commit a6fea6f (git show), pull takes the same current-branch-only path with the same null result on an unprotected branch"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether git pull with a <src>:<protected> refspec from an unprotected branch reaches any check of the refspec destination. In the reviewed tree checkProtected routes pull to the current-branch branch (git-rules.ts:1985-1999), and only fetch calls fetchProblem (1978-1979), so the destination of a pull refspec is never inspected and the claim holds. At base_commit a6fea6f checkProtected (lines 1397-1411 of that version) handles pull through the identical current-branch-only path, so the gap exists in the same form before the bolt; the bolt added the fetch check without changing pull, which leaves the pre-existing pull gap as it was."
+}

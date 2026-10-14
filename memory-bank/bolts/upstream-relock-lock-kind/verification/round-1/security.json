@@ -1,0 +1,168 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "role": "security",
+  "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
+  "reviewed_tree": "a2385ceb245915c810919626cc1a172a7c2ae474",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+      "verdict": "candidate",
+      "note": "runUpstreamLock/resolveCommit: ref passed as one argv element, leading '-' refused, no shell (command-injection ruled out); ref resolved through git DWIM without disambiguation (finding parser-differential)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "no-sink",
+      "note": "Option declarations only; parser has no option abbreviation, so '--upstream' is the only spelling the hook must match."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "candidate",
+      "note": "createUpstreamLock: removal accepted when the path is absent from the ref, with no check that the merge removed it (finding capability-escalation); blobAt path built from glob-listed paths after a full commit id, no option injection."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/types.ts",
+      "verdict": "no-sink",
+      "note": "Type declarations only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "no-sink",
+      "note": "New human-only branch matches '--upstream' and '--upstream='; it shares gateArguments with checkpoint/resume/abort (only direct or node invocation of aidlc-gate is recognized), so its coverage equals its siblings; the npx/env/sh -c gap predates the change and the file header declares the guard best effort."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/test-lock.schema.json",
+      "verdict": "no-sink",
+      "note": "Schema additions only; validateTestLock mirrors the required ref/commit/approved_by."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Upstream re-lock accepts removal of any locked test absent from the ref",
+      "claim": "createUpstreamLock accepts a removed locked test file whenever `<ref>:<path>` does not exist, so test files the bolt itself authored (which never exist on the base branch) can be deleted from the work tree and the deletion is re-locked as if the merge had brought it.",
+      "trigger": "Bolt locks its own new test file, e.g. integrations/specsmd/src/gate/tests/lock-upstream.test.ts (not present on dev). During implementing, the implementer deletes it through a route the Bash guard does not detect (bash-rules.ts header: interpreter one-liners are not detected, e.g. `node -e \"require('fs').unlinkSync('...lock-upstream.test.ts')\"`), or a hand-resolved merge drops it. green fails on tamper; following the documented procedure the main session runs `aidlc-gate lock --bolt <id> --upstream dev --approved-by <name>`. blobAt returns null for that path (absent from dev), line 526 does not refuse, and the file disappears from the new snapshot. Expected: refusal, because dev never contained the file and the merge did not remove it.",
+      "impact": "The model (implementer role) removes acceptance tests from the locked oracle; the next green passes the tamper step without them and the deletion is recorded as a human-approved upstream epoch, hidden among the merged files in the reply. This breaks the invariant stated in the plan Security Surface (the form cannot remove tests from files the merge did not bring). Any non-zero status of `git cat-file` (not only 'path absent') also counts as absent and accepts the removal. Lower to medium if traceability or complete-check independently refuses a missing planned test file.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 525,
+        "line_end": 528,
+        "symbol": "createUpstreamLock",
+        "snippet": "if (blob !== null) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:506-508",
+          "role": "source",
+          "note": "removed = every previous lock path missing from the work tree, whatever deleted it"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:526-528",
+          "role": "sink",
+          "note": "the only refusal condition for a removed file is that it is present in the ref"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:481",
+          "role": "missing-guard",
+          "note": "any non-zero git status maps to null (absent); no check that the path existed at merge-base(HEAD, commit) and was deleted by the ref, nor that the commit is an ancestor of HEAD"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/bash-rules.ts:1-3",
+          "role": "rule",
+          "note": "guard is best effort; the lock hash is the declared backstop that this path launders"
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// temp git repo: base commit B on 'dev' without t/own.test.ts; work branch adds t/own.test.ts, epoch-1 lock includes it.\n// rm t/own.test.ts in the work tree (no merge touched it).\nawait expect(createUpstreamLock({ cwd, bolt, config, previous, ref: 'dev', commit: B, approvedBy: 'x' }))\n  .rejects.toBeInstanceOf(LockRefusedError); // currently resolves and drops the file from the lock"
+      },
+      "recommendation": "Accept a removal only when the ref actually deleted the path: require that the path exists at the merge base of the previous work tree commit and `<commit>` (or at the bolt base_commit) and is absent at `<commit>`, and that `<commit>` is an ancestor of HEAD; treat git errors other than 'path not in commit' as refusals. Otherwise apply the additive check (which refuses a lost file).",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the implementer role (model session with Bash) that tampers with locked tests",
+        "gain": "deletes bolt-authored acceptance tests and gets the deletion re-locked under a human approval"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Ref resolved by git DWIM lets a tag or refs/<name> shadow the base branch",
+      "claim": "resolveCommit resolves the human-typed ref with `git rev-parse --verify <ref>^{commit}`, which prefers refs/<name> and refs/tags/<name> over refs/heads/<name> and ignores the ambiguity warning, so a ref created by the implementer can stand in for the base branch and turn the verbatim-equality shortcut into acceptance of weakened test files.",
+      "trigger": "Implementer weakens a locked test file inherited from dev (removes tests or assertions) via an interpreter write, commits it, and runs `git tag dev HEAD` or `git update-ref refs/dev HEAD` (neither is restricted by git-rules.ts; only branch updates of protected branches are). The human then runs `aidlc-gate lock --upstream dev --approved-by <name>` meaning the branch dev. rev-parse returns the tag/refs/dev commit; for the modified file blob equals the work tree bytes, so lines 535-537 skip the additive check and the weakened file is locked.",
+      "impact": "Locked oracle weakened under a human approval; the lock records `ref: dev` and a commit id the human does not cross-check. Requires the implementer to create a ref and the human to run the re-lock with a short name; raise to high if the documented procedure uses bare branch names without showing the resolved full refname.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+        "line_start": 346,
+        "line_end": 353,
+        "symbol": "resolveCommit",
+        "snippet": "[\"git\", \"rev-parse\", \"--verify\", \"--quiet\", `${ref}^{commit}`],"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:435",
+          "role": "source",
+          "note": "ref from --upstream, typed by the human"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:346",
+          "role": "missing-guard",
+          "note": "no --symbolic-full-name / refs/heads|refs/remotes restriction, ambiguity not refused, stderr ignored, no ancestor-of-HEAD check"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:535-537",
+          "role": "sink",
+          "note": "a modified file equal to the resolved commit is accepted without the additive check"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-2",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "git tag dev <commit-with-weakened-test>; git rev-parse --verify --quiet 'dev^{commit}'  # prints the tag commit, not refs/heads/dev"
+      },
+      "recommendation": "Resolve the ref to its full refname and refuse ambiguous or non-branch refs (accept only refs/heads/* or refs/remotes/*), record the full refname in the lock and print it in the reply, and require the commit to be an ancestor of HEAD and not reachable only through commits made after base_commit on the work branch.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the implementer role (model session with Bash and git)",
+        "gain": "weakened inherited test files re-locked without the additive check"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does complete-check, traceability or the functional verifier independently refuse a bolt whose planned test file is missing from the lock after an upstream epoch?",
+      "why_unresolved": "complete-check and traceability code were not traced in this review; it decides whether the removal finding stays high."
+    },
+    {
+      "question": "Does exec map a missing blob only to a non-zero status, or can other git failures (corrupt object, lock contention) also yield null in blobAt?",
+      "why_unresolved": "Timeouts throw (shared/exec.ts:45), but the full set of non-zero exits of `git cat-file blob` in the deployment was not enumerated."
+    }
+  ]
+}

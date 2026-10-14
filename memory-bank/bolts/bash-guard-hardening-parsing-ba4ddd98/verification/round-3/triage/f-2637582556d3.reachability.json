@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 3,
+  "finding": "f-2637582556d3",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82-92",
+      "note": "the session-controlled tool_input.command reaches checkBash unfiltered"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-853",
+      "note": "checkBash parses the line and calls checkGit on it; no pre-check for (( or newlines"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+      "note": "parseCommandLineOrdered result; no git invocation means ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:552-560",
+      "note": "$( goes to closeParen; text[start] is not ( for `$(echo; ((`, so no arithmetic path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:208-241",
+      "note": "only $(( and ${ are skipped; a bare (( lets << register a heredoc delimiter"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:242-261",
+      "note": "lines after the newline up to the delimiter are skipped inside closeParen"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:605-613",
+      "note": "at top level ( only opens a level, so (( is not treated as arithmetic"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:683-699",
+      "note": "<< after (( becomes a pending heredoc operator"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:313-317",
+      "note": "the next word EOF is pushed as a heredoc delimiter"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:427-447",
+      "note": "skipHeredocs drops the git push line without parsing it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:587-592",
+      "note": "skipHeredocs runs at the newline that ends the (( )) line"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The question is whether a command line the session writes can reach the heredoc registration inside a bare (( )) and get the next line dropped before checkGit sees it. pre-tool-use.ts:82-92 passes tool_input.command to checkBash, which calls checkGit (bash-rules.ts:853); there the line goes through scan, where ( only opens levels (shell.ts:605-613), << becomes a heredoc (683-699, 313-317) and skipHeredocs drops the following line (427-447); the $( form takes closeParen, which skips only $(( and ${ (208-223) and drops the lines at 230-261. Both paths are reached with no filter in between, and an empty invocation list returns ALLOW at git-rules.ts:3062-3063 because unparsable is never set, so the hidden git push is never checked."
+}

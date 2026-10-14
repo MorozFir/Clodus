@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 2,
+  "finding": "f-07b9d07ec77c",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:142-173",
+      "note": "closeParen registers << as a heredoc in any context, including $(( arithmetic, and on the next newline skips lines up to the word, so for `echo $(( 1 <<X` NL `)); git push origin main` NL `X` NL `))` it does not stop at the `))` that bash uses to end the arithmetic"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:445-458",
+      "note": "the substitution text ends wherever closeParen says it ends, so the line `)); git push origin main` becomes part of the substitution instead of being scanned as top-level commands"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:576-592",
+      "note": "on the re-parse of that substitution text, scan also takes `<<X` as a heredoc operator"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:480-485",
+      "note": "skipHeredocs on the newline then drops `)); git push origin main` and `X`, so parseAt (699-770) returns no git command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3052-3056",
+      "note": "no invocation parsed, so checkGit returns ALLOW and the git command bash runs is not checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-850",
+      "note": "unparsable is not set, so the read-only deny at 825-830 does not fire and the completion and human-only checks run only over the visible commands"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the heredoc skip in closeParen hides commands that bash actually runs; the plain `$(( ))` form fully inside a `$(` is not hidden, because the inner scan never sees that `<<` and still parses the following lines, and the `${ }` form is hidden by scan at base_commit too. A newline inside `$((`, however, makes the new closeParen at shell.ts:142-173 run past the `))` where bash ends the arithmetic: `)); git push origin main` becomes part of the substitution, the re-scan at shell.ts:576-592 and 480-485 drops it as a heredoc body, and checkGit at git-rules.ts:3052-3056 allows it, while at base_commit closeParen stopped at the `))` and the line was parsed at top level. So a steered session can get git commands the guard denies, and writing commands under a read-only role, past the guard with no unparsable flag, and high fits a guard bypass whose only backstops cover the remote, not the local repository or the read-only allowlist."
+}

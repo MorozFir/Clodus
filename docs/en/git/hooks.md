@@ -40,6 +40,7 @@ hooks are the backstop for them.
 | `commit-message` | `git commit` whose inline message (`-m`, `--message`, `-F`, `--file`, `--trailer`, standard input) does not pass the `commit:` rules: not `<type>(<scope>): <summary>`, a type outside `commit.types`, a missing scope or body, a match of `commit.forbidden_patterns` (attribution signatures among them), a message that is not statically known (shell expansion, command substitution) or a message file that an earlier command of the same line may write |
 | `hooks-config` | Changing `core.hooksPath` or `aidlc.hooksInstalled` (`git config`, `-c`, `--config-env`, environment variables of git configuration) and skipping hooks with `--no-verify` or `commit -n` on `commit`, `merge`, `cherry-pick`, `revert`, `am` and `push`; the hooks are managed only by `aidlc-git hooks install` and `uninstall` |
 | `human-only` | `aidlc-git publish --confirm`, raw `git push` and `gh pr create`: publishing is run by the developer, not by a role run of the verified loop. In the main session the message asks the developer to run the command with the `!` prefix |
+| `unresolvable` | A git command line the guard cannot check statically: a subcommand or a branch operand of `checkout`, `switch`, `branch`, `rebase` produced by an expansion; a global option of an unknown form; an option that decides over a protected branch and is not literal; `((`, `$((` or an open `${ }` whose text holds the words `git` or `gh` and cannot be classified as arithmetic. Arithmetic text is read the way bash reads it: every `$(` and backtick in it is a command substitution whose command is checked, quotes do not hide it, and `((` is arithmetic only when the matching `))` closes adjacent; otherwise it is two nested subshells. Plain arithmetic without git (`(( i++ ))`, `x=$(( a + 1 ))`, `16#gh`) is allowed |
 
 A denied command line runs no part of the command. Commit with `-F <path>` of a message file written by an earlier,
 separate tool call, or with a plain `-m` text, and use `aidlc-git commit` for stage commits so that messages come from the
@@ -88,6 +89,9 @@ The state reported by `hooks status`:
 | `missing` | The marker is set, but `core.hooksPath` is not set | `3` |
 | `incomplete` | A hook file is missing or not executable | `3` |
 
+A hook file counts as executable when its owner executable bit is set, as git checks it; group and other bits do not
+matter, so the state does not depend on the umask of the checkout.
+
 `core.hooksPath` is stored in the local configuration of the repository, which linked worktrees share. If another tool
 already manages `core.hooksPath`, `hooks install` refuses and leaves it as it is: remove the other setting or run its own
 uninstall first.
@@ -104,6 +108,7 @@ uninstall first.
 | `git guard [force-push]` or `git hook [force-push]: ... is not a fast-forward` | A history rewrite would be pushed | Fetch, merge the remote branch instead of rewriting, and push without `--force` |
 | `git guard [human-only]: ... publishes to the remote` | A push or MR/PR creation from a role run or by raw git | Prepare the files with `aidlc-git pr prepare` or `intent finish`, then the developer runs `aidlc-git publish ... --confirm` |
 | `git guard [hooks-config]` | An attempt to change `core.hooksPath` or to skip a hook | Use `aidlc-git hooks install` / `uninstall`; remove `--no-verify` |
+| `git guard [unresolvable]: ... write the subcommand and the branch literally` | The subcommand, a branch operand or an option comes from an expansion, or a git command is inside an arithmetic construct | Write the git command literally on its own, outside `((`/`$((` and without variables in the subcommand or branch |
 | `git hook [<name>]: <path> is missing; run "npm ci" ...` | The package is not built | Run `npm ci` (the root `prepare` script builds the package) or `aidlc-git hooks uninstall` |
 | `memory-bank/git.yaml is invalid: ...` from the guard or a hook | A key of the configuration is invalid | Fix the file; each error carries its JSON path ([Configuration](configuration.md)) |
 | `hooks status` exits `3` | State `changed`, `missing` or `incomplete` | Read the printed problems; run `aidlc-git hooks install` again or restore the hook files |

@@ -1,6 +1,7 @@
 // EN: Shared plumbing of the command handlers: repository root, clock, bolt file, state, lock and result building.
 // RU: Общая часть обработчиков команд: корень репозитория, часы, файл болта, состояние, блокировка и результат.
 import { existsSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { AidlcError, GitError, UsageError } from "../../shared/errors.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
@@ -239,4 +240,36 @@ export function requireRound(cmd: CommandContext): number {
     throw new UsageError(`--round must be a positive integer, got "${text}"`);
   }
   return round;
+}
+
+// EN: Highest number N among files `<prefix>N.json` in the directory; 0 when there are none or the directory is absent.
+// EN: Any other read failure becomes a ConditionError naming `shown` (the repo-relative directory, default `dir`).
+// RU: Наибольший номер N среди файлов `<prefix>N.json` каталога; 0, если таких файлов нет или каталога нет.
+// RU: Любой другой сбой чтения становится ConditionError с именем `shown` (каталог относительно репозитория, по умолчанию `dir`).
+export async function highestNumbered(
+  dir: string,
+  prefix: string,
+  shown: string = dir,
+): Promise<number> {
+  let files: string[];
+  try {
+    files = await readdir(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return 0;
+    }
+    throw new ConditionError(`gate reports directory ${shown} cannot be read`, {
+      cause: error,
+    });
+  }
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^${escaped}(\\d+)\\.json$`);
+  let highest = 0;
+  for (const file of files) {
+    const found = pattern.exec(file);
+    if (found?.[1] !== undefined) {
+      highest = Math.max(highest, Number(found[1]));
+    }
+  }
+  return highest;
 }

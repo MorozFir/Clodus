@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 3,
+  "finding": "f-2637582556d3",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/shell.ts:210-223", "note": "closeParen skips only `$((` and `${`; a bare `((` arithmetic command falls through to the heredoc branch" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:230-261", "note": "`<<EOF` inside `(( ))` is registered as a heredoc and the following lines up to EOF are skipped unparsed" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:605-613", "note": "in scan `(` only opens levels, so `((` is not treated as arithmetic text" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:683-700", "note": "`<<` becomes a pending heredoc redirect" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:313-317", "note": "the next word becomes the heredoc delimiter" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:427-447", "note": "skipHeredocs drops every line up to the delimiter" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:587-592", "note": "skipHeredocs runs at the newline after the arithmetic command" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064", "note": "with the hidden git line absent from parsed commands, no invocation is collected and checkGit returns ALLOW; unparsable is not set" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-834", "note": "the read-only path denies only when unparsable, which this text does not set; later passes see only parsed commands" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:853-861", "note": "git rules and the write/allowlist pass iterate parsed.commands only" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a line hidden as a fake heredoc body after `(( 1 <<EOF ))` escapes every check of the guard. shell.ts:210-261 and scan at shell.ts:605-613, 683-700, 313-317 and 427-447 register `<<EOF` inside the arithmetic command as a heredoc and drop the following lines without setting unparsable, so checkGit at git-rules.ts:3060-3064 collects no invocation and allows, and bash-rules.ts:822-861 checks only the parsed commands. bash reads `(( ... ))` as arithmetic text and runs the hidden line, so a denied git command (or a write command from a read-only role whose visible words are chosen to be allowlisted) runs unchecked; this is a full bypass of the guard's main control on an ordinary input path, so `high` fits."
+}

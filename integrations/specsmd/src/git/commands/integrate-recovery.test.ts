@@ -155,13 +155,14 @@ describe("the rerun of an interrupted run", () => {
     expect(parseSingleJson(result.out)).toMatchObject({ ok: true });
   });
 
-  it("integrate-work-branch EC-7 a recorded integrated_commit and a work branch that is gone exit 3 with already integrated", async () => {
+  it("integrate-work-branch EC-7 a recorded integrated_commit and a work branch that is gone exit 0 as already integrated and change nothing", async () => {
     const { env, head } = await interrupted();
     const second = await runIntegrate(env, env.topicDir);
     expect(second.code, second.err).toBe(0);
     const third = await runIntegrate(env, env.topicDir);
-    expect(third.code, third.err).toBe(3);
-    expect(third.err).toContain("already integrated");
+    expect(third.code, third.err).toBe(0);
+    expect(third.out + third.err).toMatch(/already (integrated|merged)/);
     expect(headOf(env.topicDir)).toBe(head);
+    expect(hasBranch(env.repo, WORK_BRANCH)).toBe(false);
   });
 });

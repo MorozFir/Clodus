@@ -1,0 +1,229 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 2,
+  "role": "security",
+  "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
+  "reviewed_tree": "7dc003c509dbcefaadfb35b49ce27bc685c5b755",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+      "verdict": "candidate",
+      "note": "resolveCommit: ref is one argv element, leading '-' refused, no shell (command-injection ruled out). Ambiguity is detected only from git's stderr warning, which repository config can switch off (finding parser-differential). No check that the resolved commit is merged into HEAD (noted in the capability-escalation finding)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "no-sink",
+      "note": "Option declarations only; parseArgs strict mode has no option abbreviation, so '--upstream' and '--upstream=' are the only spellings the hook must match."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "candidate",
+      "note": "Removal now requires presence at base_commit (lines 568-574) and git failures throw (existsAt/blobAt). A modified locked file is accepted on the additive check alone with no proof that the ref changed it (finding capability-escalation). ls-tree/cat-file get a full commit id and a glob-listed path after '--' or after 'commit:', no option injection; a path that ls-tree matches but cat-file cannot read throws (fail-closed)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/types.ts",
+      "verdict": "no-sink",
+      "note": "Type declarations only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "no-sink",
+      "note": "New human-only branch for 'lock --upstream' uses the same gateArguments recognition as checkpoint/resume/abort, so its coverage equals its siblings (guard parity); indirect invocations (npx, env, sh -c) are a pre-existing gap of the shared helper."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/test-lock.schema.json",
+      "verdict": "no-sink",
+      "note": "Schema additions only; validateTestLock mirrors the required ref/commit/approved_by for kind upstream."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-08e38fb1a993",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:568-574 refuses a removed file that does not exist at the base commit, so a bolt-owned locked test can no longer be removed as 'removed as in ref'."
+    },
+    {
+      "id": "f-23e42f4d7bea",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:183 'accepts a non-additive modified file equal to the ref and snapshots the ref names'."
+    },
+    {
+      "id": "f-54b919639d44",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:568-574 base-commit existence check on removals."
+    },
+    {
+      "id": "f-9b4874ce9c46",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:568-574: removal is accepted only when the path is absent from the ref and present at base_commit; existsAt (lock.ts:481-494) throws on git failure instead of treating it as absent. The analogous gap for modified files is reported as a new finding."
+    },
+    {
+      "id": "f-ca961a998f04",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:359 refuses a ref when git reports it as ambiguous (default config); a config-dependent bypass of this check is reported as a new parser-differential finding at that line."
+    },
+    {
+      "id": "f-cabf45b66395",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:205 'requires ref, commit and approved_by for an upstream entry'."
+    },
+    {
+      "id": "f-f91503f6b390",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:488-492 throws with stderr on a non-zero git ls-tree status; blobAt returns null only when ls-tree prints nothing for the path."
+    }
+  ],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Ambiguous-ref refusal depends on a git warning that repo config can disable",
+      "claim": "resolveCommit detects a shadowed ref only by matching 'is ambiguous' in git's stderr, but git emits that warning only when core.warnAmbiguousRefs is true; with it set to false in the repository config git silently resolves a short name to the first DWIM match (refs/<name>, then refs/tags/<name>, before refs/heads/<name>) and the check passes.",
+      "trigger": "During implementing the implementer runs `git config core.warnAmbiguousRefs false` (no hook rule covers git config or .git/config) and `git tag dev <commit-B>` (or `git update-ref refs/dev <commit-B>`), where commit B holds weakened versions of locked test files that it also writes to the work tree through a route the write guard does not see. After the next merge of dev the human runs `aidlc-gate lock --bolt <id> --upstream dev --approved-by <name>`. rev-parse --verify dev^{commit} returns commit B with empty stderr, line 359 does not refuse, and createUpstreamLock accepts every modified file equal to B's blob without the additive check (lock.ts:582-585, confirmed by lock-upstream-round1.test.ts:183). Expected: refusal or resolution to refs/heads/dev.",
+      "impact": "The model (attacker) chooses the oracle commit of an upstream epoch and can remove tests, assertions or add skips to any locked test file; the next green passes its tamper step and the change is recorded as a human-approved upstream epoch with the human's name. Medium because it needs a crafted repository config, a planted ref and a human who runs the command; the result lists the files and the recorded commit id, which a careful approver could notice.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+        "line_start": 357,
+        "line_end": 363,
+        "symbol": "resolveCommit",
+        "snippet": "  if (/is ambiguous/.test(result.stderr)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:443",
+          "role": "source",
+          "note": "ref taken from --upstream as typed (short name)"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:345-352",
+          "role": "sink",
+          "note": "git rev-parse --verify <ref>^{commit}; env sets only GIT_OPTIONAL_LOCKS, GIT_TERMINAL_PROMPT, LC_ALL, so repository config applies"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:359",
+          "role": "missing-guard",
+          "note": "the only ambiguity check is a stderr regex; no -c core.warnAmbiguousRefs=true, no full refname resolution (rev-parse --symbolic-full-name) and no restriction to refs/heads or refs/remotes"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:582-585",
+          "role": "sink",
+          "note": "a modified file equal to the blob of the resolved commit is accepted without the additive check"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts:78-100",
+          "role": "test",
+          "note": "the ambiguity test runs with default git config only"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// in lock-upstream-command-round1.test.ts, copy 'refuses an ambiguous ref ...' and add before the run:\nproject.git(\"config\", \"core.warnAmbiguousRefs\", \"false\");\n// expect(run.code).toBe(2) and lock/state unchanged; today the tag wins silently and the lock is written."
+      },
+      "recommendation": "Make the ambiguity decision independent of repository config: run git with -c core.warnAmbiguousRefs=true, or resolve the full refname (rev-parse --symbolic-full-name / for-each-ref) and refuse when more than one of refs/<name>, refs/tags/<name>, refs/heads/<name>, refs/remotes/<name> exists; optionally record the full refname in the epoch.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "implementer role session (the model) that can run git config and create refs in the worktree",
+        "gain": "chooses the commit used as the oracle of the upstream epoch and launders arbitrary changes to locked tests under a human approval"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Upstream re-lock accepts locked test edits the merge never touched",
+      "claim": "A modified locked file is accepted when it passes the count-based additive check, without any check that the ref changed the file relative to base_commit or that the ref is merged into HEAD, so an implementing-phase edit of a locked test that keeps names, assertion count and skip count is re-locked as an upstream change.",
+      "trigger": "Locked file src/a.test.ts has `it(\"computes\", () => { expect(sum(2,2)).toBe(4); })`. In implementing the implementer rewrites it to `expect(true).toBe(true)` through a route the write guard does not detect (interpreter one-liner); green fails on tamper. After merging dev (which does not touch src/a.test.ts, so dev:src/a.test.ts equals base_commit:src/a.test.ts) the human runs `lock --upstream dev --approved-by <name>`. The file is in `modified`, its blob differs from dev, additiveViolations finds nothing (same name, 1 assertion, 0 skips), and the file is re-locked. Expected: refusal, because neither the ref nor the merge changed this file.",
+      "impact": "Before this change a locked file could not be re-locked in the implementing phase at all (plain lock requires test-authoring/locking/extending-tests, commands-gates.ts:461-464); the upstream form now lets an oracle weakening that keeps counts pass green under a human-approved epoch. Medium: it needs a write that bypasses the path guard and an approver who does not inspect the listed files; the plan's Security Surface accepts the additive check as the bar for hand-merged files, so whether untouched files are in scope is a decision.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 582,
+        "line_end": 592,
+        "symbol": "createUpstreamLock",
+        "snippet": "      blob === null ||"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:549-553",
+          "role": "source",
+          "note": "modified = every locked path whose work-tree hash differs from the previous epoch, whatever changed it"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:582-592",
+          "role": "sink",
+          "note": "a differing file is refused only by additive violations; nothing compares <ref>:<path> with <base_commit>:<path>"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:568-574",
+          "role": "missing-guard",
+          "note": "the removal branch got a base_commit check in this round; the modified branch has no equivalent 'the ref changed this file' check (guard parity)"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:219-278",
+          "role": "missing-guard",
+          "note": "additiveViolations compares names and assertion/skip counts only, so assertion bodies can be weakened"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:376",
+          "role": "spec",
+          "note": "the upstream form runs in implementing, where plain lock is not allowed"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-2",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Accept a differing modified file only when the merge touched it: require <ref>:<path> to differ from <base_commit>:<path> (or from the previous epoch's hash), and require the resolved commit to be an ancestor of HEAD (git merge-base --is-ancestor); refuse other changed locked files with a message naming them.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "implementer role session (the model) that edits a locked test through a route the path guard misses",
+        "gain": "a weakened acceptance test becomes the locked oracle and green passes"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the implementer role run `git config` or write .git/config and create tags/refs in its worktree?",
+      "why_unresolved": "No rule for git config, git tag or update-ref was found in integrations/specsmd/src/hook/bash-rules.ts or path-rules.ts; the role's permission settings were not inspected and the reviewer could not run git in a scratch repository (read-only allowlist)."
+    },
+    {
+      "question": "Does the documented procedure require the approver to inspect the per-file list before running lock --upstream?",
+      "why_unresolved": "Operator documentation for the upstream epoch is produced by the later story document-upstream-relock and was not available in this tree."
+    }
+  ]
+}

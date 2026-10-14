@@ -105,6 +105,13 @@ Orca behavior that the command accounts for:
   recorded; the "`/` to `-`" directory rule applies to the git provider only.
 - `orca worktree rm` deletes the worktree and its branch. The command calls it only after
   `git merge-base --is-ancestor <branch> <topic>` succeeds, and removes a leftover branch with `git branch -D` afterwards.
+- `orca worktree rm` returns before the removal is finished. The command waits until `git worktree list` no longer
+  shows the path (up to 30 s); on timeout it refuses with exit code `3` and keeps the branch. A branch that Orca deleted
+  in the meantime is not an error.
+- The reply shape of `orca worktree create --json` is checked against a recorded real reply
+  (`integrations/specsmd/testdata/orca/worktree-create-reply.json`). With `AIDLC_GIT_LIVE_ORCA=1` and a reachable Orca
+  runtime, `orca-live.test.ts` creates a real worktree, checks the branch rename and the recorded path, and removes it;
+  without the variable or without Orca the test is skipped.
 - When Orca is unreachable or disabled, the fallback to git is logged with the reason: as a warning when
   `worktree_provider` is `orca`, as information when it is `git`. A failed verification of an Orca result is never
   replaced by the git provider; an Orca `create` with an unknown outcome is not retried either.
@@ -214,6 +221,8 @@ The script updates the statuses, runs `aidlc-git commit ... --stage complete` in
 `aidlc-git integrate --bolt` in the topic worktree recorded in `git.topic_worktree`, and prints
 `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A bolt without a `git:` block skips both calls. If a call
 fails, the statuses are already updated; run the printed retry commands instead of the script.
+The executable of both calls is `AIDLC_GIT_BIN` when set, otherwise `integrations/specsmd/bin/aidlc-git` of the root of the
+work tree in which the call runs, otherwise `aidlc-git` on `PATH`.
 
 For the verified loop (`tdd-verified-construction-bolt`) see [Verified construction loop](../verification/loop.md). The gate
 notes of this intent are documented there and in [Verification configuration](../verification/configuration.md):

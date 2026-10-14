@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-d8ed68ef6cc8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2043-2051",
+      "note": "the dynamic branch-operand check runs only for checkout and switch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2052-2073",
+      "note": "other subcommands reach a dynamic-operand test only when an unclear option is present"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1844-1846",
+      "note": "rebaseForm returns the literal operand \"$B\" as the branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1966-1971",
+      "note": "rebase branch is compared literally with protected_branches"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1985-1999",
+      "note": "fallback judges the current (non-protected) branch and leaves reason null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1726-1735",
+      "note": "branch delete/move/force compares names literally, no DYNAMIC_TEXT test"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1761-1769",
+      "note": "push destination \"$B\" is compared literally and skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1879-1881",
+      "note": "contrast: update-ref denies a dynamic ref, rebase/branch/push do not"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:23",
+      "note": "AC-2 requires denial for an unresolvable branch operand without restricting the subcommand"
+    },
+    {
+      "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-01-plan.md:134-136",
+      "note": "plan property covers switching/branch-changing subcommands"
+    }
+  ],
+  "rationale": "The claim turns on whether a branch operand written as an expansion in rebase, branch -D/-f or push is denied as unresolvable. checkResolvable tests DYNAMIC_TEXT on the branch operand only for checkout/switch (2043-2051), while rebaseForm, checkBranchRefs and checkPush compare \"$B\" literally with protected_branches and, on a non-protected current branch, return null (1966-1999, 1726-1735, 1761-1769), and no later rule in the list at 3033-3039 tests the operand. AC-2 at story line 23 names any statically unresolvable branch operand and the plan property names branch-changing subcommands, so `git rebase main \"$B\"` and `git branch -D \"$B\"` being allowed means the criterion is not met for those commands."
+}

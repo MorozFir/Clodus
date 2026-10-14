@@ -1,0 +1,23 @@
+{
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "conflicts": [
+    {
+      "created": "2026-10-11T15:12:47Z",
+      "id": "c-4cb2a0a1e789",
+      "reason": "The test expects the deny summary to match /^deny/, which its summary helper returns only for a reason without a 'git guard [<rule-id>]:' prefix; EC-14 requires every deny reason of the git guard, including the unknown-global-option reason, to start with that prefix, so the line now yields rule id unresolvable.",
+      "ref": "guard-parsing-deferred-findings#EC-14",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T15:12:59Z",
+        "files": [
+          "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts::findings r3: global options with a value (human-only-publish-guard AC-1) > f-c299f2cac7b2 --exec-path with a separate value does not hide a publish command"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

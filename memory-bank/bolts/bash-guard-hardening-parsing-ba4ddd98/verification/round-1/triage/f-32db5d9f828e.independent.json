@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-32db5d9f828e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/shell.ts:246-270", "note": "every simple command gets its own frame id `own`, pushed into level.listFrames" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:499-504", "note": "a single `&` marks each command frame of the list as isolated separately, with no frame shared by the whole list" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:695-713", "note": "the cd scope (frame of cd) is not in the commit's frames, so it is popped and cwd restored to the start directory before the commit is judged" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:726-733", "note": "the commit invocation records the restored cwd and derives its repository from it" },
+    { "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-01-plan.md:39", "note": "EC-13 limits the scope to later commands outside the background command, not to commands of the same list" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a `cd` earlier in a background `&&` list moves the directory used to judge a later commit in the same list, as bash does by running the whole list in one subshell. scan gives each command its own frame and the single `&` isolates each frame separately (shell.ts:246-270, 499-504), so collect pops the cd scope and restores the start cwd when the commit's frames do not include it (git-rules.ts:695-713), and the commit is judged in the session worktree instead of the cd target. EC-13 (vc-01-plan.md:39) only asks that the cd not affect commands outside the background command, so this is a regression from base, where cd always moved cwd, and the protected-branch check can be bypassed for `cd <dev-worktree> && git commit ... &`."
+}

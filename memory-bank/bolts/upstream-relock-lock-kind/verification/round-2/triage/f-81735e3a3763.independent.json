@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 2,
+  "finding": "f-81735e3a3763",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:345-352",
+      "note": "git rev-parse --verify <ref>^{commit} runs with env limited to GIT_OPTIONAL_LOCKS, GIT_TERMINAL_PROMPT and LC_ALL; no -c core.warnAmbiguousRefs=true, so repository config applies"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:357-364",
+      "note": "the only ambiguity guard is the regex /is ambiguous/ on stderr; with no warning the resolved commit is returned"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1826-1829",
+      "note": "protected config keys are only core.hookspath and aidlc.hooksinstalled, so a role run may set core.warnAmbiguousRefs"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1986-1992",
+      "note": "configProblem denies a config write only for protected keys"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:582-593",
+      "note": "a modified file whose content equals the blob at the resolved commit skips the additive check"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resolveCommit refuses a shadowed short ref regardless of repository config. The guard is only a stderr regex at commands-gates.ts:359 on a git call that inherits repository config (345-352), the installed git-config(1) man page (line 3314 of git-config.1.gz) says the warning is emitted only when core.warnAmbiguousRefs is true, and git-rules.ts:1826-1829 does not protect that key from a role run. A role can therefore turn the warning off so that a tag or refs/<name> wins silently, and lock.ts:582-585 then accepts every file equal to that commit's blob; this bypasses the round-1 ambiguity refusal, and medium matches the human-approval precondition."
+}

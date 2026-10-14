@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 2,
+  "finding": "f-d6714928d5b9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:316",
+      "note": "hasGitWord strips quotes and backslashes but keeps the newline of a backslash-newline pair, so `gi\\<newline>t` becomes `gi<newline>t` and GIT_WORD does not match"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:128-130",
+      "note": "closeArithmetic skips the backslash-newline pair, so `((cd sub) && (gi\\<newline>t push --force origin main))` still closes as arithmetic at the adjacent `))` (line 142)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:258-261",
+      "note": "arithmeticSubstitutions copies the backslash and the newline into rest unchanged"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:761-774",
+      "note": "the (( at command start is consumed as arithmetic; the only guard is hasGitWord(rest) at line 594"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:811-829",
+      "note": "open-${ check uses the same hasGitWord on the whole text, then the `#` line is skipped up to the continuation newline, leaving only `t push ...` to parse"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:626-630",
+      "note": "top-level scan removes backslash-newline pairs, so the guard is inconsistent only on the hidden paths"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3061-3071",
+      "note": "not ambiguous and no git invocation collected: checkGit returns ALLOW"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22-25",
+      "note": "AC-1, AC-3 and AC-4 require git hidden in (( and open ${ constructs to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether hasGitWord treats a backslash-newline pair as bash does, by deleting it, in the arithmetic rest and in the open-${ check. Line 316 removes only the backslash and keeps the newline, while closeArithmetic (128-130) and arithmeticSubstitutions (258-261) carry the pair through, so `gi\\<newline>t` in `((cd sub) && (...))` or after an open `${` with a `#` line yields no git word, ambiguous stays false and checkGit returns ALLOW at git-rules.ts:3071. Bash removes the continuation and runs the git push, so the line that AC-1 and AC-4 require denied is allowed, and the defect is introduced by this bolt since hasGitWord is absent at base_commit."
+}

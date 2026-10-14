@@ -1,0 +1,67 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "security",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 4,
+  "base_commit": "ba2e22a6398ef931d3156c0c1a885dec8a619e3e",
+  "reviewed_tree": "a11f595a4d03cf0dcb35cbe25038b98186a264d3",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "candidate",
+      "note": "Review incomplete: the session was stopped before arithmeticSubstitutions (shell.ts:245-319) could be fully assessed. This is not a clean verdict; the file needs a fresh security review."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "no-sink",
+      "note": "checkGit denies with rule unresolvable when parsed.ambiguous is true, before invocations are collected (git-rules.ts:3061-3068). This is fail-closed and adds no allow path."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-1c757bdab298", "state": "cannot-tell", "evidence": "review stopped before assessment; quote tracking in arithmeticSubstitutions was rewritten (shell.ts:262-282)" },
+    { "id": "f-3cf0e2e88a25", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-5e4cae576711", "state": "cannot-tell", "evidence": "review stopped before assessment; quoted-segment handling changed (shell.ts:278-282)" },
+    { "id": "f-65fa627b6512", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-746d7d8e2d28", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-826dea22c02f", "state": "cannot-tell", "evidence": "review stopped before assessment; backslash branch at shell.ts:274-277" },
+    { "id": "f-99cc1d9fbf5f", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-9e3dc75dab8f", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-a1166eb2878c", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-a270e124dbfe", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-d6714928d5b9", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-d7fbc8a4b06a", "state": "cannot-tell", "evidence": "review stopped before assessment" },
+    { "id": "f-f4e156713374", "state": "cannot-tell", "evidence": "review stopped before assessment" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the round-4 quote tracking in arithmeticSubstitutions (shell.ts:262-319) keep every git or gh word that bash would run either in the remainder or in an inspected substitution?",
+      "why_unresolved": "The review session was stopped before this question could be settled. The empty findings list does not mean the code is clean; a fresh security review or a human review of this function is needed before round 4 is treated as clean."
+    },
+    {
+      "question": "What is the current state of each previous ledger entry?",
+      "why_unresolved": "The review session was stopped before the previous entries were assessed, so every entry is recorded as cannot-tell."
+    }
+  ]
+}

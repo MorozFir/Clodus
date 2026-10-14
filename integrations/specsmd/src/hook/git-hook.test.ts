@@ -805,7 +805,11 @@ describe("aidlc-hook git-hook usage", () => {
   it("exits 2 with usage on stderr when commit-msg gets no message file", async () => {
     const result = await run(makeProject(), "commit-msg", []);
     expect(result.code).toBe(2);
-    expect(result.err.length).toBeGreaterThan(0);
+    // EN: The usage text itself, not just any text, is on stderr (finding f-2896a1461918).
+    // RU: В stderr именно текст использования, а не произвольный текст (замечание f-2896a1461918).
+    expect(result.err).toContain(
+      "usage: aidlc-hook git-hook <commit-msg|pre-commit|pre-push>",
+    );
   });
 
   it("refuses with exit 1 when the message file cannot be read", async () => {
