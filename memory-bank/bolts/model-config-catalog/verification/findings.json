@@ -1,0 +1,1210 @@
+{
+  "bolt": "model-config-catalog",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "123ebe035847997e61c54aef8af4f72568ae9575c2463c3921dbab9b97ecf9e9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "475c03acbb02",
+      "history": [
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T17:01:39Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-123ebe035847",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The EC-1 tests reject only keys with the wrong segment count (Inception_Context, verify, a four-segment key); the lower-case kebab character rule of each segment is left to fc.string, which rarely generates a dotted key such as `Inception.Context`, so loosening SEGMENT to accept upper case or underscores would pass in most runs.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "fixed keys all fail on segment count",
+            "ref": "integrations/specsmd/src/models/catalog/catalogue.test.ts:181-193",
+            "role": "test"
+          },
+          {
+            "note": "Inception_Context has no dot",
+            "ref": "integrations/specsmd/testdata/models/catalog/invalid-key-form.yaml:5",
+            "role": "test"
+          },
+          {
+            "note": "SEGMENT restricts characters; that restriction is not observed by a fixed case",
+            "ref": "integrations/specsmd/src/models/catalog/catalogue.ts:29-32",
+            "role": "missing-guard"
+          },
+          {
+            "note": "STAGE_KEY_PATTERN: lower-case kebab segments",
+            "ref": "memory-bank/bolts/model-config-catalog/vc-01-plan.md:59",
+            "role": "spec"
+          }
+        ],
+        "impact": "Low: the segment-count part of EC-1 is observed; a regression would let mixed-case keys into a catalogue, which then never match the lower-case keys the coverage check maps to and would surface there as missing or orphan keys.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/catalogue.test.ts",
+          "line_end": 213,
+          "line_start": 213,
+          "snippet": "fc.string().filter((s) => !KEY_FORM.test(s)),",
+          "symbol": "any string outside the key form fails naming the key (property)"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add fixed dotted keys with upper case, underscores and leading digits or dashes, or bias the property generator to dotted keys of key-like characters.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "it('dotted keys with non-kebab segments fail', () => {\n  for (const key of ['Inception.Context', 'construction.TDD.plan', 'inception.bolt_plan', 'inception.-x', '1x.y']) {\n    const error = configError(() => validateCatalogue(catalogueWith(stagesOf([key])), 'x.yaml'));\n    expect(error.issues.some((i) => i.message.includes(key)), key).toBe(true);\n  }\n  fc.assert(fc.property(fc.array(fc.stringMatching(/^[A-Za-z0-9_-]{1,6}$/), { minLength: 2, maxLength: 3 }).map((s) => s.join('.')).filter((k) => !KEY_FORM.test(k)), (key) => {\n    expect(configError(() => validateCatalogue(catalogueWith(stagesOf([key])), 'x.yaml')).issues.length).toBeGreaterThan(0);\n  }));\n});"
+        },
+        "rule": "built-in-stage-catalogue#EC-1",
+        "severity": "low",
+        "spec_ref": "built-in-stage-catalogue#EC-1",
+        "title": "Lower-case kebab rule of stage key segments is not checked deterministically",
+        "trigger": "Replace SEGMENT with `[A-Za-z_][A-Za-z0-9_-]*` in catalogue.ts: `Inception.Context` and `construction.TDD.plan` are then accepted, catalogue.test.ts:181 still passes (all its keys still fail on segment count), and the property at :213 detects it only when fast-check happens to emit a string made solely of key characters and one or two inner dots."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Test-strength gap only; the property test and the fixed key-form examples cover the rule, and the implementation applies one anchored pattern of lower-case kebab segments.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "183f04a74ec98dd9ac3d46648f4299723891f72d330463c2f88fa1170fe761e6",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "a8d0ab8b29f7",
+      "history": [
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T17:01:39Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-183f04a74ec9",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readDefinitionModel returns null whenever the frontmatter has any YAML error, even when the `model:` value itself is valid. The hidden error types are an unquoted `: ` inside a description, a duplicate key (rejected because uniqueKeys defaults to true), tab indentation and an unbalanced quote on another key. The previous line scan read the model in all of these cases, while the sibling readers readYaml and FrontmatterDocument.parse raise the YAML error with its position.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "any parse error maps to null before the model value is inspected",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:56-65",
+            "role": "source"
+          },
+          {
+            "note": "const problem = document.errors[0]; if (problem !== undefined) { const position = problem.linePos?.[0]; throw new ModelConfigError(file, [{ path: '', message: `yaml: ${problem.code}` }], { cause: problem, line: (position?.line ?? 1) + 1, column: position?.col ?? 1 }); }  // same shape as readYaml at check.ts:210-221",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:57",
+            "role": "missing-guard"
+          },
+          {
+            "note": "readYaml raises ModelConfigError with line and column for a YAML error",
+            "ref": "integrations/specsmd/src/models/config/check.ts:210-221",
+            "role": "rule"
+          },
+          {
+            "note": "the shared frontmatter parser raises FrontmatterError for a YAML error in the header",
+            "ref": "integrations/specsmd/src/shared/frontmatter.ts:117-131",
+            "role": "rule"
+          },
+          {
+            "note": "**Pattern**: return errors (Go); typed `Error` classes with `cause` (TS).",
+            "ref": "memory-bank/standards/coding-standards.md:123",
+            "role": "rule"
+          },
+          {
+            "note": "implementer decision 'A frontmatter with YAML errors yields no model'; not stated by the stories, plan or design",
+            "ref": "memory-bank/bolts/model-config-catalog/vc-03-implementation-notes.md:59",
+            "role": "spec"
+          }
+        ],
+        "impact": "Before model discovery, the affected verify.* role loses its definition fallback (built-in-stage-catalogue AC-2), and nothing shows that the cause is an unrelated description line, so the developer looks in the wrong place. None of the six current definitions triggers it (no description contains `: ` or ` #`). Severity rises to medium if Claude Code accepts such frontmatter, because the agent then works in the client while the resolver silently loses its model. It stays low if the client rejects the same frontmatter, because the definition is then visibly broken anyway.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 59,
+          "line_start": 58,
+          "snippet": "document.errors.length === 0 ? document.get(\"model\") : null;",
+          "symbol": "readDefinitionModel"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide between two options. One is to raise a YAML error in an existing definition as ModelConfigError with file, line and cause, as readYaml and FrontmatterDocument.parse do. The other is to keep the null and state it in the readDefinitionModel doc comment and in the story edge cases. Reusing FrontmatterDocument.parse from shared/frontmatter.ts gives the first option, BOM handling and the closing-delimiter rules in one place.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('yaml error elsewhere in the frontmatter is reported, not a missing model', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'definition-yaml-'));\n  writeFileSync(\n    join(dir, 'aidlc-implementer.md'),\n    '---\\nname: aidlc-implementer\\ndescription: Writes code. Use when: tests are locked\\nmodel: sonnet\\n---\\nBody\\n',\n  );\n  const error = thrown(() => readDefinitionModel(dir, 'verify.implementer'));\n  expect(error).toBeInstanceOf(ModelConfigError);\n  expect((error as ModelConfigError).file).toBe(join(dir, 'aidlc-implementer.md'));\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "built-in-stage-catalogue#AC-2",
+        "title": "YAML error anywhere in the role frontmatter discards a valid model value",
+        "trigger": "`.claude/agents/aidlc-implementer.md` frontmatter `---\\nname: aidlc-implementer\\ndescription: Writes production code. Use when: tests are locked\\nmodel: sonnet\\n---`. parseDocument reports 'Nested mappings are not allowed in compact mappings' for the description line, so document.errors.length > 0 at definition.ts:59, readDefinitionModel returns null, and resolveFromDefinition(catalogue, 'verify.implementer', 'medium', { agentsDir }) returns null. The expected result is 'sonnet', or an error that names the file and line."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Role definitions are repository files under review; a frontmatter with a YAML error is also rejected by the client that loads the definition, so no definition model is the consistent result and the resolver then applies its own missing-discovery rule.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "5f7cba34346eb8fa8614e2ed19d7531cdce18a5497141fa44138d8d04182a393",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "0ede08593566",
+      "history": [
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T17:01:39Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-5f7cba34346e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The validator rejects an entry with both tier and by_complexity (catalogue.ts:44), but no test feeds such an entry, so the exclusive half of the either-or rule of AC-1 can regress unnoticed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "exclusive check present in code, unobserved by tests",
+            "ref": "integrations/specsmd/src/models/catalog/catalogue.ts:44-49",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the neither-tier-nor-map case",
+            "ref": "integrations/specsmd/src/models/catalog/catalogue.test.ts:87-95",
+            "role": "test"
+          },
+          {
+            "note": "every entry has either tier or a complete by_complexity map",
+            "ref": "memory-bank/bolts/model-config-catalog/vc-01-plan.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Low: the main behavior (an entry without tier or a complete map fails) is observed by catalogue.test.ts:87 and :195; a regression would only let an ambiguous entry through, where stageDefault silently prefers tier.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/catalogue.ts",
+          "line_end": 49,
+          "line_start": 44,
+          "snippet": "if (hasTier === hasMap) {",
+          "symbol": "validateEntry"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a case where one entry carries both tier and by_complexity and assert an issue at the entry path.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('entry with both tier and by_complexity fails', () => {\n  const value = catalogueWith({ 'master.route': { tier: 'fast', by_complexity: { low: 'fast', medium: 'fast', high: 'fast' } } });\n  const error = configError(() => validateCatalogue(value, 'x.yaml'));\n  expect(error.issues.some((i) => i.path === 'stages.master.route')).toBe(true);\n});"
+        },
+        "rule": "built-in-stage-catalogue#AC-1",
+        "severity": "low",
+        "spec_ref": "built-in-stage-catalogue#AC-1",
+        "title": "No test rejects an entry that carries both tier and by_complexity",
+        "trigger": "Change `if (hasTier === hasMap)` to `if (!hasTier && !hasMap)`: an entry `{ tier: fast, by_complexity: { low: fast, medium: fast, high: fast } }` is then accepted, and every mapped test still passes (invalid-no-tier.yaml covers only the neither case; the built-in test checks the shipped file, not the validator)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Test-strength gap only; the mutual exclusion of tier and by_complexity is enforced by the shared stage rule check and covered by the project and personal layer tests of model-config-schema.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.75,
+      "fingerprint": "617bb7caaaf1a20b9e20d1724c49d8977d9c2cafbf37d41f9a4964151ca48e48",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ac1ad282ff07",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:39:08Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 trailing yaml comment is not part of the model, integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 double quoted model value is read, integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 single quoted model value is read",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-617bb7caaaf1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "MODEL_LINE accepts only an unquoted bare token followed by end of line, so valid YAML forms of the same value (`model: opus # note`, `model: \"opus\"`, `model: 'sonnet'`) make readDefinitionModel return null and the verify.* definition fallback disappears.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "regex miss or quoted capture -> null",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:42-44",
+            "role": "sink"
+          },
+          {
+            "note": "parse the frontmatter block with the yaml package (parse(frontmatter)?.model) or strip quotes and a trailing ` #...` comment: /^model:[ \\t]*[\"']?([^\\s\"'#]+)[\"']?[ \\t]*(?:#.*)?$/m",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:16",
+            "role": "missing-guard"
+          },
+          {
+            "note": "`.claude/agents/aidlc-*.md` (frontmatter comment only) owned by a later bolt",
+            "ref": "memory-bank/intents/model-selection/design.md:26",
+            "role": "spec"
+          },
+          {
+            "note": "verify.* roles resolve to the definition frontmatter model when discovery is missing",
+            "ref": "memory-bank/intents/model-selection/design.md:131-132",
+            "role": "spec"
+          }
+        ],
+        "impact": "Before discovery all affected verify.* roles lose their definition model; the resolver then has no model for the verification loop roles (design 2.5 compatibility rule FR-2 broken). Severity rises to high if the planned comment lands on the model line itself; lowers to low if comments are only ever placed on separate lines.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 16,
+          "line_start": 16,
+          "snippet": "const MODEL_LINE = /^model:[ \\t]*(\\S+)[ \\t]*$/m;",
+          "symbol": "MODEL_LINE"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the frontmatter as YAML (the yaml package is already a dependency) and validate the resulting `model` string against MODEL_ID_PATTERN, so any valid YAML spelling of the value resolves the same.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([\n  ['model: opus  # default before discovery', 'opus'],\n  ['model: \"sonnet\"', 'sonnet'],\n  [\"model: 'opus'\", 'opus'],\n])('definition model accepts YAML scalar form %s', (line, expected) => {\n  const dir = mkdtempSync(join(tmpdir(), 'catalog-agents-'));\n  writeFileSync(join(dir, 'aidlc-implementer.md'), `---\\nname: aidlc-implementer\\n${line}\\n---\\nBody\\n`);\n  expect(readDefinitionModel(dir, 'verify.implementer')).toBe(expected);\n});"
+        },
+        "rule": "built-in-stage-catalogue#AC-2",
+        "severity": "medium",
+        "spec_ref": "built-in-stage-catalogue#AC-2",
+        "title": "Definition model line with a YAML comment or quotes resolves to null",
+        "trigger": "A role definition frontmatter line `model: opus  # default before model discovery` (design section 1 assigns a frontmatter comment on `.claude/agents/aidlc-*.md` to bolt model-delegation-aidlc-wiring) or `model: \"sonnet\"`: `(\\S+)[ \\t]*$` cannot reach end of line past `# ...`, and the quoted capture `\"sonnet\"` fails MODEL_ID_PATTERN; readDefinitionModel returns null and resolveFromDefinition returns null."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 double quoted model value is read",
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 single quoted model value is read",
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-617bb7caaaf1 trailing yaml comment is not part of the model"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-617bb7caaaf1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6c99131326d6b19f1ed7f53f8e73862fe66178b75500704636d85839c78e9193",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "6d169bcd17eb",
+      "history": [
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T17:01:39Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6c99131326d6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "readDefinitionModel checks existsSync and then reads the file. An ENOENT from a file removed between the two calls reaches the new catch block and becomes ModelConfigError 'cannot read the role definition', while the documented result for a missing file is null.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "} catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') { return null; } throw new ModelConfigError(...); }  // and drop the existsSync pre-check, as readYaml does at check.ts:194-205",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:49",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the sibling reader maps ENOENT to 'absent' inside the catch, without an exists pre-check",
+            "ref": "integrations/specsmd/src/models/config/check.ts:194-205",
+            "role": "rule"
+          }
+        ],
+        "impact": "A rare, transient configuration error is raised for a state the contract treats as 'no definition model'. It cannot happen in a single CLI run without a concurrent filesystem change.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 55,
+          "line_start": 43,
+          "snippet": "if (!existsSync(file)) {",
+          "symbol": "readDefinitionModel"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Remove the existsSync pre-check and map ENOENT to null inside the catch block.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Definition removed between existsSync and readFileSync raises instead of returning null",
+        "trigger": "A checkout or branch switch deletes `.claude/agents/aidlc-test-author.md` after existsSync(file) at definition.ts:43 returned true and before readFileSync at definition.ts:48 runs. The call throws a ModelConfigError with exit code 5 where the documented result is null."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "A definition removed between the existence check and the read is a concurrent repository edit; raising ModelConfigError naming the file is an acceptable outcome.",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
+      "confidence": 0.9,
+      "fingerprint": "8023012700e7e4ec1bff5397219352132f8e3e45e96b534bf7ae68f4b01e88e5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "670601bf7644",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:39:08Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T17:01:40Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-8023012700e7",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The only test mapped to catalogue-coverage-check#AC-3 compares the catalogue at medium with the constant ROLE_MODELS of test-helpers.ts instead of the model: lines of .claude/agents/aidlc-*.md, so a frontmatter change or a new aidlc-* role is not observed by it.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "loop over the constant table; no file is read",
+            "ref": "integrations/specsmd/src/models/catalog/coverage.test.ts:119-124",
+            "role": "test"
+          },
+          {
+            "note": "ROLE_MODELS is a literal table of six roles",
+            "ref": "integrations/specsmd/src/models/catalog/test-helpers.ts:72-79",
+            "role": "test"
+          },
+          {
+            "note": "Given the model: frontmatter of each aidlc-* role",
+            "ref": "memory-bank/intents/model-selection/units/model-config/stories/catalogue-coverage-check.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "Low: the frontmatter change of the six existing roles is still caught by `definition model is read from the role frontmatter` (definition.test.ts:44), which is mapped to built-in-stage-catalogue#AC-2; what is lost is that the AC-3 oracle itself does not observe the frontmatter and covers only the fixed six roles. Would rise to medium if the definition test were changed or removed.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/coverage.test.ts",
+          "line_end": 124,
+          "line_start": 119,
+          "snippet": "for (const [role, model] of Object.entries(ROLE_MODELS)) {",
+          "symbol": "role frontmatter equals the catalogue at medium"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Derive the role list and the expected model from the files under .claude/agents (aidlc-*.md frontmatter) inside the AC-3 test, so the comparison observes the frontmatter of every current role.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('role frontmatter equals the catalogue at medium', () => {\n  const catalogue = loadBuiltinCatalogue(ROOT);\n  const discovered: Record<string, string> = { deep: 'opus', standard: 'sonnet', fast: 'haiku' };\n  const roles = readdirSync(AGENTS_DIR).filter((f) => f.startsWith('aidlc-') && f.endsWith('.md'));\n  expect(roles.length).toBeGreaterThan(0);\n  for (const file of roles) {\n    const stage = roleStageKey(file.slice(0, -3));\n    const model = readDefinitionModel(AGENTS_DIR, stage);\n    expect(stageDefault(catalogue, stage, 'medium')?.tier, file).toBeDefined();\n    expect(discovered[stageDefault(catalogue, stage, 'medium')!.tier], file).toBe(model);\n  }\n});"
+        },
+        "rule": "catalogue-coverage-check#AC-3",
+        "severity": "low",
+        "spec_ref": "catalogue-coverage-check#AC-3",
+        "title": "Frontmatter-versus-catalogue test compares a hard-coded table, not the frontmatter",
+        "trigger": "Change `model: sonnet` to `model: opus` in .claude/agents/aidlc-implementer.md, or add a seventh mapped aidlc-* role: the test at coverage.test.ts:111 still passes because it iterates ROLE_MODELS (test-helpers.ts:72) and never reads the files."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Not reproduced; the added test reads the actual frontmatter of every aidlc role definition and passes, which closes the oracle gap.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8023012700e7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.6,
+      "fingerprint": "a03fd44bed5a6609142c23ec6f12aecf39111c941bb1da7c487fb9c36b015b36",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9f02327b4cd5",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-a03fd44bed5a inherit means no definition model",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-a03fd44bed5a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Agent definitions may use the non-id value `inherit`, which passes MODEL_ID_PATTERN, so resolveFromDefinition would return model `inherit` with source `definition` and the executor would receive it as a concrete model.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "return model !== undefined && model !== 'inherit' && MODEL_ID_PATTERN.test(model) ? model : null; (or surface inherit as a distinct result)",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:44",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An executor invoked with `--model inherit` fails or picks an unintended model; only reachable if a role definition switches to inherit, which none does today.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 44,
+          "line_start": 44,
+          "snippet": "return model !== undefined && MODEL_ID_PATTERN.test(model) ? model : null;",
+          "symbol": "readDefinitionModel"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide how `inherit` resolves (no definition fallback, or the session model) and treat it explicitly instead of as an id.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "built-in-stage-catalogue#AC-2",
+        "title": "Agent frontmatter `model: inherit` is returned as a model id",
+        "trigger": "A verify role definition changed to `model: inherit`; readDefinitionModel returns 'inherit' and resolveFromDefinition returns { model: 'inherit', source: 'definition' }."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-a03fd44bed5a inherit means no definition model"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.5,
+      "fingerprint": "ae4fcbd7bdec7f7b3d8d0bb5d5221f13e20c9f1fbe722bd899b4caf66b30a54c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9f02327b4cd5",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-ae4fcbd7bdec model value starting with a dash is not a model",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-ae4fcbd7bdec",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the author of a cloned repository",
+          "gain": "an option-shaped argument injected into the client command line once model resolution feeds an executor"
+        },
+        "category": "command-injection",
+        "claim": "readDefinitionModel returns the frontmatter model value of a repository role definition after checking only MODEL_ID_PATTERN, which accepts values starting with '-', and the design substitutes this value as an argv element after --model / -m of the client command.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "model value taken from frontmatter of a repository Markdown file",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:43",
+            "role": "source"
+          },
+          {
+            "note": "value returned as the resolved model; resolveFromDefinition (line 59) passes it on",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:44",
+            "role": "sink"
+          },
+          {
+            "note": "MODEL_ID_PATTERN /^[A-Za-z0-9._:/@-]+$/ allows a leading '-'",
+            "ref": "integrations/specsmd/src/models/config/check.ts:10",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "No consumer exists in this bolt (no production caller of resolveFromDefinition, no subprocess in src/models), so there is no demonstrated path today. Severity rises to medium or high if a later bolt spawns the client with this value and the client parser accepts an option-like value or the substitution lands in a position where it is parsed as a flag.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 44,
+          "line_start": 44,
+          "snippet": "return model !== undefined && MODEL_ID_PATTERN.test(model) ? model : null;",
+          "symbol": "readDefinitionModel"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject model ids whose first character is not alphanumeric (for example require ^[A-Za-z0-9] at the start of MODEL_ID_PATTERN), or pass the id with an `=` form (`--model=<id>`) when the executor is built.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-88",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Model id read from role definition frontmatter may start with a hyphen",
+        "trigger": "The author of a cloned repository puts `model: --dangerously-skip-permissions` (or another option-like value) in the frontmatter of .claude/agents/aidlc-implementer.md; resolveFromDefinition('verify.implementer', ...) returns it as the model. A later executor or probe that builds `[claude, -p, --model, \"{model}\", ...]` or `[codex, exec, -m, \"{model}\", ...]` passes an option-shaped argument to the client."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-ae4fcbd7bdec model value starting with a dash is not a model"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.9,
+      "fingerprint": "c8e806d2a7b7929669d95fc8e96d4674242d9fcfb51f5ea30d3eae131b458315",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2eee98da6bde",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T17:01:40Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c8e806d2a7b7",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "roleStageKey removes six characters unconditionally, so a name without the `aidlc-` prefix yields a wrong key instead of an error.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "if (!roleName.startsWith(ROLE_PREFIX) || roleName.length === ROLE_PREFIX.length) throw new TypeError(`role name must start with ${ROLE_PREFIX}`);",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:21",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only caller in production code passes prefixed names",
+            "ref": "integrations/specsmd/src/models/catalog/coverage.ts:76-79",
+            "role": "source"
+          }
+        ],
+        "impact": "No current caller is affected; a future caller passing a bare role name gets a nonexistent stage key silently.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 21,
+          "line_start": 21,
+          "snippet": "return `verify.${roleName.slice(ROLE_PREFIX.length)}`;",
+          "symbol": "roleStageKey"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate the prefix (and a non-empty remainder) before slicing.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "roleStageKey slices the prefix without checking it",
+        "trigger": "roleStageKey('test-author') returns 'verify.uthor'; roleStageKey('aidlc') returns 'verify.'. Current callers (coverage.ts ROLES mapping) always pass prefixed names."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Internal helper called only with names that come from the aidlc- glob and the fixed mapping table; no caller passes an unprefixed name.",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "c9044006b93baa08516897fda606e6782f0507b1a0c00e54b3325e5c6fbe7ffe",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fac6e5e92feb",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:39:08Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:39:08Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-c9044006b93b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "resolveFromDefinition returns the same null for a non-verify stage and for hidden error types: missing definition file, file without frontmatter (or BOM-prefixed), model line absent, model value failing MODEL_ID_PATTERN, and a verify.* stage absent from the catalogue, so the caller cannot tell a broken definition from 'no fallback applies'.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "four distinct conditions all return null",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:34-44",
+            "role": "source"
+          },
+          {
+            "note": "for a verify.* stage whose definition file exists but yields no valid model, throw new ModelConfigError(file, [{ path: 'model', message: 'missing or invalid model in definition frontmatter' }]) instead of returning null",
+            "ref": "integrations/specsmd/src/models/config/errors.ts:44-58",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Pattern: return errors (Go); typed `Error` classes with `cause` (TS).",
+            "ref": "memory-bank/standards/coding-standards.md:123",
+            "role": "rule"
+          }
+        ],
+        "impact": "The resolver (design 2.5) reports 'run model discovery (model-setup)' for a verify role whose definition is present but malformed, sending the developer to the wrong fix; no data loss. Raises to medium if the resolver treats null as 'skip and use a default'.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 63,
+          "line_start": 61,
+          "snippet": "if (model === null || fallback === null) {",
+          "symbol": "resolveFromDefinition"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep null only for 'not a verify.* stage' and 'definition file absent'; report an existing definition with a missing or invalid model, and a verify.* stage absent from the catalogue, as a typed error naming the file.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('malformed definition model is an error, not a missing fallback', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'catalog-agents-'));\n  writeFileSync(join(dir, 'aidlc-implementer.md'), '---\\nmodel: sonnet[1m]\\n---\\n');\n  expect(() => resolveFromDefinition(loadBuiltinCatalogue(ROOT), 'verify.implementer', 'medium', { agentsDir: dir })).toThrow(ModelConfigError);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "built-in-stage-catalogue#AC-2",
+        "title": "resolveFromDefinition collapses every failure reason into null",
+        "trigger": "`.claude/agents/aidlc-implementer.md` contains `model: sonnet[1m]` (or the catalogue drops `verify.implementer`): resolveFromDefinition(catalogue, 'verify.implementer', 'medium', { agentsDir }) returns null, indistinguishable from resolveFromDefinition(catalogue, 'master.route', ...)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c9044006b93b.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "f40e0f8219e66e1112d224cc9a0d8319a3af6c944981763507db8c3f9f9289ab",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "18b9b7267710",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f40e0f8219e6 unreadable definition path is a config error",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-f40e0f8219e6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-error-context",
+        "claim": "readFileSync at definition.ts:42 runs after an existsSync check without a wrapper, so EACCES, EISDIR, or an ENOENT from a file removed between the two calls escape as a bare ErrnoException instead of a ModelConfigError with the file and a cause.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "replace existsSync + readFileSync with try { text = readFileSync(file, 'utf8') } catch (error) { if (code === 'ENOENT') return null; throw new ModelConfigError(file, [{ path: '', message: 'cannot read the file' }], { cause: error }) } as readYaml does at check.ts:194-205",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:39-42",
+            "role": "missing-guard"
+          },
+          {
+            "note": "existing pattern in the same module family",
+            "ref": "integrations/specsmd/src/models/config/check.ts:194-205",
+            "role": "rule"
+          },
+          {
+            "note": "Wrap with context",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          }
+        ],
+        "impact": "The developer gets a low-level error without the stage being resolved; rare in practice. Stays low.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 42,
+          "line_start": 42,
+          "snippet": "const frontmatter = FRONTMATTER.exec(readFileSync(file, \"utf8\"))?.[1];",
+          "symbol": "readDefinitionModel"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the file inside a try that maps ENOENT to null and every other error to ModelConfigError with the file path and cause.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Unreadable role definition throws a raw Node error",
+        "trigger": "`.claude/agents/aidlc-test-author.md` is a directory or has mode 000; readDefinitionModel(agentsDir, 'verify.test-author') throws `EISDIR: illegal operation on a directory, read` / `EACCES` with no catalogue context and the generic exit code instead of exit 5."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f40e0f8219e6 unreadable definition path is a config error"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "f64783aa2d9028a3db8e7037f7f1e14b60a028fda0de5ab0402a08a2d25b838c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "598d7ab42298",
+      "history": [
+        {
+          "at": "2026-10-14T16:37:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:39:08Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T16:42:33Z",
+          "detail": "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f64783aa2d90 byte order mark before the frontmatter is ignored",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T17:01:17Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-f64783aa2d90",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "FRONTMATTER is anchored at the first character without allowing U+FEFF, so a definition saved with a UTF-8 BOM yields no frontmatter and readDefinitionModel returns null.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "const FRONTMATTER = /^\\uFEFF?---\\r?\\n([\\s\\S]*?)\\r?\\n---/;",
+            "ref": "integrations/specsmd/src/models/catalog/definition.ts:15",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The affected verify role loses its definition fallback without a message; rare because the files are maintained in the repository.",
+        "location": {
+          "file": "integrations/specsmd/src/models/catalog/definition.ts",
+          "line_end": 15,
+          "line_start": 15,
+          "snippet": "const FRONTMATTER = /^---\\r?\\n([\\s\\S]*?)\\r?\\n---/;",
+          "symbol": "FRONTMATTER"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept an optional leading BOM before the frontmatter delimiter.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('BOM-prefixed definition keeps its model', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'catalog-agents-'));\n  writeFileSync(join(dir, 'aidlc-implementer.md'), '\\uFEFF---\\nmodel: sonnet\\n---\\n');\n  expect(readDefinitionModel(dir, 'verify.implementer')).toBe('sonnet');\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "built-in-stage-catalogue#AC-2",
+        "title": "BOM-prefixed definition file loses its frontmatter",
+        "trigger": "`.claude/agents/aidlc-implementer.md` saved by an editor that writes a BOM: text starts with `\\uFEFF---`, `^---` does not match, model is null."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/catalog/definition-findings.test.ts::definition findings > f-f64783aa2d90 byte order mark before the frontmatter is ignored"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f64783aa2d90.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
