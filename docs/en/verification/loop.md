@@ -380,8 +380,11 @@ Known limitations (deferred to a follow-up fix of the gate):
 1. `tamper`: check of the test lock. Fail: exit code `4`.
 2. `build`, `typecheck`, `lint`: the profile commands of the same name. Fail: exit code `3`.
 3. `test`: full test suite. Fail: exit code `3` with the failing tests.
-4. `stability`: tests added or changed in the bolt run `thresholds.stability_runs` more times (default 3); any flip
-   fails the gate. A locked id that is absent from every rerun report is not flaky: it is listed under
+4. `stability`: the tests of the bolt run `thresholds.stability_runs` more times (default 3); any flip fails the
+   gate. The tests of the bolt are the planned tests (criteria and properties) and the finding-linked tests
+   (`extensions`) of the traceability block in `vc-02-test-plan.md` that are present in the lock; other locked tests,
+   including test files changed by a merge of the base branch, are covered by the `test` step only. With no such test
+   the step is `n/a` with reason `no bolt tests`. A locked id that is absent from every rerun report is not flaky: it is listed under
    `unreported_tests` of the green report with `reason: not-in-report` and the `names_source` of its lock entry, and
    the step fails with `stability: locked tests not reported by the runner: <ids>; re-lock the test names or amend
    them through aidlc-gate conflict`. An id that some reports contain with another status (skipped, pending, failed)
