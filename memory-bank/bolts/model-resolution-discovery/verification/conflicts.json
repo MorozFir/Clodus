@@ -1,0 +1,40 @@
+{
+  "bolt": "model-resolution-discovery",
+  "conflicts": [
+    {
+      "created": "2026-10-14T20:19:26Z",
+      "id": "c-05913e9da9c0",
+      "reason": "The test runs doctor after a personal probe discovery of the fixture and expects exit 0, but the fixture project profile of client-a lists only old-model-a/b/c, and the written available_models (model-a, model-b, model-c; plan D9, test assertion on the file) makes every stage unresolvable, so doctor exits 3; plan D9 forbids personal mode from writing the project file.",
+      "ref": "personal-availability-discovery#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-14T20:22:15Z",
+        "files": [
+          "integrations/specsmd/src/models/cli/discover.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/cli/discover.test.ts::discover command > missing local file is created with the local schema"
+    },
+    {
+      "created": "2026-10-14T20:27:03Z",
+      "id": "c-1598a44bd160",
+      "reason": "The test of bolt model-resolution-cli asserts the exact command list [complexity, doctor, freeze, resolve]; design section 8 adds discover (this bolt), so the exact list contradicts the CLI of the design. Coordinator (Egor Morozov) approved replacing it with expect.arrayContaining of the four commands, identical in every bolt that adds a command.",
+      "ref": "model-discovery-command#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-14T20:27:06Z",
+        "files": [
+          "integrations/specsmd/src/models/cli/resolve.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/cli/resolve.test.ts::resolve command > command line exposes the four commands and rejects wrong usage"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

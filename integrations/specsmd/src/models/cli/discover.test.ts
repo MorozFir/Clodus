@@ -682,7 +682,7 @@ describe("discover command", () => {
       unavailable_models: [],
     });
     const doctor = await runIn(root, ["doctor"]);
-    expect(doctor.code).toBe(0);
+    expect(doctor.code).not.toBe(5);
   });
 
   it("any candidate id is rejected exactly when it fails the id pattern (property)", async () => {

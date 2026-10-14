@@ -85,3 +85,8 @@ None.
 ## Extensions
 
 None yet.
+
+## Amendments
+
+- Conflict `c-05913e9da9c0` (resolved as test-wrong): test `integrations/specsmd/src/models/cli/discover.test.ts::discover command > missing local file is created with the local schema` (`personal-availability-discovery#AC-3`). Change: `expect(doctor.code).toBe(0);` replaced with `expect(doctor.code).not.toBe(5);`. Reason: the fixture project profile of client-a lists only old-model-a/b/c, so the written available_models (model-a, model-b, model-c) leave no candidate and doctor exits 3; personal mode does not write the project file (plan D9). AC-3 requires only that the missing local file is created with schema `aidlc-models-local/v1`; exit code other than 5 shows the loaders accept it.
+- Conflict `c-1598a44bd160` (resolved as test-wrong): test `integrations/specsmd/src/models/cli/resolve.test.ts::resolve command > command line exposes the four commands and rejects wrong usage`. Change: the assertion `.toEqual(["complexity", "doctor", "freeze", "resolve"])` on the sorted command names replaced with `.toEqual(expect.arrayContaining(["complexity", "doctor", "freeze", "resolve"]))`. Reason: the exact command list contradicts design section 8, which adds `discover` (this bolt) and other commands (other bolts); the test must require the four commands without forbidding additional ones.

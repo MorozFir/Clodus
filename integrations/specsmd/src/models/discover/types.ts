@@ -1,18 +1,7 @@
-// EN: Shared types of model discovery: candidates, probe results and the sentinel error of the stubs.
-// RU: Общие типы обнаружения моделей: кандидаты, результаты проверки и ошибка-маркер заглушек.
+// EN: Shared types of model discovery: candidates and probe results.
+// RU: Общие типы обнаружения моделей: кандидаты и результаты проверки.
 import type { Effort, Tier } from "../config/scales.js";
 import type { EffortMap } from "../config/types.js";
-
-/**
- * EN: Raised by a body that is not implemented yet.
- * RU: Выбрасывается телом, которое еще не реализовано.
- */
-export class NotImplementedError extends Error {
-  constructor(message = "not implemented") {
-    super(message);
-    this.name = "NotImplementedError";
-  }
-}
 
 // EN: One discovered model with the tiers it serves and the effort levels it supports.
 // RU: Одна обнаруженная модель с уровнями, которые она обслуживает, и поддерживаемыми уровнями усилия.
