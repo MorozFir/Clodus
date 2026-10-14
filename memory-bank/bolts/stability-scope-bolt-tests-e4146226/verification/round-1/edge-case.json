@@ -1,0 +1,163 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "stability-scope-bolt-tests-e4146226",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "282cd5aa0034b02ac498b459ab7d471b48801089",
+  "reviewed_tree": "41d96ec14cd6ce52586bc4f032f76c0ce5a3925f",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/green.ts",
+      "verdict": "reviewed",
+      "note": "All paths of boltLockedTests and the stability step walked. Not reported because the plan allows them: a missing plan, no block or a TraceabilityError gives n/a 'no bolt tests' (vc-01-plan.md interpretation 3, AC-3). Locked tests of changed files that are not bolt ids are no longer rerun, which is intended (interpretation 2). The removed revParse/hashObject change detection is retired on purpose (vc-01-plan.md Objective). Read errors other than ENOENT/ENOTDIR are rethrown and leave without a gate report. That matches the existing readFile of locked files at green.ts:254, so it is not a new failure mode."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts",
+      "verdict": "reviewed",
+      "note": "runGreenGate call site and plan fixture checked. All fixtures use the vitest format, so no fixture exercises Go ids (see finding)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts",
+      "verdict": "reviewed",
+      "note": "Fixture plan adapted and the lock name corrected to a bare name (conflict c-70f1e1e24874). Call contract matches."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/green-unreported.test.ts",
+      "verdict": "reviewed",
+      "note": "Fixture plan added. Call contract matches."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/green.test.ts",
+      "verdict": "reviewed",
+      "note": "withPlan parameter added and the n/a reason updated. Call contract matches."
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/bolt.md",
+      "verdict": "skipped",
+      "note": "bolt artifact, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md",
+      "verdict": "skipped",
+      "note": "read as specification, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-02-test-plan.md",
+      "verdict": "skipped",
+      "note": "bolt artifact, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-03-implementation-notes.md",
+      "verdict": "skipped",
+      "note": "bolt artifact, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/conflicts.json",
+      "verdict": "skipped",
+      "note": "gate-owned state, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/green-0-1.json",
+      "verdict": "skipped",
+      "note": "gate report, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/red-0-1.json",
+      "verdict": "skipped",
+      "note": "gate report, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/state.json",
+      "verdict": "skipped",
+      "note": "gate-owned state, no code paths"
+    },
+    {
+      "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/test-lock.json",
+      "verdict": "skipped",
+      "note": "gate-owned lock, no code paths"
+    },
+    {
+      "file": "memory-bank/intents/gate-stability-scope-e4146226/units/stability-scope/construction-log.md",
+      "verdict": "skipped",
+      "note": "log artifact, no code paths"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "stability-bolt-tests#AC-1",
+      "title": "Plan ids that red accepts in non-canonical form never match lock names",
+      "claim": "boltLockedTests matches plan ids to lock entries by exact string equality. The lock stores canonical names: Go subtest names with spaces replaced by '_' (test-scan.ts:461, 468; go test -json names) and clean repo-relative paths. The red gate and the stability classifier accept a plan id that differs from these names (classify.ts:36 posix.normalize of the file, classify.ts:85 space to '_' for Go; green.ts:149 does the same). Such a planned and locked test is silently left out of the stability set. If it is the only bolt test, the step becomes n/a 'no bolt tests'.",
+      "trigger": "Go profile: vc-02-test-plan.md lists `pkg/x_test.go::TestParse/empty input` (the t.Run title as written). The red gate passes because classify.ts converts the space. The lock entry for pkg/x_test.go holds `TestParse/empty_input`. At green, `boltIds.has('pkg/x_test.go::TestParse/empty_input')` is false. The test is never rerun, and with no other bolt test the stability step reports n/a. The vitest profile has the same gap: a plan id `./src/a.test.ts::t` passes red through posix.normalize, but no lock key starts with './'.",
+      "impact": "A flaky or unreported bolt test passes the green gate unchecked. For Go bolts with spaced subtest titles, the stability step can be skipped entirely while the report still says the gate passed. Bolt owners and reviewers who rely on the stability guarantee of FR-1 are affected. Severity would rise to high if Go plans conventionally write subtest titles with spaces. It would fall to low if plan authoring or another gate already forces canonical ids.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 112,
+        "line_end": 123,
+        "symbol": "boltLockedTests",
+        "snippet": "if (boltIds.has(`${path}::${name}`)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/green.ts:112-115",
+          "role": "missing-guard",
+          "note": "Canonicalize plan ids the way the classifier does before matching, e.g. `const canon = (id: string, go: boolean) => { const { file, name } = splitTestId(id); return `${posix.normalize(file)}::${go ? name.replace(/ /g, \"_\") : name}`; };` and build `boltIds` from `canon(item.id, profile.report_format === \"go-test-json\")`."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/green.ts:120",
+          "role": "sink",
+          "note": "exact equality against lock names"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:461-468",
+          "role": "source",
+          "note": "Go lock names store t.Run titles with spaces replaced by '_'"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/classify.ts:36",
+          "role": "source",
+          "note": "red gate normalizes the file part of a plan id with posix.normalize"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/classify.ts:84-85",
+          "role": "source",
+          "note": "red gate converts spaces in Go plan names to '_' before matching"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/green.ts:149",
+          "role": "source",
+          "note": "isReported in the same stability step already assumes spaced Go plan names"
+        },
+        {
+          "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:33",
+          "role": "spec",
+          "note": "Interpretation 2 says 'exact string equality'. It defines matching against lock names but does not address ids that red accepts in non-canonical form."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "stability-bolt-tests#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"selects a locked Go subtest whose plan id spells the title with spaces\", async () => {\n  // go profile fixture: pkg/x_test.go with t.Run(\"empty input\", ...), lock names via scan => [\"TestParse\", \"TestParse/empty_input\"]\n  const plan = planWith({ \"s#AC-1\": [\"pkg/x_test.go::TestParse/empty input\"] });\n  const p = await goProject({ plan });\n  const outcome = await runGreenGate(p.options());\n  const stability = outcome.report.steps.find((s) => s.name === \"stability\");\n  expect(stability?.status).toBe(\"pass\");\n  expect(stability?.detail).toMatchObject({ tests: 1 });\n  expect(p.selectedRegexes().every((r) => new RegExp(r).test(\"TestParse/empty_input\"))).toBe(true);\n});\n\nit(\"selects a locked vitest test whose plan id has a ./ prefix\", async () => {\n  const plan = planWith({ \"s#AC-1\": [\"./src/impl.test.ts::one\"] });\n  const p = await project({ plan });\n  const outcome = await runGreenGate(p.options());\n  expect(stepStatuses(outcome.report).stability).toBe(\"pass\");\n});"
+      },
+      "recommendation": "Before the lookup, map plan ids to the canonical lock form with the same rules the classifier uses: posix-normalized file part, and for the Go report format spaces in the name replaced by '_'. Alternatively, reject non-canonical plan ids at the red gate so the two gates agree. Either way, a planned test that red matched must also be found by green.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do Go test plans in this project conventionally write t.Run titles with spaces, or already with '_' as go test reports them?",
+      "why_unresolved": "No Go bolt plan was reviewed, and the new tests cover only the vitest format. This decides whether the finding is common (high) or rare (low)."
+    },
+    {
+      "question": "Is vc-02-test-plan.md protected against edits after CP-B, for example by the lock or the tamper check?",
+      "why_unresolved": "boltLockedTests reads the plan from the working tree at green time. Removing ids or breaking the block (which gives n/a) shrinks the stability set without tripping tamper. vc-01-plan.md lists this as residual risk. Integrity of the plan belongs to the security role."
+    }
+  ]
+}
