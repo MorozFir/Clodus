@@ -90,6 +90,12 @@ func Render(r Report) (string, error) {
 // RU: formatAmount записывает число в кратчайшей десятичной форме, читаемой обратно в то же значение.
 func formatAmount(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
+// EN: lineBreaks turns a bare carriage return into CRLF, because a Markdown reader treats it as a line ending that would
+// EN: otherwise drop the following text out of the indented block.
+// RU: lineBreaks превращает одиночный возврат каретки в CRLF, так как Markdown-читатель считает его концом строки,
+// RU: после которого текст иначе вышел бы из блока с отступом.
+var lineBreaks = strings.NewReplacer("\r\n", "\r\n", "\r", "\r\n")
+
 // EN: writer builds the document.
 // RU: writer строит документ.
 type writer struct{ sb strings.Builder }
@@ -105,7 +111,7 @@ func (w *writer) head(text string) {
 // RU: block записывает заголовок или метку и следующее за ней отступное значение.
 func (w *writer) block(head, value string) {
 	w.head(head)
-	for _, line := range strings.Split(value, "\n") {
+	for _, line := range strings.Split(lineBreaks.Replace(value), "\n") {
 		w.sb.WriteString(indent)
 		w.sb.WriteString(line)
 		w.sb.WriteString("\n")

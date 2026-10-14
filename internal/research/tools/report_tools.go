@@ -30,7 +30,7 @@ const (
 
 	saveReportInputSchema = `{"type":"object","additionalProperties":false,"required":["report"],"properties":{` +
 		`"report":{"type":"object","description":"The research report as a JSON object; it is validated before it is saved."},` +
-		`"slug":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$","description":"File name without extension; derived from the question when omitted."},` +
+		`"slug":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*$","maxLength":100,"description":"File name without extension; derived from the question when omitted."},` +
 		`"overwrite":{"type":"boolean","description":"Replace an existing file instead of adding a numeric suffix."}}}`
 	saveReportOutputSchema = `{"type":"object","additionalProperties":false,"required":["path","slug"],"properties":{` +
 		`"path":{"type":"string","description":"Path of the saved file relative to the working directory."},"slug":{"type":"string"}}}`

@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,6 +19,11 @@ const (
 	// EN: maxSlugRunes bounds the length of a slug derived from the question.
 	// RU: maxSlugRunes ограничивает длину slug, выводимого из вопроса.
 	maxSlugRunes = 60
+	// EN: MaxSlugLength bounds an explicit slug, so that the file name stays under the file system limit even with a
+	// EN: numeric suffix and the extension.
+	// RU: MaxSlugLength ограничивает явный slug, чтобы имя файла оставалось в пределах лимита файловой системы даже с
+	// RU: числовым суффиксом и расширением.
+	MaxSlugLength = 100
 	// EN: fallbackSlug names a report whose question has no letters or digits.
 	// RU: fallbackSlug называет отчет, в вопросе которого нет букв и цифр.
 	fallbackSlug = "report"
@@ -37,14 +43,24 @@ var ErrInvalidSlug = errors.New("invalid slug")
 // EN: SaveOptions select where and under which name a report is saved.
 // RU: SaveOptions задают, куда и под каким именем сохраняется отчет.
 type SaveOptions struct {
+	// EN: Root is the directory that bounds every file operation of Save: a link that leads out of it is refused. Dir
+	// EN: must lie inside Root. An empty Root means Dir itself.
+	// RU: Root - каталог, ограничивающий все файловые операции Save: ссылка, ведущая за его пределы, отклоняется.
+	// RU: Dir должен лежать внутри Root. Пустой Root означает сам Dir.
+	Root      string
 	Dir       string
 	Slug      string
 	Overwrite bool
 }
 
-// EN: CheckSlug reports whether a slug matches ^[a-z0-9][a-z0-9-]*$; the error wraps ErrInvalidSlug.
-// RU: CheckSlug сообщает, соответствует ли slug выражению ^[a-z0-9][a-z0-9-]*$; ошибка оборачивает ErrInvalidSlug.
+// EN: CheckSlug reports whether a slug matches ^[a-z0-9][a-z0-9-]*$ and is at most MaxSlugLength long; the error wraps
+// EN: ErrInvalidSlug.
+// RU: CheckSlug сообщает, соответствует ли slug выражению ^[a-z0-9][a-z0-9-]*$ и не длиннее MaxSlugLength; ошибка
+// RU: оборачивает ErrInvalidSlug.
 func CheckSlug(slug string) error {
+	if len(slug) > MaxSlugLength {
+		return fmt.Errorf("slug must not be longer than %d characters: %w", MaxSlugLength, ErrInvalidSlug)
+	}
 	for i := 0; i < len(slug); i++ {
 		c := slug[i]
 		if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || (c == '-' && i > 0) {
@@ -114,13 +130,44 @@ func Save(ctx context.Context, r Report, opts SaveOptions) (string, error) {
 		return "", err
 	}
 	content += "\n" + body
-	if err = os.MkdirAll(opts.Dir, dirMode); err != nil {
+	root, rel, err := openSaveRoot(opts)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = root.Close() }()
+	if err = root.MkdirAll(rel, dirMode); err != nil {
 		return "", fmt.Errorf("create report directory: %w", err)
 	}
 	if opts.Overwrite {
-		return replaceFile(filepath.Join(opts.Dir, slug+".md"), content)
+		return replaceFile(root, rel, filepath.Join(opts.Dir, slug+".md"), slug+".md", content)
 	}
-	return createFile(opts.Dir, slug, content)
+	return createFile(root, rel, opts.Dir, slug, content)
+}
+
+// EN: openSaveRoot opens the directory that bounds the file operations of Save and returns the path of Dir inside it.
+// EN: Without an explicit Root the directory Dir itself is created (if absent) and used as the root.
+// RU: openSaveRoot открывает каталог, ограничивающий файловые операции Save, и возвращает путь Dir внутри него.
+// RU: Без явного Root каталог Dir создается (если его нет) и сам служит корнем.
+func openSaveRoot(opts SaveOptions) (*os.Root, string, error) {
+	if opts.Root == "" {
+		if err := os.MkdirAll(opts.Dir, dirMode); err != nil {
+			return nil, "", fmt.Errorf("create report directory: %w", err)
+		}
+		root, err := os.OpenRoot(opts.Dir)
+		if err != nil {
+			return nil, "", fmt.Errorf("open report directory: %w", err)
+		}
+		return root, ".", nil
+	}
+	rel, err := filepath.Rel(opts.Root, opts.Dir)
+	if err != nil || !filepath.IsLocal(rel) && rel != "." {
+		return nil, "", fmt.Errorf("report directory %q is outside %q", opts.Dir, opts.Root)
+	}
+	root, err := os.OpenRoot(opts.Root)
+	if err != nil {
+		return nil, "", fmt.Errorf("open report root: %w", err)
+	}
+	return root, rel, nil
 }
 
 // EN: frontmatter writes the metadata block; text values are JSON strings, which are also valid YAML strings, so no
@@ -172,14 +219,16 @@ func quote(s string) (string, error) {
 // EN: createFile creates <slug>.md, or the first free <slug>-N.md, exclusively, so that concurrent saves never share a name.
 // RU: createFile эксклюзивно создает <slug>.md или первый свободный <slug>-N.md, поэтому параллельные сохранения
 // RU: никогда не получают одно имя.
-func createFile(dir, slug, content string) (string, error) {
+func createFile(root *os.Root, rel, dir, slug, content string) (string, error) {
 	for n := 1; n <= maxSuffix; n++ {
 		name := slug + ".md"
 		if n > 1 {
 			name = slug + "-" + strconv.Itoa(n) + ".md"
 		}
 		path := filepath.Join(dir, name)
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fileMode) //nolint:gosec // G304: the name is built from a checked slug under the chosen directory.
+		// EN: G304: the name is built from a checked slug and opened through a root bound to the workspace.
+		// RU: G304: имя строится из проверенного slug и открывается через корень, привязанный к рабочей области.
+		f, err := root.OpenFile(filepath.Join(rel, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, fileMode) //nolint:gosec // G304: see the comment above.
 		if errors.Is(err, fs.ErrExist) {
 			continue
 		}
@@ -189,17 +238,19 @@ func createFile(dir, slug, content string) (string, error) {
 		_, werr := f.WriteString(content)
 		cerr := f.Close()
 		if err = errors.Join(werr, cerr); err != nil {
-			return "", errors.Join(fmt.Errorf("write report file: %w", err), os.Remove(path))
+			return "", errors.Join(fmt.Errorf("write report file: %w", err), root.Remove(filepath.Join(rel, name)))
 		}
 		return path, nil
 	}
 	return "", fmt.Errorf("no free file name for slug %q after %d attempts", slug, maxSuffix)
 }
 
-// EN: replaceFile writes the content to a temporary file next to the target and renames it over the target.
-// RU: replaceFile записывает содержимое во временный файл рядом с целью и переименовывает его поверх цели.
-func replaceFile(path, content string) (string, error) {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".report-*.tmp")
+// EN: replaceFile writes the content to a temporary file next to the target and renames it over the target; both names
+// EN: are resolved inside the root.
+// RU: replaceFile записывает содержимое во временный файл рядом с целью и переименовывает его поверх цели; оба имени
+// RU: разрешаются внутри корня.
+func replaceFile(root *os.Root, rel, path, name, content string) (string, error) {
+	tmpName, tmp, err := createTemp(root, rel)
 	if err != nil {
 		return "", fmt.Errorf("create temporary report file: %w", err)
 	}
@@ -207,18 +258,37 @@ func replaceFile(path, content string) (string, error) {
 	serr := tmp.Sync()
 	cerr := tmp.Close()
 	if err = errors.Join(werr, serr, cerr); err == nil {
-		err = os.Rename(tmp.Name(), path)
+		err = root.Rename(tmpName, filepath.Join(rel, name))
 	}
 	if err != nil {
-		return "", errors.Join(fmt.Errorf("replace report file: %w", err), os.Remove(tmp.Name()))
+		return "", errors.Join(fmt.Errorf("replace report file: %w", err), root.Remove(tmpName))
 	}
 	return path, nil
+}
+
+// EN: createTemp creates an exclusive temporary file with a random name inside the root.
+// RU: createTemp эксклюзивно создает временный файл со случайным именем внутри корня.
+func createTemp(root *os.Root, rel string) (string, *os.File, error) {
+	for range maxSuffix {
+		name := filepath.Join(rel, ".report-"+strings.ToLower(rand.Text())+".tmp")
+		f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fileMode)
+		if errors.Is(err, fs.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return "", nil, fmt.Errorf("open temporary file: %w", err)
+		}
+		return name, f, nil
+	}
+	return "", nil, fmt.Errorf("no free temporary file name after %d attempts", maxSuffix)
 }
 
 // EN: Load reads a saved report file back and validates it like the JSON form of the report.
 // RU: Load читает сохраненный файл отчета и проверяет его так же, как JSON-форму отчета.
 func Load(path string) (Report, error) {
-	data, err := os.ReadFile(path) //nolint:gosec // G304: the caller chooses the file to read.
+	// EN: G304: the caller chooses the file to read.
+	// RU: G304: файл для чтения выбирает вызывающий код.
+	data, err := os.ReadFile(path) //nolint:gosec // G304: see the comment above.
 	if err != nil {
 		return Report{}, fmt.Errorf("read report file: %w", err)
 	}

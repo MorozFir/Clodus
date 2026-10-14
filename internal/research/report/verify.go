@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path/filepath"
 	"strings"
 	"unicode"
+
+	"golang.org/x/text/cases"
 )
 
 const (
@@ -47,7 +50,12 @@ type CitationFailure struct {
 type VerifyOptions struct {
 	Source Source
 	Files  fs.FS
-	Fix    bool
+	// EN: WorkDir is the absolute directory that Files is rooted at; an absolute location inside it is verified as
+	// EN: the relative path. Empty WorkDir leaves every absolute location invalid.
+	// RU: WorkDir - абсолютный каталог, в корне которого лежит Files; абсолютное расположение внутри него проверяется
+	// RU: как относительный путь. Пустой WorkDir оставляет любое абсолютное расположение недопустимым.
+	WorkDir string
+	Fix     bool
 }
 
 // EN: VerifyResult holds the report after verification and the failed citations.
@@ -146,6 +154,7 @@ func (v *verifier) checkExternal(ctx context.Context, url, quote string) (Reason
 // RU: расположение, не являющееся чистым относительным путем, до файловой системы не доходит.
 func (v *verifier) checkInternal(location, quote string) Reason {
 	path, line, ok := ParseLocation(location)
+	path = v.relative(path)
 	if !ok || path == "." || !fs.ValidPath(path) {
 		return ReasonInvalidLocation
 	}
@@ -161,6 +170,18 @@ func (v *verifier) checkInternal(location, quote string) Reason {
 		return ""
 	}
 	return ReasonQuoteNotFound
+}
+
+// EN: relative turns an absolute path inside WorkDir into a path relative to it; any other path is returned unchanged.
+// RU: relative превращает абсолютный путь внутри WorkDir в относительный; любой другой путь возвращается без изменений.
+func (v *verifier) relative(path string) string {
+	if v.opts.WorkDir != "" && filepath.IsAbs(path) {
+		if rel, err := filepath.Rel(v.opts.WorkDir, path); err == nil && filepath.IsLocal(rel) {
+			return filepath.ToSlash(rel)
+		}
+		return path
+	}
+	return path
 }
 
 // EN: fileLines returns the lines of a file, reading it once; ok is false when it cannot be read.
@@ -180,11 +201,19 @@ func readLines(files fs.FS, path string) []string {
 	if files == nil {
 		return nil
 	}
+	// EN: only a regular file is opened: opening a named pipe or a device would wait for a peer that may never come.
+	// RU: открывается только обычный файл: открытие именованного канала или устройства ждало бы собеседника, которого может не быть.
+	if info, err := fs.Stat(files, path); err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
 	f, err := files.Open(path)
 	if err != nil {
 		return nil
 	}
 	defer func() { _ = f.Close() }()
+	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
+		return nil
+	}
 	data, err := io.ReadAll(io.LimitReader(f, maxFileBytes))
 	if err != nil {
 		return nil
@@ -196,7 +225,7 @@ func readLines(files fs.FS, path string) []string {
 	return lines
 }
 
-// EN: normalize folds case and collapses every run of whitespace, including line breaks and the non-breaking space,
+// EN: normalize applies full Unicode case folding (so that "STRASSE" matches "Straße") and collapses every run of whitespace, including line breaks and the non-breaking space,
 // EN: to one space; leading and trailing whitespace is dropped. The pass is linear in the length of the text.
 // RU: normalize сворачивает регистр и заменяет каждую последовательность пробельных символов, включая переводы строк и
 // RU: неразрывный пробел, одним пробелом; пробелы по краям отбрасываются. Проход линеен по длине текста.
@@ -204,7 +233,7 @@ func normalize(s string) string {
 	var sb strings.Builder
 	sb.Grow(len(s))
 	pendingSpace := false
-	for _, r := range s {
+	for _, r := range cases.Fold().String(s) {
 		if unicode.IsSpace(r) {
 			pendingSpace = sb.Len() > 0
 			continue
@@ -213,7 +242,7 @@ func normalize(s string) string {
 			sb.WriteByte(' ')
 			pendingSpace = false
 		}
-		sb.WriteRune(unicode.ToLower(unicode.ToUpper(r)))
+		sb.WriteRune(r)
 	}
 	return sb.String()
 }

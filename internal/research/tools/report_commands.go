@@ -124,7 +124,9 @@ func readReportInput(cmd *cobra.Command, source string) (json.RawMessage, error)
 	if source == "-" {
 		reader = cmd.InOrStdin()
 	} else {
-		f, err := os.Open(source) //nolint:gosec // G304: the user names the report file.
+		// EN: G304: the user names the report file.
+		// RU: G304: файл отчета называет пользователь.
+		f, err := os.Open(source) //nolint:gosec // G304: see the comment above.
 		if err != nil {
 			return nil, fmt.Errorf("read report: %w", err)
 		}

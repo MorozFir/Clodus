@@ -58,6 +58,9 @@ func Validate(data []byte) (Report, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	var doc any
 	if err := dec.Decode(&doc); err != nil {
+		if verr := numericViolations(data, err); verr != nil {
+			return Report{}, verr
+		}
 		return Report{}, invalid(pathReport, "not a JSON document: "+echo(err.Error()))
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
@@ -82,6 +85,29 @@ func Validate(data []byte) (Report, error) {
 		return Report{}, fmt.Errorf("decode validated report: %w", err)
 	}
 	return r, nil
+}
+
+// EN: numericViolations explains a decode failure caused by a number outside the float64 range: the document is read
+// EN: again with numbers kept as text, so that the violation names the field instead of the whole report. It returns
+// EN: nil when the failure has another cause.
+// RU: numericViolations объясняет отказ декодирования из-за числа вне диапазона float64: документ читается заново с
+// RU: числами в виде текста, поэтому нарушение называет поле, а не весь отчет. Возвращает nil, если причина другая.
+func numericViolations(data []byte, cause error) error {
+	var typeErr *json.UnmarshalTypeError
+	if !errors.As(cause, &typeErr) {
+		return nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var doc any
+	c := &collector{}
+	if dec.Decode(&doc) == nil {
+		c.document(doc)
+	}
+	if len(c.out) == 0 {
+		return nil
+	}
+	return &ValidationError{Violations: c.out}
 }
 
 // EN: ValidateReport checks a decoded report with the same rules as Validate.
@@ -176,11 +202,27 @@ func (c *collector) cost(obj map[string]any) {
 	case !present:
 		c.add("estimated_cost.amount", "required property is missing")
 	default:
-		if v, isNumber := amount.(float64); !isNumber || v < 0 {
-			c.add("estimated_cost.amount", "must be a number that is not negative")
+		if v, isNumber := number(amount); !isNumber || v < 0 {
+			c.add("estimated_cost.amount", "must be a number within the float64 range that is not negative")
 		}
 	}
 	c.text("estimated_cost", cost, "currency")
+}
+
+// EN: number reads a JSON number kept either as float64 or as text; it is false for other values and for numbers that
+// EN: do not fit float64.
+// RU: number читает число JSON, хранимое как float64 или как текст; возвращает false для других значений и для чисел,
+// RU: не помещающихся в float64.
+func number(raw any) (float64, bool) {
+	switch v := raw.(type) {
+	case float64:
+		return v, true
+	case json.Number:
+		f, err := v.Float64()
+		return f, err == nil
+	default:
+		return 0, false
+	}
 }
 
 // EN: finding checks one finding.
@@ -246,6 +288,8 @@ func (c *collector) citation(path string, raw any) {
 		if loc, ok := c.text(path, obj, "location"); ok {
 			if _, _, valid := ParseLocation(loc); !valid {
 				c.add(join(path, "location"), "must be path:line with a line of 1 or more")
+			} else if strings.HasPrefix(loc, "./") {
+				c.add(join(path, "location"), "path must not start with ./; write it relative to the working directory")
 			}
 		}
 		c.text(path, obj, "quote")

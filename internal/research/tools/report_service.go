@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -80,10 +81,14 @@ func (s *Service) ValidateReport(ctx context.Context, in ValidateReportInput) (V
 // RU: validateReport проверяет отчет и по запросу его цитаты по журналу загрузок сессии и рабочему каталогу.
 func (s *Service) validateReport(ctx context.Context, in ValidateReportInput) (ValidateReportOutput, error) {
 	out := ValidateReportOutput{Violations: []report.Violation{}, Failures: []report.CitationFailure{}}
-	rep, err := report.Validate(in.Report)
+	rep, err := parseReport(in.Report)
 	var verr *report.ValidationError
 	if errors.As(err, &verr) {
 		out.Violations = verr.Violations
+		return out, nil
+	}
+	if errors.Is(err, report.ErrMarkdown) {
+		out.Violations = []report.Violation{{Path: "report", Message: err.Error()}}
 		return out, nil
 	}
 	if err != nil {
@@ -102,6 +107,26 @@ func (s *Service) validateReport(ctx context.Context, in ValidateReportInput) (V
 	return out, nil
 }
 
+// EN: parseReport reads a report given as JSON or as the saved Markdown form: a document that starts with a frontmatter
+// EN: fence or a heading is read as Markdown, every other input as JSON.
+// RU: parseReport читает отчет в виде JSON или сохраненной Markdown-формы: документ, начинающийся с ограды frontmatter
+// RU: или заголовка, читается как Markdown, любой другой ввод - как JSON.
+func parseReport(data []byte) (report.Report, error) {
+	trimmed := bytes.TrimLeft(data, " \t\r\n")
+	if bytes.HasPrefix(trimmed, []byte("---")) || bytes.HasPrefix(trimmed, []byte("#")) {
+		rep, err := report.Parse(string(trimmed))
+		if err != nil {
+			return report.Report{}, fmt.Errorf("parse saved report: %w", err)
+		}
+		return rep, nil
+	}
+	rep, err := report.Validate(data)
+	if err != nil {
+		return report.Report{}, fmt.Errorf("validate report: %w", err)
+	}
+	return rep, nil
+}
+
 // EN: verifyCitations verifies the citations of a valid report. External citations are looked up in the fetch log of the
 // EN: requested session (the session of this connection by default); internal ones are read through a root bound to the
 // EN: working directory, which also refuses links that lead out of it.
@@ -113,15 +138,20 @@ func (s *Service) verifyCitations(ctx context.Context, rep report.Report, in Val
 	if session == "" {
 		session = s.sessionID
 	}
-	root, err := os.OpenRoot(".")
+	workDir, err := os.Getwd()
+	if err != nil {
+		return report.VerifyResult{}, fmt.Errorf("working directory: %w", err)
+	}
+	root, err := os.OpenRoot(workDir)
 	if err != nil {
 		return report.VerifyResult{}, fmt.Errorf("open working directory: %w", err)
 	}
 	defer func() { _ = root.Close() }()
 	res, err := report.Verify(ctx, rep, report.VerifyOptions{
-		Source: report.NewFetchLogSource(s.log, session),
-		Files:  root.FS(),
-		Fix:    in.Fix,
+		Source:  report.NewFetchLogSource(s.log, session),
+		Files:   root.FS(),
+		WorkDir: workDir,
+		Fix:     in.Fix,
 	})
 	if err != nil {
 		return report.VerifyResult{}, fmt.Errorf("verify citations: %w", err)
@@ -160,6 +190,7 @@ func (s *Service) saveReport(ctx context.Context, in SaveReportInput) (SaveRepor
 		return SaveReportOutput{}, fmt.Errorf("working directory: %w", err)
 	}
 	path, err := report.Save(ctx, rep, report.SaveOptions{
+		Root:      cwd,
 		Dir:       filepath.Join(cwd, reportDirName, reportDirChild),
 		Slug:      in.Slug,
 		Overwrite: in.Overwrite,

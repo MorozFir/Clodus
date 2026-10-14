@@ -49,7 +49,7 @@ func TestVerify_FullCaseFoldingMatchesQuote(t *testing.T) {
 		{name: "sharp s on the page, SS in the quote", page: "Die Straße ist gesperrt", quote: "DIE STRASSE IST GESPERRT"},
 		{name: "SS on the page, sharp s in the quote", page: "DIE STRASSE IST GESPERRT", quote: "Die Straße ist gesperrt"},
 		{name: "fi ligature on the page, plain letters in the quote", page: "The ﬁnal oﬃce", quote: "FINAL OFFICE"},
-		{name: "plain letters on the page, fi ligature in the quote", page: "FINAL OFFICE", quote: "The ﬁnal oﬃce"},
+		{name: "plain letters on the page, fi ligature in the quote", page: "FINAL OFFICE", quote: "ﬁnal oﬃce"},
 		{name: "final sigma on the page, capital sigma in the quote", page: "οδός της", quote: "ΟΔΌΣ ΤΗΣ"},
 	}
 	for _, tt := range tests {

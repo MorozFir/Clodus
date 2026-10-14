@@ -16,11 +16,11 @@ vet and lint are clean.
 ## Files Changed
 
 - [x] `internal/research/schema/schema.go` - embeds `report.schema.json` as `ReportSchema`; the schema file itself is unchanged.
-- [x] `internal/research/report/types.go` - only the comment of the retained `ErrNotImplemented` sentinel changed; no function returns it any more.
+- [x] `internal/research/report/types.go` - the comment of the retained `ErrNotImplemented` sentinel changed; it also holds the helpers moved in the green attempt 1 fix (see below).
 - [x] `internal/research/report/validate.go` - `Validate` and `ValidateReport`; exported `ParseLocation` (shared `path:line` parser used by validation and verification).
 - [x] `internal/research/report/markdown.go` - `Render` and `Parse`; exported sentinel `ErrMarkdown` for documents that are not a report.
 - [x] `internal/research/report/verify.go` - `Verify` with the normalization, the line window and the fix mode.
-- [x] `internal/research/report/source.go` - fetch-log adapter; the truncation flag is copied from `fetch.Entry.Truncated` in one function (`pageOf`).
+- [x] `internal/research/report/source.go` - fetch-log adapter; the truncation flag is a placeholder `Truncated: false` set in one function (`pageOf`); `fetch.Entry` has no `Truncated` field read here yet.
 - [x] `internal/research/report/persist.go` - `Save`, `Load`, exported helpers `CheckSlug` and `DeriveSlug`.
 - [x] `internal/research/tools/report_service.go` - `Service.ValidateReport` and `Service.SaveReport`, audit event per call, client-facing errors.
 - [x] `internal/research/tools/report_tools.go` - removed the unused `NewReportTools` constructor; the tool definitions are unchanged.
@@ -36,7 +36,7 @@ vet and lint are clean.
 - **Frontmatter values are JSON strings** (valid YAML), written without a YAML library, so a hostile question cannot close the block.
 - **Quote matching.** Both sides are folded (upper then lower case per rune) and every whitespace run, including the non-breaking space, becomes one space; the check is a single `strings.Contains` on the normalized text. Pages are normalized once per URL and files read once per path within a call.
 - **Internal citations** are accepted only if `ParseLocation` succeeds and `fs.ValidPath` holds before any open; files are read up to 4 MiB. Any open or read failure is `file-not-found`. The tool reads files through `os.OpenRoot` on the working directory at call time, which also refuses symbolic links that leave it.
-- **Fetch-log adapter.** Entries of the session are read once per source and indexed by requested and final URL; the latest entry with status `ok` supplies the text, an entry with another status makes the URL known but empty. Because the fetch bolt is merged, `Truncated` is taken from `fetch.Entry.Truncated` (not a literal false), in `pageOf` only.
+- **Fetch-log adapter.** Entries of the session are read once per source and indexed by requested and final URL; the latest entry with status `ok` supplies the text, an entry with another status makes the URL known but empty. `Truncated` is reported as `false` in `pageOf` until integration; it is not yet read from `fetch.Entry`, so a truncated page does not yet yield `quote-not-found-truncated` in production.
 - **Persistence.** Exclusive creation (`O_EXCL`) for new files with suffixes `-2` up to `-10000`; `Overwrite` writes a temporary file in the target directory and renames it, removing it on failure. Slug is checked before any directory is created. Derived slugs keep letters and digits of any script, at most 60 characters.
 - **Tool behavior.** An invalid report is a normal result (`valid` false, violations, no `report`); `fix` implies verification and the result is valid when the repaired report is. Save returns a client-facing error for an invalid report or slug and an internal error for file system failures (paths are not shown to the client). The audit hash covers tool name, report bytes and switches; no report content enters the audit event.
 - **CLI.** `validate` and `save` take exactly one argument (file or `-`), read at most 8 MiB, print the tool result as one JSON line with `--json`, and exit with code 1 through `ErrReportInvalid` after printing when the report is invalid or citations remain failed. Slug and session flag values are checked as usage errors before the service is called.
@@ -46,7 +46,7 @@ vet and lint are clean.
 - `NewReportTools` and `NewReportCommands` (stub constructors named in the test plan as "not wired") were removed because the tools and commands are now built directly by `NewTools`, `toolOptions` and `newCommand`; no test or caller used them.
 - Exported helpers added to package `report` beyond the plan: `ParseLocation`, `CheckSlug`, `DeriveSlug`, `ErrMarkdown`. They are used by validation, the CLI usage checks and persistence.
 - `report.schema.json` was not changed.
-- The plan states that the adapter sets `Truncated` as a literal false until the fetch bolt is merged; the fetch bolt is merged, so the flag comes from the entry.
+- The adapter sets `Truncated` as a literal false, as the plan states; reading it from the entry is deferred to integration (see the section on the reverted topic merge).
 
 ## Conflicts Raised
 
@@ -80,3 +80,14 @@ Attempt 1 failed only on changed-line coverage (0.747 against 0.8); `types.go` a
 - `internal/research/report/markdown.go`: the parser keeps its first error in the parser state and later steps become no-ops, with one check at the end, replacing about twenty repeated error-return branches that no test could reach individually.
 - Measured with `go test -coverprofile` over the changed files: about 0.85 of changed lines covered (738 of about 866 lines in the profile).
 - `pageOf` in `report/source.go` is left as is, per the coordinator.
+
+## Round 1 fixes
+
+- `report/verify.go`: `normalize` applies full Unicode case folding through `cases.Fold()` from `golang.org/x/text` (already a direct dependency; `go.mod` unchanged) before the whitespace collapse. An internal file is read only if `fs.Stat` and the opened handle's `Stat` report a regular file, so a named pipe or device yields `file-not-found` without blocking. `VerifyOptions.WorkDir` was added: an absolute location inside it is verified as the relative path; without it an absolute location stays `invalid-location`.
+- `report/validate.go`: a location with a leading `./` is a violation at the citation's location path. A number outside the float64 range is decoded a second time with numbers kept as text, so the violation names `estimated_cost.amount` instead of the whole report.
+- `report/markdown.go`: a bare CR in a value is written as CRLF, so every line of a value stays inside the indented block; the value read back by `Parse` therefore holds CRLF where the input held a bare CR.
+- `report/persist.go`: `CheckSlug` rejects slugs longer than `MaxSlugLength` (100) with `ErrInvalidSlug`; `SaveOptions.Root` bounds every file operation of `Save` through `os.Root` (`MkdirAll`, `OpenFile`, `Rename`, `Remove`), so symlinked `memory-bank` or `memory-bank/research` leading out of the workspace is refused. Temporary files for overwrite are created exclusively with a random name inside the root.
+- `tools/report_service.go`: the save passes the working directory as `Root`; verification opens the root at the absolute working directory and passes it as `WorkDir`; `validateReport` accepts the saved Markdown form (input starting with `---` or `#`) through `report.Parse`, in the service and the CLI; a Markdown parse failure is reported as a violation at `report`. `tools/report_tools.go`: the `slug` input schema has `maxLength` 100.
+- `Parse`/`Load` refusal of a saved document that violates report rules was already implemented through `ValidateReport`; the locked test now covers it.
+- `nolint:gosec` directives in `persist.go` and `report_commands.go` carry a bilingual justification on the preceding lines.
+- Open conflict: `c-0ad96a4ff943` on subcase "plain letters on the page, fi ligature in the quote" of `TestVerify_FullCaseFoldingMatchesQuote`: the quote has the word "The" that the page does not contain, so no folding can match it.
