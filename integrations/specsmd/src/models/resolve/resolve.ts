@@ -6,7 +6,12 @@ import { mapEffort, mergeProfiles } from "../config/profiles.js";
 import { TIERS, type Effort, type Tier } from "../config/scales.js";
 import type { EffectiveProfile } from "../config/types.js";
 import { selectModel, tierCandidates } from "./availability.js";
-import { checkExplicitModel, clampTier, stageBounds } from "./constraints.js";
+import {
+  checkExplicitModel,
+  checkModelBounds,
+  clampTier,
+  stageBounds,
+} from "./constraints.js";
 import { ResolutionError } from "./errors.js";
 import { mergeStage } from "./merge.js";
 import type {
@@ -68,9 +73,11 @@ function discoveryError(
   stage: string,
   tier: Tier,
   client: string,
+  rejection: string | null,
 ): ResolutionError {
+  const reason = rejection === null ? "" : ` (${rejection})`;
   return new ResolutionError(
-    `stage ${stage}: no discovered models for client ${client}; run model discovery (model-setup)`,
+    `stage ${stage}: no discovered models for client ${client}${reason}; run model discovery (model-setup)`,
     { stage, tier },
   );
 }
@@ -103,7 +110,15 @@ export function resolveStage(
   });
   const bounds = stageBounds(project, stage);
   const clamp = clampTier(merged.tier, bounds);
-  const explicit = checkExplicitModel(merged.model, project, personal);
+  const listed = checkExplicitModel(merged.model, project, personal);
+  const outside =
+    listed.model === null
+      ? null
+      : checkModelBounds(listed.model, profile, bounds);
+  const explicit = {
+    model: outside === null ? listed.model : null,
+    note: listed.note ?? outside,
+  };
   const notes = [clamp.note, explicit.note].filter(
     (note): note is string => note !== null,
   );
@@ -114,7 +129,6 @@ export function resolveStage(
     effort: Effort;
     effortSource: EffortSource;
     modelSource: ModelSource;
-    tierSource?: Assignment["provenance"]["tier"];
     source: Assignment["source"];
     notes: readonly string[];
   }): Assignment => ({
@@ -126,7 +140,7 @@ export function resolveStage(
     client_effort: mapEffort(profile, fields.effort),
     complexity,
     provenance: {
-      tier: fields.tierSource ?? merged.tierSource,
+      tier: merged.tierSource,
       effort: fields.effortSource,
       model: fields.modelSource,
     },
@@ -166,22 +180,23 @@ export function resolveStage(
     const fallback = resolveFromDefinition(catalogue, stage, complexity.level, {
       agentsDir: context.agentsDir,
     });
-    if (
-      fallback !== null &&
-      checkExplicitModel(fallback.model, project, personal).model !== null
-    ) {
-      return build({
-        tier: fallback.tier,
-        model: fallback.model,
-        effort: fallback.effort,
-        effortSource: "catalogue",
-        modelSource: "definition",
-        tierSource: "catalogue",
-        source: "definition",
-        notes: explicit.note === null ? [] : [explicit.note],
-      });
+    const accepted =
+      fallback === null
+        ? null
+        : checkExplicitModel(fallback.model, project, personal);
+    if (accepted?.model == null) {
+      throw discoveryError(stage, clamp.tier, client, accepted?.note ?? null);
     }
-    throw discoveryError(stage, clamp.tier, client);
+    const { effort, source } = effortFor(clamp.tier);
+    return build({
+      tier: clamp.tier,
+      model: accepted.model,
+      effort,
+      effortSource: source,
+      modelSource: "definition",
+      source: "definition",
+      notes: clamp.note === null ? [] : [clamp.note],
+    });
   }
 
   const selected = selectModel({

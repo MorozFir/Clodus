@@ -290,3 +290,8 @@ recommended option:
 - `f-8e6efecf638c` (`MODEL_ID_PATTERN` in `src/models/config/check.ts`, owned by bolt `model-config-schema`): the
   resolve inputs of this bolt are covered by D14/D15; the shared pattern itself stays unchanged here and is deferred
   to a model-config follow-up.
+- Conflict `c-ebddd7e6bef8` (resolved `test-wrong` by Egor Morozov, delegated): D12 supersedes the provenance part of
+  D7. On the definition path the effort provenance follows D4 (`catalogue` only when the catalogue entry sets
+  `effort`; otherwise `personal-tier` or `tier_effort`). The epoch 1 test
+  `resolve.test.ts::stage resolution > verify role without discovery resolves to its definition` is amended to expect
+  `tier_effort` for `verify.implementer`.

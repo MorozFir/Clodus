@@ -1,8 +1,9 @@
 // EN: Frozen per-bolt assignment `models/assignment.json` (`aidlc-model-assignment/v1`).
 // RU: Замороженное назначение болта `models/assignment.json` (`aidlc-model-assignment/v1`).
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { link, mkdir, open, unlink } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { STAGE_MAPPING } from "../catalog/coverage.js";
 import {
@@ -13,7 +14,7 @@ import {
   type Issues,
 } from "../config/check.js";
 import { ModelConfigError } from "../config/errors.js";
-import { EFFORTS } from "../config/scales.js";
+import { EFFORTS, isComplexity } from "../config/scales.js";
 import { ResolutionError } from "./errors.js";
 import { resolveStage, serializeAssignment } from "./resolve.js";
 import type { Assignment, FrozenAssignment, ResolveContext } from "./types.js";
@@ -32,6 +33,28 @@ export interface FreezeOptions extends ResolveContext {
   readonly now?: () => Date;
 }
 
+const ALREADY_FROZEN =
+  "the bolt assignment is already frozen; use force to replace it";
+const STAGE_KEY = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/;
+const COMPLEXITY_SOURCES: readonly string[] = [
+  "rubric",
+  "override",
+  "defaulted",
+];
+const LAYERS: readonly string[] = ["catalogue", "project", "pin", "personal"];
+const EFFORT_SOURCES: readonly string[] = [
+  ...LAYERS,
+  "personal-tier",
+  "tier_effort",
+];
+const MODEL_SOURCES: readonly string[] = [
+  "project",
+  "pin",
+  "personal",
+  "profile",
+  "definition",
+];
+const ENTRY_SOURCES: readonly string[] = ["resolved", "definition"];
 const BOLT_HEADING = /bolt-types\/([^/]+)\.md#/;
 const VERIFY_PREFIX = "verify.";
 const TDD_BOLT = "tdd-verified-construction-bolt";
@@ -74,8 +97,7 @@ export async function freezeBolt(
     throw new ModelConfigError(file, [
       {
         path: "",
-        message:
-          "the bolt assignment is already frozen; use force to replace it",
+        message: ALREADY_FROZEN,
       },
     ]);
   }
@@ -105,20 +127,139 @@ export async function freezeBolt(
     stages: resolved,
   };
   await mkdir(dirname(file), { recursive: true });
-  await writeAtomic(file, serializeAssignment(frozen));
+  const content = serializeAssignment(frozen);
+  if (options.force === true) {
+    await writeAtomic(file, content);
+  } else {
+    await writeExclusive(file, content);
+  }
   return frozen;
 }
 
-// EN: Checks the scale and id fields of one stored entry.
-// RU: Проверяет поля шкал и идентификатор модели одной сохраненной записи.
-function checkEntry(entry: unknown, path: string, issues: Issues): void {
+/**
+ * EN: Writes a temporary file and links it to the target, so a file that appeared meanwhile is never replaced;
+ * EN: an existing target is a `ModelConfigError`.
+ * RU: Пишет временный файл и привязывает его к цели ссылкой, поэтому появившийся тем временем файл не заменяется;
+ * RU: существующая цель - это `ModelConfigError`.
+ */
+async function writeExclusive(file: string, content: string): Promise<void> {
+  const temporary = join(
+    dirname(file),
+    `.${basename(file)}.${String(process.pid)}.${randomUUID().slice(0, 8)}.tmp`,
+  );
+  const handle = await open(temporary, "wx", 0o644);
+  try {
+    try {
+      await handle.writeFile(content);
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await link(temporary, file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new ModelConfigError(
+        file,
+        [{ path: "", message: ALREADY_FROZEN }],
+        { cause: error },
+      );
+    }
+    throw error;
+  } finally {
+    await unlink(temporary).catch(() => undefined);
+  }
+}
+
+const isString = (value: unknown): value is string => typeof value === "string";
+
+// EN: Value of the enum, or an issue at the path.
+// RU: Значение перечисления либо замечание по пути.
+function checkMember(
+  value: unknown,
+  members: readonly string[],
+  path: string,
+  issues: Issues,
+): void {
+  if (!isString(value) || !members.includes(value)) {
+    issues.push({ path, message: `must be one of: ${members.join(", ")}` });
+  }
+}
+
+// EN: Checks every field of one stored entry against the key it is stored under.
+// RU: Проверяет каждое поле одной сохраненной записи относительно ключа, под которым она хранится.
+function checkEntry(
+  entry: unknown,
+  key: string,
+  path: string,
+  issues: Issues,
+): void {
   if (!isRecord(entry)) {
     issues.push({ path, message: "must be a mapping" });
     return;
   }
+  if (!STAGE_KEY.test(key) || entry["stage"] !== key) {
+    issues.push({
+      path: `${path}.stage`,
+      message: `must equal the stage key ${JSON.stringify(key)}`,
+    });
+  }
+  if (!isString(entry["client"]) || entry["client"] === "") {
+    issues.push({
+      path: `${path}.client`,
+      message: "must be a non-empty string",
+    });
+  }
+  if (entry["client_effort"] !== null && !isString(entry["client_effort"])) {
+    issues.push({
+      path: `${path}.client_effort`,
+      message: "must be a string or null",
+    });
+  }
   checkTier(entry["tier"], `${path}.tier`, issues);
   checkEnum(entry["effort"], EFFORTS, `${path}.effort`, issues);
-  checkModelId(entry["model"], `${path}.model`, issues);
+  if (
+    checkModelId(entry["model"], `${path}.model`, issues) &&
+    entry["model"].startsWith("-")
+  ) {
+    issues.push({
+      path: `${path}.model`,
+      message: "model id must not start with a dash",
+    });
+  }
+  checkComplexity(entry["complexity"], `${path}.complexity`, issues);
+  checkProvenance(entry["provenance"], `${path}.provenance`, issues);
+  const notes = entry["notes"];
+  if (!Array.isArray(notes) || !notes.every(isString)) {
+    issues.push({
+      path: `${path}.notes`,
+      message: "must be a list of strings",
+    });
+  }
+  checkMember(entry["source"], ENTRY_SOURCES, `${path}.source`, issues);
+}
+
+function checkComplexity(value: unknown, path: string, issues: Issues): void {
+  if (!isRecord(value)) {
+    issues.push({ path, message: "must be a mapping" });
+    return;
+  }
+  if (!isComplexity(value["level"])) {
+    issues.push({
+      path: `${path}.level`,
+      message: "must be one of: low, medium, high",
+    });
+  }
+  checkMember(value["source"], COMPLEXITY_SOURCES, `${path}.source`, issues);
+}
+
+function checkProvenance(value: unknown, path: string, issues: Issues): void {
+  if (!isRecord(value)) {
+    issues.push({ path, message: "must be a mapping" });
+    return;
+  }
+  checkMember(value["tier"], LAYERS, `${path}.tier`, issues);
+  checkMember(value["effort"], EFFORT_SOURCES, `${path}.effort`, issues);
+  checkMember(value["model"], MODEL_SOURCES, `${path}.model`, issues);
 }
 
 /**
@@ -147,7 +288,12 @@ export function readFrozenAssignment(boltDir: string): FrozenAssignment | null {
     issues.push({ path: "stages", message: "must be a mapping of stage keys" });
   } else {
     for (const [stage, entry] of Object.entries(value["stages"])) {
-      checkEntry(entry, `stages.${stage}`, issues);
+      checkEntry(entry, stage, `stages.${stage}`, issues);
+    }
+    for (const field of ["bolt", "created"]) {
+      if (!isString(value[field])) {
+        issues.push({ path: field, message: "must be a string" });
+      }
     }
   }
   if (issues.length > 0) {

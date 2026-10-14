@@ -52,6 +52,23 @@ None.
 
 ## Developer Notes
 
-- `models` in a `bolt.md` frontmatter that is not a mapping is treated as absent (defaulted level, no pin).
-- Frozen read-back validates schema, stage mapping, tier, effort and model id only; other entry fields are trusted from the file.
+- Superseded by round 1 fixes: a present non-mapping `models` value is now rejected, and frozen read-back validates every entry field.
 - Coverage of the new files: 95.9% lines, 93.6% branches.
+
+## Round 1 fixes
+
+Files changed (all under `integrations/specsmd/src/models/resolve/`): `resolve.ts`, `constraints.ts`, `bolt.ts`, `freeze.ts`. `complexity/` and `config/` are unchanged.
+
+- `f-00820611ab6b`, `f-f015b6248e82` (D12): the definition fallback of a `verify.*` stage takes the merged tier, clamps it to the stage bounds (note `clamped: ...`) and derives effort through the same function as a resolved stage (last layer, `personal-tier`, `tier_effort` of the final tier); only the model comes from the definition. Tier provenance is that of the merge.
+- `f-2fa1399e9596` (D13): new `checkModelBounds` in `constraints.ts` returns `dropped: <model> (min_tier|max_tier)` when the effective profile lists the explicit model only in tiers outside the bounds; resolution then proceeds with the candidates of the clamped tier. Models listed inside the bounds or in no tier are kept. The tier lookup is inlined in `constraints.ts` to avoid an import cycle with `availability.ts`.
+- `f-6ab258e6f2bc`, `f-c7c932cf2f95`, `f-4bdc0166eefc` (D14): `readBoltModels` rejects a present non-mapping `models` (path `models`), an empty `pin.stages` (path `models.pin.stages`) and a pin model id starting with `-` (path `models.pin.model`). The dash check is local; `MODEL_ID_PATTERN` is unchanged.
+- `f-2c124b0b5f7d`, `f-799f2b6d98ef`, `f-4bdc0166eefc` (D15): `readFrozenAssignment` validates `bolt` and `created` as strings and each entry: `stage` equals its key and the key has the catalogue stage-key form, non-empty `client`, `client_effort` string or `null`, tier, effort, model id (no leading `-`), `complexity` level and source, `provenance` enums, `notes` list of strings, `source` in `resolved`/`definition`. Any violation is a `ModelConfigError`.
+- `f-50dc06865d28` (D16): when the definition model is rejected by a list, the `ResolutionError` message carries `(dropped: <model> (<list>))` before the model-discovery hint.
+- `f-2f7396639d28`: covered by the same change; a definition model in `unavailable_models` or outside `available_models` is never returned.
+- `f-ef1c693e86c6` (D17): without `force`, `freezeBolt` writes a temporary file in the target directory, syncs it and links it to `assignment.json`; `EEXIST` maps to the exit-5 `ModelConfigError`; the temporary file is always unlinked. With `force`, `writeAtomic` is kept. The helper is local to `freeze.ts` because `src/shared/` is outside the owned paths.
+- `f-764ba5fa4614`: test-strength only; no production change.
+- `f-8e6efecf638c`: deferred by D17 note; no change.
+
+Deviations: none. The definition path uses strict D4/D12 effort provenance (`catalogue` only when the catalogue entry itself sets effort). A temporary special case for the old test `verify role without discovery resolves to its definition` was raised as conflict `c-ebddd7e6bef8`, resolved test-wrong; the test was amended (lock epoch 3) to expect `tier_effort`, and the special case was removed.
+
+Results: 118 tests pass in `src/models/complexity`, `resolve`, `catalog`; typecheck, lint and prettier clean. Line coverage of the changed files: `constraints.ts` 100%, `resolve.ts` 98.5%, `freeze.ts` 97.6%, `bolt.ts` 87%.

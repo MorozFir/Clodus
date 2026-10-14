@@ -170,7 +170,7 @@ describe("stage resolution", () => {
       complexity: { level: "medium", source: "defaulted" },
       provenance: {
         tier: "catalogue",
-        effort: "catalogue",
+        effort: "tier_effort",
         model: "definition",
       },
       notes: [],

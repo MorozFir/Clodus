@@ -138,3 +138,5 @@ Round 1 repro tests, finding -> tests. `f-764ba5fa4614` is a test-strength findi
 - `f-764ba5fa4614` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-764ba5fa4614 model of the higher layer wins even when its id sorts lower`
 - `f-2f7396639d28` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model in unavailable_models is not returned`
 - `f-2f7396639d28` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model outside available_models is not returned`
+
+Amendment after conflict `c-ebddd7e6bef8` (resolved test-wrong, epoch 3): expected `provenance.effort` changed from "catalogue" to "tier_effort", because verify.implementer has no catalogue effort and the effort is derived from tier_effort - `integrations/specsmd/src/models/resolve/resolve.test.ts::stage resolution > verify role without discovery resolves to its definition`

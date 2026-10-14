@@ -1,8 +1,12 @@
 // EN: Project constraints applied after the merge: tier bounds and model lists.
 // RU: Ограничения проекта, применяемые после слияния: границы уровня и списки моделей.
 import { ModelConfigError } from "../config/errors.js";
-import { compareTier, type Tier } from "../config/scales.js";
-import type { PersonalSettings, ProjectRules } from "../config/types.js";
+import { TIERS, compareTier, type Tier } from "../config/scales.js";
+import type {
+  EffectiveProfile,
+  PersonalSettings,
+  ProjectRules,
+} from "../config/types.js";
 
 export interface TierBounds {
   readonly min: Tier;
@@ -108,4 +112,33 @@ export function filterCandidates(
   return models.filter(
     (model) => rejectingList(model, project, personal) === null,
   );
+}
+
+/**
+ * EN: Note `dropped: <model> (min_tier|max_tier)` when the profile lists the model only in tiers outside the bounds;
+ * EN: `null` for a model listed inside the bounds or in no tier.
+ * RU: Примечание `dropped: <model> (min_tier|max_tier)`, если профиль перечисляет модель только в уровнях вне границ;
+ * RU: `null` для модели, перечисленной внутри границ или ни в одном уровне.
+ */
+export function checkModelBounds(
+  model: string,
+  profile: EffectiveProfile,
+  bounds: TierBounds,
+): string | null {
+  const tiers = TIERS.filter((tier) => {
+    const entry = profile.tiers[tier];
+    return entry?.unsupported !== true && (entry?.models ?? []).includes(model);
+  });
+  if (
+    tiers.length === 0 ||
+    tiers.some(
+      (tier) =>
+        compareTier(tier, bounds.min) >= 0 &&
+        compareTier(tier, bounds.max) <= 0,
+    )
+  ) {
+    return null;
+  }
+  const below = tiers.some((tier) => compareTier(tier, bounds.min) < 0);
+  return `dropped: ${model} (${below ? "min_tier" : "max_tier"})`;
 }

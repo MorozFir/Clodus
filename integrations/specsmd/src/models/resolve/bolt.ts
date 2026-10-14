@@ -87,8 +87,15 @@ function readPin(
   if ("effort" in value) {
     checkEnum(value["effort"], EFFORTS, at(path, "effort"), issues);
   }
-  if ("model" in value) {
-    checkModelId(value["model"], at(path, "model"), issues);
+  if (
+    "model" in value &&
+    checkModelId(value["model"], at(path, "model"), issues) &&
+    value["model"].startsWith("-")
+  ) {
+    issues.push({
+      path: at(path, "model"),
+      message: "model id must not start with a dash",
+    });
   }
   if ("stages" in value) {
     readPinStages(value["stages"], known, issues);
@@ -105,6 +112,9 @@ function readPinStages(
   if (!Array.isArray(value)) {
     issues.push({ path, message: "must be a list of stage keys" });
     return;
+  }
+  if (value.length === 0) {
+    issues.push({ path, message: "must list at least one stage key" });
   }
   for (const [index, stage] of value.entries()) {
     if (
@@ -127,11 +137,15 @@ export function readBoltModels(
   frontmatter: unknown,
   options: ReadBoltModelsOptions = {},
 ): BoltModels {
-  const models: Json | undefined =
-    isRecord(frontmatter) && isRecord(frontmatter["models"])
-      ? frontmatter["models"]
-      : undefined;
+  const block: unknown = isRecord(frontmatter)
+    ? frontmatter["models"]
+    : undefined;
   const issues: Issues = [];
+  if (block !== undefined && block !== null && !isRecord(block)) {
+    issues.push({ path: "models", message: "must be a mapping" });
+    throw new ModelConfigError(FILE, issues);
+  }
+  const models: Json | undefined = isRecord(block) ? block : undefined;
   const complexity = readComplexity(models?.["complexity"], issues);
   const pin = readPin(models?.["pin"], options.knownStages, issues);
   if (issues.length > 0) {
