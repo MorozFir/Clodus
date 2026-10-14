@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "stability-scope-bolt-tests-e4146226",
+  "round": 1,
+  "finding": "f-ca5aecb6c2db",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "unreachable",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:117-123",
+      "note": "boltLockedTests iterates options.lock.files entries; the Set only matters if entry.tests holds a repeated name"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:142-159",
+      "note": "lock entries take names from the scan (scan.tests) or from the runner as [...new Set(runnerNames)].sort()"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:512-513",
+      "note": "scan names are deduplicated: tests: [...new Set(scanned.names)].sort()"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:321",
+      "note": "the additive lock update also deduplicates: tests: [...new Set([...kept, ...outcome.names])].sort()"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding needs a lock entry whose tests array holds the same name twice, for example from two it() calls with the same title. The lock writer deduplicates names on every path that fills tests: the runner list at lock.ts:154, the static scan at test-scan.ts:513 and the additive update at lock.ts:321. A lock with repeated names never reaches boltLockedTests, so a test for that state would only cover a defensive Set and could not catch a regression that callers would see."
+}

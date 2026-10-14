@@ -1,0 +1,73 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "stability-scope-bolt-tests-e4146226",
+  "round": 1,
+  "role": "security",
+  "base_commit": "282cd5aa0034b02ac498b459ab7d471b48801089",
+  "reviewed_tree": "41d96ec14cd6ce52586bc4f032f76c0ce5a3925f",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts", "verdict": "no-sink", "note": "test file only (exclusion: tests)" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts", "verdict": "no-sink", "note": "test file only (exclusion: tests)" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported.test.ts", "verdict": "no-sink", "note": "test file only (exclusion: tests)" },
+    { "file": "integrations/specsmd/src/gate/tests/green.test.ts", "verdict": "no-sink", "note": "test file only (exclusion: tests)" },
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "candidate", "note": "stability set now derived from vc-02-test-plan.md, which the hook path rules leave writable to the main session in implementing; regex sink of selectionFor still receives only ids that are lock entries (path + locked name), so plan text alone never reaches the runner argument; boltPaths asserts kebab-case bolt id, no traversal" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/bolt.md", "verdict": "no-sink", "note": "documentation read by people; no instruction-like text addressed to reviewers found" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md", "verdict": "no-sink", "note": "documentation; its Security Surface names the residual risk addressed by the finding in green.ts" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-02-test-plan.md", "verdict": "no-sink", "note": "data consumed by green.ts boltLockedTests; reviewed as source of the finding there" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "documentation read by people" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/conflicts.json", "verdict": "no-sink", "note": "gate-managed state written by aidlc-gate" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report output" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report output" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/state.json", "verdict": "no-sink", "note": "gate-managed loop state" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/test-lock.json", "verdict": "no-sink", "note": "gate-managed lock; does not record a hash of vc-02-test-plan.md" },
+    { "file": "memory-bank/intents/gate-stability-scope-e4146226/units/stability-scope/construction-log.md", "verdict": "no-sink", "note": "documentation read by people" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "control-regression",
+      "rule": "CWE-693",
+      "title": "Stability set read from a test plan the implementing session can edit after CP-B",
+      "claim": "The stability rerun set is now taken from the traceability block of vc-02-test-plan.md, a file outside the verification directory and outside the test globs that no lock hash covers, so the implementing session can shrink the set or make the step n/a after the tests checkpoint, and a missing or malformed plan fails open to n/a.",
+      "trigger": "In phase implementing, the main session (model) edits memory-bank/bolts/<bolt>/vc-02-test-plan.md to remove a flaky locked test from the aidlc-traceability block, or corrupts the block so extractTraceability throws TraceabilityError, or deletes the file (ENOENT). checkWritePath in path-rules.ts allows the write because the path is neither in verification/ nor a test glob. On aidlc-gate green, boltLockedTests returns [] or a reduced list, the step is recorded as n/a 'no bolt tests' (green.ts:354-359), and the gate passes with a test that fails intermittently. Before the change the set came from the lock plus git blob comparison, which the session could not edit.",
+      "impact": "A flaky or order-dependent bolt test passes the green gate after one lucky full run; the stability control of the loop is bypassed without a trace in the gate report beyond the n/a reason. Harm is limited because the full test step still has to pass once and the plan diff is visible in the branch; it would rise to medium if no later step (report, CP-C) compares the plan with the version approved at CP-B.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 100,
+        "line_end": 111,
+        "symbol": "boltLockedTests",
+        "snippet": "if (error instanceof TraceabilityError || isMissingFile(error)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:101-105", "role": "source", "note": "plan read from the work tree at green time and parsed" },
+        { "ref": "integrations/specsmd/src/gate/loop/paths.ts:51", "role": "source", "note": "testPlanPath is boltDir/vc-02-test-plan.md, outside verification/" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:97-129", "role": "missing-guard", "note": "write guard covers only verification/ and test globs; the test plan is ALLOW for the main session in implementing" },
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:107-108", "role": "missing-guard", "note": "missing file or malformed block returns [] instead of failing the gate" },
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:354-359", "role": "sink", "note": "empty set records stability n/a and the gate continues" },
+        { "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:87", "role": "spec", "note": "Security Surface assumes the plan is fixed at CP-B; no code enforces that" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "stability-bolt-tests#AC-3",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Bind the stability set to the plan approved at CP-B: record a hash (or the extracted planned/extension ids) of vc-02-test-plan.md in the lock or loop state when tests are approved or amended, and have green fail when the current plan differs or cannot be read once a lock exists; alternatively guard the plan file in path-rules for phases after locking.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model in the implementing session, which can write the test plan file",
+        "gain": "skip the stability reruns of selected or all bolt tests and pass the green gate with flaky tests"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does any later step (round report, CP-C, report.ts) compare vc-02-test-plan.md with the version approved at CP-B?",
+      "why_unresolved": "report.ts and commands-rounds.ts read the plan but I found no hash comparison; the human review of the branch diff may be the intended control, which would lower the finding further."
+    }
+  ]
+}
