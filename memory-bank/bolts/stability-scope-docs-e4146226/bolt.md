@@ -36,7 +36,7 @@ git:
   branch: fix/gate-stability-scope--construction--stability-scope-docs--gate-stability-scope-e4146226
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-stability-scope-construction-stability-scope-docs-gate-stability-scope-e4146226
   base_commit: 7e5428989b0fa0197e8e059c3c6a8eb4503f38d4
-  integrated_commit: null
+  integrated_commit: 636060c2e8b07e46af84242fbde6fcbb3f2afe0b
 ---
 
 ## Bolt: stability-scope-docs-e4146226
