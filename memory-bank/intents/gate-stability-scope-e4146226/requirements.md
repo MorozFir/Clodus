@@ -14,7 +14,7 @@ git:
   operations_worktree: null
   provider: git
   inception_provider: git
-  inception_integrated_commit: null
+  inception_integrated_commit: c040a488e881702ec60a4969ae717191c00df90a
 ---
 
 # Requirements: gate-stability-scope-e4146226
