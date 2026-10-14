@@ -2,7 +2,7 @@
 unit: model-resolution
 intent: model-selection
 created: 2026-10-14T17:08:16Z
-last_updated: 2026-10-14T17:08:16Z
+last_updated: 2026-10-14T17:10:09Z
 ---
 
 # Construction Log: model-resolution
@@ -36,6 +36,7 @@ last_updated: 2026-10-14T17:08:16Z
 | Date | Bolt | Event | Details |
 |------|------|-------|---------|
 | 2026-10-14T17:08:16Z | model-resolution-core | started | Stage 1: plan |
+| 2026-10-14T17:10:09Z | model-resolution-core | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated) |
 
 ## Execution Summary
 
