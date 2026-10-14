@@ -2,7 +2,7 @@
 unit: model-config
 intent: model-selection
 created: 2026-10-09T12:59:47Z
-last_updated: 2026-10-09T15:48:12Z
+last_updated: 2026-10-14T15:46:31Z
 ---
 
 # Construction Log: model-config
@@ -26,7 +26,7 @@ last_updated: 2026-10-09T15:48:12Z
 
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
-| model-config-schema | 5 stories | ⏳ in-progress | - |
+| model-config-schema | 5 stories | ✅ complete | - |
 | model-config-catalog | 2 stories | [ ] planned | - |
 
 ## Execution History
@@ -39,6 +39,9 @@ last_updated: 2026-10-09T15:48:12Z
 | 2026-10-09T13:34:04Z | model-config-schema | escalation | red attempts exhausted (test id format, fast-check wrapping); resumed by human |
 | 2026-10-09T13:34:04Z | model-config-schema | stage-complete | test → implement (lock epoch 1, CP-B) |
 | 2026-10-09T15:48:12Z | model-config-schema | escalation | green: root vitest config added (approved); conflict c-a6a6d7d73a3b test-wrong, lock epoch 2; test step exceeds fixed 120 s gate timeout; paused pending fix/gate-command-timeout |
+| 2026-10-14T15:46:31Z | model-config-schema | resumed | gate fixes merged from dev (PR #5, #7, #8); lock epochs 3-4 upstream origin/dev; green-0-5 pass |
+| 2026-10-14T15:46:31Z | model-config-schema | stage-complete | verify: round 1 done clean, extra round fixed 7 guard findings, round 2 done clean; 16 guard findings deferred to a pre-commit follow-up |
+| 2026-10-14T15:46:31Z | model-config-schema | complete | CP-C approved by Egor Morozov; complete-check pass |
 
 ## Execution Summary
 
@@ -46,11 +49,11 @@ last_updated: 2026-10-09T15:48:12Z
 |--------|-------|
 | Original bolts planned | 2 |
 | Current bolt count | 2 |
-| Bolts completed | 0 |
-| Bolts in progress | 1 |
-| Bolts remaining | 2 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
+| Bolts remaining | 1 |
 | Replanning events | 0 |
 
 ## Notes
 
-- model-config-schema is paused in phase awaiting-human: aidlc-gate has a fixed 120 s command timeout and the full suite takes 90-151 s; the lock test scanner drops `describe.each`/`it.each` title levels. Both are handled in fix/gate-command-timeout before the bolt resumes.
+- model-config-schema is complete; 16 deferred guard findings are tracked for a pre-commit follow-up bolt that refuses commits staging memory-bank/model-selection.local.yaml.

@@ -1,0 +1,368 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-schema",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "373ca1d97a3e0f44b9e579eb6b5793edcd608f24",
+  "reviewed_tree": "414a93aafd941b3d9a6c894ea14bd944384d7958",
+  "coverage": [
+    { "file": ".gitignore", "verdict": "reviewed", "note": "entry memory-bank/model-selection.local.yaml added (AC-1)" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "checkLocalSettingsAdd called first in checkBash; duplicate of the pre-tool-use call, harmless" },
+    { "file": "integrations/specsmd/src/hook/local-settings-rule-findings.test.ts", "verdict": "reviewed", "note": "repro tests of round 1 read to avoid re-reporting covered forms" },
+    { "file": "integrations/specsmd/src/hook/local-settings-rule.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/local-settings-rule.ts", "verdict": "reviewed", "note": "all paths of parseAdd, pathHits, wildcardToRegExp, unknownDirectoryHit, nextDirectory and the scope stack walked; AC-3 (git add -A allowed) follows local-settings-commit-guard.md:26 and is not reported" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "reviewed", "note": "guard runs after findWorktreeRoot; a null root returns allow before the guard (see finding on paths outside the root)" },
+    { "file": "integrations/specsmd/src/models/config/check.ts", "verdict": "reviewed", "note": "readYaml: ENOENT -> undefined, other read errors and YAML errors/warnings -> ModelConfigError; empty document -> null -> empty rules; no unhandled path found" },
+    { "file": "integrations/specsmd/src/models/config/errors.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/config/personal.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/config/personal.ts", "verdict": "reviewed", "note": "missing file -> empty settings (personal-settings-file.md:46); executor enum checked (personal-settings-file.md:47)" },
+    { "file": "integrations/specsmd/src/models/config/profiles.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/config/profiles.ts", "verdict": "reviewed", "note": "same model in two tiers allowed per client-profiles.md:48; duplicates in one tier rejected per client-profiles.md:47" },
+    { "file": "integrations/specsmd/src/models/config/project.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/config/project.ts", "verdict": "reviewed", "note": "null and non-mapping values of every top-level key reach a 'must be a mapping' issue; no silent default found" },
+    { "file": "integrations/specsmd/src/models/config/scales.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/config/scales.ts", "verdict": "reviewed", "note": "stepIn returns null at both ends (scale[-1] and scale[length] are undefined); case-sensitive membership per tier-effort-scales.md:45" },
+    { "file": "integrations/specsmd/src/models/config/stages.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/config/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/schema/models-local.schema.json", "verdict": "skipped", "note": "published JSON Schema, not loaded at runtime; loader paths reviewed instead" },
+    { "file": "integrations/specsmd/src/schema/models-project.schema.json", "verdict": "skipped", "note": "published JSON Schema, not loaded at runtime; loader paths reviewed instead" },
+    { "file": "integrations/specsmd/testdata/models/local-example.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/models/local-project-only-key.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/models/local-secret-key.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/models/project-example.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/models/project-syntax-error.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/models/project-unknown-tier.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "memory-bank/bolts/model-config-schema/bolt.md", "verdict": "skipped", "note": "bolt record, no code paths" },
+    { "file": "memory-bank/bolts/model-config-schema/review-findings.md", "verdict": "skipped", "note": "generated ledger rendering; read for the previous findings" },
+    { "file": "memory-bank/bolts/model-config-schema/vc-01-plan.md", "verdict": "skipped", "note": "plan; decisions D2 and D3 read as spec" },
+    { "file": "memory-bank/bolts/model-config-schema/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan, no code paths" },
+    { "file": "memory-bank/bolts/model-config-schema/vc-03-implementation-notes.md", "verdict": "skipped", "note": "implementation notes, no code paths" },
+    { "file": "memory-bank/intents/model-selection/units/model-config/construction-log.md", "verdict": "skipped", "note": "log, no code paths" },
+    { "file": "memory-bank/intents/model-selection/state.json", "verdict": "skipped", "note": "intent state record, no code paths" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-223ce9a5a884", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:85-99 resolves unambiguous long prefixes; :158 maps no-ignore-removal to all; :159 and :375 deny a forced add with --pathspec-from-file; unknown long options fail closed at :148-151" },
+    { "id": "f-ca6676758141", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:147-159 (prefixes, pathspec-from-file) and :375 (force with fromFile denied)" },
+    { "id": "f-489da6fe5618", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:311-351 parse ':/', ':(top)', ':(glob)', ':(literal)'; unknown magic returns force at :343-344. Exclude-only magic is a new, separate gap (reported this round)" },
+    { "id": "f-56e2637e51c2", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:311-351 (same fix as f-489da6fe5618)" },
+    { "id": "f-4b7d678ef2b1", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:198-228 wildcardToRegExp lets * and ? cross '/', used for default pathspecs at :241-244; parents checked through withParents" },
+    { "id": "f-f329473a7f26", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:205-206 (* -> .*) and :234-247 patternCovers" },
+    { "id": "f-56cba70dd38e", "state": "resolved", "evidence": "integrations/specsmd/src/hook/local-settings-rule.ts:424-440 restore cwd when a subshell frame ends; :392-410 make cd/pushd with options or dynamic targets and popd unknown (null), handled by unknownDirectoryHit at :352-355" }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "Forced add with shell-expanded operands ($VAR, $(...), {a,b}, ~) is allowed",
+      "claim": "With a known directory, pathHits resolves every add operand and every `git -C` target as a literal path, so operands that the shell expands before git runs ($VAR, $(...), backticks, brace expansion, ~) never match the file and a forced add of the personal file is allowed, although the same module treats such words as unknown for `cd` targets.",
+      "trigger": "From the repository root: `F=memory-bank/model-selection.local.yaml; git add -f \"$F\"`, or `git add -f $(git ls-files --others --ignored --exclude-standard)`, or `git add -f memory-bank/{model-selection.local.yaml,}`, or `D=memory-bank; git -C \"$D\" add -f model-selection.local.yaml`. parseAdd sets force=true, pathHits reaches absoluteHit with directory=root, relativeToRoot returns '$F' (resp. '$(git ls-files ...)', 'memory-bank/{model-selection.local.yaml,}', '$D/model-selection.local.yaml'), GLOB_CHARS has no $, { or ~, namesFile and coversLiteral are false, the command is allowed; bash expands the word and git stages memory-bank/model-selection.local.yaml despite .gitignore because of -f. git-rules checkResolvable does not inspect add operands, so nothing later denies it.",
+      "impact": "A developer's personal model settings are staged and committed by a forced add the guard was meant to stop (story goal 'never committed by accident'). Requires -f plus a variable or substitution; becomes more likely when an agent scripts adds over a file list. Would be lower if the repository pre-commit hook also blocked the file, which it does not (git-hook.ts has no rule for it).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 357,
+        "line_end": 357,
+        "symbol": "pathHits",
+        "snippet": "return absoluteHit(text, force, mode, ctx, directory);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:357", "role": "sink", "note": "dynamic word resolved as a literal path against a known directory" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-127", "role": "sink", "note": "`git -C <target>` joined to the cwd without a static-target check" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:385-386", "role": "rule", "note": "isStaticTarget already defines dynamic words ($, `, {, }, ~, globs) for cd targets; the add operands and -C targets do not use it" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:41", "role": "rule", "note": "sibling rule treats /[$`]/ as DYNAMIC_TEXT that cannot be judged statically" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:308-311", "role": "missing-guard", "note": "if (!isStaticTarget(word) || word.includes('{')) { return force || unknownDirectoryHit(word.replace(/[$`{}~]/g, ''), force); } and in parseAdd: a -C target that is not static makes directory = null" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  'F=memory-bank/model-selection.local.yaml; git add -f \"$F\"',\n  'git add -f $(git ls-files --others --ignored --exclude-standard)',\n  'git add -f `cat list.txt`',\n  'git add -f memory-bank/{model-selection.local.yaml,}',\n  'D=memory-bank; git -C \"$D\" add -f model-selection.local.yaml',\n])('denies a forced add whose operand is expanded by the shell: %s', (command) => {\n  expect(kind(command)).toBe('deny');\n});\nit('still allows a non-forced add with a variable operand', () => {\n  expect(kind('git add \"$F\"')).toBe('allow');\n});"
+      },
+      "recommendation": "Treat an add operand or -C target that contains shell expansion syntax as unknown: with -f deny it (or apply the unknown-directory rule), without -f keep allowing it because git refuses ignored files without -f.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "Forced add with only exclude pathspecs (':!x') stages the whole tree",
+      "claim": "pathHits returns false for any exclude pathspec, but when every pathspec of a git add is an exclusion git matches the whole tree minus the excluded paths, so `git add -f ':!<other>'` stages the ignored personal file and the guard allows it.",
+      "trigger": "From any directory of the work tree: `git add -f ':!README.md'` (or `git add -f ':(exclude)src'`, `git add -f -- ':^docs'`). parseAdd: force=true, all=false, paths=[':!README.md']; pathHits collects flag 'exclude' and returns false at line 342; evaluate returns false and the command is allowed. git (>= 2.13, exclude-only pathspecs are applied to the whole tree, add uses PATHSPEC_PREFER_FULL) adds every file except README.md, including memory-bank/model-selection.local.yaml because -f overrides .gitignore.",
+      "impact": "Same effect as `git add -f .`, which the story edge case requires to be denied, written in an unusual form. Low because exclude-only adds are rare; would be medium if agents used exclusions to skip noisy files during a forced add.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 341,
+        "line_end": 342,
+        "symbol": "pathHits",
+        "snippet": "} else if (flag === \"exclude\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:341-342", "role": "sink", "note": "exclude pathspec counts as no hit" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:378-380", "role": "sink", "note": "evaluate only asks whether some positive operand hits; it never notices that all operands are exclusions" },
+        { "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:45", "role": "spec", "note": "`git add .` with `-f` -> denied" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:375", "role": "missing-guard", "note": "const positive = invocation.paths.filter((p) => !isExclude(p)); if (invocation.force && invocation.paths.length > 0 && positive.length === 0) { return true; }" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#EC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"git add -f ':!README.md'\", \"git add -f ':(exclude)src'\", \"git add -f -- ':^docs'\"])('denies a forced add with only exclude pathspecs: %s', (command) => {\n  expect(kind(command)).toBe('deny');\n});\nit('allows a non-forced exclude-only add', () => {\n  expect(kind(\"git add ':!README.md'\")).toBe('allow');\n});"
+      },
+      "recommendation": "When every operand of a forced add is an exclude pathspec, evaluate it as a whole-tree add (':/') and deny it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-null",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "Forced add of the file in another work tree (git -C outside the root) is allowed",
+      "claim": "absoluteHit treats a pathspec that resolves outside the work tree root of the session cwd (relativeToRoot returns null) as no hit, so `git -C <other work tree> add -f memory-bank/model-selection.local.yaml` or an absolute path into another work tree is allowed, and preToolUse returns allow before the guard when the cwd is in no work tree at all.",
+      "trigger": "Session cwd in the main checkout /home/u/orca/Clodus (root R1); command `git -C /home/u/orca/workspaces/Clodus/<worktree> add -f memory-bank/model-selection.local.yaml` (or `git -C ../<worktree> add -f memory-bank/model-selection.local.yaml`, or `git add -f /abs/<worktree>/memory-bank/model-selection.local.yaml` run with `-C` there). parseAdd sets directory to the other work tree, relativeToRoot(R1, dir, path) returns null at worktree.ts:162-163, absoluteHit returns false at line 368, the command is allowed and git stages the personal file of that work tree. With a cwd outside any repository, findWorktreeRoot returns null and pre-tool-use.ts:54-56 allows before the guard runs.",
+      "impact": "The project works with one git worktree per bolt (CLAUDE.md section 3), so acting on a sibling work tree with -C is a realistic flow; a forced add of the file by its exact name, which AC-2 requires to be denied, is allowed there. Would be lower if sessions never addressed other work trees.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 368,
+        "line_end": 368,
+        "symbol": "absoluteHit",
+        "snippet": "return rel !== null && relativeHit(rel, force, mode);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:367-368", "role": "sink", "note": "null (outside root) collapses to 'does not hit'" },
+        { "ref": "integrations/specsmd/src/hook/worktree.ts:162-163", "role": "source", "note": "relativeToRoot returns null for any path outside the root" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-127", "role": "source", "note": "-C target may point anywhere" },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:53-56", "role": "source", "note": "no root -> allow before the guard" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:367", "role": "missing-guard", "note": "if (rel === null) { const abs = resolveDirectory(directory, text); return abs.endsWith(`/${LOCAL_SETTINGS_PATH}`) || (force && unknownDirectoryHit(text, force)); }" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('denies a forced add of the file in another work tree', () => {\n  const root = realpathSync(makeRepo({ 'src/x.ts': 'x\\n' }));\n  const other = realpathSync(makeRepo({ 'src/x.ts': 'x\\n' }));\n  mkdirSync(join(other, 'memory-bank'), { recursive: true });\n  for (const command of [\n    `git -C ${other} add -f memory-bank/model-selection.local.yaml`,\n    `git -C ${other} add memory-bank/model-selection.local.yaml`,\n  ]) {\n    expect(checkLocalSettingsAdd(command, { root, cwd: root }).kind).toBe('deny');\n  }\n});"
+      },
+      "recommendation": "For a pathspec outside the session root, judge it against the file path of its own work tree (for example by the path suffix memory-bank/model-selection.local.yaml, or by treating the directory as unknown) instead of allowing it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "Global git options --attr-source and --shallow-file hide the add subcommand",
+      "claim": "GLOBAL_WITH_VALUE of the guard lacks the value-taking global options --attr-source and --shallow-file that git-rules.ts lists, and any unknown global option is skipped as a flag, so the option value is taken as the subcommand, parseAdd returns null and the add is never evaluated.",
+      "trigger": "`git --attr-source HEAD add -f memory-bank/model-selection.local.yaml` (or `git --shallow-file x add -f memory-bank/model-selection.local.yaml`). parseAdd skips '--attr-source' as a flag at line 130, breaks on 'HEAD' at line 116, ADD_COMMANDS.has('HEAD') is false, returns null, the guard allows. git consumes HEAD as the attribute source, runs `add -f` and stages the file. checkGit parses the call correctly (git-rules.ts:492-502) but has no rule for add operands.",
+      "impact": "A forced add of the file by name passes with an uncommon global option. Low because the options are rare; the same drift happens for any value-taking global option git adds later, because unknown global options fail open here while the add options fail closed.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 20,
+        "line_end": 29,
+        "symbol": null,
+        "snippet": "const GLOBAL_WITH_VALUE = new Set(["
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:119-131", "role": "sink", "note": "unknown global option advances by one word" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:492-502", "role": "rule", "note": "the sibling parser lists --attr-source and --shallow-file as value-taking" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:583-585", "role": "rule", "note": "the sibling parser marks any other dash word as unresolved instead of guessing" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:129-131", "role": "missing-guard", "note": "add \"--attr-source\" and \"--shallow-file\" to GLOBAL_WITH_VALUE; for a dash word that is neither a known flag nor a known value option, treat the call as a possible add with force (fail closed) or reuse parseGitCall from git-rules.ts" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  'git --attr-source HEAD add -f memory-bank/model-selection.local.yaml',\n  'git --shallow-file x add -f memory-bank/model-selection.local.yaml',\n])('denies an add behind a value-taking global option: %s', (command) => {\n  expect(kind(command)).toBe('deny');\n});"
+      },
+      "recommendation": "Share one global-option parser with git-rules.ts (or keep the lists identical) and fail closed on unknown global options before an add.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "POSIX bracket classes in a forced pathspec glob are translated wrongly",
+      "claim": "wildcardToRegExp closes a bracket expression at the first ']' after it, so git wildmatch classes such as '[[:lower:]]' or '[[:alpha:]]' become a different regular expression that does not match the file, and a forced glob git expands to the personal file is allowed.",
+      "trigger": "From the root: `git add -f '[[:lower:]]*'` or `git add -f 'memory-bank/model-selection.local.y[[:alpha:]]ml'`. For '[[:lower:]]*' the class body becomes '[:lower:' and the regex is ^[[:lower:]\\].*$, which needs a literal ']' after one of '[:lower'; neither 'memory-bank' nor the file matches, patternCovers returns false and the guard allows. git wildmatch treats [[:lower:]] as any lower-case letter, '*' crosses '/', so the pathspec covers memory-bank/model-selection.local.yaml and -f stages it.",
+      "impact": "A forced glob in an uncommon but valid syntax stages the file. Low because POSIX classes are rarely typed in git add; the same body parsing also mistranslates '[!]a]' (negated ']').",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 209,
+        "line_end": 221,
+        "symbol": "wildcardToRegExp",
+        "snippet": "const close = pattern.indexOf(\"]\", at + 2);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:209-221", "role": "sink", "note": "class body ends at the first ']' after at+2; '[:name:]' is not recognized" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:234-247", "role": "sink", "note": "a regex that does not match is 'not covered'; only a thrown error counts as covering" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:209", "role": "missing-guard", "note": "if (/\\[:[a-z]+:\\]/.test(pattern)) { return-covering (fail closed) } or translate [:alpha:], [:lower:], [:upper:], [:digit:], [:alnum:], [:space:], [:punct:] to JS classes before closing the bracket" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"git add -f '[[:lower:]]*'\", \"git add -f 'memory-bank/model-selection.local.y[[:alpha:]]ml'\"])('denies a forced glob with a POSIX class that covers the file: %s', (command) => {\n  expect(kind(command)).toBe('deny');\n});\nit('allows a POSIX class glob that cannot cover the file', () => {\n  expect(kind(\"git add -f 'src/[[:digit:]]*.ts'\")).toBe('allow');\n});"
+      },
+      "recommendation": "Translate wildmatch bracket expressions including POSIX character classes, or treat a bracket expression the translator does not fully understand as covering the file when -f is present.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "catastrophic-backtracking",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "Forced glob with many wildcards makes the guard regex backtrack past the hook timeout",
+      "claim": "wildcardToRegExp emits one '.*' per '*' with no limit and the result runs on V8's backtracking engine, so a forced pathspec with many '*?' pairs and a non-matching tail takes combinatorial time against the 38-character file path, the hook exceeds its 15 s timeout and the tool call proceeds without any guard decision.",
+      "trigger": "`git add -f '*?*?*?*?*?*?*?*?*?*?*?*?*?*?*?*?*?*?*?*?#'`. GLOB_CHARS matches, patternCovers builds ^.*..*..*. ... #$ (20 '.*.' groups) and tests it against 'memory-bank' and 'memory-bank/model-selection.local.yaml'; with no '#' in the subject the engine tries on the order of C(37,19) splits. The hook entry in .claude/settings.json has timeout 15, after which the command runs unguarded (git rules included).",
+      "impact": "The whole pre-tool-use guard is skipped for that command, not only the local settings rule. Low because the pattern is contrived; the trigger is in the command text the guarded session writes, so it is also an evasion path (overlap with the security role noted in unknowns).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 205,
+        "line_end": 206,
+        "symbol": "wildcardToRegExp",
+        "snippet": "source += \".*\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:205-208", "role": "sink", "note": "unbounded '.*' and '.' per wildcard" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:241-244", "role": "sink", "note": "regex run against each parent of the file" },
+        { "ref": ".claude/settings.json:9-10", "role": "rule", "note": "pre-tool-use hook timeout 15 seconds" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:198-200", "role": "missing-guard", "note": "collapse runs of '*' and '?' (e.g. '*?' -> one '.+' bound), or match with a linear wildcard matcher (two-pointer star matching) instead of RegExp, or fail closed when the pattern has more than N wildcards" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('decides a forced glob with many wildcards quickly', () => {\n  const pattern = '*?'.repeat(20) + '#';\n  const started = Date.now();\n  const result = kind(`git add -f '${pattern}'`);\n  expect(Date.now() - started).toBeLessThan(1000);\n  expect(['allow', 'deny']).toContain(result);\n}, 5000);"
+      },
+      "recommendation": "Match wildcard pathspecs with a linear-time matcher or bound the number of wildcards, so the guard always decides within the hook timeout.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "case-insensitive-path",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "Case-insensitive pathspec matching (--icase-pathspecs, core.ignorecase) is not considered",
+      "claim": "namesFile and coversLiteral compare the root-relative path case-sensitively, while git matches pathspecs case-insensitively under the global option --icase-pathspecs, the environment variable GIT_ICASE_PATHSPECS=1 and core.ignorecase on case-insensitive file systems, so a differently cased forced add of the file or its directory is allowed.",
+      "trigger": "`git --icase-pathspecs add -f MEMORY-BANK` (or `GIT_ICASE_PATHSPECS=1 git add -f Memory-Bank`): parseAdd skips --icase-pathspecs as an unknown flag, relativeHit('MEMORY-BANK') is false, the command is allowed and git matches the memory-bank directory case-insensitively and stages the ignored file. On macOS or Windows (default core.ignorecase=true; tech-stack ships darwin and windows binaries): `git add -f Memory-Bank/model-selection.local.yaml`.",
+      "impact": "A forced add spelled with other letter case stages the file. Needs a case-insensitive mode plus -f, so low; would be medium if the guard runs mainly on macOS workstations.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 178,
+        "line_end": 180,
+        "symbol": "namesFile",
+        "snippet": "return rel === LOCAL_SETTINGS_PATH;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:178-186", "role": "sink", "note": "exact-case comparison in namesFile and coversLiteral" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:129-131", "role": "source", "note": "--icase-pathspecs is skipped without effect; assignments such as GIT_ICASE_PATHSPECS are not read" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:523", "role": "rule", "note": "--icase-pathspecs is a known global option in the sibling parser" },
+        { "ref": "memory-bank/standards/tech-stack.md:36", "role": "rule", "note": "release binaries for linux / darwin / windows" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:297", "role": "missing-guard", "note": "compare lower-cased rel with lower-cased LOCAL_SETTINGS_PATH when force is set (or always), since a false deny costs less than a staged personal file" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  'git --icase-pathspecs add -f MEMORY-BANK',\n  'GIT_ICASE_PATHSPECS=1 git add -f Memory-Bank',\n  'git add -f Memory-Bank/Model-Selection.local.yaml',\n])('denies a forced add that matches the file case-insensitively: %s', (command) => {\n  expect(kind(command)).toBe('deny');\n});"
+      },
+      "recommendation": "Compare paths case-insensitively for forced adds (at least when an icase mode or a case-insensitive platform is possible).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "git update-index --add stages the ignored file and is not guarded",
+      "claim": "The guard recognizes only the subcommands add and stage, but `git update-index --add <path>` stages an untracked file without consulting .gitignore, so the personal file can be staged by name with no -f and the guard allows it.",
+      "trigger": "`git update-index --add memory-bank/model-selection.local.yaml` from the root: parseAdd reads subcommand 'update-index', ADD_COMMANDS.has is false, returns null, the guard allows; update-index adds the file to the index (it does not apply exclude rules), and the next `git commit` records it.",
+      "impact": "The file is committed through a plumbing command; .gitignore gives no protection on this path. Low because update-index is rarely used for ordinary staging.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 30,
+        "line_end": 30,
+        "symbol": null,
+        "snippet": "const ADD_COMMANDS = new Set([\"add\", \"stage\"]);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:133-135", "role": "sink", "note": "any other subcommand returns null (allowed)" },
+        { "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:17-18", "role": "spec", "note": "personal choices are never committed by accident" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:133", "role": "missing-guard", "note": "if (words[index] === 'update-index' && rest.includes('--add')) { evaluate the operands as a forced add }" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('denies git update-index --add of the file', () => {\n  expect(kind('git update-index --add memory-bank/model-selection.local.yaml')).toBe('deny');\n  expect(kind('git update-index --add -- memory-bank/model-selection.local.yaml')).toBe('deny');\n});"
+      },
+      "recommendation": "Treat `git update-index --add` operands like a forced add.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "local-settings-commit-guard#AC-2",
+      "title": "git add behind env, xargs, sudo, nice or timeout is not evaluated",
+      "claim": "parseAdd evaluates a simple command only when its first word is git, and the shell parser strips only command, exec, nohup and time, so `env git add -f <file>`, `xargs git add -f`, `timeout 10 git add -f <file>` and similar wrappers reach git without the guard looking at them.",
+      "trigger": "`env git add -f memory-bank/model-selection.local.yaml` or `echo memory-bank/model-selection.local.yaml | xargs git add -f`: words[0] is 'env' (resp. 'xargs'), baseName != 'git', parseAdd returns null, the guard allows and git stages the file.",
+      "impact": "Forced add of the file by name through a common wrapper passes. Low: git-rules.ts documents indirect calls as best effort with repository hooks as the backstop, but git-hook.ts has no backstop rule for this file, so nothing else stops it.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 109,
+        "line_end": 111,
+        "symbol": "parseAdd",
+        "snippet": "if (baseName(words[0] ?? \"\") !== \"git\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:109-111", "role": "sink", "note": "" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:41-56", "role": "source", "note": "RESERVED strips command, exec, nohup, time but not env, xargs, sudo, nice, timeout" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1-3", "role": "rule", "note": "indirect calls are best effort; repository hooks are the backstop" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:109", "role": "missing-guard", "note": "skip a leading env [-i|-u NAME|NAME=VALUE]..., nice [-n N], timeout [opts] DURATION, sudo [opts], xargs [opts] before checking for git" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  'env git add -f memory-bank/model-selection.local.yaml',\n  'timeout 10 git add -f memory-bank/model-selection.local.yaml',\n  'echo x | xargs git add -f memory-bank/model-selection.local.yaml',\n])('denies a wrapped add of the file: %s', (command) => {\n  expect(kind(command)).toBe('deny');\n});"
+      },
+      "recommendation": "Unwrap the usual command prefixes (env, nice, timeout, sudo, xargs) before deciding that a simple command is not git, or add a pre-commit backstop for the file.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does V8 irregexp finish the regex of the catastrophic-backtracking finding within 15 s on the CI and developer hardware, and does Claude Code run the tool call after a hook timeout?",
+      "why_unresolved": "The role cannot run node or ad-hoc tests; the estimate is from the regex shape. The backtracking path is also an evasion vector for the security role."
+    },
+    {
+      "question": "Exact git behavior for exclude-only pathspecs in git add and for --attr-source with a separate value on the git version in use.",
+      "why_unresolved": "Running git outside the read-only allowlist (git init, git add -n in a scratch repository) is not permitted for this role; findings rely on git documentation and source behavior since 2.13 and 2.42."
+    },
+    {
+      "question": "Should the guard also protect the file against a command line that first edits .gitignore (sed -i '/model-selection.local.yaml/d' .gitignore && git add -A)?",
+      "why_unresolved": "Plan D3 assumes the .gitignore entry of AC-1 and allows git add -A by AC-3; whether a same-line .gitignore edit is in scope is a design decision, not reported as a finding."
+    }
+  ]
+}
