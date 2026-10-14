@@ -3,16 +3,16 @@ id: model-resolution-discovery
 unit: model-resolution
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - model-discovery-command
   - availability-probe
   - personal-availability-discovery
   - discovery-staleness-check
 created: 2026-10-09T13:40:00Z
-started: null
+started: 2026-10-14T19:55:13Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: [model-resolution-cli]
 enables_bolts: [model-delegation-aidlc-wiring]
@@ -33,6 +33,16 @@ models:
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-resolution-discovery--model-selection
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/discover/types.ts
+    - integrations/specsmd/src/models/discover/candidates.ts
+    - integrations/specsmd/src/models/discover/probe.ts
+    - integrations/specsmd/src/models/discover/write.ts
+    - integrations/specsmd/src/models/discover/staleness.ts
+    - integrations/specsmd/src/models/discover/discover.ts
+    - integrations/specsmd/src/models/cli/discover.ts
+    - integrations/specsmd/src/models/cli/main.ts
 ---
 
 ## Bolt: model-resolution-discovery

@@ -2,7 +2,7 @@
 unit: model-resolution
 intent: model-selection
 created: 2026-10-14T17:08:16Z
-last_updated: 2026-10-14T19:50:18Z
+last_updated: 2026-10-14T19:55:13Z
 ---
 
 # Construction Log: model-resolution
@@ -28,8 +28,8 @@ last_updated: 2026-10-14T19:50:18Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | model-resolution-core | 5 stories | ✅ complete | - |
-| model-resolution-cli | 4 stories | [ ] planned | - |
-| model-resolution-discovery | 4 stories | [ ] planned | - |
+| model-resolution-cli | 4 stories | ✅ complete | - |
+| model-resolution-discovery | 4 stories | ⏳ in-progress | - |
 
 ## Execution History
 
@@ -47,6 +47,7 @@ last_updated: 2026-10-14T19:50:18Z
 | 2026-10-14T19:12:19Z | model-resolution-cli | stage-complete | implement → verify (conflicts c-f029d7722e3b, c-ed4f6cacb8d2 test-wrong, lock epochs 2-3; green-0-1 pass) |
 | 2026-10-14T19:50:02Z | model-resolution-cli | stage-complete | verify → report: round 1 escalate decision-needed, extra round fixed 10 findings (lock epoch 4, green-1-1), round 2 escalate decision-needed, settled (D30, 4 deferred, 1 accepted), decide done clean; 1 refuted, 7 accepted (1 accepted, 6 deferred) by Egor Morozov (delegated) |
 | 2026-10-14T19:50:18Z | model-resolution-cli | complete | CP-C approved by Egor Morozov (delegated); complete-check pass; all 5 stages done |
+| 2026-10-14T19:55:13Z | model-resolution-discovery | started | Stage 1: plan |
 
 ## Execution Summary
 
