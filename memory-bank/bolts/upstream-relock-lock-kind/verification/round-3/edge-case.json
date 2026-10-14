@@ -1,0 +1,263 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 3,
+  "role": "edge-case",
+  "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
+  "reviewed_tree": "77350ae6d69d271de7abf6099e72f4a235a025ad",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+      "verdict": "reviewed",
+      "note": "resolveCommit now forces core.warnAmbiguousRefs=true via -c (highest config precedence), so the ambiguity check no longer depends on repository config. runUpstreamLock preconditions, flag pairing, base_commit pass-through, state update. ctx.root is the git toplevel (context.ts:63), so ls-tree paths and <commit>:<path> agree. The ref is not related to base_commit or to the bolt's own commits: the ancestry part is the deferred f-56876a0d3753; a ref that contains the bolt's own commits (HEAD, the bolt branch) is reported as a new finding. The access() probe maps every error to 'no lock' (low finding)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "reviewed",
+      "note": "--upstream and optional --approved-by; pairing enforced in runLock (commands-gates.ts:452-457)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only: ambiguous branch/tag with core.warnAmbiguousRefs=false refused with exit 2."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only; the no-lock assertion at :270 still matches any output containing 'lock' (previous f-aad1cff49883)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only: removal of a file an earlier upstream entry listed (:128), bolt-authored removal still refused (:150), GitError on unreadable blob (:177). The fixtures simulate merges by writing files without merge commits, which is why an ancestry check was deferred (vc-01-plan.md:220-222)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "reviewed",
+      "note": "existsAt/blobAt now throw GitError for any non-zero git exit; existedBefore accepts a removal when the path exists at base_commit or at the commit of an earlier upstream entry that lists it (only entries listing the path are probed, and existsAt guards entries that listed a file absent from their ref). An earlier upstream commit that is no longer in the object store makes ls-tree fail and the command abort with GitError, which is safe (refuses rather than accepts). Modified file absent from the ref goes to the additive check: AC-2 intended behavior (story line 25). A ref-equal modified file skipping the additive check is the documented residual risk (vc-01-plan.md:152-153), but see the new finding for a ref that is the bolt's own HEAD."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/types.ts",
+      "verdict": "reviewed",
+      "note": "new kind member and optional ref/commit; the only switch on kind outside validateTestLock is existedBefore (lock.ts:512), which handles it."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts",
+      "verdict": "reviewed",
+      "note": "read for intended behavior only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "reviewed",
+      "note": "humanOnlyCommand upstream branch; bypass analysis left to the security role."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/test-lock.schema.json",
+      "verdict": "reviewed",
+      "note": "if/then requirement of ref, commit, approved_by matches validateTestLock (lock.ts:860-865)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-08e38fb1a993",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:598-605 refuses a removed file that exists neither at base_commit nor at an earlier upstream entry commit listing it"
+    },
+    {
+      "id": "f-23e42f4d7bea",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:183 observes acceptance of a non-additive modified file equal to the ref"
+    },
+    {
+      "id": "f-54b919639d44",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:598-605 with baseCommit passed at integrations/specsmd/src/gate/loop/commands-gates.ts:405"
+    },
+    {
+      "id": "f-56876a0d3753",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:385 resolves the ref with no ancestry check against base_commit or HEAD (deferred by decision, vc-01-plan.md:220-222)"
+    },
+    {
+      "id": "f-64ebc224d3b4",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:488 and :545 throw GitError with argv, status and stderr"
+    },
+    {
+      "id": "f-81735e3a3763",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:347-352 passes -c core.warnAmbiguousRefs=true to rev-parse; test lock-upstream-command-round2.test.ts:42"
+    },
+    {
+      "id": "f-9652a394f548",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:501-521 accepts the commit of an earlier upstream entry listing the path; test lock-upstream-round2.test.ts:128"
+    },
+    {
+      "id": "f-9b4874ce9c46",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:598-605"
+    },
+    {
+      "id": "f-aad1cff49883",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:270 still asserts only toMatch(/lock/i)"
+    },
+    {
+      "id": "f-ad8b5b29f9e2",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:510-519; test lock-upstream-round2.test.ts:128"
+    },
+    {
+      "id": "f-ca961a998f04",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:366-370 refuses an ambiguous ref, and the warning is now forced on"
+    },
+    {
+      "id": "f-cabf45b66395",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:205"
+    },
+    {
+      "id": "f-cda06b267291",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:612-622: a modified file absent from or different from the ref still goes to the additive check and is accepted when additive; unchanged since the refutation (AC-2 behavior)"
+    },
+    {
+      "id": "f-e261cf5719e2",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:347-352 forces core.warnAmbiguousRefs=true"
+    },
+    {
+      "id": "f-f91503f6b390",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/gate/tests/lock.ts:531-533 decides absence from ls-tree output; any non-zero exit is thrown at :487-493 and :544-550"
+    }
+  ],
+  "findings": [
+    {
+      "category": "ref-contains-bolt-work",
+      "rule": "upstream-lock-epoch#AC-2",
+      "title": "A ref that contains the bolt's own commits (HEAD) skips the additive check",
+      "claim": "Nothing stops <ref> from naming a commit that includes the bolt's own work (HEAD, the bolt branch, or any descendant of a bolt commit), so test edits the bolt committed itself are treated as 'brought verbatim by the base branch': modified files equal to the commit skip the additive check and base test files the bolt deleted are accepted as removed.",
+      "trigger": "Locked bolt with base_commit B; a.test.ts (present at B, locked) has a test removed and b.test.ts (present at B) is deleted, and both changes are committed on the bolt branch. `aidlc-gate lock --upstream HEAD --approved-by x` runs: resolveCommit returns HEAD's commit (commands-gates.ts:385); for a.test.ts blobAt returns the committed bytes equal to the work tree, so the condition at lock.ts:612-615 is false and no additive violation is pushed; for b.test.ts blobAt is null and existsAt(B) is true (lock.ts:598-601), so it is accepted. The epoch is written with both files. Observed: accepted; expected: a.test.ts refused with 'test removed', b.test.ts refused.",
+      "impact": "The oracle loses tests the base branch never touched, under a recorded upstream approval, contradicting vc-01-plan.md:149-151 ('the form cannot remove tests, lower assertions or add skip markers to files the merge did not bring verbatim'). A plausible mistake for an owner who passes the merge result (HEAD or the bolt branch name) instead of the base branch. Mitigated by the human-only hook and the printed file list, hence medium; the deferred follow-up 'require the upstream commit to be an ancestor of HEAD' (vc-01-plan.md:221) would not close it, since HEAD is its own ancestor.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 612,
+        "line_end": 623,
+        "symbol": "createUpstreamLock",
+        "snippet": "      blob === null ||"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:337-372",
+          "role": "source",
+          "note": "resolveCommit accepts any single commit, including HEAD or the bolt's own branch"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:612-623",
+          "role": "sink",
+          "note": "a modified file equal to the commit is accepted without the additive check"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:595-605",
+          "role": "sink",
+          "note": "a removed file absent at the commit and present at base is accepted"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:385",
+          "role": "missing-guard",
+          "note": "Guard after resolving: refuse when the commit contains a commit of the bolt's first-parent line, e.g. `const own = (await exec([\"git\",\"rev-list\",\"--first-parent\",`${state.base_commit}..HEAD`], ...)).stdout.split(\"\\n\").filter(Boolean); const brought = new Set((await exec([\"git\",\"rev-list\",`${state.base_commit}..${commit}`], ...)).stdout.split(\"\\n\")); if (own.some((c) => brought.has(c))) throw new UsageError(`ref ${ref} contains commits of this bolt; give the base branch`);` (at minimum refuse commit === HEAD's commit)."
+        },
+        {
+          "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:149-153",
+          "role": "spec",
+          "note": "security property and residual risk limited to files brought verbatim by <ref>, which presumes <ref> is the base branch"
+        },
+        {
+          "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:25",
+          "role": "spec",
+          "note": "AC-2: a modified file that differs from <ref> must pass the additive check"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"refuses a ref that is the bolt's own HEAD\", async () => {\n  const cwd = makeRepo({ \"a.test.ts\": source([\"one\", \"two\"]), \"b.test.ts\": source([\"beta\"]) });\n  const base = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  const previous = await lockOf(cwd);\n  writeFiles(cwd, { \"a.test.ts\": source([\"one\"]) });\n  gitSync(cwd, \"rm\", \"-q\", \"b.test.ts\");\n  gitSync(cwd, \"add\", \"-A\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"bolt edits its tests\");\n  const head = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  // expected: refused (via the CLI guard, or by createUpstreamLock when given the bolt line)\n  await expect(createUpstreamLock(options(cwd, previous, head, base))).rejects.toBeInstanceOf(LockRefusedError);\n});"
+      },
+      "recommendation": "Refuse a ref whose commit includes commits of the bolt's own first-parent line since base_commit (at least refuse HEAD itself), so that only base-branch content can justify skipping the additive check; decide together with the deferred ancestry follow-up of f-56876a0d3753.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Any error probing the lock file is reported as 'tests have not been locked yet'",
+      "claim": "The access() probe maps every failure (EACCES, EIO, ENOTDIR) to false, so a lock file that exists but cannot be stat'ed is reported as missing; hidden error types: permission denied, I/O error, path component not a directory.",
+      "trigger": "State has lock_epoch 5 and test-lock.json exists, but the verification directory lost its execute permission (or the file system returns EIO). access() rejects, hasFile is false (commands-gates.ts:386-389), and the command exits 3 with 'no test lock to re-lock: the tests have not been locked yet' although state.lock_epoch is 5.",
+      "impact": "The bolt owner gets a misleading cause and may conclude the lock was lost; no data is written, so harm is limited to diagnosis. Rare trigger, low.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+        "line_start": 386,
+        "line_end": 389,
+        "symbol": "runUpstreamLock",
+        "snippet": "      () => false,"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:386-394",
+          "role": "source",
+          "note": "every access() rejection becomes the 'not locked yet' condition"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:387",
+          "role": "missing-guard",
+          "note": "Guard: `(error: unknown) => { if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return false; throw error; }` so only absence maps to the no-lock refusal and other errors reach readLock's typed handling."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not report an unreadable lock directory as no lock\", async () => {\n  const project = await locked();\n  mergeUpstream(project, ADDED);\n  chmodSync(dirname(join(project.root, LOCK)), 0o600);\n  try {\n    const run = await upstreamLock(project);\n    expect(output(run)).not.toMatch(/not been locked yet/);\n  } finally {\n    chmodSync(dirname(join(project.root, LOCK)), 0o755);\n  }\n});"
+      },
+      "recommendation": "Treat only ENOENT as a missing lock and let other file-system errors surface with their cause.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is a ref that contains the bolt's own commits (HEAD, the bolt branch) also a security concern for laundering locked test edits through a human approval?",
+      "why_unresolved": "Exploitability and the strength of the human-only hook are the security role's analysis; the edge-case finding records the unhandled input only."
+    },
+    {
+      "question": "Will the deferred ancestry rule (commit ancestor of HEAD) be combined with a rule excluding the bolt's own commits?",
+      "why_unresolved": "vc-01-plan.md:220-222 records only the ancestor-of-HEAD follow-up, which HEAD itself satisfies."
+    }
+  ]
+}

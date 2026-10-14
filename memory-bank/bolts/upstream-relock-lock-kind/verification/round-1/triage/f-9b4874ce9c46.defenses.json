@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-9b4874ce9c46",
+  "lens": "defenses",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528",
+      "note": "a removed file is refused only when <commit>:<path> exists; no other guard sits between the snapshot and the new epoch"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:34-35",
+      "note": "FR-1 requires that a removed test file absent from <ref> is accepted and re-snapshotted"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:26",
+      "note": "AC-3 (the finding's spec_ref) asks for refusal of a removed file only when it is present in <ref>"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:40",
+      "note": "the plan states the same rule: removed accepted only when <commit>:<path> does not exist"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:147-153",
+      "note": "the upstream form is denied to role runs and stays a human-approved command"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the upstream re-lock must refuse deleting a locked test file that the ref never contained. lock.ts:525-528 refuses a removal only when the blob exists in the commit, which is exactly what FR-1 (requirements.md:34-35), AC-3 (story line 26) and plan step 3 (vc-01-plan.md:40) specify, and the form itself is gated to humans at bash-rules.ts:147-153. The behavior is the specified one, so the missing merge-base/ancestry check is a spec design gap for the human reviewer, not a defect against the cited criterion AC-3."
+}

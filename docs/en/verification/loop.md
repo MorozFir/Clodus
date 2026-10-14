@@ -174,6 +174,7 @@ how the test names are obtained.
 | epoch 1 | after the red gate of stage 2 | records the approved oracle |
 | `extension` | after `red --findings` in the fix loop | additive only: no test file or test name removed (names compared as in 7.2), assertion count per file not lower, skip markers not higher |
 | `amendment` | after a conflict resolved as `test-wrong` | the listed test files may change once; the approval is recorded with `approved_by` |
+| `upstream` | after the base branch was merged into the bolt branch (`lock --upstream`, section 7.4) | changed test files must equal the merged ref or be explained by its history; a hand-merged file passes the additive check; the approval is recorded with `approved_by` |
 
 The green gate and `aidlc-gate complete-check` recompute the hashes of every file matching `test_globs`. An added,
 removed or modified test file since the lock is tamper: exit code `4`, immediate escalation, because a changed locked
@@ -317,6 +318,60 @@ The following cases are known and accepted; most of them fail closed (refused lo
 | Skip markers | A project pattern with a blank before `(` or around `.` never matches the compact view | Write patterns without blanks |
 | Conditional files | The all-conditional rule needs every scanned test to be conditionally skipped; unresolved titles or aliased test functions do not count | A changed runner-listed file of that kind is refused as `runner` -> `scan`; an amendment covers it |
 
+### 7.4 Re-lock after merging the base branch
+
+When the base branch is merged into the work branch of a bolt with a lock, the merge adds, changes or removes test files
+the bolt did not write, and the next green gate fails on its tamper step (exit code `4`, phase `awaiting-human`).
+`extension` and `amendment` do not cover such changes; the upstream form of `lock` does.
+
+Procedure:
+
+1. Merge the base branch (for example `dev`) into the work branch.
+2. `aidlc-gate lock --bolt <id> --upstream <ref> --approved-by <name>`, where `<ref>` is the merged ref
+   (`dev`, `origin/dev`, a full ref name or a commit id). Allowed in phases `awaiting-human` and `implementing`; the
+   phase does not change.
+3. After a tamper escalation: `aidlc-gate resume --bolt <id> --approved-by <name>` returns to `implementing`.
+4. `aidlc-gate green --bolt <id>` passes the tamper step against the new epoch.
+
+The command compares every test file matching `test_globs` with the previous epoch and checks each changed file against
+the commit `<ref>` resolves to:
+
+| Change | Accepted when | Refused message |
+|--------|---------------|-----------------|
+| added | the file exists in `<ref>` with the same bytes | `added file is absent from <ref>`, `added file differs from <ref>` |
+| modified | the file equals `<ref>:<path>`, or (hand-merged) it passes the additive check of the previous epoch (names, assertion count, skip markers, as for `extension`) | the additive messages of the file |
+| removed | the file is absent from `<ref>` and its path is known: it exists at `base_commit`, at the commit of an earlier `upstream` entry that lists it, or in the history of `<ref>` | `removed file is present in <ref>`, `removed file does not exist at the base commit <id>` |
+
+One refused file refuses the whole command with one message per file; nothing is written. Other refusals: no changed
+test file (`nothing to re-lock`), no lock yet, another phase, `--upstream` without `--approved-by` or the reverse, a ref
+that starts with `-` or names no commit (`unknown ref`), and a ref that matches several refs (`ambiguous ref`; give a
+full ref name or a commit id). The ambiguity check does not depend on `core.warnAmbiguousRefs` of the repository. Git
+runs as an argument array with the command timeout; there is no network access.
+
+On success the command writes only `verification/test-lock.json` and one `lock` history event in `state.json`
+(`lock_epoch` set, `updated` kept). The new epoch re-snapshots all test files and appends an entry to `amendments`:
+
+| Field | Value |
+|-------|-------|
+| `epoch` | previous epoch + 1 |
+| `kind` | `upstream` |
+| `ref` | `<ref>` as given |
+| `commit` | full commit id `<ref>` resolved to |
+| `approved_by` | `<name>` |
+| `files` | sorted paths of the accepted added, modified and removed files |
+
+Later tamper checks, extensions and upstream epochs compare against this snapshot. The form records a human approval:
+`aidlc-hook pre-tool-use` denies it inside role runs (section 12); plain `lock` is unchanged.
+
+Known limitations (deferred to a follow-up fix of the gate):
+
+| Area | Limitation |
+|------|------------|
+| Guard | The role-run guard matches literal words. A `lock` call is treated as upstream when an argument contains `upstream`, `$` or a backtick, but a `lock` word built by shell expansion (`$'lock'`, `{lock,}`) and `aidlc-gate` started through `env`, `npx`, `sudo` or another launcher are not recognized. The same holds for every human-only command |
+| Ref ancestry | `<ref>` is not checked to be an ancestor of `HEAD`, and a ref that contains commits of the bolt branch (for example `HEAD`) lets modified bolt tests through as "equal to the ref" without the additive check |
+| Removals | A removal is accepted when the path appears anywhere in the history of `<ref>`, including a bolt test re-created at a path the base branch once had |
+| Pathspecs | Paths are passed to `git ls-tree` and `git log` as ordinary pathspecs; glob characters in a test path can widen a match |
+
 ## 8. Green gate
 
 `aidlc-gate green --bolt <id>` runs these steps in order and records them in
@@ -435,7 +490,7 @@ stateDiagram-v2
 ## 12. Checkpoints and escalation
 
 Human decisions are recorded with `--approved-by <name>` by the main session; `aidlc-hook pre-tool-use` denies
-`checkpoint`, `resume`, `abort`, `finding accept` and `conflict resolve` inside role runs.
+`checkpoint`, `resume`, `abort`, `finding accept`, `conflict resolve` and `lock --upstream` inside role runs.
 
 | Checkpoint | Stage | The human approves | Command on approval |
 |------------|-------|--------------------|---------------------|
