@@ -3,20 +3,20 @@ id: round-budget-gate-0d16ae8f
 unit: round-budget
 intent: gate-round-budget-0d16ae8f
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - raise-loop-budget
   - fix-round-on-selected-findings
-created: 2026-10-11T13:29:00Z
-started: 2026-10-11T13:32:14Z
-completed: null
-current_stage: implement
+created: 2026-10-11T13:29:00.000Z
+started: 2026-10-11T13:32:14.000Z
+completed: "2026-10-14T16:57:26Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-11T13:34:55Z
+    completed: 2026-10-11T13:34:55.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-11T14:22:00Z
+    completed: 2026-10-11T14:22:00.000Z
     artifact: vc-02-test-plan.md
 requires_bolts: []
 enables_bolts:
