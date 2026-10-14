@@ -2,11 +2,11 @@
 id: stability-bolt-tests
 unit: stability-scope
 intent: gate-stability-scope-e4146226
-status: draft
+status: complete
 priority: must
-created: 2026-10-14T13:48:21Z
+created: 2026-10-14T13:48:21.000Z
 assigned_bolt: stability-scope-bolt-tests-e4146226
-implemented: false
+implemented: true
 ---
 
 # Story: stability-bolt-tests
