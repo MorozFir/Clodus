@@ -3,29 +3,34 @@ id: model-config-catalog
 unit: model-config
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - built-in-stage-catalogue
   - catalogue-coverage-check
-created: 2026-10-09T12:52:00Z
-started: 2026-10-14T16:00:33Z
-completed: null
-current_stage: report
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T16:00:33.000Z
+completed: "2026-10-14T17:02:33Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-14T16:01:59Z
+    completed: 2026-10-14T16:01:59.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-14T16:20:00Z
+    completed: 2026-10-14T16:20:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-14T16:32:57Z
+    completed: 2026-10-14T16:32:57.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-14T17:02:19Z
+    completed: 2026-10-14T17:02:19.000Z
     artifact: review-findings.md
-requires_bolts: [model-config-schema]
-enables_bolts: [model-resolution-core]
+  - name: report
+    completed: "2026-10-14T17:02:33Z"
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - model-config-schema
+enables_bolts:
+  - model-resolution-core
 requires_units: []
 blocks: false
 complexity:
@@ -39,7 +44,7 @@ models:
     source: rubric
     score: 8
     risk: []
-    rationale: "score 8 (2+2+2+2) -> medium"
+    rationale: score 8 (2+2+2+2) -> medium
     override_reason: null
   pin: null
 verification:

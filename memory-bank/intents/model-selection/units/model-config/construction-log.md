@@ -28,7 +28,7 @@ last_updated: 2026-10-14T15:46:31Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | model-config-schema | 5 stories | ✅ complete | - |
-| model-config-catalog | 2 stories | ⏳ in-progress | - |
+| model-config-catalog | 2 stories | ✅ complete | - |
 | model-config-local-precommit | 1 story | [ ] planned | added |
 
 ## Execution History
@@ -49,6 +49,7 @@ last_updated: 2026-10-14T15:46:31Z
 | 2026-10-14T16:20:00Z | model-config-catalog | stage-complete | test → implement (red-0-1 pass 30/30, lock epoch 1, CP-B approved by Egor Morozov, delegated) |
 | 2026-10-14T16:32:57Z | model-config-catalog | stage-complete | implement → verify (green-0-1 pass) |
 | 2026-10-14T17:02:19Z | model-config-catalog | stage-complete | verify → report: round 1 escalate decision-needed, extra round fixed 5 definition-fallback findings (lock epoch 2, green-1-1), round 2 done clean after 6 acceptances |
+| 2026-10-14T17:02:33Z | model-config-catalog | complete | CP-C approved by Egor Morozov (delegated); complete-check pass |
 
 ## Execution Summary
 
