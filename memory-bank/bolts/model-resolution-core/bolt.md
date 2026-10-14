@@ -3,21 +3,37 @@ id: model-resolution-core
 unit: model-resolution
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - complexity-rubric
   - layered-precedence-merge
   - constraint-clamping
   - unavailable-model-fallback
   - bolt-assignment-freeze
-created: 2026-10-09T12:52:00Z
-started: null
-completed: null
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T17:08:16.000Z
+completed: "2026-10-14T18:32:38Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [model-config-schema, model-config-catalog]
-enables_bolts: [model-resolution-cli]
-requires_units: [model-config]
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T17:10:09.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-14T17:29:06.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-14T17:48:12.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-14T18:32:32.000Z
+    artifact: review-findings.md
+requires_bolts:
+  - model-config-schema
+  - model-config-catalog
+enables_bolts:
+  - model-resolution-cli
+requires_units:
+  - model-config
 blocks: false
 complexity:
   avg_complexity: 3
@@ -30,9 +46,20 @@ models:
     source: rubric
     score: 7
     risk: []
-    rationale: "score 7 (3+1+1+2) -> medium"
+    rationale: score 7 (3+1+1+2) -> medium
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/complexity/rubric.ts
+    - integrations/specsmd/src/models/resolve/types.ts
+    - integrations/specsmd/src/models/resolve/errors.ts
+    - integrations/specsmd/src/models/resolve/bolt.ts
+    - integrations/specsmd/src/models/resolve/merge.ts
+    - integrations/specsmd/src/models/resolve/constraints.ts
+    - integrations/specsmd/src/models/resolve/availability.ts
+    - integrations/specsmd/src/models/resolve/resolve.ts
+    - integrations/specsmd/src/models/resolve/freeze.ts
 work_branch: feature/model-selection--construction--model-resolution-core--model-selection
 ---
 

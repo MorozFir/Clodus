@@ -1,0 +1,247 @@
+// EN: Resolution of one stage to an assignment and its byte-stable serialization.
+// RU: Разрешение одной стадии в назначение и его побайтно стабильная сериализация.
+import { resolveFromDefinition } from "../catalog/definition.js";
+import { ModelConfigError } from "../config/errors.js";
+import { mapEffort, mergeProfiles } from "../config/profiles.js";
+import { TIERS, type Effort, type Tier } from "../config/scales.js";
+import type { EffectiveProfile } from "../config/types.js";
+import { selectModel, tierCandidates } from "./availability.js";
+import {
+  checkExplicitModel,
+  checkModelBounds,
+  clampTier,
+  stageBounds,
+} from "./constraints.js";
+import { ResolutionError } from "./errors.js";
+import { mergeStage } from "./merge.js";
+import type {
+  Assignment,
+  BoltModels,
+  EffortSource,
+  FrozenAssignment,
+  ModelSource,
+  ResolveContext,
+} from "./types.js";
+
+const DEFAULT_COMPLEXITY: BoltModels["complexity"] = {
+  level: "medium",
+  source: "defaulted",
+};
+
+// EN: Client by precedence: option, personal file, project default, first client of the catalogue.
+// RU: Клиент по приоритету: параметр, персональный файл, значение проекта, первый клиент каталога.
+function chooseClient(context: ResolveContext): string {
+  const client =
+    context.client ??
+    context.personal.client ??
+    context.project.default_client ??
+    Object.keys(context.catalogue.clients)[0];
+  if (
+    client === undefined ||
+    !Object.hasOwn(context.catalogue.clients, client)
+  ) {
+    throw new ModelConfigError("model-catalog.yaml", [
+      {
+        path: `clients.${client ?? ""}`,
+        message: `client "${client ?? ""}" is not defined in the catalogue`,
+      },
+    ]);
+  }
+  return client;
+}
+
+function effectiveProfile(
+  context: ResolveContext,
+  client: string,
+): EffectiveProfile {
+  const { project, personal } = context;
+  return mergeProfiles(
+    context.catalogue.clients[client] ?? {
+      executor_kinds: [],
+      list_command: null,
+    },
+    Object.hasOwn(project.clients, client)
+      ? project.clients[client]
+      : undefined,
+    Object.hasOwn(personal.clients, client)
+      ? personal.clients[client]
+      : undefined,
+  );
+}
+
+function discoveryError(
+  stage: string,
+  tier: Tier,
+  client: string,
+  rejection: string | null,
+): ResolutionError {
+  const reason = rejection === null ? "" : ` (${rejection})`;
+  return new ResolutionError(
+    `stage ${stage}: no discovered models for client ${client}${reason}; run model discovery (model-setup)`,
+    { stage, tier },
+  );
+}
+
+/**
+ * EN: Frozen entry, else merge, constraints, availability and effort mapping; throws `ResolutionError` (exit 3)
+ * EN: or `ModelConfigError` (exit 5).
+ * RU: Замороженная запись, иначе слияние, ограничения, доступность и отображение усилия; бросает `ResolutionError`
+ * RU: (код 3) или `ModelConfigError` (код 5).
+ */
+export function resolveStage(
+  context: ResolveContext,
+  stage: string,
+): Assignment {
+  const frozenStages = context.frozen?.stages;
+  if (frozenStages !== undefined && Object.hasOwn(frozenStages, stage)) {
+    return { ...(frozenStages[stage] as Assignment), source: "frozen" };
+  }
+  const { catalogue, project, personal } = context;
+  const client = chooseClient(context);
+  const profile = effectiveProfile(context, client);
+  const complexity = context.bolt?.complexity ?? DEFAULT_COMPLEXITY;
+  const merged = mergeStage({
+    catalogue,
+    project,
+    personal,
+    pin: context.bolt?.pin ?? null,
+    stage,
+    level: complexity.level,
+  });
+  const bounds = stageBounds(project, stage);
+  const clamp = clampTier(merged.tier, bounds);
+  const listed = checkExplicitModel(merged.model, project, personal);
+  const outside =
+    listed.model === null
+      ? null
+      : checkModelBounds(listed.model, profile, bounds);
+  const explicit = {
+    model: outside === null ? listed.model : null,
+    note: listed.note ?? outside,
+  };
+  const notes = [clamp.note, explicit.note].filter(
+    (note): note is string => note !== null,
+  );
+
+  const build = (fields: {
+    tier: Tier;
+    model: string;
+    effort: Effort;
+    effortSource: EffortSource;
+    modelSource: ModelSource;
+    source: Assignment["source"];
+    notes: readonly string[];
+  }): Assignment => ({
+    stage,
+    client,
+    tier: fields.tier,
+    model: fields.model,
+    effort: fields.effort,
+    client_effort: mapEffort(profile, fields.effort),
+    complexity,
+    provenance: {
+      tier: merged.tierSource,
+      effort: fields.effortSource,
+      model: fields.modelSource,
+    },
+    notes: fields.notes,
+    source: fields.source,
+  });
+
+  // EN: Effort of the stage: a layer value, else personal tier effort, else the catalogue tier effort.
+  // RU: Усилие стадии: значение слоя, иначе персональное усилие уровня, иначе усилие уровня из каталога.
+  const effortFor = (tier: Tier): { effort: Effort; source: EffortSource } => {
+    if (merged.effort !== null && merged.effortSource !== null) {
+      return { effort: merged.effort, source: merged.effortSource };
+    }
+    const own = personal.tiers[tier]?.effort;
+    return own === undefined
+      ? { effort: catalogue.tier_effort[tier], source: "tier_effort" }
+      : { effort: own, source: "personal-tier" };
+  };
+
+  if (explicit.model !== null && merged.modelSource !== null) {
+    const { effort, source } = effortFor(clamp.tier);
+    return build({
+      tier: clamp.tier,
+      model: explicit.model,
+      effort,
+      effortSource: source,
+      modelSource: merged.modelSource,
+      source: "resolved",
+      notes,
+    });
+  }
+
+  const discovered = TIERS.some(
+    (tier) => tierCandidates(profile, tier).length > 0,
+  );
+  if (!discovered) {
+    const fallback = resolveFromDefinition(catalogue, stage, complexity.level, {
+      agentsDir: context.agentsDir,
+    });
+    const accepted =
+      fallback === null
+        ? null
+        : checkExplicitModel(fallback.model, project, personal);
+    if (accepted?.model == null) {
+      throw discoveryError(stage, clamp.tier, client, accepted?.note ?? null);
+    }
+    const { effort, source } = effortFor(clamp.tier);
+    return build({
+      tier: clamp.tier,
+      model: accepted.model,
+      effort,
+      effortSource: source,
+      modelSource: "definition",
+      source: "definition",
+      notes: clamp.note === null ? [] : [clamp.note],
+    });
+  }
+
+  const selected = selectModel({
+    stage,
+    tier: clamp.tier,
+    bounds,
+    policy: project.on_unavailable ?? "nearest-higher",
+    profile,
+    project,
+    personal,
+  });
+  const { effort, source } = effortFor(selected.tier);
+  return build({
+    tier: selected.tier,
+    model: selected.model,
+    effort,
+    effortSource: source,
+    modelSource: "profile",
+    source: "resolved",
+    notes: selected.note === null ? notes : [...notes, selected.note],
+  });
+}
+
+// EN: Copy with object keys sorted at every level; arrays keep their order.
+// RU: Копия с ключами объектов, отсортированными на каждом уровне; массивы сохраняют порядок.
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortKeys);
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([key, item]) => [key, sortKeys(item)]),
+    );
+  }
+  return value;
+}
+
+/**
+ * EN: JSON with keys sorted at every level, two-space indent and a trailing newline.
+ * RU: JSON с ключами, отсортированными на каждом уровне, отступом в два пробела и завершающим переводом строки.
+ */
+export function serializeAssignment(
+  value: Assignment | FrozenAssignment,
+): string {
+  return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
+}

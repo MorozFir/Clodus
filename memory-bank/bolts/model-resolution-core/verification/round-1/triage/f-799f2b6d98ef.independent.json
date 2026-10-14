@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-799f2b6d98ef",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:114-122",
+      "note": "checkEntry validates only tier, effort and model of an entry; client, client_effort, stage, provenance and notes are not checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:144-156",
+      "note": "only the schema id and the stages mapping are checked; stage keys are iterated without comparison to any stage set and the parsed value is cast to FrozenAssignment"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:88-91",
+      "note": "a frozen entry is spread verbatim into the returned Assignment with source frozen"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:241-244",
+      "note": "the plan requires the frozen file to be validated before use, including stage keys, and names the returned effort string as a later executor argument"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether readFrozenAssignment validates anything beyond tier, effort and model before resolveStage returns the entry. checkEntry at freeze.ts:114-122 checks only those three fields, the stage keys at freeze.ts:149-151 are never compared to a known set, and resolve.ts:90 spreads the unchecked entry into the result, so an unknown client or a non-string client_effort is returned with source frozen. This falls short of the plan Security Surface (vc-01-plan.md:241-242), which requires stage-key validation, and since no executor reads Assignment in this tree the reported low severity fits."
+}

@@ -2,11 +2,11 @@
 id: unavailable-model-fallback
 unit: model-resolution
 intent: model-selection
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:52:00Z
+created: 2026-10-09T12:52:00.000Z
 assigned_bolt: model-resolution-core
-implemented: false
+implemented: true
 ---
 
 # Story: unavailable-model-fallback

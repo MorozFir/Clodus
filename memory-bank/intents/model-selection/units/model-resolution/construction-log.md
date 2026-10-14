@@ -1,0 +1,58 @@
+---
+unit: model-resolution
+intent: model-selection
+created: 2026-10-14T17:08:16Z
+last_updated: 2026-10-14T18:32:46Z
+---
+
+# Construction Log: model-resolution
+
+## Original Plan
+
+**From Inception**: 3 bolts planned
+**Planned Date**: 2026-10-09T12:52:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| model-resolution-core | complexity-rubric, layered-precedence-merge, constraint-clamping, unavailable-model-fallback, bolt-assignment-freeze | tdd-verified-construction-bolt |
+| model-resolution-cli | resolve-command, doctor-command, complexity-command, legacy-executor-pin | tdd-verified-construction-bolt |
+| model-resolution-discovery | model-discovery-command, availability-probe, personal-availability-discovery, discovery-staleness-check | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| model-resolution-core | 5 stories | ✅ complete | - |
+| model-resolution-cli | 4 stories | [ ] planned | - |
+| model-resolution-discovery | 4 stories | [ ] planned | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-14T17:08:16Z | model-resolution-core | started | Stage 1: plan |
+| 2026-10-14T17:10:09Z | model-resolution-core | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated) |
+| 2026-10-14T17:29:06Z | model-resolution-core | stage-complete | test → implement (red-0-1 pass 55/55 not-implemented, lock epoch 1, CP-B approved by Egor Morozov, delegated) |
+| 2026-10-14T17:48:12Z | model-resolution-core | stage-complete | implement → verify (green-0-1 pass) |
+| 2026-10-14T18:32:32Z | model-resolution-core | stage-complete | verify → report: round 1 escalate decision-needed, extra round fixed 11 findings (lock epochs 2-3, conflict c-ebddd7e6bef8 test-wrong, green-1-1), round 2 done clean; 2 accepted, 6 deferred by Egor Morozov (delegated) |
+| 2026-10-14T18:32:46Z | model-resolution-core | complete | CP-C approved by Egor Morozov (delegated); complete-check pass; all 5 stages done |
+
+## Execution Summary
+
+| Metric | Value |
+|--------|-------|
+| Original bolts planned | 3 |
+| Current bolt count | 3 |
+| Bolts completed | 1 |
+| Bolts in progress | 0 |
+| Bolts remaining | 2 |
+| Replanning events | 0 |
+
+## Notes
+
+- model-resolution-core: six findings deferred to model-resolution-cli (f-de6043f7f488, f-08711a3c1662, f-0ad91d573339, f-a32bc594cc22, f-f964e9e29bfe) and to a model-config follow-up (f-8e6efecf638c); see the bolt's review-findings.md.
