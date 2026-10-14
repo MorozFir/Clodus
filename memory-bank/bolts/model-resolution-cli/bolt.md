@@ -3,19 +3,35 @@ id: model-resolution-cli
 unit: model-resolution
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - resolve-command
   - doctor-command
   - complexity-command
   - legacy-executor-pin
-created: 2026-10-09T12:52:00Z
-started: null
-completed: null
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T18:37:32.000Z
+completed: "2026-10-14T19:50:06Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [model-resolution-core]
-enables_bolts: [model-delegation-executors, model-delegation-run-records, model-resolution-discovery]
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T18:39:19.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-14T18:51:13.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-14T19:12:19.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-14T19:50:02.000Z
+    artifact: review-findings.md
+requires_bolts:
+  - model-resolution-core
+enables_bolts:
+  - model-delegation-executors
+  - model-delegation-run-records
+  - model-resolution-discovery
 requires_units: []
 blocks: false
 complexity:
@@ -28,11 +44,22 @@ models:
     level: high
     source: rubric
     score: 7
-    risk: [public-interface]
-    rationale: "score 7 (2+1+2+2), risk public-interface -> high"
+    risk:
+      - public-interface
+    rationale: score 7 (2+1+2+2), risk public-interface -> high
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-resolution-cli--model-selection
+verification:
+  profiles:
+    ts:
+      production_globs:
+        - integrations/specsmd/src/**/*.ts
+        - integrations/specsmd/bin/aidlc-models
+        - integrations/specsmd/package.json
+  stub_files:
+    - integrations/specsmd/src/models/cli/main.ts
+    - integrations/specsmd/src/models/resolve/pin.ts
 ---
 
 ## Bolt: model-resolution-cli

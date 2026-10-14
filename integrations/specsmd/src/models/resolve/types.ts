@@ -10,7 +10,7 @@ export type Layer = "catalogue" | "project" | "pin" | "personal";
 export type TierSource = Layer;
 export type EffortSource = Layer | "personal-tier" | "tier_effort";
 export type ModelSource =
-  "project" | "pin" | "personal" | "profile" | "definition";
+  "project" | "pin" | "pin(legacy)" | "personal" | "profile" | "definition";
 export type ComplexitySource = "rubric" | "override" | "defaulted";
 
 export interface Pin {
@@ -26,6 +26,12 @@ export interface BoltModels {
     readonly source: ComplexitySource;
   };
   readonly pin: Pin | null;
+  // EN: The pin comes from the legacy `executor` field; the model provenance is `pin(legacy)`.
+  // RU: Пин получен из устаревшего поля `executor`; источник модели - `pin(legacy)`.
+  readonly legacyPin?: boolean;
+  // EN: Notes of the bolt reader, appended to the notes of every assignment.
+  // RU: Примечания чтения болта, добавляемые к примечаниям каждого назначения.
+  readonly notes?: readonly string[];
 }
 
 export interface Assignment {

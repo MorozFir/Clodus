@@ -1,0 +1,16 @@
+# EN: Fixture project rules: one client with three tiers and a project tier override.
+# RU: Правила проекта для фикстуры: один клиент с тремя уровнями и переопределение уровня проекта.
+schema: aidlc-models/v1
+default_client: client-a
+on_unavailable: nearest-higher
+discovery:
+  max_age_days: 30
+clients:
+  client-a:
+    tiers:
+      fast: { models: [model-a] }
+      standard: { models: [model-b, model-c] }
+      deep: { models: [model-d, model-e] }
+    effort: { low: l, medium: m, high: h, max: x }
+stages:
+  construction.tdd.plan: { tier: deep }

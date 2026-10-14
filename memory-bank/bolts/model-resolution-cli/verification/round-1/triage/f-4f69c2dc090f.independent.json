@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-4f69c2dc090f",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/legacy-executor-pin.md:25",
+      "note": "AC-2 asks only that models.pin wins and that doctor warns; it does not ask resolve or freeze to emit a warning."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:155-160",
+      "note": "D10 (approved at CP-A) defines the warning as a doctor warning for bolts with status planned or in-progress."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:178-179",
+      "note": "D13: with both fields models.pin is used, executor ignored, and doctor warns (D10); no other command is assigned the warning."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/doctor.ts:140-152",
+      "note": "doctor emits 'executor ignored, models.pin wins' for planned or in-progress bolts with both fields, as D10 specifies."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/context.ts:228",
+      "note": "LoadedBolt.warnings is populated; grep of src/models/cli finds no reader, so the field is unused but no required output is lost."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resolve or freeze must report the executor-ignored warning, and whether doctor must also cover bolts that are not planned or in-progress. AC-2 at legacy-executor-pin.md:25 assigns the warning to doctor only, and the approved design D10/D13 (vc-01-plan.md:155-160, 178-179) limits it to planned or in-progress bolts, which doctor.ts:140-152 does. That LoadedBolt.warnings at context.ts:228 has no reader is unused data, not a criterion the spec asks for, so the finding describes a behavior the spec does not require."
+}

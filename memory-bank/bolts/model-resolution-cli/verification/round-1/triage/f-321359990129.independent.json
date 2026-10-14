@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-321359990129",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:63", "note": "carried-findings#AC-3 names both resolve --bolt and freeze --bolt" },
+    { "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:189-191", "note": "D16 says the CLI always passes the requested id for resolve --bolt and freeze --bolt" },
+    { "ref": "integrations/specsmd/src/models/cli/freeze.ts:33-40", "note": "freeze command calls freezeBolt only; no readFrozenAssignment call" },
+    { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:100-108", "note": "existing file without force raises the generic ALREADY_FROZEN error (path empty, no bolt key); with force the content is never read and frozen is set to null" },
+    { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:135-136", "note": "force path replaces the file atomically regardless of its bolt field" },
+    { "ref": "integrations/specsmd/src/models/cli/resolve.ts:115", "note": "only caller passing the bolt id to readFrozenAssignment is resolve" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether freeze --bolt ever compares the bolt field of an existing models/assignment.json with the requested id, as AC-3 and D16 name. freezeBolt only checks existence at freeze.ts:100 and emits the generic already-frozen error, or with force replaces the file at freeze.ts:135-136 without reading it, and the only bolt-id-aware read is resolve.ts:115. The finding is accurate as stated: reading B of the criterion is unimplemented while reading A is met, so the low severity and the needs-decision framing fit."
+}

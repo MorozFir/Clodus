@@ -2,11 +2,11 @@
 id: legacy-executor-pin
 unit: model-resolution
 intent: model-selection
-status: draft
+status: complete
 priority: should
-created: 2026-10-09T12:52:00Z
+created: 2026-10-09T12:52:00.000Z
 assigned_bolt: model-resolution-cli
-implemented: false
+implemented: true
 ---
 
 # Story: legacy-executor-pin

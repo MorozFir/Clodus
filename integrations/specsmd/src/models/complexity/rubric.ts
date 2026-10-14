@@ -71,7 +71,7 @@ function isRiskFlag(value: unknown): value is RiskFlag {
 // EN: Distinct sorted flags; unknown flags are reported into `issues`.
 // RU: Различные флаги по возрастанию; неизвестные флаги попадают в `issues`.
 function readRisk(risk: unknown, issues: Issues): RiskFlag[] {
-  if (risk === undefined) {
+  if (risk === undefined || risk === null) {
     return [];
   }
   if (!Array.isArray(risk)) {
