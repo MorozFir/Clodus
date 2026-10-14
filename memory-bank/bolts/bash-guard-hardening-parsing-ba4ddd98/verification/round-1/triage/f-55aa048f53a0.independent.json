@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-55aa048f53a0",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2469-2471",
+      "note": "cleanupOf returns mode scissors for --cleanup=scissors whatever the message source or editor use"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2578-2587",
+      "note": "the joined -m/-F text is cut at the first scissors line whenever mode is scissors; no editor (-e/--edit) condition is checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/guard-hardening-forms.test.ts:207",
+      "note": "the only guard test of --cleanup=scissors uses a message without a scissors line"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether git, for --cleanup=scissors with -m or -F and no editor, keeps the text after the scissors line (falling back to whitespace cleanup) instead of truncating it. The guard truncates unconditionally at git-rules.ts:2582-2583 in that case, so the defect is present at checkCommitMessage exactly when git keeps the text; git's own commit cleanup logic is not in the repository and could not be opened here. If git keeps the text, the guard validates only a prefix and lets a forbidden trailer after the scissors paragraph through, behind the commit-msg hook as stated. A repro needs to run `git commit --cleanup=scissors -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"<forbidden trailer>: Bot\"` in a scratch repository with hooks disabled, show that `git log -1 --format=%B` still contains the trailer line, and show that the Bash guard `decide` currently allows the same command instead of returning commit-message."
+}

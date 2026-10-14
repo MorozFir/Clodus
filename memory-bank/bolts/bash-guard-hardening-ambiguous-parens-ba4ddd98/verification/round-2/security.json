@@ -1,0 +1,84 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 2,
+  "role": "security",
+  "base_commit": "ba2e22a6398ef931d3156c0c1a885dec8a619e3e",
+  "reviewed_tree": "c072779ca101dc997bbc18583919b59bf9074179",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "no-sink",
+      "note": "Guard parser. Every arithmetic call site (lines 679, 742, 753, 771) goes through arithmetic() at line 591, which tests hasGitWord on the rest text; the open-${ check at line 814 also uses hasGitWord. hasGitWord (line 316) removes quotes and backslashes before matching, which closes the round-1 shapes. No new bypass of the fail-closed rule was confirmed in this review."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "no-sink",
+      "note": "checkGit denies with rule unresolvable when parsed.ambiguous is true (line 3061), before collect(); fails closed."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-3cf0e2e88a25",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:594 tests hasGitWord(rest); shell.ts:316 removes quotes and backslashes before GIT_WORD"
+    },
+    {
+      "id": "f-65fa627b6512",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:316 implements the shell-word reading (quotes and backslashes removed); finding was accepted by the owner"
+    },
+    {
+      "id": "f-746d7d8e2d28",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/hook/bash-rules.ts is not in the base..work-tree diff, so checkBash still has no equivalent of the ambiguous check; predates_change"
+    },
+    {
+      "id": "f-99cc1d9fbf5f",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:310 GIT_WORD unchanged; '#' is still a delimiter, so a base-N constant spelled gh or git in arithmetic is still denied"
+    },
+    {
+      "id": "f-9e3dc75dab8f",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:594 with normalization at shell.ts:316"
+    },
+    {
+      "id": "f-a1166eb2878c",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:814 now uses hasGitWord(text), which removes quotes and backslashes"
+    },
+    {
+      "id": "f-a270e124dbfe",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:37 readonly ambiguous?: boolean; still has no is/has/can prefix"
+    },
+    {
+      "id": "f-f4e156713374",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:814 now uses hasGitWord(text)"
+    }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the rest-text check catch a git or gh name produced by ANSI-C quoting ($'...' with escape sequences) inside arithmetic text or an open ${ }? hasGitWord only deletes quote and backslash characters and does not decode escapes.",
+      "why_unresolved": "Not traced against bash behavior in this review; whether bash expands $'...' in these arithmetic contexts and whether the result reaches command position was not settled from the code read."
+    },
+    {
+      "question": "Are the parts of scan() and parseAt() outside lines 586-835 and the diff hunks free of other paths that set no ambiguity while bash runs hidden text?",
+      "why_unresolved": "Review read the diff, shell.ts lines 110-449 and 586-835, and the checkGit hunk; the remaining scanner code was not reread this round and is pre-existing (deferred findings out of scope)."
+    }
+  ]
+}

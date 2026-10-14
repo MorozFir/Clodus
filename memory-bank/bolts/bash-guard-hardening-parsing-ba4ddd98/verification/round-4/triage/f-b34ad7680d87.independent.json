@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 4,
+  "finding": "f-b34ad7680d87",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/shell.ts:726-740", "note": "a (( at command position with no words is consumed whole whenever closeArithmetic returns an end; only arithmeticSubstitutions are registered, no command" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:119-144", "note": "depth starts at 2 and is only tested at 0; for ((cd sub) && (git push --force origin main)) it goes 2->1->2->1->0 and line 138 sees ) before the last ), so the whole text is taken as arithmetic" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:560-562", "note": "arithmetic() only pushes $( ) and backtick substitutions found by arithmeticSubstitutions, so plain commands inside are dropped" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:239-286", "note": "arithmeticSubstitutions finds no $( or backtick in the trigger text, returns nothing" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:346-356", "note": "closeParen applies the same closeArithmetic test at command start inside a substitution" },
+    { "ref": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md:139", "note": "the fix intends the subshell handling when the parentheses do not close as an adjacent pair, which closeArithmetic does not test for the pair matching the second (" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether closeArithmetic distinguishes an arithmetic (( )) from nested subshells that happen to end in an adjacent )). closeArithmetic (shell.ts:119-144) lets depth drop to 1 and rise again and checks adjacency only at depth 0, so scan (shell.ts:726-740) and closeParen (shell.ts:346-356) skip ((cd sub) && (git push --force origin main)) whole, registering only substitutions via arithmeticSubstitutions, and the git command never becomes a parsed command; the base commit has no closeArithmetic at all, so this is introduced. The guard therefore loses commands of an ordinary nested-subshell form, contrary to the implementation note that non-adjacent pairs fall back to subshell handling, and high fits a deny-bypass for git rules and the read-only allowlist."
+}

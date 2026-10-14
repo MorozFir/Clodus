@@ -1060,5 +1060,19 @@ describe("git rules are reachable through checkBash (git-guards wiring)", () => 
     const s = setup({ phase: "verifying", round: 1 });
     gitSync(s.root, "checkout", "-q", "-b", "feature/x");
     expect(await git(s, "git diff", sub("security"))).toBe("allow");
+    // EN: A command outside the allowlist is still refused by the role rule after the git rules passed (f-93bc4bbb23aa).
+    // RU: Команда вне списка разрешенных по-прежнему отклоняется правилом роли после прохода правил git (f-93bc4bbb23aa).
+    expect(await git(s, "touch notes.txt", sub("security"))).toMatch(
+      /^deny: the security role may run only allowlisted read-only commands/,
+    );
+  });
+
+  it("f-0bdb62973b13 git reset --soft HEAD~1 on a topic branch is allowed by the write guard", async () => {
+    const s = setup();
+    gitSync(s.root, "checkout", "-q", "-b", "feature/x");
+    expect(await git(s, "git reset --soft HEAD~1")).toBe("allow");
+    // EN: A hard reset stays tree-wide and denied in the same setup.
+    // RU: Жесткий сброс остается операцией над всем деревом и запрещается в той же настройке.
+    expect(await git(s, "git reset --hard HEAD~1")).toMatch(/^deny/);
   });
 });

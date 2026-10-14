@@ -1,0 +1,38 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 3,
+  "role": "edge-case",
+  "base_commit": "135c83985587bca2a89dd65dc7e782841c0e08df",
+  "reviewed_tree": "583d5152183ef5b850ff33dba994153b69eaf1c4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "The only production change since round 2 is the $[ branch of closeDoubleQuote (shell.ts:161-162). Traced its callers closeArithmetic (197-206) and closeParen (444-447): an unclosed $[ inside a string makes closeBracket return -1. closeDoubleQuote then returns -1, closeArithmetic returns -1 (the text is read as subshells, so its commands are scanned), and closeParen runs to the end of the text (unclosed, unparsable). Both outcomes fail closed. skipBacktick, closeBrace, closeBracket and arithmeticSubstitutions were re-read at 119-397 and are unchanged since round 2." },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "Unchanged since round 2. Diff from base: read-only denial on isAmbiguous, placed after the unparsable warning." },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "Unchanged since round 2. Only the rename to isAmbiguous." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts", "verdict": "reviewed", "note": "New repro tests for f-698502b35b4e. They cover the double-quoted $[ ] shape through parseCommandLine and checkGit." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts", "verdict": "reviewed", "note": "Unchanged since round 2." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts", "verdict": "reviewed", "note": "Unchanged since round 2." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts", "verdict": "reviewed", "note": "Unchanged since round 2. The duplicate lines of f-67846d1b6d54 remain." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts", "verdict": "reviewed", "note": "Unchanged since round 2." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts", "verdict": "reviewed", "note": "Unchanged since round 2." },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts", "verdict": "reviewed", "note": "Unchanged since round 2." }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-05dd8dc8e89b", "state": "still-present", "evidence": "The unclosed-level loop at the end of scan is unchanged since round 2. The finding was refuted in round 1." },
+    { "id": "f-443de50c472a", "state": "resolved", "evidence": "closeArithmetic at integrations/specsmd/src/hook/shell.ts:216-223 is unchanged. As in round 2, the round-1 repro test records that bash 5.2 also counts these parentheses." },
+    { "id": "f-44b345e0fabb", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:189-195 still ends a single-quoted string at the next quote and does not check for a preceding $ (ANSI-C quoting)." },
+    { "id": "f-49a23910be31", "state": "still-present", "evidence": "The $( branch at integrations/specsmd/src/hook/shell.ts:208-215 is unchanged. The finding is accepted by the owner and is not re-reported." },
+    { "id": "f-4d0552e72d0e", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:343 readonly hasUnclosed: boolean;" },
+    { "id": "f-67846d1b6d54", "state": "still-present", "evidence": "guard-hardening-parens-round1.test.ts is unchanged since round 2." },
+    { "id": "f-698502b35b4e", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:161-162 now skips $[ ] through closeBracket. Repro tests are in guard-hardening-arith-round2.test.ts." },
+    { "id": "f-77d2d6523ed0", "state": "resolved", "evidence": "closeArithmetic skips double-quoted strings through closeDoubleQuote (integrations/specsmd/src/hook/shell.ts:197-206)." },
+    { "id": "f-8b22b3413b0b", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:359 still closes a backtick with indexOf. No production change touched the backtick sites of scan." },
+    { "id": "f-bdab274eb1bf", "state": "still-present", "evidence": "Same as f-8b22b3413b0b: integrations/specsmd/src/hook/shell.ts:359 const close = text.indexOf(\"`\", index + 1); is unchanged." },
+    { "id": "f-c587ffc1702a", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:276-283 skips backtick pairs in closeBracket." }
+  ],
+  "findings": [],
+  "unknowns": [
+    { "question": "closeBracket (shell.ts:271-274) and closeBrace (shell.ts:240-243) still end a quoted string at the next matching quote without honouring backslashes. closeDoubleQuote now reaches closeBracket. Can a $[ ] inside a double-quoted string hold an escaped quote that makes the guard's string end differ from bash's?", "why_unresolved": "This code predates the bolt and was already noted in round 2. The round-3 change only reaches it through a nested $[ ] inside a double-quoted string. No difference that allows a hidden command was traced in this round, and no bash run was made." }
+  ]
+}

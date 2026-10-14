@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "finding": "f-3cf0e2e88a25",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82-92", "note": "the model-written Bash tool_input.command is passed unchanged to checkBash" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-821", "note": "with no active bolt only checkGit runs; with bolts checkGit runs at 853 and its ALLOW falls through" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:749-762", "note": "(( at command start with no words is handed to closeArithmetic and, when it closes, only to arithmetic(); no command is built" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:123-147", "note": "closeArithmetic skips a backslash pair and returns an end for ((cd sub) && (g\\it push --force origin main)) because the final two ) are adjacent at depth 0" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:255-258", "note": "the escape is copied verbatim into rest, no escape or quote removal" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:579-585", "note": "ambiguous is set only when GIT_WORD matches rest" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:304", "note": "GIT_WORD needs contiguous git or gh, which g\\it does not contain" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3071", "note": "ambiguous false and no collected invocation return ALLOW" },
+    { "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22-24", "note": "AC-1 and AC-3 require such lines to be denied" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a Bash command written by the model reaches the arithmetic word test with an escaped git name and leaves checkGit with nothing to judge. pre-tool-use.ts:86 passes the raw command to checkBash, which calls checkGit (bash-rules.ts:820 or 853); scan routes the leading (( to arithmetic() (shell.ts:749-762) because closeArithmetic accepts the adjacent closing pair, arithmeticSubstitutions copies g\\it verbatim into rest (shell.ts:256), GIT_WORD (shell.ts:304) does not match, so ambiguous stays false and checkGit returns ALLOW at git-rules.ts:3070-3071. The path from model-controlled input to the allow sink exists with no intervening guard, so the AC-1 and AC-3 denial is bypassed for this spelling and the high severity fits."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 4,
+  "finding": "f-7e1afdfb8c33",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:119-144",
+      "note": "depth starts at 2 and may fall to 1 and rise again; only the final ')' at depth 0 is checked for an adjacent ')', so '(( echo a ) ; git push --force origin main ; ( echo b ))' returns the end of the whole text"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:726-740",
+      "note": "bare (( at command start: the whole text is skipped and only arithmeticSubstitutions results are registered"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:704-714",
+      "note": "$(( form skipped the same way outside quotes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:641-649",
+      "note": "$(( form skipped the same way inside double quotes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:239-286",
+      "note": "arithmeticSubstitutions collects only $( ) and backquote texts, so the plain 'git push --force' words are never registered as a command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+      "note": "no git invocation collected -> ALLOW, so the force-push denial never fires"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-853",
+      "note": "the read-only role checks and the git rules operate only on parsed.commands and parsed.unparsable; the hidden text sets neither"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether text that closeArithmetic accepts as arithmetic can hide a real command from every check of the Bash guard. closeArithmetic (shell.ts:133-139) lets depth return to 1 and checks for an adjacent ')' only at depth 0; the scan branches at shell.ts:704-714, 726-740 and 641-649 then skip the whole text and register only $( ) and backquote substitutions (shell.ts:239-286), so checkGit gets no git invocation and returns ALLOW (git-rules.ts:3060-3064), and the read-only role loop in bash-rules.ts:822-853 sees no command either. Once the line is reached, a crafted force push or protected-branch write runs past the guard on an ordinary input path with no unusual preconditions, and that is guard bypass at the reported high level; only remote branch protection limits the push case, and it is not part of this repository."
+}

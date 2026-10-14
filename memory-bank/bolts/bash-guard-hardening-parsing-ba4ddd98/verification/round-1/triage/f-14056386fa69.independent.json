@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-14056386fa69",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:112-145",
+      "note": "closeParen has no heredoc skip; an apostrophe in the body (user's) with no later apostrophe sets index to text.length at 121-124 and the function returns -1"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:371-378",
+      "note": "inside double quotes, $( with closeParen -1 sets unparsable = true"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3002-3014",
+      "note": "checkGit denies with rule unresolvable whenever parsed.unparsable is set and the line has a git invocation"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-834",
+      "note": "checkBash only warns for an unparsable line in the main session, then reaches checkGit, so the denial is the outcome"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:23",
+      "note": "AC-2 asks for denial only when the subcommand, branch or message source cannot be resolved statically; this heredoc message can be"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.test.ts:814-827",
+      "note": "the existing $(cat <<'EOF') tests use bodies without apostrophes, so the case is not covered"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a lone apostrophe in a $(cat <<'EOF' ... EOF) body makes the parser mark the line unparsable, and whether checkGit then denies it. closeParen (shell.ts:121-124) treats the apostrophe as the start of a single-quoted string, runs to the end of the text and returns -1; scan then sets unparsable at shell.ts:373-374, and checkGit, which had no unparsable check at base_commit, denies at git-rules.ts:3007-3014. A statically readable commit form on the main commit flow is therefore denied as unresolvable, which goes beyond what AC-2 asks for, so the finding holds as stated."
+}

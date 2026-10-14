@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "finding": "f-3cf0e2e88a25",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:123-147",
+      "note": "closeArithmetic skips backslash pairs and quoted text and only counts parentheses, so ((cd sub) && (g\\it push ...)) closes as an adjacent )) pair; nothing rejects quotes or escapes inside"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:749-762",
+      "note": "(( at command start is consumed as arithmetic and the whole text is skipped, no words or commands are built from it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:255-258",
+      "note": "escape copied verbatim into rest; quotes likewise at 266 and 296, no quote or escape removal"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:579-585",
+      "note": "the only ambiguity guard for arithmetic text is GIT_WORD.test(rest)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:304",
+      "note": "GIT_WORD needs contiguous git or gh, so g\\it, g''it and gi\"\"t do not match"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1026-1101",
+      "note": "parseAt adds no further check: only scanned subs, wrappers and orphans are re-parsed, none of which carry the skipped arithmetic text"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3071",
+      "note": "ambiguous unset and no invocations collected -> ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-856",
+      "note": "checkBash has no other defense: with no active bolt it returns checkGit directly, otherwise pass 1 and pass 2 iterate the same empty parsed.commands"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22-24",
+      "note": "AC-1 and AC-3 require git hidden in (( constructs to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether anything between the parser and checkGit stops a git word written with an escape or empty quotes inside an adjacent-pair (( )) construct. The only guard is GIT_WORD.test on the unprocessed arithmetic remainder (shell.ts:579-585, 304), the (( text produces no commands (shell.ts:749-762), parseAt re-parses nothing from it, and checkGit and checkBash then allow a line with no invocations (git-rules.ts:3069-3071, bash-rules.ts:819-856). With no defense present, the obfuscated form of the AC-1 line passes the guard, which AC-1 and AC-3 of the story require to be denied; base_commit also allowed it, but this bolt's new rule is the defense the story asks for and it does not cover the spelling."
+}

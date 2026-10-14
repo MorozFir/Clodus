@@ -160,7 +160,8 @@ aidlc-git commit --intent <intent-id> --stage <stage> --summary <text> [--bolt <
 | `--summary` | да | Абзац summary сообщения; не должен быть пустым |
 
 Коммитит пути стадии в выбранной ветке, которая должна быть записанной веткой стадии intent или bolt. Пути стадии: каталог
-intent для inception и operations; для bolt — каталог bolt, `owned_paths`, каталог unit и, для `complete`, `requirements.md`.
+intent для inception и operations (для inception также файлы `bolt.md`, у которых `intent` равен данному intent, и
+`memory-bank/story-index.md`); для bolt — каталог bolt, `owned_paths`, каталог unit и, для `complete`, `requirements.md`.
 Сообщение строится по шаблонам и индексированному diff и проверяется по правилам `commit:` до коммита. Индекс
 восстанавливается, если что-либо не удалось до появления коммита. Отказывает (код `3`) в защищенных ветках, при
 отсоединенном `HEAD`, в ветке, не являющейся записанной, когда в путях стадии нечего коммитить и когда сообщение отклонено
@@ -184,7 +185,8 @@ aidlc-git integrate --intent <intent-id> (--stage inception|operations | --bolt 
 Запускается в worktree тематической ветки. `bolt_integration: local-merge`: проверяет, что оба worktree чисты, сливает
 командой `git merge --no-ff`, записывает `integrated_commit` и событие коммитом записи, удаляет worktree через его провайдера
 и удаляет ветку, каждое удаление только после `git merge-base --is-ancestor`. Команда, прерванная после коммита записи,
-завершает удаление при повторном запуске. `bolt_integration: pr`: печатает заголовок и тело MR/PR, ничего не сливает.
+завершает удаление при повторном запуске. Запуск после завершенной интеграции (ветки нет, интеграция записана) завершается с кодом `0` и
+сообщением "already integrated" и ничего не меняет. `bolt_integration: pr`: печатает заголовок и тело MR/PR, ничего не сливает.
 Отказывает (код `3`), если текущее дерево — worktree этой ветки, worktree грязен, интегрировать нечего, текст отклонен
 правилами либо файл с записью недоступен. Код `6` с `result.conflicts` при конфликте слияния (слияние отменяется). Результат
 локального слияния: `intent`, `target`, `topic`, `branch`, `mode`, `merge_commit`, `integrated_commit`, `record_commit`,

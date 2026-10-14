@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 2,
+  "finding": "f-1c334d8f774a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1461-1504", "note": "without -d/-m/-c or listing flags the mode is create and operands keep both <name> and <start-point>" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2033-2038", "note": "for any non-list mode, including plain create, every operand is tested with DYNAMIC_TEXT, so a dynamic start point is returned" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2075-2081", "note": "the returned operand is denied with rule unresolvable" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3080-3098", "note": "checkResolvable runs first and its denial ends the decision" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1729-1735", "note": "checkBranchRefs only decides on operands[0] for forced create and the last operand for copy, and nothing for plain create, so the start point never names a changed branch" },
+    { "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:23", "note": "AC-2 asks for denial of a dynamic subcommand, branch operand or message source, not of a start point" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether dynamicBranchOperand tests operands of git branch that do not name a branch git changes. For `git branch feature/z \"$SHA\"`, branchForm returns mode create with operands [feature/z, $SHA] (1497-1504), the check at 2037 returns \"$SHA\", and checkResolvable, which runs first in the rule chain (3083), denies the line as unresolvable (2075-2081), while checkBranchRefs at 1729-1735 shows the start point never decides over a protected branch. The bolt introduced this check after base (it is absent at a6fea6f and 239335a), so an ordinary branch creation from a computed commit now gets a false denial that AC-2 does not ask for."
+}

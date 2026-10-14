@@ -1,0 +1,130 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "role": "security",
+  "base_commit": "a6fea6f37979e28621c5a2d02a13498e81271ac0",
+  "reviewed_tree": "fab7289cd1bd2f24a46cf209b652a22d0084e747",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "candidate", "note": "fetch refspec guard reads only positional refspecs; pull refspecs and branch symrefs not covered by the new ref-writer guards" },
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "no-sink", "note": "parser ordering and scope frames feed checkGit; no new sink, no candidate found in the frame and substitution ordering logic" },
+    { "file": "integrations/specsmd/src/hook/git-hook.ts", "verdict": "candidate", "note": "merge template line now selects strip mode in commit-msg" },
+    { "file": "integrations/specsmd/src/git/commands/hooks-mode.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/git-hook-wrappers.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/git-hook.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-forms.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-hooks-config.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-merge-template.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-options.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-order.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-unresolvable.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/bolt.md", "verdict": "no-sink", "note": "bolt record read by people and the orchestrator; no instruction-like text addressed to reviewers found" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-01-plan.md", "verdict": "no-sink", "note": "plan document" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-02-test-plan.md", "verdict": "no-sink", "note": "plan document" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/conflicts.json", "verdict": "no-sink", "note": "gate state" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/state.json", "verdict": "no-sink", "note": "gate state" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/test-lock.json", "verdict": "no-sink", "note": "gate state" },
+    { "file": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/construction-log.md", "verdict": "no-sink", "note": "log document" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "protected-branch-bypass",
+      "rule": "CWE-863",
+      "title": "fetch guard ignores --refmap=<refspec> and -c remote.<name>.fetch refspecs",
+      "claim": "fetchProblem only inspects positional operands, so a refspec destination given through an attached --refmap=<refspec> option or a command-scope remote.<name>.fetch setting can write a local protected branch without a protected-branch denial.",
+      "trigger": "From a topic branch the session runs git fetch with an attached --refmap=+refs/heads/<src>:refs/heads/dev option and a positional <src>, or with -c remote.origin.fetch=+refs/heads/<src>:refs/heads/dev and no positional refspec. operandsOf skips the option word and the -c setting is never read, so no destination reaches the protected_branches comparison; expected a protected-branch denial as for the positional form <src>:dev.",
+      "impact": "Local dev or main is force-moved to arbitrary history, the outcome EC-7 is meant to deny. Remote branches stay protected while push is human-only, which keeps this low; it would rise if a later human push of the local protected branch were routine.",
+      "location": { "file": "integrations/specsmd/src/hook/git-rules.ts", "line_start": 1903, "line_end": 1903, "symbol": "fetchProblem", "snippet": "const specs = operandsOf(git.rest).slice(1);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:561-566", "role": "source", "note": "-c settings are collected into git.settings but fetchProblem never reads them" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1419-1430", "role": "missing-guard", "note": "operandsOf drops every word starting with '-', including --refmap=<refspec>" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1903-1935", "role": "sink", "note": "only the positional specs are compared with protected_branches" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Treat --refmap values (attached and separate) and remote.*.fetch settings from -c, --config-env and the GIT_CONFIG_* environment like positional refspecs, or deny the fetch when they are present.",
+      "needs_decision": false,
+      "attack": { "attacker": "the model session steered by repository or retrieved content", "gain": "rewrite a local protected branch without a merge request" }
+    },
+    {
+      "category": "protected-branch-bypass",
+      "rule": "CWE-863",
+      "title": "git pull <remote> <src>:<protected> has no refspec guard (sibling of fetch)",
+      "claim": "The new fetch refspec guard is not applied to git pull, which passes its refspecs to fetch, so a pull from a topic branch with a destination refspec writes a local protected branch.",
+      "trigger": "On a topic branch the session runs git pull origin <src>:dev. checkProtected routes pull to the current-branch path; the branch is a topic branch, so protectedProblem is never called and the line is allowed, while fetchProblem would deny the same refspec for git fetch.",
+      "impact": "Local dev or main is updated from an arbitrary source branch, bypassing EC-7 through the sibling command. Low for the same reason as the fetch form (push is human-only, remote protection is the backstop).",
+      "location": { "file": "integrations/specsmd/src/hook/git-rules.ts", "line_start": 1978, "line_end": 1979, "symbol": "checkProtected", "snippet": "} else if (sub === \"fetch\") {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1656-1665", "role": "source", "note": "pull is a guarded subcommand only for the current-branch check" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1978-1999", "role": "missing-guard", "note": "fetchProblem is applied only when sub === \"fetch\"; pull falls through to branchOf" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1986-1999", "role": "sink", "note": "a topic current branch yields no reason, so the pull is allowed" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Apply the fetch refspec destination check to the refspec operands of git pull as well.",
+      "needs_decision": false,
+      "attack": { "attacker": "the model session steered by repository or retrieved content", "gain": "update a local protected branch without a merge request" }
+    },
+    {
+      "category": "protected-branch-bypass",
+      "rule": "CWE-863",
+      "title": "update-ref guard compares the literal ref name, not the ref it dereferences to",
+      "claim": "updateRefProblem denies only a ref spelled refs/heads/<protected>, and symbolicTarget only treats HEAD as a symref target, so a branch symref created to point at a protected branch can be updated through its own name.",
+      "trigger": "The session first runs git symbolic-ref refs/heads/<alias> refs/heads/dev (symbolicTarget returns undefined because the first operand is not HEAD, so no rule matches), then git update-ref refs/heads/<alias> <sha>; the ref name is not in protected_branches, so the line is allowed while git dereferences the symref and moves dev.",
+      "impact": "Local protected branch moved without a merge request, the outcome f-a7f228413c14 was fixed for. Needs two allowed commands; low because remote protection and human-only push remain.",
+      "location": { "file": "integrations/specsmd/src/hook/git-rules.ts", "line_start": 1892, "line_end": 1895, "symbol": "updateRefProblem", "snippet": "const isBranchRef = ref.startsWith(BRANCH_PREFIX) || ref.startsWith(\"heads/\");" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:940-953", "role": "missing-guard", "note": "symbolic-ref is only recognised when its first operand is HEAD; creating a branch symref is unguarded" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1875-1895", "role": "sink", "note": "decision uses the literal ref name without --no-deref handling or resolution" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Deny git symbolic-ref that points any ref other than HEAD at a protected branch, or resolve the target of update-ref (unless --no-deref) before the protected_branches comparison.",
+      "needs_decision": false,
+      "attack": { "attacker": "the model session steered by repository or retrieved content", "gain": "move a local protected branch without a merge request" }
+    },
+    {
+      "category": "validator-differential",
+      "rule": "CWE-436",
+      "title": "commit-msg selects strip mode from template text inside a -F message file",
+      "claim": "With commit.cleanup unset, the hook infers strip mode from a template line anywhere in the file (now also the merge template line) and removes comment lines and the scissors tail, while git commit -F without an editor uses whitespace cleanup and keeps those lines in the commit.",
+      "trigger": "A message file written by the session contains the merge template comment line and, after it, lines that the commit-message rule forbids, placed as comment lines or after a scissors line. git commit -F <file> keeps them (no editor, cleanup whitespace); resolveCleanup returns strip, so validateCommitMessage never sees them and the hook accepts.",
+      "impact": "Forbidden content (for example attribution text) can reach a commit past the repository hook backstop of the commit-message rule. The same differential already existed for the commit template line, so the change widens it only by one trigger; severity rises to medium if the Bash guard is also shown not to read such files in strip mode.",
+      "location": { "file": "integrations/specsmd/src/hook/git-hook.ts", "line_start": 94, "line_end": 94, "symbol": "resolveCleanup", "snippet": "const template = TEMPLATE_LINE.exec(text) ?? MERGE_TEMPLATE_LINE.exec(text);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:161-170", "role": "source", "note": "message file content selects the cleanup mode" },
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:110-115", "role": "missing-guard", "note": "default branch picks strip whenever a template line is present, without knowing whether git used an editor" },
+        { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:48-49", "role": "sink", "note": "strip mode removes comment lines and cuts at the scissors line before validation" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "predates_change",
+      "spec_ref": "guard-parsing-deferred-findings#EC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "When cleanup is inferred rather than configured, validate both the stripped and the unstripped text (or the unstripped text only), so content git may keep is never skipped.",
+      "needs_decision": true,
+      "attack": { "attacker": "the model session writing the message file", "gain": "commit text the commit-message rule forbids past the repository hook" }
+    }
+  ],
+  "unknowns": [
+    { "question": "Does git apply strip cleanup to a -F message file when the commit-msg hook runs without an editor, in the git versions the project supports?", "why_unresolved": "Behaviour of git builtin/commit.c was taken from knowledge of the source, not verified by running git in this read-only review." },
+    { "question": "Does the reviewed_tree fab7289 correspond to HEAD 7dddf6f?", "why_unresolved": "git diff fab7289 HEAD -- integrations shows no difference; the object type could not be inspected because git cat-file is not on the read-only allowlist." },
+    { "question": "GIT_CONFIG_GLOBAL / GIT_CONFIG_SYSTEM with a static path are allowed by environmentProblem; can a file loaded that way affect hook selection?", "why_unresolved": "Local core.hooksPath set by hooks install takes precedence over global and system scope, so no path was found; depends on whether the local key is always present." }
+  ]
+}

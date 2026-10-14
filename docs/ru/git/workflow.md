@@ -105,6 +105,13 @@ aidlc-git id check --kind bolt --id indexer-core-chunking-87d7fac1 --intent rag-
   «`/` в `-`» для каталога относится только к провайдеру git.
 - `orca worktree rm` удаляет worktree и его ветку. Команда вызывает его только после успешной проверки
   `git merge-base --is-ancestor <branch> <topic>` и затем удаляет оставшуюся ветку через `git branch -D`.
+- `orca worktree rm` возвращается до завершения удаления. Команда ждет, пока `git worktree list` перестанет
+  показывать путь (до 30 с); по истечении времени отказывает с кодом `3` и сохраняет ветку. Ветка, удаленная Orca за это
+  время, не считается ошибкой.
+- Форма ответа `orca worktree create --json` сверяется с записанным реальным ответом
+  (`integrations/specsmd/testdata/orca/worktree-create-reply.json`). При `AIDLC_GIT_LIVE_ORCA=1` и доступной среде Orca
+  `orca-live.test.ts` создает настоящий worktree, проверяет переименование ветки и записанный путь и удаляет его;
+  без переменной или без Orca тест пропускается.
 - Если Orca недоступен или отключен, переход на git записывается в журнал с причиной: как предупреждение при
   `worktree_provider: orca`, как информация при `git`. Неудачная проверка результата Orca никогда не заменяется провайдером
   git; Orca `create` с неизвестным исходом тоже не повторяется.
@@ -211,6 +218,8 @@ node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking-87d7fac1
 в worktree тематической ветки, записанном в `git.topic_worktree`, и выводит `aidlc-git commit exit <n>` и
 `aidlc-git integrate exit <n>`. Bolt без блока `git:` пропускает оба вызова. Если вызов не удался, статусы уже обновлены;
 нужно выполнить выведенные команды повтора, а не запускать скрипт снова.
+Исполняемый файл обоих вызовов — `AIDLC_GIT_BIN`, если переменная задана, иначе `integrations/specsmd/bin/aidlc-git` корня
+рабочего дерева, в котором выполняется вызов, иначе `aidlc-git` из `PATH`.
 
 О цикле проверяемой разработки (`tdd-verified-construction-bolt`) см. [Цикл проверяемой разработки](../verification/loop.md).
 Заметки о шлюзе, относящиеся к этому intent, описаны там и в [Конфигурация проверки](../verification/configuration.md):

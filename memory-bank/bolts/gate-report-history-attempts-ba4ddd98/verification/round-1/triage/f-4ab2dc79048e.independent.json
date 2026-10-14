@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "gate-report-history-attempts-ba4ddd98",
+  "round": 1,
+  "finding": "f-4ab2dc79048e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:77-89",
+      "note": "summary prints the budget counter state.attempts[key] + 1 as 'attempt N'"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:451-455",
+      "note": "report attempt is max(counter, highest numbered report on disk) + 1"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:476-477",
+      "note": "result field carries the disk-based attempt"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:516",
+      "note": "command line prints the disk-based attempt"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:204-210",
+      "note": "resume drops the escalated counter, so the next failures count from 1 again"
+    },
+    {
+      "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md:96-97",
+      "note": "plan: the summary names an attempt number and the limit"
+    }
+  ],
+  "rationale": "The claim turns on whether, after a resume, the escalation summary and the report file name different attempt numbers. failAttempt builds the summary from the counter (commands-gates.ts:77-89), which resume deletes (commands-control.ts:204-210), while the report, result field and command line use max(counter, disk) + 1 (commands-gates.ts:451-455, 516), so with limit 3 the second escalation writes green-0-6.json yet the summary says 'attempt 3'. The base version (a6fea6f) used the counter for both, so the mismatch is introduced by this bolt; the summary names an attempt number as the plan requires but not the attempt of the report that escalated, and low severity fits a message-only defect."
+}
