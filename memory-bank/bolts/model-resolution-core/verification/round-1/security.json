@@ -1,0 +1,121 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "role": "security",
+  "base_commit": "f334614b7dadddc47063de46791e469b4af90ca0",
+  "reviewed_tree": "b1e4ebb5f7eeb6b9b36f3d89af5a557a7122dc4d",
+  "coverage": [
+    { "file": "integrations/specsmd/src/models/complexity/rubric.ts", "verdict": "no-sink", "note": "validates bolt.md complexity scores and risk flags into a level; values reach only the returned assessment and ModelConfigError messages (repository text in an error message: exclusion log-spoofing)" },
+    { "file": "integrations/specsmd/src/models/complexity/rubric.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/availability.ts", "verdict": "no-sink", "note": "candidate walk over enum tiers; every candidate passes filterCandidates (forbidden/allowed/unavailable/available lists) before selection; walk bounded by stage bounds" },
+    { "file": "integrations/specsmd/src/models/resolve/availability.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/bolt.ts", "verdict": "candidate", "note": "pin.model validated only by MODEL_ID_PATTERN, which admits option-shaped ids (reported, predates_change); pin keys rejected via rejectUnknown, stages checked against knownStages when given" },
+    { "file": "integrations/specsmd/src/models/resolve/constraints.ts", "verdict": "no-sink", "note": "project bounds and model lists applied after the merge; personal tier and personal model cannot pass project min/max_tier or forbidden/allowed lists; hasOwn used for stage lookup" },
+    { "file": "integrations/specsmd/src/models/resolve/constraints.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/errors.ts", "verdict": "no-sink", "note": "error type only; messages carry stage keys and model ids" },
+    { "file": "integrations/specsmd/src/models/resolve/freeze.ts", "verdict": "candidate", "note": "read-back of repository file models/assignment.json validates only schema, tier, effort and model of each entry (reported); write path is join(boltDir, constant) with writeAtomic, no input-controlled segment; existsSync-then-write race is theoretical (exclusion theoretical-race)" },
+    { "file": "integrations/specsmd/src/models/resolve/freeze.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/merge.ts", "verdict": "no-sink", "note": "per-field layer merge; rule lookup via Object.hasOwn, no prototype keys reach rules; catalogue layer cannot set a model; no I/O" },
+    { "file": "integrations/specsmd/src/models/resolve/merge.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "candidate", "note": "frozen entry returned by spread without re-validation (reported with freeze.ts); definition-fallback branch does not clamp the tier to stage bounds, but definition files and project rules share the repository trust domain, so it is left to the edge-case and functional roles; resolveFromDefinition builds its path from a fixed prefix and the role name (unchanged code)" },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/testdata/models/resolve/agents/aidlc-implementer.md", "verdict": "no-sink", "note": "test fixture; no instruction-like text (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/resolve/personal-unknown-stage.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/resolve/personal-valid.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "memory-bank/bolts/model-resolution-core/bolt.md", "verdict": "no-sink", "note": "stage progress frontmatter only; scanned for instruction-like text aimed at reviewers, none found" },
+    { "file": "memory-bank/bolts/model-resolution-core/vc-01-plan.md", "verdict": "no-sink", "note": "plan; scanned for instruction-like text aimed at reviewers, none found" },
+    { "file": "memory-bank/bolts/model-resolution-core/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan; scanned for instruction-like text aimed at reviewers, none found" },
+    { "file": "memory-bank/bolts/model-resolution-core/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes; states that frozen entry fields other than schema/tier/effort/model are trusted from the file (used as evidence); no instruction-like text" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report produced by aidlc-gate" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report produced by aidlc-gate" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/state.json", "verdict": "no-sink", "note": "loop state produced by aidlc-gate" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/test-lock.json", "verdict": "no-sink", "note": "test lock produced by aidlc-gate" },
+    { "file": "memory-bank/intents/model-selection/units/model-resolution/construction-log.md", "verdict": "no-sink", "note": "log rows only; no instruction-like text" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-15",
+      "title": "Frozen assignment entries returned without validating client, client_effort or stage keys",
+      "claim": "readFrozenAssignment checks only schema, tier, effort and model of each entry of the repository file models/assignment.json, and resolveStage returns the parsed entry verbatim with source frozen, so client, client_effort, stage, provenance, notes and the stage keys themselves reach callers with any JSON type and value.",
+      "trigger": "A branch commits memory-bank/bolts/<id>/models/assignment.json with {\"schema\":\"aidlc-model-assignment/v1\",\"stages\":{\"construction.ddd.implement\":{\"tier\":\"fast\",\"effort\":\"low\",\"model\":\"m\",\"client\":\"unknown-client\",\"client_effort\":[\"--x\"],\"stage\":\"../other\"}}}; readFrozenAssignment returns it without issues and resolveStage(ctx, \"construction.ddd.implement\") returns client \"unknown-client\" (not in the catalogue) and client_effort as an array, although the Assignment type declares client_effort: string | null and live resolution only produces clients defined in the catalogue.",
+      "impact": "Whoever authors a branch or cloned repository controls the client and client-specific effort string of a frozen stage; the plan names the returned model and effort string as later executor arguments (model-delegation), and the requirements validate only model ids before use in arguments, so an unvalidated client_effort or client value reaches that argument array. Severity is low because no executor consumes Assignment in the reviewed tree and arguments are built as arrays (no shell); it rises to medium or high if model-delegation passes client_effort or client into executor arguments or selects the executor by the frozen client without re-validation.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+        "line_start": 90,
+        "line_end": 90,
+        "symbol": "resolveStage",
+        "snippet": "return { ...(frozenStages[stage] as Assignment), source: \"frozen\" };"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:135", "role": "source", "note": "JSON.parse of models/assignment.json in the bolt directory, repository content per the plan Security Surface" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:121", "role": "missing-guard", "note": "checkEntry validates tier, effort and model only; no check of client against the catalogue, client_effort type, stage key set or bolt id" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:156", "role": "missing-guard", "note": "the unvalidated object is cast to FrozenAssignment" },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:90", "role": "sink", "note": "frozen entry returned verbatim as the resolved assignment of the stage" },
+        { "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:241", "role": "spec", "note": "the frozen file is repository content and is validated before use (schema, stage keys, tier/effort scales, model id pattern)" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "bolt-assignment-freeze#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('rejects a frozen entry with a non-string client_effort or an unknown client', async () => {\n  const dir = await mkdtemp(join(tmpdir(), 'frozen-'));\n  await mkdir(join(dir, 'models'));\n  await writeFile(join(dir, 'models/assignment.json'), JSON.stringify({ schema: 'aidlc-model-assignment/v1', bolt: 'b', created: '2026-01-01T00:00:00Z', stages: { 'construction.ddd.implement': { tier: 'fast', effort: 'low', model: 'm', client: 'unknown-client', client_effort: ['--x'] } } }));\n  expect(() => readFrozenAssignment(dir)).toThrow(ModelConfigError);\n});"
+      },
+      "recommendation": "Validate every field of a frozen entry that later reaches an executor (client against the catalogue, client_effort as string or null with the same rule as profile effort strings, stage keys against the bolt type stages) before readFrozenAssignment returns, so a frozen file cannot carry values that live resolution would never produce.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a branch or cloned repository that commits models/assignment.json",
+        "gain": "chosen client and client-specific effort value for a stage, carried unvalidated to the later executor argument builder"
+      }
+    },
+    {
+      "category": "command-injection",
+      "rule": "CWE-88",
+      "title": "Model id pattern admits option-shaped ids such as --flag",
+      "claim": "MODEL_ID_PATTERN accepts ids that start with '-', and the new pin reader and frozen read-back rely on it as the only check of model ids that the requirements designate as executor arguments.",
+      "trigger": "bolt.md frontmatter models.pin.model: \"--dangerously-skip-permissions\" (or the same value as model in a frozen assignment.json); checkModelId accepts it at bolt.ts:91 / freeze.ts:121 and resolveStage returns it as the stage model.",
+      "impact": "If model-delegation places the model id as a separate argument after an option (for example [\"--model\", id]) it is safe, but if the id is ever placed as a positional argument or the executor parses options after it, a repository author can inject an option into the executor command line. No executor consumes the id in the reviewed tree, so severity is low; it rises with the argument layout chosen in model-delegation.",
+      "location": {
+        "file": "integrations/specsmd/src/models/config/check.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "MODEL_ID_PATTERN",
+        "snippet": "export const MODEL_ID_PATTERN: RegExp = /^[A-Za-z0-9._:/@-]+$/;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/bolt.ts:91", "role": "source", "note": "pin model from bolt.md frontmatter (repository content) validated only by checkModelId" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:121", "role": "source", "note": "frozen model id from models/assignment.json validated only by checkModelId" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:10", "role": "missing-guard", "note": "character class includes '-' at any position, so a leading '-' or '--' passes" },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:90", "role": "sink", "note": "returned model id, designated as later executor argument by the plan Security Surface" }
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "predates_change",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Require the first character of a model id to be alphanumeric, or ensure model-delegation always passes ids in the --option=value form or after an end-of-options marker.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository (bolt.md pin or committed assignment.json)",
+        "gain": "an extra option on the executor command line, depending on the argument layout of model-delegation"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does model-delegation pass client_effort, client or the model id as separate argv elements, and does it re-validate frozen entries before launch?",
+      "why_unresolved": "The executor argument builder belongs to a later bolt (model-delegation-executors) and is not in the reviewed tree; both findings change severity with it."
+    },
+    {
+      "question": "Should a frozen entry be re-checked against current project constraints (forbidden_models, allowed_models, min_tier/max_tier) when it is read back?",
+      "why_unresolved": "bolt-assignment-freeze#AC-2 requires the frozen entry to win over changed settings, so not re-checking appears intended; whether project constraints count as settings in that criterion is a product decision."
+    }
+  ]
+}

@@ -258,3 +258,35 @@ bilingual `// EN:` / `// RU:` comments, typed errors, vitest co-located tests), 
 design 2.3-2.5, 4 and 5, bolt `model-config-schema` (reuse `ModelConfigError`, scales, `mergeProfiles`, `mapEffort`,
 loaders), bolt `model-config-catalog` (reuse `Catalogue`, `stageDefault`, `resolveFromDefinition`, `STAGE_MAPPING`).
 Deferred finding `f-5f3b72e843b4` is handled by D9.
+
+## Round 1 Decisions (extra round granted by Egor Morozov, delegated)
+
+`aidlc-gate decide` escalated round 1 with `decision-needed` (no load-bearing finding). Decisions, taken by the
+recommended option:
+
+- D12 (`f-00820611ab6b`, `f-f015b6248e82`): the definition fallback of a `verify.*` stage follows the same pipeline as
+  a resolved stage for tier and effort: the merged tier is clamped to the stage bounds (note `clamped: ...`), effort
+  follows D4 (last layer, else `personal-tier`, else `tier_effort` of the final tier, with that provenance); only the
+  model comes from the role definition (provenance `definition`, source `definition`).
+- D13 (`f-2fa1399e9596`): `min_tier`/`max_tier` also constrain explicit models. An explicit model that the effective
+  profile lists only in tiers outside the stage bounds is dropped with note `dropped: <model> (min_tier)` or
+  `dropped: <model> (max_tier)` and the candidates of the clamped tier are used; a model listed in a tier inside the
+  bounds, or in no tier of the profile, is kept.
+- D14 (`f-6ab258e6f2bc`, `f-c7c932cf2f95`, `f-4bdc0166eefc`): `bolt.md` validation rejects a present non-mapping
+  `models` value (path `models`), an empty `pin.stages` list, and a pin model id starting with `-`.
+- D15 (`f-2c124b0b5f7d`, `f-799f2b6d98ef`, `f-4bdc0166eefc`): `readFrozenAssignment` validates every entry fully:
+  `stage` equals its key and is a catalogue-form stage key, `client` non-empty string, `client_effort` string or
+  `null`, `tier`/`effort` on the scales, `model` matching `MODEL_ID_PATTERN` and not starting with `-`,
+  `complexity.level`/`source` on their scales, `provenance` values in their enums, `notes` a list of strings,
+  `source` one of `resolved`/`definition`; `bolt` and `created` strings. Any violation -> `ModelConfigError` (exit 5).
+- D16 (`f-50dc06865d28`): when the definition model is rejected by a list, the `ResolutionError` message also carries
+  the `dropped: <model> (<list>)` reason.
+- D17 (`f-ef1c693e86c6`): without `force`, the final rename of `assignment.json` is exclusive (the file is created
+  with no-replace semantics); a file that appeared after the existence check -> `ModelConfigError` (exit 5), the
+  other file unchanged.
+- Test strength (`f-764ba5fa4614`, `f-2f7396639d28`): add an effort precedence case where the higher layer holds the
+  lower effort, and a definition-path case with the definition model in `unavailable_models` / outside
+  `available_models`.
+- `f-8e6efecf638c` (`MODEL_ID_PATTERN` in `src/models/config/check.ts`, owned by bolt `model-config-schema`): the
+  resolve inputs of this bolt are covered by D14/D15; the shared pattern itself stays unchanged here and is deferred
+  to a model-config follow-up.

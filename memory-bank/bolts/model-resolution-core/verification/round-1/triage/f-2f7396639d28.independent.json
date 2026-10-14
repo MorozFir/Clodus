@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-2f7396639d28",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:165-184",
+      "note": "definition fallback path is reached only when no tier has discovered candidates; line 171 is its sole availability check"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.test.ts:158-206",
+      "note": "the only tests with project clients {} (lines 160, 182, 199) set no unavailable_models or available_models"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/availability.test.ts:246-271",
+      "note": "AC-4 property calls selectModel directly and never resolveStage"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/availability.test.ts:305-323",
+      "note": "empty available_models test uses default discovered clients, so it exercises selectModel, not the definition path"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/unavailable-model-fallback.md:27",
+      "note": "invariant: resolved model never in unavailable_models nor outside available_models"
+    }
+  ],
+  "rationale": "The claim turns on whether any test reaches the availability check at resolve.ts:171 on the definition fallback path, which runs only when no tier has discovered candidates. A search for clients: {} finds only resolve.test.ts lines 160, 182 and 199 in the resolve module, and none of them sets unavailable_models or available_models, while the AC-4 property and the empty available_models test both go through selectModel with discovered candidates. Removing the condition at line 171 would therefore go unnoticed, so the coverage gap for this clause of AC-4 is real, and low fits because the main selectModel path of the invariant has an assertion."
+}

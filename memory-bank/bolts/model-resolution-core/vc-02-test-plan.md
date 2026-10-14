@@ -83,7 +83,19 @@ properties:
   - { ref: "layered-precedence-merge#AC-5", test: "integrations/specsmd/src/models/resolve/resolve.test.ts::stage resolution > serialized resolution is identical across calls and key insertion orders (property)" }
   - { ref: "unavailable-model-fallback#AC-4", test: "integrations/specsmd/src/models/resolve/availability.test.ts::availability fallback > resolved model respects personal availability for any policy (property)" }
   - { ref: "constraint-clamping#AC-1", test: "integrations/specsmd/src/models/resolve/constraints.test.ts::constraint clamping > clamped tier lies within the bounds (property)" }
-extensions: {}
+extensions:
+  "f-00820611ab6b": { tests: ["integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback applies the clamp and personal tier effort", "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback derives effort from tier_effort of the final tier"], epoch: 2 }
+  "f-f015b6248e82": { tests: ["integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to min_tier with a note", "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to max_tier with a note"], epoch: 2 }
+  "f-2fa1399e9596": { tests: ["integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only below min_tier is dropped", "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only above max_tier is dropped", "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model inside the bounds or unlisted is kept"], epoch: 2 }
+  "f-6ab258e6f2bc": { tests: ["integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc non-mapping models block is a validation error", "integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc absent or null models block stays the default"], epoch: 2 }
+  "f-c7c932cf2f95": { tests: ["integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-c7c932cf2f95 pin with an empty stages list is a validation error"], epoch: 2 }
+  "f-4bdc0166eefc": { tests: ["integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-4bdc0166eefc pin model id starting with a dash is a validation error", "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-4bdc0166eefc frozen entry with a model id starting with a dash is invalid"], epoch: 2 }
+  "f-2c124b0b5f7d": { tests: ["integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry missing assignment fields is invalid", "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry whose stage differs from its key is invalid", "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen file with a non-string bolt is invalid"], epoch: 2 }
+  "f-799f2b6d98ef": { tests: ["integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with a non-string client_effort is invalid", "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with an empty or non-string client is invalid", "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen stage key that is not a stage key is invalid", "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with values outside the enums is invalid"], epoch: 2 }
+  "f-50dc06865d28": { tests: ["integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-50dc06865d28 definition model rejected by forbidden_models is named in the error"], epoch: 2 }
+  "f-ef1c693e86c6": { tests: ["integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-ef1c693e86c6 concurrent freezes without force leave one file and one exit 5"], epoch: 2 }
+  "f-764ba5fa4614": { tests: ["integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-764ba5fa4614 effort of the higher layer wins even when it is the lower value", "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-764ba5fa4614 model of the higher layer wins even when its id sorts lower"], epoch: 2 }
+  "f-2f7396639d28": { tests: ["integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model in unavailable_models is not returned", "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model outside available_models is not returned"], epoch: 2 }
 ```
 
 ## Properties
@@ -99,4 +111,30 @@ None.
 
 ## Extensions
 
-None.
+Round 1 repro tests, finding -> tests. `f-764ba5fa4614` is a test-strength finding: its tests pass against the current code (not-reproduced, they guard the layer order). `f-8e6efecf638c` is deferred and has no test.
+
+- `f-00820611ab6b` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback applies the clamp and personal tier effort`
+- `f-00820611ab6b` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback derives effort from tier_effort of the final tier`
+- `f-f015b6248e82` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to min_tier with a note`
+- `f-f015b6248e82` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to max_tier with a note`
+- `f-2fa1399e9596` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only below min_tier is dropped`
+- `f-2fa1399e9596` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only above max_tier is dropped`
+- `f-2fa1399e9596` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model inside the bounds or unlisted is kept`
+- `f-6ab258e6f2bc` (epoch 2): `integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc non-mapping models block is a validation error`
+- `f-6ab258e6f2bc` (epoch 2): `integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc absent or null models block stays the default`
+- `f-c7c932cf2f95` (epoch 2): `integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-c7c932cf2f95 pin with an empty stages list is a validation error`
+- `f-4bdc0166eefc` (epoch 2): `integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-4bdc0166eefc pin model id starting with a dash is a validation error`
+- `f-4bdc0166eefc` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-4bdc0166eefc frozen entry with a model id starting with a dash is invalid`
+- `f-2c124b0b5f7d` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry missing assignment fields is invalid`
+- `f-2c124b0b5f7d` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry whose stage differs from its key is invalid`
+- `f-2c124b0b5f7d` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen file with a non-string bolt is invalid`
+- `f-799f2b6d98ef` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with a non-string client_effort is invalid`
+- `f-799f2b6d98ef` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with an empty or non-string client is invalid`
+- `f-799f2b6d98ef` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen stage key that is not a stage key is invalid`
+- `f-799f2b6d98ef` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with values outside the enums is invalid`
+- `f-50dc06865d28` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-50dc06865d28 definition model rejected by forbidden_models is named in the error`
+- `f-ef1c693e86c6` (epoch 2): `integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-ef1c693e86c6 concurrent freezes without force leave one file and one exit 5`
+- `f-764ba5fa4614` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-764ba5fa4614 effort of the higher layer wins even when it is the lower value`
+- `f-764ba5fa4614` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-764ba5fa4614 model of the higher layer wins even when its id sorts lower`
+- `f-2f7396639d28` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model in unavailable_models is not returned`
+- `f-2f7396639d28` (epoch 2): `integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model outside available_models is not returned`
