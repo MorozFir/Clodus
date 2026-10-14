@@ -3,17 +3,20 @@ id: model-resolution-cli
 unit: model-resolution
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - resolve-command
   - doctor-command
   - complexity-command
   - legacy-executor-pin
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-14T18:37:32Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T18:39:19Z
+    artifact: vc-01-plan.md
 requires_bolts: [model-resolution-core]
 enables_bolts: [model-delegation-executors, model-delegation-run-records, model-resolution-discovery]
 requires_units: []
@@ -33,6 +36,16 @@ models:
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-resolution-cli--model-selection
+verification:
+  profiles:
+    ts:
+      production_globs:
+        - integrations/specsmd/src/**/*.ts
+        - integrations/specsmd/bin/aidlc-models
+        - integrations/specsmd/package.json
+  stub_files:
+    - integrations/specsmd/src/models/cli/main.ts
+    - integrations/specsmd/src/models/resolve/pin.ts
 ---
 
 ## Bolt: model-resolution-cli

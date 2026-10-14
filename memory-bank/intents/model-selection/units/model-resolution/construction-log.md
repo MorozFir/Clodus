@@ -2,7 +2,7 @@
 unit: model-resolution
 intent: model-selection
 created: 2026-10-14T17:08:16Z
-last_updated: 2026-10-14T18:32:46Z
+last_updated: 2026-10-14T18:39:19Z
 ---
 
 # Construction Log: model-resolution
@@ -41,6 +41,8 @@ last_updated: 2026-10-14T18:32:46Z
 | 2026-10-14T17:48:12Z | model-resolution-core | stage-complete | implement → verify (green-0-1 pass) |
 | 2026-10-14T18:32:32Z | model-resolution-core | stage-complete | verify → report: round 1 escalate decision-needed, extra round fixed 11 findings (lock epochs 2-3, conflict c-ebddd7e6bef8 test-wrong, green-1-1), round 2 done clean; 2 accepted, 6 deferred by Egor Morozov (delegated) |
 | 2026-10-14T18:32:46Z | model-resolution-core | complete | CP-C approved by Egor Morozov (delegated); complete-check pass; all 5 stages done |
+| 2026-10-14T18:37:32Z | model-resolution-cli | started | Stage 1: plan |
+| 2026-10-14T18:39:19Z | model-resolution-cli | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated) |
 
 ## Execution Summary
 
@@ -49,7 +51,7 @@ last_updated: 2026-10-14T18:32:46Z
 | Original bolts planned | 3 |
 | Current bolt count | 3 |
 | Bolts completed | 1 |
-| Bolts in progress | 0 |
+| Bolts in progress | 1 |
 | Bolts remaining | 2 |
 | Replanning events | 0 |
 
