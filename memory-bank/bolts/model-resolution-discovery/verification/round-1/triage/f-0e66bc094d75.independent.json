@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-0e66bc094d75",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/cli/discover.ts:46-53",
+      "note": "A defined --available value is split on commas, trimmed and filtered with `id !== \"\"`, so `,` or ` , ` becomes [] and is still passed as `available`."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/discover.ts:61-83",
+      "note": "checkOptions rejects only `available === undefined` in personal mode without probe (line 66); [] passes lines 63, 66 and 71, and the id loop at 76-82 has nothing to validate."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/discover.ts:189-210",
+      "note": "With probes null and listedAvailable [], `available` is empty and `unavailable` is every candidate id; no note is pushed because the not-a-candidate loop iterates an empty list."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:243-251",
+      "note": "unavailable_models is set to the merged list that contains every candidate of the client."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/discover.ts:221-225",
+      "note": "Without a probe, results is [], so failed is empty and the exit code is DISCOVER_EXIT.OK (0)."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:155-156",
+      "note": "D9 asks for `--available <ids>` with ids validated, else exit 5; the empty items are removed before that validation runs."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/personal-availability-discovery.md:25",
+      "note": "AC-2 requires exit 5 when personal mode has no probe and no explicit --available list; a value that names no model is not treated as missing."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether an --available value that names no model gets through as an explicit list in personal mode. The CLI turns `,` into [] (cli/discover.ts:49-52), checkOptions only rejects `available === undefined` (discover.ts:66), and runDiscovery then writes every candidate to unavailable_models and exits 0 with no note (discover.ts:197-207, 221-225). The behavior is exactly as stated and is introduced by this bolt (both files are absent at base_commit), so the low severity fits; whether an empty list should instead mean 'no model available' is the decision the finding already flags."
+}

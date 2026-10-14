@@ -244,3 +244,45 @@ of `model-resolution-cli` (root discovery, doctor warning wording), the loaders 
 (`validateProjectRules`, `validatePersonalSettings`, `MODEL_ID_PATTERN`). Deferred finding `f-1d84cfda9fec` of
 `model-resolution-cli` (future `discovered_at`) is covered by D11. New skills or agent files are not added, so
 `src/models/catalog/coverage.ts` needs no new mapping.
+
+## Implementation Conflicts (Egor Morozov, delegated)
+
+- `c-05913e9da9c0` (test-wrong): `missing local file is created with the local schema` asserted `doctor` exit 0 after a
+  personal probe; with the fixture project profile the written availability leaves no candidate (exit 3), and D9
+  forbids writing the project file. Amended to `doctor` exit not 5 (lock epoch 2).
+- `c-1598a44bd160` (test-wrong, approved by the coordinator for a file outside the owned paths): the exact command
+  list of `src/models/cli/resolve.test.ts` (bolt `model-resolution-cli`) replaced with `expect.arrayContaining` of the
+  four commands, identical text in every bolt that adds a command (lock epoch 3).
+
+## Round 1 Decisions (extra round granted by Egor Morozov, delegated)
+
+`aidlc-gate decide` escalated round 1 with `decision-needed` (10 confirmed findings: 1 medium, 9 low; none
+load-bearing). All are cheap to fix, so the extra round is granted and every finding is fixed. Decisions, taken by the
+recommended option:
+
+- D14 (`f-0e66bc094d75`): an `--available` value with no ids (empty or only separators) is an input error, exit 5,
+  nothing written.
+- D15 (`f-252524aad60c`): an unknown-model run record is reported only while actionable: a record whose `ts` is not
+  later than `discovered_at` of the record's client is skipped (a record without a valid `ts` is reported).
+- D16 (`f-2ae9d9e3cb0a`): candidate validation rejects ids that the configuration layer forbids as keys
+  (`FORBIDDEN_KEYS` of `src/models/config/check.ts`, e.g. `__proto__`, `constructor`, `prototype`) with exit 5
+  before any probe or write; the `models` map is built without prototype semantics.
+- D17 (`f-5dabfcca150c`): a run file (or the `bolts` / `intents` directory) that cannot be listed or read for a reason
+  other than "missing", or that exceeds the size limit, produces a doctor warning naming the path relative to the root
+  and the reason (`run records <path> skipped: <reason>`); a missing file or directory stays silent.
+- D18 (`f-8d9dc187a28a`): `not-installed` only for spawn `ENOENT`; any other spawn failure gets the new reason
+  `spawn-error`, recorded as `failed:spawn-error`.
+- D19 (`f-b5e4bf60a8f1`): an existing project or personal file whose YAML document is empty (only comments or `---`)
+  is treated like a missing file by both writers: the root mapping is seeded with the schema key and the existing
+  comments are kept.
+- D20 (`f-d724d62b5bfc`): reading A. `doctor` reports unknown-model failures of every client, each warning naming the
+  client of the record (`model <model> (client <client>): ...`); a record without a client is attributed to the
+  doctor client.
+- D21 (`f-d771cfc5ecff`): the read-modify-write of `model-selection.yaml` and `model-selection.local.yaml` is
+  serialised with the shared directory lock (`withLock` of `src/shared/fs-atomic.ts`, a lock path next to the file),
+  so overlapping discover runs apply their changes one after the other.
+- D22 (`f-c98c21b300a4`, `f-65644ce58576`): test strength. A property test of `availability-probe#AC-4` varies probe
+  output text (stdout and stderr) and exit code and asserts that neither the probe result, the recorded value, the
+  written files nor the command output contain it; the valid-id generator of the `model-discovery-command#AC-3`
+  property covers every character class of the pattern in every position (including `_`, `/` and a leading `.`, `:`,
+  `@`), with plain examples first.

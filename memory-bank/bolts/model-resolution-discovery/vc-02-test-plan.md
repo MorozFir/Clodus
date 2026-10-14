@@ -69,7 +69,17 @@ properties:
   - { ref: "model-discovery-command#AC-3", test: "integrations/specsmd/src/models/cli/discover.test.ts::discover command > any candidate id is rejected exactly when it fails the id pattern (property)" }
   - { ref: "availability-probe#AC-1", test: "integrations/specsmd/src/models/discover/probe.test.ts::availability probe > probeArgv keeps the length and touches only placeholder elements (property)" }
   - { ref: "model-discovery-command#AC-2", test: "integrations/specsmd/src/models/cli/discover.test.ts::discover command > keys other than the client entry are unchanged for any extra project keys (property)" }
-extensions: {}
+extensions:
+  "f-0e66bc094d75": { tests: ["integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-0e66bc094d75 empty --available list exits 5 and writes nothing"], epoch: 4 }
+  "f-252524aad60c": { tests: ["integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-252524aad60c unknown-model record not later than the discovery of its client is not reported"], epoch: 4 }
+  "f-2ae9d9e3cb0a": { tests: ["integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-2ae9d9e3cb0a reserved key ids are rejected with exit 5 before any probe or write"], epoch: 4 }
+  "f-5dabfcca150c": { tests: ["integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c oversized run file produces a skipped warning with the relative path", "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c unreadable run file and unreadable directory are named in a warning, missing ones stay silent"], epoch: 4 }
+  "f-8d9dc187a28a": { tests: ["integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-8d9dc187a28a a spawn failure other than ENOENT is recorded as failed:spawn-error"], epoch: 4 }
+  "f-b5e4bf60a8f1": { tests: ["integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: comment-only files > f-b5e4bf60a8f1 comment-only project file and personal file receive the entry and keep the comments"], epoch: 4 }
+  "f-c98c21b300a4": { tests: ["integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: test strength > f-c98c21b300a4 probe output text never reaches results, files or command output for any text and exit code (property)"], epoch: 4 }
+  "f-d724d62b5bfc": { tests: ["integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: doctor and concurrency > f-d724d62b5bfc doctor names the client of an unknown-model record and attributes client-less records to the doctor client"], epoch: 4 }
+  "f-d771cfc5ecff": { tests: ["integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping project writes for two clients both survive", "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping personal writes for two clients both survive", "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: doctor and concurrency > f-d771cfc5ecff two overlapping discover runs for two clients both survive"], epoch: 4 }
+  "f-65644ce58576": { tests: ["integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: test strength > f-65644ce58576 ids with underscore, slash and leading dot, colon or at-sign are accepted"], epoch: 4 }
 ```
 
 ## Properties
@@ -84,7 +94,18 @@ None.
 
 ## Extensions
 
-None yet.
+- `f-0e66bc094d75` (epoch 4): empty --available list exits 5 and writes nothing - `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-0e66bc094d75 empty --available list exits 5 and writes nothing`
+- `f-252524aad60c` (epoch 4): unknown-model record not later than the discovery of its client is not reported - `integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-252524aad60c unknown-model record not later than the discovery of its client is not reported`
+- `f-2ae9d9e3cb0a` (epoch 4): reserved key ids are rejected before any probe or write - `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-2ae9d9e3cb0a reserved key ids are rejected with exit 5 before any probe or write`
+- `f-5dabfcca150c` (epoch 4): oversized or unreadable run files are reported as skipped - `integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c oversized run file produces a skipped warning with the relative path`; `integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c unreadable run file and unreadable directory are named in a warning, missing ones stay silent`
+- `f-8d9dc187a28a` (epoch 4): spawn failure other than ENOENT is recorded as failed:spawn-error - `integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-8d9dc187a28a a spawn failure other than ENOENT is recorded as failed:spawn-error`
+- `f-b5e4bf60a8f1` (epoch 4): comment-only project and personal files receive the entry - `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: comment-only files > f-b5e4bf60a8f1 comment-only project file and personal file receive the entry and keep the comments`
+- `f-c98c21b300a4` (epoch 4): probe output text property (not-reproduced if it passes) - `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: test strength > f-c98c21b300a4 probe output text never reaches results, files or command output for any text and exit code (property)`
+- `f-d724d62b5bfc` (epoch 4): doctor names the client of an unknown-model record - `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: doctor and concurrency > f-d724d62b5bfc doctor names the client of an unknown-model record and attributes client-less records to the doctor client`
+- `f-d771cfc5ecff` (epoch 4): overlapping writes of two clients both survive - `integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping project writes for two clients both survive`; `integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping personal writes for two clients both survive`; `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: doctor and concurrency > f-d771cfc5ecff two overlapping discover runs for two clients both survive`
+- `f-65644ce58576` (epoch 4): widened valid-id examples and property (not-reproduced if it passes) - `integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: test strength > f-65644ce58576 ids with underscore, slash and leading dot, colon or at-sign are accepted`
+
+Findings `f-c98c21b300a4` and `f-65644ce58576` concern test strength; their tests pass against the current code, so they are expected to be recorded as not-reproduced.
 
 ## Amendments
 

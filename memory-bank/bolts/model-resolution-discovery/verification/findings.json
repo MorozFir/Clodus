@@ -1,0 +1,1090 @@
+{
+  "bolt": "model-resolution-discovery",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "0e66bc094d759e9fd33a968dc11b9a65cf7b5975e1675de11f6a95f90d24460d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "56aafa06d437",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-0e66bc094d75 empty --available list exits 5 and writes nothing",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-0e66bc094d75",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "The CLI drops empty items of --available, so --available '' or ',' reaches runDiscovery as an empty list. checkOptions accepts it as an explicit list, every candidate is written to unavailable_models, and the command exits 0.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Empty items are filtered out, so an empty or comma-only value becomes [].",
+            "ref": "integrations/specsmd/src/models/cli/discover.ts:46-53",
+            "role": "source"
+          },
+          {
+            "note": "Guard: `if (available !== undefined && available.length === 0) throw new ModelsInputError(\"--available needs at least one model id\");`",
+            "ref": "integrations/specsmd/src/models/discover/discover.ts:66-70",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Every candidate goes to the unavailable list.",
+            "ref": "integrations/specsmd/src/models/discover/discover.ts:197-210",
+            "role": "sink"
+          },
+          {
+            "note": "D9: --available <ids>, comma-separated, ids validated. An empty list is not addressed.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:155-156",
+            "role": "spec"
+          }
+        ],
+        "impact": "Resolution then excludes every model of that client for the developer until discovery runs again, and nothing in the output says that no model was named. Low because it needs an empty argument, which is a usage slip rather than a normal path.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/discover.ts",
+          "line_end": 70,
+          "line_start": 66,
+          "snippet": "if (personal && !probe && available === undefined) {",
+          "symbol": "checkOptions"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Treat an --available value with no ids as an input error, unless an empty list is meant to say that no model is available. That intent needs a decision.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an empty --available list is rejected\", async () => {\n  const root = makeRoot();\n  const before = snapshot(root);\n  for (const value of [\"\", \",\", \" , \"]) {\n    const run = await discover(root, [\"--client\", \"client-a\", \"--candidates\", VALID, \"--personal\", \"--available\", value]);\n    expect(run.code, JSON.stringify(value)).toBe(5);\n    expect(snapshot(root), JSON.stringify(value)).toEqual(before);\n  }\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "personal-availability-discovery#AC-2",
+        "title": "An empty --available list marks every candidate unavailable",
+        "trigger": "`aidlc-models discover --client client-a --candidates valid.yaml --personal --available \"$AVAILABLE\"` runs with AVAILABLE unset. cli/discover.ts:49-52 yields [], discover.ts:66 lets it pass, and discover.ts:197-210 writes available = [] and unavailable = all candidates."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-0e66bc094d75 empty --available list exits 5 and writes nothing"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0e66bc094d75.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "252524aad60ce3c4583e367d4e7413bebb11bf3d6c29054ed389ccae39f2ffa4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b9bdd9b6d945",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-252524aad60c unknown-model record not later than the discovery of its client is not reported",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-252524aad60c",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "readUnknownModelFailures keeps every failed unknown-model record ever appended. It does not compare the record ts with the client's discovered_at and does not check the model against the current profile, so the warning that asks the user to run model discovery never clears once discovery has run.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Every matching record is kept. record.ts is never read.",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:84-104",
+            "role": "sink"
+          },
+          {
+            "note": "Each kept model becomes a warning for the doctor client.",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:153-160",
+            "role": "sink"
+          },
+          {
+            "note": "The client's discovered_at is available here. Guard: pass it to readUnknownModelFailures and `continue` when `typeof record[\"ts\"] === \"string\" && Date.parse(record[\"ts\"]) <= Date.parse(discoveredAt)`.",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:117-118",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Run records carry ts.",
+            "ref": "memory-bank/intents/model-selection/design.md:251-255",
+            "role": "spec"
+          },
+          {
+            "note": "D12 defines the record filter without a time bound.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:174-179",
+            "role": "spec"
+          }
+        ],
+        "impact": "Maintainers get a permanent warning they can only clear by editing the append-only run log. That teaches them to ignore doctor warnings, including the new unknown-model failures the story wants detected. The doctor exit code is unaffected. Raise the severity if a later gate treats doctor warnings as blocking.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/staleness.ts",
+          "line_end": 103,
+          "line_start": 91,
+          "snippet": "if (!isRecord(record) || !isUnknownModelFailure(record)) {",
+          "symbol": "readUnknownModelFailures"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Report an unknown-model failure only while it is still actionable. For example, skip records whose ts is not later than the client's discovered_at, or whose model is no longer in the client's profile.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an unknown-model failure older than the last discovery is not reported\", async () => {\n  const root = makeTempDir(\"aidlc-models-stale-\");\n  runFile(root, \"memory-bank/bolts/alpha/model-runs.jsonl\", [\n    record({ ts: \"2026-10-01T10:00:00Z\", model: \"model-gone\", outcome: \"failed\", failure: \"unknown-model\" }),\n  ]);\n  const warnings = await discoveryWarnings({\n    root,\n    project: project({ discoveredAt: \"2026-10-10T00:00:00Z\", maxAgeDays: 30 }),\n    client: \"client-a\",\n    now: NOW,\n  });\n  expect(warnings.join(\"\\n\")).not.toContain(\"model-gone\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "discovery-staleness-check#AC-2",
+        "title": "Unknown-model warning persists after discovery was rerun",
+        "trigger": "memory-bank/bolts/alpha/model-runs.jsonl holds {ts: 2026-10-01T10:00:00Z, client: client-a, model: model-gone, outcome: failed, failure: unknown-model}. The maintainer then runs discover, so clients.client-a.discovered_at is 2026-10-10T00:00:00Z and model-gone is no longer in any tier. Every later `aidlc-models doctor` still prints 'model model-gone (client client-a): launch failed with an unknown model; run model discovery (model-setup)'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-252524aad60c unknown-model record not later than the discovery of its client is not reported"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-252524aad60c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "2ae9d9e3cb0a64378ec8d2e69cacdd0537fb2aed573cf7fc3349a20893739b79",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "64733314ec16",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-2ae9d9e3cb0a reserved key ids are rejected with exit 5 before any probe or write",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-2ae9d9e3cb0a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "MODEL_ID_PATTERN accepts constructor, prototype and __proto__, and buildClientProfile uses the id as a key of a plain object, while the project validator rejects these keys. With 'constructor' or 'prototype' discover exits 5 only after every probe has run. With '__proto__' the assignment replaces the prototype of the models object, and that model's provenance entry is silently missing from the written file.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "The id pattern admits underscores and letters, so the reserved names pass.",
+            "ref": "integrations/specsmd/src/models/config/check.ts:10",
+            "role": "source"
+          },
+          {
+            "note": "Guard: reject `FORBIDDEN_KEYS.has(id)` next to checkModelId for file, list and --available ids, and build `models` with `Object.create(null)`.",
+            "ref": "integrations/specsmd/src/models/discover/candidates.ts:149",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Plain-object assignment keyed by the id.",
+            "ref": "integrations/specsmd/src/models/discover/write.ts:290",
+            "role": "sink"
+          },
+          {
+            "note": "FORBIDDEN_KEYS lists __proto__, constructor and prototype.",
+            "ref": "integrations/specsmd/src/models/config/check.ts:26-30",
+            "role": "sink"
+          },
+          {
+            "note": "The project validator rejects these keys at write time, after the probes.",
+            "ref": "integrations/specsmd/src/models/config/project.ts:156",
+            "role": "sink"
+          },
+          {
+            "note": "D3: validation of all candidates happens before any probe or write.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:130-132",
+            "role": "spec"
+          }
+        ],
+        "impact": "Plan D3 promises that all candidates are validated before any probe or write. Here the probes run (one client call per candidate, up to 60 s each) and their results are discarded, or a model's provenance is lost without notice. Only list output or a candidate file can carry such ids, so the trigger is rare.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/write.ts",
+          "line_end": 295,
+          "line_start": 287,
+          "snippet": "models[item.id] = {",
+          "symbol": "buildClientProfile"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject ids that the configuration layer forbids as keys during candidate validation, before any probe. Keep the models map free of prototype semantics.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reserved object keys are rejected as model ids before any probe\", async () => {\n  const root = makeRoot();\n  const before = snapshot(root);\n  for (const id of [\"constructor\", \"prototype\", \"__proto__\"]) {\n    const file = candidateFile(\n      `schema: aidlc-models-candidates/v1\\nmodels:\\n  - { id: model-a, tier: fast }\\n  - { id: ${id}, tier: deep }\\n`,\n    );\n    const run = await discover(root, [\"--client\", \"client-a\", \"--candidates\", file, \"--probe\"]);\n    expect(run.code, id).toBe(5);\n    expect(readLog(clientLog), id).toEqual([]);\n    expect(snapshot(root), id).toEqual(before);\n  }\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "model-discovery-command#AC-3",
+        "title": "Reserved ids pass candidate checks but break the profile write",
+        "trigger": "A candidate file holds `- { id: constructor, tier: deep }` and discover runs with --probe. parseCandidateFile accepts the id (check.ts:10, candidates.ts:149), and probeModels calls the client for it and for every other candidate. commit then runs validateProjectRules, scanForbiddenKeys reports clients.client-a.models.constructor (project.ts:156), and the command exits 5. With `id: __proto__` the command exits 0 and tiers.deep.models lists __proto__, but models has no entry for it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: input checks > f-2ae9d9e3cb0a reserved key ids are rejected with exit 5 before any probe or write"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2ae9d9e3cb0a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "5dabfcca150cd614a17e3f42ba90ba33fff20e989b40b05ffeea20e0cde0f426",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "54effa67f0e2",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c oversized run file produces a skipped warning with the relative path, integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c unreadable run file and unreadable directory are named in a warning, missing ones stay silent",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-5dabfcca150c",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "runFiles and readUnknownModelFailures drop a run file silently when readdir, lstat or readFile fails for any reason or when the file exceeds 8 MiB. Doctor gives no hint, so unknown-model failures in that file are never reported. Hidden error types: EACCES, EIO, EMFILE, ENOTDIR, and oversized files.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Any readdir error becomes 'no files'.",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:28-30",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: collect oversized or unreadable files with their reason, and have discoveryWarnings add `run records <file> skipped: <reason>`. Keep ENOENT silent.",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:36",
+            "role": "missing-guard"
+          },
+          {
+            "note": "readFile errors are swallowed with continue.",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:79-83",
+            "role": "sink"
+          },
+          {
+            "note": "D12 skips only symbolic links and unparseable lines.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:174-176",
+            "role": "spec"
+          }
+        ],
+        "impact": "Detection under AC-2 stops silently for the affected file, and the maintainer believes no launch failed with an unknown model. Plan D12 allows skipping only symbolic links and unparseable lines. Low because doctor is advisory and 8 MiB of records is a long history.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/staleness.ts",
+          "line_end": 42,
+          "line_start": 23,
+          "snippet": "if (info.isFile() && info.size <= MAX_RUN_FILE_BYTES) {",
+          "symbol": "runFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make a skipped run file visible in the doctor warnings, naming the file and the reason. Keep only a missing file silent.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"an oversized run record file is not skipped silently\", async () => {\n  const root = makeTempDir(\"aidlc-models-stale-\");\n  runFile(root, \"memory-bank/intents/beta/model-runs.jsonl\", [\n    \"x\".repeat(9 * 1024 * 1024),\n    record({ model: \"model-gone\", outcome: \"failed\", failure: \"unknown-model\" }),\n  ]);\n  const warnings = await discoveryWarnings({\n    root,\n    project: project({ discoveredAt: daysBefore(NOW, 1) }),\n    client: \"client-a\",\n    now: NOW,\n  });\n  expect(warnings.join(\"\\n\")).toMatch(/model-gone|model-runs\\.jsonl/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "discovery-staleness-check#AC-2",
+        "title": "Unreadable or oversized run record files are skipped without a trace",
+        "trigger": "memory-bank/intents/model-selection/model-runs.jsonl grows past 8 MiB (an append-only log of every delegation of a long intent), and its newest record is an unknown-model failure. staleness.ts:36 skips the file, and doctor shows no unknown-model warning. The same happens if memory-bank/bolts cannot be read (EACCES), because staleness.ts:28-30 returns [] for any error."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c oversized run file produces a skipped warning with the relative path",
+        "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-5dabfcca150c unreadable run file and unreadable directory are named in a warning, missing ones stay silent"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5dabfcca150c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "65644ce585769918d05e93ac8cb9f271ece72624a8ab2a32492aba417bc8a9a2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bc6264a4af4d",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-65644ce58576",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The valid-id arbitrary of the AC-3 property omits '_' and '/' and fixes an alphanumeric first character, so the 'accepted otherwise' half of the property only reaches those pattern characters when fc.string happens to produce them, and no example test writes such an id.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "pattern ^[A-Za-z0-9._:/@-]+$",
+            "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/model-discovery-command.md:26",
+            "role": "spec"
+          },
+          {
+            "note": "property: SHALL accept it otherwise",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:210-211",
+            "role": "spec"
+          },
+          {
+            "note": "arbitraries of the property",
+            "ref": "integrations/specsmd/src/models/cli/discover.test.ts:702-705",
+            "role": "test"
+          },
+          {
+            "note": "numRuns 25",
+            "ref": "integrations/specsmd/src/models/cli/discover.test.ts:735",
+            "role": "test"
+          }
+        ],
+        "impact": "Ids with '/' or '_' are allowed by the criterion pattern and are typical of provider model ids; a regression that rejects them would block discovery for such clients with exit 5 and be caught only by chance. The rejection side of AC-3 is observed well, so the main behavior is covered.",
+        "location": {
+          "file": "integrations/specsmd/src/models/cli/discover.test.ts",
+          "line_end": 703,
+          "line_start": 703,
+          "snippet": "fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9.:@-]{0,20}$/),",
+          "symbol": "any candidate id is rejected exactly when it fails the id pattern (property)"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the valid-id generator cover every character of the criterion pattern in every position, or add example cases with '_', '/', and a leading '.', ':' and '@'.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"candidate ids with every character class of the pattern are accepted\", async () => {\n  for (const id of [\"model_a\", \"org/model-a\", \".model\", \"@scope/model:v1\", \"a.b_c:d/e@f-g\"]) {\n    const root = makeRoot();\n    const file = candidateFile(JSON.stringify({ schema: \"aidlc-models-candidates/v1\", models: [{ id, tier: \"fast\" }] }), \"c.json\");\n    const run = await discover(root, [\"--client\", \"client-a\", \"--candidates\", file]);\n    expect(run.code, id).toBe(0);\n    expect(clientOf(root, \"client-a\")[\"tiers\"]).toMatchObject({ fast: { models: [id] } });\n  }\n});\n// or widen the valid arbitrary to fc.stringMatching(/^[A-Za-z0-9._:/@-]{1,21}$/)"
+        },
+        "rule": "model-discovery-command#AC-3",
+        "severity": "low",
+        "spec_ref": "model-discovery-command#AC-3",
+        "title": "Id property never generates '_' or '/' or a leading '.', ':' or '@' for valid ids",
+        "trigger": "A change that rejects candidate ids containing '/' or '_' (for example a narrowed id check in readFileEntry) still passes the property in most runs, because the first arbitrary cannot produce them and the second (fc.string, 1..10 printable characters, about half of 25 runs) rarely produces a fully valid id containing them."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-65644ce58576.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "8d9dc187a28a95336a93e0533be6c51f856c3028a5497f3bc9e693936ba51bdd",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d949c922bdea",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-8d9dc187a28a a spawn failure other than ENOENT is recorded as failed:spawn-error",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-8d9dc187a28a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "probeOne maps every ExecError other than a timeout or output overflow to failed:not-installed. Permission denied (EACCES), fork or descriptor exhaustion (EAGAIN, ENOMEM, EMFILE) and a vanished working directory are all recorded and printed as a missing client.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "A broad catch over ExecError.",
+            "ref": "integrations/specsmd/src/models/discover/probe.ts:47-57",
+            "role": "sink"
+          },
+          {
+            "note": "The spawn error code is kept in spawnErrorCode and could be inspected.",
+            "ref": "integrations/specsmd/src/shared/exec.ts:123-131",
+            "role": "source"
+          },
+          {
+            "note": "D6 maps only spawn ENOENT to failed not-installed.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:147-148",
+            "role": "spec"
+          },
+          {
+            "note": "The broader mapping was the implementer's choice and is not in the plan.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-03-implementation-notes.md:34",
+            "role": "spec"
+          },
+          {
+            "note": "Guard: `if (error.spawnErrorCode === \"ENOENT\") return failed(id, \"not-installed\");` and give other spawn errors a distinct reason (for example `spawn`).",
+            "ref": "integrations/specsmd/src/models/discover/probe.ts:51-56",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The developer is told to install a client that is already installed, and the shared project file records the wrong cause for every candidate. With --personal, a transient EAGAIN marks every candidate unavailable under a reason that looks permanent. The failure itself is still reported with exit 4, so the harm is diagnostic.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/probe.ts",
+          "line_end": 56,
+          "line_start": 51,
+          "snippet": "error.code === \"exec-output-limit\" ? \"output-limit\" : \"not-installed\",",
+          "symbol": "probeOne"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Record not-installed only for ENOENT and give other spawn failures their own reason. That adds a value to ProbeResult.reason, which is part of the planned interface, so the value needs a decision.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a probe binary without the execute bit is not recorded as not-installed\", async () => {\n  const dir = makeTempDir(\"aidlc-probe-\");\n  const binary = join(dir, \"client\");\n  writeFileSync(binary, \"#!/bin/sh\\nexit 0\\n\", { mode: 0o644 });\n  const [result] = await probeModels([binary, \"--model\", \"{model}\"], [\"model-a\"], { cwd: dir });\n  expect(result?.status).toBe(\"failed\");\n  expect(result?.reason).not.toBe(\"not-installed\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "availability-probe#EC-1",
+        "title": "Every spawn failure of a probe is recorded as not-installed",
+        "trigger": "probe_command names a client binary that exists but lacks the execute bit, or the process limit is reached during a long probe run. spawn emits EACCES, exec.ts:123-131 rejects with an ExecError carrying spawnErrorCode EACCES, probe.ts:51-56 returns reason not-installed, and models.<id>.probe is written as failed:not-installed."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: staleness and probe > f-8d9dc187a28a a spawn failure other than ENOENT is recorded as failed:spawn-error"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8d9dc187a28a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b5e4bf60a8f1a7758f6ae3be16d8ddc0f3a06c19004ccf83d7b4227d1b496f11",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bb02593948fc",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: comment-only files > f-b5e4bf60a8f1 comment-only project file and personal file receive the entry and keep the comments",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-b5e4bf60a8f1",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "If the existing project or personal file parses to an empty document (only comments, or a bare '---'), openDocument throws 'the document must be a mapping'. loadProjectRules and loadPersonalSettings accept the same file as empty settings, so discover exits 5 instead of writing the entry.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Only an empty or whitespace-only text is replaced by the schema seed. A comment-only text is parsed as is.",
+            "ref": "integrations/specsmd/src/models/discover/write.ts:55-57",
+            "role": "source"
+          },
+          {
+            "note": "Guard: `if (document.contents === null) { document.contents = document.createNode({ schema }); }` before the isMap check. yaml keeps the comments as document comments, so they survive.",
+            "ref": "integrations/specsmd/src/models/discover/write.ts:74-78",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The personal loader treats a null document as empty settings.",
+            "ref": "integrations/specsmd/src/models/config/personal.ts:108-110",
+            "role": "source"
+          },
+          {
+            "note": "The project loader treats a null document as empty rules.",
+            "ref": "integrations/specsmd/src/models/config/project.ts:152-154",
+            "role": "source"
+          },
+          {
+            "note": "D9: other keys and comments are preserved, and a missing file is created with its schema.",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:161-162",
+            "role": "spec"
+          }
+        ],
+        "impact": "A developer or setup step that keeps a commented placeholder file cannot run discovery for it. The command exits 5 with a message that contradicts every other command, which reads the file without error, and the only workaround is deleting the file. Raise to medium if the project-init step or the model-setup skill writes a commented template before it calls discover.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/write.ts",
+          "line_end": 78,
+          "line_start": 74,
+          "snippet": "if (!isMap(document.contents)) {",
+          "symbol": "openDocument"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a document whose contents are null like a missing file in both writers: seed the root mapping with the schema key and keep the existing comments.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a comment-only local file is treated like a missing one\", async () => {\n  const root = makeRoot();\n  writeIn(root, PERSONAL_REL, \"# EN: personal notes\\n# available_models: []\\n\");\n  const run = await runIn(root, [\"discover\", \"--client\", \"client-a\", \"--candidates\", VALID, \"--personal\", \"--available\", \"model-a\"]);\n  expect(run.code).toBe(0);\n  const text = readIn(root, PERSONAL_REL);\n  expect(parse(text)).toMatchObject({ schema: \"aidlc-models-local/v1\", available_models: [\"model-a\"] });\n  expect(text).toContain(\"# EN: personal notes\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "personal-availability-discovery#AC-3",
+        "title": "Writers reject a comment-only model file that the loaders accept",
+        "trigger": "memory-bank/model-selection.local.yaml contains only '# EN: personal notes\\n# available_models: []\\n'. Running `aidlc-models discover --client client-a --candidates valid.yaml --personal --available model-a`: loadLayers passes because personal.ts:108 returns empty settings for a null document. readTarget then returns the text, text.trim() is not empty (write.ts:56), parseDocument yields contents null, and write.ts:74 throws. A comment-only model-selection.yaml fails the same way in project mode."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: comment-only files > f-b5e4bf60a8f1 comment-only project file and personal file receive the entry and keep the comments"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b5e4bf60a8f1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c98c21b300a496cee6cd876b21f9b91765df92fbcd11191d334b60c3f75f26bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "65e94953b2cd",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c98c21b300a4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "availability-probe#AC-4 is an invariant ('only the status and exit code are stored, never output text'), but the traceability properties list no property test for it and both mapped tests use one fixed marker text with exit codes 0 and 3 only.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "criterion phrased with 'never'",
+            "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/availability-probe.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "properties list AC-3 and AC-2 of model-discovery-command and AC-1 of availability-probe, not AC-4",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-02-test-plan.md:68-71",
+            "role": "test"
+          },
+          {
+            "note": "one fixed marker, exit codes 0 and 3",
+            "ref": "integrations/specsmd/src/models/discover/probe.test.ts:168-186",
+            "role": "test"
+          },
+          {
+            "note": "same fixed marker through the command",
+            "ref": "integrations/specsmd/src/models/cli/discover.test.ts:491-517",
+            "role": "test"
+          },
+          {
+            "note": "fixed output text of the fake client",
+            "ref": "integrations/specsmd/testdata/models/discover/scripts/fake-client.mjs:11-12",
+            "role": "test"
+          }
+        ],
+        "impact": "Probe output may carry account details (plan Security Surface); a regression that leaks part of it into model-selection.yaml, the local file or stdout for an untested output shape or exit code would ship with a green gate. The current implementation reads only result.status (probe.ts:41-46), so no leak is shown today.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/probe.test.ts",
+          "line_end": 186,
+          "line_start": 168,
+          "snippet": "it(\"probe output text is never stored\", async () => {",
+          "symbol": "probe output text is never stored"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property-based test for availability-probe#AC-4 that varies the probe output text and exit code and asserts that neither the probe result, the recorded value, the written files nor the command output contain it; list it under properties in the traceability block.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "// probe.test.ts (exec is already wrapped by vi.mock in this file)\nit(\"no probe output text reaches a result or the recorded value for any output (property)\", async () => {\n  const texts = fc.stringMatching(/^OUT-[A-Za-z0-9]{12,24}$/);\n  const codes = fc.integer({ min: 0, max: 255 });\n  await fc.assert(\n    fc.asyncProperty(texts, codes, async (text, code) => {\n      vi.mocked(exec).mockResolvedValueOnce({\n        argv: [\"c\", \"model-a\"], status: code, signal: null,\n        stdout: text, stderr: text, stdoutBytes: Buffer.from(text), durationMs: 1,\n      });\n      const [result] = await probeModels([\"c\", \"{model}\"], [\"model-a\"], { cwd: \"/\" });\n      expect(JSON.stringify(result)).not.toContain(text);\n      expect(probeValue(result!)).not.toContain(text);\n      expect(Object.keys(result!).every((key) => [\"id\", \"status\", \"exit_code\", \"reason\"].includes(key))).toBe(true);\n    }),\n    { numRuns: 100 },\n  );\n});\n// Command level: let fake-client.mjs print process.env.FAKE_CLIENT_OUTPUT when set, generate the text and exit code,\n// and assert that stdout, stderr, model-selection.yaml and model-selection.local.yaml never contain it (numRuns ~10,\n// --probe with and without --personal)."
+        },
+        "rule": "availability-probe#AC-4",
+        "severity": "medium",
+        "spec_ref": "availability-probe#AC-4",
+        "title": "No property test for the 'never output text' invariant of probe results",
+        "trigger": "Any probe output text other than the fixed PROBE-OUTPUT-MARKER-7f3a91 line, or an exit code other than 0 and 3, is never exercised; for example a change that puts the first stderr line of a non-zero probe into the recorded value or a note would pass if it trims or reformats the marker line."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c98c21b300a4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "d724d62b5bfcc829cb6f5334a885d143c1508977f8894c98fc936c5dd7ee5c91",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7e90ae0bc39d",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: doctor and concurrency > f-d724d62b5bfc doctor names the client of an unknown-model record and attributes client-less records to the doctor client",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-d724d62b5bfc",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The criterion and FR-14 say doctor warns about a run record whose launch failed with an unknown model; the code keeps only records of the client chosen by doctor (or without a client) and labels client-less records with that client, so a record of another client produces no warning in a plain doctor run.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "a run record whose launch failed with an unknown-model error",
+            "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/discovery-staleness-check.md:25",
+            "role": "spec"
+          },
+          {
+            "note": "doctor warns when a launch reports an unknown model",
+            "ref": "memory-bank/intents/model-selection/requirements.md:245-246",
+            "role": "spec"
+          },
+          {
+            "note": "D11: discoveryWarnings for the doctor client",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:168",
+            "role": "spec"
+          },
+          {
+            "note": "D12: warning per distinct (client, model)",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:174-179",
+            "role": "spec"
+          },
+          {
+            "note": "doctor chooses one client",
+            "ref": "integrations/specsmd/src/models/cli/doctor.ts:233-234",
+            "role": "source"
+          },
+          {
+            "note": "discoveryWarnings called for that client only",
+            "ref": "integrations/specsmd/src/models/cli/doctor.ts:247-251",
+            "role": "sink"
+          },
+          {
+            "note": "message uses the doctor client, also for records without a client",
+            "ref": "integrations/specsmd/src/models/discover/staleness.ts:158",
+            "role": "sink"
+          },
+          {
+            "note": "every test record has client client-a",
+            "ref": "integrations/specsmd/src/models/discover/staleness.test.ts:53-61",
+            "role": "test"
+          },
+          {
+            "note": "the implementer states the chosen reading",
+            "ref": "memory-bank/bolts/model-resolution-discovery/vc-03-implementation-notes.md:33",
+            "role": "spec"
+          }
+        ],
+        "impact": "Reading A (any recorded launch, FR-14 'when a launch reports an unknown model', D12 'warning per distinct (client, model)'): a team using two clients (design 2.2 lists two) does not see a retired model of the non-default client until it runs doctor for that client. Reading B (only the client doctor checks, D11 'discoveryWarnings for the doctor client'): the code is correct. The tests only use records of client-a, so they do not distinguish the readings. Raise to medium if the bolt owner chooses reading A.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/staleness.ts",
+          "line_end": 158,
+          "line_start": 154,
+          "snippet": ".filter((item) => item.client === null || item.client === client)",
+          "symbol": "discoveryWarnings"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner: decide whether doctor reports unknown-model launch failures of every client (naming the client of the record) or only of the client it checks; record the choice in the plan and cover a record of another client and a record without a client in a test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// staleness.test.ts; fails today, passes under reading A\nit(\"doctor warns about an unknown-model launch of another client\", async () => {\n  const root = makeRoot();\n  writeIn(root, PERSONAL_REL, \"schema: aidlc-models-local/v1\\n\");\n  writeIn(root, PROJECT_REL, projectText({ discoveredAt: daysBefore(Date.now(), 1), maxAgeDays: 30 }));\n  runFile(root, \"memory-bank/bolts/alpha/model-runs.jsonl\", [\n    record({ client: \"client-b\", model: \"model-q\", outcome: \"failed\", failure: \"unknown-model\" }),\n  ]);\n  const run = await runIn(root, [\"doctor\", \"--json\"]);\n  expect(warningsOf(run.stdout)).toContain(\n    \"model model-q (client client-b): launch failed with an unknown model; run model discovery (model-setup)\",\n  );\n});"
+        },
+        "rule": "discovery-staleness-check#AC-2",
+        "severity": "low",
+        "spec_ref": "discovery-staleness-check#AC-2",
+        "title": "Unknown-model warnings only for the client doctor checks",
+        "trigger": "Default client client-a, run record {\"client\":\"client-b\",\"model\":\"model-q\",\"outcome\":\"failed\",\"failure\":\"unknown-model\"} in memory-bank/bolts/alpha/model-runs.jsonl; `aidlc-models doctor --json` returns no warning for model-q (staleness.ts:154 drops it); only `doctor --client client-b` shows it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts::round 1 findings: doctor and concurrency > f-d724d62b5bfc doctor names the client of an unknown-model record and attributes client-less records to the doctor client"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d724d62b5bfc.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "d771cfc5ecff7911c1181862be8b6565891620f7ff4f32c442394e9879416be1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "33b48eba7873",
+      "history": [
+        {
+          "at": "2026-10-14T21:01:01Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:13:44Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:19:40Z",
+          "detail": "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping project writes for two clients both survive, integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping personal writes for two clients both survive",
+          "event": "linked-test",
+          "round": 1
+        }
+      ],
+      "id": "f-d771cfc5ecff",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "writeProjectDiscovery and writePersonalAvailability read the file, edit it in memory and replace it with writeAtomic, without a lock. When two discover runs overlap (two clients, or project and personal mode), both start from the old text and the later rename discards the other's entry, while both runs exit 0.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Unlocked read of the project file.",
+            "ref": "integrations/specsmd/src/models/discover/write.ts:189",
+            "role": "source"
+          },
+          {
+            "note": "Rename over the target, based on the text read earlier.",
+            "ref": "integrations/specsmd/src/models/discover/write.ts:213-215",
+            "role": "sink"
+          },
+          {
+            "note": "The personal writer uses the same unlocked read-modify-write.",
+            "ref": "integrations/specsmd/src/models/discover/write.ts:231",
+            "role": "source"
+          },
+          {
+            "note": "withLock already exists. Guard: wrap the read, validate and write of each file in `withLock(join(root, \"memory-bank/.model-selection-lock\"), () => ...)`.",
+            "ref": "integrations/specsmd/src/shared/fs-atomic.ts:173",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The help text tells users to run personal discovery for every client in use.",
+            "ref": "integrations/specsmd/src/models/cli/discover.ts:29",
+            "role": "source"
+          }
+        ],
+        "impact": "One client's discovered profile, or one client's availability lists in personal mode (write.ts:231), is lost without notice, and the next resolve uses the stale or missing profile. This needs overlapping runs. Raise to medium if the init step or the model-setup skill launches discover for several clients at the same time. The --personal help text tells users to run it for every client in use.",
+        "location": {
+          "file": "integrations/specsmd/src/models/discover/write.ts",
+          "line_end": 215,
+          "line_start": 189,
+          "snippet": "const original = await readTarget(file);",
+          "symbol": "writeProjectDiscovery"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Serialize the read-modify-write of model-selection.yaml and model-selection.local.yaml with a lock, so that overlapping runs apply their changes one after the other.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"two overlapping discover runs keep both client profiles\", async () => {\n  const root = makeRoot();\n  const results = await Promise.all([\n    runDiscovery({ cwd: root, client: \"client-a\", candidatesFile: VALID, probe: false, personal: false }),\n    runDiscovery({ cwd: root, client: \"client-missing\", candidatesFile: TIERED_FOR_LIST, probe: false, personal: false }),\n  ]);\n  expect(results.map((item) => item.exitCode)).toEqual([0, 0]);\n  const clients = (parse(readIn(root, PROJECT_REL)) as { clients: Record<string, { discovered_at?: string }> }).clients;\n  expect(clients[\"client-a\"]?.discovered_at).toBeDefined();\n  expect(clients[\"client-missing\"]?.discovered_at).toBeDefined();\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "model-discovery-command#AC-2",
+        "title": "Overlapping discover runs on the same file lose one update",
+        "trigger": "`aidlc-models discover --client client-a --candidates a.yaml` and `aidlc-models discover --client client-b --candidates b.yaml` start together, for example as two parallel tool calls of the setup step. Both read model-selection.yaml (write.ts:189) before either renames (write.ts:213-215), and the file ends with only one of clients.client-a and clients.client-b updated."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping personal writes for two clients both survive",
+        "integrations/specsmd/src/models/discover/round1-findings.test.ts::round 1 findings: serialised writes > f-d771cfc5ecff two overlapping project writes for two clients both survive"
+      ],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d771cfc5ecff.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
