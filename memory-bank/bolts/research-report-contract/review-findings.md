@@ -5,14 +5,14 @@
 ## Summary
 
 - **Bolt:** `research-report-contract`
-- **Rounds:** 2
-- **Last decision:** escalate (no-progress)
-- **Open load-bearing:** 1
+- **Rounds:** 3
+- **Last decision:** escalate (decision-needed)
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 11 |
-| FIXED | 8 |
+| OPEN | 12 |
+| FIXED | 15 |
 | REFUTED | 1 |
 | ACCEPTED | 2 |
 
@@ -21,8 +21,8 @@
 | critical | 0 |
 | high | 0 |
 | medium | 5 |
-| low | 16 |
-| info | 1 |
+| low | 22 |
+| info | 3 |
 
 ### Rounds
 
@@ -30,84 +30,37 @@
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 1 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
 
 ## Open load-bearing
 
-### f-0cc75d5f96ab
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/report/markdown.go:114 (writer.block)`
-- **Title:** A bare CR in a value no longer round-trips: Parse(Render(r)) returns CRLF
-- **Spec:** `report-schema-and-validation#AC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
-none
-
-## Open advisory
-
-### f-8b0e3e16290e
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `internal/research/report/markdown.go:112 (writer.block)`
-- **Title:** Bare CR in a value comes back as CRLF after Render and Parse
-- **Spec:** `report-schema-and-validation#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-93635ee5eca4
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/research/report/markdown.go:157 (stripFrontmatter)`
-- **Title:** Saved report with CRLF line endings fails Parse, Load and validate
-- **Spec:** `report-persistence#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-0991ade8c5cb
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/report/verify.go:232 (normalize)`
-- **Title:** Full case folding no longer matches dotted capital I with i
-- **Spec:** `citation-verification#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-0ea8fab4e83f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/schema/report.schema.json:70`
-- **Title:** Report JSON Schema accepts './' locations that the validator now rejects
-- **Spec:** `report-schema-and-validation#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2d416b24fbbd
+### f-6c43ce66a4dd
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** functional
-- **Location:** `internal/research/report/validate.go:291 (collector.citation)`
-- **Title:** Schema accepts ./path:line locations that Validate now rejects
-- **Spec:** `report-schema-and-validation#AC-3`
+- **Location:** `internal/research/report/property_test.go:102`
+- **Title:** Fix for c-e96db8688c7a changed locked tests beyond the approved amendment
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+## Open advisory
+
+### f-255ff10c5b33
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/tools/report_service.go:115 (parseReport)`
+- **Title:** Report file starting with a UTF-8 BOM is refused as 'not a JSON document'
+- **Spec:** `report-persistence#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -135,18 +88,6 @@ none
 - **Tests:** none
 - **Resolution:** none
 
-### f-74f76b520719
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/report/validate.go:288 (collector.citation)`
-- **Title:** Non-clean relative locations pass validation but always fail verification
-- **Spec:** `citation-verification#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
 ### f-850f2595a8d7
 
 - **Status:** OPEN
@@ -156,6 +97,54 @@ none
 - **Location:** `internal/research/report/markdown.go:143 (Parse)`
 - **Title:** No test shows that an edited saved file failing validation is refused
 - **Spec:** `report-persistence#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-9c3c11a321ab
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/research/report/markdown.go:185 (tokenize)`
+- **Title:** Blank line inside a value is lost when trailing whitespace is trimmed
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+### f-b3b1f8c778c6
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/report/validate.go:183 (collector.document)`
+- **Title:** Bare CR rejection in gaps, contradictions and providers is untested
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+### f-b496ed1a0cf3
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/schema/report.schema.json:70`
+- **Title:** Notes still say report.schema.json was not changed
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** none
+
+### f-bf9f41d05719
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:177 (verifier.relative)`
+- **Title:** Absolute location through the resolved path of a symlinked workspace is invalid
+- **Spec:** `citation-verification#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -171,7 +160,67 @@ none
 - **Tests:** none
 - **Resolution:** none
 
+### f-d2ab64b0ea2a
+
+- **Status:** OPEN
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:200 (readLines)`
+- **Title:** Unreadable cited file is reported as file-not-found
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
+### f-f44a88cc7e8e
+
+- **Status:** OPEN
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `internal/research/report/types.go:121 (ParseLocation)`
+- **Title:** Schema accepts location lines of 10+ digits that ParseLocation rejects
+- **Spec:** `report-schema-and-validation#AC-3`
+- **Tests:** none
+- **Resolution:** none
+
 ## Fixed
+
+### f-0cc75d5f96ab
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/report/markdown.go:114 (writer.block)`
+- **Title:** A bare CR in a value no longer round-trips: Parse(Render(r)) returns CRLF
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** `internal/research/report/review_round2_test.go::TestRender_PropertyRoundTripWithCarriageReturns`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/claim_before_CRLF`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_at_the_end`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_in_the_middle`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/short_answer`
+- **Resolution:** fixed by gate in round 3
+
+### f-8b0e3e16290e
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `internal/research/report/markdown.go:112 (writer.block)`
+- **Title:** Bare CR in a value comes back as CRLF after Render and Parse
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** `internal/research/report/review_round2_test.go::TestRender_PropertyRoundTripWithCarriageReturns`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/claim_before_CRLF`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_at_the_end`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_in_the_middle`, `internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/short_answer`
+- **Resolution:** fixed by gate in round 3
+
+### f-93635ee5eca4
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/research/report/markdown.go:157 (stripFrontmatter)`
+- **Title:** Saved report with CRLF line endings fails Parse, Load and validate
+- **Spec:** `report-persistence#AC-3`
+- **Tests:** `internal/research/report/review_round2_test.go::TestParse_SavedReportWithCRLFLineEndingsEqualsTheOriginal/Load`, `internal/research/report/review_round2_test.go::TestParse_SavedReportWithCRLFLineEndingsEqualsTheOriginal/Parse`, `internal/research/tools/review_round2_test.go::TestReportTools_ValidateAcceptsSavedMarkdownWithCRLF`
+- **Resolution:** fixed by gate in round 3
 
 ### f-b6b2c34bdf99
 
@@ -184,6 +233,42 @@ none
 - **Spec:** `report-persistence#AC-1`
 - **Tests:** `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_memory-bank_directory`, `internal/research/tools/review_round1_test.go::TestReportTools_SaveRefusesToWriteThroughSymlinks/symlinked_research_directory`
 - **Resolution:** fixed by gate in round 2
+
+### f-0991ade8c5cb
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:232 (normalize)`
+- **Title:** Full case folding no longer matches dotted capital I with i
+- **Spec:** `citation-verification#AC-2`
+- **Tests:** `internal/research/report/review_round2_test.go::TestVerify_DottedCapitalIMatchesI/dotted_capital_on_the_page,_i_in_the_quote`, `internal/research/report/review_round2_test.go::TestVerify_DottedCapitalIMatchesI/dotted_capital_on_the_page,_plain_capital_in_the_quote`, `internal/research/report/review_round2_test.go::TestVerify_DottedCapitalIMatchesI/i_on_the_page,_dotted_capital_in_the_quote`
+- **Resolution:** fixed by gate in round 3
+
+### f-0ea8fab4e83f
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/schema/report.schema.json:70`
+- **Title:** Report JSON Schema accepts './' locations that the validator now rejects
+- **Spec:** `report-schema-and-validation#AC-1`
+- **Tests:** `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/dot_segment`, `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/dot_slash_prefix`, `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/double_slash`, `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/parent_segment`
+- **Resolution:** fixed by gate in round 3
+
+### f-2d416b24fbbd
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/report/validate.go:291 (collector.citation)`
+- **Title:** Schema accepts ./path:line locations that Validate now rejects
+- **Spec:** `report-schema-and-validation#AC-3`
+- **Tests:** `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/dot_segment`, `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/dot_slash_prefix`, `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/double_slash`, `internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/parent_segment`
+- **Resolution:** fixed by gate in round 3
 
 ### f-514e6b60028b
 
@@ -220,6 +305,18 @@ none
 - **Spec:** none
 - **Tests:** `internal/research/report/review_round1_unix_test.go::TestVerify_InternalCitationOfNamedPipeReturnsPromptly`
 - **Resolution:** fixed by gate in round 2
+
+### f-74f76b520719
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/report/validate.go:288 (collector.citation)`
+- **Title:** Non-clean relative locations pass validation but always fail verification
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** `internal/research/report/review_round2_test.go::TestValidate_NonCleanRelativeLocationIsRejected/dot_segment`, `internal/research/report/review_round2_test.go::TestValidate_NonCleanRelativeLocationIsRejected/double_slash`, `internal/research/report/review_round2_test.go::TestValidate_NonCleanRelativeLocationIsRejected/parent_segment`
+- **Resolution:** fixed by gate in round 3
 
 ### f-bcd41c0099e1
 

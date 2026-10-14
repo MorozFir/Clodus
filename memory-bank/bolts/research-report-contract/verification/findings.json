@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "0991ade8c5cbd472cecbc1ba617674f4f44935647192ff5fb3328d20edffb75e",
       "first_round": 2,
@@ -26,6 +26,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-0991ade8c5cb",
@@ -89,10 +94,16 @@
         "internal/research/report/review_round2_test.go::TestVerify_DottedCapitalIMatchesI/dotted_capital_on_the_page,_plain_capital_in_the_quote",
         "internal/research/report/review_round2_test.go::TestVerify_DottedCapitalIMatchesI/i_on_the_page,_dotted_capital_in_the_quote"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -100,7 +111,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "0cc75d5f96ab9aeb84ef0012fcd94150245f6d8b4530c21189c2cff5a9d205d7",
       "first_round": 2,
@@ -123,11 +134,16 @@
           "detail": "internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_in_the_middle, internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_at_the_end, internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/claim_before_CRLF, internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/short_answer, internal/research/report/review_round2_test.go::TestRender_PropertyRoundTripWithCarriageReturns",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-0cc75d5f96ab",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -198,10 +214,16 @@
         "internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_in_the_middle",
         "internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/short_answer"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -215,7 +237,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "0ea8fab4e83f751802a6e0a966cbebbce2ec6cf2979240649eeac4eee81d61b2",
       "first_round": 2,
@@ -238,6 +260,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-0ea8fab4e83f",
@@ -297,10 +324,16 @@
         "internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/double_slash",
         "internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/parent_segment"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -309,6 +342,92 @@
     {
       "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "255ff10c5b33447660915d2305b5d33b0b0a162fffc30ca77c1ef6499b71588a",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "7db76d2274d3",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-255ff10c5b33",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "parseReport trims only ASCII whitespace before choosing the Markdown or JSON route and neither route strips a UTF-8 byte order mark, so a JSON report or a saved Markdown report that begins with EF BB BF is sent to report.Validate and refused with 'not a JSON document: invalid character'.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Only space, tab, CR and LF are trimmed before the '---' / '#' route test.",
+            "ref": "internal/research/tools/report_service.go:115-117",
+            "role": "source"
+          },
+          {
+            "note": "encoding/json rejects a leading BOM; the violation becomes 'not a JSON document'.",
+            "ref": "internal/research/report/validate.go:59-66",
+            "role": "sink"
+          },
+          {
+            "note": "Parse does not strip a BOM either, so a direct Load of a BOM file fails at the first heading.",
+            "ref": "internal/research/report/markdown.go:134",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: `data = bytes.TrimPrefix(data, []byte(\"\\xef\\xbb\\xbf\"))` before trimming, and `text = strings.TrimPrefix(text, \"\\ufeff\")` at the start of report.Parse.",
+            "ref": "internal/research/tools/report_service.go:115",
+            "role": "missing-guard"
+          },
+          {
+            "note": "release binaries for linux / darwin / windows.",
+            "ref": "memory-bank/standards/tech-stack.md:36",
+            "role": "rule"
+          }
+        ],
+        "impact": "A Windows user gets 'report: not a JSON document' for a well-formed report, and for a Markdown file the message misdirects to JSON. Validation is refused, nothing is accepted wrongly. Windows is a release target (memory-bank/standards/tech-stack.md:36). Raised if reports are commonly produced by PowerShell 5.1 pipelines; lowered to info if the CLI documents BOM-free input.",
+        "location": {
+          "file": "internal/research/tools/report_service.go",
+          "line_end": 127,
+          "line_start": 115,
+          "snippet": "trimmed := bytes.TrimLeft(data, \" \\t\\r\\n\")",
+          "symbol": "parseReport"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a leading UTF-8 byte order mark as absent for both the JSON and the Markdown input of validate and Load.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestParseReport_AcceptsLeadingBOM(t *testing.T) {\n\tjsonData, err := json.Marshal(sampleReport())\n\trequire.NoError(t, err)\n\tmd, err := report.Render(sampleReport())\n\trequire.NoError(t, err)\n\tfor _, data := range [][]byte{jsonData, []byte(md)} {\n\t\tout, err := svc.ValidateReport(ctx, tools.ValidateReportInput{Report: append([]byte(\"\\xef\\xbb\\xbf\"), data...)})\n\t\trequire.NoError(t, err)\n\t\tassert.True(t, out.Valid, \"violations %v\", out.Violations)\n\t}\n}"
+        },
+        "rule": "report-persistence#AC-3",
+        "severity": "low",
+        "spec_ref": "report-persistence#AC-3",
+        "title": "Report file starting with a UTF-8 BOM is refused as 'not a JSON document'",
+        "trigger": "On Windows PowerShell 5.1 a report is written with `$json | Out-File -Encoding utf8 r.json` (or a saved memory-bank/research/x.md is re-saved by an editor that adds a BOM); `clodus research validate r.json` reads bytes EF BB BF 7B ..., bytes.TrimLeft at report_service.go:115 leaves the BOM, the prefix test at line 116 fails for a Markdown file, and json.Decoder at validate.go:61 rejects the first byte."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "2d416b24fbbd3e01b12df7f70e9e0b2d6a7860cc2aa326e8edca66a144da6017",
       "first_round": 2,
@@ -331,6 +450,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-2d416b24fbbd",
@@ -395,10 +519,16 @@
         "internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/double_slash",
         "internal/research/schema/review_round2_test.go::TestReportSchema_LocationAgreesWithValidate/parent_segment"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -406,7 +536,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "2fb8c7965385622953a26f4c85f203efb2dd50fbe460b0ac906d7d8cb363102f",
       "first_round": 2,
@@ -1069,6 +1199,102 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6c43ce66a4ddabe8b4ad2079fc771bd8770056653bcad736c9022c4bc853850d",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "ae0820f6dbb0",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-6c43ce66a4dd",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "test-tamper",
+        "claim": "The approved amendment of conflict c-e96db8688c7a covers only TestRender_PropertyParseOfRenderEqualsReport in property_test.go, but the fix commit also removed the CRLF separator from the citation-verification#AC-2 property generator (a test that does not round-trip and needed no change) and edited the locked markdown_test.go hostileReport (CRLF to LF), which lock epoch 6 re-hashed without an amendment record.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "\"\\r\\n\" removed from the AC-2 separators",
+            "ref": "internal/research/report/property_test.go:102",
+            "role": "test"
+          },
+          {
+            "note": "the AC-2 property only calls Verify, which neither validates nor round-trips, so CRLF never conflicted with the approved reading",
+            "ref": "internal/research/report/property_test.go:140-161",
+            "role": "test"
+          },
+          {
+            "note": "locked hostileReport changed from CRLF to LF",
+            "ref": "internal/research/report/markdown_test.go:20",
+            "role": "test"
+          },
+          {
+            "note": "epoch 6 amendment lists property_test.go only",
+            "ref": "memory-bank/bolts/research-report-contract/verification/test-lock.json:59-67",
+            "role": "rule"
+          },
+          {
+            "note": "conflict reason names TestRender_PropertyParseOfRenderEqualsReport only",
+            "ref": "memory-bank/bolts/research-report-contract/verification/conflicts.json:40-49",
+            "role": "rule"
+          },
+          {
+            "note": "notes claim three locked round-trip tests were amended",
+            "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:102",
+            "role": "spec"
+          },
+          {
+            "note": "test plan still lists CRLF separators for the AC-2 property",
+            "ref": "memory-bank/bolts/research-report-contract/vc-02-test-plan.md:206",
+            "role": "spec"
+          }
+        ],
+        "impact": "Behavior is not affected: normalize treats CR as whitespace (verify.go:243) and the CRLF-to-LF reading is approved. The AC-2 property no longer generates texts or quotes joined by CRLF, so a change of normalize that stopped collapsing CR would only be caught by the single internal-file case at verify_test.go:239; the markdown_test.go edit bypassed the amendment record. The test plan still describes CRLF separators (vc-02-test-plan.md:206) and the notes call these 'three locked tests' that 'expected CRLF inside a value to survive a round trip' (vc-03:102). Would be higher if the removed cases had hidden a defect.",
+        "location": {
+          "file": "internal/research/report/property_test.go",
+          "line_end": 102,
+          "line_start": 102,
+          "snippet": "separators = []string{\" \", \" \", \"\\n\", \"\\t\", \" \", \" \\n \", \"\\t\\t \\n\"}",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner ratify or revert the two edits outside the approved amendment: restore the CRLF separator in the AC-2 property generator (it passes with the current normalize), and record the markdown_test.go change as an amendment of c-e96db8688c7a; align vc-02 line 206 and vc-03 line 102 with what was changed.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "git diff cc7d0f6ca98cf102e3dd71adee5ef3cc2823a391 f143326e64280b6476171349062a1413818757b5 -- internal/research/report/property_test.go internal/research/report/markdown_test.go"
+        },
+        "rule": "report-schema-and-validation#AC-4",
+        "severity": "low",
+        "spec_ref": "report-schema-and-validation#AC-4",
+        "title": "Fix for c-e96db8688c7a changed locked tests beyond the approved amendment",
+        "trigger": "git diff cc7d0f6c f143326e -- internal/research/report/property_test.go internal/research/report/markdown_test.go: separators loses \"\\r\\n\" (property_test.go:102) and hostileReport ShortAnswer loses \"\\r\\n\" (markdown_test.go:20); test-lock.json:59-67 lists only property_test.go for epoch 6 and conflicts.json:41 names only the round-trip property."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -1167,7 +1393,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "74f76b520719e38968936e89497aa319c676394007d8bbeb68d486cd6c0f1ba3",
       "first_round": 2,
@@ -1190,6 +1416,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-74f76b520719",
@@ -1248,10 +1479,16 @@
         "internal/research/report/review_round2_test.go::TestValidate_NonCleanRelativeLocationIsRejected/double_slash",
         "internal/research/report/review_round2_test.go::TestValidate_NonCleanRelativeLocationIsRejected/parent_segment"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1439,7 +1676,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "8b0e3e16290ed7a644236a2ce51e12a8ce5788c85c8bbb2aaf696b533c2a9d9e",
       "first_round": 2,
@@ -1462,11 +1699,16 @@
           "detail": "internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_in_the_middle, internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_at_the_end, internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/claim_before_CRLF, internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/short_answer, internal/research/report/review_round2_test.go::TestRender_PropertyRoundTripWithCarriageReturns",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-8b0e3e16290e",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1542,10 +1784,16 @@
         "internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/quote_in_the_middle",
         "internal/research/report/review_round2_test.go::TestValidate_BareCarriageReturnIsRejectedAtItsPath/short_answer"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1559,7 +1807,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "93635ee5eca40c11a7e99aa9b08b4ae1af9b3ee8bc7ed1a3ac80028857a470ed",
       "first_round": 2,
@@ -1582,11 +1830,16 @@
           "detail": "internal/research/report/review_round2_test.go::TestParse_SavedReportWithCRLFLineEndingsEqualsTheOriginal/Parse, internal/research/report/review_round2_test.go::TestParse_SavedReportWithCRLFLineEndingsEqualsTheOriginal/Load, internal/research/tools/review_round2_test.go::TestReportTools_ValidateAcceptsSavedMarkdownWithCRLF",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-93635ee5eca4",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1655,10 +1908,16 @@
         "internal/research/report/review_round2_test.go::TestParse_SavedReportWithCRLFLineEndingsEqualsTheOriginal/Parse",
         "internal/research/tools/review_round2_test.go::TestReportTools_ValidateAcceptsSavedMarkdownWithCRLF"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1668,6 +1927,244 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "9c3c11a321ab0de457764dcdef1733a41cf99cb464d6a61770527192a4120e12",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "69c25459a27d",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-9c3c11a321ab",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "Render writes an empty line of a value as a line of four spaces, and tokenize treats a truly empty line as a separator, so once a saved file's trailing whitespace is stripped (editor setting, Markdown formatter) a value 'a\\n\\nb' silently reloads as 'a\\nb' and a value ending in a line feed loses it.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "Every value line, including an empty one, is written as indent + line, so an empty value line is four trailing spaces.",
+            "ref": "internal/research/report/markdown.go:112-116",
+            "role": "source"
+          },
+          {
+            "note": "An empty line is skipped, never appended to the body of the current item.",
+            "ref": "internal/research/report/markdown.go:187-188",
+            "role": "sink"
+          },
+          {
+            "note": "The body is joined with LF, so the dropped blank line disappears from the value.",
+            "ref": "internal/research/report/markdown.go:243",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: keep an empty line that lies between two indented lines as an empty body line, e.g. track `pendingBlank` and, when the next line has the indent prefix and the current item already has a body, append \"\" before it.",
+            "ref": "internal/research/report/markdown.go:187",
+            "role": "missing-guard"
+          },
+          {
+            "note": "parsing it back yields the same JSON",
+            "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/report-schema-and-validation.md:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "Saved reports that went through a whitespace-trimming editor or formatter reload with changed text and no diagnostic; paragraph structure of multi-paragraph answers and claims is lost. Citation verification is unaffected because normalize collapses whitespace. Raised if saved reports are reloaded and re-saved automatically.",
+        "location": {
+          "file": "internal/research/report/markdown.go",
+          "line_end": 196,
+          "line_start": 185,
+          "snippet": "case line == \"\":",
+          "symbol": "tokenize"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the Markdown form of an empty value line survive trailing-whitespace removal, or make Parse read an empty line between two value lines as part of the value.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestParse_BlankValueLineSurvivesTrailingWhitespaceTrim(t *testing.T) {\n\tr := sampleReport()\n\tr.ShortAnswer = \"First point.\\n\\nSecond point.\"\n\tout, err := report.Render(r)\n\trequire.NoError(t, err)\n\ttrimmed := regexp.MustCompile(`(?m)[ \\t]+$`).ReplaceAllString(out, \"\")\n\tgot, err := report.Parse(trimmed)\n\trequire.NoError(t, err)\n\tassert.Equal(t, r.ShortAnswer, got.ShortAnswer)\n}"
+        },
+        "rule": "report-schema-and-validation#AC-4",
+        "severity": "low",
+        "spec_ref": "report-schema-and-validation#AC-4",
+        "title": "Blank line inside a value is lost when trailing whitespace is trimmed",
+        "trigger": "A report whose short_answer is \"First point.\\n\\nSecond point.\" is saved; the file holds \"    First point.\\n    \\n    Second point.\"; an editor with trim-trailing-whitespace saves it as \"    First point.\\n\\n    Second point.\"; Load returns short_answer \"First point.\\nSecond point.\" without an error."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b3b1f8c778c61be2aadbf10a43e1ab268a5eaf900456eb0a71d55b66cd3a5f19",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "900054f37655",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-b3b1f8c778c6",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The approved AC-4 reading rejects a bare CR in every value, and the list branch for gaps, contradictions and providers is a separate check (validate.go:183) that no test exercises; all bare-CR tests set a quote, a claim or the short answer, which go through collector.text.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "list items checked outside collector.text",
+            "ref": "internal/research/report/validate.go:176-188",
+            "role": "missing-guard"
+          },
+          {
+            "note": "cases cover quote, claim and short_answer only",
+            "ref": "internal/research/report/review_round2_test.go:31-69",
+            "role": "test"
+          },
+          {
+            "note": "property mutates only the first quote",
+            "ref": "internal/research/report/review_round2_test.go:91-115",
+            "role": "test"
+          }
+        ],
+        "impact": "A regression in the list branch would break the round trip for trailing bare CRs in list items without a failing test. The main behavior of AC-4 is observed by the property tests, so the gap is limited to this clause.",
+        "location": {
+          "file": "internal/research/report/validate.go",
+          "line_end": 184,
+          "line_start": 183,
+          "snippet": "case hasBareCR(s):",
+          "symbol": "collector.document"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add bare-CR cases for a list item (gaps, contradictions, providers) to the validation tests, or extend the carriage-return round-trip property to every value of the report.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestValidate_BareCarriageReturnInListItemIsRejected(t *testing.T) {\n\tfor _, key := range []string{\"gaps\", \"contradictions\", \"providers\"} {\n\t\tdata := mutatedJSON(t, func(doc map[string]any) { doc[key] = []any{\"item\\r\"} })\n\n\t\t_, err := report.Validate(data)\n\n\t\tverr := requireValidationError(t, err)\n\t\tassert.Equal(t, key+\"[0]\", verr.Violations[0].Path)\n\t}\n}"
+        },
+        "rule": "report-schema-and-validation#AC-4",
+        "severity": "low",
+        "spec_ref": "report-schema-and-validation#AC-4",
+        "title": "Bare CR rejection in gaps, contradictions and providers is untested",
+        "trigger": "Delete the case at validate.go:183-184: a report with gaps [\"gap\\r\"] then validates, Render writes \"    gap\\r\" followed by the line feed, Parse reads that CRLF as LF and returns gaps [\"gap\"], so Parse(Render(r)) differs from r; no test fails."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "b496ed1a0cf32380b5aac02c9c3b59fc5ef8721670f45860e3320b1fb8e725b7",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "63f6b2a40d8a",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-b496ed1a0cf3",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03-implementation-notes.md line 48 (Deviations) states that report.schema.json was not changed and line 18 that the schema file itself is unchanged, while the round 2 fix rewrote the location pattern of the schema.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "claim: report.schema.json was not changed",
+            "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:48",
+            "role": "spec"
+          },
+          {
+            "note": "claim: the schema file itself is unchanged",
+            "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:18",
+            "role": "spec"
+          },
+          {
+            "note": "location pattern changed in the round 2 fix",
+            "ref": "internal/research/schema/report.schema.json:70",
+            "role": "sink"
+          }
+        ],
+        "impact": "No behavior impact; a reader of the Deviations section is told the published contract is the original one.",
+        "location": {
+          "file": "internal/research/schema/report.schema.json",
+          "line_end": 70,
+          "line_start": 70,
+          "snippet": "\"description\": \"path:line, the line is 1-based; a relative path has no empty or . segments and no .. after the first segment.\"",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update lines 18 and 48 of the notes to state that the location pattern of report.schema.json was changed in round 2.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Notes still say report.schema.json was not changed",
+        "trigger": "Compare report.schema.json:70 at cc7d0f6c (pattern ^.+:[1-9][0-9]*$) with f143326e (clean-path pattern) against vc-03 lines 18 and 48; line 101 of the same notes describes the change."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -1916,6 +2413,168 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "bf9f41d057199a92a338cbf5e922b51eb4bb17f602722cc0045e66098fdf36e3",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "2fddf9dafc95",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-bf9f41d05719",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "relative() compares an absolute location with WorkDir lexically, and os.Getwd returns $PWD when it names the working directory, so when the workspace is reached through a symlink an absolute location written with the resolved path is not inside WorkDir and fails with invalid-location.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "WorkDir comes from os.Getwd, which may be the symlinked spelling.",
+            "ref": "internal/research/tools/report_service.go:141-153",
+            "role": "source"
+          },
+          {
+            "note": "Lexical Rel only; a non-local result leaves the absolute path unchanged.",
+            "ref": "internal/research/report/verify.go:179-182",
+            "role": "sink"
+          },
+          {
+            "note": "An absolute path fails fs.ValidPath and returns invalid-location.",
+            "ref": "internal/research/report/verify.go:158-159",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: when Rel is not local, retry with filepath.EvalSymlinks(WorkDir) as the base (and the resolved directory of the cited path), keeping the read inside the os.Root FS so escapes are still refused.",
+            "ref": "internal/research/report/verify.go:179",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Correct internal citations are reported as invalid and stripped under fix in workspaces opened through a symlink (common for home directories on network mounts and macOS /tmp -> /private/tmp). Relative locations are unaffected. Raised if the producing agent writes absolute paths by default.",
+        "location": {
+          "file": "internal/research/report/verify.go",
+          "line_end": 185,
+          "line_start": 177,
+          "snippet": "if rel, err := filepath.Rel(v.opts.WorkDir, path); err == nil && filepath.IsLocal(rel) {",
+          "symbol": "verifier.relative"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Recognise an absolute location inside the working directory regardless of whether it is spelled through a symlink or through the resolved path.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestVerify_AbsoluteLocationThroughResolvedWorkDir(t *testing.T) {\n\treal := t.TempDir()\n\trequire.NoError(t, os.WriteFile(filepath.Join(real, \"x.go\"), []byte(\"package x\\n// ConfidenceLow\\n\"), 0o600))\n\tlink := filepath.Join(t.TempDir(), \"ws\")\n\trequire.NoError(t, os.Symlink(real, link))\n\tr := sampleReport()\n\tr.Findings[0].Citations = []report.Citation{{Location: filepath.Join(real, \"x.go\") + \":2\", Quote: \"ConfidenceLow\"}}\n\tres, err := report.Verify(context.Background(), r, report.VerifyOptions{Files: os.DirFS(link), WorkDir: link})\n\trequire.NoError(t, err)\n\tassert.Empty(t, res.Failures)\n}"
+        },
+        "rule": "citation-verification#AC-3",
+        "severity": "low",
+        "spec_ref": "citation-verification#AC-3",
+        "title": "Absolute location through the resolved path of a symlinked workspace is invalid",
+        "trigger": "The MCP server runs with PWD=/home/u/ws where /home/u/ws is a symlink to /data/ws; the producing agent builds a location from `git rev-parse --show-toplevel` (which prints the resolved /data/ws) as \"/data/ws/internal/x.go:12\"; filepath.Rel(\"/home/u/ws\", \"/data/ws/internal/x.go\") is \"../../../data/ws/internal/x.go\", IsLocal is false, the path stays absolute and checkInternal returns invalid-location; with fix the citation is removed."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "d2ab64b0ea2a2bb39243b4e1258f2da6b48a969e5048ee5ac9bcc270df25e3e0",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "690ea58b628d",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-d2ab64b0ea2a",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readLines turns every Stat, Open and Read error into nil, so permission denied, an I/O error, a symlink refused by the os.Root FS and a directory all surface as file-not-found, hiding the actual cause from the caller.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Each error returns nil without its cause.",
+            "ref": "internal/research/report/verify.go:206-220",
+            "role": "sink"
+          },
+          {
+            "note": "nil lines map to ReasonFileNotFound.",
+            "ref": "internal/research/report/verify.go:161-164",
+            "role": "sink"
+          },
+          {
+            "note": "Wrap with context: fmt.Errorf(\"index document %s: %w\", id, err)",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: return the reason from readLines, e.g. file-not-found only for errors.Is(err, fs.ErrNotExist) and a distinct reason (or a wrapped error for I/O failures) otherwise.",
+            "ref": "internal/research/report/verify.go:206",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The user is told the file does not exist while it does, and has no hint to fix permissions or the link; the citation outcome (removed under fix) is defensible since the quote cannot be checked. Stays info unless a distinct reason is required by the spec.",
+        "location": {
+          "file": "internal/research/report/verify.go",
+          "line_end": 226,
+          "line_start": 200,
+          "snippet": "if info, err := fs.Stat(files, path); err != nil || !info.Mode().IsRegular() {",
+          "symbol": "readLines"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report file-not-found only when the file does not exist and give unreadable or non-regular files a distinguishable outcome.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "info",
+        "spec_ref": "citation-verification#AC-3",
+        "title": "Unreadable cited file is reported as file-not-found",
+        "trigger": "An internal citation names internal/secret/config.go:3 that exists but is mode 0000 for the server user; fs.Stat succeeds, files.Open fails with EACCES at verify.go:209-211, readLines returns nil and the citation fails with file-not-found; under fix it is removed."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -2121,6 +2780,87 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "f44a88cc7e8ed0583bdb370b2298269944fcf117262ae72a17281e0c23fcd7e0",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "05f6cebbb4df",
+      "history": [
+        {
+          "at": "2026-10-14T17:30:59Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-f44a88cc7e8e",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The schema location pattern ends in ':[1-9][0-9]*' with no length bound while ParseLocation refuses more than nine digits, so a location the published schema accepts fails Validate with the misleading message 'must be path:line with a line of 1 or more'.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Pattern ends with :[1-9][0-9]*$, unbounded.",
+            "ref": "internal/research/schema/report.schema.json:70",
+            "role": "source"
+          },
+          {
+            "note": "maxLineDigits = 9.",
+            "ref": "internal/research/report/types.go:121-129",
+            "role": "sink"
+          },
+          {
+            "note": "Message says 'with a line of 1 or more'.",
+            "ref": "internal/research/report/validate.go:294-295",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: end the pattern with :[1-9][0-9]{0,8}$ and mention the bound in the Validate message.",
+            "ref": "internal/research/schema/report.schema.json:70",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Only line numbers above 999999999 are affected, which no real file has; the impact is a schema/validator disagreement and a misleading message. Stays info unless clients rely on the schema as the full contract for generated reports.",
+        "location": {
+          "file": "internal/research/report/types.go",
+          "line_end": 129,
+          "line_start": 121,
+          "snippet": "if digits == \"\" || len(digits) > maxLineDigits || digits[0] == '0' {",
+          "symbol": "ParseLocation"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the schema pattern and ParseLocation in agreement on the line number range and name the bound in the violation message.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "report-schema-and-validation#AC-3",
+        "severity": "info",
+        "spec_ref": "report-schema-and-validation#AC-3",
+        "title": "Schema accepts location lines of 10+ digits that ParseLocation rejects",
+        "trigger": "A citation {\"location\": \"internal/x.go:1234567890\", \"quote\": \"q\"} matches report.schema.json:70 and fails ParseLocation at types.go:127 (len(digits) > 9), so Validate reports 'must be path:line with a line of 1 or more' for a line that is 1 or more."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -2263,6 +3003,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

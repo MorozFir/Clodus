@@ -15,7 +15,7 @@ vet and lint are clean.
 
 ## Files Changed
 
-- [x] `internal/research/schema/schema.go` - embeds `report.schema.json` as `ReportSchema`; the schema file itself is unchanged.
+- [x] `internal/research/schema/schema.go` - embeds `report.schema.json` as `ReportSchema`; the schema file itself changed in round 2: the `location` pattern agrees with the validator.
 - [x] `internal/research/report/types.go` - the comment of the retained `ErrNotImplemented` sentinel changed; it also holds the helpers moved in the green attempt 1 fix (see below).
 - [x] `internal/research/report/validate.go` - `Validate` and `ValidateReport`; exported `ParseLocation` (shared `path:line` parser used by validation and verification).
 - [x] `internal/research/report/markdown.go` - `Render` and `Parse`; exported sentinel `ErrMarkdown` for documents that are not a report.
@@ -45,7 +45,7 @@ vet and lint are clean.
 
 - `NewReportTools` and `NewReportCommands` (stub constructors named in the test plan as "not wired") were removed because the tools and commands are now built directly by `NewTools`, `toolOptions` and `newCommand`; no test or caller used them.
 - Exported helpers added to package `report` beyond the plan: `ParseLocation`, `CheckSlug`, `DeriveSlug`, `ErrMarkdown`. They are used by validation, the CLI usage checks and persistence.
-- `report.schema.json` was not changed.
+- `report.schema.json` changed only in round 2 (`location` pattern aligned with the validator).
 - The adapter sets `Truncated` as a literal false, as the plan states; reading it from the entry is deferred to integration (see the section on the reverted topic merge).
 
 ## Conflicts Raised
