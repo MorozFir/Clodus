@@ -21,6 +21,7 @@ last_updated: 2026-10-14T15:46:31Z
 
 | Date | Action | Change | Reason | Approved |
 |------|--------|--------|--------|----------|
+| 2026-10-14T15:48:16Z | add bolt | model-config-local-precommit (story local-settings-pre-commit) | 16 staging routes of the local settings guard deferred at CP-C of model-config-schema | Egor Morozov |
 
 ## Current Bolt Structure
 
@@ -28,6 +29,7 @@ last_updated: 2026-10-14T15:46:31Z
 |---------|---------|--------|---------|
 | model-config-schema | 5 stories | ✅ complete | - |
 | model-config-catalog | 2 stories | [ ] planned | - |
+| model-config-local-precommit | 1 story | [ ] planned | added |
 
 ## Execution History
 
@@ -48,11 +50,11 @@ last_updated: 2026-10-14T15:46:31Z
 | Metric | Value |
 |--------|-------|
 | Original bolts planned | 2 |
-| Current bolt count | 2 |
+| Current bolt count | 3 |
 | Bolts completed | 1 |
 | Bolts in progress | 0 |
-| Bolts remaining | 1 |
-| Replanning events | 0 |
+| Bolts remaining | 2 |
+| Replanning events | 1 |
 
 ## Notes
 
