@@ -31,5 +31,8 @@ last_updated: 2026-10-14T19:54:46Z
 | 2026-10-14T20:02:00Z | model-delegation-executors | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated; scope decision on hook files and settings matcher by coordinator) |
 | 2026-10-14T20:20:00Z | model-delegation-executors | stage-complete | test → implement (red-0-2 pass 81/81: 55 not-implemented, 26 assertion; red-0-1 failed on test id separators; lock epoch 1; CP-B approved by Egor Morozov, delegated) |
 | 2026-10-14T21:05:00Z | model-delegation-executors | stage-complete | implement → verify (green-0-1 failed on two load-sensitive tests; Agent rules made lazy-loaded; green-0-2 pass) |
+| 2026-10-15T00:00:00Z | model-delegation-executors | stage-complete | verify → report: round 1 escalate decision-needed (D11/D12), extra round fixed 4 low findings (lock epoch 2, conflict c-d4c73631d496 test-wrong shared resolve.test.ts amendment, lock epoch 3, green-1-1), round 2 escalate decision-needed, 2 accepted, 4 deferred by Egor Morozov (delegated), decide done clean |
 
 ## Notes
+
+- model-delegation-executors: deferred to model-delegation-aidlc-wiring: subagent-model-guard-hook#AC-4 (Agent matcher in .claude/settings.json) and f-46262292a8bd (permissionDecision of the model completion); deferred to the next code change of src/models/delegate and src/hook/pre-tool-use.ts: f-556717bcb723, f-bdb6736ac4f9; deferred to the next inception: f-5659302e4c78 (wording of executor-selection#AC-2); see the bolt review-findings.md.
