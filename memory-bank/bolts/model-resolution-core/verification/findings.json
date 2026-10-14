@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "00820611ab6b12b6a8b731cb6acbc27f0e07b36b6475404ea63cbfb67cd0d29e",
       "first_round": 1,
@@ -26,11 +26,16 @@
           "detail": "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback applies the clamp and personal tier effort, integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback derives effort from tier_effort of the final tier",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-00820611ab6b",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -98,10 +103,16 @@
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback applies the clamp and personal tier effort",
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-00820611ab6b definition fallback derives effort from tier_effort of the final tier"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -114,8 +125,203 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "08711a3c166296920e9cc0ef654de28f18e6f2bbde148008962201cd539c0322",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ef64ca680d5a",
+      "history": [
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-08711a3c1662",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository that commits a symlink under memory-bank/bolts/<id>/",
+          "gain": "creation or replacement of an assignment.json file in a directory of their choice with the victim's privileges; a short fragment of a local file in the read-back error line"
+        },
+        "category": "path-traversal",
+        "claim": "freezeBolt builds the target from boltDir and the constant models/assignment.json and then creates, writes and links files there without checking whether models/ or assignment.json is a symlink, so a symlink committed in a cloned repository redirects the write (and the read-back) outside the bolt directory.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "target path from boltDir (repository directory memory-bank/bolts/<id>) and the constant ASSIGNMENT_FILE; path components are repository content",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:95",
+            "role": "source"
+          },
+          {
+            "note": "mkdir(dirname(file), { recursive: true }) accepts an existing symlink to a directory; no lstat of models/ or realpath check against boltDir before writing",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:129",
+            "role": "missing-guard"
+          },
+          {
+            "note": "temporary file created inside the symlink target",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:150",
+            "role": "sink"
+          },
+          {
+            "note": "assignment.json created inside the symlink target",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:158",
+            "role": "sink"
+          },
+          {
+            "note": "with force, rename replaces an assignment.json in the symlink target",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:132",
+            "role": "sink"
+          },
+          {
+            "note": "read-back follows a symlinked assignment.json; parse error kept as cause",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:276",
+            "role": "sink"
+          },
+          {
+            "note": "formatError appends cause messages to the one-line error",
+            "ref": "integrations/specsmd/src/shared/errors.ts:247-258",
+            "role": "sink"
+          },
+          {
+            "note": "sink: file write of assignment.json inside the bolt directory",
+            "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:243-245",
+            "role": "spec"
+          }
+        ],
+        "impact": "The repository author chooses the directory in which the victim's process creates or replaces a file named assignment.json with JSON content partly derived from repository config (bolt id, model ids). The file name is fixed and the content is not arbitrary, so severity is low; it would rise if any tool loads assignment.json from a directory the attacker can point to, or if the error line of the read-back reaches an output the attacker can read (for example CI logs of a fork pull request). No production caller of freezeBolt or readFrozenAssignment exists in the reviewed tree yet, so the path becomes reachable with the bolt-start integration.",
+        "location": {
+          "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+          "line_end": 158,
+          "line_start": 158,
+          "snippet": "await link(temporary, file);",
+          "symbol": "writeExclusive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Before writing or reading, reject a models/ directory or assignment.json that is a symlink (lstat) or whose resolved path is not inside the resolved bolt directory, and report it as a ModelConfigError; this keeps the write and the read-back inside the bolt directory named by the plan.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('does not write through a symlinked models directory', async () => {\n  const root = await mkdtemp(join(tmpdir(), 'freeze-link-'));\n  const boltDir = join(root, 'bolt');\n  const outside = join(root, 'outside');\n  await mkdir(boltDir); await mkdir(outside);\n  await symlink(outside, join(boltDir, 'models'), 'dir');\n  await expect(freezeBolt({ ...context, boltDir, boltId: 'b', boltType: 'ddd-construction-bolt' })).rejects.toThrow(ModelConfigError);\n  expect(existsSync(join(outside, 'assignment.json'))).toBe(false);\n});"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": "bolt-assignment-freeze#AC-1",
+        "title": "Freeze writes through a symlinked models/ directory outside the bolt directory",
+        "trigger": "A cloned repository commits memory-bank/bolts/<id>/models as a relative symlink such as ../../../../../.config/sometool (no assignment.json present). The person who clones it starts the bolt; freezeBolt sees no file at freeze.ts:96, mkdir at freeze.ts:129 succeeds on the existing symlink, open(temporary, 'wx') at freeze.ts:150 and link at freeze.ts:158 create .assignment.json.<pid>.<uuid>.tmp and assignment.json in ~/.config/sometool. With force, writeAtomic at freeze.ts:132 renames over an existing assignment.json in that directory. On read-back, readFileSync at freeze.ts:276 follows a symlinked assignment.json to any file, and the JSON.parse SyntaxError kept as cause carries a short fragment of that file into the CLI error line (formatError joins the cause chain, shared/errors.ts:247-258)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt model-resolution-cli: refuse a symlinked models/ directory or assignment.json (lstat) before freeze writes or reads",
+        "kind": "deferred",
+        "rationale": "Low; freezeBolt and readFrozenAssignment have no production caller yet; file name fixed, content partly controlled",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "0ad91d5733390aac5ead10aedac362b729250878f9a3dd31292a0526b83b57a4",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "0c104ec1b3ef",
+      "history": [
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-0ad91d573339",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unchecked-frozen-bolt",
+        "claim": "readFrozenAssignment checks that `bolt` is a string but never compares it with the bolt it is read for, so an assignment.json copied with a bolt directory from another bolt (possibly of another type) is returned as this bolt's frozen assignment.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "accept an expected bolt id and require value.bolt === boltId",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:293-297",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The new bolt silently runs on another bolt's frozen models and freeze refuses to replace it without force. Depends on how bolt directories are created; info until a caller exists.",
+        "location": {
+          "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+          "line_end": 297,
+          "line_start": 293,
+          "snippet": "for (const field of [\"bolt\", \"created\"]) {",
+          "symbol": "readFrozenAssignment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Let the reader take the expected bolt id and reject a frozen file whose `bolt` differs.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "bolt-assignment-freeze#AC-2",
+        "title": "Frozen file of another bolt is accepted for any bolt directory",
+        "trigger": "A new bolt directory created by copying an existing one (template reuse) keeps models/assignment.json with bolt 'other-bolt'; readFrozenAssignment(newDir) returns it and resolveStage returns the other bolt's entries with source frozen; stages of the new bolt type missing from it resolve live."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt model-resolution-cli: compare the bolt field of assignment.json with the requested bolt id in resolve --bolt",
+        "kind": "deferred",
+        "rationale": "Info; the reader has no bolt id parameter yet",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "2c124b0b5f7db6e496ed0270e4076eb1e35c84c134e5b1564ec6bf56242da187",
       "first_round": 1,
@@ -138,11 +344,16 @@
           "detail": "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry missing assignment fields is invalid, integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry whose stage differs from its key is invalid, integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen file with a non-string bolt is invalid",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-2c124b0b5f7d",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -196,10 +407,16 @@
         "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen entry whose stage differs from its key is invalid",
         "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-2c124b0b5f7d frozen file with a non-string bolt is invalid"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -213,7 +430,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "2f7396639d28584e018a3c6335aa14ad8a82c3d16f8852eb6a93ff129aabbc29",
       "first_round": 1,
@@ -236,11 +453,16 @@
           "detail": "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model in unavailable_models is not returned, integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model outside available_models is not returned",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-2f7396639d28",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -293,10 +515,16 @@
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model in unavailable_models is not returned",
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2f7396639d28 definition model outside available_models is not returned"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -310,7 +538,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "2fa1399e9596cb461928da3cdaa869b9048ab7ce52552a6b5fd291a6ff51f133",
       "first_round": 1,
@@ -333,11 +561,16 @@
           "detail": "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only below min_tier is dropped, integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only above max_tier is dropped, integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model inside the bounds or unlisted is kept",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-2fa1399e9596",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": true,
       "regression_of": null,
       "report": {
@@ -401,10 +634,16 @@
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only above max_tier is dropped",
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-2fa1399e9596 explicit model listed only below min_tier is dropped"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -418,7 +657,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "4bdc0166eefc4016636c6dcfac3c6d21d4359d2920d386cab98e4335069306bc",
       "first_round": 1,
@@ -441,11 +680,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-4bdc0166eefc",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -498,10 +742,16 @@
         "integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-4bdc0166eefc pin model id starting with a dash is a validation error",
         "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-4bdc0166eefc frozen entry with a model id starting with a dash is invalid"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -509,7 +759,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "50dc06865d28d326e1240e2368898832440ae5a2eec7fcde6893e1e36c955113",
       "first_round": 1,
@@ -532,11 +782,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-50dc06865d28",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -583,10 +838,16 @@
       "repro_tests": [
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-50dc06865d28 definition model rejected by forbidden_models is named in the error"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -594,7 +855,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "6ab258e6f2bca61b5c13ff4c828a1b102b3e7480b31f5803cf3a31855748c07a",
       "first_round": 1,
@@ -617,11 +878,16 @@
           "detail": "integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc non-mapping models block is a validation error, integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc absent or null models block stays the default",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-6ab258e6f2bc",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -679,10 +945,16 @@
         "integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc absent or null models block stays the default",
         "integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-6ab258e6f2bc non-mapping models block is a validation error"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -696,7 +968,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "764ba5fa4614f54a3b3bb639875c1bfc08c59d985f1c80940122651f95274258",
       "first_round": 1,
@@ -719,6 +991,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:31:51Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-764ba5fa4614",
@@ -773,10 +1051,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Test strength finding; epoch 2 tests in resolve-findings.test.ts put the lower effort and the lower-sorting model id in the higher layer and pass, guarding layer order",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -790,7 +1074,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.65,
       "fingerprint": "799f2b6d98ef8eb33b2a17c581e7ece93eb00d4d69c876a81c86fd3aeb36e33f",
       "first_round": 1,
@@ -813,11 +1097,16 @@
           "detail": "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with a non-string client_effort is invalid, integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with an empty or non-string client is invalid, integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen stage key that is not a stage key is invalid, integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with values outside the enums is invalid",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-799f2b6d98ef",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -886,10 +1175,16 @@
         "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen entry with values outside the enums is invalid",
         "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-799f2b6d98ef frozen stage key that is not a stage key is invalid"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -903,7 +1198,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.5,
       "fingerprint": "8e6efecf638c0229596b312a44be3ed403eb091da4c2e9fa4d715ee2377aacd4",
       "first_round": 1,
@@ -914,10 +1209,22 @@
           "at": "2026-10-14T17:53:58Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-8e6efecf638c",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -977,10 +1284,182 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "model-config follow-up: reject model ids starting with '-' in MODEL_ID_PATTERN (src/models/config/check.ts) for all layers",
+        "kind": "deferred",
+        "rationale": "MODEL_ID_PATTERN lives in src/models/config/check.ts, owned by bolt model-config-schema; this bolt rejects a leading '-' for pin and frozen ids locally",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "a32bc594cc22eac1db349e3ca84451146af0ddbd166109882fc1b94bdc6f47a5",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7909e0ca7d91",
+      "history": [
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-a32bc594cc22",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-null",
+        "claim": "assessComplexity treats a null block as missing but readRisk treats only undefined as missing, so `risk: null` (an empty `risk:` key in YAML frontmatter) is reported as 'must be a list of risk flags'.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "if (risk === undefined || risk === null) { return []; }",
+            "ref": "integrations/specsmd/src/models/complexity/rubric.ts:74",
+            "role": "missing-guard"
+          },
+          {
+            "note": "block null is accepted as missing",
+            "ref": "integrations/specsmd/src/models/complexity/rubric.ts:132",
+            "role": "source"
+          }
+        ],
+        "impact": "Hand-edited frontmatter with an empty risk key fails the rubric with exit 5; the user must write `risk: []`. Inconsistent with the null handling of the block itself; small harm.",
+        "location": {
+          "file": "integrations/specsmd/src/models/complexity/rubric.ts",
+          "line_end": 76,
+          "line_start": 74,
+          "snippet": "if (risk === undefined) {",
+          "symbol": "readRisk"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a null risk value like an absent one, consistent with the block.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "complexity-rubric#AC-2",
+        "title": "Null risk list fails validation while a null complexity block defaults",
+        "trigger": "bolt.md frontmatter `models: { complexity: { risk: } }` parsed to risk null; assessComplexity(block, null) throws ModelConfigError at models.complexity.risk instead of treating it as no flags."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt model-resolution-cli (complexity command): treat risk: null as an empty list or document the error",
+        "kind": "deferred",
+        "rationale": "Low; inconsistent null handling of the risk list versus the complexity block, error is explicit",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "c38ab1ef05a073679a88b94b70d43bf056d0a5baa107beeda926f75f8e4662b5",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ef64ca680d5a",
+      "history": [
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:51Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c38ab1ef05a0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "writeExclusive fsyncs the temporary file but not the models directory after link and unlink, unlike writeAtomic, so after a crash the new assignment.json entry may be missing although freezeBolt returned success.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "after link, open(dirname(file), \"r\") and sync() best effort as in writeAtomic",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:158",
+            "role": "missing-guard"
+          },
+          {
+            "note": "writeAtomic syncs the directory after rename",
+            "ref": "integrations/specsmd/src/shared/fs-atomic.ts:61-70",
+            "role": "rule"
+          }
+        ],
+        "impact": "Bolt runs unfrozen after a crash, defeating bolt-assignment-freeze for that bolt; needs a crash in a short window.",
+        "location": {
+          "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+          "line_end": 158,
+          "line_start": 158,
+          "snippet": "await link(temporary, file);",
+          "symbol": "writeExclusive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Sync the parent directory after the exclusive link, matching the durability of writeAtomic.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "bolt-assignment-freeze#AC-1",
+        "title": "Exclusive freeze write skips the directory fsync that writeAtomic performs",
+        "trigger": "freezeBolt without force on a fresh bolt, power loss or kernel crash shortly after it returns; on restart models/assignment.json is absent and the next resolution runs live on possibly changed settings."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Info; the temp file is fsynced before link and the assignment is re-creatable by freeze --force; directory fsync is a durability nicety",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -988,7 +1467,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.6,
       "fingerprint": "c7c932cf2f9588a41ed95498523849edc512ac4e5b67f3d6d413b407d3facd72",
       "first_round": 1,
@@ -1011,11 +1490,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-c7c932cf2f95",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1062,10 +1546,16 @@
       "repro_tests": [
         "integrations/specsmd/src/models/resolve/bolt-findings.test.ts::bolt findings > f-c7c932cf2f95 pin with an empty stages list is a validation error"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1074,6 +1564,117 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "de6043f7f488b1896d317788ec4eec03ad10feb0f8def808367eca9d1853a677",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "dcdabdf58d7f",
+      "history": [
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-de6043f7f488",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "When a pin or personal stage sets an explicit model that a list rejects and the client has no discovered models, resolveStage returns the verify.* definition model with notes holding only the clamp note, so the 'dropped: <model> (<list>)' note computed in explicit.note is lost (and it is also missing from the discovery error when the definition gives no model).",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "explicit.note holds the dropped reason and notes already combines clamp and explicit notes",
+            "ref": "integrations/specsmd/src/models/resolve/resolve.ts:113-124",
+            "role": "source"
+          },
+          {
+            "note": "use the combined `notes,` (clamp, dropped) instead of rebuilding from clamp.note only",
+            "ref": "integrations/specsmd/src/models/resolve/resolve.ts:198",
+            "role": "missing-guard"
+          },
+          {
+            "note": "when fallback is null or rejected, pass explicit.note too, e.g. [explicit.note, accepted?.note].filter(Boolean).join('; ')",
+            "ref": "integrations/specsmd/src/models/resolve/resolve.ts:188",
+            "role": "missing-guard"
+          },
+          {
+            "note": "D5: explicit model is dropped with note `dropped: <model> (<list name>)`",
+            "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:155-159",
+            "role": "spec"
+          },
+          {
+            "note": "explicit model is dropped with a note",
+            "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/constraint-clamping.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "A developer or bolt owner who pinned a model for a verify role before discovery sees the role run on the definition model with no note explaining that their choice was rejected, contrary to D5 and constraint-clamping AC-2 ('dropped with a note'); the assignment and the frozen file record no trace of it. Limited to verify.* roles before discovery; would be lower if the definition path were declared exempt from the dropped note.",
+        "location": {
+          "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+          "line_end": 198,
+          "line_start": 198,
+          "snippet": "notes: clamp.note === null ? [] : [clamp.note],",
+          "symbol": "resolveStage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the dropped note of the explicit model on the definition path (notes in pipeline order clamp, dropped) and include it in the discovery error message when no definition model is usable.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"definition fallback keeps the dropped note of a rejected explicit model\", () => {\n  const result = resolveStage(contextWith({\n    project: projectWith({ clients: {}, constraints: { forbidden_models: [\"model-p\"] } }),\n    personal: personalWith({ stages: { [VERIFY_IMPLEMENTER]: { model: \"model-p\" } } }),\n  }), VERIFY_IMPLEMENTER);\n  expect(result.source).toBe(\"definition\");\n  expect(result.model).toBe(\"model-def\");\n  expect(result.notes).toContain(\"dropped: model-p (forbidden_models)\");\n});"
+        },
+        "rule": "constraint-clamping#AC-2",
+        "severity": "medium",
+        "spec_ref": "constraint-clamping#AC-2",
+        "title": "Definition fallback discards the dropped note of a rejected explicit model",
+        "trigger": "Project clients {} (no discovery), constraints.forbidden_models [model-p]; personal stages['verify.implementer'] = { model: model-p }; role definition aidlc-implementer.md has model: model-def. resolveStage(context, 'verify.implementer') returns model model-def, source definition, notes [] instead of notes containing 'dropped: model-p (forbidden_models)'."
+      },
+      "reporters": [
+        "functional",
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt model-resolution-cli: carry the dropped note of checkExplicitModel into the definition-fallback result and into the discovery error of resolveStage (resolve.ts no-discovery branch)",
+        "kind": "deferred",
+        "rationale": "Medium, not load-bearing: the selected model is correct, only the dropped note of a rejected explicit model is missing on the no-discovery path; no extra round left at CP-C",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-de6043f7f488.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "ef1c693e86c6d29754aba635d9f57783026280a2315c348972798be59eb662d5",
       "first_round": 1,
@@ -1096,11 +1697,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-ef1c693e86c6",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1147,10 +1753,16 @@
       "repro_tests": [
         "integrations/specsmd/src/models/resolve/freeze-findings.test.ts::freeze findings > f-ef1c693e86c6 concurrent freezes without force leave one file and one exit 5"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -1158,7 +1770,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "f015b6248e829bf587e2838407969b69a6fe9198cab96d8407d6d8c75f89c625",
       "first_round": 1,
@@ -1181,11 +1793,16 @@
           "detail": "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to min_tier with a note, integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to max_tier with a note",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-f015b6248e82",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1243,10 +1860,16 @@
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to max_tier with a note",
         "integrations/specsmd/src/models/resolve/resolve-findings.test.ts::resolve findings > f-f015b6248e82 definition fallback clamps the tier to min_tier with a note"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1256,6 +1879,94 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "f964e9e29bfea633aec286a7d43961c769e5ed23a29ae650b182ebc8796bfcb2",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c965a6716243",
+      "history": [
+        {
+          "at": "2026-10-14T18:30:21Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T18:31:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-f964e9e29bfe",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unwrapped-error",
+        "claim": "writeExclusive maps only EEXIST to ModelConfigError and rethrows any other link() error raw, so a filesystem without hard-link support makes freeze without force fail with a bare errno error, while freeze with force (rename) succeeds.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "hard link used for no-replace semantics",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:158",
+            "role": "source"
+          },
+          {
+            "note": "wrap: throw new ModelConfigError(file, [{ path: \"\", message: `cannot create the file: ${(error as Error).message}` }], { cause: error }) or fall back to open(file, \"wx\") on EPERM/ENOTSUP",
+            "ref": "integrations/specsmd/src/models/resolve/freeze.ts:167",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"typed `Error` classes with `cause` (TS).\" / \"Wrap with context\"",
+            "ref": "memory-bank/standards/coding-standards.md:123-125",
+            "role": "rule"
+          }
+        ],
+        "impact": "bolt-start freeze fails on such mounts with an untyped error that the CLI boundary cannot map to an exit code or explain; only --force works, which defeats the no-replace protection. Rare environment; raise if the project targets network or container volume mounts.",
+        "location": {
+          "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+          "line_end": 167,
+          "line_start": 167,
+          "snippet": "throw error;",
+          "symbol": "writeExclusive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Wrap non-EEXIST failures of the exclusive write in a typed error with the file path, or use an exclusive-create fallback where hard links are unsupported.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "bolt-assignment-freeze#AC-3",
+        "title": "Non-EEXIST failure of the exclusive link is rethrown without context",
+        "trigger": "Bolt directory on a mount that does not support hard links (some FUSE, SMB/CIFS or exFAT mounts): link(temporary, file) rejects with EPERM or ENOTSUP; freezeBolt({ force: false }) throws 'EPERM: operation not permitted, link ...' with no bolt or file context and no typed error, exit code not mapped to 5."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt model-resolution-cli: wrap non-EEXIST link failures of the exclusive freeze write with the target path",
+        "kind": "deferred",
+        "rationale": "Low; the original errno error is still raised, only file context is missing",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     }
   ],
@@ -1272,6 +1983,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
