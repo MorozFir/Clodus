@@ -200,7 +200,7 @@ describe("green stability problem text", () => {
   it("an unreported id with a line break gives a single-line problem that still names it", async () => {
     const p = await project(
       "runner",
-      "src/impl.test.ts::bad\nforged-status: pass",
+      "bad\nforged-status: pass",
     );
     setReruns(p, [
       [PASSED_ONE, PASSED_TWO],

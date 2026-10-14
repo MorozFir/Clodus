@@ -109,3 +109,7 @@ The test author sets the final titles; ids follow `<repo-relative file>::<titles
 - CP-A: approved by Egor Morozov (delegated full-automation policy, recommended option "Approve").
 - CP-B: approved by Egor Morozov (delegated policy, recommended option "Approve the oracle"); red-0-1 exit 0, 10 of
   10 planned tests failed with class `assertion`; lock epoch 1 (344 files: 247 runner, 97 scan).
+- Conflict c-70f1e1e24874 (implementing, round 0): the adapted fixture of `green-unreported-edge.test.ts` appended a
+  full id as a lock name; resolved `test-wrong` by Egor Morozov (delegated policy: fixture error, implementation and
+  criterion agree); lock epoch 2 (amendment).
+- green-0-1 exit 0 (stability 3 runs, 10 tests); reviewed tree 41d96ec14cd6.

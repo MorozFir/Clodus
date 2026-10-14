@@ -2,8 +2,9 @@
 // RU: Зеленые ворота (п. 4.14 дизайна).
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, posix } from "node:path";
+import { boltPaths } from "../loop/paths.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
-import { hashObject, revParse, showFileAt } from "../../shared/git.js";
+import { showFileAt } from "../../shared/git.js";
 import { analyzeChangedLines, readLines } from "./changed-lines.js";
 import { classifyTests } from "./classify.js";
 import { computeChangedCoverage, type CoverageData } from "./coverage.js";
@@ -22,7 +23,13 @@ import { runStep } from "./run-step.js";
 import { runTestCommand } from "./run-tests.js";
 import { selectionFor } from "./select.js";
 import type { ParsedTestReport } from "./test-report.js";
-import { splitTestId } from "./traceability.js";
+import {
+  extensionTests,
+  extractTraceability,
+  plannedTests,
+  splitTestId,
+  TraceabilityError,
+} from "./traceability.js";
 import type {
   CommandName,
   CoverageSummary,
@@ -84,30 +91,45 @@ function failingIds(report: ParsedTestReport): string[] {
     .map((test) => `${test.scope}::${test.name}`);
 }
 
-async function changedLockedTests(
+// EN: Locked tests that belong to the bolt: ids of the planned and finding-linked tests of the traceability block, limited to lock entries.
+// RU: Закрепленные тесты болта: идентификаторы запланированных и связанных с замечаниями тестов блока трассировки, ограниченные записями блокировки.
+async function boltLockedTests(
   options: GreenGateOptions,
 ): Promise<{ id: string; source: NamesSource }[]> {
+  let traceability;
+  try {
+    const plan = await readFile(
+      boltPaths(options.cwd, options.bolt).testPlanPath,
+      "utf8",
+    );
+    traceability = extractTraceability(plan);
+  } catch (error) {
+    if (error instanceof TraceabilityError || isMissingFile(error)) {
+      return [];
+    }
+    throw error;
+  }
+  const boltIds = new Set([
+    ...plannedTests(traceability).map((item) => item.id),
+    ...extensionTests(traceability).map((item) => item.id),
+  ]);
   const ids: { id: string; source: NamesSource }[] = [];
   for (const [path, entry] of Object.entries(options.lock.files)) {
-    if (entry.tests.length === 0) {
-      continue;
-    }
-    const baseBlob = await revParse(
-      options.cwd,
-      `${options.baseCommit}:${path}`,
-    ).catch(() => "");
-    const current = await hashObject(
-      options.cwd,
-      await readFile(join(options.cwd, path)),
-    );
-    if (baseBlob !== current) {
-      const source = namesSourceOf(entry);
-      ids.push(
-        ...entry.tests.map((name) => ({ id: `${path}::${name}`, source })),
-      );
+    const source = namesSourceOf(entry);
+    for (const name of new Set(entry.tests)) {
+      if (boltIds.has(`${path}::${name}`)) {
+        ids.push({ id: `${path}::${name}`, source });
+      }
     }
   }
   return ids;
+}
+
+// EN: True for a read error of an absent file or a path below a regular file.
+// RU: True для ошибки чтения отсутствующего файла или пути под обычным файлом.
+function isMissingFile(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === "ENOENT" || code === "ENOTDIR";
 }
 
 // EN: True when the report holds an entry for the locked test id, in any status (passed, failed, skipped, unfinished).
@@ -327,13 +349,13 @@ export async function runGreenGate(
       return;
     }
 
-    const locked = await changedLockedTests(options);
+    const locked = await boltLockedTests(options);
     const ids = locked.map((item) => item.id);
     if (ids.length === 0) {
       steps.push({
         name: "stability",
         status: "n/a",
-        detail: { reason: "no new or changed tests" },
+        detail: { reason: "no bolt tests" },
       });
     } else {
       const selected = profile.commands.test_selected;
