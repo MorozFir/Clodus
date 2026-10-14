@@ -1,0 +1,19 @@
+# EN: Fixture project rules for the run record tests: one client, three tiers and a price table (USD per million tokens).
+# RU: Правила проекта для тестов записей запусков: один клиент, три уровня и таблица цен (USD за миллион токенов).
+schema: aidlc-models/v1
+default_client: client-a
+on_unavailable: nearest-higher
+discovery:
+  max_age_days: 30
+clients:
+  client-a:
+    tiers:
+      fast: { models: [model-a] }
+      standard: { models: [model-b, model-c] }
+      deep: { models: [model-d, model-e] }
+    effort: { low: l, medium: m, high: h, max: x }
+prices:
+  model-a: { input: 1, output: 5 }
+  model-b: { input: 3, output: 15 }
+  model-c: { input: 2, output: 10 }
+  model-d: { input: 15, output: 75 }

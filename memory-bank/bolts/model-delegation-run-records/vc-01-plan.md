@@ -164,8 +164,9 @@ Profile: `ts` (project default), with the `production_globs` override below.
   (excluding `<synthetic>`) gives the observed model (the last one); several distinct models add the note
   `observed models: <a>, <b>`. Missing path, unreadable or non-regular file, or no usage line -> usage `null`.
   Record: `executor: subagent`, `outcome: failed` when the stop marked the role `failed` (second stop without a valid
-  output), else `completed`; assignment fields per D5 for the stage and the bolt. Any capture error is written to
-  stderr and never changes the stop decision.
+  output), else `completed`; assignment fields per D5 for the stage and the bolt, except that in the hook a
+  configuration error is treated like a `ResolutionError` (fields `null`, note `unresolved: <message>`). Any capture
+  error is written to stderr and never changes the stop decision.
 - D8 Summary (`bolt-model-summary`): section `### Model Usage` followed by the markers
   `<!-- aidlc-models:summary:start -->` and `<!-- aidlc-models:summary:end -->`; the table has the header
   `| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |`, one row per distinct (stage, executor, tier,
