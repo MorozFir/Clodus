@@ -13,7 +13,7 @@ stories:
 created: 2026-10-09T12:52:00Z
 started: 2026-10-14T17:08:16Z
 completed: null
-current_stage: implement
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-10-14T17:10:09Z
@@ -21,6 +21,9 @@ stages_completed:
   - name: test
     completed: 2026-10-14T17:29:06Z
     artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-14T17:48:12Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts: [model-config-schema, model-config-catalog]
 enables_bolts: [model-resolution-cli]
 requires_units: [model-config]

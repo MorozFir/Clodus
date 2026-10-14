@@ -1,8 +1,8 @@
 // EN: Project constraints applied after the merge: tier bounds and model lists.
 // RU: Ограничения проекта, применяемые после слияния: границы уровня и списки моделей.
-import type { Tier } from "../config/scales.js";
+import { ModelConfigError } from "../config/errors.js";
+import { compareTier, type Tier } from "../config/scales.js";
 import type { PersonalSettings, ProjectRules } from "../config/types.js";
-import { notImplemented } from "./errors.js";
 
 export interface TierBounds {
   readonly min: Tier;
@@ -14,7 +14,20 @@ export interface TierBounds {
  * RU: Границы стадии; по умолчанию `fast`..`deep`; `min_tier` выше `max_tier` - это `ModelConfigError`.
  */
 export function stageBounds(project: ProjectRules, stage: string): TierBounds {
-  return notImplemented("stageBounds", project, stage);
+  const constraint = Object.hasOwn(project.constraints.stages, stage)
+    ? project.constraints.stages[stage]
+    : undefined;
+  const min = constraint?.min_tier ?? "fast";
+  const max = constraint?.max_tier ?? "deep";
+  if (compareTier(min, max) > 0) {
+    throw new ModelConfigError("models.yaml", [
+      {
+        path: `constraints.stages.${stage}`,
+        message: `min_tier ${min} is above max_tier ${max}`,
+      },
+    ]);
+  }
+  return { min, max };
 }
 
 /**
@@ -25,7 +38,45 @@ export function clampTier(
   tier: Tier,
   bounds: TierBounds,
 ): { tier: Tier; note: string | null } {
-  return notImplemented("clampTier", tier, bounds);
+  if (compareTier(tier, bounds.min) < 0) {
+    return {
+      tier: bounds.min,
+      note: `clamped: ${tier} -> ${bounds.min} (min_tier)`,
+    };
+  }
+  if (compareTier(tier, bounds.max) > 0) {
+    return {
+      tier: bounds.max,
+      note: `clamped: ${tier} -> ${bounds.max} (max_tier)`,
+    };
+  }
+  return { tier, note: null };
+}
+
+// EN: Name of the first list that rejects the model, or `null` when every list accepts it.
+// RU: Имя первого списка, отвергающего модель, или `null`, если все списки ее принимают.
+function rejectingList(
+  model: string,
+  project: ProjectRules,
+  personal: PersonalSettings,
+): string | null {
+  const { forbidden_models, allowed_models } = project.constraints;
+  if (forbidden_models.includes(model)) {
+    return "forbidden_models";
+  }
+  if (allowed_models !== null && !allowed_models.includes(model)) {
+    return "allowed_models";
+  }
+  if (personal.unavailable_models.includes(model)) {
+    return "unavailable_models";
+  }
+  if (
+    personal.available_models !== null &&
+    !personal.available_models.includes(model)
+  ) {
+    return "available_models";
+  }
+  return null;
 }
 
 /**
@@ -39,7 +90,10 @@ export function checkExplicitModel(
   project: ProjectRules,
   personal: PersonalSettings,
 ): { model: string | null; note: string | null } {
-  return notImplemented("checkExplicitModel", model, project, personal);
+  const list = model === null ? null : rejectingList(model, project, personal);
+  return list === null
+    ? { model, note: null }
+    : { model: null, note: `dropped: ${String(model)} (${list})` };
 }
 
 /**
@@ -51,5 +105,7 @@ export function filterCandidates(
   project: ProjectRules,
   personal: PersonalSettings,
 ): string[] {
-  return notImplemented("filterCandidates", models, project, personal);
+  return models.filter(
+    (model) => rejectingList(model, project, personal) === null,
+  );
 }

@@ -4,24 +4,6 @@ import { AidlcError } from "../../shared/errors.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import type { Tier } from "../config/scales.js";
 
-// EN: Sentinel raised by function bodies that are not implemented yet.
-// RU: Сентинел, который выбрасывают еще не реализованные тела функций.
-export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`not implemented: ${what}`);
-    this.name = "NotImplementedError";
-  }
-}
-
-// EN: Raises the sentinel; the arguments are accepted so stub parameters stay used.
-// RU: Выбрасывает сентинел; аргументы принимаются, чтобы параметры заглушек оставались использованными.
-export function notImplemented(
-  what: string,
-  ...args: readonly unknown[]
-): never {
-  throw new NotImplementedError(`${what}/${String(args.length)}`);
-}
-
 export interface ResolutionErrorFields {
   // EN: Stage that could not be resolved; `null` when several stages failed (freeze).
   // RU: Стадия, которую не удалось разрешить; `null`, если не удалось несколько стадий (freeze).
