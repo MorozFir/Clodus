@@ -2,11 +2,11 @@
 id: local-settings-pre-commit
 unit: model-config
 intent: model-selection
-status: draft
+status: complete
 priority: must
-created: 2026-10-14T15:48:16Z
+created: 2026-10-14T15:48:16.000Z
 assigned_bolt: model-config-local-precommit
-implemented: false
+implemented: true
 ---
 
 # Story: local-settings-pre-commit

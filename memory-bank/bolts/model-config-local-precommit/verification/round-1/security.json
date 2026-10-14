@@ -1,0 +1,24 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-local-precommit",
+  "round": 1,
+  "role": "security",
+  "base_commit": "7dd2c00894f15ae00c21b74cc02d530e57459f74",
+  "reviewed_tree": "a738efb616397ee9edbf094310ea851b16612984",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "no-sink",
+      "note": "New pre-commit rule only reads the index (git diff --cached --name-only -z --diff-filter=d, git config core.ignorecase) through the existing argv-based gitRunner (no shell, fixed arguments, env from git incl. GIT_INDEX_FILE). Fails closed when the index cannot be read (git-hook.ts:258-268) and runs before the detached-HEAD early accept, so no control regression of the protected-branch/branch-name rules. Printed path is a case variant of a constant ASCII path and is JSON-escaped on control characters, so no terminal or message injection. Case folding with toLowerCase over-matches at most (e.g. U+212A), no bypass on an ASCII target. diff.relative cannot hide the path because git runs pre-commit at the work-tree root. Bypass with --no-verify is outside this hook and the actor is the repository user (no boundary, precedent G4 not applicable)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion: tests and documentation read by people)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

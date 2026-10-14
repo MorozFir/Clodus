@@ -3,24 +3,31 @@ id: model-config-local-precommit
 unit: model-config
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - local-settings-pre-commit
-created: 2026-10-14T15:48:16Z
-started: 2026-10-14T15:59:31Z
-completed: null
-current_stage: verify
+created: 2026-10-14T15:48:16.000Z
+started: 2026-10-14T15:59:31.000Z
+completed: "2026-10-14T16:24:05Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-14T16:00:30Z
+    completed: 2026-10-14T16:00:30.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-14T16:05:44Z
+    completed: 2026-10-14T16:05:44.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-14T16:18:01Z
+    completed: 2026-10-14T16:18:01.000Z
     artifact: vc-03-implementation-notes.md
-requires_bolts: [model-config-schema]
+  - name: verify
+    completed: 2026-10-14T16:23:58.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: "2026-10-14T16:24:05Z"
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - model-config-schema
 enables_bolts: []
 requires_units: []
 blocks: false

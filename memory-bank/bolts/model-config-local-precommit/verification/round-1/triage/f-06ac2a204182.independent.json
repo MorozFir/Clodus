@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-local-precommit",
+  "round": 1,
+  "finding": "f-06ac2a204182",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-pre-commit.md:24",
+      "note": "AC-1 prescribes the unstage instruction literally as `git restore --staged <path>`; it does not ask for a different command on an unborn branch or a cwd-relative path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:274-282",
+      "note": "the refusal names the staged path and prints exactly `git restore --staged ${shown}`, as AC-1 words it, and exits 1"
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-local-precommit/vc-01-plan.md:31-35",
+      "note": "derived situations 1 (unborn branch) and 3 (subdirectory) require only that the commit is refused; situation 3 states staged paths are compared relative to the top level"
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-local-precommit/vc-03-implementation-notes.md:24",
+      "note": "the 'usable' remark contrasts plain paths with JSON-escaped paths; it is about the path format, not a promise that the command works in every repository state"
+    }
+  ],
+  "rationale": "The claim turns on whether AC-1 requires the printed unstage command to work on an unborn branch and from a shell in a subdirectory. git-hook.ts:274-282 prints the staged path with `git restore --staged <path>` exactly as story line 24 prescribes, and the plan's derived situations 1 and 3 (vc-01-plan.md:31-35) require only that those commits are refused, which the code does. Suggesting `git rm --cached` or a `:/` pathspec would depart from the criterion's literal command, and the notes' 'usable' remark concerns plain versus escaped path format, so neither the spec nor the notes are contradicted by the code."
+}
