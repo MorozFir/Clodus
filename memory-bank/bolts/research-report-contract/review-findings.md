@@ -6,15 +6,15 @@
 
 - **Bolt:** `research-report-contract`
 - **Rounds:** 3
-- **Last decision:** escalate (decision-needed)
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 12 |
+| OPEN | 0 |
 | FIXED | 15 |
 | REFUTED | 1 |
-| ACCEPTED | 2 |
+| ACCEPTED | 14 |
 
 | Severity | Count |
 |---|---|
@@ -30,7 +30,7 @@
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 1 | none |
-| 3 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -38,151 +38,11 @@ none
 
 ## Needs decision
 
-### f-6c43ce66a4dd
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/report/property_test.go:102`
-- **Title:** Fix for c-e96db8688c7a changed locked tests beyond the approved amendment
-- **Spec:** `report-schema-and-validation#AC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-255ff10c5b33
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/tools/report_service.go:115 (parseReport)`
-- **Title:** Report file starting with a UTF-8 BOM is refused as 'not a JSON document'
-- **Spec:** `report-persistence#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2fb8c7965385
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/report/verify.go:236 (normalize)`
-- **Title:** Notes Decisions still describe per-rune upper/lower folding and ValidPath-only locations
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-501a825a540c
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/research/report/source.go:81 (pageOf)`
-- **Title:** Notes still claim Truncated comes from fetch.Entry.Truncated
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-850f2595a8d7
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/report/markdown.go:143 (Parse)`
-- **Title:** No test shows that an edited saved file failing validation is refused
-- **Spec:** `report-persistence#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9c3c11a321ab
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `internal/research/report/markdown.go:185 (tokenize)`
-- **Title:** Blank line inside a value is lost when trailing whitespace is trimmed
-- **Spec:** `report-schema-and-validation#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b3b1f8c778c6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/report/validate.go:183 (collector.document)`
-- **Title:** Bare CR rejection in gaps, contradictions and providers is untested
-- **Spec:** `report-schema-and-validation#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b496ed1a0cf3
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/research/schema/report.schema.json:70`
-- **Title:** Notes still say report.schema.json was not changed
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-bf9f41d05719
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `internal/research/report/verify.go:177 (verifier.relative)`
-- **Title:** Absolute location through the resolved path of a symlinked workspace is invalid
-- **Spec:** `citation-verification#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7fe8ccb57446
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.6
-- **Roles:** functional
-- **Location:** `internal/research/report/persist.go:182 (createFile)`
-- **Title:** English-only justification comments on nolint directives
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-d2ab64b0ea2a
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/report/verify.go:200 (readLines)`
-- **Title:** Unreadable cited file is reported as file-not-found
-- **Spec:** `citation-verification#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f44a88cc7e8e
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `internal/research/report/types.go:121 (ParseLocation)`
-- **Title:** Schema accepts location lines of 10+ digits that ParseLocation rejects
-- **Spec:** `report-schema-and-validation#AC-3`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -382,6 +242,30 @@ none
 
 ## Accepted/Deferred
 
+### f-255ff10c5b33
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/tools/report_service.go:115 (parseReport)`
+- **Title:** Report file starting with a UTF-8 BOM is refused as 'not a JSON document'
+- **Spec:** `report-persistence#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Low severity, no effect on acceptance criteria; tracked as follow-up. (follow-up: strip UTF-8 BOM in report input)
+
+### f-2fb8c7965385
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/report/verify.go:236 (normalize)`
+- **Title:** Notes Decisions still describe per-rune upper/lower folding and ValidPath-only locations
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Resolved in rounds 1-3 and confirmed by the round 3 functional report; notes corrected.
+
 ### f-3a05a6fbc1b7
 
 - **Status:** ACCEPTED
@@ -394,6 +278,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Internal citation past 4 MiB reports quote-not-found; a distinct truncation reason is tracked with a report size cap. (follow-up: report size cap)
 
+### f-501a825a540c
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/report/source.go:81 (pageOf)`
+- **Title:** Notes still claim Truncated comes from fetch.Entry.Truncated
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Resolved in rounds 1-3 and confirmed by the round 3 functional report; notes corrected.
+
 ### f-6aca329d7630
 
 - **Status:** ACCEPTED
@@ -405,6 +301,114 @@ none
 - **Spec:** `citation-verification#AC-3`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Local tool operating with the caller's own file authority; substring check over workspace files discloses nothing the caller cannot read.
+
+### f-6c43ce66a4dd
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/report/property_test.go:102`
+- **Title:** Fix for c-e96db8688c7a changed locked tests beyond the approved amendment
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Direct consequence of the approved reading: CRLF inside values is normalised to LF.
+
+### f-850f2595a8d7
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/report/markdown.go:143 (Parse)`
+- **Title:** No test shows that an edited saved file failing validation is refused
+- **Spec:** `report-persistence#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Resolved in rounds 1-3 and confirmed by the round 3 functional report; notes corrected.
+
+### f-9c3c11a321ab
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/research/report/markdown.go:185 (tokenize)`
+- **Title:** Blank line inside a value is lost when trailing whitespace is trimmed
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Low severity, no effect on acceptance criteria; tracked as follow-up. (follow-up: blank value lines survive whitespace trimming)
+
+### f-b3b1f8c778c6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/report/validate.go:183 (collector.document)`
+- **Title:** Bare CR rejection in gaps, contradictions and providers is untested
+- **Spec:** `report-schema-and-validation#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Low severity, no effect on acceptance criteria; tracked as follow-up. (follow-up: tests for bare CR in gaps, contradictions and providers)
+
+### f-b496ed1a0cf3
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/schema/report.schema.json:70`
+- **Title:** Notes still say report.schema.json was not changed
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Resolved in rounds 1-3 and confirmed by the round 3 functional report; notes corrected.
+
+### f-bf9f41d05719
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:177 (verifier.relative)`
+- **Title:** Absolute location through the resolved path of a symlinked workspace is invalid
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Low severity, no effect on acceptance criteria; tracked as follow-up. (follow-up: resolve symlinked workspace in absolute locations)
+
+### f-7fe8ccb57446
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.6
+- **Roles:** functional
+- **Location:** `internal/research/report/persist.go:182 (createFile)`
+- **Title:** English-only justification comments on nolint directives
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Resolved in rounds 1-3 and confirmed by the round 3 functional report; notes corrected.
+
+### f-d2ab64b0ea2a
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/report/verify.go:200 (readLines)`
+- **Title:** Unreadable cited file is reported as file-not-found
+- **Spec:** `citation-verification#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Low severity, no effect on acceptance criteria; tracked as follow-up. (follow-up: distinguish unreadable file from file-not-found)
+
+### f-f44a88cc7e8e
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `internal/research/report/types.go:121 (ParseLocation)`
+- **Title:** Schema accepts location lines of 10+ digits that ParseLocation rejects
+- **Spec:** `report-schema-and-validation#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Low severity, no effect on acceptance criteria; tracked as follow-up. (follow-up: align line-number digits in schema and ParseLocation)
 
 ## Pre-existing
 
