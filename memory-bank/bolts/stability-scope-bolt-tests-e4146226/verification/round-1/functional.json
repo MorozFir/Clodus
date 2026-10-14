@@ -1,0 +1,178 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "stability-scope-bolt-tests-e4146226",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "282cd5aa0034b02ac498b459ab7d471b48801089",
+  "reviewed_tree": "41d96ec14cd6ce52586bc4f032f76c0ce5a3925f",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "reviewed", "note": "boltLockedTests, isMissingFile, stability step and n/a reason traced" },
+    { "file": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts", "verdict": "reviewed", "note": "all 10 mapped tests read; oracles checked against the regex argument, report fields and call counts" },
+    { "file": "integrations/specsmd/src/gate/tests/green.test.ts", "verdict": "reviewed", "note": "fixture writes a traceability block; n/a test now asserts reason no bolt tests" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported.test.ts", "verdict": "reviewed", "note": "fixture plan lists the rerun tests; flaky/unreported assertions unchanged" },
+    { "file": "integrations/specsmd/src/gate/tests/green-unreported-edge.test.ts", "verdict": "reviewed", "note": "plan id with escaped line break matches the lock name after the epoch-2 amendment" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/bolt.md", "verdict": "skipped", "note": "bolt state artifact, no behavior" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md", "verdict": "reviewed", "note": "criteria and interpretations source" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block resolved; every id matches a test title" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing; claims checked" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/conflicts.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/green-0-1.json", "verdict": "reviewed", "note": "stability pass, runs 3, tests 10; signals checked for special-casing" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/state.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/test-lock.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/intents/gate-stability-scope-e4146226/units/stability-scope/construction-log.md", "verdict": "skipped", "note": "log artifact, no behavior" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "stability-bolt-tests#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/green.ts:112-124",
+        "integrations/specsmd/src/gate/tests/green.ts:361-362",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:226-240",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:242-251",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:253-263",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:371-413",
+        "memory-bank/bolts/stability-scope-bolt-tests-e4146226/verification/gates/green-0-1.json:947-953"
+      ]
+    },
+    {
+      "ref": "stability-bolt-tests#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/green.ts:117-123",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:265-284",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:312-330"
+      ]
+    },
+    {
+      "ref": "stability-bolt-tests#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/green.ts:99-111",
+        "integrations/specsmd/src/gate/tests/green.ts:128-133",
+        "integrations/specsmd/src/gate/tests/green.ts:354-359",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:286-330",
+        "integrations/specsmd/src/gate/tests/green.test.ts:488-505"
+      ]
+    },
+    {
+      "ref": "stability-bolt-tests#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/green.ts:400-418",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:332-347",
+        "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:349-367",
+        "integrations/specsmd/src/gate/tests/green-unreported.test.ts:225"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "stability-bolt-tests#AC-3",
+      "title": "Malformed traceability block and ENOTDIR branches of the n/a rule are not exercised",
+      "claim": "Interpretation 3 makes a malformed block (invalid YAML, wrong schema, bad test id) give n/a with reason no bolt tests, but only the missing-file and no-block cases are tested, and the ENOTDIR branch of isMissingFile is never reached.",
+      "trigger": "A vc-02-test-plan.md whose aidlc-traceability block has `schema: aidlc-traceability/v2` or invalid YAML, or a bolt directory path below a regular file.",
+      "impact": "A regression that narrows the catch (for example only the 'found none' message, or only ENOENT) would turn a malformed plan into a crashed green gate instead of n/a without any test failing; the main n/a behavior stays observed, so the cost is limited to these clauses.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 107,
+        "line_end": 109,
+        "symbol": "boltLockedTests",
+        "snippet": "if (error instanceof TraceabilityError || isMissingFile(error)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:286-310", "role": "test", "note": "only missing file and plan without block are covered" },
+        { "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:35-37", "role": "spec", "note": "malformed block (TraceabilityError) listed as an n/a case" },
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:130-133", "role": "missing-guard", "note": "ENOTDIR branch has no test" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "stability-bolt-tests#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"is n/a with reason no bolt tests when the traceability block is malformed\", async () => {\n  const s = await setup();\n  s.writePlan(\"# Test plan\\n\\n```yaml aidlc-traceability\\nschema: aidlc-traceability/v2\\ncriteria: {}\\n```\\n\");\n  const outcome = await s.run();\n  expect(outcome.exitCode).toBe(0);\n  expect(stability(outcome.report)).toEqual({ name: \"stability\", status: \"n/a\", detail: { reason: \"no bolt tests\" } });\n  expect(s.calls()).toHaveLength(1);\n});"
+      },
+      "recommendation": "Add an example test with a malformed block (wrong schema or invalid YAML) expecting n/a with reason no bolt tests and no rerun.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "stability-bolt-tests#AC-1",
+      "title": "Deduplication of repeated lock names in the stability set is untested",
+      "claim": "boltLockedTests iterates each lock entry's names as a set, so a name listed twice yields one id and detail.tests counts it once, but no test has a lock entry with a repeated name, so removing the Set would go unnoticed.",
+      "trigger": "A lock entry whose tests array holds the same planned name twice (for example two it() calls with the same title).",
+      "impact": "Without the dedupe the id appears twice in the selection set, detail.tests is inflated and unreported_tests can list the same id twice; behavior callers see only in this rare lock shape, hence low.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 119,
+        "line_end": 123,
+        "symbol": "boltLockedTests",
+        "snippet": "for (const name of new Set(entry.tests)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:143-158", "role": "test", "note": "lock fixture comes from createLock; no repeated names" },
+        { "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:38-40", "role": "spec", "note": "detail tests = size of the set" },
+        { "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-03-implementation-notes.md:19", "role": "spec", "note": "decision recorded by the implementer, not covered by a test" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "stability-bolt-tests#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// lock entry for src/impl.test.ts with tests [\"one\", \"one\"], plan lists src/impl.test.ts::one\n// expect(stability(outcome.report)).toMatchObject({ detail: { tests: 1 } });"
+      },
+      "recommendation": "Cover a lock entry with a repeated name and assert detail.tests and unreported_tests count it once.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "stability-bolt-tests#AC-1",
+      "title": "Property test samples 6 of 128 partitions and only the criteria section",
+      "claim": "The AC-1 property runs with numRuns 6 over subsets of seven names and always places planned ids under criteria, so property and extension ids and most partitions are never generated.",
+      "trigger": "fc.assert with { numRuns: 6 } and planText({ criteria: ... }) only.",
+      "impact": "The example tests already pin the three sections, so a regression is still caught; the property adds little beyond them. Would rise to low if the example tests were removed.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts",
+        "line_start": 411,
+        "line_end": 411,
+        "symbol": null,
+        "snippet": "{ numRuns: 6 },"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:383-412", "role": "test", "note": "" },
+        { "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:83-85", "role": "spec", "note": "property over any partition of locked names" }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "stability-bolt-tests#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Also generate which section (criteria, properties, extensions) holds each planned id; raise numRuns if runtime allows.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the vitest rerun still execute same-named tests of other files, since selectionFor builds a name-only regex?",
+      "why_unresolved": "Pre-existing and kept by interpretation 4 of vc-01-plan.md; results are matched to ids afterwards (select.ts:12-13), so the stability set is exact, but the executed set may be larger. Not a finding for this bolt; noted for the bolt owner."
+    },
+    {
+      "question": "Should a bolt id that fails assertBoltId inside boltPaths (UsageError, rethrown at green.ts:110) be handled by the green gate?",
+      "why_unresolved": "Error-path question outside the criteria; the CLI path passes ctx.bolt which is presumably validated earlier. Left to the edge-case auditor."
+    },
+    {
+      "question": "Do the mapped tests pass when run directly?",
+      "why_unresolved": "The role hook does not allow npx/vitest here; relied on green-0-1.json (exit 0, stability tests 10, flaky [], unreported [])."
+    }
+  ]
+}
