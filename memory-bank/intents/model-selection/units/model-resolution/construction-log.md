@@ -1,0 +1,51 @@
+---
+unit: model-resolution
+intent: model-selection
+created: 2026-10-14T17:08:16Z
+last_updated: 2026-10-14T17:08:16Z
+---
+
+# Construction Log: model-resolution
+
+## Original Plan
+
+**From Inception**: 3 bolts planned
+**Planned Date**: 2026-10-09T12:52:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| model-resolution-core | complexity-rubric, layered-precedence-merge, constraint-clamping, unavailable-model-fallback, bolt-assignment-freeze | tdd-verified-construction-bolt |
+| model-resolution-cli | resolve-command, doctor-command, complexity-command, legacy-executor-pin | tdd-verified-construction-bolt |
+| model-resolution-discovery | model-discovery-command, availability-probe, personal-availability-discovery, discovery-staleness-check | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| model-resolution-core | 5 stories | ⏳ in-progress | - |
+| model-resolution-cli | 4 stories | [ ] planned | - |
+| model-resolution-discovery | 4 stories | [ ] planned | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-14T17:08:16Z | model-resolution-core | started | Stage 1: plan |
+
+## Execution Summary
+
+| Metric | Value |
+|--------|-------|
+| Original bolts planned | 3 |
+| Current bolt count | 3 |
+| Bolts completed | 0 |
+| Bolts in progress | 1 |
+| Bolts remaining | 2 |
+| Replanning events | 0 |
+
+## Notes
