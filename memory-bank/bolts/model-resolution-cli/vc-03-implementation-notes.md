@@ -65,9 +65,30 @@ locally; two test-side contradictions were resolved as `test-wrong` (lock amendm
   is refused` (`carried-findings#AC-3`) expected `master.route` to be frozen for a tdd-verified bolt, which does not
   freeze that stage. Resolved `test-wrong` by Egor Morozov (delegated); lock epoch 3.
 
+## Round 1 Fixes
+
+Files (all under `integrations/specsmd/src/models/`):
+
+- `cli/freeze.ts` - reads an existing frozen file with the requested bolt id before refusing or replacing it (D21);
+  errors of the core named `bolt.md` are re-raised with the bolt file path (D28)
+- `cli/doctor.ts` - warnings printed after the table under `Warnings:` on stdout, still logged on stderr (D22); the
+  both-fields warning for a bolt of any status, the legacy-only warning for `planned` and `in-progress` (D23); legacy
+  `executor` presence rule shared with `readBoltPin` (D24); warning for an unparseable `discovered_at` (D27);
+  symbolic-link `bolt.md` skipped
+- `cli/complexity.ts` - `--risk` flags validated as command input, `ModelsInputError` naming `--risk` (D25)
+- `cli/context.ts` - symbolic link at `memory-bank/bolts/<id>` or at `bolt.md` refused with the path (D26);
+  asynchronous variant of the bolt-file error rewrap (D28)
+- `cli/main.ts` - summary line no longer names the methodology
+- `resolve/freeze.ts` - directory creation, temporary file, write, link and atomic rename failures wrapped in
+  `ModelConfigError` naming the target with the original error as `cause` (D29)
+
+Decisions: D21-D29 of `vc-01-plan.md`. Deviation: the doctor warnings are written to both stdout (D22) and stderr,
+because the earlier locked doctor and legacy tests read them from stderr. Deferred: `f-970fd6cad5a8`. Test strength
+`f-35a98a31cad9` is covered by the new locked tests.
+
 ## Green Gate
 
-- Last green report: `verification/gates/green-0-1.json`
+- Last green report: `verification/gates/green-1-1.json`
 - Attempts in this round: 1
 
 ## Dependencies Added

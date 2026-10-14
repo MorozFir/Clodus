@@ -1,6 +1,6 @@
 // EN: Command `aidlc-models doctor`: table of every stage at every complexity level, with warnings.
 // RU: Команда `aidlc-models doctor`: таблица всех стадий на каждом уровне сложности с предупреждениями.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { CommandSpec } from "../../shared/cli.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
@@ -132,7 +132,7 @@ async function boltWarnings(root: string): Promise<string[]> {
   const warnings: string[] = [];
   for (const id of ids) {
     const file = join(base, id, "bolt.md");
-    if (!existsSync(file)) {
+    if (!existsSync(file) || lstatSync(file).isSymbolicLink()) {
       continue;
     }
     try {
@@ -140,16 +140,16 @@ async function boltWarnings(root: string): Promise<string[]> {
       const started =
         data["status"] === "planned" || data["status"] === "in-progress";
       const executor: unknown = data["executor"];
-      if (!started || executor === undefined || executor === null) {
+      if (executor === undefined || executor === null || executor === "") {
         continue;
       }
       const models: unknown = data["models"];
       const pinned = isRecord(models) && isRecord(models["pin"]);
-      warnings.push(
-        pinned
-          ? `bolt ${id}: executor ignored, models.pin wins`
-          : `bolt ${id}: legacy executor field; use models.pin`,
-      );
+      if (pinned) {
+        warnings.push(`bolt ${id}: executor ignored, models.pin wins`);
+      } else if (started) {
+        warnings.push(`bolt ${id}: legacy executor field; use models.pin`);
+      }
     } catch {
       warnings.push(`bolt ${id}: bolt.md cannot be read`);
     }
@@ -183,8 +183,11 @@ function clientWarnings(
     : undefined;
   const maxAge = context.project.discovery?.max_age_days;
   if (at !== undefined && maxAge !== undefined) {
-    const days = Math.floor((Date.now() - Date.parse(at)) / DAY_MS);
-    if (days > maxAge) {
+    const parsed = Date.parse(at);
+    const days = Math.floor((Date.now() - parsed) / DAY_MS);
+    if (Number.isNaN(parsed)) {
+      warnings.push(`client ${client}: discovered_at is not a valid date`);
+    } else if (days > maxAge) {
       warnings.push(`client ${client}: discovery is ${String(days)} days old`);
     }
   }
@@ -264,7 +267,10 @@ export const doctorCommand: CommandSpec = {
     }
     return {
       exitCode: failed ? GATE_EXIT.FAIL : GATE_EXIT.PASS,
-      text: table(rows),
+      text:
+        warnings.length === 0
+          ? table(rows)
+          : `${table(rows)}\nWarnings:\n${warnings.map((warning) => `  ${warning}`).join("\n")}\n`,
       result: { rows, warnings },
     };
   },

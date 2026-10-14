@@ -11,7 +11,7 @@ import { resolveCommand } from "./resolve.js";
 function buildSpec(rawResolve: boolean): CliSpec {
   return {
     name: "aidlc-models",
-    summary: "Model selection for the AI-DLC stages",
+    summary: "Model selection for the delivery stages",
     resultSchema: "aidlc-models-result/v1",
     commands: [
       resolveCommand(rawResolve),

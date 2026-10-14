@@ -11,7 +11,7 @@ import {
   isComplexity,
   type Complexity,
 } from "../config/scales.js";
-import { assessComplexity } from "../complexity/rubric.js";
+import { RISK_FLAGS, assessComplexity } from "../complexity/rubric.js";
 import { ASSIGNMENT_FILE } from "../resolve/freeze.js";
 import {
   boltPaths,
@@ -108,6 +108,14 @@ export const complexityCommand: CommandSpec = {
     }
     const stored: unknown = isRecord(models) ? models["complexity"] : undefined;
     const risk = context.getString("risk");
+    const flags = risk === undefined ? undefined : parseRisk(risk);
+    for (const flag of flags ?? []) {
+      if (!RISK_FLAGS.some((known) => known === flag)) {
+        throw new ModelsInputError(
+          `invalid risk flag ${JSON.stringify(flag)} for --risk; expected one of ${RISK_FLAGS.join(", ")}`,
+        );
+      }
+    }
     const assessment = withBoltFile(file, () =>
       assessComplexity(
         data["complexity"],
@@ -115,7 +123,7 @@ export const complexityCommand: CommandSpec = {
           ? isRecord(stored)
             ? stored["risk"]
             : undefined
-          : parseRisk(risk),
+          : flags,
       ),
     );
     const block = {

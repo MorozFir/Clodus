@@ -130,12 +130,28 @@ export async function freezeBolt(
     created: (options.now ?? (() => new Date()))().toISOString(),
     stages: resolved,
   };
-  await mkdir(dirname(file), { recursive: true });
   const content = serializeAssignment(frozen);
-  if (options.force === true) {
-    await writeAtomic(file, content);
-  } else {
-    await writeExclusive(file, content);
+  try {
+    await mkdir(dirname(file), { recursive: true });
+    if (options.force === true) {
+      await writeAtomic(file, content);
+    } else {
+      await writeExclusive(file, content);
+    }
+  } catch (error) {
+    if (error instanceof ModelConfigError) {
+      throw error;
+    }
+    throw new ModelConfigError(
+      file,
+      [
+        {
+          path: "",
+          message: `cannot create the file: ${error instanceof Error ? error.message : String(error)}`,
+        },
+      ],
+      { cause: error },
+    );
   }
   return frozen;
 }

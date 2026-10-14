@@ -1,6 +1,6 @@
 // EN: Project root, configuration layers and bolt files shared by the commands of `aidlc-models`.
 // RU: Корень проекта, слои конфигурации и файлы болтов, общие для команд `aidlc-models`.
-import { existsSync, statSync } from "node:fs";
+import { existsSync, lstatSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import {
   readFrontmatter,
@@ -121,6 +121,22 @@ export function checkBoltId(id: string): string {
   return id;
 }
 
+// EN: A symbolic link at the path is refused: nothing is read or written through it.
+// RU: Символическая ссылка по пути отвергается: через нее ничего не читается и не пишется.
+function refuseLink(path: string): void {
+  let linked: boolean;
+  try {
+    linked = lstatSync(path).isSymbolicLink();
+  } catch {
+    return;
+  }
+  if (linked) {
+    throw new ModelConfigError(path, [
+      { path: "", message: "must not be a symbolic link" },
+    ]);
+  }
+}
+
 /**
  * EN: Directory and `bolt.md` of a bolt; a missing directory or file is a `ModelConfigError` naming the path.
  * RU: Каталог и `bolt.md` болта; отсутствие каталога или файла - `ModelConfigError` с путем.
@@ -131,6 +147,9 @@ export function boltPaths(
 ): { dir: string; file: string } {
   const dir = join(root, BOLTS_DIR, checkBoltId(id));
   const file = join(dir, "bolt.md");
+  for (const path of [dir, file]) {
+    refuseLink(path);
+  }
   if (!existsSync(file) || !statSync(file).isFile()) {
     throw new ModelConfigError(file, [
       { path: "", message: `bolt file not found for bolt ${id}` },
@@ -168,11 +187,29 @@ export function withBoltFile<T>(file: string, read: () => T): T {
   try {
     return read();
   } catch (error) {
-    if (error instanceof ModelConfigError && error.file === "bolt.md") {
-      throw new ModelConfigError(file, error.issues, { cause: error });
-    }
-    throw error;
+    throw rewrapBoltError(file, error);
   }
+}
+
+/**
+ * EN: The same re-raise for asynchronous work.
+ * RU: Тот же повторный выброс для асинхронной работы.
+ */
+export async function withBoltFileAsync<T>(
+  file: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw rewrapBoltError(file, error);
+  }
+}
+
+function rewrapBoltError(file: string, error: unknown): unknown {
+  return error instanceof ModelConfigError && error.file === "bolt.md"
+    ? new ModelConfigError(file, error.issues, { cause: error })
+    : error;
 }
 
 /**
