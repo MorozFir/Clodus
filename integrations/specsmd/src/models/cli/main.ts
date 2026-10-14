@@ -2,6 +2,7 @@
 // RU: Командная строка `aidlc-models`: описание команд и запуск внутри процесса.
 import { runCli, type CliIo, type CliSpec } from "../../shared/cli.js";
 import { complexityCommand } from "./complexity.js";
+import { discoverCommand } from "./discover.js";
 import { doctorCommand } from "./doctor.js";
 import { freezeCommand } from "./freeze.js";
 import { resolveCommand } from "./resolve.js";
@@ -18,6 +19,7 @@ function buildSpec(rawResolve: boolean): CliSpec {
       freezeCommand,
       complexityCommand,
       doctorCommand,
+      discoverCommand,
     ],
   };
 }
