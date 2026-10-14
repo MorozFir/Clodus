@@ -10,17 +10,20 @@ stories:
 created: 2026-10-09T12:52:00Z
 started: 2026-10-14T16:00:33Z
 completed: null
-current_stage: verify
+current_stage: report
 stages_completed:
   - name: plan
-    completed: 2026-10-14T16:08:00Z
+    completed: 2026-10-14T16:01:59Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-14T16:45:00Z
+    completed: 2026-10-14T16:20:00Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-14T17:10:00Z
+    completed: 2026-10-14T16:32:57Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-14T17:02:19Z
+    artifact: review-findings.md
 requires_bolts: [model-config-schema]
 enables_bolts: [model-resolution-core]
 requires_units: []
