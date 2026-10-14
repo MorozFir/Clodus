@@ -44,6 +44,8 @@ last_updated: 2026-10-14T15:46:31Z
 | 2026-10-14T15:46:31Z | model-config-schema | resumed | gate fixes merged from dev (PR #5, #7, #8); lock epochs 3-4 upstream origin/dev; green-0-5 pass |
 | 2026-10-14T15:46:31Z | model-config-schema | stage-complete | verify: round 1 done clean, extra round fixed 7 guard findings, round 2 done clean; 16 guard findings deferred to a pre-commit follow-up |
 | 2026-10-14T15:46:31Z | model-config-schema | complete | CP-C approved by Egor Morozov; complete-check pass |
+| 2026-10-14T15:59:31Z | model-config-local-precommit | started | Stage 1: plan |
+| 2026-10-14T16:00:30Z | model-config-local-precommit | stage-complete | plan → test (CP-A approved by Egor Morozov, delegated) |
 
 ## Execution Summary
 

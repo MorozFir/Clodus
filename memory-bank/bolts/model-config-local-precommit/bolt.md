@@ -3,14 +3,17 @@ id: model-config-local-precommit
 unit: model-config
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - local-settings-pre-commit
 created: 2026-10-14T15:48:16Z
-started: null
+started: 2026-10-14T15:59:31Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T16:00:30Z
+    artifact: vc-01-plan.md
 requires_bolts: [model-config-schema]
 enables_bolts: []
 requires_units: []
@@ -20,6 +23,9 @@ complexity:
   avg_uncertainty: 1
   max_dependencies: 1
   testing_scope: 2
+verification:
+  stub_files:
+    - integrations/specsmd/src/hook/git-hook.ts
 work_branch: feature/model-selection--construction--model-config-local-precommit--model-selection
 ---
 
