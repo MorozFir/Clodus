@@ -2,11 +2,11 @@
 id: discovery-staleness-check
 unit: model-resolution
 intent: model-selection
-status: draft
+status: complete
 priority: should
-created: 2026-10-09T13:40:00Z
+created: 2026-10-09T13:40:00.000Z
 assigned_bolt: model-resolution-discovery
-implemented: false
+implemented: true
 ---
 
 # Story: discovery-staleness-check

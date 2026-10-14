@@ -2,7 +2,7 @@
 unit: model-resolution
 intent: model-selection
 created: 2026-10-14T17:08:16Z
-last_updated: 2026-10-14T19:55:13Z
+last_updated: 2026-10-14T22:20:50Z
 ---
 
 # Construction Log: model-resolution
@@ -29,7 +29,7 @@ last_updated: 2026-10-14T19:55:13Z
 |---------|---------|--------|---------|
 | model-resolution-core | 5 stories | ✅ complete | - |
 | model-resolution-cli | 4 stories | ✅ complete | - |
-| model-resolution-discovery | 4 stories | ⏳ in-progress | - |
+| model-resolution-discovery | 4 stories | ✅ complete | - |
 
 ## Execution History
 
@@ -54,6 +54,7 @@ last_updated: 2026-10-14T19:55:13Z
 | 2026-10-14T20:08:38Z | model-resolution-discovery | stage-complete | test → implement (red-0-1 pass 47/47: 26 assertion, 21 not-implemented; lock epoch 1; CP-B approved by Egor Morozov, delegated) |
 | 2026-10-14T20:44:46Z | model-resolution-discovery | stage-complete | implement → verify (conflicts c-05913e9da9c0 and c-1598a44bd160 resolved test-wrong by Egor Morozov, delegated/coordinator; lock epochs 2-3 amendments; green-0-1 pass) |
 | 2026-10-14T22:20:37Z | model-resolution-discovery | stage-complete | verify → report: round 1 escalate decision-needed (10 confirmed, none load-bearing), extra round D14-D22 (lock epoch 4, conflict c-0bacb8b3ad95 test-wrong, lock epoch 5, green-1-2), round 2 decide done clean; 8 fixed, 3 accepted, 3 deferred by Egor Morozov (delegated) |
+| 2026-10-14T22:20:50Z | model-resolution-discovery | complete | CP-C approved by Egor Morozov (delegated); complete-check pass; all 5 stages done |
 
 ## Execution Summary
 
@@ -61,12 +62,13 @@ last_updated: 2026-10-14T19:55:13Z
 |--------|-------|
 | Original bolts planned | 3 |
 | Current bolt count | 3 |
-| Bolts completed | 2 |
+| Bolts completed | 3 |
 | Bolts in progress | 0 |
-| Bolts remaining | 1 |
+| Bolts remaining | 0 |
 | Replanning events | 0 |
 
 ## Notes
 
 - model-resolution-core: six findings deferred to model-resolution-cli (f-de6043f7f488, f-08711a3c1662, f-0ad91d573339, f-a32bc594cc22, f-f964e9e29bfe) and to a model-config follow-up (f-8e6efecf638c); see the bolt's review-findings.md.
 - model-resolution-cli: carried findings f-de6043f7f488, f-08711a3c1662, f-0ad91d573339, f-a32bc594cc22, f-f964e9e29bfe fixed (D14-D18); six low findings deferred (launcher root resolution, freeze hint for an unreadable assignment, future discovered_at, unlistable bolts directory, linked memory-bank ancestor); see the bolt's review-findings.md.
+- model-resolution-discovery: 8 round 1 findings fixed (D14-D21); deferred: run-record client validation in doctor output (f-5a8b8fb321e4, f-a5f5b3af4a35) and an ignore rule for memory-bank/.lock (f-d6bb0dd6f96c); conflict c-1598a44bd160 amended the command-list assertion of src/models/cli/resolve.test.ts (coordinator approval); see the bolt's review-findings.md.

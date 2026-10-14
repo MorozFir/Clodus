@@ -2,11 +2,11 @@
 id: personal-availability-discovery
 unit: model-resolution
 intent: model-selection
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T13:40:00Z
+created: 2026-10-09T13:40:00.000Z
 assigned_bolt: model-resolution-discovery
-implemented: false
+implemented: true
 ---
 
 # Story: personal-availability-discovery
