@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 2,
+  "finding": "f-56876a0d3753",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:337-365",
+      "note": "resolveCommit only rejects a leading dash, an unknown ref and an ambiguous ref; it never relates the commit to base_commit or HEAD"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:378-402",
+      "note": "runUpstreamLock passes the resolved commit straight to createUpstreamLock with no merge-base or ancestry check"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:565-575",
+      "note": "a removed locked file is accepted when it is absent at options.commit and present at baseCommit; nothing checks that the commit descends from base or was merged"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24",
+      "note": "AC-1 presumes the branch merged <ref> and the files were removed exactly as in <ref>"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:149-151",
+      "note": "plan states the form cannot remove tests from files the merge did not bring verbatim"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a removal of a base-commit test file can be justified by a ref that never removed it, such as an ancestor of base_commit that predates the file. resolveCommit (commands-gates.ts:337-365) and runUpstreamLock (378-402) apply no ancestry check, and createUpstreamLock (lock.ts:565-575) accepts the removal on mere absence at the commit plus presence at base; the only merge-base --is-ancestor call in the loop is in init (commands-lifecycle.ts:115-118). The upstream form can therefore drop a pre-existing locked test file that the merge did not remove, contrary to the plan's security property at vc-01-plan.md:149-151 and the merge premise of AC-1, and the human-only guard is what keeps the severity at medium."
+}

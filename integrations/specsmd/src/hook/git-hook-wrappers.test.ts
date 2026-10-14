@@ -238,7 +238,13 @@ describe("wrapper files", () => {
       const file = join(SOURCE_HOOKS, name);
       const text = readFileSync(file, "utf8");
       const syntax = spawnSync("sh", ["-n", file], { encoding: "utf8" });
-      expect(statSync(file).mode & 0o777, name).toBe(0o755);
+      // EN: The checkout umask decides the group write bit, so the file mode is not compared exactly: the owner
+      // EN: executable bit is required on disk and the mode recorded by git must be the executable file mode 100755.
+      // RU: Группа битов записи зависит от umask checkout, поэтому режим файла не сравнивается точно: на диске требуется
+      // RU: бит исполнения владельца, а режим, записанный в git, должен быть режимом исполняемого файла 100755.
+      expect(statSync(file).mode & 0o100, name).toBe(0o100);
+      const staged = gitSync(REPOSITORY_ROOT, "ls-files", "-s", "--", file);
+      expect(staged.split(/\s+/)[0], name).toBe("100755");
       expect(text.startsWith("#!/bin/sh\n"), name).toBe(true);
       expect(syntax.status, syntax.stderr).toBe(0);
       expect(text, name).toContain("aidlc-hook");

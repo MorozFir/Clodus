@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 2,
+  "finding": "f-07b9d07ec77c",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:119-185",
+      "note": "closeParen tracks only backslash, quotes and paren depth; the << match at 142-153 has no check for (( )), $(( )) or ${ } context, and 154-173 skip body lines unparsed, so a line such as `echo $( (( y<<X ))` followed by `)`, `git push origin main`, `X`, `: #)` hides the git line"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:576-592",
+      "note": "inner scan of the substitution text also takes << as a heredoc and skipHeredocs (336-356) drops the same lines; no unparsable flag is set"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:704-770",
+      "note": "parseAt only ORs the unparsable flags of nested scans; no raw-text fallback check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3052-3056",
+      "note": "no invocation collected means ALLOW, before the unparsable check at 3057"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-850",
+      "note": "read-only deny fires only on parsed.unparsable; the allowlist and completion gate iterate parsed.commands only"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82-92",
+      "note": "the command reaches checkBash unchanged; no earlier newline or heredoc filter"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether anything between the hook entry and the git and allowlist checks catches lines that closeParen and scan skip as a heredoc body although bash, which reads << inside (( )), $(( )) or ${ } as a shift or pattern text, runs them as commands. closeParen (shell.ts:142-173) and scan (shell.ts:576-592, 336-356) both accept << in any context without setting unparsable, parseAt (704-770) adds no fallback, checkGit allows when no invocation is collected (git-rules.ts:3054-3056), and checkBash denies read-only roles only on unparsable (bash-rules.ts:825-830). No defense stops the input, and since the base closeParen (base shell.ts:71-101) had no heredoc skip, a body line holding `)` used to end the substitution and expose the following lines, so the substitution form is new in this bolt while the top-level form predates it."
+}

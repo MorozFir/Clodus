@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "orca-live-check-smoke-ba4ddd98",
+  "round": 1,
+  "finding": "f-f2a1b2015262",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/stories/inception-commit-paths.md:22",
+      "note": "AC-1 covers new bolt.md files of the intent and a changed story-index.md; it says nothing about bolts of the intent removed after an earlier inception commit"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/stories/inception-commit-paths.md:23",
+      "note": "the only other criterion concerns bolt directories of another intent; no criterion asks for deletions to be committed"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:186-203",
+      "note": "bolt ids come from readdir of the work tree, so a removed bolt directory is not listed (mechanism of the claim is accurate)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-paths.ts:31-36",
+      "note": "inception paths are the intent directory plus bolt.md of the listed bolts only"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:302-322",
+      "note": "status entries outside the stage pathspecs go to the warning, so a deleted bolt.md would be warned about, not committed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the inception commit must also commit the deletion of a bolt.md of the intent that an earlier inception commit added. The code does build the bolt list from directories present on disk (commit-files.ts:186-203, commit-paths.ts:31-36), so such a deletion lands in the warning at commit.ts:302-322, but the cited criterion AC-1 (story line 22) only requires new bolt.md files of the intent and the changed story index to be committed without warning, and no criterion of the story mentions removed bolts. The behavior the finding expects is therefore an extension beyond inception-commit-paths#AC-1 rather than a failure of it."
+}

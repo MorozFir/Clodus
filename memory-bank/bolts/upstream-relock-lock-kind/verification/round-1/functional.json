@@ -1,0 +1,190 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
+  "reviewed_tree": "a2385ceb245915c810919626cc1a172a7c2ae474",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "runLock option pairing, runUpstreamLock, resolveCommit" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "createUpstreamLock, blobAt, currentSnapshot extraction, validateTestLock" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/schema/test-lock.schema.json", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "upstream-lock-epoch#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:522-546",
+        "integrations/specsmd/src/gate/tests/lock.ts:566-586",
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:398-409",
+        "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:157-197",
+        "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:220-238",
+        "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:103-140",
+        "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:168-193"
+      ]
+    },
+    {
+      "ref": "upstream-lock-epoch#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:535-546",
+        "integrations/specsmd/src/gate/tests/lock.ts:217-276",
+        "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:240-286"
+      ]
+    },
+    {
+      "ref": "upstream-lock-epoch#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:525-534",
+        "integrations/specsmd/src/gate/tests/lock.ts:548-550",
+        "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:288-345",
+        "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:353-383",
+        "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:211-233"
+      ]
+    },
+    {
+      "ref": "upstream-lock-epoch#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:338-358",
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:369-380",
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:437-449",
+        "integrations/specsmd/src/gate/tests/lock.ts:514-519",
+        "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:235-331"
+      ]
+    },
+    {
+      "ref": "upstream-lock-epoch#AC-5",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/bash-rules.ts:147-154",
+        "integrations/specsmd/src/hook/bash-rules-upstream.test.ts:42-59"
+      ]
+    },
+    {
+      "ref": "upstream-lock-epoch#AC-6",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/lock.ts:778-788",
+        "integrations/specsmd/src/schema/test-lock.schema.json:37-43",
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:395-424",
+        "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:412-507",
+        "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:155-166"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "upstream-lock-epoch#AC-1",
+      "title": "Removal of a bolt-owned locked test file is accepted as 'removed as in ref'",
+      "claim": "A removed file is accepted whenever <commit>:<path> does not exist, so a test file that the bolt itself added and locked (never present in the base branch) can be deleted and re-locked through the upstream form, although the story reads 'removed exactly as in <ref>' and the plan's security surface states the form cannot remove tests from files the merge did not bring.",
+      "trigger": "Epoch 1 locks src/own.test.ts, added by the bolt and absent from origin/dev; the work tree deletes src/own.test.ts; `aidlc-gate lock --bolt <id> --upstream origin/dev --approved-by x` reaches lock.ts:525-528, blobAt returns null, nothing is refused, and the new epoch drops the file from the lock (observed: accepted; expected under reading B: refused because the removal did not come from the ref).",
+      "impact": "Reading A (implemented, plan interpretation 3): absence from <ref> is enough. Reading B: the removal must originate from <ref>, i.e. the file existed at the merge base and <ref> deleted it; otherwise the additive rule (locked file removed) applies. Under reading A the human-only upstream approval can drop whole locked test files of the bolt with no additive check; it is mitigated by the guard (AC-5) and the recorded approved_by. Raise to high if role runs could ever reach the command.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 525,
+        "line_end": 528,
+        "symbol": "createUpstreamLock",
+        "snippet": "if (blob !== null) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528", "role": "missing-guard", "note": "removed file refused only when present in the ref commit" },
+        { "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24", "role": "spec", "note": "test files were added, modified or removed exactly as in <ref>" },
+        { "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:40", "role": "spec", "note": "interpretation 3: removed accepted only when <commit>:<path> does not exist" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('refuses removing a locked file that the ref never had', async () => {\n  const cwd = makeRepo({ ...BASE, 'own.test.ts': source(['mine']) });\n  // ref branches from a commit without own.test.ts\n  gitSync(cwd, 'checkout', '-q', '-b', 'up', 'HEAD');\n  gitSync(cwd, 'rm', '-q', 'own.test.ts');\n  gitSync(cwd, 'commit', '-q', '-m', 'base without own');\n  const commit = gitSync(cwd, 'rev-parse', 'HEAD');\n  gitSync(cwd, 'checkout', '-q', 'main');\n  const previous = await createLock({ cwd, bolt: 'b1', config: config(), redReport: RED, now: NOW });\n  rmSync(join(cwd, 'own.test.ts'));\n  // under reading B: refused, since own.test.ts never existed at the merge base of the ref\n  expect(await violationsOf({ cwd, previous, commit })).toEqual([expect.stringMatching(/^own\\.test\\.ts: /)]);\n});"
+      },
+      "recommendation": "Bolt owner decides the reading. If reading B, accept a removal only when the file exists at the merge base of <commit> and HEAD and is absent from <commit>; otherwise report the additive 'locked file removed' violation.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "upstream-lock-epoch#AC-1",
+      "title": "No test observes acceptance of a ref-equal modified file that is not additive",
+      "claim": "Every modified file in the AC-1 tests is also additive against epoch 1, so an implementation that ignored the blob comparison for modified files and always applied the additive check would pass all mapped tests.",
+      "trigger": "Replace the condition at lock.ts:535-538 with an unconditional else (always additive for modified files); the ref removes test \"one\" from a.test.ts and the merge brings that file verbatim; the command would refuse with 'test removed \"one\"' while AC-1 requires acceptance, and no current test fails.",
+      "impact": "The main purpose of the clause (taking in base-branch changes that remove or reduce tests, the residual risk accepted in the plan) can regress unnoticed; bolts would then be unable to re-lock after a legitimate base merge.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+        "line_start": 160,
+        "line_end": 160,
+        "symbol": null,
+        "snippet": "\"a.test.ts\": source([\"one\", \"two\"], 2),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:157-197", "role": "test", "note": "modified file gains a test and assertions: additive" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:475-479", "role": "test", "note": "upstream a.test.ts adds 'merged': additive" },
+        { "ref": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:97-100", "role": "test", "note": "TEST_FILE adds 'extra part': additive" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:535-546", "role": "missing-guard", "note": "the blob-equality branch for modified files is never exercised with a non-additive file" },
+        { "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:41-43", "role": "spec", "note": "modified: accepted when the bytes equal <commit>:<path>" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('accepts a modified file equal to the ref even when the ref removed a test', async () => {\n  const reduced = source(['two'], 1); // locked: source(['one'], 2)\n  const fixture = await mergeFixture({ 'a.test.ts': reduced });\n  const lock = await run(fixture);\n  expect(lock.amendments.at(-1)?.files).toEqual(['a.test.ts']);\n  expect(lock.files['a.test.ts']?.tests).toEqual(['two']);\n});"
+      },
+      "recommendation": "Add a test where the ref brings a modified file that loses a test, an assertion or gains a skip marker verbatim, and assert that the upstream epoch accepts it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "upstream-lock-epoch#AC-6",
+      "title": "JSON schema requirement of ref, commit, approved_by for upstream is untested",
+      "claim": "The schema test only checks that a complete upstream entry validates and that the enum and property types exist; dropping the if/then block at test-lock.schema.json:37-38 would leave every test green.",
+      "trigger": "Remove the `if`/`then` lines from test-lock.schema.json; an upstream entry without `commit` then passes the JSON schema while validateTestLock rejects it.",
+      "impact": "Schema and validator can drift apart for the upstream kind; the validator used by the gate is tested, so the main behavior stays observed.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts",
+        "line_start": 458,
+        "line_end": 458,
+        "symbol": null,
+        "snippet": "expect(checkSchema(schema, lock)).toEqual([]);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/schema/test-lock.schema.json:37-38", "role": "missing-guard", "note": "conditional required fields" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:456-473", "role": "test", "note": "positive case only" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-6",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "for (const key of ['ref', 'commit', 'approved_by']) {\n  const copy = Object.fromEntries(Object.entries(entry).filter(([k]) => k !== key));\n  expect(checkSchema(readSchema('test-lock'), { ...lock, amendments: [copy] }).length, key).toBeGreaterThan(0);\n}"
+      },
+      "recommendation": "Assert that the JSON schema rejects an upstream entry missing each of ref, commit and approved_by.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "blobAt (lock.ts:467-482) maps every non-zero git exit, including a timeout or a corrupt object store, to 'absent'; for a removed file that turns a git failure into an accepted removal (lock.ts:525-528). Is that intended?",
+      "why_unresolved": "Error path named by no criterion; left to the edge-case auditor."
+    }
+  ]
+}

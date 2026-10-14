@@ -1,7 +1,7 @@
 // EN: Handlers of init, status, phase and checkpoint (design 4.4, 4.5, 7.1).
 // RU: Обработчики init, status, phase и checkpoint (дизайн 4.4, 4.5, 7.1).
 import { existsSync } from "node:fs";
-import { mkdir, readdir, rename } from "node:fs/promises";
+import { mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
@@ -16,6 +16,7 @@ import { workSets } from "./decide.js";
 import {
   ConditionError,
   type GateContext,
+  highestNumbered,
   loadState,
   locked,
   nonBlank,
@@ -29,7 +30,13 @@ import {
   type Clock,
 } from "./context.js";
 import { transitionOwner } from "./phases.js";
-import { createState, logEvent, moveTo, readLoopState } from "./state.js";
+import {
+  createState,
+  logEvent,
+  moveTo,
+  readLoopState,
+  StateInvalidError,
+} from "./state.js";
 import {
   CHECKPOINT_NAMES,
   PHASES,
@@ -321,26 +328,19 @@ export async function runCheckpoint(
   });
 }
 
-// EN: Highest number N among files `<prefix>N.json` in the directory; 0 when there are none.
-// RU: Наибольший номер N среди файлов `<prefix>N.json` каталога; 0, если таких файлов нет.
-async function highestNumbered(dir: string, prefix: string): Promise<number> {
-  const pattern = new RegExp(`^${prefix}(\\d+)\\.json$`);
-  let highest = 0;
-  for (const file of await readdir(dir)) {
-    const found = pattern.exec(file);
-    if (found?.[1] !== undefined) {
-      highest = Math.max(highest, Number(found[1]));
-    }
-  }
-  return highest;
+// EN: Message of a caught value.
+// RU: Сообщение пойманного значения.
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 // EN: Records a rejection. Only CP-B changes the phase: the unapproved lock (if one was written) is archived
-// EN: and the bolt returns to `test-authoring`. The red attempt behind the rejected lock stays consumed, so the
-// EN: next red gets a new number and no red report is overwritten.
+// EN: and the bolt returns to `test-authoring`. The red attempt behind the rejected lock stays consumed: the budget
+// EN: counter rises by one, while report numbers come from the files on disk so no red report is overwritten.
 // RU: Записывает отклонение. Фазу меняет только CP-B: неутвержденная блокировка (если она была записана)
 // RU: архивируется, болт возвращается в `test-authoring`. Попытка red за отклоненной блокировкой остается
-// RU: израсходованной, поэтому следующий red получает новый номер и ни один отчет red не перезаписывается.
+// RU: израсходованной: счетчик бюджета растет на единицу, а номера отчетов берутся из файлов на диске,
+// RU: поэтому ни один отчет red не перезаписывается.
 async function rejectCheckpoint(
   ctx: GateContext,
   state: LoopState,
@@ -360,20 +360,29 @@ async function rejectCheckpoint(
   if (name === "tests") {
     const redKey = `red-${String(state.round)}`;
     await mkdir(ctx.paths.gatesDir, { recursive: true });
-    const usedRed = await highestNumbered(ctx.paths.gatesDir, `${redKey}-`);
     base = {
       ...state,
       lock_epoch: 0,
       lock_pending: false,
       attempts: {
         ...state.attempts,
-        [redKey]: Math.max(state.attempts[redKey] ?? 0, usedRed),
+        [redKey]: (state.attempts[redKey] ?? 0) + 1,
       },
     };
     target = "test-authoring";
     if (!state.lock_pending) {
+      if (!existsSync(ctx.paths.lockPath)) {
+        throw new ConditionError(
+          `lock file ${repoPath(ctx, ctx.paths.lockPath)} is missing; ${name} cannot be rejected`,
+        );
+      }
       const prefix = `test-lock-rejected-${String(state.round)}-`;
-      const number = (await highestNumbered(ctx.paths.gatesDir, prefix)) + 1;
+      const number =
+        (await highestNumbered(
+          ctx.paths.gatesDir,
+          prefix,
+          repoPath(ctx, ctx.paths.gatesDir),
+        )) + 1;
       const to = join(ctx.paths.gatesDir, `${prefix}${String(number)}.json`);
       await rename(ctx.paths.lockPath, to);
       archived = { from: ctx.paths.lockPath, to };
@@ -387,7 +396,17 @@ async function rejectCheckpoint(
     // EN: Restore the lock so that the stored state and the lock file stay consistent.
     // RU: Возвращаем блокировку, чтобы сохраненное состояние и файл блокировки остались согласованными.
     if (archived !== null) {
-      await rename(archived.to, archived.from);
+      try {
+        await rename(archived.to, archived.from);
+      } catch (restoreError) {
+        const archivePath = repoPath(ctx, archived.to);
+        throw new StateInvalidError(
+          `state save failed (${errorText(error)}) and restore of the lock from ${archivePath} failed (${errorText(restoreError)}); the lock stays in the archive`,
+          {
+            cause: new AggregateError([error, restoreError], "reject rollback"),
+          },
+        );
+      }
     }
     throw error;
   }

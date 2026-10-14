@@ -19,11 +19,22 @@ export interface SimpleCommand {
   // EN: A shell wrapper left after the single unwrap level: its inner string was not inspected.
   // RU: Обертка оболочки, оставшаяся после единственного уровня раскрытия: ее внутренняя строка не проверялась.
   readonly opaque: boolean;
+  // EN: The command runs in the background (its list ends with a single `&`): later commands may run before it finishes.
+  // RU: Команда выполняется в фоне (ее список заканчивается одиночным `&`): последующие команды могут выполниться раньше ее завершения.
+  readonly background?: boolean;
+  // EN: Ids of the subshell scopes that hold the command, outermost first (a subshell, a pipeline element, a background
+  // EN: list, a command substitution): a `cd` inside a scope does not outlive it. Absent when the command has no scope.
+  // RU: Идентификаторы областей подоболочек, содержащих команду, от внешней к внутренней (подоболочка, элемент конвейера,
+  // RU: фоновый список, подстановка команд): `cd` внутри области не переживает ее. Отсутствует, если областей нет.
+  readonly frames?: readonly number[];
 }
 
 export interface ParsedCommandLine {
   readonly commands: readonly SimpleCommand[];
   readonly unparsable: boolean;
+  // EN: Arithmetic text or an open `${` holds a `git` or `gh` word, so what runs is hidden. Present only when true.
+  // RU: Арифметический текст или открытая `${` содержит слово `git` или `gh`, поэтому выполняемое скрыто. Только если true.
+  readonly isAmbiguous?: boolean;
 }
 
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
@@ -57,20 +68,368 @@ interface Heredoc {
   stripTabs: boolean;
 }
 
-interface Scan {
-  commands: SimpleCommand[];
-  substitutions: string[];
-  unparsable: boolean;
+// EN: A command under construction with the texts of the command substitutions found inside it.
+// RU: Строящаяся команда с текстами подстановок команд, найденных внутри нее.
+interface Built {
+  assignments: string[];
+  words: string[];
+  redirects: Redirect[];
+  background: boolean;
+  frames: number[];
+  subs: string[];
 }
+
+// EN: A group `{ ...; }` or a subshell `( ... )` open at the moment; `list` holds the units of the current list, so a
+// EN: following `|` or `&` can mark them as run in a subshell.
+// RU: Открытая сейчас группа `{ ...; }` или подоболочка `( ... )`; `list` хранит единицы текущего списка, чтобы
+// RU: следующий `|` или `&` мог пометить их как выполняемые в подоболочке.
+interface Level {
+  readonly parent: Level | null;
+  readonly frame: number;
+  readonly group: boolean;
+  afterPipe: boolean;
+  lastFrame: number | null;
+  listFrames: number[];
+  listCommands: Built[];
+  readonly all: Built[];
+}
+
+interface Scan {
+  commands: Built[];
+  orphans: string[];
+  isolated: ReadonlySet<number>;
+  unparsable: boolean;
+  isAmbiguous: boolean;
+}
+
+let frameCounter = 0;
+const newFrame = (): number => {
+  frameCounter += 1;
+  return frameCounter;
+};
 
 const baseName = (word: string): string =>
   word.slice(word.lastIndexOf("/") + 1);
 
-// EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution.
-// RU: Индекс сразу после скобки, закрывающей `$(`; текст с позиции `start` находится внутри подстановки.
-function closeParen(text: string, start: number): number {
+// EN: Heredoc operator at a position: `<<` or `<<-`, blanks, then a plain, single- or double-quoted delimiter.
+// RU: Оператор heredoc в позиции: `<<` или `<<-`, пробелы, затем разделитель без кавычек, в одинарных или двойных кавычках.
+const HEREDOC_OPERATOR =
+  /<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([A-Za-z0-9_][\w-]*))/y;
+
+// EN: Index just after the backtick that closes the backtick substitution opened at `open`, or -1. A backslash escapes the
+// EN: next character, so an escaped backtick does not close it.
+// RU: Индекс сразу после обратной кавычки, закрывающей подстановку, открытую в `open`, либо -1. Обратная косая черта
+// RU: экранирует следующий символ, поэтому экранированная обратная кавычка её не закрывает.
+function skipBacktick(text: string, open: number): number {
+  let index = open + 1;
+  while (index < text.length) {
+    if (text[index] === "\\") {
+      index += 2;
+    } else if (text[index] === "`") {
+      return index + 1;
+    } else {
+      index += 1;
+    }
+  }
+  return -1;
+}
+
+// EN: Index just after the `"` that closes a double-quoted string whose text starts at `start` (just after the opening
+// EN: quote), or -1. As in bash, a backslash skips the next character, and a backtick substitution, `$( )`, `${ }` and `$[ ]`
+// EN: inside are skipped as units: their own quotes and parentheses do not end the string.
+// RU: Индекс сразу после `"`, закрывающей строку в двойных кавычках, текст которой начинается с `start` (после открывающей
+// RU: кавычки), либо -1. Как в bash, обратная косая черта пропускает следующий символ, а обратные кавычки, `$( )`, `${ }` и
+// RU: `$[ ]` внутри пропускаются целиком: их кавычки и скобки строку не заканчивают.
+function closeDoubleQuote(text: string, start: number): number {
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === '"') {
+      return index + 1;
+    }
+    let end = index + 1;
+    if (char === "`") {
+      end = skipBacktick(text, index);
+    } else if (char === "$" && text[index + 1] === "(") {
+      end = closeParen(text, index + 2);
+    } else if (char === "$" && text[index + 1] === "{") {
+      end = closeBrace(text, index + 2);
+    } else if (char === "$" && text[index + 1] === "[") {
+      end = closeBracket(text, index + 2);
+    }
+    if (end === -1) {
+      return -1;
+    }
+    index = end;
+  }
+  return -1;
+}
+
+// EN: Index just after the closing `))` of an arithmetic expansion whose text starts at `start` (just after both opening
+// EN: parentheses), or -1 when the text is not arithmetic. As in bash, the text is arithmetic only when the `)` that
+// EN: closes the second opening parenthesis is directly followed by another `)`; otherwise the parentheses are nested
+// EN: subshells or a substitution of a subshell. Quoted strings, backticks and `$( )` are skipped as units.
+// RU: Индекс сразу после закрывающих `))` арифметической подстановки, текст которой начинается с `start` (после обеих
+// RU: открывающих скобок), либо -1, если текст не арифметический. Как в bash, текст арифметический, только когда `)`,
+// RU: закрывающая вторую открывающую скобку, сразу сопровождается ещё одной `)`; иначе это вложенные подоболочки или
+// RU: подстановка с подоболочкой. Строки в кавычках, обратные кавычки и `$( )` пропускаются целиком.
+function closeArithmetic(text: string, start: number): number {
   let depth = 1;
   let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'") {
+      const end = text.indexOf(char, index + 1);
+      if (end === -1) {
+        return -1;
+      }
+      index = end + 1;
+      continue;
+    }
+    if (char === "`" || char === '"') {
+      const end =
+        char === "`"
+          ? skipBacktick(text, index)
+          : closeDoubleQuote(text, index + 1);
+      if (end === -1) {
+        return -1;
+      }
+      index = end;
+      continue;
+    }
+    if (char === "$" && text[index + 1] === "(") {
+      const end = closeParen(text, index + 2);
+      if (end === -1) {
+        return -1;
+      }
+      index = end;
+      continue;
+    }
+    if (char === "(") {
+      depth += 1;
+    } else if (char === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return text[index + 1] === ")" ? index + 2 : -1;
+      }
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+// EN: Index just after the `}` that closes a parameter expansion whose text starts at `start` (just after `${`), or -1.
+// RU: Индекс сразу после `}`, закрывающей подстановку параметра, текст которой начинается с `start` (после `${`), либо -1.
+function closeBrace(text: string, start: number): number {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      const end = text.indexOf(char, index + 1);
+      index = end === -1 ? text.length : end + 1;
+      continue;
+    }
+    if (char === "{") {
+      depth += 1;
+    } else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return index + 1;
+      }
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+// EN: Index just after the `]` that closes a legacy arithmetic expansion `$[ ]` whose text starts at `start` (just after
+// EN: `$[`), or -1.
+// RU: Индекс сразу после `]`, закрывающей устаревшую арифметическую подстановку `$[ ]`, текст которой начинается с
+// RU: `start` (после `$[`), либо -1.
+function closeBracket(text: string, start: number): number {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      const end = text.indexOf(char, index + 1);
+      index = end === -1 ? text.length : end + 1;
+      continue;
+    }
+    if (char === "`") {
+      const end = skipBacktick(text, index);
+      if (end === -1) {
+        return -1;
+      }
+      index = end;
+      continue;
+    }
+    if (char === "[") {
+      depth += 1;
+    } else if (char === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        return index + 1;
+      }
+    }
+    index += 1;
+  }
+  return -1;
+}
+
+// EN: Words after which a command, and so an arithmetic command `(( ))`, may start.
+// RU: Слова, после которых может начинаться команда, а значит и арифметическая команда `(( ))`.
+const COMMAND_INTRODUCERS = new Set([
+  "for",
+  "do",
+  "then",
+  "else",
+  "elif",
+  "if",
+  "while",
+  "until",
+  "time",
+  "!",
+  "{",
+]);
+
+// EN: Whether an arithmetic command `(( ))` can start at `index`: at the start of the text or after a command separator,
+// EN: an opening parenthesis or a word that introduces a command (`for ((` included).
+// RU: Может ли в позиции `index` начинаться арифметическая команда `(( ))`: в начале текста, после разделителя команд,
+// RU: открывающей скобки или слова, вводящего команду (включая `for ((`).
+function atCommandStart(text: string, index: number): boolean {
+  const before = text.slice(0, index).replace(/[ \t]+$/, "");
+  if (before === "" || /[;&|(\n{]$/.test(before)) {
+    return true;
+  }
+  const word = /(?:^|[\s;&|(){}])([^\s;&|(){}]+)$/.exec(before);
+  return word !== null && COMMAND_INTRODUCERS.has(word[1] ?? "");
+}
+
+// EN: Texts of the command substitutions inside arithmetic text `text[from, to)`, the rest of that text and whether a
+// EN: substitution does not close. Bash expands arithmetic text like double-quoted text, so every unescaped `$(` and
+// EN: backtick starts a substitution that runs, whatever quote characters precede it. The rest (shifts, `#` bases, `<`
+// EN: and `>`, text left after a substitution that does not close) is not command syntax but cannot be told apart from a
+// EN: hidden command.
+// RU: Тексты подстановок команд внутри арифметического текста `text[from, to)`, остаток этого текста и признак того, что
+// RU: подстановка не закрывается. Bash раскрывает арифметический текст как текст в двойных кавычках, поэтому каждая
+// RU: неэкранированная `$(` и обратная кавычка начинают выполняемую подстановку, какие бы кавычки им ни предшествовали.
+// RU: Остаток (сдвиги, основания через `#`, `<` и `>`, текст после незакрывающейся подстановки) не является синтаксисом
+// RU: команд, но неотличим от скрытой команды.
+function arithmeticSubstitutions(
+  text: string,
+  from: number,
+  to: number,
+): {
+  readonly found: string[];
+  readonly rest: string;
+  readonly hasUnclosed: boolean;
+} {
+  const found: string[] = [];
+  let rest = "";
+  let hasUnclosed = false;
+  // EN: Start of the text not yet moved to the rest; the substitutions are cut out of it.
+  // RU: Начало текста, ещё не перенесённого в остаток; из него вырезаются подстановки.
+  let kept = from;
+  let index = from;
+  while (index < to) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "`") {
+      const close = text.indexOf("`", index + 1);
+      if (close === -1 || close >= to) {
+        hasUnclosed = true;
+        break;
+      }
+      found.push(text.slice(index + 1, close));
+      rest += text.slice(kept, index);
+      kept = close + 1;
+      index = kept;
+      continue;
+    }
+    if (char === "$" && text[index + 1] === "(") {
+      if (text[index + 2] === "(") {
+        const end = closeArithmetic(text, index + 3);
+        if (end !== -1 && end <= to) {
+          const nested = arithmeticSubstitutions(text, index + 3, end - 2);
+          found.push(...nested.found);
+          hasUnclosed = hasUnclosed || nested.hasUnclosed;
+          rest += `${text.slice(kept, index)} ${nested.rest} `;
+          kept = end;
+          index = end;
+          continue;
+        }
+      }
+      const close = closeParen(text, index + 2);
+      if (close === -1 || close > to) {
+        hasUnclosed = true;
+        break;
+      }
+      found.push(text.slice(index + 2, close - 1));
+      rest += text.slice(kept, index);
+      kept = close;
+      index = close;
+      continue;
+    }
+    index += 1;
+  }
+  return { found, rest: rest + text.slice(kept, to), hasUnclosed };
+}
+
+// EN: Base-N constants of arithmetic (`16#gh`, `36#git`): digits after `#` are not words.
+// RU: Константы с основанием в арифметике (`16#gh`, `36#git`): символы после `#` не являются словами.
+const BASE_CONSTANT = /(?<![A-Za-z0-9_])[0-9]{1,2}#[A-Za-z0-9@_]*/g;
+
+// EN: A `git` or `gh` word: the names whose invocation the git rules judge.
+// RU: Слово `git` или `gh`: имена, вызовы которых оценивают правила git.
+const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;
+
+// EN: Whether the text holds a `git` or `gh` word as the shell reads it: backslash-newline pairs (line continuation)
+// EN: are deleted first, then quotes and backslashes are removed, so `g"i"t`, `g\it` and `g\<newline>it` count as `git`.
+// EN: Only backslash-newline is a continuation; the optional CR before the newline is deleted as well as a deliberate
+// EN: fail-closed choice, so backslash + CR LF is not claimed to be a continuation.
+// RU: Содержит ли текст слово `git` или `gh` в том виде, как его читает оболочка: сначала удаляются пары
+// RU: обратная косая черта + перевод строки (продолжение строки), затем убираются кавычки и обратные косые черты,
+// RU: поэтому `g"i"t`, `g\it` и `g\<перевод строки>it` считаются `git`. Продолжением строки является только
+// RU: обратная косая черта + перевод строки; необязательный CR перед переводом строки удаляется тоже как осознанный
+// RU: выбор в пользу отказа, поэтому обратная косая черта + CR LF продолжением строки не названа.
+const hasGitWord = (text: string): boolean =>
+  GIT_WORD.test(text.replace(/\\\r?\n/g, "").replace(/['"\\]/g, ""));
+
+// EN: Index just after the parenthesis that closes a `$(`; the text from `start` is inside the substitution. Heredoc
+// EN: bodies announced inside it are skipped as a whole, so quotes and parentheses in a body do not count.
+// RU: Индекс сразу после скобки, закрывающей `$(`; текст с позиции `start` находится внутри подстановки. Тела heredoc,
+// RU: объявленные внутри, пропускаются целиком, поэтому кавычки и скобки в теле не учитываются.
+function closeParen(text: string, start: number): number {
+  if (text[start] === "(") {
+    const arithmetic = closeArithmetic(text, start + 1);
+    if (arithmetic !== -1) {
+      return arithmetic;
+    }
+  }
+  let depth = 1;
+  let index = start;
+  const heredocs: { delimiter: string; stripTabs: boolean }[] = [];
   while (index < text.length) {
     const char = text[index];
     if (char === "\\") {
@@ -83,11 +442,82 @@ function closeParen(text: string, start: number): number {
       continue;
     }
     if (char === '"') {
-      index += 1;
-      while (index < text.length && text[index] !== '"') {
-        index += text[index] === "\\" ? 2 : 1;
+      const end = closeDoubleQuote(text, index + 1);
+      index = end === -1 ? text.length : end;
+      continue;
+    }
+    // EN: Arithmetic and parameter expansions are not command context: `<<` there is a shift or pattern text.
+    // RU: Арифметическая подстановка и подстановка параметра не являются контекстом команды: `<<` там это сдвиг или текст шаблона.
+    if (char === "$" && text.startsWith("((", index + 1)) {
+      const end = closeArithmetic(text, index + 3);
+      if (end !== -1) {
+        index = end;
+        continue;
       }
+    }
+    if (char === "$" && text[index + 1] === "{") {
+      const end = closeBrace(text, index + 2);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    if (char === "$" && text[index + 1] === "[") {
+      const end = closeBracket(text, index + 2);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    // EN: An arithmetic command `(( ))` (also the header of `for (( ))`) is arithmetic text, not command context.
+    // RU: Арифметическая команда `(( ))` (в том числе заголовок `for (( ))`) является арифметическим текстом, а не командой.
+    if (
+      char === "(" &&
+      text[index + 1] === "(" &&
+      atCommandStart(text, index)
+    ) {
+      const end = closeArithmetic(text, index + 2);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    // EN: A here-string `<<<` has no body; it is skipped as a whole.
+    // RU: Here-string `<<<` не имеет тела; оператор пропускается целиком.
+    if (char === "<" && text.startsWith("<<<", index)) {
+      index += 3;
+      continue;
+    }
+    if (char === "<" && text[index + 1] === "<") {
+      HEREDOC_OPERATOR.lastIndex = index;
+      const operator = HEREDOC_OPERATOR.exec(text);
+      if (operator !== null) {
+        heredocs.push({
+          delimiter: operator[2] ?? operator[3] ?? operator[4] ?? "",
+          stripTabs: operator[1] === "-",
+        });
+        index += operator[0].length;
+        continue;
+      }
+    }
+    if (char === "\n" && heredocs.length > 0) {
       index += 1;
+      for (const heredoc of heredocs.splice(0)) {
+        while (index < text.length) {
+          let lineEnd = text.indexOf("\n", index);
+          if (lineEnd === -1) {
+            lineEnd = text.length;
+          }
+          const raw = text.slice(index, lineEnd);
+          index = Math.min(lineEnd + 1, text.length);
+          if (
+            (heredoc.stripTabs ? raw.replace(/^\t+/, "") : raw) ===
+            heredoc.delimiter
+          ) {
+            break;
+          }
+        }
+      }
       continue;
     }
     if (char === "(") {
@@ -104,14 +534,29 @@ function closeParen(text: string, start: number): number {
 }
 
 function scan(text: string): Scan {
-  const commands: SimpleCommand[] = [];
-  const substitutions: string[] = [];
+  const commands: Built[] = [];
+  let substitutions: string[] = [];
+  const isolated = new Set<number>();
+  let level: Level = {
+    parent: null,
+    frame: 0,
+    group: false,
+    afterPipe: false,
+    lastFrame: null,
+    listFrames: [],
+    listCommands: [],
+    all: [],
+  };
   let unparsable = false;
+  let isAmbiguous = false;
   let assignments: string[] = [];
   let words: string[] = [];
   let redirects: Redirect[] = [];
   let pending: Pending | null = null;
   const heredocs: Heredoc[] = [];
+  // EN: Nesting depth of `${ }` parameter expansions at the current position.
+  // RU: Глубина вложенности подстановок параметров `${ }` в текущей позиции.
+  let braceDepth = 0;
   let buffer = "";
   let inWord = false;
   // EN: The word consists only of unquoted digits so far: a descriptor prefix if `>` or `<` follows at once.
@@ -142,14 +587,82 @@ function scan(text: string): Scan {
     words.push(value);
   };
 
+  // EN: Opens a group or a subshell; a subshell, and a group that follows a pipe, runs in its own scope.
+  // RU: Открывает группу или подоболочку; подоболочка и группа после конвейера выполняются в собственной области.
+  const openLevel = (subshell: boolean): void => {
+    const frame = newFrame();
+    if (subshell || level.afterPipe) {
+      isolated.add(frame);
+    }
+    level.afterPipe = false;
+    level = {
+      parent: level,
+      frame,
+      group: !subshell,
+      afterPipe: false,
+      lastFrame: null,
+      listFrames: [],
+      listCommands: [],
+      all: [],
+    };
+  };
+
+  const closeLevel = (subshell: boolean): void => {
+    const closed = level;
+    if (closed.parent === null || closed.group === subshell) {
+      return;
+    }
+    level = closed.parent;
+    level.lastFrame = closed.frame;
+    level.listFrames.push(closed.frame);
+    level.listCommands.push(...closed.all);
+    level.all.push(...closed.all);
+  };
+
+  const breakList = (): void => {
+    level.listFrames = [];
+    level.listCommands = [];
+    level.lastFrame = null;
+  };
+
   const endCommand = (): void => {
     endWord();
     pending = null;
     while (words.length > 0 && RESERVED.has(words[0] ?? "")) {
+      if (words[0] === "{") {
+        openLevel(false);
+      } else if (words[0] === "}") {
+        closeLevel(false);
+      }
       words = words.slice(1);
     }
     if (assignments.length > 0 || words.length > 0 || redirects.length > 0) {
-      commands.push({ assignments, words, redirects, opaque: false });
+      const own = newFrame();
+      if (level.afterPipe) {
+        isolated.add(own);
+      }
+      const frames: number[] = [];
+      for (let at: Level | null = level; at !== null; at = at.parent) {
+        if (at.parent !== null) {
+          frames.unshift(at.frame);
+        }
+      }
+      frames.push(own);
+      const built: Built = {
+        assignments,
+        words,
+        redirects,
+        background: false,
+        frames,
+        subs: substitutions,
+      };
+      substitutions = [];
+      commands.push(built);
+      level.afterPipe = false;
+      level.lastFrame = own;
+      level.listFrames.push(own);
+      level.listCommands.push(built);
+      level.all.push(built);
     }
     assignments = [];
     words = [];
@@ -169,6 +682,23 @@ function scan(text: string): Scan {
 
   const substitution = (open: number, closeIndex: number): void => {
     substitutions.push(text.slice(open, closeIndex));
+  };
+
+  // EN: Registers the substitutions found in the arithmetic text `text[from, to)`.
+  // RU: Регистрирует подстановки, найденные в арифметическом тексте `text[from, to)`.
+  const arithmetic = (from: number, to: number): void => {
+    const { found, rest, hasUnclosed } = arithmeticSubstitutions(
+      text,
+      from,
+      to,
+    );
+    substitutions.push(...found);
+    if (hasUnclosed) {
+      unparsable = true;
+    }
+    if (hasGitWord(rest.replace(BASE_CONSTANT, " "))) {
+      isAmbiguous = true;
+    }
   };
 
   // EN: Skips the bodies of the heredocs announced on the line that just ended.
@@ -248,6 +778,15 @@ function scan(text: string): Scan {
           index += 2;
           continue;
         }
+        if (inner === "$" && text.startsWith("((", index + 1)) {
+          const end = closeArithmetic(text, index + 3);
+          if (end !== -1) {
+            arithmetic(index + 3, end - 2);
+            buffer += text.slice(index, end);
+            index = end;
+            continue;
+          }
+        }
         if (inner === "$" && text[index + 1] === "(") {
           const close = closeParen(text, index + 2);
           if (close === -1) {
@@ -282,10 +821,68 @@ function scan(text: string): Scan {
       }
       continue;
     }
+    if (char === "$" && next === "{") {
+      braceDepth += 1;
+      append("${", true);
+      index += 2;
+      continue;
+    }
+    if (char === "}" && braceDepth > 0) {
+      braceDepth -= 1;
+    }
+    if (braceDepth > 0 && (char === "<" || char === ">")) {
+      // EN: Inside `${ }` the characters are pattern text, not redirection operators.
+      // RU: Внутри `${ }` символы являются текстом шаблона, а не операторами перенаправления.
+      append(char, true);
+      index += 1;
+      continue;
+    }
+    // EN: Arithmetic text is not command context: `<<` is a shift and `#` is no comment there; only the command
+    // EN: substitutions inside it run as commands.
+    // RU: Арифметический текст не является контекстом команды: `<<` там сдвиг, а `#` не комментарий; как команды
+    // RU: выполняются только подстановки команд внутри него.
+    if (char === "$" && text.startsWith("((", index + 1)) {
+      const end = closeArithmetic(text, index + 3);
+      if (end !== -1) {
+        arithmetic(index + 3, end - 2);
+        for (const piece of text.slice(index, end)) {
+          append(piece, false);
+        }
+        index = end;
+        continue;
+      }
+    }
+    if (char === "$" && next === "[") {
+      const end = closeBracket(text, index + 2);
+      if (end !== -1) {
+        arithmetic(index + 2, end - 1);
+        for (const piece of text.slice(index, end)) {
+          append(piece, false);
+        }
+        index = end;
+        continue;
+      }
+    }
+    if (
+      char === "(" &&
+      next === "(" &&
+      pending === null &&
+      !inWord &&
+      assignments.length === 0 &&
+      words.every((word) => word === "for" || RESERVED.has(word))
+    ) {
+      const end = closeArithmetic(text, index + 2);
+      if (end !== -1) {
+        arithmetic(index + 2, end - 2);
+        index = end;
+        continue;
+      }
+    }
     if (char === "$" && next === "(") {
       const close = closeParen(text, index + 2);
       if (close === -1) {
         unparsable = true;
+        substitution(index + 2, text.length);
         append(text.slice(index), false);
         index = text.length;
         break;
@@ -301,6 +898,7 @@ function scan(text: string): Scan {
       const close = text.indexOf("`", index + 1);
       if (close === -1) {
         unparsable = true;
+        substitution(index + 1, text.length);
         append(text.slice(index), false);
         index = text.length;
         break;
@@ -318,19 +916,55 @@ function scan(text: string): Scan {
       continue;
     }
     if (char === "\n") {
+      // EN: A `${` still open at a newline: whether the lines below are comments or commands is not decidable.
+      // RU: `${`, все еще открытая на переводе строки: нельзя решить, комментарии ли строки ниже или команды.
+      if (braceDepth > 0 && hasGitWord(text)) {
+        isAmbiguous = true;
+      }
+      braceDepth = 0;
       endCommand();
+      breakList();
       index += 1;
       skipHeredocs();
       continue;
     }
-    if (char === "#" && !inWord) {
+    // EN: Bash recognises a comment only where a command word could start, not inside `${ }`.
+    // RU: Bash распознает комментарий только там, где может начаться слово команды, но не внутри `${ }`.
+    if (char === "#" && !inWord && braceDepth === 0) {
       const end = text.indexOf("\n", index);
       index = end === -1 ? text.length : end;
       continue;
     }
-    if (char === ";" || char === "(" || char === ")" || char === "|") {
+    if (char === ";") {
       endCommand();
+      breakList();
       index += 1;
+      continue;
+    }
+    if (char === "(" || char === ")") {
+      endCommand();
+      if (char === "(") {
+        openLevel(true);
+      } else {
+        closeLevel(true);
+      }
+      index += 1;
+      continue;
+    }
+    if (char === "|") {
+      endCommand();
+      if (next === "|") {
+        index += 2;
+        continue;
+      }
+      // EN: A pipeline element runs in a subshell: the element before the pipe and the one after it.
+      // RU: Элемент конвейера выполняется в подоболочке: элемент перед `|` и элемент после него.
+      if (level.lastFrame !== null) {
+        isolated.add(level.lastFrame);
+      }
+      level.lastFrame = null;
+      level.afterPipe = true;
+      index += next === "&" ? 2 : 1;
       continue;
     }
     if (char === "&") {
@@ -342,6 +976,27 @@ function scan(text: string): Scan {
         continue;
       }
       endCommand();
+      if (next === "&") {
+        index += 2;
+        continue;
+      }
+      // EN: A single `&` runs the whole list in the background in one subshell: the commands of the list share a scope,
+      // EN: so a `cd` of the list moves the later commands of the same list and ends with the list.
+      // RU: Одиночный `&` запускает весь список в фоне в одной подоболочке: команды списка делят одну область, поэтому
+      // RU: `cd` списка влияет на последующие команды этого же списка и заканчивается вместе с ним.
+      if (level.listCommands.length > 0) {
+        const shared = newFrame();
+        isolated.add(shared);
+        let enclosing = 0;
+        for (let at: Level | null = level; at.parent !== null; at = at.parent) {
+          enclosing += 1;
+        }
+        for (const command of level.listCommands) {
+          command.frames.splice(enclosing, 0, shared);
+          command.background = true;
+        }
+      }
+      breakList();
       index += 1;
       continue;
     }
@@ -388,7 +1043,20 @@ function scan(text: string): Scan {
     index += 1;
   }
   endCommand();
-  return { commands, substitutions, unparsable };
+  // EN: A subshell `(` that never closes is not valid input (also an arithmetic command `((` without its `))`).
+  // RU: Подоболочка `(`, которая не закрывается, не является корректным вводом (в том числе арифметическая команда `((` без `))`).
+  for (let at: Level | null = level; at !== null; at = at.parent) {
+    if (at.parent !== null && !at.group) {
+      unparsable = true;
+    }
+  }
+  return {
+    commands,
+    orphans: substitutions,
+    isolated,
+    unparsable,
+    isAmbiguous,
+  };
 }
 
 // EN: Result of reading a shell invocation: the inner string, an invocation whose options cannot be read, or no wrapper.
@@ -469,11 +1137,61 @@ function wrapperOf(words: readonly string[]): Wrapper {
   return inner === undefined ? null : { inner };
 }
 
-function parseAt(text: string, depth: number): ParsedCommandLine {
+// EN: Copy of the nested commands placed in a new scope inside the frames of the command that holds them.
+// RU: Копия вложенных команд, помещенных в новую область внутри областей содержащей их команды.
+function nestedIn(
+  outer: SimpleCommand,
+  nested: readonly SimpleCommand[],
+  scoped: boolean,
+): SimpleCommand[] {
+  const frames = [...(outer.frames ?? []), ...(scoped ? [newFrame()] : [])];
+  return nested.map((command) => {
+    const merged = [...frames, ...(command.frames ?? [])];
+    return {
+      ...command,
+      ...(merged.length > 0 ? { frames: merged } : {}),
+      ...(outer.background === true ? { background: true } : {}),
+    };
+  });
+}
+
+function parseAt(
+  text: string,
+  depth: number,
+  ordered: boolean,
+): ParsedCommandLine {
   const scanned = scan(text);
   let unparsable = scanned.unparsable;
+  let isAmbiguous = scanned.isAmbiguous;
   const commands: SimpleCommand[] = [];
-  for (const command of scanned.commands) {
+  // EN: Commands of substitutions that follow the main commands when the order of execution is not requested.
+  // RU: Команды подстановок, идущие после основных команд, если порядок выполнения не запрошен.
+  const later: SimpleCommand[] = [];
+  const expand = (inner: string, outer: SimpleCommand): void => {
+    const nested = parseAt(inner, depth + 1, ordered);
+    unparsable = unparsable || nested.unparsable;
+    isAmbiguous = isAmbiguous || nested.isAmbiguous === true;
+    (ordered ? commands : later).push(
+      ...nestedIn(outer, nested.commands, true),
+    );
+  };
+  for (const built of scanned.commands) {
+    const frames = built.frames.filter((id) => scanned.isolated.has(id));
+    const command: SimpleCommand = {
+      assignments: built.assignments,
+      words: built.words,
+      redirects: built.redirects,
+      opaque: false,
+      ...(built.background ? { background: true } : {}),
+      ...(frames.length > 0 ? { frames } : {}),
+    };
+    // EN: The commands of a substitution run before the command that holds it.
+    // RU: Команды подстановки выполняются раньше команды, которая ее содержит.
+    if (depth < MAX_DEPTH) {
+      for (const inner of built.subs) {
+        expand(inner, command);
+      }
+    }
     const wrapper = wrapperOf(command.words);
     if (wrapper === null) {
       commands.push(command);
@@ -483,26 +1201,36 @@ function parseAt(text: string, depth: number): ParsedCommandLine {
       commands.push({ ...command, opaque: true });
       continue;
     }
-    const unwrapped = parseAt(wrapper.inner, depth + 1);
+    const unwrapped = parseAt(wrapper.inner, depth + 1, ordered);
     unparsable = unparsable || unwrapped.unparsable;
-    commands.push(...unwrapped.commands);
+    isAmbiguous = isAmbiguous || unwrapped.isAmbiguous === true;
+    // EN: `eval` runs in the current shell; a shell wrapper runs in a child process with its own working directory.
+    // RU: `eval` выполняется в текущей оболочке; обертка оболочки выполняется в дочернем процессе со своим каталогом.
+    commands.push(
+      ...nestedIn(
+        command,
+        unwrapped.commands,
+        baseName(command.words[0] ?? "") !== "eval",
+      ),
+    );
     if (command.redirects.length > 0 || command.assignments.length > 0) {
       commands.push({
-        assignments: command.assignments,
+        ...command,
         words: [],
-        redirects: command.redirects,
         opaque: false,
       });
     }
   }
+  commands.push(...later);
   if (depth < MAX_DEPTH) {
-    for (const inner of scanned.substitutions) {
-      const nested = parseAt(inner, depth + 1);
+    for (const inner of scanned.orphans) {
+      const nested = parseAt(inner, depth + 1, ordered);
       unparsable = unparsable || nested.unparsable;
+      isAmbiguous = isAmbiguous || nested.isAmbiguous === true;
       commands.push(...nested.commands);
     }
   }
-  return { commands, unparsable };
+  return { commands, unparsable, ...(isAmbiguous ? { isAmbiguous } : {}) };
 }
 
 /**
@@ -510,5 +1238,15 @@ function parseAt(text: string, depth: number): ParsedCommandLine {
  * RU: Разбирает командную строку на простые команды. Не бросает исключений: незакрытые кавычки выставляют `unparsable`.
  */
 export function parseCommandLine(text: string): ParsedCommandLine {
-  return parseAt(text, 0);
+  return parseAt(text, 0, false);
+}
+
+/**
+ * EN: Like `parseCommandLine`, but the commands of a command substitution stand before the command that holds it, the
+ * EN: order in which the shell runs them.
+ * RU: Как `parseCommandLine`, но команды подстановки команд стоят перед содержащей их командой - в порядке, в котором
+ * RU: их выполняет оболочка.
+ */
+export function parseCommandLineOrdered(text: string): ParsedCommandLine {
+  return parseAt(text, 0, true);
 }

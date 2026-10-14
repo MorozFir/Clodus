@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 4,
+  "finding": "f-dc3d9e45f0e9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:151-159",
+      "note": "the upstream deny runs only when args.includes(\"lock\"), i.e. a word that is exactly lock"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:285",
+      "note": "only $( is special; a $ followed by a quote falls through to the default append at line 387, and the quoted text is appended at lines 212-229, giving the word $lock for $'lock'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:387",
+      "note": "default branch appends $ and { as plain characters, so {lock,} stays the word {lock,}"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:855-861",
+      "note": "pass 1 human-only deny for role runs is the only check; it receives the unexpanded words"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:884-891",
+      "note": "pass 2 applies the read-only allowlist only when role is non-null; worker runs (role null per types.ts:48-59) are allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/types.ts:51-59",
+      "note": "worker run types such as the implementer map to role null"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:28",
+      "note": "AC-5 requires the hook to deny a role run calling lock ... --upstream"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a role run can reach aidlc-gate lock --upstream with the lock word spelled through $'...' or brace expansion without matching humanOnlyCommand. shell.ts treats $ before a quote and { as plain characters (lines 285, 387), so the words become $lock or {lock,}, args.includes(\"lock\") at bash-rules.ts:152 is false, and for a worker run with role null pass 2 at lines 884-891 does not apply the allowlist, so checkBash returns ALLOW while bash expands the word to lock. AC-5 of upstream-lock-epoch is therefore not met for these spellings, and medium fits because the re-lock itself still applies its ref and additive checks."
+}

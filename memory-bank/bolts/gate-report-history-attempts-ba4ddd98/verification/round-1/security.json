@@ -1,0 +1,99 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "security",
+  "bolt": "gate-report-history-attempts-ba4ddd98",
+  "round": 1,
+  "base_commit": "a6fea6f37979e28621c5a2d02a13498e81271ac0",
+  "reviewed_tree": "c62349f05e8b38760efa944746cec03dcb1ac694",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and documentation read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-gate-report-history.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests and documentation read by people)"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+      "verdict": "no-sink",
+      "note": "attempt number is Math.max of the state counter and highestNumbered over gatesDir, so it never decreases; it only names the report file (numeric, no path component from input). The escalation limit in failAttempt still counts state.attempts, so files on disk cannot lower or bypass the attempt limit. Summary text change has no security impact."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+      "verdict": "no-sink",
+      "note": "new existsSync check on the lock path fails closed before archiving; rollback rethrows StateInvalidError with repo-relative paths and error messages of local fs calls, no secrets. Archive target name is built from the round number and a numeric counter only (precedent G2: path from values the code generates)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/context.ts",
+      "verdict": "no-sink",
+      "note": "highestNumbered moved here; prefix is now regex-escaped (hardening over the previous unescaped RegExp), prefixes come from fixed strings plus round numbers, readdir of the bolt gates directory only, ENOENT returns 0."
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/bolt.md",
+      "verdict": "no-sink",
+      "note": "bolt documentation; scanned for reviewer-directed instructions, none found"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "plan document; scanned for reviewer-directed instructions, none found"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "test plan document; scanned for reviewer-directed instructions, none found"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "implementation notes; scanned for reviewer-directed instructions, none found"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-1.json",
+      "verdict": "no-sink",
+      "note": "generated gate report artifact"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-2.json",
+      "verdict": "no-sink",
+      "note": "generated gate report artifact"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-3.json",
+      "verdict": "no-sink",
+      "note": "generated gate report artifact"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-4.json",
+      "verdict": "no-sink",
+      "note": "generated gate report artifact"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "generated gate report artifact"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/state.json",
+      "verdict": "no-sink",
+      "note": "generated loop state artifact"
+    },
+    {
+      "file": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "generated test lock artifact"
+    },
+    {
+      "file": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/gate-report-history/construction-log.md",
+      "verdict": "no-sink",
+      "note": "construction log documentation"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "orca-live-check-smoke-ba4ddd98",
+  "round": 1,
+  "role": "security",
+  "base_commit": "a6fea6f37979e28621c5a2d02a13498e81271ac0",
+  "reviewed_tree": "5691ff4907a7950f22e3298ba3a91cf9454d461f",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/git/commands/commit-files.ts",
+      "verdict": "no-sink",
+      "note": "listIntentBolts: directory names filtered by UNIT regex /^[a-z0-9]+(-[a-z0-9]+)*$/ (line 121, 192) before use; readdir of a fixed path under the work tree; work tree content is authored by the same user who runs the command (precedent G4 not applicable, no boundary)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/commit-paths.ts",
+      "verdict": "no-sink",
+      "note": "Inception paths built as memory-bank/bolts/<id>/bolt.md from regex-validated ids; staged through literalPathspec (:(top,literal)) and argv-only git calls, no shell or pathspec magic."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/commit.ts",
+      "verdict": "no-sink",
+      "note": "Adds constant STORY_INDEX and listIntentBolts result to the stage paths; no new untrusted source beyond the work tree of the invoking user."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+      "verdict": "no-sink",
+      "note": "Branch-gone case now returns a value instead of throwing; only when recordedIntegration finds a recorded commit; no new sink reached (nothing merged or deleted)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate.ts",
+      "verdict": "no-sink",
+      "note": "Early return for branch-gone state builds a result object and text; no git call, removal or deletion on that path."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/orca-provider.ts",
+      "verdict": "no-sink",
+      "note": "remove(): ancestor check (assertContained) and assertRegistered still precede orca.remove and `git branch -D`; branch -D runs as argv array on refs validated by branchExists (refs/heads/<branch>); guard parity with the replaced deleteBranch (git-run.ts:125) holds. Polling uses git worktree list only."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/commit-inception.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-recovery.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-rerun.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/orca-fixture.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/orca-live.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests); opt-in via AIDLC_GIT_LIVE_ORCA=1, cleans up only worktrees it created."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/orca-provider-remove.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file (exclusion: tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "Test helper (exclusion: tests)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "In orca-provider.ts remove(), the ancestor check (line 159) runs before a wait of up to 30 s (line 162) and the forced `git branch -D` (line 170) is not preceded by a second ancestor check; can commits land on the branch during that window (for example from a session still running in the worktree being removed) and be lost?",
+      "why_unresolved": "Not a security boundary (same user on both sides), so not reported by this role; the timing of Orca's asynchronous removal relative to session shutdown is runtime behavior not visible in the code. Forwarded for the edge-case role and the human reviewer."
+    }
+  ]
+}

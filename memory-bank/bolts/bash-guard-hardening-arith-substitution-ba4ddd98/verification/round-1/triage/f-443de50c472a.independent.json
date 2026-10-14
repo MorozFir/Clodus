@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 1,
+  "finding": "f-443de50c472a",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:155-170",
+      "note": "closeArithmetic skips only quotes, backticks and $( ) as units; every ( and ) inside ${ } or $[ ] changes depth, so in ((cat a ${x/))}) ) the ) inside the braces followed by ) ends the text as arithmetic."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:804-817",
+      "note": "scan skips the whole text up to that end as an arithmetic command, so cat never becomes a word."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:552-556",
+      "note": "The left-over } is dropped as a reserved word in endCommand (573-580) and the unmatched ) is ignored by closeLevel without setting unparsable, so the line yields no command and no parse failure."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:825-886",
+      "note": "With unparsable false and no git word, the write guard and the read-only allowlist iterate an empty parsed.commands."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/arith-substitution-scan.md:24",
+      "note": "AC-3 requires the arithmetic-versus-subshell decision to follow bash."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether bash's lexer reads ${ } and $[ ] inside (( text as matched units, so that a ) in a ${x/...} pattern does not close the group and the line is re-read as nested subshells that run a command. The scanner side is shown by shell.ts:155-170 and 804-817: the parenthesis inside the braces is counted, ((cat a ${x/))}) ) is skipped as arithmetic, and the rest leaves no command and no unparsable flag (shell.ts:552-556, 573-580), so checkBash sees nothing. Whether this diverges from bash, as AC-3 requires, depends on bash's parser, which is not in the repository and could not be executed under this role. A repro runs bash -c '((echo RAN ${x/))}) )' (and bash -n on it) and asserts RAN is printed while parseCommandLine of the same line returns no command named echo."
+}

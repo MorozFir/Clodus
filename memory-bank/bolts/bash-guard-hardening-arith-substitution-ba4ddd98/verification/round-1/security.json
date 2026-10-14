@@ -1,0 +1,63 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "security",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 1,
+  "base_commit": "135c83985587bca2a89dd65dc7e782841c0e08df",
+  "reviewed_tree": "4e60d508404e8c8444d179f78e6e52d121c6278e",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "no-sink",
+      "note": "Read in full. Changes to closeArithmetic, arithmeticSubstitutions, BASE_CONSTANT, unclosed-substitution and unclosed-subshell handling all move toward fail-closed (unparsable or more text scanned as commands). Review incomplete: parity of closeArithmetic with bash for nested ${...} inside (( )) was not settled; see unknowns."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "no-sink",
+      "note": "New read-only deny on parsed.isAmbiguous only narrows what a read-only role may run."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "no-sink",
+      "note": "Field rename ambiguous -> isAmbiguous only; deny path unchanged."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does closeArithmetic in shell.ts match bash 5.2 when a ${...} parameter expansion holding parentheses appears inside (( )) or $(( ))? It skips quotes, backticks and $( ) as units but not ${ }. If there is a mismatch, it predates the change (the base version also did not skip ${ }).",
+      "why_unresolved": "The review of this function was stopped before completion, and the behavior was not checked against a real bash 5.2."
+    },
+    {
+      "question": "Do the static conclusions about the changed scanner hold under real bash 5.2 parsing?",
+      "why_unresolved": "The hook allowlist of this role blocks bash and node, so no claim was checked by running a shell; all analysis is static."
+    }
+  ]
+}
