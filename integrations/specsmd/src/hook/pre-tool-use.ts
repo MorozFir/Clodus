@@ -1,5 +1,6 @@
 // EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
+import { checkAgentCall } from "./agent-rules.js";
 import { checkBash } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
@@ -9,7 +10,7 @@ import {
   WRITE_TOOLS,
   deny,
   roleOfAgentType,
-  type Decision,
+  type HookDecision,
   type HookInput,
 } from "./types.js";
 import { findWorktreeRoot, relativeToRoot } from "./worktree.js";
@@ -43,7 +44,19 @@ function targetPath(input: HookInput): string | undefined {
 export async function preToolUse(
   input: HookInput,
   env: HookEnv,
-): Promise<Decision> {
+): Promise<HookDecision> {
+  if (input.toolName === "Agent") {
+    const agentRoot =
+      input.cwd === undefined ? null : findWorktreeRoot(input.cwd);
+    if (agentRoot === null) {
+      return ALLOW;
+    }
+    return checkAgentCall(
+      input,
+      agentRoot,
+      discoverActive(agentRoot, env.stderr),
+    );
+  }
   const isWrite =
     input.toolName !== undefined && WRITE_TOOLS.includes(input.toolName);
   const isBash = input.toolName === "Bash";
