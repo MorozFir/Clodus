@@ -3,13 +3,13 @@ id: round-budget-docs-0d16ae8f
 unit: round-budget
 intent: gate-round-budget-0d16ae8f
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - plan-stage-loop-budget
   - document-round-budget
-created: 2026-10-11T13:29:00Z
-started: null
-completed: null
+created: 2026-10-11T13:29:00.000Z
+started: 2026-10-14T17:15:00.000Z
+completed: "2026-10-14T18:06:05Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -28,6 +28,12 @@ owned_paths:
   - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md
   - docs/en/verification/loop.md
   - docs/ru/verification/loop.md
+git:
+  provider: orca
+  branch: fix/gate-round-budget--construction--round-budget-docs--gate-round-budget-0d16ae8f
+  worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget-construction-round-budget-docs-gate-round-budget-0d16ae8f
+  base_commit: 1002614a6567b5848409647a4bbcfc6e878e6e38
+  integrated_commit: null
 ---
 
 # Bolt: round-budget-docs-0d16ae8f

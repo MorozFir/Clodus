@@ -72,8 +72,9 @@ production- или тестовых файлах из области bolt ест
 начинается с `base_commit`. План дословно копирует каждый критерий приемки как `<story-slug>#AC-<n>` и каждый
 граничный случай истории как `<story-slug>#EC-<n>`, задает `production_globs`, `test_globs` и `stub_files`,
 сопоставляет каждому критерию планируемые тесты или помечает его `manual` с причиной, формулирует инварианты как
-свойства "For any ..., ... SHALL ...", перечисляет поверхность безопасности и записывает переопределения цикла с
-обоснованием.
+свойства "For any ..., ... SHALL ...", перечисляет поверхность безопасности, задает бюджет цикла (`max_rounds`,
+`max_extra_rounds`, обоснование) в обязательном разделе "Loop budget" и записывает остальные переопределения с
+обоснованием. Бюджет согласуется в CP-A (см. раздел 12).
 
 Этап 2, Test. Роль автора тестов пишет тесты и заглушки по критериям, никогда по коду, и единственный блок
 `yaml aidlc-traceability` в `vc-02-test-plan.md` (критерий -> id тестов `<file>::<full test name>`). Красный шлюз
@@ -302,7 +303,7 @@ stateDiagram-v2
 ## 12. Контрольные точки и эскалация
 
 Решения человека записывает основная сессия с `--approved-by <name>`; `aidlc-hook pre-tool-use` запрещает
-`checkpoint`, `resume`, `abort`, `finding accept` и `conflict resolve` внутри запусков ролей.
+`checkpoint`, `resume`, `budget`, `abort`, `finding accept` и `conflict resolve` внутри запусков ролей.
 
 | Контрольная точка | Этап | Человек утверждает | Команда при утверждении |
 |-------------------|------|--------------------|-------------------------|
@@ -324,16 +325,69 @@ stateDiagram-v2
 
 В любой другой фазе отказ завершается с кодом `2`, называет требуемую фазу и ничего не меняет.
 
+### Бюджет цикла, согласуемый в CP-A
+
+План bolt содержит раздел "Loop budget" с `max_rounds`, `max_extra_rounds` и обоснованием, которое следует из размера,
+риска и числа критериев. Значения проекта по умолчанию: `max_rounds: 3` и `max_extra_rounds: 1`. CP-A показывает бюджет
+вместе с критериями и спрашивает, подходит ли он. Если согласованный бюджет отличается от значений по умолчанию, он
+записывается в переопределение `verification.loop` в `bolt.md` до `aidlc-gate init`:
+
+```yaml
+verification:
+  loop: { max_rounds: 4, max_extra_rounds: 2 }
+```
+
+`init` фиксирует объединенную конфигурацию в `verification/state.json`; последующие правки `bolt.md` не меняют
+запущенный цикл. Если CP-A увеличивает бюджет после `init`, запишите переопределение для учета и примените
+увеличение к запущенному циклу командой `aidlc-gate budget`; уменьшение лимитов требует `aidlc-gate abort` и
+`aidlc-gate init --bolt <id> --reinit`.
+
+### Увеличение бюджета: `aidlc-gate budget`
+
+`aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <name>`
+увеличивает `loop.max_rounds` и `loop.max_extra_rounds` запущенного цикла. Нужна хотя бы одна величина; величины —
+положительные целые числа; `--reason` и `--approved-by` не должны быть пустыми. В фазах `complete` и `aborted` команда
+отклоняется. Каждое изменение добавляется в `budget_history` файла `verification/state.json` (время, утверждающий,
+причина, старые и новые лимиты) и в историю цикла как `budget-raised`. `aidlc-gate status` и `aidlc-gate report`
+показывают действующие лимиты и историю. Команда только увеличивает лимиты и не меняет фазу; она доступна только
+человеку, хук запрещает ее внутри запусков ролей.
+
+```sh
+aidlc-gate budget --bolt indexer-core-chunking --add-extra-rounds 1 \
+  --reason "one more fix round for the remaining medium finding" --approved-by "Jane Doe"
+```
+
+### Дополнительный раунд для выбранных замечаний: `resume --extra-round --fix`
+
+`aidlc-gate resume --bolt <id> --extra-round --fix <f-id>[,<f-id>...] --approved-by <name>` выдает один дополнительный
+раунд (фаза `awaiting-human` после эскалации `decide` или `reporting`) и выбирает замечания, которые в нем исправляются.
+`--fix` допустим только вместе с `--extra-round`. Список очищается от пробелов и повторов, пустой элемент — ошибка
+использования. Каждый идентификатор должен быть замечанием OPEN из рабочего набора: неизвестные, не OPEN,
+рекомендательные и `predates_change` отклоняются, при отказе ничего не меняется. Выбор сохраняется как
+`selected_for_fix` (раунд, замечания, утверждающий, время); выбранному непроверенному замечанию нужен тест воспроизведения
+независимо от серьезности. Если `loop.max_extra_rounds` исчерпан, команда завершается с кодом `2` и называет вызов
+`aidlc-gate budget`, который нужно выполнить сначала.
+
+```sh
+aidlc-gate resume --bolt indexer-core-chunking --extra-round --fix f-879cd561a67e,f-75e2002d0700 \
+  --approved-by "Jane Doe"
+```
+
+Без `--fix` дополнительный раунд исправляет рабочий набор `W(r)`, как и раньше. Чтобы завершить без новых раундов,
+вместо этого примите или отложите оставшиеся замечания.
+
 Варианты при эскалации (фаза `awaiting-human`; сводка для контрольной точки берется из
 `aidlc-gate decide --bolt <id> --json`):
 
-1. Дать еще один раунд: `aidlc-gate resume --bolt <id> --extra-round --approved-by <name>`, не более
-   `loop.max_extra_rounds` (по умолчанию 1) на bolt; фаза `extending-tests`.
-2. Принять или отложить замечания: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <name>`
+1. Дать еще один раунд: `aidlc-gate resume --bolt <id> --extra-round [--fix <f-id>[,<f-id>...]] --approved-by <name>`,
+   не более `loop.max_extra_rounds` (по умолчанию 1) на bolt; фаза `extending-tests`. Если дополнительных раундов не
+   осталось, сначала увеличьте бюджет (пункт 2).
+2. Увеличить бюджет: `aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <name>`.
+3. Принять или отложить замечания: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <name>`
    или `--kind deferred --follow-up <text>`; для замечания `critical` дополнительно нужен `--force-critical`. Затем
    `aidlc-gate resume --bolt <id> --approved-by <name>` возвращает в `deciding`.
-3. Разрешить конфликт: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <name>`.
-4. Остановить bolt: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <name>` устанавливает фазу `aborted` и
+4. Разрешить конфликт: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <name>`.
+5. Остановить bolt: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <name>` устанавливает фазу `aborted` и
    `status: blocked` в `bolt.md`; дальше — `bolt-replan` или inception. `aidlc-gate init --bolt <id> --reinit`
    начинает заново и сохраняет старый каталог как `verification.aborted-<timestamp>/`.
 
@@ -348,7 +402,7 @@ stateDiagram-v2
 | `implementation-wrong` | фаза `implementing`; тест остается |
 
 Этап 5 решает открытые рекомендательные замечания (подтвержденные medium и `not-reproduced`): исправить сейчас (один
-дополнительный раунд), принять или отложить. Для завершения нужны CP-C и `aidlc-gate complete-check` с кодом
+дополнительный раунд, при необходимости с `--fix`), принять или отложить. Для завершения нужны CP-C и `aidlc-gate complete-check` с кодом
 завершения `0`: фаза `reporting`, последнее решение `done`, последний зеленый шлюз пройден и его `reviewed_tree` равен
 дереву, вычисленному сейчас, нет блокирующих замечаний OPEN, нет замечаний OPEN, требующих решения, каждое замечание
 OPEN medium или `not-reproduced` решено человеком, нет открытого конфликта, блокировка цела. Только после этого
