@@ -76,7 +76,7 @@ return zero values or `ErrNotImplemented`. All tests currently fail with an asse
 schema: aidlc-traceability/v1
 criteria:
   "canonical-agent-definition#AC-1": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionContainsRequiredSections"] }
-  "canonical-agent-definition#AC-2": { tests: ["internal/agentdef/lint_test.go::TestLintRejectsUnknownTool", "internal/agentdef/lint_test.go::TestLintAcceptsKnownToolsAndCapabilities", "internal/agentdef/lint_test.go::TestLintRejectsUndeclaredCapability", "internal/agentdef/lint_test.go::TestCanonicalDefinitionLintsClean", "internal/agentdef/lint_test.go::TestCatalogMatchesRegisteredResearchTools", "internal/agentdef/lint_test.go::TestLintNamesAnyUnknownPlaceholder"] }
+  "canonical-agent-definition#AC-2": { tests: ["internal/agentdef/lint_test.go::TestLintRejectsUnknownTool", "internal/agentdef/lint_test.go::TestLintAcceptsKnownToolsAndCapabilities", "internal/agentdef/lint_test.go::TestLintRejectsUndeclaredCapability", "internal/agentdef/lint_test.go::TestCanonicalDefinitionLintsClean", "internal/agentdef/lint_test.go::TestCatalogMatchesRegisteredResearchTools", "internal/agentdef/lint_test.go::TestLintNamesAnyUnknownPlaceholder", "internal/agentdef/coverage_lint_render_test.go::TestLintRejectsMalformedDeclarations", "internal/agentdef/coverage_lint_render_test.go::TestLintRejectsMalformedPlaceholders", "internal/agentdef/coverage_lint_render_test.go::TestLintRejectsUnsafeName", "internal/agentdef/load_errors_test.go::TestLoadReadsDefinitionFiles", "internal/agentdef/load_errors_test.go::TestLoadRejectsBrokenAgentDirectory", "internal/agentdef/load_errors_test.go::TestLoadNamesUnknownYAMLKey"] }
   "canonical-agent-definition#AC-3": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionRequiresVerificationAndInternalStop"] }
   "canonical-agent-definition#AC-4": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionDeclaresFetchedTextUntrusted"] }
   "canonical-agent-definition#AC-5": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionPapersByTitleOrIdentifierWithUnknown"] }
@@ -84,9 +84,9 @@ criteria:
   "canonical-agent-definition#AC-7": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionForbidsFabricatedCitations"] }
   "internal-source-research#AC-1": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionInternalFirstStopsExternalSearch"] }
   "internal-source-research#AC-2": { tests: ["internal/agentdef/definition_test.go::TestCanonicalDefinitionMixedQuestionCitationForms"] }
-  "internal-source-research#AC-3": { tests: ["internal/agentdef/render_test.go::TestRenderNamesClientFileToolsPerClient", "internal/agentdef/render_test.go::TestRenderPropertyDeterministicAndResolved"] }
-  "client-form-rendering#AC-1": { tests: ["internal/agentdef/render_test.go::TestRenderClaudeFormHasFrontmatter", "internal/agentdef/render_test.go::TestRenderCodexForm", "internal/agentdef/command_test.go::TestAgentRenderWritesBothForms", "internal/agentdef/command_test.go::TestAgentRenderRejectsUnsafeName"] }
-  "client-form-rendering#AC-2": { tests: ["internal/agentdef/check_test.go::TestCheckDetectsHandEdit", "internal/agentdef/check_test.go::TestCheckDetectsMissingFile", "internal/agentdef/check_test.go::TestCheckPassesOnFreshRender", "internal/agentdef/command_test.go::TestAgentCheckExitsNonZeroNamingFile"] }
+  "internal-source-research#AC-3": { tests: ["internal/agentdef/render_test.go::TestRenderNamesClientFileToolsPerClient", "internal/agentdef/render_test.go::TestRenderPropertyDeterministicAndResolved", "internal/agentdef/coverage_lint_render_test.go::TestRenderRejectsInvalidInput", "internal/agentdef/coverage_lint_render_test.go::TestRenderClaudeToolsOmitsUndeclaredCapabilities"] }
+  "client-form-rendering#AC-1": { tests: ["internal/agentdef/render_test.go::TestRenderClaudeFormHasFrontmatter", "internal/agentdef/render_test.go::TestRenderCodexForm", "internal/agentdef/command_test.go::TestAgentRenderWritesBothForms", "internal/agentdef/command_test.go::TestAgentRenderRejectsUnsafeName", "internal/agentdef/coverage_lint_render_test.go::TestRenderQuotesSpecialCharactersInFrontmatter", "internal/agentdef/coverage_command_test.go::TestAgentRenderReportsWrittenPaths", "internal/agentdef/coverage_command_test.go::TestAgentRenderDefaultsRootToWorkingDirectory", "internal/agentdef/coverage_command_test.go::TestAgentRenderRejectsBadInvocation", "internal/agentdef/coverage_command_test.go::TestAgentRenderFailsWithoutWriting", "internal/agentdef/coverage_command_test.go::TestAgentRenderRefusesSymlinkedOutputDirectory", "internal/agentdef/coverage_command_test.go::TestAgentRenderRefusesSymlinkedOutputFile", "internal/agentdef/coverage_command_test.go::TestAgentRenderFailsWhenTargetIsNotWritable", "internal/app/agent_test.go::TestRun_AgentCommandListedInHelp", "internal/app/agent_test.go::TestRun_AgentRenderThenCheckThroughApp", "internal/app/agent_test.go::TestRun_AgentRenderRejectsUnsafeNameThroughApp"] }
+  "client-form-rendering#AC-2": { tests: ["internal/agentdef/check_test.go::TestCheckDetectsHandEdit", "internal/agentdef/check_test.go::TestCheckDetectsMissingFile", "internal/agentdef/check_test.go::TestCheckPassesOnFreshRender", "internal/agentdef/command_test.go::TestAgentCheckExitsNonZeroNamingFile", "internal/agentdef/coverage_check_test.go::TestCheckReportsEveryMissingFileSorted", "internal/agentdef/coverage_check_test.go::TestCheckDoesNotFollowSymlinkedFile", "internal/agentdef/coverage_check_test.go::TestCheckHandlesUnreadableTarget", "internal/agentdef/coverage_check_test.go::TestCheckRejectsUnsafeDefinitionName", "internal/agentdef/coverage_command_test.go::TestAgentCheckNamesEveryDriftedPath", "internal/agentdef/coverage_command_test.go::TestAgentCheckWithoutNameCoversEveryAgent", "internal/agentdef/coverage_command_test.go::TestAgentCheckWithoutAgentsDirectoryPasses", "internal/agentdef/coverage_command_test.go::TestAgentCheckFailsOnInvalidInput"] }
   "client-form-rendering#AC-3": { tests: ["internal/agentdef/render_test.go::TestRenderIsByteIdentical", "internal/agentdef/render_test.go::TestRenderTwiceToDiskIsByteIdentical", "internal/agentdef/check_test.go::TestCommittedFormsMatchCanonicalDefinition"] }
 properties:
   - { ref: "client-form-rendering#AC-3", test: "internal/agentdef/render_test.go::TestRenderPropertyDeterministicAndResolved" }
@@ -111,6 +111,61 @@ extensions: {}
 - `internal-source-research#AC-1` (runtime part): the audit log having no external call needs a live Claude Code run;
   checked in `cross-client-e2e` (bolt `researcher-agent-integration`) and at CP-C. The instruction content is covered
   by `TestCanonicalDefinitionInternalFirstStopsExternalSearch`.
+
+## Coverage extension
+
+Added after the first epoch reached 65% changed-line coverage (threshold 0.8). Existing tests are unchanged. The new
+tests are behavioral: they fix result values, error cases and file effects. They now fail with an assertion or
+`ErrNotImplemented`. Contract points not fixed by the story text, chosen from the plan's security surface:
+
+- `Lint` also rejects: a client other than `claude`/`codex` in `clients` or `capabilities`, a capability name outside
+  the four known ones, a duplicate `tools` entry, a malformed placeholder (`{{tool:}}`, `{{cap:}}`, `{{tool}}`,
+  unterminated `{{tool:x`), a name outside `[a-z0-9-]+` (including empty).
+- `Load` fails (no definition, no sentinel) on: missing directory, missing `agent.yaml` or `prompt.md`, unknown key
+  (named in the error), invalid YAML, empty or absent `name`.
+- `Render` fails with no files on: unknown client, unsafe name, unresolved placeholder or a capability missing for the
+  rendered client, even without `Lint`. Frontmatter values with `:`, quotes, `#` and braces round-trip through YAML.
+- `Check` never reports a symlinked rendered file or a non-file in its place as clean (drift or an error) and
+  rejects an unsafe definition name.
+- `clodus agent render` prints each written root-relative path to stdout; `--root` defaults to the working
+  directory; wrong invocation (no name, two names, unknown flag, flag without value) fails; any load or render
+  failure and a nonexistent root write nothing; it refuses to write through a symlinked `.claude` that leaves the root
+  and through a symlinked output file (the target outside the root stays unchanged); a regular file in place of an
+  output directory fails.
+- `clodus agent check` without a name covers every agent under `<root>/agents`; a missing `agents` directory means
+  nothing to check (success); an unknown agent, unsafe name, two names or a malformed agent fails.
+- The module is wired: `agent` is listed in the root help and `agent render|check` work through `app.Run`
+  (exit code 1 on drift, nonzero on unsafe name).
+
+| Test id | Behavior |
+| --- | --- |
+| `internal/agentdef/load_errors_test.go::TestLoadReadsDefinitionFiles` | Load returns every field and the raw prompt |
+| `internal/agentdef/load_errors_test.go::TestLoadRejectsBrokenAgentDirectory` | Load fails on missing dir/files, unknown key, bad YAML, empty name |
+| `internal/agentdef/load_errors_test.go::TestLoadNamesUnknownYAMLKey` | the error names the unknown key |
+| `internal/agentdef/coverage_lint_render_test.go::TestLintRejectsMalformedDeclarations` | unknown client, unknown capability, duplicate tool |
+| `internal/agentdef/coverage_lint_render_test.go::TestLintRejectsMalformedPlaceholders` | malformed placeholders are rejected |
+| `internal/agentdef/coverage_lint_render_test.go::TestLintRejectsUnsafeName` | names outside `[a-z0-9-]+` are rejected |
+| `internal/agentdef/coverage_lint_render_test.go::TestRenderRejectsInvalidInput` | unknown client, unsafe name, unresolved placeholder, missing capability |
+| `internal/agentdef/coverage_lint_render_test.go::TestRenderQuotesSpecialCharactersInFrontmatter` | special characters survive in frontmatter |
+| `internal/agentdef/coverage_lint_render_test.go::TestRenderClaudeToolsOmitsUndeclaredCapabilities` | Claude tools list holds only declared capabilities in fixed order |
+| `internal/agentdef/coverage_check_test.go::TestCheckReportsEveryMissingFileSorted` | both missing files reported, sorted |
+| `internal/agentdef/coverage_check_test.go::TestCheckDoesNotFollowSymlinkedFile` | a symlinked rendered file is not clean |
+| `internal/agentdef/coverage_check_test.go::TestCheckHandlesUnreadableTarget` | a directory in place of a file is not clean |
+| `internal/agentdef/coverage_check_test.go::TestCheckRejectsUnsafeDefinitionName` | Check refuses an unsafe name |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderReportsWrittenPaths` | render prints written paths |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderDefaultsRootToWorkingDirectory` | default root is the working directory |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderRejectsBadInvocation` | argument and flag errors fail, nothing written |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderFailsWithoutWriting` | unknown agent, broken agent dir, bad placeholder, missing root: error, no output |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderRefusesSymlinkedOutputDirectory` | no write through an escaping directory symlink |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderRefusesSymlinkedOutputFile` | no write through an escaping file symlink |
+| `internal/agentdef/coverage_command_test.go::TestAgentRenderFailsWhenTargetIsNotWritable` | a file in place of the output directory fails |
+| `internal/agentdef/coverage_command_test.go::TestAgentCheckNamesEveryDriftedPath` | check prints every missing path |
+| `internal/agentdef/coverage_command_test.go::TestAgentCheckWithoutNameCoversEveryAgent` | check without name finds drift of the second agent only |
+| `internal/agentdef/coverage_command_test.go::TestAgentCheckWithoutAgentsDirectoryPasses` | no agents directory is success |
+| `internal/agentdef/coverage_command_test.go::TestAgentCheckFailsOnInvalidInput` | unknown agent, unsafe name, two names, malformed agent fail |
+| `internal/app/agent_test.go::TestRun_AgentCommandListedInHelp` | the module registers `agent` in the app |
+| `internal/app/agent_test.go::TestRun_AgentRenderThenCheckThroughApp` | render, check, drift exit code 1 through `app.Run` |
+| `internal/app/agent_test.go::TestRun_AgentRenderRejectsUnsafeNameThroughApp` | unsafe name through the app fails, nothing written |
 
 ## Extensions
 
