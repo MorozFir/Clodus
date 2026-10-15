@@ -1,0 +1,106 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "27b5a041633652b5f3247bd4aedec2dd02f2739b",
+  "reviewed_tree": "5a2f23a51512b8678b8b1f1d3637e3e9e4b38c07",
+  "coverage": [
+    { "file": "internal/research/fetch/backends/defaults.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/defaults_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/extension_test.go", "verdict": "reviewed", "note": "round 1 repro tests; oracles observe error class, status, message and duration" },
+    { "file": "internal/research/fetch/backends/health_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/helpers_test.go", "verdict": "reviewed", "note": "helpers only" },
+    { "file": "internal/research/fetch/backends/local_extract.go", "verdict": "reviewed", "note": "host-name resolution added after round 1" },
+    { "file": "internal/research/fetch/backends/local_extract_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/module.go", "verdict": "reviewed", "note": "fx wiring; not covered by a test (green report: 0 of 1 lines), no criterion depends on it" },
+    { "file": "internal/research/fetch/backends/property_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/searxng.go", "verdict": "reviewed", "note": "ErrResponseTooLarge, read error handling and Retry-After cap added after round 1" },
+    { "file": "internal/research/fetch/backends/searxng_local_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/searxng_route_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/searxng_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/backends/testdata/html_instead_of_json.html", "verdict": "reviewed", "note": "recorded response" },
+    { "file": "internal/research/fetch/backends/testdata/search_empty.json", "verdict": "reviewed", "note": "recorded response" },
+    { "file": "internal/research/fetch/backends/testdata/search_mixed_urls.json", "verdict": "reviewed", "note": "recorded response" },
+    { "file": "internal/research/fetch/backends/testdata/search_success.json", "verdict": "reviewed", "note": "recorded response" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "self-hosted-extraction-backends#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/backends/searxng.go:200",
+        "internal/research/fetch/backends/searxng.go:243",
+        "internal/research/fetch/backends/searxng_test.go:24",
+        "internal/research/fetch/backends/searxng_test.go:47",
+        "internal/research/fetch/backends/searxng_test.go:59",
+        "internal/research/fetch/backends/property_test.go:74"
+      ]
+    },
+    {
+      "ref": "self-hosted-extraction-backends#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/backends/searxng.go:216",
+        "internal/research/fetch/backends/searxng.go:252",
+        "internal/research/fetch/backends/searxng_route_test.go:57",
+        "internal/research/fetch/backends/searxng_route_test.go:88",
+        "internal/research/fetch/backends/extension_test.go:169"
+      ]
+    },
+    {
+      "ref": "self-hosted-extraction-backends#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/backends/searxng.go:265",
+        "internal/research/fetch/backends/searxng.go:272",
+        "internal/research/fetch/backends/health_test.go:40",
+        "internal/research/fetch/backends/health_test.go:78",
+        "internal/research/fetch/backends/extension_test.go:153"
+      ]
+    },
+    {
+      "ref": "self-hosted-extraction-backends#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/backends/defaults.go:5",
+        "internal/research/fetch/backends/defaults.go:11",
+        "internal/research/fetch/backends/defaults_test.go:26",
+        "internal/research/fetch/backends/defaults_test.go:62"
+      ]
+    },
+    {
+      "ref": "self-hosted-extraction-backends#EC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/backends/local_extract.go:86",
+        "internal/research/fetch/backends/local_extract.go:99",
+        "internal/research/fetch/backends/local_extract_test.go:39",
+        "internal/research/fetch/backends/extension_test.go:35",
+        "internal/research/fetch/backends/extension_test.go:79",
+        "internal/research/fetch/backends/property_test.go:177"
+      ]
+    }
+  ],
+  "previous": [
+    { "id": "f-63b314c37db7", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:222-228 keeps read failure and oversize apart from ErrBadResponse; Check maps them to error at searxng.go:276-281; test extension_test.go:136" },
+    { "id": "f-6a88a9364233", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:81-82 now matches the resolution at local_extract.go:119-130" },
+    { "id": "f-89b4a6fe3125", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:117-130 resolves host names and refuses when any address is not allowed; tests extension_test.go:35 and :79" },
+    { "id": "f-8da4152b1743", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:272 only ErrBadResponse (malformed JSON) or HTTP 403 is misconfigured; test extension_test.go:153" },
+    { "id": "f-aed154d337c6", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:119 host names are no longer skipped" },
+    { "id": "f-b9e83c9eaae4", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:257-259 caps seconds at 24 hours before the multiplication; test extension_test.go:169" },
+    { "id": "f-c050fdb3c01d", "state": "still-present", "evidence": "internal/research/fetch/backends/local_extract.go:87-91 the policy is still applied to the final URL after the fetcher completed the request; the host-name part is fixed, the ordering is documented at local_extract.go:80 and the real fetcher enforces the policy at dial time" },
+    { "id": "f-e4c0b425609e", "state": "still-present", "evidence": "internal/research/fetch/backends/searxng.go:205 still sends an empty q; the finding is ACCEPTED by the bolt owner (the router rejects blank queries upstream)" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Do the locked tests pass on the reviewed tree when run now?",
+      "why_unresolved": "The role may not run go commands in this environment; the verdicts rely on the green report verification/gates/green-1-1.json (ok true, no failing tests, changed-line coverage 0.929, reviewed_tree 5a2f23a5...)."
+    },
+    {
+      "question": "Does the final-URL host-name check in Extract see the same addresses the fetcher dialed?",
+      "why_unresolved": "Extract resolves the name again after the fetch (local_extract.go:119), so a rebinding answer could differ from the dialed one; this is a security-role question and the real fetcher also enforces the policy at dial time (fetch/fetch.go:137)."
+    }
+  ]
+}

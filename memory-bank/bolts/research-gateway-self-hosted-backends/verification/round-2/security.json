@@ -1,0 +1,72 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 2,
+  "role": "security",
+  "base_commit": "27b5a041633652b5f3247bd4aedec2dd02f2739b",
+  "reviewed_tree": "5a2f23a51512b8678b8b1f1d3637e3e9e4b38c07",
+  "coverage": [
+    { "file": "internal/research/fetch/backends/searxng.go", "verdict": "no-sink", "note": "request goes to the configured base URL only; dial-time Control refuses resolved addresses that are not loopback/private unless AllowPublic; redirects not followed; proxy disabled; userinfo rejected; body capped at 4 MiB with a distinct ErrResponseTooLarge; statusError carries no body; Retry-After capped before multiplication (no overflow); result URLs are returned, not fetched here" },
+    { "file": "internal/research/fetch/backends/local_extract.go", "verdict": "candidate", "note": "final URL host names are now resolved and every address must pass the policy; the check still runs after the fetch (defence in depth, real guard is the dial-time policy of fetch.Fetcher); residual reported as low" },
+    { "file": "internal/research/fetch/backends/defaults.go", "verdict": "no-sink", "note": "constant provider order map" },
+    { "file": "internal/research/fetch/backends/module.go", "verdict": "no-sink", "note": "fx wiring; settings origin is outside the diff" },
+    { "file": "internal/research/fetch/backends/defaults_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/extension_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/health_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/helpers_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/local_extract_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/property_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/searxng_local_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/searxng_route_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/searxng_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/testdata/html_instead_of_json.html", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_empty.json", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_mixed_urls.json", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_success.json", "verdict": "no-sink", "note": "test fixture" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-63b314c37db7", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:222-228" },
+    { "id": "f-6a88a9364233", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:80-85" },
+    { "id": "f-89b4a6fe3125", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:117-130" },
+    { "id": "f-8da4152b1743", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:270-281" },
+    { "id": "f-aed154d337c6", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:119-130" },
+    { "id": "f-b9e83c9eaae4", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:257-259" },
+    { "id": "f-c050fdb3c01d", "state": "still-present", "evidence": "internal/research/fetch/backends/local_extract.go:87 (host names are now checked, but the check still runs after the fetch)" },
+    { "id": "f-e4c0b425609e", "state": "still-present", "evidence": "internal/research/fetch/backends/searxng.go:205 (accepted in round 1: rejected upstream by the router)" }
+  ],
+  "findings": [
+    {
+      "category": "ssrf",
+      "rule": "CWE-918",
+      "title": "LocalExtract address policy is applied after the fetch, not before it",
+      "claim": "Extract passes the URL to the injected PageFetcher and only then applies its own policy to the final URL, so WithPolicy cannot prevent the request.",
+      "trigger": "Compose NewLocalExtract with a PageFetcher that has no dial-time policy and call Extract on a URL whose host resolves to an internal address: the request is sent and the body read before checkFinal refuses the page.",
+      "impact": "Only the response is withheld; the request side effect still happens. With the default fetch.New wiring the dial-time policy (PublicOnly) refuses the connection, so nothing is exploitable today. Severity would rise if a PageFetcher without a dial-time policy is wired in.",
+      "location": {
+        "file": "internal/research/fetch/backends/local_extract.go",
+        "line_start": 87,
+        "line_end": 87,
+        "symbol": "Extract",
+        "snippet": "page, err := e.fetcher.Fetch(ctx, rawURL)"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/backends/local_extract.go:87", "role": "source", "note": "rawURL reaches the fetcher unchecked" },
+        { "ref": "internal/research/fetch/backends/local_extract.go:91", "role": "missing-guard", "note": "policy applied to the final URL only after the request completed" },
+        { "ref": "internal/research/fetch/fetch.go:138", "role": "sink", "note": "the effective guard is the dial-time Control check of fetch.Fetcher" }
+      ],
+      "severity": "low",
+      "confidence": 0.4,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "State in the type documentation that the dial-time policy of the injected fetcher is the request guard and this check only vets the returned page, or check the request URL before calling the fetcher.",
+      "needs_decision": false,
+      "attack": { "attacker": "content of a retrieved or indexed page that supplies the URL to extract", "gain": "request to an internal host if the injected fetcher lacks a dial-time policy" }
+    }
+  ],
+  "unknowns": [
+    { "question": "Which PageFetcher implementations are wired besides fetch.Fetcher, and do they enforce a dial-time address policy?", "why_unresolved": "Wiring is outside the diff; only fetch.Fetcher was read." },
+    { "question": "Can SearXNGSettings.AllowPublic or BaseURL come from repository-level configuration?", "why_unresolved": "The settings loader is outside the diff (module.go only receives the value)." }
+  ]
+}

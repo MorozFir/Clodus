@@ -1,0 +1,145 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "27b5a041633652b5f3247bd4aedec2dd02f2739b",
+  "reviewed_tree": "b30133622ffd330127f5e1f61ec379040bbe0341",
+  "coverage": [
+    { "file": "internal/research/fetch/backends/searxng.go", "verdict": "reviewed", "note": "all paths of NewSearXNG, Search, retryAfter, Check enumerated; router classify() read for the error contract" },
+    { "file": "internal/research/fetch/backends/local_extract.go", "verdict": "reviewed", "note": "Extract and checkFinal paths; fetch.Fetcher.FinalURL always set on success (fetch.go:202)" },
+    { "file": "internal/research/fetch/backends/defaults.go", "verdict": "reviewed", "note": "fresh map per call; matches AC-4 order" },
+    { "file": "internal/research/fetch/backends/module.go", "verdict": "reviewed", "note": "empty BaseURL makes provider construction fail at start; treated as intended misconfiguration signal" },
+    { "file": "internal/research/fetch/backends/defaults_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/health_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/helpers_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/local_extract_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/property_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/searxng_local_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/searxng_route_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/searxng_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/fetch/backends/testdata/html_instead_of_json.html", "verdict": "skipped", "note": "fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_empty.json", "verdict": "skipped", "note": "fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_mixed_urls.json", "verdict": "skipped", "note": "fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_success.json", "verdict": "skipped", "note": "fixture" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "self-hosted-extraction-backends#AC-3",
+      "title": "Truncated, oversized or timed-out body reported as missing JSON format",
+      "claim": "Search maps a body read error and an oversized body to ErrBadResponse, and Check turns every ErrBadResponse into the misconfigured status with the 'add json to search.formats' message, hiding transport errors (connection reset mid-body, client timeout while reading the body, body over 4 MiB) behind a wrong diagnosis.",
+      "trigger": "A healthy SearXNG with JSON enabled that is slow or drops the connection while the body is streamed (client.Timeout fires during io.ReadAll), or answers more than 4 MiB; Check(ctx) returns Status misconfigured instead of error or unreachable.",
+      "impact": "An operator running setup --check is told to edit settings.yml of a correctly configured instance and does not see the real network or size problem. Hidden error types: read timeout, connection reset, context cancellation, oversize body. Severity would rise if setup --check is the only diagnostic the user sees.",
+      "location": {
+        "file": "internal/research/fetch/backends/searxng.go",
+        "line_start": 216,
+        "line_end": 219,
+        "symbol": "Search",
+        "snippet": "if err != nil || len(data) > maxBodyBytes {"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/backends/searxng.go:217", "role": "source", "note": "the read error is dropped and replaced by ErrBadResponse" },
+        { "ref": "internal/research/fetch/backends/searxng.go:259", "role": "sink", "note": "every ErrBadResponse becomes StatusMisconfigured with the json settings advice" },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:24", "role": "spec", "note": "misconfigured is meant for a missing JSON format" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "self-hosted-extraction-backends#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\tw.Header().Set(\"Content-Length\", \"1000\")\n\tw.WriteHeader(200)\n\t_, _ = w.Write([]byte(`{\"results\":`))\n\t// handler returns early: client sees unexpected EOF mid-body\n}))\ndefer srv.Close()\ns, _ := NewSearXNG(SearXNGSettings{BaseURL: srv.URL})\nh := s.Check(context.Background())\nif h.Status == StatusMisconfigured {\n\tt.Fatalf(\"transport failure reported as missing json: %+v\", h)\n}"
+      },
+      "recommendation": "Keep the read failure and the size cap distinct from a decode failure so that only a non-JSON body that arrived completely is reported as misconfigured; the other cases surface as error or unreachable with their cause.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "integer-overflow",
+      "rule": null,
+      "title": "Retry-After seconds overflow time.Duration",
+      "claim": "retryAfter multiplies an unbounded Atoi result by time.Second, so a value above about 9.2e9 seconds wraps to a negative or small duration and the router's wait is lost.",
+      "trigger": "A 429 response with header Retry-After: 9999999999999 (or any value above 9223372036 seconds).",
+      "impact": "The router receives a negative or garbage RetryAfter; the provider cooldown is skipped or wrong. Rare in practice with a self-hosted instance, so low. An HTTP-date value gives zero, which is documented behavior.",
+      "location": {
+        "file": "internal/research/fetch/backends/searxng.go",
+        "line_start": 244,
+        "line_end": 245,
+        "symbol": "retryAfter",
+        "snippet": "return time.Duration(secs) * time.Second"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/backends/searxng.go:244", "role": "missing-guard", "note": "guard: if secs > int(math.MaxInt64/int64(time.Second)) { secs = that bound }" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "test", "language": "go", "sketch": "if d := retryAfter(\"9999999999999\"); d < 0 {\n\tt.Fatalf(\"negative duration %v\", d)\n}" },
+      "recommendation": "Clamp the parsed seconds so the product stays a non-negative duration.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "self-hosted-extraction-backends#EC-1",
+      "title": "Final URL host names are not checked by LocalExtract itself",
+      "claim": "checkFinal applies the address policy only when the final host parses as a literal IP; names such as localhost, and numeric forms netip rejects (decimal or hex IPv4), pass without a policy check and rely on the PageFetcher having dialed under its own policy.",
+      "trigger": "A PageFetcher implementation other than *fetch.Fetcher (the interface is public) returns Page{FinalURL: \"http://localhost:8080/admin\"} or \"http://2130706433/\".",
+      "impact": "The edge case says the final URL taken from the backend response is checked by the SSRF policy; for host names the check is delegated, so a future backend (the Crawl4AI or Firecrawl slot) that does not enforce the policy at dial time is accepted. With *fetch.Fetcher the dial check covers it, so this is a hardening gap; overlap with the security role.",
+      "location": {
+        "file": "internal/research/fetch/backends/local_extract.go",
+        "line_start": 85,
+        "line_end": 85,
+        "symbol": "checkFinal",
+        "snippet": "if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/backends/local_extract.go:81", "role": "spec", "note": "comment states host names are trusted to the fetcher" },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:45", "role": "spec", "note": "final URL is checked by the SSRF policy" }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Either resolve and check host names in Extract, or reject non-literal hosts when the fetcher is not known to enforce the policy at connection time, and document the contract on PageFetcher.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Search sends an empty query to the instance",
+      "claim": "Search does not guard an empty or blank q.Text and sends q= to SearXNG, so a router fallback attempt is spent on a request the instance answers with an empty list or an error.",
+      "trigger": "provider.Query{Class: ClassWeb, Text: \"\"} reaches Search.",
+      "impact": "An empty result is returned as success, which stops fallback to later providers (docs: deepwiki, context7, searxng) in the router; likely rejected earlier by the router, which was not confirmed.",
+      "location": {
+        "file": "internal/research/fetch/backends/searxng.go",
+        "line_start": 199,
+        "line_end": 199,
+        "symbol": "Search",
+        "snippet": "target.RawQuery = url.Values{\"q\": {q.Text}, \"format\": {\"json\"}, \"categories\": {category(q.Class)}}.Encode()"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/backends/searxng.go:194", "role": "missing-guard", "note": "guard: if strings.TrimSpace(q.Text) == \"\" { return provider.Response{}, fmt.Errorf(\"empty query: %w\", ErrMisconfigured) }" }
+      ],
+      "severity": "info",
+      "confidence": 0.4,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide whether the router or the provider rejects blank queries and add the guard at that one place.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Does the router reject an empty Query.Text before calling a provider?", "why_unresolved": "router.go Route was only skimmed for error classification; query validation was not traced." },
+    { "question": "Is the PageFetcher passed to NewLocalExtract in production always *fetch.Fetcher with its dial-time policy?", "why_unresolved": "No wiring of LocalExtract outside tests exists in this bolt's diff." }
+  ]
+}

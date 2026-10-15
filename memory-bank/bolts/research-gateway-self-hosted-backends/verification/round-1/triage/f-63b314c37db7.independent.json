@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 1,
+  "finding": "f-63b314c37db7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/fetch/backends/searxng.go:216-219", "note": "a body read error is discarded and an oversized body is treated alike; both return ErrBadResponse"},
+    {"ref": "internal/research/fetch/backends/searxng.go:259-260", "note": "Check maps every ErrBadResponse to StatusMisconfigured with the add-json-to-search.formats message"},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:24", "note": "misconfigured is specified for an instance that lacks the JSON format only"}
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a mid-body read failure or an oversized body reaches the misconfigured status in Check. Search returns ErrBadResponse at line 218 for `err != nil || len(data) > maxBodyBytes`, dropping the read error, and Check at line 259 maps every ErrBadResponse to StatusMisconfigured with the JSON-settings advice. The story (line 24) ties misconfigured to a missing JSON format, so a connection reset or timeout during the body gets a wrong diagnosis; the effect is a misleading setup --check message on a rare failure path, so medium is high by one level."
+}
