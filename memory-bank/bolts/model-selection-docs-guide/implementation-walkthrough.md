@@ -72,10 +72,16 @@ Operations procedure for the business goals. The README sections summarize the c
   modules `runs`, `report`; flow lines `record`, `summary`) and 8 (record example and cost, writers, summary, report);
   configuration sections 2, 10 (record fields; cache token fields are being added in the bolt's verification), 12.9
   to 12.11, 13 (`subagent-stop`); measurement sections 2, 6 and 7 (report fields and text shape).
-- `model-delegation-aidlc-wiring`: guide sections 6 (last paragraph: `project-init` step, `model-setup`, personal
-  discovery offer), 7.3 (matcher `Agent` in `.claude/settings.json`), 7.4 (recommendation on activation), 7.5 (whole
-  section), 2 (AI-DLC wiring row); configuration section 13 (matcher); measurement sections 5 and 6 (construction flow
-  that freezes, delegates and records); the initial `memory-bank/model-selection.yaml` of the repository.
+- `model-delegation-aidlc-wiring`: aligned after the merge `38dcd01` (feature/model-selection at `412c04b`): guide
+  section 2 (wiring row with the tdd-verified overlay, hook wiring row), 6 (`doctor` after discovery, skipped step,
+  one-time personal offer and the minimal personal file), 7.4 (stages resolved on activation, recommendation line,
+  failure line), 7.5 (behavior without project rules, planning step 8 with the risk flag rules, Checkpoint 3 option 3,
+  `bolt-start` steps 6, 7 and 10 with the stage brief, only Plan and Report delegated in a tdd-verified bolt, summary
+  before `bolt-complete.cjs`, Role Models of the verified bolt type, `project-init` step 8), 10 (message "Model
+  selection is not set up"), 11 (rules of this repository); measurement sections 2 and 6 (usage recorded
+  automatically only for `aidlc-*` roles, `worker-show` of the current Orca reports no usage, no `--session-model` in
+  replays). Checked with `aidlc-models doctor` on the repository rules (exit 0; roles at `medium` equal the definition
+  frontmatter).
 
 ### Dependencies Added
 

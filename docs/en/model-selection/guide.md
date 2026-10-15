@@ -30,7 +30,8 @@ loop whose roles are assigned here is described in [Verified construction loop](
 | Role definitions | `.claude/agents/aidlc-*.md` | The `model:` frontmatter value is the fallback of a `verify.*` role before discovery |
 | Bolt files | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (`models` block: complexity level, pin), `models/assignment.json` (frozen assignment), `model-runs.jsonl` (run records) |
 | Schemas | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
-| AI-DLC wiring | `vendor/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` | Complexity step of bolt planning, freeze and delegation at bolt start, model discovery at project initialization, model recommendation on activation |
+| AI-DLC wiring | `vendor/specsmd/patches/model-selection.patch`, overlays `.specsmd/aidlc/skills/master/model-setup.md` and `tdd-verified-construction-bolt.md` | Complexity step of bolt planning, freeze, delegation and run records at bolt start, role models of the verified bolt type, model discovery at project initialization, model recommendation on activation |
+| Hook wiring | `.claude/settings.json` | The `PreToolUse` entry of `aidlc-hook` matches `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
 | Sources | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `delegate`, `runs`, `report` |
 
 The flow of one bolt:
@@ -329,8 +330,10 @@ with an unknown model after the last discovery.
 AI-DLC runs discovery in the project initialization step "Model discovery" and in the re-runnable skill `model-setup`
 of the master flow: the step asks which clients the team uses, compiles the candidate file from the official
 documentation of each client, shows the proposed tiers and effort levels for confirmation, offers the probe and calls
-`discover`. On an offline machine the developer writes the candidate file by hand. When the personal file is missing,
-the master flow offers personal discovery once.
+`discover`, then `doctor`. On an offline machine the developer writes the candidate file by hand. A skipped step
+leaves model selection off until `model-setup` runs. When the project rules exist and the personal file is missing, the
+master flow offers personal discovery (`discover --personal --probe` for each client in use) once; declining it writes a
+personal file with the single line `schema: aidlc-models-local/v1`, so the offer is not repeated.
 
 ## 7. Delegation with and without Orca
 
@@ -410,26 +413,53 @@ Calls of other types, and calls while no verified bolt is active, are allowed un
 ### 7.4 Session stages
 
 Interactive stages (`master.route`, `inception.requirements`, `inception.review`, `operations.deploy`) and stages
-whose model equals the session model run in the main session. The master, inception and operations flows print the
-recommended model of their stage on activation when it differs from the session model; a failed resolution prints a
-one-line warning and the work continues. Switching the session model is a manual action of the developer.
+whose model equals the session model run in the main session. On activation, when the project rules exist, the master
+flow resolves `master.route`, the inception flow `inception.requirements` (and `inception.review` for the review
+skill) and the operations flow `operations.deploy`, and print one line when the resolved model differs from the
+session model:
+
+```text
+Recommended model for inception.requirements: opus (effort high); this session runs on sonnet.
+```
+
+When the session model is unknown, the line has no comparison; a failed resolution prints
+`Model recommendation unavailable: <first line of the message>` and the work continues. Switching the session model is
+a manual action of the developer.
 
 ### 7.5 AI-DLC wiring
 
-The patch `model-selection` and the overlays connect the commands to the AI-DLC flow:
+The patch `model-selection` and the overlays connect the commands to the AI-DLC flow. Model selection is set up when
+`memory-bank/model-selection.yaml` exists; without it the skills skip the freeze, the delegation, the run records and
+the recommendations, run every stage in the session as before and print
+`Model selection is not set up; run the model-setup skill of the master agent to enable it.`
 
-- Bolt planning (`inception/bolt-plan`, `construction/bolt-replan`): runs `aidlc-models complexity --bolt <id>` with
-  the risk flags of the bolt and shows the level in the bolt summary; Checkpoint 3 lists the levels and accepts an
-  override with a reason. The bolt template carries the `models` block.
-- Bolt start (`construction/bolt-start`): runs `aidlc-models freeze --bolt <id>` before stage 1; for each
-  non-interactive stage calls `delegate`, runs the stage on the returned executor and records the outcome with
-  `record`; checkpoints stay in the main session. A delegation that exits with code `3` stops the skill with the
-  message.
-- `tdd-verified-construction-bolt`: each role is spawned with `model` and `effort` of the frozen assignment and every
-  role run is recorded. Roles run as native delegated runs even when Orca is reachable, unless the personal `executor`
-  is `orca`. The `model:` frontmatter of the role definitions stays as the fallback before discovery.
-- Project initialization and `model-setup`: the discovery step of section 6.
-- Bolt completion: `bolt-complete.cjs` renders the model usage table of the bolt.
+- Bolt planning (`inception/bolt-plan` step 8): sets the risk flags of each bolt from its stories (`security`: changes
+  of authentication, authorization, secrets handling or input validation at a trust boundary; `data-migration`:
+  changes of stored data or its schema in place; `public-interface`: changes of a public API, a command line, a file
+  format or another interface used outside the unit), runs `aidlc-models complexity --bolt <id> [--risk <flags>]` and
+  shows `level <level>` in the bolt summary. When the command fails, `models.complexity` stays unset and the level
+  resolves as `medium` (`defaulted`). `construction/bolt-replan` runs the same step for appended and split bolts; a
+  started bolt keeps its frozen assignment. The bolt template carries the `models` block.
+- Checkpoint 3 (`inception/review`): lists the level and rationale of each bolt and offers option 3, an override of a
+  level with a reason (`complexity --set <level> --reason <text>`).
+- Bolt start (`construction/bolt-start`): step 6 runs `aidlc-models freeze --bolt <id>` before stage 1 (a resumed bolt
+  keeps its file). Step 7 writes the stage brief `memory-bank/bolts/<id>/models/briefs/<stage-key>.md`, runs
+  `delegate --stage <key> --bolt <id> --session-model <model> --dry-run --json`, then runs the stage in the session,
+  spawns one native delegated run with `spawn.model` and `spawn.effort`, or runs the Orca array `argv` and waits for
+  the worker; after each executor run it appends a record with `aidlc-models record`. For
+  `tdd-verified-construction-bolt` only Plan (`construction.tdd.plan`) and Report (`construction.tdd.report`) are
+  delegated this way; Test, Implement and Verify run in the session and spawn their roles. Checkpoints always run in
+  the main session. A non-zero exit of `freeze` or `delegate` stops the bolt with the message; no stage runs on
+  another model without the human. Step 10 runs `aidlc-models summary --bolt <id>` before `bolt-complete.cjs`, so the
+  completion commit holds the model usage table.
+- `tdd-verified-construction-bolt` (section "Role Models"): before each spawn the session runs
+  `resolve --stage verify.<role> --bolt <id> --json` and passes `model` and, when `client_effort` is not null,
+  `effort`; the `Agent` guard of section 7.3 enforces it. Roles run as native delegated runs even when Orca is
+  reachable, unless the personal `executor` is `orca`; then they are started with `delegate` and recorded with
+  `record --executor orca --orca-dispatch <id>`. Native role runs are recorded by `aidlc-hook subagent-stop`. The
+  `model:` frontmatter of the role definitions stays as the fallback before discovery.
+- Project initialization (`master/project-init` step 8) and the skill `master/model-setup`: the discovery step of
+  section 6. The master flow lists `model-setup` among its skills.
 
 ## 8. Run records and the report
 
@@ -542,6 +572,7 @@ note           fallback: fast -> standard
 
 | Message | Cause | Action |
 |---------|-------|--------|
+| `Model selection is not set up; run the model-setup skill of the master agent to enable it.` | `memory-bank/model-selection.yaml` does not exist; stages run in the session | Run the `model-setup` skill |
 | `stage <key>: no discovered models for client <client>; run model discovery (model-setup)` | The project profile of the client has no candidates | Run the `model-setup` skill or `aidlc-models discover` |
 | `stage <key>: no available model for tier <tier> (unavailable: ...)` | Every candidate of the tier and of the tiers the policy may try is forbidden, not allowed or unavailable | Check `unavailable_models` and `available_models`, the project lists, `on_unavailable` and the tier bounds of the stage; `doctor` shows every affected stage |
 | `unknown stage key "<key>"; close matches: ...` | A stage key that the catalogue does not define (command option or a key under `stages`) | Use one of the listed keys |
@@ -566,6 +597,10 @@ deciding layers of every stage at every complexity level for the current person 
 
 ## 11. Operational notes
 
+- Repository rules: `memory-bank/model-selection.yaml` of this repository holds the discovered `claude-code` profile
+  (`fast: [haiku]`, `standard: [sonnet]`, `deep: [opus, fable]`, effort mapped one to one), `min_tier: deep` for
+  `verify.security-verifier`, `discovery.max_age_days: 30` and a price table. With it the six roles resolve at
+  complexity `medium` to the models of their definition frontmatter.
 - Determinism: the same inputs give the same assignment; `resolve --json` prints it with keys sorted at every level, so
   outputs can be compared byte by byte.
 - Model availability differs between people. A developer marks the models they cannot use in the personal file; the

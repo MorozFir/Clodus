@@ -19,10 +19,16 @@ of the intent; this page defines it. The commands and files it uses are describe
 | Lower cost, repricing check | `aidlc-models report --bolt <id> --baseline deep` of each `defaults` replay: sum of `actual_usd` against sum of `baseline_usd` | difference at most `-25%`; recorded next to the measured result |
 | No loss of quality: verifier recall | Seeded-defect recall of the roles `security`, `functional` and `edge-case` on the calibration corpus with the models that the defaults assign | not lower than the baseline report `memory-bank/verification-calibration/reports/2026-10-08-calibration.md`: security 0.83 (5/6), functional 1.00 (4/4), edge-case 1.00 (5/5) |
 | No loss of quality: first round | Verification rounds of the high-complexity reference bolt | when the `deep` replay reaches decision `done` in round 1, the `defaults` replay does too |
-| Complete data | `totals.price_unknown` and the `usage unknown` list of every replay report | `0` and empty; otherwise the replay is repeated |
+| Complete data | `totals.price_unknown` and the `usage unknown` list of every replay report | `price unknown 0`; every `verify.*` record has usage; a stage with unknown usage is unknown in both replays of the bolt; otherwise the replay is repeated |
 
 The measured comparison decides the cost goal. When it and the repricing check disagree on pass or fail, both values
 and the reason (different token counts of the two assignments) are recorded.
+
+Usage is recorded automatically for the runs of the `aidlc-*` roles (`aidlc-hook subagent-stop` reads their
+transcripts); the other delegated stages (`construction.tdd.plan`, `construction.tdd.report`) carry usage only when
+their executor reports it. Records without usage are excluded from the totals of both assignments in the same way and
+are listed as not measured. The tokens of the orchestrating session itself are not recorded and are outside the
+comparison.
 
 ## 3. Reference bolts
 
@@ -109,7 +115,8 @@ integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt 
 1. In each worktree, start the bolt from its planned state with the construction flow of the measured revision:
    `/specsmd-construction-agent --unit=<unit> --bolt-id=<bolt>`. Bolt start freezes the assignment
    (`models/assignment.json`); every delegated stage and every role run appends a record to
-   `memory-bank/bolts/<bolt>/model-runs.jsonl`.
+   `memory-bank/bolts/<bolt>/model-runs.jsonl`. The session passes no `--session-model` to `delegate`, so that no
+   stage runs in the session in one assignment and on an executor in the other.
 2. Skip the git steps of the bolt skills (`aidlc-git bolt start`, stage commits, `integrate`): the replay stays in its
    detached worktree.
 3. Approve every checkpoint by the recommended option, in the same way in both assignments; do not edit the rules,
@@ -149,7 +156,7 @@ quality
 
 Evaluation:
 
-1. Check every report: `price unknown 0` and no `usage unknown` block. Otherwise repeat the replay.
+1. Check every report against the complete-data row of section 2; otherwise repeat the replay.
 2. `C_deep` and `C_defaults` are the sums of `report.totals.cost_usd` of the JSON reports of each assignment.
 3. Cost reduction = `1 - C_defaults / C_deep`; the goal passes at `0.25` or more.
 4. Repricing check: the sums of `report.baseline.actual_usd` and `report.baseline.baseline_usd` over the three

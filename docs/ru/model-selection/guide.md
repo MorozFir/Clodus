@@ -30,7 +30,8 @@
 | Определения ролей | `.claude/agents/aidlc-*.md` | Значение `model:` во frontmatter — резервное значение роли `verify.*` до обнаружения |
 | Файлы bolt | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (блок `models`: уровень сложности, пин), `models/assignment.json` (замороженное назначение), `model-runs.jsonl` (записи запусков) |
 | Схемы | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
-| Подключение к AI-DLC | `vendor/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` | Шаг сложности при планировании bolt, заморозка и делегирование при старте bolt, обнаружение моделей при инициализации проекта, рекомендация модели при активации |
+| Подключение к AI-DLC | `vendor/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` и `tdd-verified-construction-bolt.md` | Шаг сложности при планировании bolt, заморозка, делегирование и записи запусков при старте bolt, модели ролей проверяемого типа bolt, обнаружение моделей при инициализации проекта, рекомендация модели при активации |
+| Подключение хуков | `.claude/settings.json` | Запись `PreToolUse` для `aidlc-hook` срабатывает на `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
 | Исходники | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `delegate`, `runs`, `report` |
 
 Поток одного bolt:
@@ -333,8 +334,11 @@ aidlc-models discover --client claude-code --personal --available sonnet,haiku
 AI-DLC запускает обнаружение на шаге «Model discovery» инициализации проекта и в повторно запускаемом skill
 `model-setup` потока master: шаг спрашивает, какие клиенты использует команда, составляет файл кандидатов по
 официальной документации каждого клиента, показывает предлагаемые уровни и значения усилия для подтверждения,
-предлагает проверку и вызывает `discover`. На машине без сети разработчик пишет файл кандидатов вручную. Если персонального
-файла нет, поток master один раз предлагает персональное обнаружение.
+предлагает проверку и вызывает `discover`, затем `doctor`. На машине без сети разработчик пишет файл кандидатов вручную.
+Пропущенный шаг оставляет выбор моделей выключенным, пока не запущен `model-setup`. Если правила проекта есть, а
+персонального файла нет, поток master один раз предлагает персональное обнаружение (`discover --personal --probe` для
+каждого используемого клиента); при отказе записывается персональный файл из одной строки
+`schema: aidlc-models-local/v1`, и предложение больше не повторяется.
 
 ## 7. Делегирование с Orca и без него
 
@@ -415,27 +419,55 @@ note orca unreachable: orca worktree current exited 1
 ### 7.4 Стадии сессии
 
 Интерактивные стадии (`master.route`, `inception.requirements`, `inception.review`, `operations.deploy`) и стадии,
-чья модель равна модели сессии, выполняются в основной сессии. Потоки master, inception и operations при активации
-печатают рекомендованную модель своей стадии, если она отличается от модели сессии; неудачное разрешение печатает
-однострочное предупреждение, и работа продолжается. Смена модели сессии — ручное действие разработчика.
+чья модель равна модели сессии, выполняются в основной сессии. При активации, если правила проекта есть, поток master
+разрешает `master.route`, поток inception — `inception.requirements` (и `inception.review` для skill review), поток
+operations — `operations.deploy`, и печатают одну строку, когда разрешенная модель отличается от модели сессии:
+
+```text
+Recommended model for inception.requirements: opus (effort high); this session runs on sonnet.
+```
+
+Если модель сессии неизвестна, строка выводится без сравнения; неудачное разрешение печатает
+`Model recommendation unavailable: <first line of the message>`, и работа продолжается. Смена модели сессии — ручное
+действие разработчика.
 
 ### 7.5 Подключение к AI-DLC
 
-Патч `model-selection` и overlay связывают команды с потоком AI-DLC:
+Патч `model-selection` и overlay связывают команды с потоком AI-DLC. Выбор моделей настроен, когда существует
+`memory-bank/model-selection.yaml`; без него skills пропускают заморозку, делегирование, записи запусков и
+рекомендации, выполняют каждую стадию в сессии, как раньше, и печатают
+`Model selection is not set up; run the model-setup skill of the master agent to enable it.`
 
-- Планирование bolt (`inception/bolt-plan`, `construction/bolt-replan`): запускает `aidlc-models complexity --bolt <id>`
-  с флагами риска bolt и показывает уровень в сводке bolt; контрольная точка 3 перечисляет уровни и принимает
-  переопределение с причиной. Шаблон bolt содержит блок `models`.
-- Старт bolt (`construction/bolt-start`): запускает `aidlc-models freeze --bolt <id>` перед стадией 1; для каждой
-  неинтерактивной стадии вызывает `delegate`, выполняет стадию на возвращенном исполнителе и записывает результат
-  через `record`; контрольные точки остаются в основной сессии. Делегирование, завершившееся с кодом `3`, останавливает
-  skill с этим сообщением.
-- `tdd-verified-construction-bolt`: каждая роль порождается с `model` и `effort` замороженного назначения, и каждый
-  запуск роли записывается. Роли выполняются как нативные делегированные запуски, даже когда Orca доступен, если
-  персональный `executor` не равен `orca`. Значение `model:` во frontmatter определений ролей остается резервным до
-  обнаружения.
-- Инициализация проекта и `model-setup`: шаг обнаружения из раздела 6.
-- Завершение bolt: `bolt-complete.cjs` формирует таблицу расхода моделей bolt.
+- Планирование bolt (`inception/bolt-plan`, шаг 8): задает флаги риска каждого bolt по его stories (`security`:
+  изменения аутентификации, авторизации, работы с секретами или проверки входных данных на границе доверия;
+  `data-migration`: изменения хранимых данных или их схемы на месте; `public-interface`: изменения публичного API,
+  командной строки, формата файла или другого интерфейса, используемого вне unit), запускает
+  `aidlc-models complexity --bolt <id> [--risk <flags>]` и показывает `level <level>` в сводке bolt. Если команда
+  завершается ошибкой, `models.complexity` остается незаданным, и уровень разрешается как `medium` (`defaulted`).
+  `construction/bolt-replan` выполняет тот же шаг для добавленных и разделенных bolt; начатый bolt сохраняет
+  замороженное назначение. Шаблон bolt содержит блок `models`.
+- Контрольная точка 3 (`inception/review`): перечисляет уровень и обоснование каждого bolt и предлагает вариант 3 —
+  переопределение уровня с причиной (`complexity --set <level> --reason <text>`).
+- Старт bolt (`construction/bolt-start`): шаг 6 запускает `aidlc-models freeze --bolt <id>` перед стадией 1 (bolt,
+  работа над которым возобновляется, сохраняет свой файл). Шаг 7 записывает задание стадии
+  `memory-bank/bolts/<id>/models/briefs/<stage-key>.md`, запускает
+  `delegate --stage <key> --bolt <id> --session-model <model> --dry-run --json`, затем выполняет стадию в сессии,
+  порождает один нативный делегированный запуск с `spawn.model` и `spawn.effort` либо выполняет массив Orca `argv` и
+  ждет рабочий процесс; после каждого запуска исполнителя добавляет запись командой `aidlc-models record`. Для
+  `tdd-verified-construction-bolt` так делегируются только Plan (`construction.tdd.plan`) и Report
+  (`construction.tdd.report`); Test, Implement и Verify выполняются в сессии и порождают свои роли. Контрольные точки
+  всегда выполняются в основной сессии. Ненулевой код завершения `freeze` или `delegate` останавливает bolt с
+  сообщением; ни одна стадия не выполняется на другой модели без человека. Шаг 10 запускает
+  `aidlc-models summary --bolt <id>` перед `bolt-complete.cjs`, поэтому коммит завершения содержит таблицу расхода
+  моделей.
+- `tdd-verified-construction-bolt` (раздел «Role Models»): перед каждым порождением сессия запускает
+  `resolve --stage verify.<role> --bolt <id> --json` и передает `model` и, когда `client_effort` не равен `null`,
+  `effort`; защита `Agent` из раздела 7.3 это обеспечивает. Роли выполняются как нативные делегированные запуски, даже
+  когда Orca доступен, если персональный `executor` не равен `orca`; тогда они запускаются через `delegate` и
+  записываются командой `record --executor orca --orca-dispatch <id>`. Нативные запуски ролей записывает
+  `aidlc-hook subagent-stop`. Значение `model:` во frontmatter определений ролей остается резервным до обнаружения.
+- Инициализация проекта (`master/project-init`, шаг 8) и skill `master/model-setup`: шаг обнаружения из раздела 6.
+  Поток master перечисляет `model-setup` среди своих skills.
 
 ## 8. Записи запусков и отчет
 
@@ -550,6 +582,7 @@ note           fallback: fast -> standard
 
 | Сообщение | Причина | Действие |
 |-----------|---------|----------|
+| `Model selection is not set up; run the model-setup skill of the master agent to enable it.` | `memory-bank/model-selection.yaml` не существует; стадии выполняются в сессии | Запустить skill `model-setup` |
 | `stage <key>: no discovered models for client <client>; run model discovery (model-setup)` | В профиле проекта для клиента нет кандидатов | Запустить skill `model-setup` или `aidlc-models discover` |
 | `stage <key>: no available model for tier <tier> (unavailable: ...)` | Каждый кандидат уровня и уровней, которые может попробовать политика, запрещен, не разрешен или недоступен | Проверить `unavailable_models` и `available_models`, списки проекта, `on_unavailable` и границы уровней стадии; `doctor` показывает каждую затронутую стадию |
 | `unknown stage key "<key>"; close matches: ...` | Ключ стадии, которого нет в каталоге (опция команды или ключ под `stages`) | Использовать один из перечисленных ключей |
@@ -574,6 +607,10 @@ note           fallback: fast -> standard
 
 ## 11. Эксплуатационные заметки
 
+- Правила репозитория: `memory-bank/model-selection.yaml` этого репозитория содержит обнаруженный профиль `claude-code`
+  (`fast: [haiku]`, `standard: [sonnet]`, `deep: [opus, fable]`, усилие отображено один к одному), `min_tier: deep` для
+  `verify.security-verifier`, `discovery.max_age_days: 30` и таблицу цен. С ним шесть ролей при сложности `medium`
+  разрешаются в модели из frontmatter своих определений.
 - Детерминизм: одни и те же входные данные дают одно и то же назначение; `resolve --json` печатает его с ключами,
   отсортированными на каждом уровне, поэтому выводы можно сравнивать побайтно.
 - Доступность моделей различается между людьми. Разработчик отмечает в персональном файле модели, которыми не может
