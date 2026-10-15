@@ -11,9 +11,10 @@ created: 2026-10-10T19:55:00Z
 Deliver client-side rate limits and daily quotas for the free public APIs of the `research` module (package
 `internal/research/ratelimit`, a router decorator plus a state.db tracker), the published free limits as defaults, and the
 provider usage report `clodus research usage [--session ID] --json`. Covers stories `free-api-rate-limits` and
-`provider-usage-report`. The router hooks that this bolt consumes (`FailureReason()` on a decorator error, `router.AsObserver`)
-are delivered by bolt `research-gateway-guard` and are not edited here (coordinator decision of 2026-10-10); the gate is
-initialised only after that bolt is merged into the topic branch.
+`provider-usage-report`. The router hooks of bolt `research-gateway-guard` (`FailureReason()` on a decorator error, `router.AsObserver`) are not
+consumed through imports: the limiter is an independent decorator on the routing bolt's interface with a plain `Observe`
+method, and the coordinator wires both at integration (decision of 2026-10-15). The topic branch is merged once before the
+gate is initialised.
 
 ## Criteria
 
@@ -101,12 +102,16 @@ Profile: `go` (bolt frontmatter override).
   `WithSleep(func(ctx, time.Duration) error)`; `(*Limiter).Decorator() router.Decorator`: for the attempt's provider id, take
   a slot of the sliding window (wait up to `MaxWait` for the oldest slot to expire, otherwise return
   `*Rejection{ReasonRateLimit}` without waiting), then `Tracker.Admit` with the quota. A provider with no limit goes to
-  `Admit(ctx, id, 0)` (counted only). `(*Limiter).Observer() router.Observer` records the failure reason of an attempt through
-  `Tracker.RecordFailure` (no-op for success). Observer type and `router.AsObserver` come from the guard bolt; the shape
-  expected from the guard plan is an observer receiving `Attempt` and `Outcome{Reason, Called, Cost}` after each attempt
-  (`Reason == ""` on success; an observer error fails the call) - the stubs follow the merged guard code (its
-  implementation notes), and a difference is a plan change raised at CP-B. `RecordFailure` is called with `Outcome.Reason`
-  only when it is non-empty.
+  `Admit(ctx, id, 0)` (counted only). `(*Limiter).Observe(ctx, providerID, reason string) error` records the failure reason of an attempt through
+  `Tracker.RecordFailure` (no-op for an empty reason). The limiter does not import guard code and does not depend on
+  `router.Observer`: the hooks of the guard bolt (`FailureReason()` on a decorator error; `router.AsObserver` receiving the
+  context, `Attempt` and `Outcome{Reason, Called, Cost}`, `Reason == ""` on success) are not in the topic branch yet. Two
+  consequences, both resolved by the coordinator at integration: (1) `Rejection` already implements `FailureReason()`, so the
+  router takes the reason `rate-limit`/`quota` from it once the guard hooks exist (until then the router records `rejected`);
+  (2) the decorator records its own rejections with `RecordFailure` directly (so `last_failure` for `rate-limit` and `quota`
+  works without the observer), while failures of the provider itself and of other decorators reach `Observe` only after the
+  integration adapter `router.AsObserver(func(l *Limiter) router.Observer {...})` is added (one constructor in
+  `module.go`, outside this bolt's tests). PC-10 tests call `Observe` and the decorator directly.
 - `Report{Day string "day"; Session string "session"; Providers []ProviderUsage "providers"}`;
   `ProviderUsage{Provider string "provider"; RequestsToday int "requests_today"; RequestsSession int "requests_session";
   Rate *RateInfo "rate"; Quota int "quota"; LastFailure *Failure "last_failure"}` with `RateInfo{Requests int "requests";
@@ -117,7 +122,7 @@ Profile: `go` (bolt frontmatter override).
   otherwise) and `NewUsageCommand(src *Source) *cobra.Command`: `usage [--session ID] [--json]`; `--json` prints the report
   on one line on stdout, without it a short table; usage errors exit 2.
 - `Module = fx.Module("research-ratelimit", ...)`: provides the tracker, limiter and reporter, `router.AsDecorator` for the
-  limiter, `router.AsObserver` for its observer, `state.AsMigration(Migration)`, and the usage command into the group of
+  limiter, `state.AsMigration(Migration)`, and the usage command into the group of
   `tools.SubcommandsGroup`.
 
 `internal/research/tools`:
@@ -163,7 +168,7 @@ named statically (no dynamic names) so the stability gate can re-run them.
 | `ratelimit-plan#PC-7` | `limits_test.go::TestResolve_UserEntryReplacesDefaultOfSameID`, `limits_test.go::TestResolve_OtherDefaultsKept`, `config/limits_test.go::TestLoad_UnknownKeyInLimitEntryIsRejected` | |
 | `ratelimit-plan#PC-8` | `tracker_test.go::TestTracker_ClosedDatabaseFailsClosed` | |
 | `ratelimit-plan#PC-9` | `limiter_test.go::TestLimiter_ProviderWithoutLimitIsCountedOnly`, `usage_test.go::TestReport_ProviderWithoutLimitHasNullRate` | |
-| `ratelimit-plan#PC-10` | `usage_test.go::TestObserver_RecordsLastFailureReasonAndTime`, `usage_test.go::TestObserver_SuccessDoesNotClearLastFailure`, `router_integration_test.go::TestRouter_ObserverReceivesProviderFailureReason` | |
+| `ratelimit-plan#PC-10` | `usage_test.go::TestObserver_RecordsLastFailureReasonAndTime`, `usage_test.go::TestObserver_SuccessDoesNotClearLastFailure`, `limiter_test.go::TestLimiter_RejectionsRecordLastFailure` | |
 | `provider-usage-report#AC-1` | `usage_test.go::TestReport_ListsRequestsTodayAndSessionRateQuotaAndLastFailure`, `usage_test.go::TestReport_SortedByProviderIDAndIncludesRegistryEntries`, `command_test.go::TestUsageCommand_JSONOutputSchema`, `command_test.go::TestUsageCommand_TextOutput`, `graph_usage_test.go::TestResearchUsage_ThroughFxGraphReportsStoredCounts` (fx graph with the state module, the research tools command and `ratelimit.Module`) | |
 | `ratelimit-plan#PC-11` | `command_test.go::TestUsageCommand_SessionFlagSelectsSession`, `command_test.go::TestUsageCommand_EmptySessionIsUsageError`, `command_test.go::TestUsageCommand_DefaultSessionIsCurrentProcess` | |
 | wiring | `tools/subcommands_test.go::TestResearchCommand_AddsSubcommandsOfGroup`, `internal/research/ratelimit_wiring_test.go::TestModule_ProvidesRateLimiterAndUsageCommand` | new test files only; existing test files of other bolts are not edited |
@@ -190,11 +195,19 @@ No criterion is `manual`.
   the validation (upper bounds: `interval_seconds` and `max_wait_seconds` <= 86400, `rate` <= 1_000_000).
 - Not applicable: secrets and credentials (the limiter never sees them), network access (no network in tests or code).
 
+## Loop budget
+
+- `max_rounds`: 4; `max_extra_rounds`: 1 (project defaults are 3 and 1).
+- Justification: two stories, 15 criteria, one concurrency criterion (atomic shared quota in SQLite across processes), a
+  SQL surface and a sliding-window timing component; the guard bolt with a comparable surface needed four rounds. No
+  network and no new dependency keep the risk of an extra round low.
+
 ## Loop Overrides
 
 | Key | Value | Reason |
 |-----|-------|--------|
 | `profile` | `go` | the repository default profile is `ts`; the Go module exists since the skeleton bolt |
+| `loop` | `max_rounds` 4, `max_extra_rounds` 1 | see Loop budget |
 | `stub_files` | see Scope | declared in `bolt.md` before `aidlc-gate init` |
 
 All loop limits and thresholds follow `memory-bank/verification.yaml` (`max_rounds` 3, changed-line coverage 0.8). The first
@@ -218,6 +231,7 @@ Not applicable (no domain rules beyond the criteria).
 
 ## Open Follow-ups Carried Out of Scope
 
+- Adapter `router.AsObserver` -> `(*Limiter).Observe` and the effect of `FailureReason()` on router failure records: wiring at integration with `research-gateway-guard`.
 - Cross-process sharing of the in-memory rate window (only the daily quota is shared; per-process windows can exceed a
   published per-second limit when several processes run at once) - residual risk for CP-C.
 - Concurrency limits (arXiv single connection, Crossref concurrency) are not modelled.
