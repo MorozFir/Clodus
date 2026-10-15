@@ -6,15 +6,15 @@
 
 - **Bolt:** `research-gateway-self-hosted-backends`
 - **Rounds:** 2
-- **Last decision:** escalate (no-progress)
-- **Open load-bearing:** 1
+- **Last decision:** done (clean)
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 3 |
+| OPEN | 0 |
 | FIXED | 5 |
 | REFUTED | 0 |
-| ACCEPTED | 2 |
+| ACCEPTED | 5 |
 
 | Severity | Count |
 |---|---|
@@ -29,21 +29,11 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
-| 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 1 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
-### f-c050fdb3c01d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.5
-- **Roles:** security
-- **Location:** `internal/research/fetch/backends/local_extract.go:85 (checkFinal)`
-- **Title:** LocalExtract address policy runs after the request and skips host names
-- **Spec:** none
-- **Tests:** `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
-- **Resolution:** none
+none
 
 ## Needs decision
 
@@ -51,29 +41,7 @@ none
 
 ## Open advisory
 
-### f-9b2a013f8bf0
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.4
-- **Roles:** security
-- **Location:** `internal/research/fetch/backends/local_extract.go:87 (Extract)`
-- **Title:** LocalExtract address policy is applied after the fetch, not before it
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-dd999936baa3
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `internal/research/fetch/backends/searxng.go:230 (Search)`
-- **Title:** Check reports ok for a JSON answer that has no results key
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -143,6 +111,18 @@ none
 
 ## Accepted/Deferred
 
+### f-9b2a013f8bf0
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.4
+- **Roles:** security
+- **Location:** `internal/research/fetch/backends/local_extract.go:87 (Extract)`
+- **Title:** LocalExtract address policy is applied after the fetch, not before it
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Same as f-c050fdb3c01d: dial-time policy of the fetcher is the enforcing control
+
 ### f-aed154d337c6
 
 - **Status:** ACCEPTED
@@ -154,6 +134,30 @@ none
 - **Spec:** none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Same root as f-89b4a6fe3125 (final URL host names unchecked); resolved by the fix selected for f-89b4a6fe3125 in the extra round
+
+### f-c050fdb3c01d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.5
+- **Roles:** security
+- **Location:** `internal/research/fetch/backends/local_extract.go:85 (checkFinal)`
+- **Title:** LocalExtract address policy runs after the request and skips host names
+- **Spec:** none
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
+- **Resolution:** accepted by Egor Morozov in round 2: Dial-time address policy of the fetcher is the enforcing control; the post-fetch check is a final-URL consistency check
+
+### f-dd999936baa3
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/backends/searxng.go:230 (Search)`
+- **Title:** Check reports ok for a JSON answer that has no results key
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Info: Check treats any JSON object as a working JSON format; not a criterion violation (follow-up: stricter SearXNG health probe in research-installer-setup)
 
 ### f-e4c0b425609e
 
