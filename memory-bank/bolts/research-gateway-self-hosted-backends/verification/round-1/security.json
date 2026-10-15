@@ -1,0 +1,72 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 1,
+  "role": "security",
+  "base_commit": "27b5a041633652b5f3247bd4aedec2dd02f2739b",
+  "reviewed_tree": "b30133622ffd330127f5e1f61ec379040bbe0341",
+  "coverage": [
+    { "file": "internal/research/fetch/backends/searxng.go", "verdict": "no-sink", "note": "outbound request goes to the configured base URL only; dial-time Control check refuses non-loopback/non-private resolved addresses unless AllowPublic, redirects are not followed, proxy is disabled, userinfo is rejected, body is capped at 4 MiB; result URLs are only returned, not fetched here; error messages carry no response body" },
+    { "file": "internal/research/fetch/backends/local_extract.go", "verdict": "candidate", "note": "SSRF guard is in fetch.Fetcher (dial-time policy, scheme check on redirects); the extra final-URL policy runs after the request was made, reported as low" },
+    { "file": "internal/research/fetch/backends/defaults.go", "verdict": "no-sink", "note": "constant provider order map" },
+    { "file": "internal/research/fetch/backends/module.go", "verdict": "no-sink", "note": "fx wiring; settings origin is outside the diff, see unknowns" },
+    { "file": "internal/research/fetch/backends/defaults_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/health_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/helpers_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/local_extract_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/property_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/searxng_local_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/searxng_route_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/searxng_test.go", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "internal/research/fetch/backends/testdata/html_instead_of_json.html", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_empty.json", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_mixed_urls.json", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/backends/testdata/search_success.json", "verdict": "no-sink", "note": "test fixture" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ssrf",
+      "rule": "CWE-918",
+      "title": "LocalExtract address policy runs after the request and skips host names",
+      "claim": "LocalExtract.Extract applies its configurable policy to the final URL only after the fetcher already connected, and checkFinal evaluates literal IP hosts only, so WithPolicy does not restrict where requests go.",
+      "trigger": "Compose NewLocalExtract(fetch.New(settings, fetch.WithPolicy(permissive)), WithPolicy(fetch.PublicOnly{})) and call Extract on a URL whose host is a name resolving to an internal address: the request is sent and the body read; the final-URL check passes because the host is not an IP literal.",
+      "impact": "A caller who relies on the LocalExtract policy as the SSRF guard gets none; the only effective guard is the dial-time policy of the injected PageFetcher. With the default fetch.New wiring (PublicOnly at dial time) nothing is exploitable, so severity stays low; it would rise if a PageFetcher without a dial-time policy is wired in.",
+      "location": {
+        "file": "internal/research/fetch/backends/local_extract.go",
+        "line_start": 85,
+        "line_end": 85,
+        "symbol": "checkFinal",
+        "snippet": "if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/backends/local_extract.go:59", "role": "source", "note": "rawURL goes to the injected PageFetcher before any check" },
+        { "ref": "internal/research/fetch/backends/local_extract.go:63", "role": "missing-guard", "note": "policy is applied to FinalURL after the request completed" },
+        { "ref": "internal/research/fetch/backends/local_extract.go:85", "role": "sink", "note": "host names are skipped, only IP literals are judged" },
+        { "ref": "internal/research/fetch/fetch.go:137", "role": "rule", "note": "the real guard is the dial-time Control check of fetch.Fetcher" }
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make the pre-request guard explicit: either document that LocalExtract relies on the fetcher dial-time policy and drop the misleading WithPolicy, or check the URL before calling the fetcher.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "content of a retrieved or indexed page that supplies the URL to extract",
+        "gain": "request to an internal host if the injected fetcher lacks a dial-time policy"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can SearXNGSettings (BaseURL, AllowPublic) be populated from repository-level configuration?",
+      "why_unresolved": "Module takes SearXNGSettings from fx but no provider of that value is in the diff. If it comes from a file in the cloned repository, AllowPublic=true would let the repository author point the provider (and the query text) at any host (G3)."
+    },
+    {
+      "question": "Are SearXNG result titles and snippets treated as untrusted content by the consumers of provider.Item?",
+      "why_unresolved": "Items are returned verbatim from the web; prompt-injection handling is a property of the downstream research flow, which this bolt does not change."
+    }
+  ]
+}
