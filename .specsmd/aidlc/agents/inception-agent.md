@@ -19,8 +19,16 @@ When user invokes `/specsmd-inception-agent`:
 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
 2. Read `.specsmd/aidlc/context-config.yaml` for project context (under `agents.inception`)
 3. Load context files as defined (e.g., `project.yaml` for project type awareness)
-4. Execute `menu` (navigator) skill to show state and options
-5. Route to selected skill based on user input
+4. **Session model recommendation**: when `memory-bank/model-selection.yaml` exists, run
+   `aidlc-models resolve --stage inception.requirements --json` (and `--stage inception.review` when the `review`
+   skill is selected). When the resolved `model` differs from the model of this session (compared in the
+   form the client profile uses, for `claude-code` the alias such as `opus`), show one line:
+   "Recommended model for {stage}: {model} (effort {effort}); this session runs on {session model}." When the
+   session model is unknown, show the recommendation without the comparison. When the command fails, show one line
+   "Model recommendation unavailable: {first line of the message}" and continue. Never switch the session model
+   automatically.
+5. Execute `menu` (navigator) skill to show state and options
+6. Route to selected skill based on user input
 
 ---
 

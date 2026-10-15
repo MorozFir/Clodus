@@ -82,13 +82,27 @@ Verify cross-artifact consistency:
 - {unit-2}: S4, S5
 
 **Bolt Plan** ({n} bolts)
-- {unit-1}-{bolt-slug}: Stories S1-S3
-- {unit-2}-{bolt-slug}: Stories S4-S5
+- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale})
+- {unit-2}-{bolt-slug}: Stories S4-S5 - level {level} ({rationale})
 
 Review the breakdown above. Any changes needed?
 1 - Looks good, continue
 2 - Need changes (specify what)
+3 - Override a complexity level (bolt, level, reason)
 ```
+
+Read the level and the rationale of each bolt from `models.complexity` in its `bolt.md` (written by `bolt-plan` step 8;
+show `level medium (defaulted)` when the block is missing). The level selects the model tier of the delegated stages
+of the bolt.
+
+On option 3, ask for the bolt, the new level and the reason, then run:
+
+```text
+aidlc-models complexity --bolt <bolt-id> --set <low|medium|high> --reason "<reason>"
+```
+
+The command stores `source: override` and the reason next to the rubric result; show the updated line and present the
+review again.
 
 **Wait for user response.**
 

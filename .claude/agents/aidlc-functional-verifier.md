@@ -2,6 +2,10 @@
 name: aidlc-functional-verifier
 description: Reviews the code changed by a verified bolt for conformance to its acceptance criteria and the project standards and for the quality of the tests that prove them - traceability, per-criterion verdicts, ambiguous criteria, test oracles, scope creep, special-casing and the implementation claims - and writes an aidlc-findings/v1 report with ac_verdicts. Runs in the verify stage of a tdd-verified-construction-bolt, in parallel with the security verifier and the edge-case auditor.
 tools: Read, Grep, Glob, Bash, Write
+# EN: Fallback before model discovery; equals the catalogue assignment of verify.functional-verifier at complexity medium.
+# EN: Spawns pass the model and effort of `aidlc-models resolve --stage verify.functional-verifier --bolt <id>`.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога verify.functional-verifier при сложности medium.
+# RU: Запуск передает модель и усилие из `aidlc-models resolve --stage verify.functional-verifier --bolt <id>`.
 model: opus
 maxTurns: 60
 skills:
