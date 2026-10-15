@@ -3,13 +3,13 @@ id: research-gateway-keyless-providers
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - keyless-baseline-providers
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-15T09:00:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - research-gateway-routing
@@ -32,6 +32,19 @@ owned_paths:
   - internal/research/config/defaults.yaml
 verification:
   profile: go
+  production_globs:
+    - "cmd/**/*.go"
+    - "internal/**/*.go"
+    - "pkg/**/*.go"
+    - "internal/research/config/defaults.yaml"
+  stub_files:
+    - internal/research/providers/free/free.go
+    - internal/research/providers/free/arxiv.go
+    - internal/research/providers/free/deepwiki.go
+    - internal/research/providers/free/context7.go
+    - internal/research/providers/free/githubsearch.go
+    - internal/research/config/defaults.yaml
+    - internal/research/config/embed.go
 ---
 
 # Bolt: research-gateway-keyless-providers
