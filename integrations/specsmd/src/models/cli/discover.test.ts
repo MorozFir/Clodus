@@ -720,7 +720,9 @@ describe("discover command", () => {
           "--candidates",
           file,
         ]);
-        if (/^[A-Za-z0-9._:/@-]+$/.test(id)) {
+        // EN: Ids starting with a dash are rejected as option-like (finding f-8e6efecf638c), so they take the exit-5 branch.
+        // RU: Идентификаторы, начинающиеся с дефиса, отклоняются как похожие на опции (finding f-8e6efecf638c), поэтому идут по ветке кода 5.
+        if (/^[A-Za-z0-9._:/@-]+$/.test(id) && !id.startsWith("-")) {
           expect(run.code).toBe(0);
           const tiers = clientOf(iterationRoot, "client-a")["tiers"] as Record<
             string,
