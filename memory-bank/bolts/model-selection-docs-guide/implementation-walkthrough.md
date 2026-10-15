@@ -37,6 +37,9 @@ Operations procedure for the business goals. The README sections summarize the c
 - [x] `docs/ru/model-selection/guide.md`, `configuration.md`, `measurement.md` - Russian mirrors (written by three
   delegated runs on model `sonnet`, reviewed and aligned in terminology: "персональные настройки", "роли проверки",
   "Bash-защита", "intent", "шлюз", "базовый вариант", "пин").
+- [x] `integrations/specsmd/src/models/config/docs-examples.test.ts` - extracts the YAML blocks of
+  `docs/{en,ru}/model-selection/*.md`, requires the same blocks in both languages and validates each with its loader
+  (project rules, personal settings, candidate file, `bolt.md` models block, catalogue client descriptors).
 - [x] `README.md`, `README.ru.md` - purpose list item, layout rows (catalogue, `aidlc-models`, model rules files),
   documentation links, section "Model selection" / "Выбор моделей" with three commands.
 
@@ -53,16 +56,15 @@ Operations procedure for the business goals. The README sections summarize the c
   product of the bolt. The reference set is three `tdd-verified-construction-bolt` bolts of intent `researcher-agent`
   whose product is outside the toolkit: `research-gateway-fetch-charset` (6, low, base `9f5159a`),
   `research-gateway-routing` (9, medium, base `a68d99f`), `research-installer-setup` (11, high, planned; measured after
-  it completes). Reported to the coordinator.
+  it completes). Accepted by the coordinator.
 - **Vocabulary**: prose uses "native delegated run" for the executor kind `subagent`; program messages that contain
   "native subagent" are quoted in code formatting.
 
 ### Deviations from Plan
 
 - D3 reference bolts replaced as described above.
-- D6 example test: the question to the coordinator (msg_e782215031eb) is unanswered; the examples are validated by the
-  scratch script `check-examples.mjs` (loaders of the built toolkit; en and ru blocks must be identical) until the
-  answer.
+- D6 example test: approved by the coordinator (allow-test-file); `integrations/specsmd/src/models/config/docs-examples.test.ts`
+  added (test file only, no production change).
 
 ### Pending alignment (unmerged bolts)
 
