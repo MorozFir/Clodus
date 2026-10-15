@@ -8,6 +8,7 @@ import (
 	rconfig "github.com/MorozFir/clodus/internal/research/config"
 	"github.com/MorozFir/clodus/internal/research/fetch"
 	"github.com/MorozFir/clodus/internal/research/provider"
+	"github.com/MorozFir/clodus/internal/research/ratelimit"
 	"github.com/MorozFir/clodus/internal/research/router"
 	"github.com/MorozFir/clodus/internal/research/tools"
 	"github.com/MorozFir/clodus/internal/secrets"
@@ -21,5 +22,6 @@ var Module = fx.Module("research",
 	router.Module,
 	fetch.Module,
 	tools.Module,
+	ratelimit.Module,
 	fx.Provide(func(r *secrets.Resolver) provider.CredentialResolver { return r }),
 )

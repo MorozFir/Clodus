@@ -47,9 +47,9 @@ type Settings struct {
 	Order          map[string][]string `yaml:"order"`
 	TimeoutSeconds int                 `yaml:"timeout_seconds"`
 	Fetch          FetchSettings       `yaml:"fetch"`
-	// EN: Limits is keyed by provider id; the stub leaves it out of the decoded keys, the implementation sets `yaml:"limits"`.
-	// RU: Limits индексируется id провайдера; заглушка не включает его в декодируемые ключи, реализация задает `yaml:"limits"`.
-	Limits map[string]LimitSettings `yaml:"-"`
+	// EN: Limits holds the client-side limits keyed by provider id.
+	// RU: Limits содержит клиентские ограничения, индексированные id провайдера.
+	Limits map[string]LimitSettings `yaml:"limits"`
 }
 
 // EN: Load decodes the `research` section over the defaults and rejects unknown keys.

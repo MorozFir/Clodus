@@ -8,4 +8,6 @@ const SubcommandsGroup = "clodus.research.subcommands"
 
 // EN: AsSubcommand registers a constructor returning a *cobra.Command into SubcommandsGroup.
 // RU: AsSubcommand регистрирует конструктор, возвращающий *cobra.Command, в SubcommandsGroup.
-func AsSubcommand(_ any) fx.Option { return fx.Options() }
+func AsSubcommand(ctor any) fx.Option {
+	return fx.Provide(fx.Annotate(ctor, fx.ResultTags(`group:"`+SubcommandsGroup+`"`)))
+}
