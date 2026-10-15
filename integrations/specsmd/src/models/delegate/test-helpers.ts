@@ -179,10 +179,7 @@ export function makeDelegateRepo(options: FixtureOptions = {}): string {
 }
 
 export type StubMode =
-  | "reachable"
-  | "unreachable"
-  | "fail-start"
-  | "fail-start-blank";
+  "reachable" | "unreachable" | "fail-start" | "fail-start-blank";
 
 const STUB_SOURCE = `#!/usr/bin/env node
 const fs = require("node:fs");
