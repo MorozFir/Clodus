@@ -433,3 +433,52 @@ describe("runsFileFor", () => {
     );
   });
 });
+
+describe("run log cache tokens and blank lines (review round 1, D14, D18)", () => {
+  it("a record with cache token members in usage is valid and is kept by append and read", async () => {
+    const usage = {
+      input_tokens: 2,
+      output_tokens: 325,
+      cache_creation_input_tokens: 1278,
+      cache_read_input_tokens: 260708,
+    };
+    const record = makeRecord({ usage });
+    expect(validateRunRecord(record).ok).toBe(true);
+    const file = logFile();
+    await appendRunRecord(file, record);
+    const [read] = await readRunRecords(file);
+    expect(read?.usage).toEqual(usage);
+  });
+
+  it("append after a file without a final newline starts a new line", async () => {
+    const file = logFile();
+    const first = makeRecord({ notes: ["first"] });
+    const second = makeRecord({ notes: ["second"] });
+    writeFileSync(file, serializeRunRecord(first).slice(0, -1));
+    await appendRunRecord(file, second);
+    const text = readFileSync(file, "utf8");
+    expect(text).toBe(
+      `${serializeRunRecord(first).slice(0, -1)}\n${serializeRunRecord(second)}`,
+    );
+    const read = await readRunRecords(file).then(
+      (records) => records,
+      (error: unknown) => error,
+    );
+    expect(read).toEqual([first, second]);
+  });
+
+  it("read skips blank lines", async () => {
+    const file = logFile();
+    const first = makeRecord({ notes: ["first"] });
+    const second = makeRecord({ notes: ["second"] });
+    writeFileSync(
+      file,
+      `\n${serializeRunRecord(first)}\n\n${serializeRunRecord(second)}\n`,
+    );
+    const read = await readRunRecords(file).then(
+      (records) => records,
+      (error: unknown) => error,
+    );
+    expect(read).toEqual([first, second]);
+  });
+});

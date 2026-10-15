@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkSchema } from "../../gate/tests/test-helpers.js";
 import { PACKAGE_ROOT } from "../../shared/test-helpers.js";
+import { composeRecord, type AssignedFields } from "./assemble.js";
 import { validateRunRecord } from "./log.js";
 import {
   NO_USAGE,
@@ -528,5 +529,188 @@ describe("record command with Orca usage", () => {
       ).toBe(true);
       expect(validateRunRecord(line).ok).toBe(true);
     }
+  });
+});
+
+describe("record command cache tokens (review round 1, D14)", () => {
+  it("record stores the cache token options in usage and omits them when absent", async () => {
+    const root = makeRunsRoot();
+    const withCache = await runIn(
+      root,
+      rec([
+        "--input-tokens",
+        "2",
+        "--output-tokens",
+        "325",
+        "--cache-creation-tokens",
+        "1278",
+        "--cache-read-tokens",
+        "260708",
+      ]),
+    );
+    expect(withCache.code).toBe(0);
+    const without = await runIn(
+      root,
+      rec(["--input-tokens", "2", "--output-tokens", "3"]),
+    );
+    expect(without.code).toBe(0);
+    const lines = logObjects(boltRunsFile(root, BOLT));
+    expect(lines.map((line) => line["usage"])).toEqual([
+      {
+        input_tokens: 2,
+        output_tokens: 325,
+        cache_creation_input_tokens: 1278,
+        cache_read_input_tokens: 260708,
+      },
+      {
+        input_tokens: 2,
+        output_tokens: 3,
+      },
+    ]);
+    expect(validateRunRecord(lines[0]).ok).toBe(true);
+  });
+
+  it("record rejects a negative or fractional cache token option with exit 5", async () => {
+    const root = makeRunsRoot();
+    for (const extra of [
+      ["--cache-creation-tokens=-1"],
+      ["--cache-read-tokens", "1.5"],
+    ]) {
+      expect((await runIn(root, rec(extra))).code, extra.join(" ")).toBe(5);
+    }
+    expect(exists(root, boltRunsRel(BOLT))).toBe(false);
+  });
+
+  it("record takes cache figures from the Orca usage object in both spellings", async () => {
+    const root = makeRunsRoot();
+    const orca = installOrca("");
+    const answers = [
+      {
+        ok: true,
+        result: {
+          worker: {
+            usage: {
+              input_tokens: 1,
+              output_tokens: 2,
+              cache_creation_input_tokens: 30,
+              cache_read_input_tokens: 400,
+            },
+          },
+        },
+      },
+      {
+        ok: true,
+        result: {
+          worker: {
+            usage: {
+              inputTokens: 1,
+              outputTokens: 2,
+              cacheCreationInputTokens: 30,
+              cacheReadInputTokens: 400,
+            },
+          },
+        },
+      },
+    ];
+    for (const answer of answers) {
+      orca.set(JSON.stringify(answer));
+      const run = await runIn(
+        root,
+        [
+          "record",
+          "--bolt",
+          BOLT,
+          "--stage",
+          "verify.implementer",
+          "--executor",
+          "orca",
+          "--outcome",
+          "completed",
+          "--orca-dispatch",
+          "disp-c",
+        ],
+        orca.env,
+      );
+      expect(run.code).toBe(0);
+    }
+    const lines = logObjects(boltRunsFile(root, BOLT));
+    for (const line of lines) {
+      expect(line["usage"]).toEqual({
+        input_tokens: 1,
+        output_tokens: 2,
+        cache_creation_input_tokens: 30,
+        cache_read_input_tokens: 400,
+      });
+    }
+    expect(lines).toHaveLength(2);
+  });
+});
+
+const ALIAS_ASSIGNED = (model: string): AssignedFields => ({
+  client: "client-a",
+  tier: "standard",
+  model,
+  effort: "medium",
+  complexity: { level: "medium", source: "defaulted" },
+  provenance: { tier: "catalogue", effort: "tier_effort", model: "profile" },
+  notes: [],
+});
+
+const composeWith = (
+  assignedModel: string,
+  observedModel: string | null,
+  prices: Record<string, { input: number; output: number }>,
+  notes: readonly string[] = [],
+) =>
+  composeRecord({
+    ts: "2026-10-05T14:00:00Z",
+    stage: "verify.implementer",
+    target: { bolt: BOLT },
+    executor: "subagent",
+    outcome: "completed",
+    gate: null,
+    failure: null,
+    assigned: ALIAS_ASSIGNED(assignedModel),
+    observedModel,
+    usage: { input_tokens: 1_000_000, output_tokens: 1_000_000 },
+    notes,
+    prices,
+  });
+
+describe("model match and price lookup (review round 1, D15)", () => {
+  it("an assigned alias that is a segment of the observed id is not a mismatch", () => {
+    const record = composeWith("sonnet", "claude-sonnet-5-5", {
+      "claude-sonnet-5-5": { input: 3, output: 15 },
+    });
+    expect(record["notes"]).toEqual([]);
+    expect(record["cost_usd"]).toBeCloseTo(18, 9);
+  });
+
+  it("an assigned alias that is not a segment of the observed id is a mismatch", () => {
+    const record = composeWith("opus", "claude-sonnet-5-5", {
+      "claude-sonnet-5-5": { input: 3, output: 15 },
+    });
+    expect(record["notes"]).toEqual([
+      "model-mismatch: assigned opus, observed claude-sonnet-5-5",
+    ]);
+  });
+
+  it("the price of the assigned alias is used when the matching observed id has no price", () => {
+    const record = composeWith("sonnet", "claude-sonnet-5-5", {
+      sonnet: { input: 2, output: 10 },
+    });
+    expect(record["cost_usd"]).toBeCloseTo(12, 9);
+  });
+});
+
+describe("clipped capture notes (review round 1, D18)", () => {
+  it("a mismatch note over 200 characters is clipped and the record stays valid", () => {
+    const observed = `claude-${"x".repeat(190)}`;
+    const record = composeWith("model-b", observed, {});
+    const notes = record["notes"] as string[];
+    expect(notes).toHaveLength(1);
+    expect(Array.from(notes[0] ?? "").length).toBeLessThanOrEqual(200);
+    expect(notes[0]?.startsWith("model-mismatch: assigned model-b")).toBe(true);
+    expect(validateRunRecord(record).ok).toBe(true);
   });
 });

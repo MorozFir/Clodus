@@ -29,3 +29,4 @@ last_updated: 2026-10-14T20:12:00Z
 - **2026-10-14T20:13:00Z**: model-delegation-run-records stage-complete - plan → test (CP-A approved by Egor Morozov, delegated)
 - **2026-10-14T20:50:00Z**: model-delegation-run-records stage-complete - test → implement (red gate pass attempt 2, lock epoch 1, CP-B approved by Egor Morozov, delegated)
 - **2026-10-15T20:40:00Z**: model-delegation-run-records stage-complete - implement → verify (conflict c-fe2ca997d518 resolved test-wrong, lock epoch 2; green pass attempt 3 after two load-induced failures of the pre-existing hook-spawn latency test)
+- **2026-10-16**: model-delegation-run-records review round 1 - 17 findings (3 load-bearing, 4 needs_decision); decisions D14-D18 recorded in vc-01-plan.md (approved by Egor Morozov, delegated); extra round granted via resume --extra-round; fix round 1 in progress

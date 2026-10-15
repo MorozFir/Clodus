@@ -183,7 +183,80 @@ properties:
   - { ref: "bolt-model-summary#AC-2", test: "integrations/specsmd/src/models/runs/summary.test.ts::model usage summary > applying the summary twice equals applying it once and keeps the text outside the markers (property)" }
   - { ref: "cost-quality-report#AC-3", test: "integrations/specsmd/src/models/report/report.test.ts::buildReport > token totals equal the sums over the records with known usage (property)" }
   - { ref: "subagent-usage-capture#AC-1", test: "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage > sums the tokens of any set of distinct messages in any order (property)" }
-extensions: {}
+extensions:
+  "f-c612ec35bbca":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before"
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a stop that adds no new usage line records nothing"
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > lines without a message id are counted by position once"
+  "f-b05acabaedce":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before"
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > the counted message ids are kept per transcript in the state file next to the log"
+  "f-25eec40051a2":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > sums cache creation and cache read tokens next to input and output"
+      - "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > deduplicates cache figures by message id and counts a missing member as zero"
+      - "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > for any distinct messages the cache figures are the sums over the messages"
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::cache tokens on subagent stop (review round 1, D14) > records the cache figures and a cost that prices them"
+      - "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > a record with cache token members in usage is valid and is kept by append and read"
+  "f-2c535b4723a2":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > cost adds cache creation at 1.25 and cache read at 0.1 of the input price"
+      - "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > a null cache figure counts zero in the cost"
+      - "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > report input tokens count input plus cache creation plus cache read"
+      - "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > the rendered tables show the cache write and cache read columns"
+      - "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > the Tokens column counts input, cache creation and cache read tokens and the output"
+      - "integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record stores the cache token options in usage and omits them when absent"
+      - "integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record rejects a negative or fractional cache token option with exit 5"
+      - "integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record takes cache figures from the Orca usage object in both spellings"
+  "f-06c3c5181785":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch"
+  "f-cdf88e85b61b":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch"
+      - "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > the price of the assigned alias is used when the matching observed id has no price"
+      - "integrations/specsmd/src/models/report/report.test.ts::report price lookup by model match (review round 1, D15) > the assigned alias prices a matching observed id without its own price"
+  "f-2873804441d2":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line"
+  "f-4c487ccba1f7":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line"
+  "f-1d4e3eea6726":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > a note over 200 characters is clipped and the record is still written"
+      - "integrations/specsmd/src/models/runs/record.test.ts::clipped capture notes (review round 1, D18) > a mismatch note over 200 characters is clipped and the record stays valid"
+  "f-6d72c3106553":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/report/report.test.ts::report without a bolts directory (review round 1, D18) > an intent report treats a missing bolts directory as no bolts"
+  "f-cdd39869a9b5":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > append after a file without a final newline starts a new line"
+      - "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > read skips blank lines"
+  "f-cf06168f7ba4":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a cell replaces CR and LF by a space and keeps one row per group"
+  "f-f49a61cda4f7":
+    epoch: 3
+    tests:
+      - "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a start marker without an end marker gives exactly one section"
+      - "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > an end marker before the start marker gives exactly one section"
+      - "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > two pairs of markers give exactly one section"
+      - "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a body with a lone start marker is repaired by the command and stays stable"
 ```
 
 ## Properties
@@ -200,7 +273,21 @@ a check against a live Orca runtime is outside this bolt.
 
 ## Extensions
 
-None yet.
+Repro tests of review round 1 (decisions D14-D18); every one fails against the current code on an assertion. Finding -> tests:
+
+- `f-c612ec35bbca` (epoch 3): repeated stops of one transcript log overlapping usage - `integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before` ; `integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a stop that adds no new usage line records nothing` ; `integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > lines without a message id are counted by position once`
+- `f-b05acabaedce` (epoch 3): second stop of the same agent records the first run's tokens again - `integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before` ; `integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > the counted message ids are kept per transcript in the state file next to the log`
+- `f-25eec40051a2` (epoch 3): transcript reader drops cache tokens - `integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > sums cache creation and cache read tokens next to input and output` ; `integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > deduplicates cache figures by message id and counts a missing member as zero` ; `integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > for any distinct messages the cache figures are the sums over the messages` ; `integrations/specsmd/src/hook/subagent-usage.test.ts::cache tokens on subagent stop (review round 1, D14) > records the cache figures and a cost that prices them` ; `integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > a record with cache token members in usage is valid and is kept by append and read`
+- `f-2c535b4723a2` (epoch 3): cache tokens missing from usage, cost, summary and report - `integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > cost adds cache creation at 1.25 and cache read at 0.1 of the input price` ; `integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > a null cache figure counts zero in the cost` ; `integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > report input tokens count input plus cache creation plus cache read` ; `integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > the rendered tables show the cache write and cache read columns` ; `integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > the Tokens column counts input, cache creation and cache read tokens and the output` ; `integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record stores the cache token options in usage and omits them when absent` ; `integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record rejects a negative or fractional cache token option with exit 5` ; `integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record takes cache figures from the Orca usage object in both spellings`
+- `f-06c3c5181785` (epoch 3): alias vs full model id compared literally - `integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch`
+- `f-cdf88e85b61b` (epoch 3): false model-mismatch note and alias/full-id price lookup - `integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch` ; `integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > the price of the assigned alias is used when the matching observed id has no price` ; `integrations/specsmd/src/models/report/report.test.ts::report price lookup by model match (review round 1, D15) > the assigned alias prices a matching observed id without its own price`
+- `f-2873804441d2` (epoch 3): observed model is not the model of the last line - `integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line`
+- `f-4c487ccba1f7` (epoch 3): observed model a,b,a records b - `integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line`
+- `f-1d4e3eea6726` (epoch 3): capture notes over 200 characters drop the record - `integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > a note over 200 characters is clipped and the record is still written` ; `integrations/specsmd/src/models/runs/record.test.ts::clipped capture notes (review round 1, D18) > a mismatch note over 200 characters is clipped and the record stays valid`
+- `f-6d72c3106553` (epoch 3): report --intent fails without memory-bank/bolts - `integrations/specsmd/src/models/report/report.test.ts::report without a bolts directory (review round 1, D18) > an intent report treats a missing bolts directory as no bolts`
+- `f-cdd39869a9b5` (epoch 3): log without final newline or with blank line breaks reads - `integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > append after a file without a final newline starts a new line` ; `integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > read skips blank lines`
+- `f-cf06168f7ba4` (epoch 3): summary cell with a line break splits the table row - `integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a cell replaces CR and LF by a space and keeps one row per group`
+- `f-f49a61cda4f7` (epoch 3): unpaired summary markers append a section on every render - `integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a start marker without an end marker gives exactly one section` ; `integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > an end marker before the start marker gives exactly one section` ; `integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > two pairs of markers give exactly one section` ; `integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a body with a lone start marker is repaired by the command and stays stable`
 
 ## Amendments
 

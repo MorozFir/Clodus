@@ -1,7 +1,7 @@
 // EN: Tests of the model usage summary of `bolt.md`: table, markers, replacement and the `summary` command (bolt-model-summary).
 // RU: Тесты сводки использования моделей в `bolt.md`: таблица, маркеры, замена и команда `summary` (bolt-model-summary).
 import fc from "fast-check";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { listDir } from "../../shared/test-helpers.js";
@@ -298,5 +298,82 @@ describe("summary command", () => {
     const text = readFileSync(file, "utf8");
     expect(text.startsWith(original)).toBe(true);
     expect(between(text)).toBe(renderModelSummary([makeRecord()], PRICES));
+  });
+});
+
+describe("summary cache tokens, cells and markers (review round 1, D14, D18)", () => {
+  it("the Tokens column counts input, cache creation and cache read tokens and the output", () => {
+    const record = makeRecord({
+      usage: {
+        input_tokens: 2,
+        output_tokens: 325,
+        cache_creation_input_tokens: 1278,
+        cache_read_input_tokens: 260708,
+      } as unknown as ReturnType<typeof makeRecord>["usage"],
+    });
+    const row = renderModelSummary([record], PRICES).split("\n")[2];
+    expect(row).toContain(`| 1 | ${String(2 + 325 + 1278 + 260708)} |`);
+  });
+
+  it("a cell replaces CR and LF by a space and keeps one row per group", () => {
+    const table = renderModelSummary(
+      [
+        makeRecord({ stage: "verify.x\ny" }),
+        makeRecord({ stage: "verify.a\r\nb", client: "c\rd" }),
+      ],
+      PRICES,
+    );
+    const lines = table.split("\n");
+    expect(lines).toHaveLength(4);
+    expect(table).not.toContain("\r");
+    expect(lines[2]).toMatch(/^\| verify\.a +b \|/);
+    expect(lines[3]).toMatch(/^\| verify\.x y \|/);
+  });
+
+  const TABLE = renderModelSummary([makeRecord()], PRICES);
+  function expectOneSection(body: string): void {
+    const once = applyModelSummary(body, TABLE);
+    expect(count(once, SUMMARY_START)).toBe(1);
+    expect(count(once, SUMMARY_END)).toBe(1);
+    expect(count(once, "### Model Usage")).toBe(1);
+    expect(once.startsWith("Head\n\n")).toBe(true);
+    expect(between(once)).toBe(TABLE);
+    expect(applyModelSummary(once, TABLE)).toBe(once);
+  }
+
+  it("a start marker without an end marker gives exactly one section", () => {
+    expectOneSection(
+      `Head\n\n### Model Usage\n\n${SUMMARY_START}\nold table\n`,
+    );
+  });
+
+  it("an end marker before the start marker gives exactly one section", () => {
+    expectOneSection(
+      `Head\n\n### Model Usage\n\n${SUMMARY_END}\nold table\n${SUMMARY_START}\n`,
+    );
+  });
+
+  it("two pairs of markers give exactly one section", () => {
+    expectOneSection(
+      `Head\n\n### Model Usage\n\n${SUMMARY_START}\nold one\n${SUMMARY_END}\n\n### Model Usage\n\n${SUMMARY_START}\nold table\n${SUMMARY_END}\n`,
+    );
+  });
+
+  it("a body with a lone start marker is repaired by the command and stays stable", async () => {
+    const root = makeRunsRoot();
+    const file = join(root, "memory-bank/bolts/mixed-bolt/bolt.md");
+    writeFileSync(
+      file,
+      `${readFileSync(file, "utf8")}\n${SUMMARY_START}\nold table\n`,
+    );
+    for (let index = 0; index < 2; index += 1) {
+      expect(
+        (await runIn(root, ["summary", "--bolt", "mixed-bolt"])).code,
+      ).toBe(0);
+    }
+    const text = readFileSync(file, "utf8");
+    expect(count(text, SUMMARY_START)).toBe(1);
+    expect(count(text, SUMMARY_END)).toBe(1);
+    expect(count(text, "### Model Usage")).toBe(1);
   });
 });

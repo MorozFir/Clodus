@@ -1,6 +1,11 @@
 // EN: Tests of the usage branch of `aidlc-hook subagent-stop`: the run record of a finished aidlc subagent (subagent-usage-capture).
 // RU: Тесты ветки расхода в `aidlc-hook subagent-stop`: запись запуска завершенного субагента aidlc (subagent-usage-capture).
-import { existsSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { Project } from "../gate/loop/test-helpers.js";
@@ -399,5 +404,214 @@ describe("usage capture on subagent stop", () => {
     expect(failed.kind).toBe("allow");
     expect(env.lines.join("")).toMatch(/model-runs/);
     expect(readFileSync(join(broken, "target.txt"), "utf8")).toBe("keep\n");
+  });
+});
+
+// EN: One assistant line of a growing transcript; cache members are written only when given.
+// RU: Одна строка ассистента растущего транскрипта; кэш-члены пишутся только когда заданы.
+function line(
+  id: string | null,
+  model: string,
+  input: number,
+  output: number,
+  cache?: { creation: number; read: number },
+): string {
+  return `${JSON.stringify({
+    type: "assistant",
+    message: {
+      ...(id === null ? {} : { id }),
+      model,
+      role: "assistant",
+      usage: {
+        input_tokens: input,
+        ...(cache === undefined
+          ? {}
+          : {
+              cache_creation_input_tokens: cache.creation,
+              cache_read_input_tokens: cache.read,
+            }),
+        output_tokens: output,
+      },
+    },
+  })}\n`;
+}
+
+const growing = (root: string): string => join(root, "agent-transcript.jsonl");
+
+describe("one record per run on repeated stops (review round 1, D16)", () => {
+  it("a later stop of the same transcript records only the usage not counted before", async () => {
+    const root = hookRepo();
+    const file = growing(root);
+    const stop = (id: string) =>
+      subagentStop(stopOf(root, AGENT_TYPES.implementer, id, file), makeEnv());
+    writeFileSync(
+      file,
+      line("m1", "model-b", 10, 1) + line("m2", "model-b", 20, 2),
+    );
+    expect((await stop("a-1")).kind).toBe("allow");
+    appendFileSync(file, line("m3", "model-b", 5, 1));
+    expect((await stop("a-1")).kind).toBe("allow");
+    const records = logObjects(boltRunsFile(root, BOLT));
+    expect(records).toHaveLength(2);
+    expect(records[0]?.["usage"]).toMatchObject({
+      input_tokens: 30,
+      output_tokens: 3,
+    });
+    expect(records[1]?.["usage"]).toMatchObject({
+      input_tokens: 5,
+      output_tokens: 1,
+    });
+  });
+
+  it("a stop that adds no new usage line records nothing", async () => {
+    const root = hookRepo();
+    const file = growing(root);
+    writeFileSync(file, line("m1", "model-b", 10, 1));
+    for (const id of ["a-1", "a-1", "a-1"]) {
+      const result = await subagentStop(
+        stopOf(root, AGENT_TYPES.implementer, id, file),
+        makeEnv(),
+      );
+      expect(result.kind).toBe("allow");
+    }
+    expect(logObjects(boltRunsFile(root, BOLT))).toHaveLength(1);
+  });
+
+  it("lines without a message id are counted by position once", async () => {
+    const root = hookRepo();
+    const file = growing(root);
+    writeFileSync(
+      file,
+      line(null, "model-b", 7, 1) + line(null, "model-b", 7, 1),
+    );
+    const stop = () =>
+      subagentStop(
+        stopOf(root, AGENT_TYPES.implementer, "a-1", file),
+        makeEnv(),
+      );
+    await stop();
+    appendFileSync(file, line(null, "model-b", 3, 1));
+    await stop();
+    await stop();
+    const records = logObjects(boltRunsFile(root, BOLT));
+    expect(records).toHaveLength(2);
+    expect(records[0]?.["usage"]).toMatchObject({
+      input_tokens: 14,
+      output_tokens: 2,
+    });
+    expect(records[1]?.["usage"]).toMatchObject({
+      input_tokens: 3,
+      output_tokens: 1,
+    });
+  });
+
+  it("the counted message ids are kept per transcript in the state file next to the log", async () => {
+    const root = hookRepo();
+    const first = growing(root);
+    const second = join(root, "other-transcript.jsonl");
+    writeFileSync(first, line("m1", "model-b", 10, 1));
+    writeFileSync(second, line("m1", "model-b", 10, 1));
+    for (const file of [first, second]) {
+      await subagentStop(
+        stopOf(root, AGENT_TYPES.implementer, "a-1", file),
+        makeEnv(),
+      );
+    }
+    const records = logObjects(boltRunsFile(root, BOLT));
+    expect(records).toHaveLength(2);
+    expect(records[1]?.["usage"]).toMatchObject({
+      input_tokens: 10,
+      output_tokens: 1,
+    });
+    const state = join(
+      root,
+      "memory-bank",
+      "bolts",
+      BOLT,
+      "model-runs.state.json",
+    );
+    expect(existsSync(state)).toBe(true);
+    const text = readFileSync(state, "utf8");
+    expect(text).toContain(first);
+    expect(text).toContain(second);
+  });
+});
+
+describe("cache tokens on subagent stop (review round 1, D14)", () => {
+  it("records the cache figures and a cost that prices them", async () => {
+    const root = hookRepo();
+    const file = growing(root);
+    writeFileSync(
+      file,
+      line("m1", "model-b", 2, 325, { creation: 1278, read: 260708 }),
+    );
+    const result = await subagentStop(
+      stopOf(root, AGENT_TYPES.implementer, "a-1", file),
+      makeEnv(),
+    );
+    expect(result.kind).toBe("allow");
+    const [record] = logObjects(boltRunsFile(root, BOLT));
+    expect(record?.["usage"]).toEqual({
+      input_tokens: 2,
+      output_tokens: 325,
+      cache_creation_input_tokens: 1278,
+      cache_read_input_tokens: 260708,
+    });
+    const expected =
+      (2 * 3 + 1278 * 3 * 1.25 + 260708 * 3 * 0.1 + 325 * 15) / 1e6;
+    expect(record?.["cost_usd"]).toBeCloseTo(expected, 9);
+    expect(validateRunRecord(record).ok).toBe(true);
+  });
+});
+
+describe("observed model and notes on subagent stop (review round 1, D17, D18)", () => {
+  it("the observed model is the model of the last usage line", async () => {
+    const root = hookRepo();
+    const file = growing(root);
+    writeFileSync(
+      file,
+      line("m1", "model-a", 10, 1) +
+        line("m2", "model-b", 10, 1) +
+        line("m3", "model-a", 10, 1),
+    );
+    await subagentStop(
+      stopOf(root, AGENT_TYPES.implementer, "a-1", file),
+      makeEnv(),
+    );
+    const [record] = logObjects(boltRunsFile(root, BOLT));
+    expect(record?.["observed_model"]).toBe("model-a");
+    expect(record?.["notes"]).toEqual(
+      expect.arrayContaining([
+        "observed models: model-a, model-b",
+        "model-mismatch: assigned model-b, observed model-a",
+      ]),
+    );
+    expect(record?.["cost_usd"]).toBeCloseTo((30 * 1 + 3 * 5) / 1e6, 12);
+  });
+
+  it("a note over 200 characters is clipped and the record is still written", async () => {
+    const root = hookRepo();
+    const file = growing(root);
+    const ids = Array.from(
+      { length: 8 },
+      (_, index) => `model-${String(index)}-${"z".repeat(24)}`,
+    );
+    writeFileSync(
+      file,
+      ids.map((id, index) => line(`m${String(index)}`, id, 1, 1)).join(""),
+    );
+    const env = makeEnv();
+    const result = await subagentStop(
+      stopOf(root, AGENT_TYPES.implementer, "a-1", file),
+      env,
+    );
+    expect(result.kind).toBe("allow");
+    expect(env.lines).toEqual([]);
+    const records = logObjects(boltRunsFile(root, BOLT));
+    expect(records).toHaveLength(1);
+    for (const note of records[0]?.["notes"] as string[]) {
+      expect(Array.from(note).length).toBeLessThanOrEqual(200);
+    }
+    expect(validateRunRecord(records[0]).ok).toBe(true);
   });
 });

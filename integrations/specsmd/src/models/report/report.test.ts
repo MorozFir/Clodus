@@ -1,7 +1,7 @@
 // EN: Tests of the cost and quality report: tables, totals, unknown usage and price, baseline and quality signals (cost-quality-report).
 // RU: Тесты отчета о стоимости и качестве: таблицы, итоги, неизвестные расход и цена, базовая модель и сигналы качества (cost-quality-report).
 import fc from "fast-check";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -590,5 +590,128 @@ describe("report command", () => {
       price_unknown: 0,
       runs: 0,
     });
+  });
+});
+
+// EN: Usage with cache members for records typed without them.
+// RU: Расход с кэш-членами для записей, типизированных без них.
+const cachedUsage = (
+  input: number,
+  output: number,
+  creation: number,
+  read: number,
+): ReturnType<typeof makeRecord>["usage"] =>
+  ({
+    input_tokens: input,
+    output_tokens: output,
+    cache_creation_input_tokens: creation,
+    cache_read_input_tokens: read,
+  }) as unknown as ReturnType<typeof makeRecord>["usage"];
+
+describe("report cache tokens (review round 1, D14)", () => {
+  it("cost adds cache creation at 1.25 and cache read at 0.1 of the input price", () => {
+    const record = makeRecord({
+      model: "model-b",
+      observed_model: "model-b",
+      usage: cachedUsage(1_000_000, 1_000_000, 1_000_000, 1_000_000),
+    });
+    expect(priceOf(record, PRICES)).toBeCloseTo(3 + 3.75 + 0.3 + 15, 9);
+  });
+
+  it("a null cache figure counts zero in the cost", () => {
+    const record = makeRecord({
+      model: "model-b",
+      observed_model: "model-b",
+      usage: {
+        input_tokens: 1_000_000,
+        output_tokens: 1_000_000,
+        cache_creation_input_tokens: null,
+        cache_read_input_tokens: 2_000_000,
+      } as unknown as ReturnType<typeof makeRecord>["usage"],
+    });
+    expect(priceOf(record, PRICES)).toBeCloseTo(3 + 0.6 + 15, 9);
+  });
+
+  it("report input tokens count input plus cache creation plus cache read", () => {
+    const report = buildReport({
+      records: [
+        makeRecord({
+          usage: cachedUsage(2, 325, 1278, 260708),
+        }),
+        makeRecord({ usage: { input_tokens: 10, output_tokens: 1 } }),
+      ],
+      prices: PRICES,
+      signals: [],
+    });
+    expect(report.totals.input_tokens).toBe(2 + 1278 + 260708 + 10);
+    expect(report.totals.output_tokens).toBe(326);
+    expect(report.by_stage[0]?.input_tokens).toBe(2 + 1278 + 260708 + 10);
+  });
+
+  it("the rendered tables show the cache write and cache read columns", () => {
+    const report = buildReport({
+      records: [makeRecord({ usage: cachedUsage(2, 325, 1278, 260708) })],
+      prices: PRICES,
+      signals: [],
+    });
+    const stageRow = renderReport(report)
+      .split("\n")
+      .find((line) => line.includes("verify.implementer"));
+    expect(stageRow).toMatch(/cache write 1278/);
+    expect(stageRow).toMatch(/cache read 260708/);
+  });
+});
+
+describe("report price lookup by model match (review round 1, D15)", () => {
+  it("an observed id with a price wins over the assigned alias", () => {
+    const record = makeRecord({
+      model: "sonnet",
+      observed_model: "claude-sonnet-5-5",
+      usage: { input_tokens: 1_000_000, output_tokens: 0 },
+    });
+    expect(
+      priceOf(record, {
+        sonnet: { input: 1, output: 1 },
+        "claude-sonnet-5-5": { input: 3, output: 15 },
+      }),
+    ).toBeCloseTo(3, 9);
+  });
+
+  it("the assigned alias prices a matching observed id without its own price", () => {
+    const record = makeRecord({
+      model: "sonnet",
+      observed_model: "claude-sonnet-5-5",
+      usage: { input_tokens: 1_000_000, output_tokens: 0 },
+    });
+    expect(priceOf(record, { sonnet: { input: 1, output: 1 } })).toBeCloseTo(
+      1,
+      9,
+    );
+  });
+
+  it("the assigned model does not price a mismatching observed id", () => {
+    const record = makeRecord({
+      model: "opus",
+      observed_model: "claude-sonnet-5-5",
+      usage: { input_tokens: 1_000_000, output_tokens: 0 },
+    });
+    expect(priceOf(record, { opus: { input: 15, output: 75 } })).toBeNull();
+  });
+});
+
+describe("report without a bolts directory (review round 1, D18)", () => {
+  it("an intent report treats a missing bolts directory as no bolts", async () => {
+    const root = makeRunsRoot();
+    rmSync(join(root, "memory-bank", "bolts"), { recursive: true });
+    const run = await runIn(root, [
+      "report",
+      "--intent",
+      "demo-intent",
+      "--json",
+    ]);
+    expect(run.code, run.stderr).toBe(0);
+    const report = parseJson(run.stdout)["report"] as Report;
+    expect(report.quality).toEqual([]);
+    expect(report.totals.runs).toBe(1);
   });
 });

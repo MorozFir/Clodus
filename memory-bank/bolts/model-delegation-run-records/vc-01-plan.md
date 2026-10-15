@@ -263,3 +263,46 @@ the decisions of bolt `model-resolution-cli` (D1 root discovery, D2 bolt id, D5 
 errors) reused through `src/models/cli/context.ts` and `src/models/cli/resolve.ts`, the shared CLI framework
 `src/shared/cli.ts` and exit codes `GATE_EXIT`. No new skill or agent file is added, so
 `src/models/catalog/coverage.ts` needs no new mapping.
+
+## Decisions After Review Round 1
+
+Approved by Egor Morozov (delegated to the bolt owner; direction from the coordinator: fix the real-use defects
+inside this bolt). These decisions settle the `needs_decision` findings of round 1 and refine D5, D7, D8, D9 and
+D11; the fix round implements them through repro tests linked to the findings.
+
+- D14 Cache tokens (`f-25eec40051a2`, `f-2c535b4723a2`; reading B of `subagent-usage-capture#AC-1`): `usage` gains
+  two members `cache_creation_input_tokens` and `cache_read_input_tokens` (non-negative integers; optional in the schema,
+  an absent member reads as `null` = unknown). They are written only when known: by the hook when at least one
+  counted usage line carries a cache member, by `record` when the cache option or the Orca figure is given, so a
+  record without cache figures keeps `usage` with exactly `input_tokens` and `output_tokens`. The hook sums
+  `message.usage.cache_creation_input_tokens` and `message.usage.cache_read_input_tokens` with the same
+  `message.id` deduplication as `input_tokens` (a missing member counts 0 on a line that has `input_tokens` and
+  `output_tokens`); `aidlc-models record` accepts `--cache-creation-tokens` and `--cache-read-tokens` (same rules as
+  D6, absent -> member not written) and the Orca usage object `cache_creation_input_tokens`/`cache_read_input_tokens` (or
+  camelCase). Cost (D9) = `input/1e6*in + cache_creation/1e6*in*1.25 + cache_read/1e6*in*0.1 + output/1e6*out`,
+  where a `null` cache figure counts 0 when `input_tokens` and `output_tokens` are known. Summary Tokens (D8) and
+  report input tokens (D11) count `input + cache_creation + cache_read` (null cache figures count 0); the report
+  tables add the columns `cache write` and `cache read`.
+- D15 Model match (`f-06c3c5181785`, `f-cdf88e85b61b`; reading B): an observed model matches the assigned model when
+  they are equal or when the assigned value contains no `-` and is one of the `-`-separated segments of the observed
+  id (`sonnet` matches `claude-sonnet-5-5`; `opus` does not match `claude-sonnet-5-5`). `model-mismatch` is added
+  only when they do not match. Price lookup (D9) uses `observed_model` when it has a price entry, else `model` when
+  the two match by this rule, else unknown.
+- D16 One record per run (`f-c612ec35bbca`, `f-b05acabaedce`): a later allowed stop of the same agent transcript
+  records only the usage of assistant messages (by `message.id`, lines without an id by position) that no earlier
+  record of that transcript counted, so the records of one transcript sum to its total usage exactly once. The hook
+  keeps the counted message ids per transcript in `memory-bank/bolts/<id>/model-runs.state.json`
+  (a sibling of `model-runs.jsonl`, written atomically, entries keyed by the transcript path); a stop that adds no
+  new usage line records nothing. The state file is not part of the record schema.
+- D17 Observed model (`f-2873804441d2`, `f-4c487ccba1f7`): `observed_model` is the model of the last counted usage
+  line (by position); the `observed models:` note keeps first-appearance order.
+- D18 Robustness fixed in the same round: notes built by capture and record (`observed models:`, `model-mismatch:`)
+  are clipped to 200 characters like other notes (`f-1d4e3eea6726`); `report --intent` treats a missing
+  `memory-bank/bolts/` as no bolts (`f-6d72c3106553`); `appendRunRecord` writes a leading newline when the file is
+  non-empty and does not end with one, and `readRunRecords` skips blank lines (`f-cdd39869a9b5`); summary cells
+  replace CR and LF by a space (`f-cf06168f7ba4`); `applyModelSummary` with unpaired or repeated markers removes
+  every marker line and stale section heading it owns and writes exactly one section at the position of the first
+  start marker, or at the end when there is none (`f-f49a61cda4f7`).
+
+Not fixed in this round (to be dispositioned at CP-C): `f-0603e7c7d3cf` (cross-process concurrency test),
+`f-9e964a08c55e` (lock failure on a verifier stop), `f-c27ed817e258` and `f-c57e4bcdeefc` (silent report inputs).

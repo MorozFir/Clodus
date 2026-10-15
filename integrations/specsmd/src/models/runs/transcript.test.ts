@@ -148,3 +148,124 @@ describe("readTranscriptUsage", () => {
     );
   });
 });
+
+// EN: A usage line with cache members; `null` cache figures are left out of the line.
+// RU: Строка расхода с кэш-членами; значения `null` в строку не попадают.
+const cached = (
+  id: string,
+  model: string,
+  usage: {
+    input: number;
+    output: number;
+    creation?: number;
+    read?: number;
+  },
+): string =>
+  JSON.stringify({
+    type: "assistant",
+    message: {
+      id,
+      model,
+      role: "assistant",
+      usage: {
+        input_tokens: usage.input,
+        ...(usage.creation === undefined
+          ? {}
+          : { cache_creation_input_tokens: usage.creation }),
+        ...(usage.read === undefined
+          ? {}
+          : { cache_read_input_tokens: usage.read }),
+        output_tokens: usage.output,
+      },
+    },
+  });
+
+describe("readTranscriptUsage cache tokens (review round 1, D14)", () => {
+  it("sums cache creation and cache read tokens next to input and output", async () => {
+    const file = transcriptOf([
+      cached("m1", "model-b", {
+        input: 2,
+        output: 325,
+        creation: 1278,
+        read: 260708,
+      }),
+    ]);
+    const result = await readTranscriptUsage(file);
+    expect(result.usage).toEqual({
+      input_tokens: 2,
+      output_tokens: 325,
+      cache_creation_input_tokens: 1278,
+      cache_read_input_tokens: 260708,
+    });
+  });
+
+  it("deduplicates cache figures by message id and counts a missing member as zero", async () => {
+    const file = transcriptOf([
+      cached("m1", "model-b", {
+        input: 1,
+        output: 1,
+        creation: 100,
+        read: 1000,
+      }),
+      cached("m2", "model-b", { input: 5, output: 2 }),
+      cached("m1", "model-b", {
+        input: 2,
+        output: 3,
+        creation: 150,
+        read: 1500,
+      }),
+    ]);
+    const result = await readTranscriptUsage(file);
+    expect(result.usage).toEqual({
+      input_tokens: 7,
+      output_tokens: 5,
+      cache_creation_input_tokens: 150,
+      cache_read_input_tokens: 1500,
+    });
+  });
+
+  it("for any distinct messages the cache figures are the sums over the messages", async () => {
+    const example = transcriptOf([
+      cached("a", "model-b", { input: 1, output: 1, creation: 3, read: 4 }),
+      cached("b", "model-b", { input: 1, output: 1, creation: 5, read: 6 }),
+    ]);
+    expect(await readTranscriptUsage(example)).toMatchObject({
+      usage: { cache_creation_input_tokens: 8, cache_read_input_tokens: 10 },
+    });
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(
+          fc.record({
+            creation: fc.integer({ min: 0, max: 100000 }),
+            read: fc.integer({ min: 0, max: 100000 }),
+          }),
+          { minLength: 1, maxLength: 6 },
+        ),
+        async (items) => {
+          const file = transcriptOf(
+            items.map((item, index) =>
+              cached(`m${String(index)}`, "model-b", {
+                input: 1,
+                output: 1,
+                creation: item.creation,
+                read: item.read,
+              }),
+            ),
+          );
+          const { usage } = await readTranscriptUsage(file);
+          expect(usage).toMatchObject({
+            cache_creation_input_tokens: items.reduce(
+              (sum, item) => sum + item.creation,
+              0,
+            ),
+            cache_read_input_tokens: items.reduce(
+              (sum, item) => sum + item.read,
+              0,
+            ),
+          });
+        },
+      ),
+      { numRuns: 20 },
+    );
+  });
+});
