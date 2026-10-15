@@ -14,11 +14,14 @@ stories:
 created: 2026-10-09T12:52:00Z
 started: 2026-10-15T21:12:00Z
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: plan
     completed: 2026-10-15T21:35:00Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-10-15T23:00:00Z
+    artifact: implementation-walkthrough.md
 requires_bolts: [model-delegation-executors, model-delegation-run-records, model-resolution-discovery]
 enables_bolts: [model-selection-docs-guide]
 requires_units: []
