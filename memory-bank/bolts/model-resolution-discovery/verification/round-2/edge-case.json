@@ -1,0 +1,157 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "1929d062de054e69da2d997db744ad3fae914a44",
+  "reviewed_tree": "046e54d05357d1ad291491bd86c922d6ade40e68",
+  "coverage": [
+    { "file": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts", "verdict": "reviewed", "note": "Read in full as the call sites of the round 1 fixes (D14, D16, D19, D20, D21, D22). They match the signatures of discover.ts, write.ts and staleness.ts." },
+    { "file": "integrations/specsmd/src/models/cli/discover.test.ts", "verdict": "reviewed", "note": "Lines 60-169 read, plus a grep for the property arbitraries. The all-unsupported profile written for an untiered list (lines 98-110) is the D2/D5 behaviour and is not reported." },
+    { "file": "integrations/specsmd/src/models/cli/discover.ts", "verdict": "reviewed", "note": "--available parsing drops empty items, and the empty result is now rejected in discover.ts:76-78 (D14). The text output echoes only validated ids and notes." },
+    { "file": "integrations/specsmd/src/models/cli/doctor.ts", "verdict": "reviewed", "note": "Deletion check: the removed inline age block is re-established by ageWarning (staleness.ts:164-187). The default of 30 days and the missing-discovered_at warning follow D11/AC-3 (vc-01-plan.md:168-173). Warnings are printed verbatim at doctor.ts:255-265 (see the finding on the run-record client)." },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "reviewed", "note": "Registration lines only." },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "reviewed", "note": "The command list was relaxed by approved conflict c-1598a44bd160. No production path." },
+    { "file": "integrations/specsmd/src/models/discover/candidates.test.ts", "verdict": "skipped", "note": "Only the untiered assertions were grepped. Test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/models/discover/candidates.ts", "verdict": "reviewed", "note": "Unchanged since round 1. The file is parsed before the list command runs. Reserved ids that pass the id pattern are now rejected after gathering and before any probe (discover.ts:157). Strict JSON list entries follow D2." },
+    { "file": "integrations/specsmd/src/models/discover/discover.ts", "verdict": "reviewed", "note": "The order is option checks, layers, descriptor, probe command, candidates with reserved-id check, probes, then the write, which keeps D3 and D16. --available ids that match no candidate are noted, and every candidate goes to unavailable_models per D9 (vc-01-plan.md:159-160); the question is listed in unknowns." },
+    { "file": "integrations/specsmd/src/models/discover/probe.test.ts", "verdict": "skipped", "note": "Only the property arbitrary was grepped. Test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/models/discover/probe.ts", "verdict": "reviewed", "note": "not-installed is now only for spawn ENOENT, and the empty-command ExecError maps to spawn-error (D18). Non-ExecError rejections are rethrown." },
+    { "file": "integrations/specsmd/src/models/discover/round1-findings.test.ts", "verdict": "reviewed", "note": "Read in full. Helpers runFile, unknownModel, projectWith and NOW are reused in the repro sketch." },
+    { "file": "integrations/specsmd/src/models/discover/staleness.test.ts", "verdict": "skipped", "note": "Amended by approved conflict c-0bacb8b3ad95 (record ts after discovered_at). Test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/models/discover/staleness.ts", "verdict": "reviewed", "note": "Keeping a record with no valid ts reportable for good follows D15 (vc-01-plan.md:265-266). Treating ENOENT/ENOTDIR as missing follows D17. Attributing client-less records to the doctor client follows D20. The future-date warning has no clock-skew tolerance, per D11. One finding: the record client is not validated." },
+    { "file": "integrations/specsmd/src/models/discover/test-helpers.ts", "verdict": "reviewed", "note": "Test helper. No production paths." },
+    { "file": "integrations/specsmd/src/models/discover/types.ts", "verdict": "reviewed", "note": "ProbeResult.reason gains spawn-error (D18), and probeValue handles it." },
+    { "file": "integrations/specsmd/src/models/discover/write.ts", "verdict": "reviewed", "note": "Comment-only and '---' documents are seeded (D19). Both writers run under withLock on memory-bank/ (D21), and its mkdir also closes the round 1 unknown about a missing memory-bank/. Leaving an absent available_models absent follows D9 (vc-03-implementation-notes.md:30). An explicit null root ('~') is still rejected by the writer, but D19 covers only empty documents. One info finding on the lock file left after a kill." },
+    { "file": "integrations/specsmd/testdata/models/discover/base/.specsmd/aidlc/model-catalog.yaml", "verdict": "reviewed", "note": "Fixture. Outside the discover fixtures, no catalogue in the repository has a non-null list_command (see unknowns)." },
+    { "file": "integrations/specsmd/testdata/models/discover/base/memory-bank/model-selection.local.yaml", "verdict": "reviewed", "note": "Fixture." },
+    { "file": "integrations/specsmd/testdata/models/discover/base/memory-bank/model-selection.yaml", "verdict": "reviewed", "note": "Fixture. Has a comment between clients, which is kept by the splice." },
+    { "file": "integrations/specsmd/testdata/models/discover/candidates/tiered-for-list.yaml", "verdict": "reviewed", "note": "Fixture." },
+    { "file": "integrations/specsmd/testdata/models/discover/candidates/valid.yaml", "verdict": "reviewed", "note": "Fixture." },
+    { "file": "integrations/specsmd/testdata/models/discover/candidates/with-failing.yaml", "verdict": "reviewed", "note": "Fixture." },
+    { "file": "integrations/specsmd/testdata/models/discover/scripts/fake-client.mjs", "verdict": "reviewed", "note": "Test double." },
+    { "file": "integrations/specsmd/testdata/models/discover/scripts/fake-list.mjs", "verdict": "reviewed", "note": "Test double." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/bolt.md", "verdict": "skipped", "note": "Process artifact with no code paths." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md", "verdict": "reviewed", "note": "Read as the specification (D1-D22)." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/vc-02-test-plan.md", "verdict": "reviewed", "note": "Read for the finding-to-test links (lines 68-106) and the properties list." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "Read for the round 1 fixes and deviations." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/conflicts.json", "verdict": "reviewed", "note": "Three approved test-wrong conflicts. None hides an unhandled path." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/findings.json", "verdict": "reviewed", "note": "Previous ledger. The state of each entry is in previous." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/gates/green-0-1.json", "verdict": "skipped", "note": "Generated gate output." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/gates/green-1-1.json", "verdict": "skipped", "note": "Generated gate output." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/gates/green-1-2.json", "verdict": "skipped", "note": "Generated gate output. Only the coverage summary was consulted." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/gates/red-0-1.json", "verdict": "skipped", "note": "Generated gate output." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/gates/red-1-1.json", "verdict": "skipped", "note": "Generated gate output." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/edge-case.json", "verdict": "reviewed", "note": "Round 1 report, read for its coverage notes and unknowns." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/functional.json", "verdict": "skipped", "note": "Report of another role." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/security.json", "verdict": "skipped", "note": "Report of another role." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-0e66bc094d75.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-252524aad60c.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-2ae9d9e3cb0a.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-5dabfcca150c.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-65644ce58576.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-8d9dc187a28a.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-b5e4bf60a8f1.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-c98c21b300a4.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-d724d62b5bfc.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/round-1/triage/f-d771cfc5ecff.independent.json", "verdict": "skipped", "note": "Triage verdict, a process record." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/state.json", "verdict": "skipped", "note": "Generated loop state." },
+    { "file": "memory-bank/bolts/model-resolution-discovery/verification/test-lock.json", "verdict": "skipped", "note": "Generated test lock." },
+    { "file": "memory-bank/intents/model-selection/units/model-resolution/construction-log.md", "verdict": "skipped", "note": "Process log with no code paths." }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-0e66bc094d75", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/discover.ts:76-78 rejects an --available list with no ids (exit 5) before loadLayers and any write." },
+    { "id": "f-252524aad60c", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/staleness.ts:191-204 and 226-229 skip a record whose ts is not later than the discovered_at of its client (D15)." },
+    { "id": "f-2ae9d9e3cb0a", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/discover.ts:95-103 and 157 reject FORBIDDEN_KEYS ids before probeModels at discover.ts:201-204, and --available ids at discover.ts:85-89. write.ts:327-339 builds models with Object.fromEntries." },
+    { "id": "f-5dabfcca150c", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/staleness.ts:44-66 and 109-113 collect unreadable or oversized paths, and staleness.ts:223 adds them as warnings. ENOENT/ENOTDIR stay silent." },
+    { "id": "f-65644ce58576", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts:297-320 adds examples with '_', '/' and a leading '.', ':' or '@', plus a property over the full pattern. The original arbitrary at discover.test.ts:703 is unchanged, but the gap is closed." },
+    { "id": "f-8d9dc187a28a", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/probe.ts:51-58 gives not-installed only for spawnErrorCode ENOENT. Other spawn failures become spawn-error." },
+    { "id": "f-b5e4bf60a8f1", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/write.ts:72-79 seeds a null or empty-scalar document with the schema key and moves the document comment onto the root." },
+    { "id": "f-c98c21b300a4", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts:267-280 adds the AC-4 property over output text and exit code. It is not listed under properties in vc-02-test-plan.md:68-71." },
+    { "id": "f-d724d62b5bfc", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/staleness.ts:225-232 reports records of every client and names the record client (reading A, D20)." },
+    { "id": "f-d771cfc5ecff", "state": "resolved", "evidence": "integrations/specsmd/src/models/discover/write.ts:206-215 and 256-264 run both read-modify-writes inside withLock on the directory of the file (D21)." }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Run-record client is used unvalidated: empty client and control text reach doctor",
+      "claim": "scanRunRecords accepts any string as the record client. An empty client is neither treated as missing (`??` keeps \"\") nor rejected, so the warning reads `(client )` and the record shares its dedupe key with client-less records. Newlines and escape characters in the field are printed verbatim by doctor. The model id of the same record is validated before it is echoed (D12).",
+      "trigger": "memory-bank/bolts/alpha/model-runs.jsonl holds {\"ts\":\"2026-10-12T00:00:00Z\",\"client\":\"\",\"model\":\"model-q\",\"outcome\":\"failed\",\"failure\":\"unknown-model\"}, and clients.client-a.discovered_at is 2026-10-10T00:00:00Z. staleness.ts:130 keeps client \"\", and staleness.ts:134 builds the key \"\\u0000model-q\", the same key a client-less record of model-q gets. staleness.ts:226 gives owner \"\" because \"\" ?? \"client-a\" is \"\". isActionable finds no clients[\"\"] and returns true. `aidlc-models doctor` prints `model model-q (client ): launch failed with an unknown model; run model discovery (model-setup)`. With \"client\":\"client-a\\n  model model-z (client client-a): launch failed ...\", the text output (doctor.ts:255-265) shows a forged extra warning line.",
+      "impact": "The maintainer gets a warning that names no client to rediscover. Whether a client-less record of the same model is attributed to the doctor client or to \"\" depends on which record is newer (staleness.ts:138-143). A record can also inject lines or terminal escapes into doctor output. The plan's trust boundary treats run records as untrusted and validates ids before stdout (vc-01-plan.md:222-224). Low because run records are written by the project's own tooling (design.md section 7) and doctor warnings never change the exit code. Raise if run records can come from contributors the maintainer does not control.",
+      "location": {
+        "file": "integrations/specsmd/src/models/discover/staleness.ts",
+        "line_start": 129,
+        "line_end": 130,
+        "symbol": "scanRunRecords",
+        "snippet": "typeof record[\"client\"] === \"string\" ? record[\"client\"] : null;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/discover/staleness.ts:129-130", "role": "source", "note": "Any string, including \"\" and text with control characters, becomes the record client." },
+        { "ref": "integrations/specsmd/src/models/discover/staleness.ts:125-128", "role": "missing-guard", "note": "The model gets a guard here and the client does not. Guard: `const raw = record[\"client\"]; if (raw !== undefined && raw !== null && (typeof raw !== \"string\" || !MODEL_ID_PATTERN.test(raw))) { continue; } const client = typeof raw === \"string\" ? raw : null;`. That skips a record with a malformed client the same way D12 skips a malformed model." },
+        { "ref": "integrations/specsmd/src/models/discover/staleness.ts:134", "role": "sink", "note": "An empty client and a missing client produce the same key `\\u0000<model>`." },
+        { "ref": "integrations/specsmd/src/models/discover/staleness.ts:226-232", "role": "sink", "note": "`??` keeps \"\" as owner, and the owner is interpolated into the warning text." },
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:255-265", "role": "sink", "note": "Warnings go verbatim to logger.warn and to the text output." },
+        { "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:179", "role": "spec", "note": "D12: a model id failing MODEL_ID_PATTERN is not echoed (record skipped)." },
+        { "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:222-224", "role": "spec", "note": "Run records are untrusted, and ids are validated before they reach stdout." },
+        { "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:278-280", "role": "spec", "note": "D20 introduced echoing the record client, without a validation rule." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "discovery-staleness-check#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// round1-findings.test.ts helpers: runFile, unknownModel, projectWith, NOW, makeTempDir\nit(\"a run record with an empty or malformed client is never echoed\", async () => {\n  const root = makeTempDir(\"aidlc-models-r2-client-\");\n  runFile(root, \"memory-bank/bolts/alpha/model-runs.jsonl\", [\n    unknownModel({ client: \"\", model: \"model-q\", ts: \"2026-10-12T00:00:00Z\" }),\n    unknownModel({ client: \"client-a\\n  model model-z (client client-a): forged\", model: \"model-r\", ts: \"2026-10-12T00:00:00Z\" }),\n    unknownModel({ client: \"\\u001b[2Kclient-a\", model: \"model-s\", ts: \"2026-10-12T00:00:00Z\" }),\n  ]);\n  const warnings = await discoveryWarnings({\n    root,\n    project: projectWith({ \"client-a\": \"2026-10-10T00:00:00Z\" }),\n    client: \"client-a\",\n    now: NOW,\n  });\n  expect(warnings.filter((w) => w.includes(\"(client )\"))).toEqual([]);\n  expect(warnings.filter((w) => /[\\u0000-\\u001f\\u007f]/.test(w))).toEqual([]);\n});"
+      },
+      "recommendation": "Validate the record client before using it as a key or echoing it, for example with the id rule D12 applies to the model. Skip or attribute a record whose client is empty or malformed, and never print it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "resource-leak",
+      "rule": null,
+      "title": "Lock file memory-bank/.lock survives a killed discover and is not git-ignored",
+      "claim": "withLock(dirname(file)) creates memory-bank/.lock and removes it only in a finally block. A discover process killed while it holds the lock (SIGKILL, or SIGINT/SIGTERM with Node's default handlers) leaves the file in a tracked directory. .gitignore does not list it, and a later `git add memory-bank` or `git add -A` commits it.",
+      "trigger": "An orchestrator timeout or Ctrl-C kills `aidlc-models discover --client client-a --candidates c.yaml` between tryCreate (fs-atomic.ts:198) and the unlink in finally (fs-atomic.ts:224-231). That window covers readTarget, parse, validate and writeAtomic with two fsyncs. memory-bank/.lock remains, and `git status` lists it as untracked. A writeAtomic temporary file `.model-selection.yaml.<pid>.<id>.tmp` can remain the same way.",
+      "impact": "Clutter in the shared memory-bank directory that can be committed by accident. The next discover run breaks the stale lock because its pid is dead (fs-atomic.ts:210-216), so no update is lost. If the pid has been reused by a live process, every discover run fails with a lock timeout (exit 1 after 10 s) until the lock is 1 h old. Info: no data is harmed.",
+      "location": {
+        "file": "integrations/specsmd/src/models/discover/write.ts",
+        "line_start": 212,
+        "line_end": 214,
+        "symbol": "writeProjectDiscovery",
+        "snippet": "return withLock(dirname(file), () =>"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/discover/write.ts:261-263", "role": "source", "note": "The personal writer takes the same lock." },
+        { "ref": "integrations/specsmd/src/shared/fs-atomic.ts:181", "role": "sink", "note": "The lock path is <dir>/.lock, so here memory-bank/.lock." },
+        { "ref": "integrations/specsmd/src/shared/fs-atomic.ts:224-231", "role": "sink", "note": "The lock is removed only in finally, which a killed process never reaches." },
+        { "ref": ".gitignore:8", "role": "missing-guard", "note": "Only memory-bank/model-selection.local.yaml is ignored in memory-bank/. Guard: add `memory-bank/.lock`, `memory-bank/.lock.*` and `memory-bank/.*.tmp`, or put the lock in an ignored directory." }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Keep lock and temporary files of the discover writers out of version control, either through an ignore rule or by locking in a directory that is already ignored.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which rule wins for a client whose descriptor has both list_command and probe_command when the client binary is missing: availability-probe#EC-1 (all probes failed:not-installed, exit 4) or D2 (list spawn failure, exit 5)? gatherCandidates runs the list command (discover.ts:142-145) before any probe, so EC-1 can never hold for such a client. With --personal, a developer without the client also cannot record that its models are unavailable, because an empty --available is now an error (D14).",
+      "why_unresolved": "No catalogue in the repository has a non-null list_command (only test fixtures do), so whether such clients will exist and which behaviour is wanted is a design decision."
+    },
+    {
+      "question": "Should an --available list whose ids match no candidate be rejected like the empty list of D14? Today `--personal --available model-typo` notes `not a candidate: model-typo` (discover.ts:212-217) and writes every candidate of the client to unavailable_models with exit 0 (discover.ts:218-229). That is the D9 rule, but it has the effect D14 was meant to prevent.",
+      "why_unresolved": "D9 (vc-01-plan.md:159-160) defines this behaviour explicitly, so changing it is a decision for the bolt owner, not an unhandled path."
+    },
+    {
+      "question": "Security overlap: besides the record client (reported), staleness.ts:32-33 prints directory names under memory-bank/bolts and memory-bank/intents in `run records <path> skipped: <reason>` warnings without filtering control characters. Can a cloned repository with a crafted directory name inject terminal escapes into doctor output?",
+      "why_unresolved": "The attacker analysis belongs to the security role. Triggering it also needs an unreadable or oversized run file in that directory."
+    }
+  ]
+}

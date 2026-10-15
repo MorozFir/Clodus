@@ -27,9 +27,9 @@ import {
   resolveStage,
 } from "../resolve/resolve.js";
 import type { ResolveContext } from "../resolve/types.js";
+import { discoveryWarnings } from "../discover/staleness.js";
 import { BOLTS_DIR, contextFor, loadLayers } from "./context.js";
 
-const DAY_MS = 86_400_000;
 const NONE = "-";
 
 export interface DoctorRow {
@@ -157,8 +157,8 @@ async function boltWarnings(root: string): Promise<string[]> {
   return warnings;
 }
 
-// EN: Warnings about the client: tiers without candidates and stale discovery.
-// RU: Предупреждения о клиенте: уровни без кандидатов и устаревшее обнаружение моделей.
+// EN: Warnings about the client: tiers without candidates.
+// RU: Предупреждения о клиенте: уровни без кандидатов.
 function clientWarnings(
   context: ResolveContext,
   client: string,
@@ -178,19 +178,6 @@ function clientWarnings(
         context.personal,
       ).length === 0,
   ).map((tier) => `client ${client}: tier ${tier} has no candidates`);
-  const at = Object.hasOwn(context.project.clients, client)
-    ? context.project.clients[client]?.discovered_at
-    : undefined;
-  const maxAge = context.project.discovery?.max_age_days;
-  if (at !== undefined && maxAge !== undefined) {
-    const parsed = Date.parse(at);
-    const days = Math.floor((Date.now() - parsed) / DAY_MS);
-    if (Number.isNaN(parsed)) {
-      warnings.push(`client ${client}: discovered_at is not a valid date`);
-    } else if (days > maxAge) {
-      warnings.push(`client ${client}: discovery is ${String(days)} days old`);
-    }
-  }
   return warnings;
 }
 
@@ -257,6 +244,11 @@ export const doctorCommand: CommandSpec = {
       ...new Set([
         ...clientWarnings(base, client, discovered),
         ...(await boltWarnings(layers.root)),
+        ...(await discoveryWarnings({
+          root: layers.root,
+          project: layers.project,
+          client,
+        })),
       ]),
     ].sort(byCode);
     const failed = rows.some((row) => row.flags.includes("failed"));

@@ -1,0 +1,65 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-b5e4bf60a8f1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:55-57",
+      "note": "Only a null or whitespace-only text is replaced by the schema seed; a comment-only or bare '---' text is parsed as is."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:74-78",
+      "note": "openDocument throws ModelConfigError 'the document must be a mapping' when document.contents is not a map; there is no branch for null or a null scalar."
+    },
+    {
+      "ref": "node_modules/yaml/dist/compose/composer.js:165-168",
+      "note": "Stream-level comment and newline tokens go to the prelude and start no document."
+    },
+    {
+      "ref": "node_modules/yaml/dist/compose/composer.js:212-219",
+      "note": "With no document in the stream, parseDocument (forceDoc true) yields new Document(undefined) without errors."
+    },
+    {
+      "ref": "node_modules/yaml/dist/doc/Document.js:55-56",
+      "note": "Document(undefined) sets contents to null, so isMap(document.contents) is false for a comment-only file."
+    },
+    {
+      "ref": "node_modules/yaml/dist/compose/compose-doc.js:34-36",
+      "note": "A bare '---' document gets an empty scalar node as contents, which is also not a map."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/check.ts:206-224",
+      "note": "The loader parses the same text, finds no error or warning, and returns document.toJS(), which is null."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/personal.ts:108-110",
+      "note": "validatePersonalSettings accepts a null value as empty settings, so loadLayers passes."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/project.ts:152-154",
+      "note": "validateProjectRules accepts a null value as empty rules, so the project file passes loading as well."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/discover.ts:169",
+      "note": "runDiscovery loads the layers first, then calls writePersonalAvailability (202) or writeProjectDiscovery (214), both of which call openDocument."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/errors.ts:44-58",
+      "note": "ModelConfigError carries exit code GATE_EXIT.CONFIG (5)."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/personal-availability-discovery.md:24",
+      "note": "AC-1 requires that available_models and unavailable_models of the existing local file are updated with other keys preserved; a comment-only file is a valid configuration for the loaders."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:152-154",
+      "note": "D8 reserves exit 5 for configuration or input errors, and the loaders do not treat a comment-only file as one."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a model file with only comments (or a bare '---') loads as empty settings but makes discover exit 5 at write.ts:74. The writer seeds only blank text (write.ts:55-57), the yaml composer gives a comment-only stream a Document with null contents (composer.js:212-219, Document.js:55-56), and openDocument then throws ModelConfigError with exit 5, while check.ts:224 together with personal.ts:108-110 and project.ts:152-154 accept the same text after loadLayers at discover.ts:169. So discover rejects a file that every loader accepts as valid, which breaks the AC-1 update of an existing local file and the D8 rule that exit 5 is only for configuration errors; write.ts is new in this bolt and the reported low severity fits a rare placeholder-file input."
+}

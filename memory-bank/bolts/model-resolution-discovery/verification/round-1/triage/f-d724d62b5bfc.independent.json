@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-d724d62b5bfc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:153-158",
+      "note": "unknown-model failures are filtered to item.client === null || item.client === client, and every warning is labelled with the doctor client, so a client-b record is dropped and a client-less record is attributed to the doctor client"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/doctor.ts:233-251",
+      "note": "doctor picks one client via chooseClient (default unless --client) and passes only that client to discoveryWarnings"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/discovery-staleness-check.md:25",
+      "note": "AC-2: any run record with an unknown-model failure leads to a warning when doctor runs; no restriction to the doctor client"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/requirements.md:245-246",
+      "note": "FR-14: doctor warns when a launch reports an unknown model, without a client restriction"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:168-179",
+      "note": "D11 scopes the age warnings to the doctor client; D12 asks for a warning per distinct (client, model) and states no client filter"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/requirements.md:59",
+      "note": "every run record carries its resolved client, so records of a second client exist in multi-client projects"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.test.ts:53-61",
+      "note": "the record helper fixes client client-a, so no test covers a record of another client or one without a client"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-03-implementation-notes.md:33",
+      "note": "the implementer records the per-client reading as their own decision, not one taken from the plan"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a plain doctor run gives no unknown-model warning for a run record of a client other than the one doctor checks. staleness.ts:154 keeps only records of the doctor client or with no client, and line 158 labels each warning with the doctor client; doctor.ts:233-251 passes in the single client it chose, so the trigger record for client-b gives no warning. AC-2 and FR-14 do not limit the warning to one client, and the plan's D12 asks for a warning per distinct (client, model) while only D11's age checks are scoped to the doctor client, so the criterion is ambiguous as reported, the code follows the narrower reading, no test separates the two readings, and low fits a choice the bolt owner has to make."
+}

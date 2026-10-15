@@ -1,0 +1,28 @@
+# EN: Fixture project rules with a comment and keys that discovery must preserve.
+# RU: Правила проекта для фикстуры с комментарием и ключами, которые обнаружение должно сохранить.
+schema: aidlc-models/v1
+default_client: client-a
+on_unavailable: nearest-higher
+discovery:
+  max_age_days: 30
+stages:
+  master.route: { tier: fast }
+constraints:
+  forbidden_models: [model-x]
+prices:
+  model-a: { input: 1, output: 2 }
+clients:
+  client-a:
+    discovered_at: 2020-01-01T00:00:00Z
+    tiers:
+      fast: { models: [old-model-a] }
+      standard: { models: [old-model-b] }
+      deep: { models: [old-model-c] }
+  # EN: A second client that discovery of client-a must not touch.
+  # RU: Второй клиент, которого обнаружение client-a не должно затрагивать.
+  client-b:
+    discovered_at: 2026-01-01T00:00:00Z
+    tiers:
+      fast: { models: [other-model-a] }
+      standard: { models: [other-model-b] }
+      deep: { unsupported: true }
