@@ -3,29 +3,38 @@ id: model-delegation-run-records
 unit: model-delegation
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - run-record-log
   - subagent-usage-capture
   - bolt-model-summary
   - cost-quality-report
-created: 2026-10-09T12:52:00Z
-started: 2026-10-14T20:05:00Z
-completed: null
-current_stage: verify
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T20:05:00.000Z
+completed: "2026-10-15T22:48:07Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-14T20:13:00Z
+    completed: 2026-10-14T20:13:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-14T20:50:00Z
+    completed: 2026-10-14T20:50:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-15T20:40:00Z
+    completed: 2026-10-15T20:40:00.000Z
     artifact: vc-03-implementation-notes.md
-requires_bolts: [model-resolution-cli]
-enables_bolts: [model-delegation-aidlc-wiring]
-requires_units: [model-resolution]
+  - name: verify
+    completed: 2026-10-15T22:46:00.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-15T22:48:07.000Z
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - model-resolution-cli
+enables_bolts:
+  - model-delegation-aidlc-wiring
+requires_units:
+  - model-resolution
 blocks: false
 complexity:
   avg_complexity: 2
@@ -38,7 +47,7 @@ models:
     source: rubric
     score: 8
     risk: []
-    rationale: "score 8 (2+2+2+2) -> medium"
+    rationale: score 8 (2+2+2+2) -> medium
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-run-records--model-selection

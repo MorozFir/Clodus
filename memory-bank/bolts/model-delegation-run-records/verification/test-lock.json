@@ -8,11 +8,47 @@
         "integrations/specsmd/src/models/runs/record.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts",
+        "integrations/specsmd/src/models/report/report.test.ts",
+        "integrations/specsmd/src/models/runs/log.test.ts",
+        "integrations/specsmd/src/models/runs/record.test.ts",
+        "integrations/specsmd/src/models/runs/summary.test.ts",
+        "integrations/specsmd/src/models/runs/transcript.test.ts"
+      ],
+      "findings": [
+        "f-06c3c5181785",
+        "f-1d4e3eea6726",
+        "f-25eec40051a2",
+        "f-2873804441d2",
+        "f-2c535b4723a2",
+        "f-4c487ccba1f7",
+        "f-6d72c3106553",
+        "f-b05acabaedce",
+        "f-c612ec35bbca",
+        "f-cdd39869a9b5",
+        "f-cdf88e85b61b",
+        "f-cf06168f7ba4",
+        "f-f49a61cda4f7"
+      ],
+      "kind": "extension"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "conflict": "c-81a30e4eb754",
+      "epoch": 4,
+      "files": [
+        "integrations/specsmd/src/models/runs/transcript.test.ts"
+      ],
+      "kind": "amendment"
     }
   ],
   "bolt": "model-delegation-run-records",
-  "created": "2026-10-14T21:00:25.942Z",
-  "epoch": 2,
+  "created": "2026-10-15T21:22:00.584Z",
+  "epoch": 4,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -5169,11 +5205,18 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/hook/subagent-usage.test.ts": {
-      "assertions": 48,
+      "assertions": 75,
       "names_source": "runner",
-      "sha256": "31b76e06a412e5b27dcfeda3ff87005f45beb21361027a0bc88558bd9f9794d1",
+      "sha256": "f1355c0ccd0fb2964a1ed8bc9c2b9aeae7e0c6bc79fda4b59ca5cb4f5dbbeccb",
       "skip_markers": 0,
       "tests": [
+        "cache tokens on subagent stop (review round 1, D14) > records the cache figures and a cost that prices them",
+        "observed model and notes on subagent stop (review round 1, D17, D18) > a note over 200 characters is clipped and the record is still written",
+        "observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line",
+        "one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before",
+        "one record per run on repeated stops (review round 1, D16) > a stop that adds no new usage line records nothing",
+        "one record per run on repeated stops (review round 1, D16) > lines without a message id are counted by position once",
+        "one record per run on repeated stops (review round 1, D16) > the counted message ids are kept per transcript in the state file next to the log",
         "usage capture on subagent stop > a blocked stop records nothing and the allowed second stop records a failed run",
         "usage capture on subagent stop > a capture failure goes to stderr and never changes the stop decision",
         "usage capture on subagent stop > an allowed stop with a valid output records a completed run",
@@ -5610,9 +5653,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/models/report/report.test.ts": {
-      "assertions": 129,
+      "assertions": 142,
       "names_source": "runner",
-      "sha256": "454a4227d2abc86d80fd4b2c55f0abf85ccbcbad571cb35f646babeee6dfe8a9",
+      "sha256": "a9f6897d0a7465f17685a97d6421f6a92e5760e421a19e933c0d8832634e0a69",
       "skip_markers": 0,
       "tests": [
         "buildReport > baseline reprices tokens at the first candidate of the tier",
@@ -5625,6 +5668,10 @@
         "priceOf > prices tokens per million at the observed model, else at the assigned one",
         "readQualitySignals > a bolt without verification files has no verification data",
         "readQualitySignals > counts gates, rounds, escalations and confirmed findings from verification files",
+        "report cache tokens (review round 1, D14) > a null cache figure counts zero in the cost",
+        "report cache tokens (review round 1, D14) > cost adds cache creation at 1.25 and cache read at 0.1 of the input price",
+        "report cache tokens (review round 1, D14) > report input tokens count input plus cache creation plus cache read",
+        "report cache tokens (review round 1, D14) > the rendered tables show the cache write and cache read columns",
         "report command > a baseline model without a price prints baseline cost unknown",
         "report command > a bolt without verification data is reported as such",
         "report command > an empty bolt prints an empty report with zero totals",
@@ -5636,7 +5683,11 @@
         "report command > rejects a baseline that is not a tier or has no candidate with exit 5",
         "report command > renders the same report as text from the report data",
         "report command > report prints cost per stage tier and model and quality signals",
-        "report command > reprices from the current price table"
+        "report command > reprices from the current price table",
+        "report price lookup by model match (review round 1, D15) > an observed id with a price wins over the assigned alias",
+        "report price lookup by model match (review round 1, D15) > the assigned alias prices a matching observed id without its own price",
+        "report price lookup by model match (review round 1, D15) > the assigned model does not price a mismatching observed id",
+        "report without a bolts directory (review round 1, D18) > an intent report treats a missing bolts directory as no bolts"
       ],
       "unresolved_titles": 0
     },
@@ -5832,9 +5883,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/models/runs/log.test.ts": {
-      "assertions": 58,
+      "assertions": 63,
       "names_source": "runner",
-      "sha256": "01a4375d02927f303fd4fd23c3fbdc60644a9df9d44b8146e3fa91a45b2ffec8",
+      "sha256": "3f0840aa5fd59acd3c0336d14615d20472a71344c22c9180193019eddfd80743",
       "skip_markers": 0,
       "tests": [
         "appendRunRecord > appends complete lines and keeps the earlier ones",
@@ -5849,6 +5900,9 @@
         "readRunRecords > rejects a line that is not JSON",
         "readRunRecords > returns an empty list for a missing file",
         "record schema constants > names the schema, the file and the line limit",
+        "run log cache tokens and blank lines (review round 1, D14, D18) > a record with cache token members in usage is valid and is kept by append and read",
+        "run log cache tokens and blank lines (review round 1, D14, D18) > append after a file without a final newline starts a new line",
+        "run log cache tokens and blank lines (review round 1, D14, D18) > read skips blank lines",
         "runsFileFor > places the log below the bolt or the intent",
         "serializeRunRecord > keeps non-ASCII text on one line",
         "serializeRunRecord > round-trips any valid record through the validator (property)",
@@ -5860,11 +5914,15 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/models/runs/record.test.ts": {
-      "assertions": 89,
+      "assertions": 106,
       "names_source": "runner",
-      "sha256": "3903471834b73475d80cc0e01f0b466e60522687cedd1a43f88f795ab6ae6e87",
+      "sha256": "bf4d9ae6c9720256fae0290e0afd767704cbcdc5fd14dc9943f22192db161a1f",
       "skip_markers": 0,
       "tests": [
+        "clipped capture notes (review round 1, D18) > a mismatch note over 200 characters is clipped and the record stays valid",
+        "model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch",
+        "model match and price lookup (review round 1, D15) > an assigned alias that is not a segment of the observed id is a mismatch",
+        "model match and price lookup (review round 1, D15) > the price of the assigned alias is used when the matching observed id has no price",
         "record command > an unresolvable stage keeps the record with null assignment fields and a note",
         "record command > computes the cost from the price of the assigned model",
         "record command > concurrent records leave complete lines",
@@ -5877,6 +5935,9 @@
         "record command > rejects bad targets, stage keys, token counts and option combinations with exit 5",
         "record command > takes record fields from the input file and lets command line options win",
         "record command > writes to the log of an intent with a null bolt",
+        "record command cache tokens (review round 1, D14) > record rejects a negative or fractional cache token option with exit 5",
+        "record command cache tokens (review round 1, D14) > record stores the cache token options in usage and omits them when absent",
+        "record command cache tokens (review round 1, D14) > record takes cache figures from the Orca usage object in both spellings",
         "record command with Orca usage > an Orca failure leaves usage null with a note and does not change the exit code",
         "record command with Orca usage > explicit token options win over the Orca figures",
         "record command with Orca usage > reads the other documented usage locations and camel-case names",
@@ -5895,9 +5956,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/models/runs/summary.test.ts": {
-      "assertions": 58,
+      "assertions": 73,
       "names_source": "runner",
-      "sha256": "a17a3945ee3202ccb44e3f82d3ab9ded54e789c80dd55c7562081d5b8f54a9b8",
+      "sha256": "470b32c1c81e5a30ba9bd170f207e88b73eca5a5cbe7c99d8c5dbee9198241e8",
       "skip_markers": 0,
       "tests": [
         "model usage summary > applying the summary twice equals applying it once and keeps the text outside the markers (property)",
@@ -5907,6 +5968,12 @@
         "model usage summary > sorts rows by stage and then by executor",
         "model usage summary > summary table is placed between the markers",
         "model usage summary > uses the observed model, shows a missing value as a dash and groups equal rows",
+        "summary cache tokens, cells and markers (review round 1, D14, D18) > a body with a lone start marker is repaired by the command and stays stable",
+        "summary cache tokens, cells and markers (review round 1, D14, D18) > a cell replaces CR and LF by a space and keeps one row per group",
+        "summary cache tokens, cells and markers (review round 1, D14, D18) > a start marker without an end marker gives exactly one section",
+        "summary cache tokens, cells and markers (review round 1, D14, D18) > an end marker before the start marker gives exactly one section",
+        "summary cache tokens, cells and markers (review round 1, D14, D18) > the Tokens column counts input, cache creation and cache read tokens and the output",
+        "summary cache tokens, cells and markers (review round 1, D14, D18) > two pairs of markers give exactly one section",
         "summary command > a bolt without records gets the no delegations row",
         "summary command > refuses a missing bolt with exit 5 and an invalid record line with exit 5",
         "summary command > running the command again replaces the table after new records",
@@ -5924,9 +5991,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/models/runs/transcript.test.ts": {
-      "assertions": 14,
+      "assertions": 18,
       "names_source": "runner",
-      "sha256": "94b884904ef083e4c0c8c4a7e2e8be42ae8f170a7cbf1604a142b57310aee48e",
+      "sha256": "1e1514ce5aad215e600206e76a8b0f6c280b17c1cd2c83c42269c54bca46863a",
       "skip_markers": 0,
       "tests": [
         "readTranscriptUsage > counts lines without a message id individually",
@@ -5936,7 +6003,10 @@
         "readTranscriptUsage > skips unknown and invalid lines and ignores the synthetic model",
         "readTranscriptUsage > sums the tokens of any set of distinct messages in any order (property)",
         "readTranscriptUsage > sums the usage of different models and lists them in order of appearance",
-        "readTranscriptUsage > usage is summed per message id"
+        "readTranscriptUsage > usage is summed per message id",
+        "readTranscriptUsage cache tokens (review round 1, D14) > deduplicates cache figures by message id and counts a missing member as zero",
+        "readTranscriptUsage cache tokens (review round 1, D14) > for any distinct messages the cache figures are the sums over the messages",
+        "readTranscriptUsage cache tokens (review round 1, D14) > sums cache creation and cache read tokens next to input and output"
       ],
       "unresolved_titles": 0
     },

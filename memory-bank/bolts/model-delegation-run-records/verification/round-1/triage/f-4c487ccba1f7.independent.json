@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-4c487ccba1f7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/transcript.ts:82-90",
+      "note": "a model is pushed only if !models.includes(model), so the list keeps first-appearance order and a model seen again later is not moved to the end"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/capture.ts:83",
+      "note": "observedModel: transcript.models.at(-1) ?? null takes the last distinct model, so usage lines a, b, a yield b"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:163-164",
+      "note": "D7: message.model of the usage lines gives the observed model (the last one)"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/vc-03-implementation-notes.md:40-42",
+      "note": "Deviations: None from the plan, while line 60 states the first-appearance rule"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the observed model is the model of the last usage line, as plan D7 states, or the last entry of a first-appearance-deduplicated list. transcript.ts:82-90 appends a model only on its first appearance and capture.ts:83 takes models.at(-1), so a transcript whose usage lines use model-a, model-b, model-a records observed_model model-b instead of model-a. This deviates from D7 (the last one) without being listed under Deviations, and the reported low severity fits a rare switch-and-return case."
+}
