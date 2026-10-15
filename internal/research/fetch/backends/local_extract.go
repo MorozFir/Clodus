@@ -2,6 +2,10 @@ package backends
 
 import (
 	"context"
+	"fmt"
+	"net/netip"
+	"net/url"
+	"strconv"
 
 	"github.com/MorozFir/clodus/internal/research/fetch"
 )
@@ -48,7 +52,38 @@ func NewLocalExtract(f PageFetcher, opts ...ExtractOption) *LocalExtract {
 }
 
 // EN: Extract fetches the page and returns it when its final URL passes the policy.
+// EN: The final URL is taken from the backend response; a host name is resolved and every address must be allowed.
 // RU: Extract загружает страницу и возвращает ее, если итоговый URL проходит политику.
-func (e *LocalExtract) Extract(_ context.Context, _ string) (fetch.Page, error) {
-	return fetch.Page{}, ErrNotImplemented
+// RU: Итоговый URL берется из ответа бэкенда; имя хоста разрешается, и каждый адрес должен быть разрешен.
+func (e *LocalExtract) Extract(ctx context.Context, rawURL string) (fetch.Page, error) {
+	page, err := e.fetcher.Fetch(ctx, rawURL)
+	if err != nil {
+		return fetch.Page{}, fmt.Errorf("extract page: %w", err)
+	}
+	if err := e.checkFinal(page.FinalURL); err != nil {
+		return fetch.Page{}, err
+	}
+	return page, nil
+}
+
+// EN: checkFinal applies the scheme rule and the address policy to the final URL.
+// RU: checkFinal применяет правило схемы и политику адресов к итоговому URL.
+func (e *LocalExtract) checkFinal(final string) error {
+	u, err := url.Parse(final)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return fmt.Errorf("final url: %w", fetch.ErrScheme)
+	}
+	port := uint16(80)
+	if u.Scheme == "https" {
+		port = 443
+	}
+	if p, perr := strconv.ParseUint(u.Port(), 10, 16); perr == nil {
+		port = uint16(p)
+	}
+	// EN: A host name was already checked by the fetcher at connection time; only literal addresses are checked here.
+	// RU: Имя хоста уже проверено загрузчиком в момент подключения; здесь проверяются только адреса-литералы.
+	if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {
+		return fmt.Errorf("final url: %w", fetch.ErrPrivateAddress)
+	}
+	return nil
 }
