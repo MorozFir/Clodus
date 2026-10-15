@@ -2,11 +2,11 @@
 id: verification-loop-role-models
 unit: model-delegation
 intent: model-selection
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:52:00Z
+created: 2026-10-09T12:52:00.000Z
 assigned_bolt: model-delegation-aidlc-wiring
-implemented: false
+implemented: true
 ---
 
 # Story: verification-loop-role-models

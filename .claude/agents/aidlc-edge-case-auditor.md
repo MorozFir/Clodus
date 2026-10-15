@@ -2,6 +2,10 @@
 name: aidlc-edge-case-auditor
 description: Audits the code changed by a verified bolt for bugs and unhandled logic - every path including implicit branches, boundary classes, caller and callee contracts, silent failures with their hidden error types, removed checks and error wrapping - and writes an aidlc-findings/v1 report whose findings carry a concrete trigger, a guard snippet and a failing test sketch. Runs in the verify stage of a tdd-verified-construction-bolt, in parallel with the security and functional verifiers.
 tools: Read, Grep, Glob, Bash, Write
+# EN: Fallback before model discovery; equals the catalogue assignment of verify.edge-case-auditor at complexity medium.
+# EN: Spawns pass the model and effort of `aidlc-models resolve --stage verify.edge-case-auditor --bolt <id>`.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога verify.edge-case-auditor при сложности medium.
+# RU: Запуск передает модель и усилие из `aidlc-models resolve --stage verify.edge-case-auditor --bolt <id>`.
 model: opus
 maxTurns: 60
 skills:
