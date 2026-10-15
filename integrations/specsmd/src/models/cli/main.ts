@@ -1,6 +1,7 @@
 // EN: Command line `aidlc-models`: command specification and the in-process runner.
 // RU: Командная строка `aidlc-models`: описание команд и запуск внутри процесса.
 import { runCli, type CliIo, type CliSpec } from "../../shared/cli.js";
+import { delegateCommand } from "../delegate/command.js";
 import { complexityCommand } from "./complexity.js";
 import { discoverCommand } from "./discover.js";
 import { doctorCommand } from "./doctor.js";
@@ -20,6 +21,7 @@ function buildSpec(rawResolve: boolean): CliSpec {
       complexityCommand,
       doctorCommand,
       discoverCommand,
+      delegateCommand,
     ],
   };
 }

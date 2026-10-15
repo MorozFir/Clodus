@@ -1,0 +1,1019 @@
+{
+  "bolt": "model-delegation-executors",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "06f095403e22c2e6a2eea13a7d3a5b7335d4aff732662b9e071fbfdf5598fef8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5c699898810c",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:16:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:22:46Z",
+          "detail": "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate failed start > names the first non-empty stderr line when stderr starts with blank lines",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-06f095403e22",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "lost-error-context",
+        "claim": "Only stderr line 0 is kept; when Orca writes a leading blank line or a warning before the error, the reported failure has no or the wrong reason.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: `const line = result.stderr.split(\"\\n\").map((l) => l.trim()).find((l) => l !== \"\") ?? \"\";`",
+            "ref": "integrations/specsmd/src/models/delegate/delegate.ts:145",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The orchestrator and the human see a failed launch without its cause and must rerun the command by hand. Lower if Orca never emits leading blank lines.",
+        "location": {
+          "file": "integrations/specsmd/src/models/delegate/delegate.ts",
+          "line_end": 150,
+          "line_start": 144,
+          "snippet": "const line = result.stderr.split(\"\\n\")[0]?.trim() ?? \"\";",
+          "symbol": "launchOrca"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report the first non-empty stderr line (or a bounded tail) of the failed start.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reports the first non-empty stderr line of a failed worker-start\", async () => {\n  const root = makeDelegateRoot({ orca: \"fail-start\", stderr: \"\\nerror: worktree not registered\\n\" });\n  await expect(launchOrca(decisionFor(root), { cwd: root, env: stubEnv(root) })).rejects.toThrow(/exited 1: error: worktree not registered/);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "delegation-e2e-scenarios#EC-1",
+        "title": "worker-start failure drops stderr when its first line is blank",
+        "trigger": "Stub or real `orca orchestration worker-start` exits 1 with stderr \"\\nerror: worktree not registered\\n\"; split(\"\\n\")[0] is \"\", so the message is `orca worker-start failed: exited 1` without the cause."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate failed start > names the first non-empty stderr line when stderr starts with blank lines"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-06f095403e22.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "196e8c0b7d07621ab0c3ad3448bf5989dc96bf32e452a1a3f57be70c520fde33",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f47c029f0f7a",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:16:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:22:46Z",
+          "detail": "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate probe for a client without the orca kind > runs no orca probe and adds no unreachable note",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-196e8c0b7d07",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "wantsProbe ignores descriptor.executor_kinds, so a client without `orca` still pays up to two 5 s probe timeouts and its subagent decision carries an `orca unreachable: ...` note for an executor it can never use.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: add `&& descriptor.executor_kinds.includes(\"orca\")` to wantsProbe (for executor `orca` the existing selectExecutor error already names the missing kind).",
+            "ref": "integrations/specsmd/src/models/delegate/delegate.ts:55-58",
+            "role": "missing-guard"
+          },
+          {
+            "note": "selectExecutor checks hasOrca only after the probe already ran.",
+            "ref": "integrations/specsmd/src/models/delegate/executor.ts:147-148",
+            "role": "source"
+          },
+          {
+            "note": "probe notes are appended to the decision notes.",
+            "ref": "integrations/specsmd/src/models/delegate/delegate.ts:112",
+            "role": "sink"
+          }
+        ],
+        "impact": "The orchestrator waits up to 10 s per delegation and sees a misleading note suggesting Orca should have been used; the decision itself is correct. Higher if delegation runs per stage in a long loop.",
+        "location": {
+          "file": "integrations/specsmd/src/models/delegate/delegate.ts",
+          "line_end": 61,
+          "line_start": 55,
+          "snippet": "executor !== \"subagent\";",
+          "symbol": "delegateStage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Probe only when the client profile can use an Orca executor.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not probe Orca for a client without the orca kind\", async () => {\n  const root = makeDelegateRoot({ executorKinds: [\"subagent\"], orca: \"recording\" });\n  const decision = await delegateStage({ cwd: root, env: stubEnv(root), stage: \"verify.implementer\", bolt: BOLT, client: undefined, sessionModel: undefined, spec: undefined });\n  expect(decision.executor).toBe(\"subagent\");\n  expect(readRecordedArgv(root)).toEqual([]);\n  expect(decision.notes.some((n) => n.startsWith(\"orca unreachable\"))).toBe(false);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "executor-selection#AC-2",
+        "title": "Orca is probed for clients whose profile has no orca executor kind",
+        "trigger": "Client profile with `executor_kinds: [subagent]`, personal executor absent (auto), an alias model, and `orca` missing or hanging on PATH: delegate runs `orca status --json` (up to 5000 ms, then `orca worktree current --json` if the first answers) and returns executor subagent with note `orca unreachable: binary not found` or `... timed out after 5000 ms`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate probe for a client without the orca kind > runs no orca probe and adds no unreachable note"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-196e8c0b7d07.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "2a5befbc2a6fb6f81d56dd3e5114d8fd87f6fd852f4510a981002530059438b9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "38859e1afc78",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:16:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:22:46Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:55:14Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-2a5befbc2a6f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "checkAgentCall denies an Agent call that omits model and carries an effort different from the resolved client effort, while plan D8 allows such a call with updatedInput (model added, effort added only when absent), and the implementation notes state the effort check works 'as D8 describes' and list no deviations.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "D8: model absent -> allow with updatedInput; effort added only when tool_input.effort is absent",
+            "ref": "memory-bank/bolts/model-delegation-executors/vc-01-plan.md:136-137",
+            "role": "spec"
+          },
+          {
+            "note": "claim: effort check denies 'as D8 describes'; Deviations: None (line 40)",
+            "ref": "memory-bank/bolts/model-delegation-executors/vc-03-implementation-notes.md:34",
+            "role": "source"
+          },
+          {
+            "note": "effort deny tested only with model equal to the resolved one",
+            "ref": "integrations/specsmd/src/hook/agent-rules.test.ts:145",
+            "role": "test"
+          }
+        ],
+        "impact": "Behavior differs from the fixed design decision without a recorded deviation; the deny is stricter than D8 and arguably closer to the story goal of enforcing model and effort, so no role runs on a wrong model, but the bolt owner should confirm which behavior is intended. No test covers the model-absent, effort-given case, so either behavior could change unnoticed.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/agent-rules.ts",
+          "line_end": 117,
+          "line_start": 109,
+          "snippet": "given[\"effort\"] !== effort",
+          "symbol": "checkAgentCall"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner choose between the D8 behavior and the stricter deny; then either align the code or record the deviation in the notes, and lock the chosen behavior with a test for the model-absent, effort-given case.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('handles a call without model but with a different effort as decided', async () => {\n  const root = makeDelegateRepo();\n  const decision = await checkAgentCall(\n    agentCall(root, { ...IMPLEMENTER, effort: 'h' }),\n    root,\n    discoverActive(root),\n  );\n  // D8 reading: allow with updatedInput keeping the given effort\n  expect(decision).toEqual({ kind: 'update', updatedInput: { ...IMPLEMENTER, effort: 'h', model: 'mira' } });\n  // or, if the stricter behavior is kept: expect(decision.kind).toBe('deny') and record the deviation\n});"
+        },
+        "rule": "subagent-model-guard-hook#AC-1",
+        "severity": "low",
+        "spec_ref": "subagent-model-guard-hook#AC-1",
+        "title": "Agent call without model but with a different effort is denied, unlike plan D8",
+        "trigger": "Active bolt, resolved model mira and client_effort m; hook input tool_input {subagent_type: 'aidlc-implementer', prompt: 'x', effort: 'h'} (no model). Observed: deny 'aidlc-implementer must run with effort m ...'. D8 reading: allow with updatedInput {subagent_type, prompt, effort: 'h', model: 'mira'}."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decided in plan D11: the stricter deny of an effort mismatch without a model is kept and D8 amended; locked by test agent-rules-extra.test.ts (not-reproduced repro, behaviour already correct); implementation notes record the deviation",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2a5befbc2a6f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "2e678f24d9806c04116ab08c18059d82c3f4067fa0537c12a4dddea410e618ae",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d0f7a5256e4c",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:16:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:22:46Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:55:14Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-2e678f24d980",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "Design section 6 states that effort set through updatedInput is checked in delegation-e2e-scenarios, but test/models-e2e/delegation.test.ts exercises only the aidlc-models delegate command and never the Agent branch of the hook.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "effort through updatedInput 'is checked in delegation-e2e-scenarios'",
+            "ref": "memory-bank/intents/model-selection/design.md:243-244",
+            "role": "spec"
+          },
+          {
+            "note": "e2e scenarios cover only the delegate command",
+            "ref": "integrations/specsmd/test/models-e2e/delegation.test.ts:76",
+            "role": "test"
+          }
+        ],
+        "impact": "The design's only stated check that effort reaches the subagent through updatedInput is absent; unit tests cover the hook output shape, so the gap is the end-to-end statement only. Would rise if the effort key in updatedInput turns out to be rejected or ignored by the client.",
+        "location": {
+          "file": "integrations/specsmd/test/models-e2e/delegation.test.ts",
+          "line_end": 75,
+          "line_start": 75,
+          "snippet": "describe(\"delegation e2e\", () => {",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether the e2e check of effort through updatedInput belongs to this bolt or to model-delegation-aidlc-wiring, and add an e2e scenario that runs the hook against the fixture layers where it is assigned.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('fills model and effort of an aidlc role through the hook', async () => {\n  const root = makeDelegateRepo({ personal: PERSONAL });\n  const out = await runHookPreToolUse({ tool_name: 'Agent', cwd: root, tool_input: { subagent_type: 'aidlc-implementer', prompt: 'x' } });\n  expect(JSON.parse(out).hookSpecificOutput.updatedInput).toMatchObject({ model: 'mira', effort: 'h' });\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Design defers the updatedInput effort check to delegation e2e, which never runs the hook",
+        "trigger": "Read design.md:243-244 and delegation.test.ts:75-181: no runHook or preToolUse call and no assertion on effort in updatedInput."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Decided in plan D12: e2e scenario test/models-e2e/hook-agent.test.ts runs the hook entry against fixture layers and asserts updatedInput with the resolved model and client effort",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2e678f24d980.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "46262292a8bd404328e6dc366c72cc75b26ba3aec96eedfeb5a3598523d9b1f0",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "a0691889c7df",
+      "history": [
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T21:55:15Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-46262292a8bd",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of the main session (precedent G4: capability gate)",
+          "gain": "launch aidlc-* subagents without the confirmation the user configured"
+        },
+        "category": "capability-escalation",
+        "claim": "When the Agent guard fills in model/effort it prints permissionDecision \"allow\" with updatedInput, which in Claude Code bypasses the permission system, so a user ask rule on Agent calls of aidlc-* roles is no longer consulted.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "model-initiated Agent call without model/effort produces an update decision",
+            "ref": "integrations/specsmd/src/hook/agent-rules.ts:123-130",
+            "role": "source"
+          },
+          {
+            "note": "update decision printed as updateDocument",
+            "ref": "integrations/specsmd/src/hook/hook-cli.ts:67-68",
+            "role": "sink"
+          },
+          {
+            "note": "fixed allow; the completion could use permissionDecision ask (supported with updatedInput) or leave the decision to the permission system",
+            "ref": "integrations/specsmd/src/hook/output.ts:28",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The model can launch aidlc-* subagents that the user wanted to confirm; the subagents keep their own tool guards, so impact is limited to bypassing the confirmation. Raised if deny rules are also skipped by hook allow in the deployed client version; lowered to info if the client still evaluates ask/deny rules after a hook allow, or if the matcher never includes Agent (D9 deferral).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/output.ts",
+          "line_end": 31,
+          "line_start": 22,
+          "snippet": "permissionDecision: \"allow\",",
+          "symbol": "updateDocument"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the model completion not widen permissions: emit updatedInput without overriding a user ask/deny rule (for example permissionDecision ask when a rule may apply, or confirm the client keeps evaluating permission rules after a hook allow) and record the decision.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-284",
+        "severity": "low",
+        "spec_ref": "subagent-model-guard-hook#AC-1",
+        "title": "Agent guard completion answers permissionDecision allow, skipping permission rules",
+        "trigger": "A user configures an ask (or deny) permission rule for Agent / a specific aidlc-* subagent; while a bolt is active the session calls Agent with subagent_type aidlc-implementer and no model; checkAgentCall returns kind update (agent-rules.ts:123-130), hook-cli prints updateDocument (hook-cli.ts:68) with permissionDecision allow (output.ts:28) and the call runs without the prompt."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "model-delegation-aidlc-wiring (before enabling the Agent matcher): decide whether the model completion should answer permissionDecision ask or omit the decision so user permission rules on Agent calls stay in force; adjust src/hook/output.ts updateDocument in a follow-up code change",
+        "kind": "deferred",
+        "rationale": "Low, advisory (round 2); the guard is not active until the Agent matcher is added to .claude/settings.json by model-delegation-aidlc-wiring; no extra round left",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "556717bcb7237bd4936e8863fc8da0273f89d4316b0c260e2ea185b7cadea363",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7e04cb3e7acb",
+      "history": [
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T21:55:16Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-556717bcb723",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "lost-error-context",
+        "claim": "When the probe ran and Orca is unreachable and no subagent applies, selectExecutor throws a DelegationError whose message omits probe.notes, and the decision with the notes is never printed, so the reason Orca was unreachable (binary not found, timeout, exit code, no worktree) is lost.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Guard: append the probe reason, e.g. `const probeReason = probe !== null && !probe.reachable ? ` (${probe.notes.join(\"; \")})` : \"\";` and end the message with `an Orca runtime is needed${probeReason}`.",
+            "ref": "integrations/specsmd/src/models/delegate/executor.ts:169-176",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the explicit-orca branch already includes probe.notes in its message; the auto branch does not",
+            "ref": "integrations/specsmd/src/models/delegate/executor.ts:153",
+            "role": "source"
+          },
+          {
+            "note": "probe notes reach the output only through the returned decision, which is not produced when selectExecutor throws",
+            "ref": "integrations/specsmd/src/models/delegate/delegate.ts:119",
+            "role": "sink"
+          },
+          {
+            "note": "orca status times out -> unreachable, note recorded",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/executor-selection.md:47",
+            "role": "spec"
+          }
+        ],
+        "impact": "The orchestrator and the human see that an Orca runtime is needed but not why the probe failed (missing binary vs. timeout vs. worktree not registered) and must rerun the orca commands by hand; the executor-selection EC 'orca status times out | unreachable, note recorded' is followed on the subagent path only. Higher if the orchestrator automates recovery from the exit message.",
+        "location": {
+          "file": "integrations/specsmd/src/models/delegate/executor.ts",
+          "line_end": 176,
+          "line_start": 169,
+          "snippet": "`stage ${assignment.stage} cannot be delegated on model ${assignment.model}: ${reason}; an Orca runtime is needed`,",
+          "symbol": "selectExecutor"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Include the probe notes in the exit-3 message whenever a probe ran and was unreachable, as the explicit-orca branch already does.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"names the probe reason when Orca is unreachable and no subagent applies\", () => {\n  expect(() =>\n    selectExecutor({\n      assignment: assignmentWith({ model: \"vega-2\" }),\n      descriptor: { ...DESCRIPTOR, executor_kinds: [\"orca\", \"subagent\"], native_model_kind: \"alias\" },\n      executor: undefined,\n      interactive: false,\n      sessionModel: undefined,\n      probe: { reachable: false, notes: [\"orca unreachable: orca status timed out after 5000 ms\"] },\n    }),\n  ).toThrow(/an Orca runtime is needed.*timed out after 5000 ms/);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "executor-selection#AC-2",
+        "title": "Exit 3 after an unreachable Orca probe drops the probe reason",
+        "trigger": "Personal executor auto, client profile with executor_kinds [orca, subagent] and native_model_kind alias, a stage resolving to a provider id such as a model with a dash, and `orca status --json` timing out: probeOrca returns notes [\"orca unreachable: orca status timed out after 5000 ms\"], selectExecutor reaches line 174 and the command exits 3 with 'stage ... cannot be delegated on model ...: the model is not accepted by a native subagent; an Orca runtime is needed' and no timeout reason."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Next code change of src/models/delegate: include the probe notes (reason Orca is unreachable) in the DelegationError message of selectExecutor",
+        "kind": "deferred",
+        "rationale": "Low, advisory (round 2): diagnostics only, the exit code and the decision are correct; no extra round left",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "5659302e4c78350f38952f0510cc6573d7067a38d57965ad60320ab790b35522",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "620d631c2af3",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:17:16Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5659302e4c78",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "criterion-wording",
+        "claim": "executor-selection#AC-2 says an unreachable Orca leads to subagent when possible, without a condition on the personal executor, while plan D2 and the code exit 3 for an explicit executor: orca even when a subagent would qualify.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "AC-2 text",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/executor-selection.md:25",
+            "role": "spec"
+          },
+          {
+            "note": "D2 step 3: explicit orca with unreachable probe -> DelegationError",
+            "ref": "memory-bank/bolts/model-delegation-executors/vc-01-plan.md:71-73",
+            "role": "spec"
+          }
+        ],
+        "impact": "No defect against the plan, which fixed this case (D2: no silent fallback for an explicit choice); the story text alone reads otherwise and should be tightened in the next inception.",
+        "location": {
+          "file": "integrations/specsmd/src/models/delegate/executor.ts",
+          "line_end": 158,
+          "line_start": 151,
+          "snippet": "if (choice === \"orca\") {",
+          "symbol": "selectExecutor"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Qualify AC-2 with 'personal executor auto or subagent' and add a criterion for the explicit orca choice in the next inception.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "executor-selection#AC-2",
+        "severity": "info",
+        "spec_ref": "executor-selection#AC-2",
+        "title": "AC-2 wording does not cover an explicit executor: orca with Orca unreachable",
+        "trigger": "Personal executor: orca, Orca unreachable, client with subagent kind and an alias model: exit 3 instead of a subagent decision."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Next inception of model-selection: qualify executor-selection#AC-2 with 'personal executor auto or subagent' and add a criterion for an explicit executor: orca with Orca unreachable (exit 3)",
+        "kind": "deferred",
+        "rationale": "Plan D2 deliberately exits 3 for an explicit personal executor: orca with Orca unreachable (no silent fallback for an explicit choice); the story wording of executor-selection#AC-2 is to be qualified, not the code",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "bdb6736ac4f9dc0b1b168f3e1027e9948abeadc70d8b481829632de2b4ee11b9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "e63e6219a409",
+      "history": [
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T21:55:17Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-bdb6736ac4f9",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The catch around the lazy import denies any Agent call, including non-aidlc subagents and calls in a worktree without an active bolt, because the import runs before the subagent_type and active-bolt checks that decide whether the guard applies.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: before the import, `const type = input.toolInput[\"subagent_type\"]; if (typeof type !== \"string\" || !type.startsWith(\"aidlc-\")) return ALLOW; const views = discoverActive(agentRoot, env.stderr); if (views.length === 0) return ALLOW;` then import and call checkAgentCall(input, agentRoot, views).",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:47-52",
+            "role": "missing-guard"
+          },
+          {
+            "note": "catch denies unconditionally",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:64-69",
+            "role": "sink"
+          },
+          {
+            "note": "the applicability checks live behind the import",
+            "ref": "integrations/specsmd/src/hook/agent-rules.ts:38-45",
+            "role": "source"
+          },
+          {
+            "note": "no active bolt or a non-aidlc-* subagent -> allow without changes",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-model-guard-hook.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every subagent of the session is blocked, including ones the story says are allowed unchanged, with a reason that wrongly claims a bolt is active. Rare in a healthy install; higher if the hook runs from a worktree with a stale or partial build.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+          "line_end": 70,
+          "line_start": 57,
+          "snippet": "const { checkAgentCall } = await import(\"./agent-rules.js\");",
+          "symbol": "preToolUse"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide applicability (aidlc-* type, at least one active bolt) before loading the rules module, so only a guarded call fails closed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"allows a non-aidlc Agent call when the rules module cannot load\", async () => {\n  vi.doMock(\"./agent-rules.js\", () => { throw new Error(\"Cannot find package 'yaml'\"); });\n  const { preToolUse } = await import(\"./pre-tool-use.js\");\n  const root = makeRepoWithoutActiveBolt();\n  const decision = await preToolUse(agentInput(root, { subagent_type: \"Explore\", prompt: \"x\" }), hookEnv());\n  expect(decision).toEqual({ kind: \"allow\" });\n});"
+        },
+        "rule": "subagent-model-guard-hook#AC-3",
+        "severity": "low",
+        "spec_ref": "subagent-model-guard-hook#AC-3",
+        "title": "Failed lazy import of the Agent rules denies every Agent call",
+        "trigger": "A worktree whose dist/hook/agent-rules.js or one of its transitive imports (models config, the `yaml` package) fails to load, e.g. node_modules incomplete after a partial install: an Agent call with subagent_type 'Explore' and no active bolt reaches line 58, the import rejects, and line 67 returns deny '... it is denied while a bolt is active'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Next code change of src/hook/pre-tool-use.ts: check subagent_type prefix aidlc- and active bolts before the lazy import so an import failure denies only guarded calls",
+        "kind": "deferred",
+        "rationale": "Low, advisory (round 2): only a broken installation fails the lazy import; failing closed is the D8 policy, the over-broad scope affects non-aidlc Agent calls only in that case; no extra round left",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "e3eb20bd0ea21acf87684a978677b68f65eea652cfb8894bc3b133dcd02bfa3a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "312c17a4f0e6",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:16:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:22:46Z",
+          "detail": "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for an empty string, integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for spaces only, integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for a tab and a space, integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 for an empty spec in a dry run without printing an array",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-e3eb20bd0ea2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "An empty --spec value is not rejected; resolve(cwd, \"\") returns the command cwd, so the worker-start array carries a directory as --spec and the Orca worker is launched without a usable brief.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: `if (options.spec !== undefined && options.spec.trim() === \"\") { throw new ModelsInputError(\"--spec must not be empty\"); }` before computing the brief path.",
+            "ref": "integrations/specsmd/src/models/delegate/delegate.ts:80-92",
+            "role": "missing-guard"
+          },
+          {
+            "note": "getString returns the empty string as given.",
+            "ref": "integrations/specsmd/src/shared/cli.ts:247-254",
+            "role": "source"
+          },
+          {
+            "note": "spec is not checked by orcaLaunchArgs.",
+            "ref": "integrations/specsmd/src/models/delegate/orca.ts:276-281",
+            "role": "sink"
+          }
+        ],
+        "impact": "Without --dry-run the worker is actually started with a directory instead of a brief and runs the stage without instructions; with --dry-run the orchestrator receives a wrong array. Would be medium if the orchestrator routinely passes the spec through a variable.",
+        "location": {
+          "file": "integrations/specsmd/src/models/delegate/delegate.ts",
+          "line_end": 92,
+          "line_start": 80,
+          "snippet": ": resolve(options.cwd, options.spec);",
+          "symbol": "delegateStage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat an empty or whitespace-only --spec as an input error (exit 5) instead of resolving it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"rejects an empty --spec\", async () => {\n  const root = makeDelegateRoot({ orca: \"reachable\" });\n  const out = await runIn(root, [\"delegate\", \"--stage\", \"verify.implementer\", \"--bolt\", BOLT, \"--spec\", \"\", \"--dry-run\", \"--json\"]);\n  expect(out.code).toBe(5);\n  expect(out.stdout).not.toContain(`\"--spec\",\"${root}\"`);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "orca-worker-launch#AC-1",
+        "title": "Empty --spec resolves to the working directory and is passed as the brief",
+        "trigger": "`aidlc-models delegate --stage verify.implementer --bolt b --spec \"\"` with Orca reachable (for example a script that expands an unset variable: `--spec \"$BRIEF\"`); getString returns \"\", which is not undefined, so line 92 runs and yields `--spec <cwd>`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for a tab and a space",
+        "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for an empty string",
+        "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 and starts nothing for spaces only",
+        "integrations/specsmd/src/models/delegate/delegate-extra.test.ts::delegate empty spec > exits 5 for an empty spec in a dry run without printing an array"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e3eb20bd0ea2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "e6e26d187fc2fd0658dd5781656247cb922e7465a4877ddce5502205af99ad71",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "73c92121a1d9",
+      "history": [
+        {
+          "at": "2026-10-14T21:13:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:16:53Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:22:46Z",
+          "detail": "integrations/specsmd/src/hook/agent-rules-extra.test.ts::checkAgentCall active bolts that differ only in effort > names the model and the effort of each bolt",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T21:54:49Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-e6e26d187fc2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-error",
+        "claim": "The mismatch check compares model and client_effort, but the deny reason prints only the models, so an effort-only mismatch reads `a -> sonnet, b -> sonnet`.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "client_effort is part of the comparison.",
+            "ref": "integrations/specsmd/src/hook/agent-rules.ts:83-86",
+            "role": "source"
+          },
+          {
+            "note": "Include effort: `${first.bolt} -> ${reference.model} (effort ${reference.client_effort ?? \"-\"}), ${view.bolt} -> ${other.model} (effort ${other.client_effort ?? \"-\"})`.",
+            "ref": "integrations/specsmd/src/hook/agent-rules.ts:88",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The orchestrator cannot tell why the role is blocked or which value to align; the deny itself is intended by plan D8.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/agent-rules.ts",
+          "line_end": 90,
+          "line_start": 83,
+          "snippet": "`${type} would run on different models for the active bolts: ${first.bolt} -> ${reference.model}, ${view.bolt} -> ${other.model}`,",
+          "symbol": "checkAgentCall"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name both model and effort of each bolt in the mismatch reason.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"names the efforts when active bolts differ only in effort\", async () => {\n  const resolve = async ({ bolt }) => assignment({ model: \"m\", client_effort: bolt === \"a\" ? \"high\" : \"medium\" });\n  const d = await checkAgentCall(agentInput(\"aidlc-implementer\"), root, [view(\"a\"), view(\"b\")], resolve);\n  expect(d.kind).toBe(\"deny\");\n  expect(d.reason).toMatch(/high/);\n  expect(d.reason).toMatch(/medium/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Cross-bolt deny names models only when the efforts differ",
+        "trigger": "Two active bolts in the worktree with different complexity levels whose verify.implementer resolves to the same model but different efforts (the catalogue varies verify.implementer effort by complexity); an Agent call for aidlc-implementer is denied with identical models in the reason."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/agent-rules-extra.test.ts::checkAgentCall active bolts that differ only in effort > names the model and the effort of each bolt"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e6e26d187fc2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

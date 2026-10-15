@@ -9,7 +9,7 @@ import {
   WRITE_TOOLS,
   deny,
   roleOfAgentType,
-  type Decision,
+  type HookDecision,
   type HookInput,
 } from "./types.js";
 import { findWorktreeRoot, relativeToRoot } from "./worktree.js";
@@ -43,7 +43,32 @@ function targetPath(input: HookInput): string | undefined {
 export async function preToolUse(
   input: HookInput,
   env: HookEnv,
-): Promise<Decision> {
+): Promise<HookDecision> {
+  if (input.toolName === "Agent") {
+    const agentRoot =
+      input.cwd === undefined ? null : findWorktreeRoot(input.cwd);
+    if (agentRoot === null) {
+      return ALLOW;
+    }
+    // EN: An `aidlc-*` role must not run on an unchecked model while a bolt is active, so an internal error denies.
+    // RU: Роль `aidlc-*` не должна работать на непроверенной модели при активном болте, поэтому внутренняя ошибка запрещает.
+    // EN: The rules are imported lazily: they pull the model modules and YAML loading, which would slow every Write and Bash call (latency budget, design 6.5).
+    // RU: Правила импортируются лениво: они тянут модули моделей и загрузку YAML, что замедлило бы каждый вызов Write и Bash (бюджет задержки, дизайн 6.5).
+    try {
+      const { checkAgentCall } = await import("./agent-rules.js");
+      return await checkAgentCall(
+        input,
+        agentRoot,
+        discoverActive(agentRoot, env.stderr),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      env.stderr(`aidlc-hook: internal error in pre-tool-use: ${message}\n`);
+      return deny(
+        `aidlc-hook could not check the Agent call (${message}); it is denied while a bolt is active`,
+      );
+    }
+  }
   const isWrite =
     input.toolName !== undefined && WRITE_TOOLS.includes(input.toolName);
   const isBash = input.toolName === "Bash";

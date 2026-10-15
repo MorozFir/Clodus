@@ -1,0 +1,121 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-delegation-executors",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "901c17b4d3abb941728ba2685e33422b2431acef",
+  "reviewed_tree": "fb43571168b5cd94eb7e604d44ae6c1792750e74",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/agent-rules-extra.test.ts", "verdict": "reviewed", "note": "repro tests of D11 and f-e6e26d187fc2 present" },
+    { "file": "integrations/specsmd/src/hook/agent-rules.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/agent-rules.ts", "verdict": "reviewed", "note": "Resolution failure of any active bolt denies every aidlc-* Agent call: allowed by subagent-model-guard-hook EC 'Resolution fails | deny with the resolver message' (story line 45). A given effort passes unchecked when client_effort is null: allowed by plan D11 (deny only against a non-null client_effort). Any model/effort mismatch across active bolts denies: plan D8." },
+    { "file": "integrations/specsmd/src/hook/hook-cli.ts", "verdict": "reviewed", "note": "update branch prints updateDocument; no other preToolUse caller" },
+    { "file": "integrations/specsmd/src/hook/output.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use-agent.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "reviewed", "note": "Agent branch added before the write/Bash logic; Agent was ALLOW before (neither write nor Bash), so no guard was removed" },
+    { "file": "integrations/specsmd/src/hook/types.ts", "verdict": "reviewed", "note": "HookDecision widening; all kind switches over preToolUse results handle update" },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "reviewed", "note": "D15 amendment" },
+    { "file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/delegate/command.ts", "verdict": "reviewed", "note": "Decision is not printed when the launch fails: allowed by delegation-e2e-scenarios EC 'Stub exits non-zero | delegate reports the failure, no record of completion' (story line 45)." },
+    { "file": "integrations/specsmd/src/models/delegate/delegate-extra.test.ts", "verdict": "reviewed", "note": "repro tests of f-06f095403e22, f-196e8c0b7d07, f-e3eb20bd0ea2 present" },
+    { "file": "integrations/specsmd/src/models/delegate/delegate.ts", "verdict": "reviewed", "note": "Brief file existence is not checked: allowed by plan D6 ('The file is not created or read by delegate')." },
+    { "file": "integrations/specsmd/src/models/delegate/executor.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/delegate/executor.ts", "verdict": "reviewed", "note": "Missing binary and status timeout are unreachable with a note: executor-selection EC lines 46-47 followed on the subagent path; see finding for the exit-3 path." },
+    { "file": "integrations/specsmd/src/models/delegate/orca.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/delegate/orca.ts", "verdict": "reviewed", "note": "Brief path with spaces stays one array element: orca-worker-launch EC 'single argument, no shell quoting'." },
+    { "file": "integrations/specsmd/src/models/delegate/test-helpers.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/delegate/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/test/models-e2e/delegation.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/test/models-e2e/hook-agent.test.ts", "verdict": "reviewed", "note": "D12 e2e scenario through runHook" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-06f095403e22", "state": "resolved", "evidence": "integrations/specsmd/src/models/delegate/delegate.ts:152-156 takes the first non-empty trimmed stderr line; repro delegate-extra.test.ts:30" },
+    { "id": "f-196e8c0b7d07", "state": "resolved", "evidence": "integrations/specsmd/src/models/delegate/delegate.ts:63 adds descriptor.executor_kinds.includes(\"orca\") to wantsProbe; repro delegate-extra.test.ts:43" },
+    { "id": "f-2a5befbc2a6f", "state": "resolved", "evidence": "D11 keeps the deny; integrations/specsmd/src/hook/agent-rules.ts:109-117 denies a different effort regardless of model, locked by agent-rules-extra.test.ts:28" },
+    { "id": "f-2e678f24d980", "state": "resolved", "evidence": "D12: integrations/specsmd/test/models-e2e/hook-agent.test.ts:26-50 runs runHook pre-tool-use and asserts updatedInput with model mira and effort h" },
+    { "id": "f-5659302e4c78", "state": "still-present", "evidence": "integrations/specsmd/src/models/delegate/executor.ts:151 unchanged (explicit orca with unreachable probe exits 3); accepted and deferred by D14, story wording not yet qualified" },
+    { "id": "f-e3eb20bd0ea2", "state": "resolved", "evidence": "integrations/specsmd/src/models/delegate/delegate.ts:45-47 rejects an empty or blank --spec with ModelsInputError (exit 5); repro delegate-extra.test.ts:72" },
+    { "id": "f-e6e26d187fc2", "state": "resolved", "evidence": "integrations/specsmd/src/hook/agent-rules.ts:88 names model and effort of each bolt; repro agent-rules-extra.test.ts:51" }
+  ],
+  "findings": [
+    {
+      "category": "lost-error-context",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Exit 3 after an unreachable Orca probe drops the probe reason",
+      "claim": "When the probe ran and Orca is unreachable and no subagent applies, selectExecutor throws a DelegationError whose message omits probe.notes, and the decision with the notes is never printed, so the reason Orca was unreachable (binary not found, timeout, exit code, no worktree) is lost.",
+      "trigger": "Personal executor auto, client profile with executor_kinds [orca, subagent] and native_model_kind alias, a stage resolving to a provider id such as a model with a dash, and `orca status --json` timing out: probeOrca returns notes [\"orca unreachable: orca status timed out after 5000 ms\"], selectExecutor reaches line 174 and the command exits 3 with 'stage ... cannot be delegated on model ...: the model is not accepted by a native subagent; an Orca runtime is needed' and no timeout reason.",
+      "impact": "The orchestrator and the human see that an Orca runtime is needed but not why the probe failed (missing binary vs. timeout vs. worktree not registered) and must rerun the orca commands by hand; the executor-selection EC 'orca status times out | unreachable, note recorded' is followed on the subagent path only. Higher if the orchestrator automates recovery from the exit message.",
+      "location": {
+        "file": "integrations/specsmd/src/models/delegate/executor.ts",
+        "line_start": 169,
+        "line_end": 176,
+        "symbol": "selectExecutor",
+        "snippet": "`stage ${assignment.stage} cannot be delegated on model ${assignment.model}: ${reason}; an Orca runtime is needed`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/delegate/executor.ts:169-176", "role": "missing-guard", "note": "Guard: append the probe reason, e.g. `const probeReason = probe !== null && !probe.reachable ? ` (${probe.notes.join(\"; \")})` : \"\";` and end the message with `an Orca runtime is needed${probeReason}`." },
+        { "ref": "integrations/specsmd/src/models/delegate/executor.ts:153", "role": "source", "note": "the explicit-orca branch already includes probe.notes in its message; the auto branch does not" },
+        { "ref": "integrations/specsmd/src/models/delegate/delegate.ts:119", "role": "sink", "note": "probe notes reach the output only through the returned decision, which is not produced when selectExecutor throws" },
+        { "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/executor-selection.md:47", "role": "spec", "note": "orca status times out -> unreachable, note recorded" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "executor-selection#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"names the probe reason when Orca is unreachable and no subagent applies\", () => {\n  expect(() =>\n    selectExecutor({\n      assignment: assignmentWith({ model: \"vega-2\" }),\n      descriptor: { ...DESCRIPTOR, executor_kinds: [\"orca\", \"subagent\"], native_model_kind: \"alias\" },\n      executor: undefined,\n      interactive: false,\n      sessionModel: undefined,\n      probe: { reachable: false, notes: [\"orca unreachable: orca status timed out after 5000 ms\"] },\n    }),\n  ).toThrow(/an Orca runtime is needed.*timed out after 5000 ms/);\n});"
+      },
+      "recommendation": "Include the probe notes in the exit-3 message whenever a probe ran and was unreachable, as the explicit-orca branch already does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "subagent-model-guard-hook#AC-3",
+      "title": "Failed lazy import of the Agent rules denies every Agent call",
+      "claim": "The catch around the lazy import denies any Agent call, including non-aidlc subagents and calls in a worktree without an active bolt, because the import runs before the subagent_type and active-bolt checks that decide whether the guard applies.",
+      "trigger": "A worktree whose dist/hook/agent-rules.js or one of its transitive imports (models config, the `yaml` package) fails to load, e.g. node_modules incomplete after a partial install: an Agent call with subagent_type 'Explore' and no active bolt reaches line 58, the import rejects, and line 67 returns deny '... it is denied while a bolt is active'.",
+      "impact": "Every subagent of the session is blocked, including ones the story says are allowed unchanged, with a reason that wrongly claims a bolt is active. Rare in a healthy install; higher if the hook runs from a worktree with a stale or partial build.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+        "line_start": 57,
+        "line_end": 70,
+        "symbol": "preToolUse",
+        "snippet": "const { checkAgentCall } = await import(\"./agent-rules.js\");"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:47-52", "role": "missing-guard", "note": "Guard: before the import, `const type = input.toolInput[\"subagent_type\"]; if (typeof type !== \"string\" || !type.startsWith(\"aidlc-\")) return ALLOW; const views = discoverActive(agentRoot, env.stderr); if (views.length === 0) return ALLOW;` then import and call checkAgentCall(input, agentRoot, views)." },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:64-69", "role": "sink", "note": "catch denies unconditionally" },
+        { "ref": "integrations/specsmd/src/hook/agent-rules.ts:38-45", "role": "source", "note": "the applicability checks live behind the import" },
+        { "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-model-guard-hook.md:26", "role": "spec", "note": "no active bolt or a non-aidlc-* subagent -> allow without changes" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "subagent-model-guard-hook#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"allows a non-aidlc Agent call when the rules module cannot load\", async () => {\n  vi.doMock(\"./agent-rules.js\", () => { throw new Error(\"Cannot find package 'yaml'\"); });\n  const { preToolUse } = await import(\"./pre-tool-use.js\");\n  const root = makeRepoWithoutActiveBolt();\n  const decision = await preToolUse(agentInput(root, { subagent_type: \"Explore\", prompt: \"x\" }), hookEnv());\n  expect(decision).toEqual({ kind: \"allow\" });\n});"
+      },
+      "recommendation": "Decide applicability (aidlc-* type, at least one active bolt) before loading the rules module, so only a guarded call fails closed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the hook and `aidlc-models delegate --client <id>` disagree on the client? checkAgentCall resolves with `client: undefined` (configured client) while delegate accepts an explicit --client; a subagent decision for a non-default client could be denied or rewritten by the hook.",
+      "why_unresolved": "Whether the orchestrator ever passes a --client different from the configured one inside a Claude Code session is decided by the wiring bolt (model-delegation-aidlc-wiring), not visible in this diff."
+    },
+    {
+      "question": "Does Claude Code report the subagent tool as `Agent` in every supported version, or can `tool_name` still be `Task`? preToolUse branches only on `Agent` (pre-tool-use.ts:47); a `Task` call would bypass the guard.",
+      "why_unresolved": "Design section 6 records verification on Claude Code 2.1.295 only; the matcher in .claude/settings.json (owned by model-delegation-aidlc-wiring, D9) does not include Agent yet, so the runtime tool name cannot be checked from the repository."
+    }
+  ]
+}

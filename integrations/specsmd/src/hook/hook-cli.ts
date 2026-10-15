@@ -3,7 +3,12 @@
 // RU: Диспетчер `aidlc-hook`: читает один JSON-объект со stdin, выполняет точку входа и печатает документ протокола. Код 0
 // RU: несет решение; 1 - неблокирующая ошибка. Код 2 не используется: для `PreToolUse` он блокирует вызов.
 import { parseHookInput } from "./input.js";
-import { blockDocument, contextDocument, denyDocument } from "./output.js";
+import {
+  blockDocument,
+  contextDocument,
+  denyDocument,
+  updateDocument,
+} from "./output.js";
 import { preToolUse, type HookEnv } from "./pre-tool-use.js";
 import { mainStop, sessionStart } from "./session.js";
 import { subagentStop } from "./subagent-stop.js";
@@ -59,6 +64,8 @@ export async function runHook(
       const decision = await preToolUse(input, env);
       if (decision.kind === "deny") {
         io.stdout(denyDocument(decision.reason));
+      } else if (decision.kind === "update") {
+        io.stdout(updateDocument(decision.updatedInput));
       }
     } else if (entry === "session-start") {
       const context = await sessionStart(input, env);

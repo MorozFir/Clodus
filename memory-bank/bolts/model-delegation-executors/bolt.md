@@ -3,20 +3,35 @@ id: model-delegation-executors
 unit: model-delegation
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - executor-selection
   - orca-worker-launch
   - subagent-model-guard-hook
   - delegation-e2e-scenarios
-created: 2026-10-09T12:52:00Z
-started: null
-completed: null
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T19:54:46.000Z
+completed: "2026-10-14T22:07:38Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [model-resolution-cli]
-enables_bolts: [model-delegation-aidlc-wiring]
-requires_units: [model-resolution]
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T20:02:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-14T20:20:00.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-14T21:05:00.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-14T21:56:00.000Z
+    artifact: review-findings.md
+requires_bolts:
+  - model-resolution-cli
+enables_bolts:
+  - model-delegation-aidlc-wiring
+requires_units:
+  - model-resolution
 blocks: false
 complexity:
   avg_complexity: 3
@@ -28,11 +43,25 @@ models:
     level: high
     source: rubric
     score: 11
-    risk: [security]
-    rationale: "score 11 (3+2+3+3), risk security -> high"
+    risk:
+      - security
+    rationale: score 11 (3+2+3+3), risk security -> high
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-executors--model-selection
+verification:
+  stub_files:
+    - integrations/specsmd/src/models/delegate/types.ts
+    - integrations/specsmd/src/models/delegate/executor.ts
+    - integrations/specsmd/src/models/delegate/orca.ts
+    - integrations/specsmd/src/models/delegate/delegate.ts
+    - integrations/specsmd/src/models/delegate/command.ts
+    - integrations/specsmd/src/models/cli/main.ts
+    - integrations/specsmd/src/hook/agent-rules.ts
+    - integrations/specsmd/src/hook/pre-tool-use.ts
+    - integrations/specsmd/src/hook/types.ts
+    - integrations/specsmd/src/hook/output.ts
+    - integrations/specsmd/src/hook/hook-cli.ts
 ---
 
 ## Bolt: model-delegation-executors

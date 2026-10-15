@@ -28,7 +28,7 @@ async function decide(
   hookInput: Parameters<typeof preToolUse>[0],
 ): Promise<string> {
   const result = await preToolUse(hookInput, makeEnv());
-  return result.kind === "allow" ? "allow" : `deny: ${result.reason}`;
+  return result.kind === "deny" ? `deny: ${result.reason}` : "allow";
 }
 
 describe("no active bolt (AC-1, design 9.1.7)", () => {
