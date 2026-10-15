@@ -2,11 +2,11 @@
 id: init-model-discovery-step
 unit: model-delegation
 intent: model-selection
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T13:40:00Z
+created: 2026-10-09T13:40:00.000Z
 assigned_bolt: model-delegation-aidlc-wiring
-implemented: false
+implemented: true
 ---
 
 # Story: init-model-discovery-step

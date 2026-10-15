@@ -137,6 +137,24 @@ A repeated `--commit-type` or `--forbidden-pattern` option replaces the whole de
 
 An existing `memory-bank/git.yaml` is kept: when the file exists, the command exits 3 and changes nothing, so report that the current rules stay in force and edit the file by hand to change them. The commit steps of the inception and construction skills follow `commit.style` and `commit.language` of this file.
 
+### 8. Model discovery
+
+Model ids are never hard-coded: the models available to the team are discovered here and written to
+`memory-bank/model-selection.yaml`, which maps the abstract tiers `fast < standard < deep` and the effort scale
+`low < medium < high < max` to the models of each client. Run the procedure of
+`.specsmd/aidlc/skills/master/model-setup.md` in project mode:
+
+1. Ask which clients the team uses (client ids of `.specsmd/aidlc/model-catalog.yaml`, for example `claude-code`,
+   `codex`); discover only those.
+2. For each client, build the candidate file from the client's current official model documentation (or from its
+   list command when the catalogue defines one), propose the tier and the supported effort levels of each model,
+   and show the proposal for confirmation.
+3. Offer the probe (one minimal call per candidate); run it only when the human confirms.
+4. Run `aidlc-models discover --client <client-id> --candidates <file> [--probe]`, then `aidlc-models doctor`.
+
+On an offline machine the human enters the candidate file by hand. A skipped step leaves model selection off: stages
+run on the session model until `model-setup` runs.
+
 ---
 
 ## Facilitation Principles
@@ -225,6 +243,7 @@ After completing all standards:
 - ⏭️ **System Architecture**: Skipped
 - ⏭️ **UX Guide**: Skipped
 - ⏭️ **API Conventions**: Skipped
+- ✅ **Model Selection**: Discovered models of {clients} in `memory-bank/model-selection.yaml` (or ⏭️ Skipped)
 
 ### Summary
 

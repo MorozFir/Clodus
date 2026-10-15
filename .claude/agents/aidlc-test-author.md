@@ -2,6 +2,10 @@
 name: aidlc-test-author
 description: Writes the acceptance tests of a tdd-verified-construction-bolt from its acceptance criteria before any implementation exists, and in the fix loop writes failing repro tests for confirmed review findings, keeping the traceability block of vc-02-test-plan.md current. Used by the verification loop in phases test-authoring and extending-tests.
 tools: Read, Grep, Glob, Edit, Write, Bash
+# EN: Fallback before model discovery; equals the catalogue assignment of verify.test-author at complexity medium.
+# EN: Spawns pass the model and effort of `aidlc-models resolve --stage verify.test-author --bolt <id>`.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога verify.test-author при сложности medium.
+# RU: Запуск передает модель и усилие из `aidlc-models resolve --stage verify.test-author --bolt <id>`.
 model: opus
 maxTurns: 80
 ---

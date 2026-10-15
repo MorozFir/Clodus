@@ -52,6 +52,17 @@ complexity:
   avg_uncertainty: 1       # 1=Low, 2=Medium, 3=High
   max_dependencies: 2      # Highest dependency score among stories
   testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
+
+# Model Selection (written by `aidlc-models complexity`; do not compute by hand)
+models:
+  complexity:
+    level: medium            # low | medium | high; selects the tier of every delegated stage
+    source: rubric           # rubric | override | defaulted
+    score: 7                 # sum of the four complexity factors (4..12)
+    risk: []                 # security, data-migration, public-interface
+    rationale: "score 7 (2+1+2+2), no risk -> medium"
+    override_reason: null    # set by `aidlc-models complexity --set <level> --reason <text>`
+  pin: null                  # optional bolt pin: { tier | model, effort?, stages?: [<stage-key>] }
 ---
 ```
 
@@ -73,8 +84,14 @@ Before creating a bolt, verify ALL required fields are present:
 | `requires_bolts` | **YES** | Array of bolt IDs this depends on (can be empty `[]`) |
 | `enables_bolts` | **YES** | Array of bolt IDs waiting on this (can be empty `[]`) |
 | `complexity` | **YES** | Complexity assessment block |
+| `models` | No | Complexity level and optional pin; written by `aidlc-models complexity` at bolt planning. A missing block resolves as level `medium` (source `defaulted`) |
 
 **If any required field is missing, the bolt is INVALID.**
+
+The informal field `executor: <model>` of older bolts is a legacy pin: a bolt without `models.pin` that still carries
+it resolves as if pinned to that model, and `aidlc-models doctor` warns about it. New bolts use `models.pin`.
+The frozen model assignment of a started bolt is stored in `memory-bank/bolts/{bolt-id}/models/assignment.json`
+(written by `aidlc-models freeze` in `bolt-start`), its run records in `memory-bank/bolts/{bolt-id}/model-runs.jsonl`.
 
 ---
 

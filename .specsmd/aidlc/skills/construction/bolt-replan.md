@@ -96,6 +96,8 @@ Select an option (1-4):
    - All bolts use type `ddd-construction-bolt` (see: `.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md`)
    - Set `requires_bolts` based on dependencies
    - Include complexity assessment (aggregate of included stories)
+   - Assess the complexity level as in step 8 of `.specsmd/aidlc/skills/inception/bolt-plan.md`: set the risk flags
+     and run `aidlc-models complexity --bolt <bolt-id> [--risk <flags>]`
    - Update `enables_bolts` on existing bolts if needed
 
 4. **Output**:
@@ -165,6 +167,10 @@ Select an option (1-4):
      - `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
      - `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
    - Bolt branch of the original bolt: when its `bolt.md` has a `git:` block with `branch` (recorded by `aidlc-git bolt start`), keep that branch and its worktree unchanged until the bolt is integrated (`aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`) or abandoned. Abandon a bolt branch only after explicit confirmation from the human, and never delete or rename the branch in this skill. New bolts get their own branches with `aidlc-git bolt start <bolt-id>` when they start. The same rule applies when a bolt is renamed: the old id keeps its branch, and the renamed bolt is a new bolt with a new id
+   - Update the `complexity` block of the original bolt and give the new bolts their own block, then assess the
+     complexity level of every changed or new planned bolt as in step 8 of
+     `.specsmd/aidlc/skills/inception/bolt-plan.md` (`aidlc-models complexity --bolt <bolt-id> [--risk <flags>]`); a
+     started bolt keeps its frozen model assignment
    - Update dependencies on dependent bolts
    - Update `enables_bolts` on prerequisite bolts
 

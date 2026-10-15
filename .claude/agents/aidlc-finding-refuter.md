@@ -2,6 +2,10 @@
 name: aidlc-finding-refuter
 description: Judges one finding of a tdd-verified-construction-bolt review round through one lens (independent, reachability, impact or defenses), tries to disprove it from the code, and writes one aidlc-verdict/v1 file. Used by the verification loop during triage, one run per finding and lens.
 tools: Read, Grep, Glob, Bash, Write
+# EN: Fallback before model discovery; equals the catalogue assignment of verify.finding-refuter at complexity medium.
+# EN: Spawns pass the model and effort of `aidlc-models resolve --stage verify.finding-refuter --bolt <id>`.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога verify.finding-refuter при сложности medium.
+# RU: Запуск передает модель и усилие из `aidlc-models resolve --stage verify.finding-refuter --bolt <id>`.
 model: opus
 maxTurns: 25
 skills:

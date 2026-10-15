@@ -24,7 +24,7 @@ const DESIGN_6_1 = {
   hooks: {
     PreToolUse: [
       {
-        matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent",
         hooks: [
           { type: "command", command: launcher("pre-tool-use"), timeout: 15 },
         ],

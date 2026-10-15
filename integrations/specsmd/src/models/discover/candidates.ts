@@ -129,6 +129,19 @@ function readEffortMap(value: unknown, issues: Issues): EffortMap | undefined {
   return map;
 }
 
+// EN: Checks a model id and rejects ids starting with `-`, which a client would read as a command option.
+// RU: Проверяет идентификатор модели и отклоняет идентификаторы, начинающиеся с `-`, которые клиент прочел бы как опцию команды.
+function checkCandidateId(id: unknown, path: string, issues: Issues): boolean {
+  if (!checkModelId(id, path, issues)) {
+    return false;
+  }
+  if (typeof id === "string" && id.startsWith("-")) {
+    issues.push({ path, message: `model id "${id}" must not start with "-"` });
+    return false;
+  }
+  return true;
+}
+
 function readFileEntry(
   value: unknown,
   path: string,
@@ -146,7 +159,7 @@ function readFileEntry(
     issues,
   );
   const id = value["id"];
-  checkModelId(id, at(path, "id"), issues);
+  checkCandidateId(id, at(path, "id"), issues);
   const tiers = readTiers(value["tier"], at(path, "tier"), issues);
   const effort =
     value["effort"] === undefined
@@ -257,9 +270,9 @@ function readListEntry(
     if (value["effort"] !== undefined) {
       effort = readEffort(value["effort"], at(path, "effort"), issues);
     }
-    checkModelId(id, at(path, "id"), issues);
+    checkCandidateId(id, at(path, "id"), issues);
   } else {
-    checkModelId(id, path, issues);
+    checkCandidateId(id, path, issues);
   }
   if (issues.length > before) {
     return null;

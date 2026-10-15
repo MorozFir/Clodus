@@ -308,9 +308,11 @@ describe("round 1 findings: test strength", () => {
     const reserved = new Set(["__proto__", "constructor", "prototype"]);
     await fc.assert(
       fc.asyncProperty(
+        // EN: Ids starting with a dash are rejected as option-like (finding f-8e6efecf638c, covered by src/models/discover/option-ids.test.ts).
+        // RU: Идентификаторы, начинающиеся с дефиса, отклоняются как похожие на опции (finding f-8e6efecf638c, покрыто src/models/discover/option-ids.test.ts).
         fc
           .stringMatching(/^[A-Za-z0-9._:/@-]{1,24}$/)
-          .filter((id) => !reserved.has(id)),
+          .filter((id) => !reserved.has(id) && !id.startsWith("-")),
         async (id) => {
           await acceptsId(id);
         },
