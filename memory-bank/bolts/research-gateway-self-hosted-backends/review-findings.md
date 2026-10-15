@@ -5,108 +5,33 @@
 ## Summary
 
 - **Bolt:** `research-gateway-self-hosted-backends`
-- **Rounds:** 1
-- **Last decision:** escalate (decision-needed)
+- **Rounds:** 2
+- **Last decision:** escalate (no-progress)
 - **Open load-bearing:** 1
 
 | Status | Count |
 |---|---|
-| OPEN | 8 |
-| FIXED | 0 |
+| OPEN | 3 |
+| FIXED | 5 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 2 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 0 |
 | medium | 1 |
-| low | 6 |
-| info | 1 |
+| low | 7 |
+| info | 2 |
 
 ### Rounds
 
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 1 | none |
 
 ## Open load-bearing
-
-### f-89b4a6fe3125
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `internal/research/fetch/backends/local_extract.go:83 (checkFinal)`
-- **Title:** Final URL with a host name is not checked by the SSRF policy
-- **Spec:** `self-hosted-extraction-backends#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-## Needs decision
-
-### f-aed154d337c6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.55
-- **Roles:** edge-case
-- **Location:** `internal/research/fetch/backends/local_extract.go:85 (checkFinal)`
-- **Title:** Final URL host names are not checked by LocalExtract itself
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-## Open advisory
-
-### f-63b314c37db7
-
-- **Status:** OPEN
-- **Severity:** medium -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/fetch/backends/searxng.go:216 (Search)`
-- **Title:** Truncated, oversized or timed-out body reported as missing JSON format
-- **Spec:** `self-hosted-extraction-backends#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6a88a9364233
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/research/fetch/backends/local_extract.go:55 (Extract)`
-- **Title:** Extract doc comment claims host names are resolved and checked
-- **Spec:** `self-hosted-extraction-backends#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-8da4152b1743
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `internal/research/fetch/backends/searxng.go:259 (Check)`
-- **Title:** Oversized or interrupted body is reported as missing JSON format
-- **Spec:** `self-hosted-extraction-backends#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b9e83c9eaae4
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/fetch/backends/searxng.go:244 (retryAfter)`
-- **Title:** Retry-After seconds overflow time.Duration
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
 
 ### f-c050fdb3c01d
 
@@ -117,24 +42,100 @@
 - **Location:** `internal/research/fetch/backends/local_extract.go:85 (checkFinal)`
 - **Title:** LocalExtract address policy runs after the request and skips host names
 - **Spec:** none
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
+- **Resolution:** none
+
+## Needs decision
+
+none
+
+## Open advisory
+
+### f-9b2a013f8bf0
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.4
+- **Roles:** security
+- **Location:** `internal/research/fetch/backends/local_extract.go:87 (Extract)`
+- **Title:** LocalExtract address policy is applied after the fetch, not before it
+- **Spec:** none
 - **Tests:** none
 - **Resolution:** none
 
-### f-e4c0b425609e
+### f-dd999936baa3
 
 - **Status:** OPEN
 - **Severity:** info -> info
-- **Confidence:** 0.4
+- **Confidence:** 0.6
 - **Roles:** edge-case
-- **Location:** `internal/research/fetch/backends/searxng.go:199 (Search)`
-- **Title:** Search sends an empty query to the instance
+- **Location:** `internal/research/fetch/backends/searxng.go:230 (Search)`
+- **Title:** Check reports ok for a JSON answer that has no results key
 - **Spec:** none
 - **Tests:** none
 - **Resolution:** none
 
 ## Fixed
 
-none
+### f-89b4a6fe3125
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `internal/research/fetch/backends/local_extract.go:83 (checkFinal)`
+- **Title:** Final URL with a host name is not checked by the SSRF policy
+- **Spec:** `self-hosted-extraction-backends#EC-1`
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
+- **Resolution:** fixed by gate in round 2
+
+### f-63b314c37db7
+
+- **Status:** FIXED
+- **Severity:** medium -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/backends/searxng.go:216 (Search)`
+- **Title:** Truncated, oversized or timed-out body reported as missing JSON format
+- **Spec:** `self-hosted-extraction-backends#AC-3`
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestSearXNG_BrokenBodyIsNotReportedAsBadFormat`
+- **Resolution:** fixed by gate in round 2
+
+### f-6a88a9364233
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/fetch/backends/local_extract.go:55 (Extract)`
+- **Title:** Extract doc comment claims host names are resolved and checked
+- **Spec:** `self-hosted-extraction-backends#EC-1`
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
+- **Resolution:** fixed by gate in round 2
+
+### f-8da4152b1743
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `internal/research/fetch/backends/searxng.go:259 (Check)`
+- **Title:** Oversized or interrupted body is reported as missing JSON format
+- **Spec:** `self-hosted-extraction-backends#AC-3`
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestCheck_BrokenBodyIsNotMisconfigured`
+- **Resolution:** fixed by gate in round 2
+
+### f-b9e83c9eaae4
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/backends/searxng.go:244 (retryAfter)`
+- **Title:** Retry-After seconds overflow time.Duration
+- **Spec:** none
+- **Tests:** `internal/research/fetch/backends/extension_test.go::TestSearXNG_429RetryAfterOverflowIsCapped`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -142,7 +143,29 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-aed154d337c6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.55
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/backends/local_extract.go:85 (checkFinal)`
+- **Title:** Final URL host names are not checked by LocalExtract itself
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Same root as f-89b4a6fe3125 (final URL host names unchecked); resolved by the fix selected for f-89b4a6fe3125 in the extra round
+
+### f-e4c0b425609e
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.4
+- **Roles:** edge-case
+- **Location:** `internal/research/fetch/backends/searxng.go:199 (Search)`
+- **Title:** Search sends an empty query to the instance
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Empty query is rejected upstream by the router and tools layers before the provider is called
 
 ## Pre-existing
 
