@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `research-gateway-guard`
-- **Rounds:** 2
+- **Rounds:** 4
 - **Last decision:** escalate (decision-needed)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
 | OPEN | 10 |
-| FIXED | 6 |
+| FIXED | 9 |
 | REFUTED | 1 |
-| ACCEPTED | 6 |
+| ACCEPTED | 15 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 1 |
-| medium | 2 |
-| low | 18 |
+| medium | 3 |
+| low | 29 |
 | info | 2 |
 
 ### Rounds
@@ -29,7 +29,9 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
-| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 4 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
 
 ## Open load-bearing
 
@@ -37,65 +39,77 @@ none
 
 ## Needs decision
 
-### f-b5715580929a
+### f-01d987c69ba6
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.85
+- **Confidence:** 0.6
 - **Roles:** security
-- **Location:** `internal/research/config/config.go:114 (isBroad)`
-- **Title:** Allow-list breadth check passes targeted patterns that suppress whole secret classes
-- **Spec:** `outbound-secret-guard#EC-1`
+- **Location:** `internal/research/guard/guard.go:97 (CheckQuery)`
+- **Title:** Code-fragment scan skips the library field sent to docs providers
+- **Spec:** `outbound-code-fragment-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
-## Open advisory
-
-### f-174bff6c750f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/guard/secrets_extension_test.go:84 (TestDetector_UnquotedAssignmentsAreFlagged)`
-- **Title:** Unquoted-secret tests accept any non-empty rule id
-- **Spec:** `outbound-secret-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-5b260c2cd92f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/guard/fragments_test.go:194 (TestIndex_SkipsBinaryFiles)`
-- **Title:** Binary sniff limit untested; late-nul.txt fixture has no NUL byte
-- **Spec:** `outbound-code-fragment-guard#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-60c0cef7708d
+### f-085a516ecda6
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `internal/research/guard/fragments.go:459 (occursIn)`
-- **Title:** Invalid UTF-8 at the end of a tracked file makes the fragment scan panic
+- **Location:** `internal/research/guard/guard.go:92 (CheckQuery)`
+- **Title:** Search query text with a form- or percent-encoded URL hides a bearer token
+- **Spec:** `outbound-secret-guard#AC-1`
+- **Tests:** none
+- **Resolution:** none
+
+## Open advisory
+
+### f-091c57d0a956
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `internal/app/app.go:128 (Run)`
+- **Title:** Repository file name in code-fragment reason reaches stderr unneutralized
 - **Spec:** `outbound-code-fragment-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
-### f-9678bf567bf4
+### f-10a830353d1c
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/guard/fragments.go:422 (newQueryWindows)`
+- **Title:** Implementation notes still describe anchor-window matching
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** none
+
+### f-1ce3fb41dd66
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/guard.go:130 (CheckFetch)`
+- **Title:** Allow-listed secret-like values containing '+' are rejected in fetch URLs
+- **Spec:** `outbound-secret-guard#EC-1`
+- **Tests:** none
+- **Resolution:** none
+
+### f-21b70e151ed8
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** functional
-- **Location:** `internal/research/router/router.go:350 (attempt)`
-- **Title:** Observation of a cancelled provider attempt is untested
-- **Spec:** `router-hooks#AC-2`
+- **Location:** `internal/research/guard/fragments.go:90`
+- **Title:** GitSource keeps repository root and no-repository flag in package-level maps
+- **Spec:** none
 - **Tests:** none
 - **Resolution:** none
 
@@ -111,51 +125,39 @@ none
 - **Tests:** none
 - **Resolution:** none
 
-### f-e0ef3f3a2331
+### f-d1ca404fb2a1
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.65
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/fragments.go:69 (List)`
-- **Title:** Files inside git submodules are never indexed
-- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/guard/guard.go:130 (CheckFetch)`
+- **Title:** Implementation notes still describe CheckFetch as scanning two URL forms
+- **Spec:** none
 - **Tests:** none
 - **Resolution:** none
 
-### f-e3c2fc58afb2
+### f-d26bd8db84d4
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** functional
-- **Location:** `internal/research/guard/secrets.go:24 (mixedValue)`
-- **Title:** Letter-and-digit filter of the unquoted secret rule is never exercised
-- **Spec:** `outbound-secret-guard#AC-2`
+- **Location:** `internal/research/guard/fragments_round3_test.go:117 (TestCheckQuery_NotARepositoryWarnsOnce)`
+- **Title:** No-repository warn test passes if the guard warns inside a repository too
+- **Spec:** `outbound-code-fragment-guard#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
-### f-f5881e3bfc7e
+### f-f9b38422b01f
 
 - **Status:** OPEN
 - **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/secrets.go:37`
-- **Title:** Generic secret rules flag identifiers like tokenizer\_class with plain values
-- **Spec:** `outbound-secret-guard#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b32944c7ee5b
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/fragments.go:62 (List)`
-- **Title:** Fragment guard is a silent no-op when the workspace is not a repository
-- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/guard.go:131 (CheckFetch)`
+- **Title:** Form-decoded fetch URL form is never the one that matches in any test
+- **Spec:** `outbound-secret-guard#AC-3`
 - **Tests:** none
 - **Resolution:** none
 
@@ -172,6 +174,18 @@ none
 - **Spec:** `outbound-secret-guard#AC-1`
 - **Tests:** `internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithQuotedValuesAreFlagged`, `internal/research/guard/secrets_extension_test.go::TestDetector_PrefixedNamesWithShortQuotedValuesAreClean`
 - **Resolution:** fixed by gate in round 2
+
+### f-1d0db768869e
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/guard.go:138 (unescapeLenient)`
+- **Title:** Form-encoded '+' spaces hide private-key and bearer secrets in fetch URLs
+- **Spec:** `outbound-secret-guard#AC-3`
+- **Tests:** `internal/research/guard/secrets_round4_test.go::TestCheckFetch_FormEncodedSpaceSecretsRejected`
+- **Resolution:** fixed by gate in round 4
 
 ### f-58b0530bd6eb
 
@@ -209,6 +223,18 @@ none
 - **Tests:** `internal/research/guard/observer_extension_test.go::TestAuditObserver_CancelledContextKeepsLocalProviderUnaudited`
 - **Resolution:** fixed by gate in round 2
 
+### f-60c0cef7708d
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:459 (occursIn)`
+- **Title:** Invalid UTF-8 at the end of a tracked file makes the fragment scan panic
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** `internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/cp1251_tail_byte`, `internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/latin1_tail_byte`, `internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/two_invalid_tail_bytes`, `internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic`
+- **Resolution:** fixed by gate in round 3
+
 ### f-7683cae65bd3
 
 - **Status:** FIXED
@@ -232,6 +258,18 @@ none
 - **Spec:** `outbound-secret-guard#EC-1`
 - **Tests:** `internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchesSecretValueOnly`, `internal/research/guard/secrets_extension_test.go::TestDetector_AllowlistMatchingTheValueSuppressesURLCredentials`
 - **Resolution:** fixed by gate in round 2
+
+### f-b32944c7ee5b
+
+- **Status:** FIXED
+- **Severity:** info -> info
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:62 (List)`
+- **Title:** Fragment guard is a silent no-op when the workspace is not a repository
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** `internal/research/guard/fragments_round3_test.go::TestCheckQuery_NotARepositoryWarnsOnce`
+- **Resolution:** fixed by gate in round 3
 
 ## Refuted
 
@@ -261,6 +299,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
 
+### f-174bff6c750f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/secrets_extension_test.go:84 (TestDetector_UnquotedAssignmentsAreFlagged)`
+- **Title:** Unquoted-secret tests accept any non-empty rule id
+- **Spec:** `outbound-secret-guard#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
 ### f-384210d8e9c1
 
 - **Status:** ACCEPTED
@@ -272,6 +322,18 @@ none
 - **Spec:** `local-only-and-audit#AC-1`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Accepted by human at verify round 1: documented limitation, bounded by design
+
+### f-5691edfad89c
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:383 (isBinary)`
+- **Title:** UTF-16 source files are skipped as binary and never protected
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Deferred by human at verify round 3 (follow-up: UTF-16 sources / legacy 8-bit encodings unsupported by the fragment guard; follow-up: decode via charset detection)
 
 ### f-580534345fdb
 
@@ -285,6 +347,42 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Accepted by human at verify round 1: documented limitation, bounded by design
 
+### f-5b260c2cd92f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/guard/fragments_test.go:194 (TestIndex_SkipsBinaryFiles)`
+- **Title:** Binary sniff limit untested; late-nul.txt fixture has no NUL byte
+- **Spec:** `outbound-code-fragment-guard#EC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
+### f-9678bf567bf4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/router/router.go:350 (attempt)`
+- **Title:** Observation of a cancelled provider attempt is untested
+- **Spec:** `router-hooks#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
+### f-b5715580929a
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `internal/research/config/config.go:114 (isBroad)`
+- **Title:** Allow-list breadth check passes targeted patterns that suppress whole secret classes
+- **Spec:** `outbound-secret-guard#EC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
 ### f-ba616226b4a7
 
 - **Status:** ACCEPTED
@@ -297,6 +395,42 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
 
+### f-d4dea6039824
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:366 (refreshFile)`
+- **Title:** Windows of legacy 8-bit encoded files with non-ASCII text never match
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: Deferred by human at verify round 3 (follow-up: UTF-16 sources / legacy 8-bit encodings unsupported by the fragment guard; follow-up: decode via charset detection)
+
+### f-e0ef3f3a2331
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/fragments.go:69 (List)`
+- **Title:** Files inside git submodules are never indexed
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
+### f-e3c2fc58afb2
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/secrets.go:24 (mixedValue)`
+- **Title:** Letter-and-digit filter of the unquoted secret rule is never exercised
+- **Spec:** `outbound-secret-guard#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
 ### f-eee2c13e7f3d
 
 - **Status:** ACCEPTED
@@ -308,6 +442,18 @@ none
 - **Spec:** `outbound-code-fragment-guard#AC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
+
+### f-f5881e3bfc7e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/secrets.go:37`
+- **Title:** Generic secret rules flag identifiers like tokenizer\_class with plain values
+- **Spec:** `outbound-secret-guard#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
 
 ### f-3a6f26d2d992
 
