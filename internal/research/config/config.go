@@ -31,6 +31,15 @@ type FetchSettings struct {
 	MaxRedirects   int `yaml:"max_redirects"`
 }
 
+// EN: LimitSettings are the client-side limits of one provider; Quota 0 means no daily quota.
+// RU: LimitSettings - клиентские ограничения одного провайдера; Quota 0 означает отсутствие дневной квоты.
+type LimitSettings struct {
+	Rate            int `yaml:"rate"`
+	IntervalSeconds int `yaml:"interval_seconds"`
+	MaxWaitSeconds  int `yaml:"max_wait_seconds"`
+	Quota           int `yaml:"quota"`
+}
+
 // EN: Settings are the typed contents of the `research` section; Order is keyed by source class name (web, docs, code, paper).
 // RU: Settings - типизированное содержимое секции `research`; Order индексируется именем класса источника (web, docs, code, paper).
 type Settings struct {
@@ -38,6 +47,9 @@ type Settings struct {
 	Order          map[string][]string `yaml:"order"`
 	TimeoutSeconds int                 `yaml:"timeout_seconds"`
 	Fetch          FetchSettings       `yaml:"fetch"`
+	// EN: Limits is keyed by provider id; the stub leaves it out of the decoded keys, the implementation sets `yaml:"limits"`.
+	// RU: Limits индексируется id провайдера; заглушка не включает его в декодируемые ключи, реализация задает `yaml:"limits"`.
+	Limits map[string]LimitSettings `yaml:"-"`
 }
 
 // EN: Load decodes the `research` section over the defaults and rejects unknown keys.
