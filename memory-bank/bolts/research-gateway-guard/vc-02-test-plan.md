@@ -125,6 +125,7 @@ extensions:
   "f-60c0cef7708d": { tests: ["internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/latin1_tail_byte", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/cp1251_tail_byte", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/two_invalid_tail_bytes", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/replacement_character_tail", "internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic/invalid_byte_before_ascii_tail", "internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic"], epoch: 5 }
   "f-b32944c7ee5b": { tests: ["internal/research/guard/fragments_round3_test.go::TestCheckQuery_NotARepositoryWarnsOnce"], epoch: 5 }
   "f-9fe1407d50c1": { tests: [], manual: "documentation, checked at CP-C", epoch: 5 }
+  "f-1d0db768869e": { tests: ["internal/research/guard/secrets_round4_test.go::TestCheckFetch_FormEncodedSpaceSecretsRejected", "internal/research/guard/secrets_round4_test.go::TestCheckFetch_PlusInsideBase64SecretStillRejected", "internal/research/guard/secrets_round4_test.go::TestCheckFetch_PlusBetweenWordsStaysClean"], epoch: 6 }
 ```
 
 ## Properties
@@ -161,6 +162,10 @@ Fix round 3 (epoch 5): additive tests for the open findings of verification roun
 - `f-60c0cef7708d` (epoch 5): invalid UTF-8 at the end of a tracked file makes the fragment scan panic - `internal/research/guard/fragments_round3_test.go::TestIndex_InvalidUTF8AtFileEndDoesNotPanic`, `internal/research/guard/fragments_round3_test.go::TestIndex_PropertyRandomByteTailsDoNotPanic` (property, fixed seed, 200 iterations)
 - `f-b32944c7ee5b` (epoch 5): fragment guard is a silent no-op outside a repository - `internal/research/guard/fragments_round3_test.go::TestCheckQuery_NotARepositoryWarnsOnce`
 - `f-9fe1407d50c1` (epoch 5): implementation notes state outdated behavior - manual: documentation, checked at CP-C (no test)
+
+Fix round 4 (epoch 6): additive tests for the open finding of verification round 3.
+
+- `f-1d0db768869e` (epoch 6): fetch URL scan does not decode '+' as a space, so a private-key header or a bearer token in a form-encoded query string matches no rule - `internal/research/guard/secrets_round4_test.go::TestCheckFetch_FormEncodedSpaceSecretsRejected`, `internal/research/guard/secrets_round4_test.go::TestCheckFetch_PlusInsideBase64SecretStillRejected` (regression: literal and percent-encoded '+' inside a base64 secret stay detected), `internal/research/guard/secrets_round4_test.go::TestCheckFetch_PlusBetweenWordsStaysClean` (regression: '+' between ordinary words stays clean)
 
 ## Amendments
 
