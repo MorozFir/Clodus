@@ -3,12 +3,12 @@ id: research-gateway-self-hosted-backends
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - self-hosted-extraction-backends
-created: 2026-10-10T13:00:00Z
-started: null
-completed: null
+created: 2026-10-10T13:00:00.000Z
+started: 2026-10-15T09:00:00.000Z
+completed: "2026-10-15T22:50:50Z"
 current_stage: null
 stages_completed: []
 requires_bolts:

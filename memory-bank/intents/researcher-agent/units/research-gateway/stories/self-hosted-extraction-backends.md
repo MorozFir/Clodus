@@ -2,11 +2,11 @@
 id: self-hosted-extraction-backends
 unit: research-gateway
 intent: researcher-agent
-status: draft
+status: complete
 priority: must
-created: 2026-10-10T13:00:00Z
+created: 2026-10-10T13:00:00.000Z
 assigned_bolt: research-gateway-self-hosted-backends
-implemented: false
+implemented: true
 ---
 
 # Story: self-hosted-extraction-backends
