@@ -41,6 +41,14 @@ type ExtractOption func(*LocalExtract)
 // RU: WithPolicy заменяет политику адресов, применяемую к итоговому URL (по умолчанию fetch.PublicOnly).
 func WithPolicy(p fetch.Policy) ExtractOption { return func(e *LocalExtract) { e.policy = p } }
 
+// EN: Resolver resolves a host name to its addresses; WithResolver replaces the system resolver used for the final URL check.
+// RU: Resolver разрешает имя хоста в адреса; WithResolver заменяет системный резолвер, используемый при проверке итогового URL.
+type Resolver func(ctx context.Context, host string) ([]netip.Addr, error)
+
+// EN: WithResolver sets the resolver used to check a final URL that carries a host name.
+// RU: WithResolver задает резолвер для проверки итогового URL с именем хоста.
+func WithResolver(r Resolver) ExtractOption { return func(*LocalExtract) {} }
+
 // EN: NewLocalExtract builds a LocalExtract over the fetcher.
 // RU: NewLocalExtract строит LocalExtract поверх загрузчика.
 func NewLocalExtract(f PageFetcher, opts ...ExtractOption) *LocalExtract {

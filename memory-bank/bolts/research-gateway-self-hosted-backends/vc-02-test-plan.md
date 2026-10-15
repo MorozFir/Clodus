@@ -102,7 +102,13 @@ properties:
   - { ref: "self-hosted-extraction-backends#AC-1", test: "internal/research/fetch/backends/property_test.go::TestSearXNG_PropertyKeepsBackendOrder" }
   - { ref: "self-hosted-extraction-backends#AC-4", test: "internal/research/fetch/backends/property_test.go::TestDefaultOrder_PropertyEqualsReportAndIsolatedFromMutation" }
   - { ref: "self-hosted-extraction-backends#EC-1", test: "internal/research/fetch/backends/property_test.go::TestLocalExtract_PropertyNonPublicFinalURLIsRefused" }
-extensions: {}
+extensions:
+  "f-89b4a6fe3125": { tests: ["internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused", "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToPublicPasses", "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault"], epoch: 2 }
+  "f-6a88a9364233": { tests: ["internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused", "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault"], epoch: 2 }
+  "f-c050fdb3c01d": { tests: ["internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused", "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault"], epoch: 2 }
+  "f-63b314c37db7": { tests: ["internal/research/fetch/backends/extension_test.go::TestSearXNG_BrokenBodyIsNotReportedAsBadFormat"], epoch: 2 }
+  "f-8da4152b1743": { tests: ["internal/research/fetch/backends/extension_test.go::TestCheck_BrokenBodyIsNotMisconfigured"], epoch: 2 }
+  "f-b9e83c9eaae4": { tests: ["internal/research/fetch/backends/extension_test.go::TestSearXNG_429RetryAfterOverflowIsCapped"], epoch: 2 }
 ```
 
 Guard-decision tests (no criterion of their own; they encode the coordinator decision of the plan and are not in the block):
@@ -122,4 +128,9 @@ None.
 
 ## Extensions
 
-None.
+- `f-89b4a6fe3125` (epoch 2): Final URL with a host name is not checked by the SSRF policy - `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToPublicPasses`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
+- `f-c050fdb3c01d` (epoch 2): LocalExtract address policy skips host names (duplicate of f-89b4a6fe3125) - `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused`, `internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault`
+- `f-63b314c37db7` (epoch 2): Truncated, oversized or timed-out body reported as missing JSON format - `internal/research/fetch/backends/extension_test.go::TestSearXNG_BrokenBodyIsNotReportedAsBadFormat`
+- `f-8da4152b1743` (epoch 2): Oversized or interrupted body is reported as missing JSON format - `internal/research/fetch/backends/extension_test.go::TestCheck_BrokenBodyIsNotMisconfigured`
+- `f-b9e83c9eaae4` (epoch 2): Retry-After seconds overflow time.Duration - `internal/research/fetch/backends/extension_test.go::TestSearXNG_429RetryAfterOverflowIsCapped`
+- `f-6a88a9364233` (epoch 2): Extract doc comment claims host names are resolved and checked - covered by the tests of `f-89b4a6fe3125`; no separate test (documentation fix).
