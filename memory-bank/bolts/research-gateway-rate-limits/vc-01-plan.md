@@ -83,7 +83,7 @@ Profile: `go` (bolt frontmatter override).
   `errors.Is(err, ErrRateLimit)` / `ErrQuota` match.
 - `Limit{Rate int; Interval time.Duration; MaxWait time.Duration; Quota int}`; `DefaultMaxWait = 10 * time.Second`.
 - `DefaultLimits() map[string]Limit` and `DefaultSources() map[string]string` (provider id -> URL of the published limit);
-  ids `arxiv`, `openalex`, `crossref`, `github`, `deepwiki`, `context7` (see Default limits). `DefaultSettings()
+  ids `arxiv`, `github`, `deepwiki`, `context7` (see Default limits). `DefaultSettings()
   map[string]rconfig.LimitSettings` is the same data in configuration form; `DefaultConfigYAML() ([]byte, error)` renders the
   `research.limits` section with a comment line per provider naming the source (this is "default config, when generated";
   the installer bolt writes it into the file).
@@ -138,14 +138,12 @@ providers bolt registers; a mismatch is an integration point checked at CP-C.
 | Provider id | Rate | Daily quota | Source and note |
 |---|---|---|---|
 | `arxiv` | 1 request / 3 s, `max_wait` 10 s | none | https://info.arxiv.org/help/api/tou.html: "make no more than one request every three seconds, and limit requests to a single connection at a time" |
-| `openalex` | 100 / 1 s | 100 (keyless search budget) | https://help.openalex.org/how-to-use-the-api/rate-limits-and-authentication: more than 100 requests per second returns 429; https://help.openalex.org/access/example-costs: daily free budget without a key $0.10 = 100 searches (1000 searches with a free key; raised by a user override) |
-| `crossref` | 1 / 1 s | none | https://www.crossref.org/blog/announcing-changes-to-rest-api-rate-limits/: public pool, list requests 1 per second, concurrency 1 (polite pool with `mailto`: 3 per second, a user override) |
 | `github` | 10 / 60 s | none | https://docs.github.com/en/rest/search/search: unauthenticated search 10 requests per minute (30 per minute authenticated; code search 10 per minute and needs authentication) |
 | `context7` | 60 / 60 s | 32 | https://context7.com/plans: Free plan 1000 API calls per month (then 20 bonus calls per day); no per-minute limit is published (the 60 / 60 s rate is a conservative unpublished default). The monthly cap is expressed as a daily quota of 32 (32 x 31 = 992 < 1000); the monthly counter is not tracked |
 | `deepwiki` | 60 / 60 s | none | https://docs.devin.ai/work-with-devin/deepwiki-mcp: free, no authentication, **no limit is published**. The default is a conservative client-side value, marked unpublished in the generated comment |
 
 Decision of 2026-10-10 (coordinator for the developer): the values above are approved, including the Context7 daily
-conversion and the unpublished DeepWiki default. Semantic Scholar is excluded (requirements clarification 13).
+conversion and the unpublished DeepWiki default. Semantic Scholar is excluded (requirements clarification 13). OpenAlex and Crossref are dropped from the first release by the CP-A decision of 2026-10-16 (a user adds them through `research.limits`).
 
 ## Planned Traceability
 
@@ -157,7 +155,7 @@ named statically (no dynamic names) so the stability gate can re-run them.
 | `free-api-rate-limits#AC-1` | `limiter_test.go::TestLimiter_WaitsForSlotWithinMaxWait`, `limiter_test.go::TestLimiter_SkipsWithRateLimitBeyondMaxWait`, `limiter_test.go::TestLimiter_SlidingWindowAllowsNAndBlocksNPlusOne`, `router_integration_test.go::TestRouter_RateLimitedProviderFallsBackWithReasonRateLimit` | fake clock and sleep |
 | `free-api-rate-limits#AC-2` | `tracker_test.go::TestTracker_AdmitStopsAtQuotaWithReasonQuota`, `tracker_test.go::TestTracker_CountsPersistAcrossReopen`, `router_integration_test.go::TestRouter_QuotaExhaustedProviderFallsBackWithReasonQuota` | real state.db in a temp dir |
 | `free-api-rate-limits#AC-3` | `router_integration_test.go::TestRouter_DecoratorsRunBeforeEveryAttemptIncludingRetryAfter429`, `router_integration_test.go::TestRouter_RetryAfter429ConsumesSecondQuotaUnit` | guard-like and rate-limit decorators registered with `router.AsDecorator`; order checked |
-| `free-api-rate-limits#AC-4` | `defaults_test.go::TestDefaultLimits_PublishedValuesPerProvider`, `defaults_test.go::TestDefaultLimits_EverySelectedProviderHasASource`, `defaults_test.go::TestDefaultConfigYAML_DecodesToDefaultSettings`, `defaults_test.go::TestDefaultConfigYAML_NamesSourceOfEachProvider` | the six ids of the decision report |
+| `free-api-rate-limits#AC-4` | `defaults_test.go::TestDefaultLimits_PublishedValuesPerProvider`, `defaults_test.go::TestDefaultLimits_EverySelectedProviderHasASource`, `defaults_test.go::TestDefaultConfigYAML_DecodesToDefaultSettings`, `defaults_test.go::TestDefaultConfigYAML_NamesSourceOfEachProvider` | the four ids of the first release |
 | `free-api-rate-limits#EC-1` | `tracker_test.go::TestTracker_ConcurrentTrackersNeverExceedQuota`, `tracker_test.go::TestTracker_TwoStoresOnOneFileShareCounts` | goroutines and two `state.Open` of one directory |
 | `ratelimit-plan#PC-1` | covered by `free-api-rate-limits#AC-3` tests above | |
 | `ratelimit-plan#PC-2` | `tracker_test.go::TestTracker_ConcurrentTrackersNeverExceedQuota` | |
@@ -234,5 +232,5 @@ Not applicable (no domain rules beyond the criteria).
 - Adapter `router.AsObserver` -> `(*Limiter).Observe` and the effect of `FailureReason()` on router failure records: wiring at integration with `research-gateway-guard`.
 - Cross-process sharing of the in-memory rate window (only the daily quota is shared; per-process windows can exceed a
   published per-second limit when several processes run at once) - residual risk for CP-C.
-- Concurrency limits (arXiv single connection, Crossref concurrency) are not modelled.
+- Concurrency limits (arXiv single connection) are not modelled.
 - The Context7 monthly counter is approximated by the daily quota of 32.
