@@ -119,13 +119,16 @@ func (g *Guard) CheckQuery(ctx context.Context, q provider.Query) error {
 	return nil
 }
 
-// EN: CheckFetch applies local-only mode, then scans the URL and its percent-decoded form for secrets.
-// RU: CheckFetch применяет режим local-only, затем ищет секреты в URL и в его декодированном виде.
+// EN: CheckFetch applies local-only mode, then scans the URL for secrets in four forms: raw, percent-decoded,
+// EN: and both again with '+' read as a space (decoded before percent-decoding, so %2B stays '+').
+// RU: CheckFetch применяет режим local-only, затем ищет секреты в URL в четырёх видах: исходном, декодированном
+// RU: и обоих же с '+' как пробелом (замена до декодирования, поэтому %2B остаётся '+').
 func (g *Guard) CheckFetch(_ context.Context, rawURL string) error {
 	if g.policy.LocalOnly() {
 		return &Violation{Reason: ReasonLocalOnly}
 	}
-	for _, form := range []string{rawURL, unescapeLenient(rawURL)} {
+	spaced := strings.ReplaceAll(rawURL, "+", " ")
+	for _, form := range []string{rawURL, unescapeLenient(rawURL), spaced, unescapeLenient(spaced)} {
 		if id, found := g.detector.Scan(form); found {
 			return &Violation{Reason: ReasonSecretDetected, Detail: id}
 		}
