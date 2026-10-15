@@ -27,7 +27,7 @@ implemented: true
 ## Technical Notes
 
 - Session id passed by the client or generated per MCP connection.
-- Extraction provider (local readability or Jina Reader/Firecrawl) chosen by the decision report.
+- Extraction: local (decision report 2026-10-11).
 
 ## Dependencies
 

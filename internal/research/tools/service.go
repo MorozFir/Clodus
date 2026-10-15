@@ -313,6 +313,7 @@ func (s *Service) recordPage(ctx context.Context, session string, page fetch.Pag
 		Status:      page.Status,
 		FetchedAt:   page.FetchedAt,
 		Text:        page.Text,
+		Truncated:   page.Truncated,
 	})
 	if err != nil {
 		return fmt.Errorf("record fetched page: %w", err)

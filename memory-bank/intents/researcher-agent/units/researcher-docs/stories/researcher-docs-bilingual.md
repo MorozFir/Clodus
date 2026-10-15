@@ -20,7 +20,7 @@ implemented: false
 ## Acceptance Criteria
 
 - [ ] **Given** both trees, **When** compared, **Then** they have the same files and headings
-- [ ] **Given** the docs, **When** checked, **Then** they cover purpose, architecture, every `research_*` tool with schema, every config key, installation including self-hosted services (SearXNG, Crawl4AI, Firecrawl) and adding a provider, usage in Claude Code and Codex CLI, benchmark rerun, rate-limit and guard behavior, operational notes
+- [ ] **Given** the docs, **When** checked, **Then** they cover purpose, architecture, every `research_*` tool with schema, every config key, installation including self-hosted SearXNG, the decision report summary and the papers gap and adding a provider, usage in Claude Code and Codex CLI, benchmark rerun, rate-limit and guard behavior, operational notes
 - [ ] **Given** the decision report, **When** referenced, **Then** the docs summarize selected tools per class with a link to the report
 
 ## Technical Notes

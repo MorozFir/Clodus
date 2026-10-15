@@ -36,6 +36,7 @@ type Entry struct {
 	Status      string
 	FetchedAt   time.Time
 	Text        string
+	Truncated   bool
 }
 
 // EN: Log is the per-session fetch log kept in the state database.
@@ -74,8 +75,8 @@ func Migration() state.Migration {
 // RU: Record добавляет одну запись в журнал.
 func (l *Log) Record(ctx context.Context, e Entry) error {
 	_, err := l.db.ExecContext(ctx,
-		"INSERT INTO fetch_log (session_id, url, final_url, content_hash, status, fetched_at, text) VALUES (?, ?, ?, ?, ?, ?, ?)",
-		e.SessionID, e.URL, e.FinalURL, e.ContentHash, e.Status, e.FetchedAt.UTC().Format(time.RFC3339Nano), e.Text)
+		"INSERT INTO fetch_log (session_id, url, final_url, content_hash, status, fetched_at, text, truncated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+		e.SessionID, e.URL, e.FinalURL, e.ContentHash, e.Status, e.FetchedAt.UTC().Format(time.RFC3339Nano), e.Text, e.Truncated)
 	if err != nil {
 		return fmt.Errorf("record fetch log entry: %w", err)
 	}
@@ -86,7 +87,7 @@ func (l *Log) Record(ctx context.Context, e Entry) error {
 // RU: Entries возвращает записи сессии в порядке их добавления.
 func (l *Log) Entries(ctx context.Context, sessionID string) ([]Entry, error) {
 	rows, err := l.db.QueryContext(ctx,
-		"SELECT session_id, url, final_url, content_hash, status, fetched_at, text FROM fetch_log WHERE session_id = ? ORDER BY id",
+		"SELECT session_id, url, final_url, content_hash, status, fetched_at, text, truncated FROM fetch_log WHERE session_id = ? ORDER BY id",
 		sessionID)
 	if err != nil {
 		return nil, fmt.Errorf("list fetch log entries: %w", err)
@@ -96,7 +97,7 @@ func (l *Log) Entries(ctx context.Context, sessionID string) ([]Entry, error) {
 	for rows.Next() {
 		var e Entry
 		var fetchedAt string
-		if err := rows.Scan(&e.SessionID, &e.URL, &e.FinalURL, &e.ContentHash, &e.Status, &fetchedAt, &e.Text); err != nil {
+		if err := rows.Scan(&e.SessionID, &e.URL, &e.FinalURL, &e.ContentHash, &e.Status, &fetchedAt, &e.Text, &e.Truncated); err != nil {
 			return nil, fmt.Errorf("scan fetch log entry: %w", err)
 		}
 		if e.FetchedAt, err = time.Parse(time.RFC3339Nano, fetchedAt); err != nil {

@@ -1,0 +1,152 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-fetch-charset",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "874448d64d197a781b4a859ea35719f8b5b21ab5",
+  "reviewed_tree": "7616e6c033989a1e661a26790359e62204490db0",
+  "coverage": [
+    { "file": "internal/research/fetch/charset.go", "verdict": "reviewed", "note": "All paths of toUTF8, decodeWith, decodeUndeclared, sniffLegacy, scoreText, metaEncoding, lookupMeta, charsetParam walked. EC-1 (declared UTF-8, body windows-1251 -> U+FFFD, no panic) handled at charset.go:71-72; EC-2 (cut mid-sequence) handled by cutIf at charset.go:72 and charset.go:108." },
+    { "file": "internal/research/fetch/extract.go", "verdict": "reviewed", "note": "html.Parse + readability.FromDocument is equivalent to FromReader minus dom.Parse charset detection (go-readability parser-parse.go:16-24); input is always valid UTF-8 from toUTF8." },
+    { "file": "internal/research/fetch/fetch.go", "verdict": "reviewed", "note": "Deletion check: old toUTF8 ended with strings.ToValidUTF8; every new path still returns valid UTF-8 (x/text decoders replace, undeclared path returns only utf8.Valid bytes). Old cutRune before decoding moved into cutIf. Truncated set on both byte cut and text cut." },
+    { "file": "internal/research/fetch/log.go", "verdict": "reviewed", "note": "Record/Entries column lists and Scan targets match; INTEGER NOT NULL scans into bool via database/sql." },
+    { "file": "internal/research/fetch/migrations/00002_fetch_log_truncated.sql", "verdict": "reviewed", "note": "NOT NULL DEFAULT 0 keeps existing rows readable as false." },
+    { "file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "recordPage is the only fetch.Entry construction site in production code (rg); Truncated propagated." },
+    { "file": "internal/research/fetch/charset_declared_test.go", "verdict": "reviewed", "note": "Read for coverage of meta/http-equiv paths; no non-ASCII content before charset in http-equiv tests." },
+    { "file": "internal/research/fetch/charset_undeclared_test.go", "verdict": "reviewed", "note": "Legacy fixtures are all under 3 KiB, so the 32 KiB sniff sample boundary is not exercised." },
+    { "file": "internal/research/fetch/legacy_charset_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/log_truncated_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/truncation_flag_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/truncation_utf8_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/fetch_truncated_log_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/testdata/iso-8859-1.html", "verdict": "skipped", "note": "Test fixture; size checked only (2026 bytes)." },
+    { "file": "internal/research/fetch/testdata/shift_jis.html", "verdict": "skipped", "note": "Test fixture; size checked only (2052 bytes)." },
+    { "file": "internal/research/fetch/testdata/windows-1251.html", "verdict": "skipped", "note": "Test fixture; size checked only (2590 bytes)." },
+    { "file": "internal/research/fetch/testdata/undeclared-utf8-ascii-kib.html", "verdict": "skipped", "note": "Test fixture." },
+    { "file": "internal/research/fetch/testdata/undeclared-utf8-ascii-kib.txt", "verdict": "skipped", "note": "Test fixture." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "encoding-handling",
+      "rule": "fetch-charset-and-truncation#EC-1",
+      "title": "charsetParam slices content with an index computed on its lowercased copy",
+      "claim": "charsetParam finds \"charset\" in strings.ToLower(content) but slices the original content at that index; ToLower rewrites each invalid UTF-8 byte as U+FFFD (1 -> 3 bytes) and some letters to longer forms (U+023A, 2 -> 3 bytes), so the index overshoots and content[idx+7:] panics with slice bounds out of range, or silently yields a wrong label when it does not overshoot.",
+      "trigger": "A text/html response without charset in Content-Type and without BOM whose first KiB holds <meta http-equiv=\"Content-Type\" content=\"\\xcf\\xf0\\xe8\\xe2\\xe5\\xf2\\xfb charset=windows-1251\"> (7 windows-1251 bytes before charset): content is 28 bytes, lowercased copy puts \"charset\" at 22, content[29:] panics. Pure-ASCII variant: content=\"&#570;\" x14 + \" charset=utf-8\" (the tokenizer unescapes entities). Shortest: content=\"\\xff\\xff\\xff\\xffcharset\".",
+      "impact": "The fetch of such a page panics inside Fetcher.Fetch. Under the MCP server the panic is recovered (internal/mcp/server.go:113-118) and the tool returns an internal error, so the page cannot be read and no fetch-log or audit record is written; the research CLI fetch path has no recover and the process crashes. Without overshoot the declared charset is ignored and the page goes to sniffing, contrary to AC-1. A page author controls the trigger; would be high if the CLI path is used in long-running automation.",
+      "location": { "file": "internal/research/fetch/charset.go", "line_start": 245, "line_end": 250, "symbol": "charsetParam", "snippet": "rest := strings.TrimLeft(content[idx+len(\"charset\"):], \" \\t\")" },
+      "evidence": [
+        { "ref": "internal/research/fetch/charset.go:245-246", "role": "source", "note": "lower := strings.ToLower(content); idx := strings.Index(lower, \"charset\") - index into a string of different byte length" },
+        { "ref": "internal/research/fetch/charset.go:250", "role": "sink", "note": "content[idx+len(\"charset\"):] with idx from lower" },
+        { "ref": "internal/research/fetch/charset.go:229-230", "role": "source", "note": "raw attribute bytes from the html tokenizer reach charsetParam when http-equiv is content-type and no charset attribute" },
+        { "ref": "internal/research/fetch/charset.go:61-64", "role": "source", "note": "metaEncoding runs for every text/html body without a certain declaration" },
+        { "ref": "internal/research/fetch/charset.go:246", "role": "missing-guard", "note": "Guard: search case-insensitively on content itself with ASCII-only folding, e.g. idx := indexASCIIFold(content, \"charset\") where only 'A'-'Z' are folded (x/net prescan lowercases ASCII bytes only, charset.go:171-175 of x/net), so indexes stay aligned; loop over later occurrences like x/net fromMetaElement." },
+        { "ref": "internal/mcp/server.go:113-118", "role": "source", "note": "panic recovered only on the MCP path" }
+      ],
+      "severity": "medium",
+      "confidence": 0.88,
+      "origin": "introduced",
+      "spec_ref": "fetch-charset-and-truncation#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestToUTF8_HTTPEquivWithNonASCIIBeforeCharset(t *testing.T) {\n\tcases := map[string]string{\n\t\t\"invalid bytes\": \"\\xcf\\xf0\\xe8\\xe2\\xe5\\xf2\\xfb charset=windows-1251\",\n\t\t\"entity letters\": strings.Repeat(\"&#570;\", 14) + \" charset=windows-1251\",\n\t\t\"no value\":      \"\\xff\\xff\\xff\\xffcharset\",\n\t}\n\tfor name, content := range cases {\n\t\tt.Run(name, func(t *testing.T) {\n\t\t\tdefer func() {\n\t\t\t\tif r := recover(); r != nil {\n\t\t\t\t\tt.Fatalf(\"toUTF8 panicked: %v\", r)\n\t\t\t\t}\n\t\t\t}()\n\t\t\tdoc := `<html><head><meta http-equiv=\"Content-Type\" content=\"` + content + `\"></head><body><p>\\xcf\\xf0\\xe8\\xe2\\xe5\\xf2</p></body></html>`\n\t\t\tgot := string(toUTF8([]byte(doc), \"text/html\", \"text/html\", false))\n\t\t\tif name != \"no value\" && !strings.Contains(got, \"Привет\") {\n\t\t\t\tt.Fatalf(\"declared windows-1251 not used: %q\", got)\n\t\t\t}\n\t\t})\n\t}\n}"
+      },
+      "recommendation": "Locate the charset parameter with ASCII-only case folding on the original content (or lowercase only ASCII bytes, as x/net prescan does) so the index refers to the same bytes that are sliced; keep scanning past an occurrence not followed by '='.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "fetch-charset-and-truncation#AC-3",
+      "title": "Legacy sniffing scores only the first 32 KiB; an ASCII head defaults to windows-1251",
+      "claim": "sniffLegacy scores candidates on body[:32 KiB]; when that sample is pure ASCII every candidate decodes identically with score 0 and the tie goes to the first list entry, windows-1251, so an undeclared ISO-8859-1/windows-1252, Shift_JIS, EUC-JP or KOI8-R page whose non-ASCII text starts after 32 KiB is decoded as windows-1251 mojibake.",
+      "trigger": "Content-Type: text/html (no charset), no BOM, no meta; 40 KiB of ASCII inline <style>/<script>/navigation followed by ISO-8859-1 bytes of \"The café serves a crème brûlée\" -> page.Text holds \"cafй\", \"crиme brыlйe\". Same for Shift_JIS text after the head. This is the legacy-charset counterpart of f-75967623a111 (ASCII first KiB), with the window moved from 1 KiB to 32 KiB.",
+      "impact": "Researcher agent receives corrupted text for such pages, quotes never match the page and citation verification fails, while Status is ok and nothing signals the misdecoding. Needs an undeclared legacy page with more than 32 KiB of ASCII before the first non-ASCII byte; modern pages with large inline scripts reach that easily, but undeclared legacy pages are a minority. Would be high if such pages are common in the target corpus.",
+      "location": { "file": "internal/research/fetch/charset.go", "line_start": 118, "line_end": 133, "symbol": "sniffLegacy", "snippet": "sample := body[:min(len(body), sniffSample)]" },
+      "evidence": [
+        { "ref": "internal/research/fetch/charset.go:118", "role": "source", "note": "sample is always the head of the body" },
+        { "ref": "internal/research/fetch/charset.go:120-133", "role": "sink", "note": "best starts as windows-1252 but first=true makes windows-1251 (first candidate) win; equal scores never replace it" },
+        { "ref": "internal/research/fetch/charset.go:42-48", "role": "source", "note": "candidate order: Windows1251 first" },
+        { "ref": "internal/research/fetch/charset.go:112", "role": "sink", "note": "the whole body is decoded with the chosen encoding" },
+        { "ref": "internal/research/fetch/charset.go:118", "role": "missing-guard", "note": "Guard: start the sample at the first byte >= 0x80, e.g. i := bytes.IndexFunc(body, func(r rune) bool { return r >= utf8.RuneSelf }); sample := body[i:min(len(body), i+sniffSample)] (or score only windows around non-ASCII bytes); i >= 0 is guaranteed because the body is not valid UTF-8." },
+        { "ref": "internal/research/fetch/charset_undeclared_test.go:1", "role": "test", "note": "legacy fixtures are 2-2.6 KiB (wc -c testdata/*), the 32 KiB boundary is untested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "fetch-charset-and-truncation#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestToUTF8_UndeclaredLegacyAfterLongASCIIHead(t *testing.T) {\n\ttext := \"The café serves a crème brûlée to every señor. \"\n\tpad := \"<style>\" + strings.Repeat(\"/* layout */ .nav a { color: #333; }\\n\", 1200) + \"</style>\"\n\tif len(pad) <= sniffSample {\n\t\tt.Fatal(\"pad must exceed the sniff sample\")\n\t}\n\tlatin1, _ := charmap.ISO8859_1.NewEncoder().String(strings.Repeat(text, 20))\n\tdoc := \"<html><head>\" + pad + \"</head><body><p>\" + latin1 + \"</p></body></html>\"\n\tgot := string(toUTF8([]byte(doc), \"text/html\", \"text/html\", false))\n\tif !strings.Contains(got, \"crème brûlée\") {\n\t\tt.Fatalf(\"legacy text not preserved after a long ASCII head\")\n\t}\n}"
+      },
+      "recommendation": "Score candidates on content that contains the non-ASCII bytes (sample anchored at the first high byte, or a bounded set of windows around high bytes) so the choice does not depend on how much ASCII precedes the text.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "fetch-charset-and-truncation#AC-2",
+      "title": "One stray non-UTF-8 byte sends an otherwise UTF-8 page to legacy sniffing",
+      "claim": "decodeUndeclared treats any body that is not entirely valid UTF-8 as legacy and decodes all of it with a sniffed single- or multi-byte charset; UTF-8 is not a candidate, so a UTF-8 page with one stray Latin-1 byte becomes mojibake from the first character.",
+      "trigger": "Undeclared text/html with Russian UTF-8 body text and a footer \"\\xa9 2024\" (Latin-1 copyright byte from a template) -> utf8.Valid is false, sniffLegacy picks KOI8-R/windows-1252/windows-1251 and every Cyrillic letter turns into two mojibake characters.",
+      "impact": "Mixed-encoding pages lose all their non-ASCII text instead of one character; quotes fail verification with Status ok. The decision order of 2026-10-10 says only a whole-body-valid UTF-8 stays UTF-8, so this may be accepted; it would be medium if mixed pages are frequent in the corpus.",
+      "location": { "file": "internal/research/fetch/charset.go", "line_start": 107, "line_end": 113, "symbol": "decodeUndeclared", "snippet": "return decodeWith(sniffLegacy(body, cut), body, cut)" },
+      "evidence": [
+        { "ref": "internal/research/fetch/charset.go:109-112", "role": "sink", "note": "single invalid byte flips the whole body to legacy decoding" },
+        { "ref": "internal/research/fetch/charset.go:42-48", "role": "source", "note": "candidate list has no UTF-8-with-replacement option" },
+        { "ref": "internal/research/fetch/charset.go:112", "role": "missing-guard", "note": "Guard (if accepted): add UTF-8 with U+FFFD as a candidate when invalid sequences are a small fraction, e.g. if invalidUTF8Ratio(whole) < 0.001 { return []byte(strings.ToValidUTF8(string(whole), \"\\ufffd\")) }" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "fetch-charset-and-truncation#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestToUTF8_UTF8WithOneStrayLatin1Byte(t *testing.T) {\n\tdoc := \"<html><body><p>\" + strings.Repeat(\"Очередь сообщений хранит задачи. \", 20) + \"</p><footer>\\xa9 2024</footer></body></html>\"\n\tgot := string(toUTF8([]byte(doc), \"text/html\", \"text/html\", false))\n\tif !strings.Contains(got, \"Очередь сообщений\") {\n\t\tt.Fatalf(\"UTF-8 text lost because of one stray byte\")\n\t}\n}"
+      },
+      "recommendation": "Decide whether a body that is UTF-8 except for a few invalid bytes should stay UTF-8 with U+FFFD; if yes, include UTF-8 as a scored candidate or apply an invalid-byte ratio threshold before sniffing.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "fetch-charset-and-truncation#AC-4",
+      "title": "Replacement-encoding labels turn the page into one U+FFFD with Truncated false",
+      "claim": "A declared label mapped by htmlindex to the WHATWG replacement encoding (iso-2022-kr, hz-gb-2312, csiso2022kr, ...) decodes the whole body to a single U+FFFD (empty when the body was cut, since decodeWith trims it), and readPage returns Status ok, Truncated false for text that holds none of the page.",
+      "trigger": "Response with Content-Type: text/html; charset=iso-2022-kr (or <meta charset=\"iso-2022-kr\">) -> charset.Lookup returns the replacement encoding (x/text htmlindex tables.go:311) -> charset.go:74 -> page.Text is \"\\ufffd\" or \"\", Truncated false.",
+      "impact": "The researcher sees an apparently successful but empty fetch with no signal; AC-4 says truncated is true whenever the text is incomplete for any reason. The replacement behavior itself is WHATWG-intended, so this is context for the human reviewer rather than a demonstrated defect.",
+      "location": { "file": "internal/research/fetch/charset.go", "line_start": 73, "line_end": 74, "symbol": "toUTF8", "snippet": "out = decodeWith(enc, body, cut)" },
+      "evidence": [
+        { "ref": "internal/research/fetch/charset.go:74", "role": "sink", "note": "no branch for the replacement encoding" },
+        { "ref": "internal/research/fetch/fetch.go:245-252", "role": "sink", "note": "Truncated only reflects byte and text length cuts" },
+        { "ref": "internal/research/fetch/charset.go:73", "role": "missing-guard", "note": "Guard: case enc == encoding.Replacement (unwrap the x/net htmlEncoding wrapper or compare name == \"replacement\"): return the page as unsupported-content or flag it, instead of decoding." }
+      ],
+      "severity": "info",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "fetch-charset-and-truncation#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide how a replacement-encoded page is reported (unsupported-content status or a flag) so that an empty decode is not presented as a complete page.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can enc.NewDecoder().Bytes return an error for any encoding reachable from charset.Lookup? If so, decodeWith (charset.go:93-96) silently returns the undecoded body with U+FFFD for invalid bytes, drops the error without context and skips the cut trim, which would be a silent-failure (hidden: decoder transform errors) contrary to coding-standards.md \"Wrap with context\".",
+      "why_unresolved": "All x/text decoders I know of emit U+FFFD instead of failing, so no concrete trigger was found; the fallback looks unreachable."
+    },
+    {
+      "question": "Security overlap: the charsetParam panic (charset.go:250) is triggerable by any page author; on the CLI fetch path there is no recover and the process exits, and on the MCP path the audit event of research_fetch is skipped because s.finish (tools/service.go:265) is never reached.",
+      "why_unresolved": "Attacker analysis and audit-completeness requirements belong to the security role."
+    },
+    {
+      "question": "application/xhtml+xml documents declare their charset in the XML declaration (<?xml ... encoding=\"windows-1251\"?>); neither DetermineEncoding nor metaEncoding reads it, so such a page without meta goes to sniffing. Is the XML declaration meant to count as a declared charset under AC-1?",
+      "why_unresolved": "AC-1 names only Content-Type, BOM and meta; intent for XHTML is not stated."
+    }
+  ]
+}

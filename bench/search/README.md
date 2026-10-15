@@ -14,6 +14,7 @@ go run ./cmd/bench citations -run results/<run-id> # fetch returned URLs, check 
 go run ./cmd/bench import -run results/<run-id>  # validate and ingest verdict files, write scores
 go run ./cmd/bench sheet -run results/<run-id>   # human spot-check sheet (at least 20 % per class)
 go run ./cmd/bench agree -run results/<run-id>   # judge-versus-human agreement
+go run ./cmd/bench audit -run results/<run-id>   # request log: paid calls and rates
 go run ./cmd/bench summary -run results/<run-id> # summary table
 ```
 
@@ -23,7 +24,7 @@ go run ./cmd/bench summary -run results/<run-id> # summary table
 
 Credentials are read only from the environment and are never written to results.
 
-- Candidates: `TAVILY_API_KEY`, `EXA_API_KEY`, `BRAVE_API_KEY`, `PERPLEXITY_API_KEY`, `SERPER_API_KEY`, `JINA_API_KEY`, `FIRECRAWL_API_KEY`, `GITHUB_TOKEN`; optional: `CONTEXT7_API_KEY`, `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `SEARXNG_URL`.
+- Free keys: `GITHUB_TOKEN` (from `gh auth token`), `CONTEXT7_API_KEY`, `OPENALEX_API_KEY` (optional), `CROSSREF_MAILTO` (optional). Service addresses: `SEARXNG_URL`, `CRAWL4AI_URL`, `FIRECRAWL_URL`. Paid clients (Tavily, Exa, Brave, Perplexity, Serper, Jina) are excluded with reason `out-of-scope-paid`, Semantic Scholar with `excluded-by-developer`.
 - Scoring needs no model credentials: synthesis and judging happen outside the harness (see below).
 
 A candidate without its credentials is written to `exclusions.jsonl` with the reason.
@@ -45,3 +46,17 @@ Results of the built-in `WebSearch`/`WebFetch` come from a scripted client sessi
 ```sh
 go vet ./... && golangci-lint run && go test ./...
 ```
+
+## Local services
+
+`deploy/compose.yaml` starts SearXNG (JSON enabled), Crawl4AI and self-hosted Firecrawl (separate containers built from a pinned tag; AGPL code is not copied). Ports are bound to `127.0.0.1`; the Docker network is `10.233.200.0/24`.
+
+```sh
+docker compose -f deploy/compose.yaml up -d --build --wait
+export SEARXNG_URL=http://127.0.0.1:18080 CRAWL4AI_URL=http://127.0.0.1:11235 FIRECRAWL_URL=http://127.0.0.1:13002
+docker compose -f deploy/compose.yaml down
+```
+
+## Request log
+
+A live run writes `<run>/requests.jsonl` (host, path, candidate, status; the query string is never stored). The transport refuses calls to paid hosts before they are sent. `audit` checks that no paid call was made and that request rates stay within the published limits (`internal/provider/audit.go`), and writes `audit.json`.
