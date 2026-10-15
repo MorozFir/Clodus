@@ -15,6 +15,9 @@ export interface HookInput {
   readonly agentType: string | undefined;
   readonly stopHookActive: boolean;
   readonly source: string | undefined;
+  // EN: Transcript file of a finished subagent (`agent_transcript_path`).
+  // RU: Файл транскрипта завершенного субагента (`agent_transcript_path`).
+  readonly agentTranscriptPath?: string;
 }
 
 export type Decision =

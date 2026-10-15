@@ -3,20 +3,38 @@ id: model-delegation-run-records
 unit: model-delegation
 intent: model-selection
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - run-record-log
   - subagent-usage-capture
   - bolt-model-summary
   - cost-quality-report
-created: 2026-10-09T12:52:00Z
-started: null
-completed: null
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-14T20:05:00.000Z
+completed: "2026-10-15T22:48:07Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [model-resolution-cli]
-enables_bolts: [model-delegation-aidlc-wiring]
-requires_units: [model-resolution]
+stages_completed:
+  - name: plan
+    completed: 2026-10-14T20:13:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-14T20:50:00.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-15T20:40:00.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-15T22:46:00.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-10-15T22:48:07.000Z
+    artifact: vc-04-verification-report.md
+requires_bolts:
+  - model-resolution-cli
+enables_bolts:
+  - model-delegation-aidlc-wiring
+requires_units:
+  - model-resolution
 blocks: false
 complexity:
   avg_complexity: 2
@@ -29,10 +47,28 @@ models:
     source: rubric
     score: 8
     risk: []
-    rationale: "score 8 (2+2+2+2) -> medium"
+    rationale: score 8 (2+2+2+2) -> medium
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-run-records--model-selection
+verification:
+  profiles:
+    ts:
+      production_globs:
+        - integrations/specsmd/src/**/*.ts
+        - integrations/specsmd/src/schema/model-run.schema.json
+  stub_files:
+    - integrations/specsmd/src/models/runs/types.ts
+    - integrations/specsmd/src/models/runs/log.ts
+    - integrations/specsmd/src/models/runs/transcript.ts
+    - integrations/specsmd/src/models/runs/capture.ts
+    - integrations/specsmd/src/models/runs/summary.ts
+    - integrations/specsmd/src/models/runs/commands.ts
+    - integrations/specsmd/src/models/report/report.ts
+    - integrations/specsmd/src/schema/model-run.schema.json
+    - integrations/specsmd/src/models/cli/main.ts
+    - integrations/specsmd/src/hook/types.ts
+    - integrations/specsmd/src/hook/input.ts
 ---
 
 ## Bolt: model-delegation-run-records

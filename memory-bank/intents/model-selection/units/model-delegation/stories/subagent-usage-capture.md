@@ -2,11 +2,11 @@
 id: subagent-usage-capture
 unit: model-delegation
 intent: model-selection
-status: draft
+status: complete
 priority: should
-created: 2026-10-09T12:52:00Z
+created: 2026-10-09T12:52:00.000Z
 assigned_bolt: model-delegation-run-records
-implemented: false
+implemented: true
 ---
 
 # Story: subagent-usage-capture

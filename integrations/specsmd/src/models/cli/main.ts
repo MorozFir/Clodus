@@ -7,6 +7,7 @@ import { discoverCommand } from "./discover.js";
 import { doctorCommand } from "./doctor.js";
 import { freezeCommand } from "./freeze.js";
 import { resolveCommand } from "./resolve.js";
+import { runRecordsCommands } from "../runs/commands.js";
 
 // EN: Specification with the `resolve` JSON either inside the shared envelope or as the bare assignment.
 // RU: Описание, в котором JSON команды `resolve` либо в общей оболочке, либо само назначение.
@@ -22,6 +23,7 @@ function buildSpec(rawResolve: boolean): CliSpec {
       doctorCommand,
       discoverCommand,
       delegateCommand,
+      ...runRecordsCommands,
     ],
   };
 }
