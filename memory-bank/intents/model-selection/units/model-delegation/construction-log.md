@@ -33,6 +33,8 @@ last_updated: 2026-10-14T22:07:38Z
 | 2026-10-14T21:05:00Z | model-delegation-executors | stage-complete | implement → verify (green-0-1 failed on two load-sensitive tests; Agent rules made lazy-loaded; green-0-2 pass) |
 | 2026-10-14T21:56:00Z | model-delegation-executors | stage-complete | verify → report: round 1 escalate decision-needed (D11/D12), extra round fixed 4 low findings (lock epoch 2, conflict c-d4c73631d496 test-wrong shared resolve.test.ts amendment, lock epoch 3, green-1-1), round 2 escalate decision-needed, 2 accepted, 4 deferred by Egor Morozov (delegated), decide done clean |
 | 2026-10-14T22:07:38Z | model-delegation-executors | complete | CP-C approved by Egor Morozov (delegated); complete-check pass; all 5 stages done |
+| 2026-10-15T21:12:00Z | model-delegation-aidlc-wiring | started | Stage 1: plan |
+| 2026-10-15T21:35:00Z | model-delegation-aidlc-wiring | stage-complete | plan → implement (plan approved by Egor Morozov, delegated; changes outside the owned paths and the f-46262292a8bd disposition asked to the coordinator) |
 
 ## Notes
 

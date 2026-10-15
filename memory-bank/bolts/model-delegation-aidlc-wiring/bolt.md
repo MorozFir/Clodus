@@ -3,7 +3,7 @@ id: model-delegation-aidlc-wiring
 unit: model-delegation
 intent: model-selection
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - bolt-plan-complexity-step
   - construction-stage-delegation
@@ -12,10 +12,13 @@ stories:
   - project-model-rules-wiring
   - init-model-discovery-step
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-15T21:12:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-15T21:35:00Z
+    artifact: implementation-plan.md
 requires_bolts: [model-delegation-executors, model-delegation-run-records, model-resolution-discovery]
 enables_bolts: [model-selection-docs-guide]
 requires_units: []
