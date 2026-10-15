@@ -181,6 +181,6 @@ func TestCLI_CommandGroupAndSubcommands(t *testing.T) {
 	for _, sub := range command.Cmd.Commands() {
 		names = append(names, sub.Name())
 	}
-	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch"}, names)
+	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch", "validate", "save"}, names)
 	assert.NotEqual(t, "true", command.Cmd.Annotations[cli.AnnotationNoStorage], "research commands need the state store and the audit log")
 }

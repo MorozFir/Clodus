@@ -3,16 +3,25 @@ id: research-report-contract
 unit: research-report
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - report-schema-and-validation
   - citation-verification
   - report-persistence
-created: 2026-10-09T12:40:00Z
-started: null
-completed: null
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-10T18:00:00.000Z
+completed: "2026-10-15T20:25:16Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-11T15:00:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-11T17:00:00.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-11T22:00:00.000Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - research-gateway-routing
 enables_bolts:
@@ -30,8 +39,28 @@ work_branch: feature/researcher-agent--construction--research-report-contract--r
 owned_paths:
   - internal/research/report/**
   - internal/research/schema/report.schema.json
+  - internal/research/schema/schema.go
+  - internal/research/tools/report_*.go
+  - internal/research/tools/tools.go
+  - internal/research/tools/commands.go
+  - internal/research/tools/tools_test.go
+  - internal/research/tools/commands_test.go
+  - internal/research/module_test.go
 verification:
   profile: go
+  stub_files:
+    - internal/research/report/types.go
+    - internal/research/report/validate.go
+    - internal/research/report/markdown.go
+    - internal/research/report/verify.go
+    - internal/research/report/source.go
+    - internal/research/report/persist.go
+    - internal/research/schema/schema.go
+    - internal/research/tools/report_service.go
+    - internal/research/tools/report_tools.go
+    - internal/research/tools/report_commands.go
+    - internal/research/tools/tools.go
+    - internal/research/tools/commands.go
 ---
 
 # Bolt: research-report-contract

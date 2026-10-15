@@ -132,7 +132,9 @@ func TestTools_AvailableInReadOnlyMode(t *testing.T) {
 	}
 	assert.ElementsMatch(t, []string{
 		"research_web_search", "research_docs_search", "research_code_search", "research_paper_search", "research_fetch",
-	}, names, "research tools only write a local cache, so --read-only keeps them")
+		"research_validate_report",
+	}, names, "research tools only write a local cache and validation changes nothing, so --read-only keeps them; saving a report writes a file, so --read-only drops it")
+	assert.NotContains(t, names, "research_save_report")
 }
 
 func TestSearch_ItemFieldsAndResultEnvelope(t *testing.T) {

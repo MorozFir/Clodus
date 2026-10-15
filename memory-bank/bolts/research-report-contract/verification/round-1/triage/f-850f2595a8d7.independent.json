@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-850f2595a8d7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/report/markdown.go:143-145", "note": "the only ValidateReport call on the Parse path; Load at persist.go:220-226 just reads the file and returns Parse"},
+    {"ref": "internal/research/report/persist.go:220-226", "note": "Load delegates to Parse with no own validation"},
+    {"ref": "internal/research/report/markdown_test.go:165-178", "note": "Parse rejection tests use empty, prose and frontmatter-only inputs that fail in tokenize/parser before line 143"},
+    {"ref": "internal/research/report/persist_test.go:384-399", "note": "Load rejection covers only a missing file and a non-report document"},
+    {"ref": "internal/research/report/persist_test.go:339-353", "note": "the AC-3 test loads a valid saved report and validates it itself, so it passes with markdown.go:143-145 removed"},
+    {"ref": "internal/research/report/property_test.go:82-97", "note": "the property test feeds only valid reports to Parse"},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-report/stories/report-persistence.md:24", "note": "AC-3: a saved file passes the same validation as the JSON report"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that removing the ValidateReport call from Parse would leave every test green. All Parse/Load callers in tests (markdown_test.go, persist_test.go, property_test.go, tools tests) either pass valid rendered reports or documents rejected by the tokenizer/parser at markdown.go:134-142, so no test reaches markdown.go:143 with a well-formed but invalid report. The rejection clause of AC-3 is therefore unobserved while the positive half is covered by persist_test.go:339-353, which matches the reported low severity under the coverage rule."
+}

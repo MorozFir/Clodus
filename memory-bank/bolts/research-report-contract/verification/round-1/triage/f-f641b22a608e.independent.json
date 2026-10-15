@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-f641b22a608e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/report/validate.go:243",
+      "note": "an external citation quote is checked only through text()"
+    },
+    {
+      "ref": "internal/research/report/validate.go:257-269",
+      "note": "text() rejects only missing, non-string or empty values; CR and other control characters pass"
+    },
+    {
+      "ref": "internal/research/report/types.go:75-90",
+      "note": "normalized() only replaces nil lists, so Render receives the value with its CR unchanged"
+    },
+    {
+      "ref": "internal/research/report/markdown.go:108-111",
+      "note": "block splits the value on LF only and writes the indent once per LF-line, so text after a bare CR is not indented"
+    },
+    {
+      "ref": "internal/research/report/markdown.go:11-13",
+      "note": "stated invariant that every value line is indented and cannot be taken for a heading, which a CR-terminated line breaks"
+    },
+    {
+      "ref": "internal/research/report/persist.go:102-123",
+      "note": "Save writes the Render output unchanged into <slug>.md under opts.Dir"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bare CR in a validated value reaches the saved Markdown without indentation after it, and whether Markdown readers treat that CR as a line ending. Validation checks only non-empty strings (validate.go:257-269), normalized() leaves strings alone, block() splits only on LF (markdown.go:108-111), and Save persists that output (persist.go:102-123), so \"a\\r# X\" is written as \"    a\\r# X\"; the CommonMark spec (copy in the goldmark v1.8.5 module cache, _benchmark/cmark/_data.md:292-294) defines a CR not followed by LF as a line ending, so \"# X\" is a heading at column 0. The defect is real, it was added in this bolt (markdown.go is not in base_commit), and it breaks the indentation invariant from markdown.go:11-12; low severity fits because the file still holds the text and the harm is limited to misleading rendered output."
+}

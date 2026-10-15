@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-4e7431694342",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/citation-verification.md:22",
+      "note": "AC-1 asks only that a URL absent from the session fetch log fails with not-fetched; it does not ask the CLI to reject a missing --session."
+    },
+    {
+      "ref": "memory-bank/bolts/research-report-contract/vc-01-plan.md:57-59",
+      "note": "Approved plan: verification uses the given session or the default session of the connection, and the CLI flag is optional: [--session <id>]."
+    },
+    {
+      "ref": "internal/research/tools/service.go:148-150",
+      "note": "Default session is a fresh random id per service, so a CLI process without --session has an empty fetch log, as the finding states."
+    },
+    {
+      "ref": "internal/research/report/verify.go:131-133",
+      "note": "A URL not found in that session fails with not-fetched, which is exactly the AC-1 outcome."
+    },
+    {
+      "ref": "internal/research/tools/report_commands.go:156-158",
+      "note": "Every failure, with reason not-fetched, is printed to the user, including with --fix (AC-4 removal), so nothing is removed silently."
+    }
+  ],
+  "rationale": "The finding says that validate --verify/--fix without --session should be a usage error, because the CLI default session (service.go:148-150) is a fresh, empty one. AC-1 (citation-verification.md:22) only requires not-fetched for a URL missing from the session log, and the approved plan (vc-01-plan.md:57-59) makes --session optional with the default session; verify.go:131-133 returns not-fetched and report_commands.go:156-158 prints each failure with its reason. The mechanics are as described, but the behavior matches the cited criterion and the approved interface, so requiring --session is a design change the spec does not ask for, not an AC-1 defect."
+}
