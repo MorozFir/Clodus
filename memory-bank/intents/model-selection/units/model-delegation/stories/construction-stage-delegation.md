@@ -2,11 +2,11 @@
 id: construction-stage-delegation
 unit: model-delegation
 intent: model-selection
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:52:00Z
+created: 2026-10-09T12:52:00.000Z
 assigned_bolt: model-delegation-aidlc-wiring
-implemented: false
+implemented: true
 ---
 
 # Story: construction-stage-delegation

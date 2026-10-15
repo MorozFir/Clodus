@@ -1,7 +1,7 @@
 ---
 stage: implement
 bolt: model-delegation-aidlc-wiring
-created: 2026-10-15T22:30:00Z
+created: 2026-10-15T21:55:00Z
 ---
 
 ## Implementation Walkthrough: model-delegation
@@ -112,6 +112,6 @@ discovery reader.
 
 ### Checkpoint
 
-- Implementation checkpoint approved 2026-10-15T23:00:00Z by Egor Morozov (delegated, recommended option). Commits:
+- Implementation checkpoint approved 2026-10-15T21:59:00Z by Egor Morozov (delegated, recommended option). Commits:
   `bcdaa15` (owned paths), `ce97a60`, `e286ed9`, `33ee932`, `df52320` (outside the owned paths, pending coordinator
   confirmation of question `msg_1174c5dcf48c`).

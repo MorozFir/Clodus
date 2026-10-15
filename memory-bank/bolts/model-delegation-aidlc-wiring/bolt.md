@@ -3,7 +3,7 @@ id: model-delegation-aidlc-wiring
 unit: model-delegation
 intent: model-selection
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bolt-plan-complexity-step
   - construction-stage-delegation
@@ -11,19 +11,26 @@ stories:
   - session-model-recommendation
   - project-model-rules-wiring
   - init-model-discovery-step
-created: 2026-10-09T12:52:00Z
-started: 2026-10-15T21:12:00Z
-completed: null
-current_stage: test
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-15T21:12:00.000Z
+completed: "2026-10-15T22:35:59Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-15T21:35:00Z
+    completed: 2026-10-15T21:22:00.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-10-15T23:00:00Z
+    completed: 2026-10-15T21:59:00.000Z
     artifact: implementation-walkthrough.md
-requires_bolts: [model-delegation-executors, model-delegation-run-records, model-resolution-discovery]
-enables_bolts: [model-selection-docs-guide]
+  - name: test
+    completed: 2026-10-15T22:35:00.000Z
+    artifact: test-walkthrough.md
+requires_bolts:
+  - model-delegation-executors
+  - model-delegation-run-records
+  - model-resolution-discovery
+enables_bolts:
+  - model-selection-docs-guide
 requires_units: []
 blocks: false
 complexity:
@@ -36,8 +43,9 @@ models:
     level: high
     source: rubric
     score: 9
-    risk: [public-interface]
-    rationale: "score 9 (2+2+2+3), risk public-interface -> high"
+    risk:
+      - public-interface
+    rationale: score 9 (2+2+2+3), risk public-interface -> high
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-aidlc-wiring--model-selection
