@@ -2,7 +2,7 @@
 unit: model-selection-docs
 intent: model-selection
 created: 2026-10-15T21:09:45Z
-last_updated: 2026-10-15T21:26:02Z
+last_updated: 2026-10-15T21:46:07Z
 ---
 
 # Construction Log: model-selection-docs
@@ -33,6 +33,7 @@ last_updated: 2026-10-15T21:26:02Z
 |------|------|-------|---------|
 | 2026-10-15T21:09:45Z | model-selection-docs-guide | started | Stage 1: plan (started before model-delegation-aidlc-wiring and model-delegation-run-records are merged; docs of their parts follow design.md and are aligned after the merges) |
 | 2026-10-15T21:26:02Z | model-selection-docs-guide | stage-complete | plan → implement (plan approved by Egor Morozov, delegated; D6 example test file outside the owned paths asked to the coordinator, msg_e782215031eb pending) |
+| 2026-10-15T21:46:07Z | model-selection-docs-guide | stage-complete | implement → test (docs/en,ru/model-selection guide, configuration, measurement and README sections; approved by Egor Morozov, delegated; reference bolts of the measurement moved to researcher-agent bolts outside the toolkit; sections of run-records and aidlc-wiring pending alignment) |
 
 ## Execution Summary
 

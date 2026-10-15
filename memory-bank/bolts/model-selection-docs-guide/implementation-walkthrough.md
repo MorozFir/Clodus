@@ -1,0 +1,86 @@
+---
+stage: implement
+bolt: model-selection-docs-guide
+created: 2026-10-15T21:46:07Z
+---
+
+## Implementation Walkthrough: model-selection-docs
+
+### Summary
+
+Bilingual documentation of model selection: a guide, a configuration and command reference and the cost and quality
+measurement procedure in `docs/en/model-selection/` and `docs/ru/model-selection/`, plus a "Model selection" section,
+documentation links and layout rows in both READMEs. The merged parts are documented from the code, and every command
+example was produced by running the command on a demo root; the parts of the two unmerged bolts follow `design.md` and
+their plans and are listed below for alignment.
+
+### Structure Overview
+
+Three pages per language with the same file names, section numbers, tables and byte-identical code blocks. `guide.md`
+explains concepts, layers, rubric, discovery, delegation, run records, troubleshooting and operations;
+`configuration.md` is the key-by-key reference of every file and every `aidlc-models` command; `measurement.md` is the
+Operations procedure for the business goals. The README sections summarize the capability and link the pages.
+
+### Completed Work
+
+- [x] `docs/en/model-selection/guide.md` - guide: purpose, components and flow, concepts (scales, client profiles, the
+  29 catalogue stages with the source of each key, executors), layers and precedence, constraints, unavailable models,
+  client choice, frozen assignment, pin and legacy `executor`, resolution before discovery, complexity rubric, model
+  discovery, delegation with and without Orca including the `Agent` guard, AI-DLC wiring, run records and report,
+  end-to-end example, troubleshooting table, operational notes.
+- [x] `docs/en/model-selection/configuration.md` - reference: files, scales, catalogue keys, project keys, personal
+  keys, candidate file, `models` block of `bolt.md`, frozen assignment, run record fields, validation rules, global
+  options, exit codes and every command (`resolve`, `freeze`, `complexity`, `doctor`, `discover`, `delegate`,
+  `record`, `summary`, `report`), hooks.
+- [x] `docs/en/model-selection/measurement.md` - procedure: goals and thresholds, reference bolts, the two assignments,
+  worktree setup, run, cost and quality evaluation, result record.
+- [x] `docs/ru/model-selection/guide.md`, `configuration.md`, `measurement.md` - Russian mirrors (written by three
+  delegated runs on model `sonnet`, reviewed and aligned in terminology: "персональные настройки", "роли проверки",
+  "Bash-защита", "intent", "шлюз", "базовый вариант", "пин").
+- [x] `README.md`, `README.ru.md` - purpose list item, layout rows (catalogue, `aidlc-models`, model rules files),
+  documentation links, section "Model selection" / "Выбор моделей" with three commands.
+
+### Key Decisions
+
+- **Examples from real runs**: discovery, complexity, freeze, resolve and both delegate outputs were run on a demo root
+  built from the YAML examples of the pages (scratch scripts `setup-demo.sh`, `run-example.sh`); the Orca output was
+  taken in an Orca worktree, the native output outside it; the repository root is shortened to `/repo`.
+- **Behavior documented as implemented**: `interactive` in project and personal stage rules is accepted but only the
+  catalogue flag is read; a model whose probe failed stays in the project tier lists; a later `complexity` run without
+  `--set` replaces an override; `doctor` exits 0 before discovery; secret-like keys are reported before other errors.
+- **Reference bolts of the measurement (D3 revised)**: the toolkit bolts of plan D3 change `integrations/specsmd/`,
+  the package that also provides the measured commands, so their replay would mix the toolkit under test with the
+  product of the bolt. The reference set is three `tdd-verified-construction-bolt` bolts of intent `researcher-agent`
+  whose product is outside the toolkit: `research-gateway-fetch-charset` (6, low, base `9f5159a`),
+  `research-gateway-routing` (9, medium, base `a68d99f`), `research-installer-setup` (11, high, planned; measured after
+  it completes). Reported to the coordinator.
+- **Vocabulary**: prose uses "native delegated run" for the executor kind `subagent`; program messages that contain
+  "native subagent" are quoted in code formatting.
+
+### Deviations from Plan
+
+- D3 reference bolts replaced as described above.
+- D6 example test: the question to the coordinator (msg_e782215031eb) is unanswered; the examples are validated by the
+  scratch script `check-examples.mjs` (loaders of the built toolkit; en and ru blocks must be identical) until the
+  answer.
+
+### Pending alignment (unmerged bolts)
+
+- `model-delegation-run-records`: guide sections 2 (components rows `subagent-stop` capture, `model-run.schema.json`,
+  modules `runs`, `report`; flow lines `record`, `summary`) and 8 (record example and cost, writers, summary, report);
+  configuration sections 2, 10 (record fields; cache token fields are being added in the bolt's verification), 12.9
+  to 12.11, 13 (`subagent-stop`); measurement sections 2, 6 and 7 (report fields and text shape).
+- `model-delegation-aidlc-wiring`: guide sections 6 (last paragraph: `project-init` step, `model-setup`, personal
+  discovery offer), 7.3 (matcher `Agent` in `.claude/settings.json`), 7.4 (recommendation on activation), 7.5 (whole
+  section), 2 (AI-DLC wiring row); configuration section 13 (matcher); measurement sections 5 and 6 (construction flow
+  that freezes, delegates and records); the initial `memory-bank/model-selection.yaml` of the repository.
+
+### Dependencies Added
+
+- [x] None
+
+### Developer Notes
+
+- Scratch checks (scratchpad of the session): `check-mirror.py` (file names, headings, table rows and cells, lists,
+  code blocks, anchors, forbidden words of design section 1, README sections) and `check-examples.mjs` (YAML examples
+  with their loaders) both pass.
