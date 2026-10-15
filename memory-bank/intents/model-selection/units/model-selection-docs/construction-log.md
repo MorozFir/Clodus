@@ -1,0 +1,49 @@
+---
+unit: model-selection-docs
+intent: model-selection
+created: 2026-10-15T21:09:45Z
+last_updated: 2026-10-15T21:26:02Z
+---
+
+# Construction Log: model-selection-docs
+
+## Original Plan
+
+**From Inception**: 1 bolt planned
+**Planned Date**: 2026-10-09T12:52:00Z
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| model-selection-docs-guide | model-selection-guide, model-configuration-reference, readme-model-selection, measurement-procedure | simple-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Current Bolt Structure
+
+| Bolt ID | Stories | Status | Changed |
+|---------|---------|--------|---------|
+| model-selection-docs-guide | model-selection-guide, model-configuration-reference, readme-model-selection, measurement-procedure | ⏳ in-progress | - |
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-15T21:09:45Z | model-selection-docs-guide | started | Stage 1: plan (started before model-delegation-aidlc-wiring and model-delegation-run-records are merged; docs of their parts follow design.md and are aligned after the merges) |
+| 2026-10-15T21:26:02Z | model-selection-docs-guide | stage-complete | plan → implement (plan approved by Egor Morozov, delegated; D6 example test file outside the owned paths asked to the coordinator, msg_e782215031eb pending) |
+
+## Execution Summary
+
+| Metric | Value |
+|--------|-------|
+| Original bolts planned | 1 |
+| Current bolt count | 1 |
+| Bolts completed | 0 |
+| Bolts in progress | 1 |
+| Bolts remaining | 0 |
+| Replanning events | 0 |
+
+## Notes
+

@@ -3,17 +3,21 @@ id: model-selection-docs-guide
 unit: model-selection-docs
 intent: model-selection
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - model-selection-guide
   - model-configuration-reference
   - readme-model-selection
   - measurement-procedure
 created: 2026-10-09T12:52:00Z
-started: null
+started: 2026-10-15T21:09:45Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-10-15T21:26:02Z
+    artifact: implementation-plan.md
+    approved_by: Egor Morozov (delegated)
 requires_bolts: [model-delegation-aidlc-wiring]
 enables_bolts: []
 requires_units: [model-delegation]
