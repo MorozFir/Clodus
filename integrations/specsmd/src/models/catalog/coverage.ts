@@ -93,9 +93,13 @@ export const NON_STAGE_SKILLS: readonly string[] = [
   ...["intent-create", "intent-list", "navigator", "vibe-to-spec"].map(
     (name) => `${SKILLS}/inception/${name}.md`,
   ),
-  ...["analyze-context", "answer-question", "explain-flow", "project-init"].map(
-    (name) => `${SKILLS}/master/${name}.md`,
-  ),
+  ...[
+    "analyze-context",
+    "answer-question",
+    "explain-flow",
+    "model-setup",
+    "project-init",
+  ].map((name) => `${SKILLS}/master/${name}.md`),
   `${SKILLS}/operations/navigator.md`,
 ];
 
