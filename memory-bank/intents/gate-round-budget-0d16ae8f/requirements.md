@@ -1,9 +1,9 @@
 ---
 intent: gate-round-budget-0d16ae8f
 phase: inception
-status: units-defined
-created: 2026-10-11T13:29:00Z
-updated: 2026-10-11T13:29:00Z
+status: complete
+created: 2026-10-11T13:29:00.000Z
+updated: 2026-10-11T13:29:00.000Z
 git:
   topic_branch: fix/gate-round-budget
   base_branch: dev

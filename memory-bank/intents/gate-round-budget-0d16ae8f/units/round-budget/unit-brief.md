@@ -2,11 +2,11 @@
 unit: round-budget
 intent: gate-round-budget-0d16ae8f
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-10-11T13:29:00Z
-updated: 2026-10-11T13:29:00Z
+created: 2026-10-11T13:29:00.000Z
+updated: 2026-10-11T13:29:00.000Z
 ---
 
 # Unit Brief: round-budget

@@ -107,7 +107,7 @@ frontmatter keys, so the override stays with the bolt record. Give a reason for 
 ```yaml
 verification:
   profile: ts                     # profile name from memory-bank/verification.yaml
-  max_rounds: 2                   # loop budget for this bolt
+  loop: { max_rounds: 4, max_extra_rounds: 2 }  # loop budget for this bolt (shorthand: max_rounds at top level)
   checkpoints: { implement: human }  # ask a human after the green gate instead of advancing automatically
   thresholds: { changed_line_coverage: 0.9 }
 ```
@@ -176,7 +176,9 @@ settings
 
 **Activities**:
 
-1 - **Initialise the loop**: run `aidlc-gate init --bolt <id>`. It creates `verification/` and `state.json` with phase
+1 - **Initialise the loop**: draft the loop budget first (activity 7); when it differs from the project defaults,
+    write it to the `verification.loop` override in `bolt.md`, because `aidlc-gate init` snapshots the merged
+    configuration. Then run `aidlc-gate init --bolt <id>`. It creates `verification/` and `state.json` with phase
     `planning`, records `base_commit` = `HEAD` and snapshots the resolved configuration including bolt overrides. It
     refuses when the work tree has uncommitted changes in scope, because the diff reviewed later starts at
     `base_commit`.
@@ -192,7 +194,10 @@ settings
     covered by property-based tests.
 6 - **Security surface**: list entry points, trust boundaries and sinks the bolt touches. This is the starting point
     of the security verifier.
-7 - **Loop overrides**: record optional overrides (`max_rounds`, profile, coverage thresholds) with a justification.
+7 - **Loop budget (mandatory)**: write the section "Loop budget" in `vc-01-plan.md` with `max_rounds`,
+    `max_extra_rounds` and a justification based on the size, risk and number of criteria of the bolt. The project
+    defaults are `max_rounds: 3` and `max_extra_rounds: 1`; state them when they are kept. Record other optional
+    overrides (profile, coverage thresholds) under "Loop Overrides" with a justification.
 8 - **Load prior decisions**: read `memory-bank/standards/decision-index.md` if it exists and note decisions that
     constrain this bolt.
 
@@ -218,9 +223,15 @@ when the criteria refer to domain rules that the tests have to name.
 - [ ] Scope globs and `stub_files` are defined
 - [ ] Every criterion has planned tests or a `manual` reason
 - [ ] Security surface and loop overrides are recorded
+- [ ] Section "Loop budget" is present (`max_rounds`, `max_extra_rounds`, justification)
 
 **Human checkpoint (CP-A)**: present the criteria list, scope, planned traceability, manual criteria and overrides,
-then offer `1 - **Approve**` and `2 - **Need changes**`. On approval run
+the loop budget (`max_rounds`, `max_extra_rounds`, justification), then ask whether the budget fits and offer
+`1 - **Approve**` and `2 - **Need changes**`. When the agreed budget differs from the project defaults and the
+`verification.loop` override is missing or differs, write the agreed values to the override in `bolt.md` for the record and, when they are higher than the
+initialised limits, apply them with `aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <human>`
+(see stage 4); the snapshot in `verification/state.json`, not `bolt.md`, decides, and lower limits need
+`aidlc-gate abort` and `init --reinit`. On approval run
 `aidlc-gate checkpoint --bolt <id> --name plan --approved-by <human>`. On "Need changes" run
 `aidlc-gate checkpoint --bolt <id> --name plan --reject --reason <text> --approved-by <human>`: the rejection is
 recorded in the loop history (`checkpoint-rejected`), the phase stays `planning`, and the revised plan is presented
@@ -407,13 +418,21 @@ Escalation sets phase `awaiting-human`. Present the checkpoint summary from `aid
 (reason codes, open load-bearing findings, failed roles, conflicts) and offer:
 
 1 - **Grant one more round**: `aidlc-gate resume --bolt <id> --extra-round --approved-by <human>`, at most
-    `loop.max_extra_rounds` (default 1) per bolt
-2 - **Accept findings**: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`
-3 - **Resolve a decision or conflict**: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <human>`,
+    `loop.max_extra_rounds` (default 1) per bolt. To fix chosen findings in that round, add
+    `--fix <f-id>[,<f-id>...]`: every id must be an OPEN finding of the work set, and the selection is recorded in the
+    state as `selected_for_fix`. When no extra round is left, raise the budget first (option 2)
+2 - **Raise the budget**: `aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <human>`
+    (at least one of the two amounts, positive integers; refused in phases `complete` and `aborted`). It raises
+    `loop.max_rounds` and `loop.max_extra_rounds` of the running loop and appends the change to `budget_history`; limits
+    and history are shown by `aidlc-gate status` and `aidlc-gate report`. Then continue with option 1, or with
+    `aidlc-gate resume --bolt <id> --approved-by <human>` when the escalation is resolved otherwise
+3 - **Accept findings**: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`
+4 - **Resolve a decision or conflict**: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <human>`,
     or record the decision on the finding and resume
-4 - **Stop the bolt**: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <human>`; set the bolt
+5 - **Stop the bolt**: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <human>`; set the bolt
     `status: blocked` and route to `bolt-replan` or inception
 
+To decide `done` without more rounds, accept or defer the remaining findings (option 3) instead of raising the budget.
 These commands record human decisions, so they run in the main session only; `aidlc-hook pre-tool-use` denies them
 inside subagents.
 
@@ -448,7 +467,8 @@ inside subagents.
 **Activities**:
 
 1 - **Settle open advisory findings**: list medium confirmed findings and `not-reproduced` findings for human
-    disposition: fix now (one extra round with `aidlc-gate resume --bolt <id> --extra-round --approved-by <human>`),
+    disposition: fix now (one extra round with `aidlc-gate resume --bolt <id> --extra-round --fix <f-id>[,<f-id>...] --approved-by <human>`;
+    after `aidlc-gate budget` when no extra round is left),
     accept (`aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`)
     or defer (`--kind deferred --follow-up <text>`).
 2 - **Render the ledger**: `aidlc-gate render --bolt <id>` writes `review-findings.md`; it is generated, so it is not

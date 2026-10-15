@@ -2,11 +2,11 @@
 id: plan-stage-loop-budget
 unit: round-budget
 intent: gate-round-budget-0d16ae8f
-status: draft
+status: complete
 priority: must
-created: 2026-10-11T13:29:00Z
+created: 2026-10-11T13:29:00.000Z
 assigned_bolt: round-budget-docs-0d16ae8f
-implemented: false
+implemented: true
 ---
 
 # Story: plan-stage-loop-budget

@@ -69,8 +69,9 @@ Stage 1, Plan. `aidlc-gate init --bolt <id>` creates `verification/` and `state.
 files in scope have uncommitted changes, because the reviewed diff starts at `base_commit`. The plan copies every
 acceptance criterion verbatim as `<story-slug>#AC-<n>` and every story edge case as `<story-slug>#EC-<n>`, defines
 `production_globs`, `test_globs` and `stub_files`, maps each criterion to planned tests or marks it `manual` with a
-reason, states invariants as "For any ..., ... SHALL ..." properties, lists the security surface and records loop
-overrides with a justification.
+reason, states invariants as "For any ..., ... SHALL ..." properties, lists the security surface, states the loop
+budget (`max_rounds`, `max_extra_rounds`, justification) in the mandatory section "Loop budget" and records other
+overrides with a justification. The budget is agreed at CP-A (see section 12).
 
 Stage 2, Test. The test author role writes tests and stubs from the criteria, never from code, and the single
 `yaml aidlc-traceability` block of `vc-02-test-plan.md` (criterion -> test ids `<file>::<full test name>`). The red
@@ -296,7 +297,7 @@ stateDiagram-v2
 ## 12. Checkpoints and escalation
 
 Human decisions are recorded with `--approved-by <name>` by the main session; `aidlc-hook pre-tool-use` denies
-`checkpoint`, `resume`, `abort`, `finding accept` and `conflict resolve` inside role runs.
+`checkpoint`, `resume`, `budget`, `abort`, `finding accept` and `conflict resolve` inside role runs.
 
 | Checkpoint | Stage | The human approves | Command on approval |
 |------------|-------|--------------------|---------------------|
@@ -318,15 +319,67 @@ possible.
 
 In any other phase the reject exits `2` naming the required phase and changes nothing.
 
+### Loop budget agreed at CP-A
+
+The plan of a bolt contains the section "Loop budget" with `max_rounds`, `max_extra_rounds` and a justification that
+follows from the size, risk and number of criteria. The project defaults are `max_rounds: 3` and `max_extra_rounds: 1`.
+CP-A presents the budget together with the criteria and asks whether it fits. When the agreed budget differs from the
+defaults, it is written to the `verification.loop` override in `bolt.md` before `aidlc-gate init`:
+
+```yaml
+verification:
+  loop: { max_rounds: 4, max_extra_rounds: 2 }
+```
+
+`init` snapshots the merged configuration in `verification/state.json`; later edits of `bolt.md` do not change a
+running loop. When CP-A raises the budget after `init`, write the override for the record and apply the increase to
+the running loop with `aidlc-gate budget`; lowering the limits requires `aidlc-gate abort` and
+`aidlc-gate init --bolt <id> --reinit`.
+
+### Raising the budget: `aidlc-gate budget`
+
+`aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <name>` adds to
+`loop.max_rounds` and `loop.max_extra_rounds` of the running loop. At least one amount is required; amounts are
+positive integers; `--reason` and `--approved-by` must not be blank. The command is refused in phases `complete` and
+`aborted`. Each change is appended to `budget_history` of `verification/state.json` (time, approver, reason, old and
+new limits) and to the loop history as `budget-raised`. `aidlc-gate status` and `aidlc-gate report` show the effective
+limits and the history. The command only raises limits and does not change the phase; it is a human-only command and
+the hook denies it inside role runs.
+
+```sh
+aidlc-gate budget --bolt indexer-core-chunking --add-extra-rounds 1 \
+  --reason "one more fix round for the remaining medium finding" --approved-by "Jane Doe"
+```
+
+### Extra round for selected findings: `resume --extra-round --fix`
+
+`aidlc-gate resume --bolt <id> --extra-round --fix <f-id>[,<f-id>...] --approved-by <name>` grants one extra round
+(phase `awaiting-human` after a `decide` escalation, or `reporting`) and selects the findings to fix in it. `--fix`
+is valid only with `--extra-round`. The list is trimmed and deduplicated, an empty item is a usage error. Every id must
+be an OPEN finding of the work set: unknown, non-OPEN, advisory and `predates_change` findings are rejected, and
+nothing changes on a rejection. The selection is stored as `selected_for_fix` (round, findings, approver, time); a
+selected unverified finding needs a repro test regardless of its severity. When `loop.max_extra_rounds` is used up,
+the command exits `2` with the `aidlc-gate budget` call to run first.
+
+```sh
+aidlc-gate resume --bolt indexer-core-chunking --extra-round --fix f-879cd561a67e,f-75e2002d0700 \
+  --approved-by "Jane Doe"
+```
+
+Without `--fix` the extra round fixes the work set `W(r)` as before. To finish without further rounds, accept or defer
+the remaining findings instead.
+
 Escalation options (phase `awaiting-human`; the checkpoint summary comes from `aidlc-gate decide --bolt <id> --json`):
 
-1. Grant one more round: `aidlc-gate resume --bolt <id> --extra-round --approved-by <name>`, at most
-   `loop.max_extra_rounds` (default 1) per bolt; phase `extending-tests`.
-2. Accept or defer findings: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <name>`
+1. Grant one more round: `aidlc-gate resume --bolt <id> --extra-round [--fix <f-id>[,<f-id>...]] --approved-by <name>`,
+   at most `loop.max_extra_rounds` (default 1) per bolt; phase `extending-tests`. When no extra round is left,
+   raise the budget first (item 2).
+2. Raise the budget: `aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <name>`.
+3. Accept or defer findings: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <name>`
    or `--kind deferred --follow-up <text>`; a `critical` finding also needs `--force-critical`. Then
    `aidlc-gate resume --bolt <id> --approved-by <name>` returns to `deciding`.
-3. Resolve a conflict: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <name>`.
-4. Stop the bolt: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <name>` sets phase `aborted` and
+4. Resolve a conflict: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <name>`.
+5. Stop the bolt: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <name>` sets phase `aborted` and
    `status: blocked` in `bolt.md`; route to `bolt-replan` or inception. `aidlc-gate init --bolt <id> --reinit` starts
    again and keeps the old directory as `verification.aborted-<timestamp>/`.
 
@@ -340,8 +393,8 @@ Conflict channel. When a locked test contradicts the stories or the design, the 
 | `spec-wrong` | the bolt is aborted; the next step is `bolt-replan` or inception |
 | `implementation-wrong` | phase `implementing`; the test stays |
 
-Stage 5 settles the open advisory findings (medium confirmed and `not-reproduced`): fix now (one extra round), accept
-or defer. Completion requires CP-C and `aidlc-gate complete-check` with exit code `0`: phase `reporting`, last decision
+Stage 5 settles the open advisory findings (medium confirmed and `not-reproduced`): fix now (one extra round, optionally
+with `--fix`), accept or defer. Completion requires CP-C and `aidlc-gate complete-check` with exit code `0`: phase `reporting`, last decision
 `done`, last green passed and its `reviewed_tree` equals the tree computed now, no OPEN load-bearing finding, no OPEN
 finding that needs a decision, every OPEN medium or `not-reproduced` finding disposed by a human, no open conflict,
 lock intact. Only then `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>` runs; the hook denies it while
