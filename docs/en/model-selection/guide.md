@@ -28,7 +28,7 @@ loop whose roles are assigned here is described in [Verified construction loop](
 | Hook command | `integrations/specsmd/bin/aidlc-hook` | `pre-tool-use`: model guard of the `Agent` tool for `aidlc-*` roles, refusal of `git add` of the personal file; `subagent-stop`: usage capture of `aidlc-*` roles |
 | Repository hook | `integrations/specsmd/githooks/pre-commit` | Refuses a commit whose index holds the personal file |
 | Role definitions | `.claude/agents/aidlc-*.md` | The `model:` frontmatter value is the fallback of a `verify.*` role before discovery |
-| Bolt files | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (`models` block: complexity level, pin), `models/assignment.json` (frozen assignment), `model-runs.jsonl` (run records) |
+| Bolt files | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (`models` block: complexity level, pin), `models/assignment.json` (frozen assignment), `model-runs.jsonl` (run records), `model-runs.state.json` (git-ignored: transcript messages already counted by the usage capture) |
 | Schemas | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
 | AI-DLC wiring | `vendor/specsmd/patches/model-selection.patch`, overlays `.specsmd/aidlc/skills/master/model-setup.md` and `tdd-verified-construction-bolt.md` | Complexity step of bolt planning, freeze, delegation and run records at bolt start, role models of the verified bolt type, model discovery at project initialization, model recommendation on activation |
 | Hook wiring | `.claude/settings.json` | The `PreToolUse` entry of `aidlc-hook` matches `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
@@ -464,32 +464,81 @@ the recommendations, run every stage in the session as before and print
 ## 8. Run records and the report
 
 Every delegation appends one JSON line to `memory-bank/bolts/<bolt-id>/model-runs.jsonl` (stages outside a bolt:
-`memory-bank/intents/<intent-id>/model-runs.jsonl`), schema `aidlc-model-run/v1`:
+`memory-bank/intents/<intent-id>/model-runs.jsonl`), schema `aidlc-model-run/v1`. The record of the implement stage of
+the example in section 9, written by `aidlc-models record` with the token counts the executor reported:
 
 ```json
-{"ts":"2026-10-16T09:12:40Z","stage":"construction.simple.implement","bolt":"indexer-core-chunking-87d7fac1","intent":null,"client":"claude-code","executor":"subagent","tier":"standard","model":"sonnet","observed_model":"sonnet","effort":"medium","complexity":{"level":"low","source":"rubric"},"provenance":{"tier":"catalogue","effort":"tier_effort","model":"profile"},"notes":["fallback: fast -> standard"],"outcome":"completed","gate":null,"failure":null,"usage":{"input_tokens":182340,"output_tokens":12410},"cost_usd":0.733}
+{"ts":"2026-10-15T22:50:25Z","stage":"construction.simple.implement","bolt":"indexer-core-chunking-87d7fac1","intent":null,"client":"claude-code","executor":"subagent","tier":"standard","model":"sonnet","observed_model":"sonnet","effort":"medium","complexity":{"level":"low","source":"rubric"},"provenance":{"tier":"catalogue","effort":"tier_effort","model":"profile"},"notes":["fallback: fast -> standard"],"outcome":"completed","gate":null,"failure":null,"usage":{"input_tokens":182340,"output_tokens":12410},"cost_usd":0.7331700000000001}
 ```
 
-- The record holds the assignment (client, tier, model, effort, complexity, provenance, notes), the executor, the
-  observed model, the outcome (`completed` or `failed`), the gate result, the failure kind (`unknown-model` or
-  `other`) and the usage. A usage figure that the executor does not report is `null`, never estimated; the cost is
-  `null` when a figure or the price is unknown.
+- The record holds the assignment (client, tier, model, effort, complexity, provenance, notes; the same resolution as
+  `resolve`, frozen entry first), the executor, the observed model, the outcome (`completed` or `failed`), the gate
+  result, the failure kind (`unknown-model` or `other`) and the usage. `usage` has `input_tokens` and `output_tokens`
+  and, when known, `cache_creation_input_tokens` and `cache_read_input_tokens`. A figure that the executor does not
+  report is `null` or absent, never estimated; the cost is `null` when a figure or the price is unknown. When the stage
+  cannot be resolved, the assignment fields are `null` and the note `unresolved: <message>` is added.
 - A record never holds prompt content or credentials: any field outside the schema, any key named `prompt` and any
   secret-like key is rejected (exit code `5`, nothing appended). A line is at most 4096 bytes; the file is append-only.
-- Writers: `aidlc-models record` (called by the orchestrating session; for an Orca worker the usage is read with
-  `--orca-dispatch <id>` from `orca orchestration worker-show`), and `aidlc-hook subagent-stop`, which sums
-  `message.usage` of the transcript of a finished `aidlc-*` role and records it for its `verify.*` stage. When the
-  observed model differs from the assigned one, the record gets the note `model-mismatch: assigned <a>, observed <o>`.
+- Writers: `aidlc-models record`, called by the orchestrating session after each executor run (`bolt-start` step 7),
+  and `aidlc-hook subagent-stop`. For an Orca worker `record --orca-dispatch <id>` reads the usage from
+  `orca orchestration worker-show`; when the output has no usage, the usage stays `null` with a `usage:` note. The hook
+  records every allowed stop of an `aidlc-*` role for its `verify.*` stage and the first active bolt: it sums
+  `message.usage` of the role transcript (assistant messages deduplicated by `message.id`), takes the model of the
+  last counted message as the observed model and keeps the counted messages in `model-runs.state.json`, so a later
+  stop of the same transcript records only new messages and every run is counted once.
+- When the observed model does not match the assigned one, the record gets the note
+  `model-mismatch: assigned <a>, observed <o>`. An alias matches an observed provider id that contains it as a
+  `-`-separated segment (`sonnet` matches `claude-sonnet-5-5`).
 - `aidlc-models summary --bolt <id>` writes the table `Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost`
   under `### Model Usage` of `bolt.md` between the markers `<!-- aidlc-models:summary:start -->` and
-  `<!-- aidlc-models:summary:end -->`; a second run replaces the table.
+  `<!-- aidlc-models:summary:end -->`; a second run replaces the table. For the example:
+
+```text
+### Model Usage
+
+<!-- aidlc-models:summary:start -->
+| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| construction.simple.implement | subagent | standard | sonnet | medium | 1 | 194750 | 0.7332 |
+| construction.simple.test | subagent | standard | sonnet | medium | 1 | unknown | unknown |
+<!-- aidlc-models:summary:end -->
+```
+
 - `aidlc-models report --bolt <id>` or `--intent <id>` prints totals, cost per stage, tier and model, the records
   with unknown usage (excluded from totals), and the quality signals of each bolt from `verification/` (gate results,
   rounds, escalations, confirmed findings). `--baseline <tier>` reprices the recorded tokens at the first candidate
-  model of the tier and prints the baseline cost, the actual cost and the difference in USD and percent.
+  model of the tier and prints the baseline cost, the actual cost and the difference in USD and percent:
 
-Prices are USD per one million input and output tokens in `prices` of the project rules. Reports and summaries compute
-the cost from the tokens and the current price table, so a report is reproducible from the records and the prices.
+```text
+$ aidlc-models report --bolt indexer-core-chunking-87d7fac1 --baseline deep
+totals: runs 1 | input 182340 | output 12410 | cost 0.7332 | price unknown 0
+
+by stage
+  construction.simple.implement | runs 1 | input 182340 | cache write 0 | cache read 0 | output 12410 | cost 0.7332
+
+by tier
+  standard | runs 1 | input 182340 | cache write 0 | cache read 0 | output 12410 | cost 0.7332
+
+by model
+  sonnet | runs 1 | input 182340 | cache write 0 | cache read 0 | output 12410 | cost 0.7332
+
+baseline: tier deep, model opus
+  baseline cost 3.6658
+  actual cost 0.7332
+  difference -2.9327 (-80.00%)
+
+usage unknown (1), excluded from totals
+  2026-10-15T22:50:25Z construction.simple.test subagent
+
+quality
+  indexer-core-chunking-87d7fac1: no verification data
+```
+
+Prices are USD per one million tokens in `prices` of the project rules. The cost of a run is
+`input / 1e6 * in + cache_creation / 1e6 * in * 1.25 + cache_read / 1e6 * in * 0.1 + output / 1e6 * out`, where `in`
+and `out` are the prices of the observed model; without an observed model, or when the observed model has no price and
+matches the assigned one, the prices of the assigned model; unknown cache figures count `0`. Summaries and reports compute the cost from the tokens and the current
+price table, so a report is reproducible from the records and the prices.
 
 ## 9. Example
 

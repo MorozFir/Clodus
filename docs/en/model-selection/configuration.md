@@ -20,6 +20,7 @@ concepts and the resolution order are explained in [Model selection](guide.md).
 | `memory-bank/bolts/<bolt-id>/bolt.md`, key `models` | bolt | none | Complexity level and pin (section 8) |
 | `memory-bank/bolts/<bolt-id>/models/assignment.json` | `aidlc-models freeze` | `aidlc-model-assignment/v1` | Frozen assignment (section 9) |
 | `memory-bank/bolts/<bolt-id>/model-runs.jsonl`, `memory-bank/intents/<intent-id>/model-runs.jsonl` | `aidlc-models record`, `aidlc-hook subagent-stop` | `aidlc-model-run/v1` | Run records (section 10) |
+| `memory-bank/bolts/<bolt-id>/model-runs.state.json` | `aidlc-hook subagent-stop`, git-ignored | none | Transcript messages already counted per transcript and agent, so that each role run is recorded once |
 | `integrations/specsmd/src/schema/models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` | toolkit | JSON Schema 2020-12 | Published schemas of the project file, the personal file and the run record |
 
 The catalogue is required; a missing catalogue is a configuration error. A missing project or personal file is an
@@ -296,26 +297,30 @@ Fields of an assignment (also the output of `resolve --json`, keys sorted):
 
 ## 10. Run records
 
-One JSON object per line, keys in this order, at most 4096 bytes per line, append-only:
+One JSON object per line with the keys in the order of the table, at most 4096 bytes per line (UTF-8, with the line
+break), append-only; blank lines are skipped when the file is read:
 
 | Field | Type | Content |
 |-------|------|---------|
 | `ts` | string | UTC time `YYYY-MM-DDTHH:MM:SSZ` |
 | `stage` | stage key | Delegated stage |
 | `bolt`, `intent` | string or `null` | Exactly one is set |
-| `client`, `tier`, `model`, `effort` | string or `null` | Assignment of the stage (as `resolve`); `null` when it could not be resolved (note `unresolved: <message>`) |
-| `observed_model` | model id or `null` | Model reported by the executor |
+| `client` | string or `null` | Client of the assignment |
 | `executor` | `orca`, `subagent`, `session` | Executor of the run |
+| `tier`, `model` | string or `null` | Assignment of the stage (as `resolve`, frozen entry first); `null` when it could not be resolved (note `unresolved: <message>`) |
+| `observed_model` | model id or `null` | Model reported by the executor |
+| `effort` | effort or `null` | Abstract effort of the assignment |
 | `complexity`, `provenance` | mapping or `null` | As in the assignment |
-| `notes` | list of at most 20 strings of at most 200 characters | Assignment notes, `model-mismatch: ...`, `usage: ...`, notes of the caller |
+| `notes` | list of at most 20 strings of at most 200 characters | Assignment notes, `model-mismatch: ...`, `usage: ...`, `observed models: ...`, notes of the caller |
 | `outcome` | `completed`, `failed` | Outcome of the run |
 | `gate` | `passed`, `failed` or `null` | Result of the gate that followed |
 | `failure` | `unknown-model`, `other` or `null` | Only with `outcome: failed` |
 | `usage.input_tokens`, `usage.output_tokens` | integer >= 0 or `null` | `null` when not reported |
-| `cost_usd` | number >= 0 or `null` | Cost at record time from the price table |
+| `usage.cache_creation_input_tokens`, `usage.cache_read_input_tokens` | integer >= 0, optional | Written only when known |
+| `cost_usd` | number >= 0 or `null` | Cost at record time from the price table ([guide, section 8](guide.md#8-run-records-and-the-report)) |
 
 Any other field, any key named `prompt` and any key matching `/(key|token|secret|password|credential|auth)/i` (except
-the two usage fields) is rejected.
+the four usage figures) is rejected with the message `forbidden field <path>: run records hold metadata only`.
 
 ## 11. Validation
 
@@ -466,8 +471,8 @@ recommendation (session), and the notes. Result fields: `stage`, `bolt`, `client
 ```sh
 aidlc-models record (--bolt <id> | --intent <id>) --stage <key> --executor orca|subagent|session \
   --outcome completed|failed [--gate passed|failed] [--failure unknown-model|other] \
-  [--input-tokens <n> --output-tokens <n>] [--observed-model <id>] [--orca-dispatch <id>] \
-  [--note <text>]... [--input <file>] [--client <id>] [--json]
+  [--input-tokens <n> --output-tokens <n>] [--cache-creation-tokens <n>] [--cache-read-tokens <n>] \
+  [--observed-model <id>] [--orca-dispatch <id>] [--note <text>]... [--input <file>] [--client <id>] [--json]
 ```
 
 | Option | Effect |
@@ -476,13 +481,16 @@ aidlc-models record (--bolt <id> | --intent <id>) --stage <key> --executor orca|
 | `--stage`, `--executor`, `--outcome` | Required |
 | `--gate`, `--failure` | Gate result; failure kind (only with `--outcome failed`) |
 | `--input-tokens`, `--output-tokens` | Non-negative integers; win over other usage sources |
+| `--cache-creation-tokens`, `--cache-read-tokens` | Non-negative integers; the cache members of `usage`, written only when given or reported by Orca |
 | `--observed-model <id>` | Model reported by the executor |
-| `--orca-dispatch <id>` | Reads usage and observed model from `orca orchestration worker-show --dispatch <id> --json` (20 s timeout); a failure leaves usage `null` with a note |
+| `--orca-dispatch <id>` | Reads usage (with cache figures) and the observed model from `orca orchestration worker-show --dispatch <id> --json` (20 s timeout); a failure or an output without usage leaves usage `null` with a `usage:` note and does not change the exit code |
 | `--note <text>` | Repeatable |
 | `--input <file>` | JSON object with the optional fields `usage`, `observed_model`, `notes`, `gate`, `failure`, `outcome`; options win over the file |
 
-The assignment fields come from the same resolution as `resolve`. Result fields: `file`, `record`. Exit codes: `0`,
-`2`, `5` (rejected record, nothing appended).
+The assignment fields come from the same resolution as `resolve`; a stage that cannot be resolved gives `null` fields
+and the note `unresolved: <message>`. Text output: `recorded <stage> (<outcome>) in <file>`. Result fields: `file`,
+`record`. Exit codes: `0`, `2` (also a negative token count written as a separate argument, `--input-tokens -1`), `5`
+(rejected record, nothing appended).
 
 ### 12.10 summary
 
@@ -491,8 +499,12 @@ aidlc-models summary --bolt <id> [--json]
 ```
 
 Writes the model usage table of the run records into `bolt.md` (section `### Model Usage` between the markers
-`<!-- aidlc-models:summary:start -->` and `<!-- aidlc-models:summary:end -->`); without records the table has the row
-`no delegations`. Result fields: `file`, `runs`. Exit codes: `0`, `2`, `5`.
+`<!-- aidlc-models:summary:start -->` and `<!-- aidlc-models:summary:end -->`). One row per stage, executor, tier,
+model (observed, else assigned) and effort; Tokens is the sum of input, cache and output tokens of the runs with known
+usage (`unknown` when none is known); Cost has four decimals (`unknown` when any run of the row has unknown cost).
+Without records the table has the row `no delegations`. Unpaired or repeated markers are removed and one section is
+written. The frontmatter and the rest of the body are kept. Text output:
+`summary of <n> run(s) written to <file>`. Result fields: `file`, `runs`. Exit codes: `0`, `2`, `5`.
 
 ### 12.11 report
 
@@ -506,8 +518,9 @@ aidlc-models report (--bolt <id> | --intent <id>) [--baseline <tier>] [--client 
 | `--intent <id>` | Records of `memory-bank/intents/<id>/model-runs.jsonl` and of every bolt whose `bolt.md` has `intent: <id>` |
 | `--baseline <tier>` | Reprices the tokens of every record with known cost at the first candidate of the tier of the client |
 
-Text output: totals (runs, input and output tokens, cost, records with unknown price), tables by stage, tier and
-model, the baseline block (`baseline cost`, `actual cost`, `difference <usd> (<percent>%)`, where percent is
+Text output ([guide, section 8](guide.md#8-run-records-and-the-report)): totals (runs, input tokens with cache, output
+tokens, cost, records with unknown price), tables by stage, tier and model (runs, input, cache write, cache read,
+output, cost), the baseline block (`baseline cost`, `actual cost`, `difference <usd> (<percent>%)`, where percent is
 `(actual - baseline) / baseline * 100`), the records with unknown usage, and one quality line per bolt (gate results,
 rounds, escalations, confirmed findings, findings by status). Result field: `report`. Exit codes: `0`, `2`, `5` (also
 when the client has no candidate for the baseline tier); a baseline model without a price prints
