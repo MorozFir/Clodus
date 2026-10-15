@@ -35,6 +35,9 @@ var (
 	// EN: ErrBadResponse reports a backend answer that cannot be used.
 	// RU: ErrBadResponse сообщает об ответе бэкенда, который нельзя использовать.
 	ErrBadResponse = errors.New("bad backend response")
+	// EN: ErrResponseTooLarge reports an answer that exceeds the size limit.
+	// RU: ErrResponseTooLarge сообщает об ответе, превышающем предел размера.
+	ErrResponseTooLarge = errors.New("backend response is too large")
 )
 
 // EN: SearXNGID is the provider id of SearXNG.
@@ -72,6 +75,9 @@ const (
 	// EN: maxBodyBytes caps the size of a SearXNG answer.
 	// RU: maxBodyBytes ограничивает размер ответа SearXNG.
 	maxBodyBytes = 4 << 20
+	// EN: maxRetryAfter caps the delay taken from a Retry-After header.
+	// RU: maxRetryAfter ограничивает задержку, взятую из заголовка Retry-After.
+	maxRetryAfter = 24 * time.Hour
 	// EN: probeText is the query of the health probe.
 	// RU: probeText - запрос проверки здоровья.
 	probeText = "clodus health probe"
@@ -214,8 +220,11 @@ func (s *SearXNG) Search(ctx context.Context, q provider.Query) (provider.Respon
 		return provider.Response{}, &statusError{code: resp.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes+1))
-	if err != nil || len(data) > maxBodyBytes {
-		return provider.Response{}, fmt.Errorf("read searxng response of at most %d bytes: %w", maxBodyBytes, ErrBadResponse)
+	if err != nil {
+		return provider.Response{}, fmt.Errorf("read searxng response: %w", err)
+	}
+	if len(data) > maxBodyBytes {
+		return provider.Response{}, fmt.Errorf("searxng response exceeds %d bytes: %w", maxBodyBytes, ErrResponseTooLarge)
 	}
 	var parsed searxResponse
 	if err := json.Unmarshal(data, &parsed); err != nil {
@@ -241,10 +250,14 @@ func (s *SearXNG) Search(ctx context.Context, q provider.Query) (provider.Respon
 // EN: retryAfter reads the Retry-After header as seconds; an absent or invalid value is zero.
 // RU: retryAfter читает заголовок Retry-After как секунды; отсутствующее или неверное значение дает ноль.
 func retryAfter(value string) time.Duration {
-	if secs, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && secs > 0 {
-		return time.Duration(secs) * time.Second
+	secs, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+	if err != nil || secs <= 0 {
+		return 0
 	}
-	return 0
+	if secs > int64(maxRetryAfter/time.Second) {
+		return maxRetryAfter
+	}
+	return time.Duration(secs) * time.Second
 }
 
 // EN: Check probes the instance and reports whether JSON output is available.

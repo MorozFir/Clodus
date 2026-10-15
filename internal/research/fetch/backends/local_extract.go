@@ -3,6 +3,7 @@ package backends
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/netip"
 	"net/url"
 	"strconv"
@@ -31,6 +32,7 @@ type Extractor interface {
 type LocalExtract struct {
 	fetcher PageFetcher
 	policy  fetch.Policy
+	resolve Resolver
 }
 
 // EN: ExtractOption configures a LocalExtract.
@@ -47,12 +49,28 @@ type Resolver func(ctx context.Context, host string) ([]netip.Addr, error)
 
 // EN: WithResolver sets the resolver used to check a final URL that carries a host name.
 // RU: WithResolver задает резолвер для проверки итогового URL с именем хоста.
-func WithResolver(r Resolver) ExtractOption { return func(*LocalExtract) {} }
+func WithResolver(r Resolver) ExtractOption {
+	return func(e *LocalExtract) {
+		if r != nil {
+			e.resolve = r
+		}
+	}
+}
+
+// EN: systemResolve resolves a host name with the system resolver.
+// RU: systemResolve разрешает имя хоста системным резолвером.
+func systemResolve(ctx context.Context, host string) ([]netip.Addr, error) {
+	addrs, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return nil, fmt.Errorf("lookup %s: %w", host, err)
+	}
+	return addrs, nil
+}
 
 // EN: NewLocalExtract builds a LocalExtract over the fetcher.
 // RU: NewLocalExtract строит LocalExtract поверх загрузчика.
 func NewLocalExtract(f PageFetcher, opts ...ExtractOption) *LocalExtract {
-	e := &LocalExtract{fetcher: f, policy: fetch.PublicOnly{}}
+	e := &LocalExtract{fetcher: f, policy: fetch.PublicOnly{}, resolve: systemResolve}
 	for _, opt := range opts {
 		opt(e)
 	}
@@ -60,15 +78,17 @@ func NewLocalExtract(f PageFetcher, opts ...ExtractOption) *LocalExtract {
 }
 
 // EN: Extract fetches the page and returns it when its final URL passes the policy.
-// EN: The final URL is taken from the backend response; a host name is resolved and every address must be allowed.
+// EN: The final URL is taken from the backend response; a literal address must be allowed, a host name is resolved
+// EN: with the configured resolver and every resolved address must be allowed, otherwise fetch.ErrPrivateAddress is returned.
 // RU: Extract загружает страницу и возвращает ее, если итоговый URL проходит политику.
-// RU: Итоговый URL берется из ответа бэкенда; имя хоста разрешается, и каждый адрес должен быть разрешен.
+// RU: Итоговый URL берется из ответа бэкенда; адрес-литерал должен быть разрешен, имя хоста разрешается настроенным
+// RU: резолвером, и каждый полученный адрес должен быть разрешен, иначе возвращается fetch.ErrPrivateAddress.
 func (e *LocalExtract) Extract(ctx context.Context, rawURL string) (fetch.Page, error) {
 	page, err := e.fetcher.Fetch(ctx, rawURL)
 	if err != nil {
 		return fetch.Page{}, fmt.Errorf("extract page: %w", err)
 	}
-	if err := e.checkFinal(page.FinalURL); err != nil {
+	if err := e.checkFinal(ctx, page.FinalURL); err != nil {
 		return fetch.Page{}, err
 	}
 	return page, nil
@@ -76,7 +96,7 @@ func (e *LocalExtract) Extract(ctx context.Context, rawURL string) (fetch.Page, 
 
 // EN: checkFinal applies the scheme rule and the address policy to the final URL.
 // RU: checkFinal применяет правило схемы и политику адресов к итоговому URL.
-func (e *LocalExtract) checkFinal(final string) error {
+func (e *LocalExtract) checkFinal(ctx context.Context, final string) error {
 	u, err := url.Parse(final)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return fmt.Errorf("final url: %w", fetch.ErrScheme)
@@ -88,10 +108,25 @@ func (e *LocalExtract) checkFinal(final string) error {
 	if p, perr := strconv.ParseUint(u.Port(), 10, 16); perr == nil {
 		port = uint16(p)
 	}
-	// EN: A host name was already checked by the fetcher at connection time; only literal addresses are checked here.
-	// RU: Имя хоста уже проверено загрузчиком в момент подключения; здесь проверяются только адреса-литералы.
-	if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {
-		return fmt.Errorf("final url: %w", fetch.ErrPrivateAddress)
+	if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil {
+		if !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {
+			return fmt.Errorf("final url: %w", fetch.ErrPrivateAddress)
+		}
+		return nil
+	}
+	// EN: A host name is resolved here; one disallowed address refuses the URL.
+	// RU: Имя хоста разрешается здесь; один неразрешенный адрес отклоняет URL.
+	addrs, err := e.resolve(ctx, u.Hostname())
+	if err != nil {
+		return fmt.Errorf("final url: resolve host: %w", err)
+	}
+	if len(addrs) == 0 {
+		return fmt.Errorf("final url: host has no addresses: %w", fetch.ErrPrivateAddress)
+	}
+	for _, a := range addrs {
+		if !e.policy.Allow(netip.AddrPortFrom(a.Unmap(), port)) {
+			return fmt.Errorf("final url: %w", fetch.ErrPrivateAddress)
+		}
 	}
 	return nil
 }
