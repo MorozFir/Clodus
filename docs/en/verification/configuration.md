@@ -300,7 +300,7 @@ inside role runs.
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent",
         "hooks": [
           {
             "type": "command",
@@ -350,7 +350,7 @@ inside role runs.
 
 | Entry | Event | Purpose |
 |-------|-------|---------|
-| `aidlc-hook pre-tool-use` | `PreToolUse` | Allow or deny a write tool call or a Bash command |
+| `aidlc-hook pre-tool-use` | `PreToolUse` | Allow or deny a write tool call or a Bash command; complete or deny the model and effort of an `aidlc-*` role spawned with `Agent` while a bolt is active (model selection) |
 | `aidlc-hook subagent-stop` | `SubagentStop` | Keep a read-only role from finishing without a valid output file |
 | `aidlc-hook stop` | `Stop` | Keep the main session from stopping silently in an automatic phase |
 | `aidlc-hook session-start` | `SessionStart` | Inject the loop state of the active bolt into a resumed, compacted or cleared session |
