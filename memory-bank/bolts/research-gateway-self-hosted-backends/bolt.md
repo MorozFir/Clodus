@@ -32,6 +32,11 @@ owned_paths:
   - internal/research/fetch/backends/**
 verification:
   profile: go
+  stub_files:
+    - internal/research/fetch/backends/errors.go
+    - internal/research/fetch/backends/searxng.go
+    - internal/research/fetch/backends/local_extract.go
+    - internal/research/fetch/backends/defaults.go
 ---
 
 # Bolt: research-gateway-self-hosted-backends
