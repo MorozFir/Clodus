@@ -234,6 +234,9 @@ func newHangServer(t testing.TB, mode, ctype, partial string) *hangServer {
 				f.Flush()
 			}
 		}
+		// EN: Drain the request body so net/http can detect client disconnects and Close does not block.
+		// RU: Вычитываем тело запроса, чтобы net/http обнаруживал разрыв соединения клиентом и Close не блокировался.
+		_, _ = io.Copy(io.Discard, r.Body)
 		select {
 		case <-r.Context().Done():
 		case <-release:

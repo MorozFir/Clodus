@@ -122,3 +122,7 @@ None.
 ## Extensions
 
 None yet.
+
+Amendment (conflict c-b7fbe3888fac, test-wrong, approved): `internal/research/providers/free/helpers_test.go` `newHangServer` now drains the request body before waiting on context/release. Reason: the hang server did not read the body, so net/http could not detect client disconnects and `httptest.Server.Close` blocked (TestContract_NoGoroutineLeakAfterCancel, deepwiki/context7 MCP POSTs).
+
+Amendment (conflict c-49585f0fcf2e, test-wrong, approved): `internal/research/module_test.go` `TestModule_CredentialsResolveThroughTheSecretsModule` now selects the entry with descriptor id `keyed` from `registry.List()` instead of asserting a single entry. Reason: the registry now holds the free providers registered by `free.Module`; the Enabled and enabled-IDs assertions are unchanged.

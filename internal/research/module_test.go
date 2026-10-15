@@ -154,9 +154,17 @@ func TestModule_CredentialsResolveThroughTheSecretsModule(t *testing.T) {
 		fx.Populate(&registry),
 	)...))
 
+	// EN: The registry also holds the free providers; select the entry by descriptor id.
+	// RU: В реестре есть и бесплатные провайдеры; запись выбирается по id дескриптора.
+	var keyed *provider.Entry
 	entries := registry.List()
-	require.Len(t, entries, 1)
-	assert.True(t, entries[0].Enabled, "the credential is found in the environment: %q", entries[0].Reason)
+	for i := range entries {
+		if entries[i].Descriptor.ID == "keyed" {
+			keyed = &entries[i]
+		}
+	}
+	require.NotNil(t, keyed, "the keyed provider is registered")
+	assert.True(t, keyed.Enabled, "the credential is found in the environment: %q", keyed.Reason)
 	assert.Equal(t, []string{"keyed"}, testutil.IDs(registry.Enabled(provider.ClassWeb)))
 }
 
