@@ -66,9 +66,10 @@ sub-agent `.claude/agents/researcher.md` and the Codex form `.codex/researcher/S
 
 Profile: `go`
 
-- `production_globs`: `cmd/**/*.go`, `internal/**/*.go` (profile defaults) plus `agents/researcher/**`,
-  `.claude/agents/researcher.md`, `.codex/researcher/**` (non-Go deliverables written in the implement stage; the
-  rendered files are produced by running the renderer).
+- `production_globs`: `cmd/**/*.go`, `internal/**/*.go`, `pkg/**/*.go` (profile defaults). Re-snapshot after green attempt 1
+  (decision of the coordinator): `agents/researcher/**`, `.claude/agents/researcher.md` and `.codex/researcher/**` stay
+  in `owned_paths` but are not production globs, because the Go coverage profile cannot cover them and they inflated
+  the changed-line coverage failure; they are verified by the lint, check and content tests. The threshold stays 0.8.
 - `test_globs`: profile defaults (`**/*_test.go`, `**/testdata/**`, `**/testutil/**`, `**/testhelpers/**`).
 - `stub_files`: `internal/agentdef/agentdef.go` (types `Definition`, `Client`, `File`, `Catalog`; functions `Load`,
   `Lint`, `Render`, `Check`), `internal/agentdef/command.go` (`NewAgentCommand`), `internal/agentdef/module.go`

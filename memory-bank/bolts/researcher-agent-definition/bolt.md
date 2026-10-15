@@ -39,15 +39,6 @@ owned_paths:
   - internal/app/app.go
 verification:
   profile: go
-  profiles:
-    go:
-      production_globs:
-        - "cmd/**/*.go"
-        - "internal/**/*.go"
-        - "pkg/**/*.go"
-        - "agents/researcher/**"
-        - ".claude/agents/researcher.md"
-        - ".codex/researcher/**"
   stub_files:
     - internal/agentdef/agentdef.go
     - internal/agentdef/command.go
