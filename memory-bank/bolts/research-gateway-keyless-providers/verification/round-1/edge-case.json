@@ -1,0 +1,146 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "78c3d7905be098522cf3c79acef6e5ea4a88f64b",
+  "reviewed_tree": "72ae2e4ff7db4298355fe304e4f952ff23ec0174",
+  "coverage": [
+    {"file": "internal/research/providers/free/free.go", "verdict": "reviewed", "note": "shared helpers, error mapping, limits"},
+    {"file": "internal/research/providers/free/mcp.go", "verdict": "reviewed", "note": "gate transport, session lifetime, tool call"},
+    {"file": "internal/research/providers/free/arxiv.go", "verdict": "reviewed", "note": "two findings"},
+    {"file": "internal/research/providers/free/context7.go", "verdict": "reviewed", "note": "no finding; 429 handling listed in unknowns"},
+    {"file": "internal/research/providers/free/deepwiki.go", "verdict": "reviewed", "note": "no finding"},
+    {"file": "internal/research/providers/free/githubsearch.go", "verdict": "reviewed", "note": "one finding; retry and rate-limit paths traced"},
+    {"file": "internal/research/providers/free/module.go", "verdict": "reviewed", "note": "optional logger handled"},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": "module wiring only"},
+    {"file": "internal/research/config/defaults.yaml", "verdict": "reviewed", "note": "searxng listed ahead of its adapter; plan vc-01 step 7 says registry ignores ids without adapter"},
+    {"file": "internal/research/config/embed.go", "verdict": "reviewed", "note": "embed only"},
+    {"file": "internal/research/config/defaults_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/arxiv_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/context7_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/contract_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/deepwiki_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/githubsearch_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/helpers_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/property_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/registry_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/testdata/arxiv-feed.xml", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-docs.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-resolve.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/deepwiki-answer.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/github-code.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/github-repositories.json", "verdict": "skipped", "note": "fixture"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "arXiv error entry in a 200 Atom feed is returned as a search result",
+      "claim": "arXiv answers malformed queries with HTTP 200 and a single Atom entry whose id and alternate link point to arxiv.org/api/errors; the adapter converts every entry with a URL into an item, so the error becomes a result. Hidden error types: malformed query, bad parameter, server-side API error.",
+      "trigger": "Search with provider.Query{Text: \"\"} (request search_query=all:) or text that arXiv rejects; the feed holds one entry titled \"Error\" with an http://arxiv.org/api/errors#... link, which entryURL returns and Search reports as success.",
+      "impact": "The caller receives a bogus paper item and no error, so the router does not fall back to the next paper provider (searxng) and the log has no record. Lower if arXiv never returns such entries for queries the tools can produce (empty text is the likely case).",
+      "location": {
+        "file": "internal/research/providers/free/arxiv.go",
+        "line_start": 89,
+        "line_end": 90,
+        "symbol": "Arxiv.search",
+        "snippet": "u := entryURL(e)"
+      },
+      "evidence": [
+        {"ref": "internal/research/providers/free/arxiv.go:89-98", "role": "missing-guard", "note": "no check of entry id/link for the /api/errors path before building the item; guard: if strings.Contains(e.ID, \"/api/errors\") { return provider.Response{}, fmt.Errorf(\"%s: %w\", arxivID, ErrTool) }"},
+        {"ref": "internal/research/providers/free/arxiv.go:68-70", "role": "source", "note": "Query text is passed as all:+Text without an empty-text check"}
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "keyless-baseline-providers#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestArxiv_ErrorEntryIsError(t *testing.T) {\n\tbody := `<feed xmlns=\"http://www.w3.org/2005/Atom\"><entry><id>http://arxiv.org/api/errors#incorrect_id_format_for_</id><title>Error</title><summary>incorrect id format</summary><link href=\"http://arxiv.org/api/errors#incorrect_id_format_for_\" rel=\"alternate\" type=\"text/html\"/></entry></feed>`\n\tsrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))\n\tdefer srv.Close()\n\t_, err := free.NewArxiv(free.WithBaseURL(srv.URL)).Search(context.Background(), provider.Query{Text: \"\", Class: provider.ClassPaper})\n\trequire.Error(t, err)\n}"
+      },
+      "recommendation": "Treat an entry that points to the arXiv API errors page as a provider failure (ErrTool or ErrDecode) and reject empty query text before the request.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "keyless-baseline-providers#AC-1",
+      "title": "arXiv HTTP 429 is not mapped to the rate-limit error",
+      "claim": "Any non-200 status of arXiv, including 429, becomes a plain StatusError, while the GitHub adapter maps 429 to provider.RateLimitError; the router cannot tell a rate limit from a failure.",
+      "trigger": "arXiv answers 429 (its documented throttling for more than one request per three seconds); Search returns *StatusError{Code: 429}, errors.Is(err, provider.ErrRateLimited) is false.",
+      "impact": "Rate-limited calls are logged as kind=status and handled as hard failures; any cooldown or retry-after logic keyed on ErrRateLimited is bypassed and the next call hits the limit again. Lower if the router treats every error the same.",
+      "location": {
+        "file": "internal/research/providers/free/arxiv.go",
+        "line_start": 80,
+        "line_end": 82,
+        "symbol": "Arxiv.search",
+        "snippet": "return provider.Response{}, &StatusError{Provider: arxivID, Code: reply.status}"
+      },
+      "evidence": [
+        {"ref": "internal/research/providers/free/githubsearch.go:363-365", "role": "rule", "note": "the sibling adapter maps rate limits to RateLimitError"},
+        {"ref": "internal/research/providers/free/arxiv.go:80-82", "role": "missing-guard", "note": "guard: if reply.status == http.StatusTooManyRequests { return provider.Response{}, fmt.Errorf(\"%s: %w\", arxivID, &provider.RateLimitError{RetryAfter: retryAfter(reply.header)}) }"}
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "srv returns 429 with Retry-After: 3; err := Arxiv.Search(...); assert.ErrorIs(t, err, provider.ErrRateLimited)"
+      },
+      "recommendation": "Map 429 (and Retry-After when present) to provider.RateLimitError in the arXiv adapter, as the GitHub adapter does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "GitHub code results are cut off by the limit when repositories fill the page",
+      "claim": "Repository items are appended first and the merged list is cut to q.Limit, while both requests use per_page=limit, so an authenticated code search that costs a separate rate-limited call contributes nothing when repositories return a full page.",
+      "trigger": "Token resolves, q.Limit = 10, /search/repositories returns 10 items: items has 10 repository entries, code items are appended, capItems keeps the first 10.",
+      "impact": "Code hits (the point of the authenticated call and the 'code fallback' role) are discarded on common queries and the 10 per minute code-search budget is spent for nothing. Raise to medium if the story requires code hits from github-search.",
+      "location": {
+        "file": "internal/research/providers/free/githubsearch.go",
+        "line_start": 119,
+        "line_end": 119,
+        "symbol": "GitHubSearch.search",
+        "snippet": "resp.Items = capItems(items, q.Limit)"
+      },
+      "evidence": [
+        {"ref": "internal/research/providers/free/githubsearch.go:106-112", "role": "source", "note": "code items appended after repository items"},
+        {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/keyless-baseline-providers.md:25", "role": "spec", "note": "GitHub search is the code fallback"}
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "server returns 10 repositories and 3 code hits, token resolves, Limit 10; assert at least one returned item has a /blob/ URL (interleave or split the limit between the two lists)"
+      },
+      "recommendation": "Split the limit between repository and code results (or interleave them) so code hits survive the cap when a token is present.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the Context7 MCP server signal rate limiting (HTTP 429 on the streamable endpoint) and should it become provider.ErrRateLimited?",
+      "why_unresolved": "mcpError maps every SDK failure that is not a context error to ErrTransport (mcp.go:401-411), so a 429 is indistinguishable; the SDK error shape for HTTP status was not inspected."
+    },
+    {
+      "question": "Is a caller context with a deadline guaranteed for MCP adapters?",
+      "why_unresolved": "connectMCP relies on the http.Client timeout (30 s default) for stalled streams; with WithHTTPClient given a client without Timeout and a context without deadline a silent server holds the session. The router's per-call timeout was not part of this diff."
+    },
+    {
+      "question": "Can a tool answer exceed maxBodyBytes in memory before the check in callTool?",
+      "why_unresolved": "The size check at mcp.go:391 runs after the text is joined; the SDK reads the message before; SDK-side limits were not reviewed."
+    }
+  ]
+}

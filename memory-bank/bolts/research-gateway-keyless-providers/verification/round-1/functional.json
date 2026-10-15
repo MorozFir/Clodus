@@ -1,0 +1,112 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "78c3d7905be098522cf3c79acef6e5ea4a88f64b",
+  "reviewed_tree": "72ae2e4ff7db4298355fe304e4f952ff23ec0174",
+  "coverage": [
+    {"file": "internal/research/providers/free/free.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/mcp.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/arxiv.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/deepwiki.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/context7.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/githubsearch.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/module.go", "verdict": "reviewed", "note": "no test observes the wiring"},
+    {"file": "internal/research/config/defaults.yaml", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/config/embed.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/module_test.go", "verdict": "reviewed", "note": "amendment c-49585f0fcf2e; assertions on the keyed entry unchanged"},
+    {"file": "internal/research/providers/free/helpers_test.go", "verdict": "reviewed", "note": "amendment c-b7fbe3888fac; only the hang server drains the body, no weakened assertion seen"},
+    {"file": "internal/research/providers/free/contract_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/property_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/registry_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/githubsearch_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/arxiv_test.go", "verdict": "skipped", "note": "traced through the traceability block and contract/property tests only"},
+    {"file": "internal/research/providers/free/deepwiki_test.go", "verdict": "skipped", "note": "traced through the traceability block and contract/property tests only"},
+    {"file": "internal/research/providers/free/context7_test.go", "verdict": "skipped", "note": "traced through the traceability block and contract/property tests only"},
+    {"file": "internal/research/config/defaults_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/testdata", "verdict": "skipped", "note": "recorded fixtures, data only"}
+  ],
+  "ac_verdicts": [
+    {"ref": "keyless-baseline-providers#AC-1", "verdict": "compliant", "evidence": ["internal/research/providers/free/arxiv.go:56", "internal/research/providers/free/deepwiki.go:39", "internal/research/providers/free/context7.go:49", "internal/research/providers/free/githubsearch.go:67", "internal/research/providers/free/contract_test.go:26", "internal/research/providers/free/contract_test.go:60", "internal/research/providers/free/githubsearch_test.go:88", "internal/research/providers/free/property_test.go:89"]},
+    {"ref": "keyless-baseline-providers#AC-2", "verdict": "compliant", "evidence": ["internal/research/providers/free/context7.go:39", "internal/research/providers/free/githubsearch.go:40", "internal/research/providers/free/registry_test.go:55", "internal/research/providers/free/registry_test.go:68", "internal/research/providers/free/registry_test.go:75"]},
+    {"ref": "keyless-baseline-providers#AC-3", "verdict": "compliant", "evidence": ["internal/research/config/defaults.yaml:7", "internal/research/config/defaults_test.go:37"]},
+    {"ref": "keyless-baseline-providers#AC-4", "verdict": "compliant", "evidence": ["internal/research/providers/free/free.go:127", "internal/research/providers/free/mcp.go:32", "internal/research/providers/free/mcp.go:146", "internal/research/providers/free/contract_test.go:128", "internal/research/providers/free/contract_test.go:146", "internal/research/providers/free/contract_test.go:164"]},
+    {"ref": "keyless-baseline-providers#AC-5", "verdict": "compliant", "evidence": ["internal/research/providers/free/free.go:171", "internal/research/providers/free/free.go:127", "internal/research/providers/free/contract_test.go:238", "internal/research/providers/free/contract_test.go:254", "internal/research/providers/free/contract_test.go:276", "internal/research/providers/free/property_test.go:31"]},
+    {"ref": "keyless-baseline-providers#EC-1", "verdict": "compliant", "evidence": ["internal/research/providers/free/githubsearch.go:84", "internal/research/providers/free/githubsearch.go:102", "internal/research/providers/free/githubsearch_test.go:147", "internal/research/providers/free/githubsearch_test.go:164"]}
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "keyless-baseline-providers#AC-2",
+      "title": "free.Module wiring into research.Module is not observed by any test",
+      "claim": "No test asserts that the four adapters are registered by research.Module; free/module.go has 0 covered changed lines in the green report.",
+      "trigger": "Remove the line free.Module from research.Module (or an AsProvider entry in free/module.go): all tests stay green, but in production no free adapter is registered and every research tool returns no providers.",
+      "impact": "AC-2 is verified only on a hand-built registry; the production path that makes it true is unguarded. The amended module_test.go selects the 'keyed' entry and never checks the free entries.",
+      "location": {"file": "internal/research/providers/free/module.go", "line_start": 37, "line_end": 42, "symbol": "Module", "snippet": "var Module = fx.Module(\"research-providers-free\","},
+      "evidence": [
+        {"ref": "internal/research/module.go:22", "role": "source", "note": "free.Module is added here"},
+        {"ref": "internal/research/module_test.go:157", "role": "test", "note": "amended test only selects the keyed provider"},
+        {"ref": "memory-bank/bolts/research-gateway-keyless-providers/verification/gates/green-0-1.json:1", "role": "test", "note": "module.go covered 0 of 9 lines"}
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "keyless-baseline-providers#AC-2",
+      "repro": {"kind": "test", "language": "go", "sketch": "In internal/research/module_test.go build research.Module with a resolver without secrets, fx.Populate(&registry) and assert that registry.List() contains descriptor ids arxiv, deepwiki, context7, github-search and that context7 is disabled with reason no-credential."},
+      "recommendation": "Add a module-level test asserting that the four free adapters are registered by the research module.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "keyless-baseline-providers#EC-1",
+      "title": "github-search hides a failed or rate-limited code search behind a note",
+      "claim": "When the token resolves and the /search/code request fails (including 429 or 403 rate limit, the stricter limit of that endpoint), the adapter returns a success with repository items and a note, so the RateLimitError the plan requires never reaches the router.",
+      "trigger": "Token present, /search/code answers 429 with Retry-After: 30 while /search/repositories answers 200: Search returns nil error and Notes 'code search unavailable'.",
+      "impact": "Router rate-limit back-off is not triggered for the endpoint most likely to be limited; the degraded path is also untested. Raise to medium if the router relies on RateLimitError to pace code search.",
+      "location": {"file": "internal/research/providers/free/githubsearch.go", "line_start": 114, "line_end": 117, "symbol": "GitHubSearch.search", "snippet": "resp.Notes = append(resp.Notes, \"github-search: code search unavailable\")"},
+      "evidence": [
+        {"ref": "internal/research/providers/free/githubsearch.go:156", "role": "source", "note": "rate limits are mapped to RateLimitError inside fetch"},
+        {"ref": "internal/research/providers/free/githubsearch_test.go:243", "role": "test", "note": "rate limit test runs without a token, so only the repository endpoint is covered"}
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "keyless-baseline-providers#EC-1",
+      "repro": {"kind": "test", "language": "go", "sketch": "g := NewGitHubSearch(withToken(), WithBaseURL(base)) where /search/repositories returns the recorded 200 and /search/code returns 429 Retry-After: 30; assert the intended contract (either errors.Is(err, provider.ErrRateLimited) or a documented Note) and that the degraded branch is covered."},
+      "recommendation": "Decide and test the contract for a failing code search: propagate rate limits as RateLimitError or document the degraded result; add a test for the branch.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "keyless-baseline-providers#AC-3",
+      "title": "'default config, when generated' has no generator in this bolt",
+      "claim": "Readings: (a) the embedded defaults.yaml equals the report order (implemented and tested); (b) the config file produced by an installer from the defaults equals the report order (no consumer of config.DefaultsYAML exists in the repository).",
+      "trigger": "grep for DefaultsYAML finds only embed.go and defaults_test.go; nothing writes or merges the defaults into a generated config.",
+      "impact": "Both readings agree today; they diverge if the generator, which belongs to another bolt, merges or reorders the list. Verdict compliant under reading (a).",
+      "location": {"file": "internal/research/config/embed.go", "line_start": 9, "line_end": 9, "symbol": "DefaultsYAML", "snippet": "var DefaultsYAML []byte"},
+      "evidence": [
+        {"ref": "internal/research/config/defaults_test.go:37", "role": "test", "note": "order asserted on the embedded file only"},
+        {"ref": "memory-bank/bolts/research-gateway-keyless-providers/vc-01-plan.md:23", "role": "spec", "note": "plan states installer wiring belongs to research-installer-setup"}
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "keyless-baseline-providers#AC-3",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Bolt owner confirms that reading (a) closes AC-3 and that the generator test lives in research-installer-setup.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does arXiv treat the space-separated terms of 'all:<text>' as AND, OR or default-field terms?", "why_unresolved": "arxiv.go:70 sends search_query=all:+Text without per-term prefixes; behavior depends on the live API, and the tests use a recorded feed."},
+    {"question": "Are the special-casing signals of the green report real?", "why_unresolved": "All listed literals (code:, docs:, context7, deepwiki) are provider and class names that appear in defaults.yaml and in bench test fixtures; read as false positives, no production branch keyed to test input was found."},
+    {"question": "Redirect and cross-host credential handling of the bearer token (security surface in the plan)", "why_unresolved": "Out of scope for this role; gateTransport (mcp.go:39) limits the header to the endpoint host, left to the security verifier."},
+    {"question": "reviewed_tree 72ae2e4 differs from the tree id of HEAD (ea894e1)", "why_unresolved": "Reviewed files were read from the worktree at HEAD; the green report cites 72ae2e4. If HEAD carries later changes, they were not separated."}
+  ]
+}
