@@ -9,6 +9,7 @@ import {
   enumOf,
   num,
   obj,
+  optional,
   arr,
   required,
   str,
@@ -22,7 +23,12 @@ import type {
 import { MODEL_ID_PATTERN } from "../config/check.js";
 import { ModelConfigError } from "../config/errors.js";
 import { COMPLEXITIES, EFFORTS, TIERS } from "../config/scales.js";
-import { MAX_LINE_BYTES, RUNS_FILE, type RunRecord } from "./types.js";
+import {
+  MAX_LINE_BYTES,
+  RUNS_FILE,
+  type CachedUsage,
+  type RunRecord,
+} from "./types.js";
 
 const TS_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const SECRET_KEY = /(key|token|secret|password|credential|auth)/i;
@@ -54,7 +60,12 @@ const RECORD_KEYS: readonly string[] = [
 // RU: Допустимые ключи объектов записи по JSON-указателю объекта.
 const ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = {
   "": RECORD_KEYS,
-  "/usage": ["input_tokens", "output_tokens"],
+  "/usage": [
+    "input_tokens",
+    "output_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+  ],
   "/complexity": ["level", "source"],
   "/provenance": ["tier", "effort", "model"],
 };
@@ -64,6 +75,8 @@ const ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = {
 const COUNT_PATHS: ReadonlySet<string> = new Set([
   "/usage/input_tokens",
   "/usage/output_tokens",
+  "/usage/cache_creation_input_tokens",
+  "/usage/cache_read_input_tokens",
 ]);
 
 const modelId = (): Shape => str({ pattern: MODEL_ID_PATTERN, nullable: true });
@@ -107,6 +120,8 @@ const RECORD_SHAPE: Shape = obj({
     obj({
       input_tokens: required(count()),
       output_tokens: required(count()),
+      cache_creation_input_tokens: optional(count()),
+      cache_read_input_tokens: optional(count()),
     }),
   ),
   cost_usd: required(num({ min: 0, nullable: true })),
@@ -206,6 +221,7 @@ export function validateRunRecord(raw: unknown): ValidationResult<RunRecord> {
  * RU: Одна строка с фиксированным порядком ключей записи и завершающим переводом строки.
  */
 export function serializeRunRecord(record: RunRecord): string {
+  const usage: CachedUsage = record.usage;
   const ordered = {
     ts: record.ts,
     stage: record.stage,
@@ -236,6 +252,14 @@ export function serializeRunRecord(record: RunRecord): string {
     usage: {
       input_tokens: record.usage.input_tokens,
       output_tokens: record.usage.output_tokens,
+      ...(usage.cache_creation_input_tokens === undefined
+        ? {}
+        : {
+            cache_creation_input_tokens: usage.cache_creation_input_tokens,
+          }),
+      ...(usage.cache_read_input_tokens === undefined
+        ? {}
+        : { cache_read_input_tokens: usage.cache_read_input_tokens }),
     },
     cost_usd: record.cost_usd,
   };
@@ -273,15 +297,24 @@ export async function appendRunRecord(
   try {
     const handle = await open(
       file,
-      constants.O_WRONLY |
+      constants.O_RDWR |
         constants.O_APPEND |
         constants.O_CREAT |
         constants.O_NOFOLLOW,
       0o644,
     );
     try {
-      const { bytesWritten } = await handle.write(line);
-      if (bytesWritten !== line.length) {
+      const { size } = await handle.stat();
+      const probe = Buffer.alloc(1);
+      const endsWithNewline =
+        size === 0 ||
+        ((await handle.read(probe, 0, 1, size - 1)).bytesRead === 1 &&
+          probe[0] === 0x0a);
+      const bytes = endsWithNewline
+        ? line
+        : Buffer.concat([Buffer.from("\n"), line]);
+      const { bytesWritten } = await handle.write(bytes);
+      if (bytesWritten !== bytes.length) {
         throw reject(file, "", "short write of the record line");
       }
     } finally {
@@ -326,26 +359,29 @@ export async function readRunRecords(file: string): Promise<RunRecord[]> {
   if (lines.at(-1) === "") {
     lines.pop();
   }
-  return lines.map((line, index) => {
-    const at = `line ${String(index + 1)}`;
-    let raw: unknown;
-    try {
-      raw = JSON.parse(line);
-    } catch {
-      throw reject(file, at, "not valid JSON");
-    }
-    const checked = validateRunRecord(raw);
-    if (!checked.ok) {
-      throw new ModelConfigError(
-        file,
-        checked.issues.map((issue) => ({
-          path: `${at}${issue.path}`,
-          message: issue.message,
-        })),
-      );
-    }
-    return checked.value;
-  });
+  const numbered = lines.map((line, index) => ({ line, index }));
+  return numbered
+    .filter(({ line }) => line.trim() !== "")
+    .map(({ line, index }) => {
+      const at = `line ${String(index + 1)}`;
+      let raw: unknown;
+      try {
+        raw = JSON.parse(line);
+      } catch {
+        throw reject(file, at, "not valid JSON");
+      }
+      const checked = validateRunRecord(raw);
+      if (!checked.ok) {
+        throw new ModelConfigError(
+          file,
+          checked.issues.map((issue) => ({
+            path: `${at}${issue.path}`,
+            message: issue.message,
+          })),
+        );
+      }
+      return checked.value;
+    });
 }
 
 /**

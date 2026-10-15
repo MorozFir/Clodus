@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Tier } from "../config/scales.js";
 import type { ProjectRules } from "../config/types.js";
 import type { Executor, RunRecord } from "../runs/types.js";
+import { cacheFigures, modelsMatch, totalInputTokens } from "../runs/usage.js";
 
 // EN: Quality signals of one bolt from its `verification/` files; `available` is false without that directory.
 // EN: `findings_by_status` counts ledger findings by `status` (OPEN, FIXED, REFUTED, ACCEPTED).
@@ -26,6 +27,8 @@ export interface QualitySignals {
 // EN: One row of a cost table; `cost_usd` is null when any run of the row has an unknown price.
 // RU: Одна строка таблицы стоимости; `cost_usd` равно null, если цена любого запуска строки неизвестна.
 export interface CostRow {
+  readonly cache_creation_input_tokens: number;
+  readonly cache_read_input_tokens: number;
   readonly cost_usd: number | null;
   readonly input_tokens: number;
   readonly key: string;
@@ -77,6 +80,11 @@ export interface ReportInput {
   readonly signals: readonly QualitySignals[];
 }
 
+// EN: Cache write and cache read prices as multiples of the input price.
+// RU: Цены записи и чтения кэша как кратные цены входных токенов.
+const CACHE_WRITE_FACTOR = 1.25;
+const CACHE_READ_FACTOR = 0.1;
+
 /**
  * EN: Cost in USD of tokens at the price of `model`; null when a figure or the price is unknown.
  * RU: Стоимость токенов в USD по цене `model`; null, если неизвестна величина или цена.
@@ -95,21 +103,38 @@ export function costAt(
     return null;
   }
   const price = prices[model];
-  return price === undefined
-    ? null
-    : (usage.input_tokens / 1e6) * price.input +
-        (usage.output_tokens / 1e6) * price.output;
+  if (price === undefined) {
+    return null;
+  }
+  const cache = cacheFigures(usage);
+  return (
+    (usage.input_tokens / 1e6) * price.input +
+    ((cache.creation ?? 0) / 1e6) * price.input * CACHE_WRITE_FACTOR +
+    ((cache.read ?? 0) / 1e6) * price.input * CACHE_READ_FACTOR +
+    (usage.output_tokens / 1e6) * price.output
+  );
 }
 
 /**
- * EN: Cost of a record in USD from its tokens and the price of the observed (else assigned) model; null when unknown.
- * RU: Стоимость записи в USD по токенам и цене наблюдаемой (иначе назначенной) модели; null, если неизвестна.
+ * EN: Cost of a record in USD from its tokens and the price of the observed model, else of the assigned model
+ * EN: when it matches the observed one; null when unknown.
+ * RU: Стоимость записи в USD по токенам и цене наблюдаемой модели, иначе назначенной, если она совпадает с
+ * RU: наблюдаемой; null, если неизвестна.
  */
 export function priceOf(
   record: RunRecord,
   prices: ProjectRules["prices"],
 ): number | null {
-  return costAt(record.observed_model ?? record.model, record.usage, prices);
+  const { observed_model: observed, model } = record;
+  if (observed === null) {
+    return costAt(model, record.usage, prices);
+  }
+  if (Object.hasOwn(prices, observed)) {
+    return costAt(observed, record.usage, prices);
+  }
+  return model !== null && modelsMatch(model, observed)
+    ? costAt(model, record.usage, prices)
+    : null;
 }
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -146,8 +171,16 @@ function costRows(
     .sort(([a], [b]) => compare(a, b))
     .map(([key, group]) => ({
       cost_usd: sumCosts(group.map((record) => priceOf(record, prices))),
+      cache_creation_input_tokens: group.reduce(
+        (sum, record) => sum + (cacheFigures(record.usage).creation ?? 0),
+        0,
+      ),
+      cache_read_input_tokens: group.reduce(
+        (sum, record) => sum + (cacheFigures(record.usage).read ?? 0),
+        0,
+      ),
       input_tokens: group.reduce(
-        (sum, record) => sum + (record.usage.input_tokens ?? 0),
+        (sum, record) => sum + totalInputTokens(record.usage),
         0,
       ),
       key,
@@ -207,7 +240,7 @@ export function buildReport(input: ReportInput): Report {
     totals: {
       cost_usd: costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0),
       input_tokens: known.reduce(
-        (sum, record) => sum + (record.usage.input_tokens ?? 0),
+        (sum, record) => sum + totalInputTokens(record.usage),
         0,
       ),
       output_tokens: known.reduce(
@@ -328,7 +361,7 @@ function tableLines(title: string, rows: readonly CostRow[]): string[] {
       ? ["  (none)"]
       : rows.map(
           (row) =>
-            `  ${row.key} | runs ${String(row.runs)} | input ${String(row.input_tokens)} | output ${String(row.output_tokens)} | cost ${money(row.cost_usd)}`,
+            `  ${row.key} | runs ${String(row.runs)} | input ${String(row.input_tokens)} | cache write ${String(row.cache_creation_input_tokens)} | cache read ${String(row.cache_read_input_tokens)} | output ${String(row.output_tokens)} | cost ${money(row.cost_usd)}`,
         )),
   ];
 }

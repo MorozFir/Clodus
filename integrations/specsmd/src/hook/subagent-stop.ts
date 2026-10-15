@@ -256,6 +256,7 @@ async function captureUsage(
       root,
       bolt: view.bolt,
       agentType,
+      ...(input.agentId === undefined ? {} : { agentId: input.agentId }),
       ...(input.agentTranscriptPath === undefined
         ? {}
         : { transcriptPath: input.agentTranscriptPath }),

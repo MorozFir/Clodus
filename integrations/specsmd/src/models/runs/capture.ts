@@ -1,16 +1,20 @@
 // EN: Usage capture of a finished `aidlc-*` subagent for the stop hook (decision D7).
 // RU: Захват расхода завершенного субагента `aidlc-*` для хука остановки (решение D7).
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { writeAtomic } from "../../shared/fs-atomic.js";
 import { AidlcError } from "../../shared/errors.js";
 import { loadLayers } from "../cli/context.js";
 import type { ProjectRules } from "../config/types.js";
 import {
   assignedFields,
+  clipNote,
   composeRecord,
   unresolvedFields,
   type AssignedFields,
 } from "./assemble.js";
 import { appendRunRecord, runsFileFor } from "./log.js";
-import { readTranscriptUsage } from "./transcript.js";
+import { readTranscriptUsage, type CountedMessages } from "./transcript.js";
 import type { Outcome, RunRecord } from "./types.js";
 
 // EN: Agent type -> stage key `verify.<role>`.
@@ -28,6 +32,7 @@ export interface CaptureOptions {
   readonly root: string;
   readonly bolt: string;
   readonly agentType: string;
+  readonly agentId?: string;
   readonly transcriptPath?: string;
   readonly outcome: Outcome;
   readonly now: () => string;
@@ -56,6 +61,45 @@ async function assignmentOf(
   }
 }
 
+const STATE_FILE = "model-runs.state.json";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// EN: Counted messages of every transcript and agent (key: path, newline, agent id) from the state file; anything unreadable is an empty state.
+// RU: Учтенные сообщения каждого транскрипта из файла состояния; все нечитаемое дает пустое состояние.
+async function readCounted(
+  file: string,
+): Promise<Record<string, CountedMessages>> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(file, "utf8"));
+  } catch {
+    return {};
+  }
+  const transcripts = isRecord(parsed) ? parsed["transcripts"] : undefined;
+  if (!isRecord(transcripts)) {
+    return {};
+  }
+  const result: Record<string, CountedMessages> = {};
+  for (const [path, entry] of Object.entries(transcripts)) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const ids = entry["ids"];
+    const positions = entry["positions"];
+    result[path] = {
+      ids: Array.isArray(ids)
+        ? ids.filter((id): id is string => typeof id === "string")
+        : [],
+      positions: Array.isArray(positions)
+        ? positions.filter((at): at is number => typeof at === "number")
+        : [],
+    };
+  }
+  return result;
+}
+
 /**
  * EN: Appends the run record of a finished subagent to the log of the bolt; `null` for an unknown agent type.
  * RU: Добавляет запись запуска завершенного субагента в журнал болта; `null` для неизвестного типа агента.
@@ -69,7 +113,24 @@ export async function captureSubagentUsage(
   if (stage === undefined) {
     return null;
   }
-  const transcript = await readTranscriptUsage(options.transcriptPath);
+  const runsFile = runsFileFor(options.root, { bolt: options.bolt });
+  const stateFile = join(dirname(runsFile), STATE_FILE);
+  const key = `${options.transcriptPath ?? ""}\n${options.agentId ?? ""}`;
+  const counted =
+    options.transcriptPath === undefined ? {} : await readCounted(stateFile);
+  const before = options.transcriptPath
+    ? Object.hasOwn(counted, key)
+      ? counted[key]
+      : undefined
+    : undefined;
+  const transcript = await readTranscriptUsage(options.transcriptPath, before);
+  if (
+    transcript.skipped > 0 &&
+    transcript.counted.ids.length === 0 &&
+    transcript.counted.positions.length === 0
+  ) {
+    return null;
+  }
   const { assigned, prices } = await assignmentOf(options, stage);
   const candidate = composeRecord({
     ts: options.now(),
@@ -80,16 +141,30 @@ export async function captureSubagentUsage(
     gate: null,
     failure: null,
     assigned,
-    observedModel: transcript.models.at(-1) ?? null,
+    observedModel: transcript.lastModel,
     usage: transcript.usage,
     notes:
       transcript.models.length > 1
-        ? [`observed models: ${transcript.models.join(", ")}`]
+        ? [clipNote(`observed models: ${transcript.models.join(", ")}`)]
         : [],
     prices,
   });
-  return appendRunRecord(
-    runsFileFor(options.root, { bolt: options.bolt }),
-    candidate,
-  );
+  const record = await appendRunRecord(runsFile, candidate);
+  if (options.transcriptPath !== undefined) {
+    const next = {
+      ids: [...(before?.ids ?? []), ...transcript.counted.ids],
+      positions: [
+        ...(before?.positions ?? []),
+        ...transcript.counted.positions,
+      ],
+    };
+    await writeAtomic(
+      stateFile,
+      Buffer.from(
+        `${JSON.stringify({ transcripts: { ...counted, [key]: next } })}\n`,
+        "utf8",
+      ),
+    );
+  }
+  return record;
 }

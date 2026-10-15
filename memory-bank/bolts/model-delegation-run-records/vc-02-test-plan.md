@@ -295,3 +295,14 @@ Conflict `c-fe2ca997d518` (resolved test-wrong, Egor Morozov, delegated) led to 
 
 - `integrations/specsmd/src/models/runs/record.test.ts` ("rejects bad targets, stage keys, token counts and option combinations with exit 5"): `rec(["--input-tokens", "-1"])` became `rec(["--input-tokens=-1"])`, because `parseArgs` in strict mode rejects a separate value that starts with `-` as a usage error (exit 2) before the command runs; the `=` form reaches the validation of D6 (exit 5).
 - `integrations/specsmd/src/models/cli/resolve.test.ts` ("command line exposes the four commands and rejects wrong usage"): the command list assertion is `expect.arrayContaining(["complexity", "doctor", "freeze", "resolve"])` (shared amendment for all parallel bolts; replaces the seven-name list).
+
+Conflict `c-81a30e4eb754` (resolved test-wrong, Egor Morozov, delegated): the fixture
+`testdata/models/runs/transcripts/usage.jsonl` carries `cache_read_input_tokens: 999` on `msg_1` as a decoy for the
+original reading of D7 (cache figures ignored); decision D14 reverses that reading, so three expectations now include
+`cache_read_input_tokens: 999`; titles unchanged:
+
+- `integrations/specsmd/src/models/runs/transcript.test.ts` ("usage is summed per message id"): usage
+  `{ input_tokens: 360, output_tokens: 85, cache_read_input_tokens: 999 }`.
+- `integrations/specsmd/src/hook/subagent-usage.test.ts` ("stop of an aidlc role sums transcript usage into the bolt
+  log"): the same usage and cost `0.0026547` (cache read at 0.1 of the input price).
+- `integrations/specsmd/src/hook/subagent-usage.test.ts` ("maps every aidlc role to its verify stage"): the same usage.

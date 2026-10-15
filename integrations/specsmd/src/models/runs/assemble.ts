@@ -5,6 +5,7 @@ import { resolveForCommand } from "../cli/resolve.js";
 import { priceOf } from "../report/report.js";
 import { ResolutionError } from "../resolve/errors.js";
 import { validateRunRecord } from "./log.js";
+import { modelsMatch } from "./usage.js";
 import type {
   Executor,
   FailureKind,
@@ -106,9 +107,11 @@ export function composeRecord(parts: RecordParts): Record<string, unknown> {
   const mismatch =
     parts.observedModel !== null &&
     assigned.model !== null &&
-    parts.observedModel !== assigned.model
+    !modelsMatch(assigned.model, parts.observedModel)
       ? [
-          `model-mismatch: assigned ${assigned.model}, observed ${parts.observedModel}`,
+          clipNote(
+            `model-mismatch: assigned ${assigned.model}, observed ${parts.observedModel}`,
+          ),
         ]
       : [];
   const candidate = {

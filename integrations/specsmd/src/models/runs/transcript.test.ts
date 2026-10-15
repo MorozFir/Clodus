@@ -39,7 +39,11 @@ function transcriptOf(lines: readonly string[]): string {
 describe("readTranscriptUsage", () => {
   it("usage is summed per message id", async () => {
     const result = await readTranscriptUsage(transcriptPath("usage.jsonl"));
-    expect(result.usage).toEqual({ input_tokens: 360, output_tokens: 85 });
+    expect(result.usage).toEqual({
+      input_tokens: 360,
+      output_tokens: 85,
+      cache_read_input_tokens: 999,
+    });
     expect(result.models).toEqual(["model-b"]);
   });
 

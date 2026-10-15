@@ -30,7 +30,7 @@ import type {
   FailureKind,
   GateResult,
   Outcome,
-  RunUsage,
+  CachedUsage,
 } from "./types.js";
 
 // EN: Fields of the record that an input file may carry; any other key is a rejected field.
@@ -153,6 +153,8 @@ async function recordRun(context: CommandContext): Promise<CommandOutcome> {
   const stray = strayFields(data);
   const input = countOption(context, "input-tokens");
   const output = countOption(context, "output-tokens");
+  const creation = countOption(context, "cache-creation-tokens");
+  const read = countOption(context, "cache-read-tokens");
   const assigned = await assignedFields({
     cwd: context.cwd,
     stage,
@@ -165,13 +167,17 @@ async function recordRun(context: CommandContext): Promise<CommandOutcome> {
       ? null
       : await readOrcaUsage(dispatch, { cwd: context.cwd, env: context.env });
   const fileUsage = data["usage"];
-  const usage: RunUsage = {
+  const usage: CachedUsage = {
     input_tokens: null,
     output_tokens: null,
     ...orca?.usage,
     ...(isRecord(fileUsage) ? fileUsage : {}),
     ...(input === undefined ? {} : { input_tokens: input }),
     ...(output === undefined ? {} : { output_tokens: output }),
+    ...(creation === undefined
+      ? {}
+      : { cache_creation_input_tokens: creation }),
+    ...(read === undefined ? {} : { cache_read_input_tokens: read }),
   };
   const composed = composeRecord({
     ts: nowUtc(),
@@ -309,6 +315,16 @@ export const recordCommand: CommandSpec = {
       type: "string",
       valueName: "n",
       description: "Output tokens",
+    },
+    "cache-creation-tokens": {
+      type: "string",
+      valueName: "n",
+      description: "Cache creation input tokens",
+    },
+    "cache-read-tokens": {
+      type: "string",
+      valueName: "n",
+      description: "Cache read input tokens",
     },
     "observed-model": {
       type: "string",

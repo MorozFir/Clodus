@@ -11,11 +11,18 @@ export type Outcome = "completed" | "failed";
 export type GateResult = "passed" | "failed";
 export type FailureKind = "unknown-model" | "other";
 
-// EN: Token counts of one run; an unknown figure is `null`, never a guess.
-// RU: Число токенов одного запуска; неизвестная величина равна `null`, а не догадке.
+// EN: Token counts of one run; an unknown figure is `null`, never a guess. The cache members are written only when known.
+// RU: Число токенов одного запуска; неизвестная величина равна `null`, а не догадке. Кэш-члены пишутся только когда известны.
 export interface RunUsage {
   readonly input_tokens: number | null;
   readonly output_tokens: number | null;
+}
+
+// EN: Usage with the optional cache members (decision D14); an absent member is unknown.
+// RU: Расход с необязательными кэш-членами (решение D14); отсутствующий член неизвестен.
+export interface CachedUsage extends RunUsage {
+  readonly cache_creation_input_tokens?: number | null;
+  readonly cache_read_input_tokens?: number | null;
 }
 
 // EN: One delegation outcome. Exactly one of `bolt` and `intent` is non-null.

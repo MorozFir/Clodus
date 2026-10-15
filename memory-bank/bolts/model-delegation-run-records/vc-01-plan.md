@@ -272,8 +272,8 @@ D11; the fix round implements them through repro tests linked to the findings.
 
 - D14 Cache tokens (`f-25eec40051a2`, `f-2c535b4723a2`; reading B of `subagent-usage-capture#AC-1`): `usage` gains
   two members `cache_creation_input_tokens` and `cache_read_input_tokens` (non-negative integers; optional in the schema,
-  an absent member reads as `null` = unknown). They are written only when known: by the hook when at least one
-  counted usage line carries a cache member, by `record` when the cache option or the Orca figure is given, so a
+  an absent member reads as `null` = unknown). They are written only when known: by the hook, each member when at least
+  one counted usage line carries that member, by `record` when the cache option or the Orca figure is given, so a
   record without cache figures keeps `usage` with exactly `input_tokens` and `output_tokens`. The hook sums
   `message.usage.cache_creation_input_tokens` and `message.usage.cache_read_input_tokens` with the same
   `message.id` deduplication as `input_tokens` (a missing member counts 0 on a line that has `input_tokens` and
@@ -292,7 +292,8 @@ D11; the fix round implements them through repro tests linked to the findings.
   records only the usage of assistant messages (by `message.id`, lines without an id by position) that no earlier
   record of that transcript counted, so the records of one transcript sum to its total usage exactly once. The hook
   keeps the counted message ids per transcript in `memory-bank/bolts/<id>/model-runs.state.json`
-  (a sibling of `model-runs.jsonl`, written atomically, entries keyed by the transcript path); a stop that adds no
+  (a sibling of `model-runs.jsonl`, written atomically, entries keyed by the transcript path and the hook input
+  `agent_id`, so distinct agents that share one transcript path stay apart); a stop that adds no
   new usage line records nothing. The state file is not part of the record schema.
 - D17 Observed model (`f-2873804441d2`, `f-4c487ccba1f7`): `observed_model` is the model of the last counted usage
   line (by position); the `observed models:` note keeps first-appearance order.

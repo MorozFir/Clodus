@@ -2,14 +2,14 @@
 // RU: Расход рабочего Orca, прочитанный через `orca orchestration worker-show` (решение D6).
 import { exec } from "../../shared/exec.js";
 import { MODEL_ID_PATTERN } from "../config/check.js";
-import type { RunUsage } from "./types.js";
+import type { CachedUsage, RunUsage } from "./types.js";
 
 const TIMEOUT_MS = 20_000;
 
 // EN: Usage found in the answer; `note` explains why none was found.
 // RU: Расход, найденный в ответе; `note` объясняет, почему расхода нет.
 export interface OrcaUsage {
-  readonly usage: RunUsage;
+  readonly usage: CachedUsage;
   readonly model: string | null;
   readonly note: string | null;
 }
@@ -48,9 +48,17 @@ function findUsage(answer: unknown): OrcaUsage | null {
     if (!isRecord(place)) {
       continue;
     }
-    const usage: RunUsage = {
+    const creation = figure(
+      place["cache_creation_input_tokens"] ?? place["cacheCreationInputTokens"],
+    );
+    const read = figure(
+      place["cache_read_input_tokens"] ?? place["cacheReadInputTokens"],
+    );
+    const usage: CachedUsage = {
       input_tokens: figure(place["input_tokens"] ?? place["inputTokens"]),
       output_tokens: figure(place["output_tokens"] ?? place["outputTokens"]),
+      ...(creation === null ? {} : { cache_creation_input_tokens: creation }),
+      ...(read === null ? {} : { cache_read_input_tokens: read }),
     };
     if (usage.input_tokens !== null || usage.output_tokens !== null) {
       const model = place["model"];

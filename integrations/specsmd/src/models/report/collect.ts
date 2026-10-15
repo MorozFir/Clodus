@@ -1,6 +1,6 @@
 // EN: Sources of a report: the run records and quality signals of one bolt or of an intent (decision D10).
 // RU: Источники отчета: записи запусков и сигналы качества одного болта или интента (решение D10).
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { type Dirent, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import { BOLTS_DIR, boltPaths } from "../cli/context.js";
@@ -17,7 +17,15 @@ export interface ReportSources {
 // EN: Bolts of the root whose frontmatter names the intent, sorted by id; unreadable bolt files are skipped.
 // RU: Болты корня, в frontmatter которых указан интент, по возрастанию идентификатора; нечитаемые файлы болтов пропускаются.
 function boltsOfIntent(root: string, intent: string): string[] {
-  const entries = readdirSync(join(root, BOLTS_DIR), { withFileTypes: true });
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(join(root, BOLTS_DIR), { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
   return entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)

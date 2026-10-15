@@ -130,9 +130,13 @@ describe("usage capture on subagent stop", () => {
       outcome: "completed",
       gate: null,
       failure: null,
-      usage: { input_tokens: 360, output_tokens: 85 },
+      usage: {
+        input_tokens: 360,
+        output_tokens: 85,
+        cache_read_input_tokens: 999,
+      },
     });
-    expect(cost).toBeCloseTo(0.002355, 9);
+    expect(cost).toBeCloseTo(0.0026547, 9);
     expect(validateRunRecord(records[0]).ok).toBe(true);
   });
 
@@ -161,7 +165,11 @@ describe("usage capture on subagent stop", () => {
     );
     for (const record of records) {
       expect(record["executor"]).toBe("subagent");
-      expect(record["usage"]).toEqual({ input_tokens: 360, output_tokens: 85 });
+      expect(record["usage"]).toEqual({
+        input_tokens: 360,
+        output_tokens: 85,
+        cache_read_input_tokens: 999,
+      });
     }
   });
 
