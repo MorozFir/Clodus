@@ -30,6 +30,9 @@ work_branch: feature/researcher-agent--construction--research-gateway-keyless-pr
 owned_paths:
   - internal/research/providers/free/**
   - internal/research/config/defaults.yaml
+  - internal/research/config/embed.go
+  - internal/research/config/defaults_test.go
+  - internal/research/module.go
 verification:
   profile: go
   production_globs:
