@@ -1,0 +1,410 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "34f434355c76be613e320717cd3b15944a25e00c",
+  "reviewed_tree": "a0087c28b3924eee317b80624673480a06280f1e",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/input.ts", "verdict": "reviewed", "note": "one optional field; an absent or non-string agent_transcript_path leaves the field unset, which the story edge case 'Transcript path missing -> record with null usage' allows" },
+    { "file": "integrations/specsmd/src/hook/subagent-stop.ts", "verdict": "reviewed", "note": "usage branch and its interaction with decideStop; lock-failure branch reported" },
+    { "file": "integrations/specsmd/src/hook/subagent-usage.test.ts", "verdict": "reviewed", "note": "read selectively for the covered hook paths" },
+    { "file": "integrations/specsmd/src/hook/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "reviewed", "note": "registration only" },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "skipped", "note": "test-only change of four lines outside the bolt's new paths" },
+    { "file": "integrations/specsmd/src/models/report/collect.ts", "verdict": "reviewed", "note": "missing bolts directory and silently skipped bolt files reported" },
+    { "file": "integrations/specsmd/src/models/report/report.test.ts", "verdict": "skipped", "note": "test code; not needed to establish the triggers" },
+    { "file": "integrations/specsmd/src/models/report/report.ts", "verdict": "reviewed", "note": "cost model (cache tokens), id-form pricing and swallowed ledger errors reported; 'Model missing from price table -> cost unknown' handled by costAt" },
+    { "file": "integrations/specsmd/src/models/runs/assemble.ts", "verdict": "reviewed", "note": "alias versus full id mismatch reported" },
+    { "file": "integrations/specsmd/src/models/runs/capture.ts", "verdict": "reviewed", "note": "repeated stops, unclipped notes and observed-model choice reported" },
+    { "file": "integrations/specsmd/src/models/runs/commands.ts", "verdict": "reviewed", "note": "option and input-file paths are validated through validateRunRecord before the append; no unhandled path found beyond the shared findings" },
+    { "file": "integrations/specsmd/src/models/runs/log.test.ts", "verdict": "skipped", "note": "test code" },
+    { "file": "integrations/specsmd/src/models/runs/log.ts", "verdict": "reviewed", "note": "single O_APPEND write satisfies run-record-log#AC-4; 'Line over 4 KiB -> rejected' handled at the size check; unterminated last line reported" },
+    { "file": "integrations/specsmd/src/models/runs/orca.ts", "verdict": "reviewed", "note": "every failure becomes null usage plus a note, as decision D6 requires; whether worker-show reports cache tokens is in unknowns" },
+    { "file": "integrations/specsmd/src/models/runs/record.test.ts", "verdict": "skipped", "note": "test code" },
+    { "file": "integrations/specsmd/src/models/runs/schema.test.ts", "verdict": "skipped", "note": "test code" },
+    { "file": "integrations/specsmd/src/models/runs/summary.test.ts", "verdict": "reviewed", "note": "checked that damaged or unpaired markers are not covered" },
+    { "file": "integrations/specsmd/src/models/runs/summary.ts", "verdict": "reviewed", "note": "'No records -> single no delegations row' handled; unpaired markers reported" },
+    { "file": "integrations/specsmd/src/models/runs/target.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/runs/test-helpers.ts", "verdict": "skipped", "note": "test helpers" },
+    { "file": "integrations/specsmd/src/models/runs/transcript.test.ts", "verdict": "reviewed", "note": "tests pin the exclusion of cache_read_input_tokens (fixture usage.jsonl)" },
+    { "file": "integrations/specsmd/src/models/runs/transcript.ts", "verdict": "reviewed", "note": "cache token fields dropped; observed-model ordering reported" },
+    { "file": "integrations/specsmd/src/models/runs/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/schema/model-run.schema.json", "verdict": "reviewed", "note": "mirrors the validator; no cache token fields" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-edge-case-auditor.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-finding-refuter.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-functional-verifier.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-implementer.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-security-verifier.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-test-author.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.specsmd/aidlc/model-catalog.yaml", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/empty-bolt/bolt.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/mixed-bolt/bolt.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/mixed-bolt/model-runs.jsonl", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/other-intent-bolt/bolt.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/other-intent-bolt/model-runs.jsonl", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/rec-bolt/bolt.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/second-bolt/bolt.md", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/second-bolt/model-runs.jsonl", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/intents/demo-intent/model-runs.jsonl", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/model-selection.yaml", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/transcripts/no-usage.jsonl", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/transcripts/two-models.jsonl", "verdict": "skipped", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/runs/transcripts/usage.jsonl", "verdict": "reviewed", "note": "carries cache_read_input_tokens 999 that the sum ignores on purpose" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "incomplete-usage-sum",
+      "rule": "subagent-usage-capture#AC-1",
+      "title": "Transcript usage ignores cache tokens, so cost is understated by orders of magnitude",
+      "claim": "readTranscriptUsage sums only usage.input_tokens and usage.output_tokens and drops cache_creation_input_tokens and cache_read_input_tokens, which carry nearly all input of a real Claude subagent, so the recorded input and every cost derived from it are wrong.",
+      "trigger": "Any real aidlc-* subagent stop: the transcript of the test-author run of this bolt has assistant lines such as usage {\"input_tokens\":2,\"cache_creation_input_tokens\":1278,\"cache_read_input_tokens\":260708,\"output_tokens\":325}; the hook recorded input_tokens 124 for that run (model-runs.jsonl line 3) and 68, 74, 84, 38, 106 for the other runs.",
+      "impact": "The summary table, report totals, per-stage/tier/model costs and the --baseline comparison (FR-10) are computed from input figures that miss hundreds of thousands of billed tokens per call; cost comparisons between tiers are meaningless for subagent records. Severity would drop to medium if the price table were documented as covering uncached input only and reports stated so.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/transcript.ts",
+        "line_start": 71,
+        "line_end": 76,
+        "symbol": "readTranscriptUsage",
+        "snippet": "const input = usage[\"input_tokens\"];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/transcript.ts:71-76", "role": "missing-guard", "note": "guard: read cache_creation_input_tokens and cache_read_input_tokens (missing = 0) and either add them to input or carry them as separate figures priced by their own rates, e.g. `const cacheRead = isCount(usage[\"cache_read_input_tokens\"]) ? usage[\"cache_read_input_tokens\"] : 0;`" },
+        { "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-6", "role": "source", "note": "runtime records written by the built hook: input_tokens 38..124 against output_tokens 12872..131629 for runs that read whole repositories" },
+        { "ref": "integrations/specsmd/src/models/report/report.ts:100", "role": "sink", "note": "cost = input_tokens/1e6 * price.input + output; no cache component" },
+        { "ref": "integrations/specsmd/testdata/models/runs/transcripts/usage.jsonl:2", "role": "test", "note": "fixture holds cache_read_input_tokens 999 and the tests expect it excluded" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "subagent-usage-capture#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"counts cache tokens of a real transcript line\", async () => {\n  const file = await writeTranscript([\n    { type: \"assistant\", message: { id: \"m1\", model: \"model-b\", usage: { input_tokens: 2, cache_creation_input_tokens: 1000, cache_read_input_tokens: 250000, output_tokens: 300 } } },\n  ]);\n  const result = await readTranscriptUsage(file);\n  // EN: expected per the chosen representation; folded form shown\n  expect(result.usage.input_tokens).toBe(251002);\n  expect(result.usage.output_tokens).toBe(300);\n});"
+      },
+      "recommendation": "Capture cache creation and cache read tokens from transcripts (and Orca usage where available) and price them, either folded into input or as separate record fields with separate price-table rates; update the schema and the fixture expectations accordingly.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Assigned alias and observed full model id never compare equal or price alike",
+      "claim": "composeRecord compares the assigned model (an alias such as sonnet for claude-code, native_model_kind alias) with the transcript model (a full id such as claude-sonnet-5-5) by string equality, so every subagent record gets a false model-mismatch note, and priceOf keys prices by the observed full id while the --baseline model and records without an observed model use the alias.",
+      "trigger": "Any aidlc-* subagent stop with the shipped agent definitions (model: sonnet / opus): all six runtime records carry \"model-mismatch: assigned sonnet, observed claude-sonnet-5-5\" or \"assigned opus, observed claude-opus-5-5\"; `aidlc-models report --baseline deep` reprices at the alias opus while actual costs look up claude-opus-5-5.",
+      "impact": "The mismatch note, meant to flag a run on the wrong model, fires on every run and hides real mismatches (record 3: test-author assigned opus ran on sonnet looks the same as the others); a price table keyed by alias leaves every subagent cost unknown, one keyed by full id leaves the baseline unknown; summary and report rows split one model into two keys. Would be high if the report were used for model-choice decisions without manual review.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/assemble.ts",
+        "line_start": 106,
+        "line_end": 113,
+        "symbol": "composeRecord",
+        "snippet": "parts.observedModel !== assigned.model"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/assemble.ts:106-113", "role": "missing-guard", "note": "guard: normalize both ids through the client's alias map before comparing, e.g. `sameModel(client, assigned.model, parts.observedModel)`" },
+        { "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-6", "role": "source", "note": "model alias vs observed full id in every record; cost_usd null in every record" },
+        { "ref": ".claude/agents/aidlc-implementer.md:5", "role": "source", "note": "model: sonnet" },
+        { "ref": ".specsmd/aidlc/model-catalog.yaml:17", "role": "spec", "note": "native_model_kind: alias for claude-code" },
+        { "ref": "integrations/specsmd/src/models/report/report.ts:112", "role": "sink", "note": "price lookup by observed_model ?? model" },
+        { "ref": "integrations/specsmd/src/models/runs/commands.ts:247", "role": "sink", "note": "baseline model is the tier candidate in alias form" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "subagent-usage-capture#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not flag an alias and its full id as a mismatch\", () => {\n  const record = composeRecord({ ...parts, assigned: { ...assigned, model: \"sonnet\", client: \"claude-code\" }, observedModel: \"claude-sonnet-5-5\" });\n  expect(record.notes).not.toContainEqual(expect.stringMatching(/^model-mismatch/));\n});\nit(\"prices actual and baseline under the same key\", () => {\n  const prices = { sonnet: { input: 3, output: 15 } };\n  expect(priceOf({ ...rec, model: \"sonnet\", observed_model: \"claude-sonnet-5-5\", usage: { input_tokens: 1e6, output_tokens: 0 } }, prices)).toBe(3);\n});"
+      },
+      "recommendation": "Define one canonical model key for comparison, pricing and grouping (alias resolution for alias-kind clients, or a prefix/family match), and apply it in composeRecord, priceOf, the summary key and the baseline.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "bolt-model-summary#AC-2",
+      "title": "Unpaired or repeated summary marker makes every render append another section",
+      "claim": "When the body holds a start marker without an end marker (or an end before the start), applyModelSummary appends a new section; the body then holds two start markers, the once-check is false forever, and each later render appends yet another section.",
+      "trigger": "bolt.md body containing \"<!-- aidlc-models:summary:start -->\\nold table\\n\" without the end marker (end line lost in a merge resolution or a hand edit), then `aidlc-models summary --bolt <id>` run twice: three start markers and two end markers after the second run.",
+      "impact": "bolt.md grows a duplicate Model Usage section on every bolt completion, which is the duplication bolt-model-summary#AC-2 forbids; requires a damaged marker, so medium rather than high.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/summary.ts",
+        "line_start": 97,
+        "line_end": 110,
+        "symbol": "applyModelSummary",
+        "snippet": "start + SUMMARY_START.length <= end;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/summary.ts:98-109", "role": "missing-guard", "note": "guard: when either marker occurs but the pair is not exactly once and in order, refuse with a ModelConfigError naming bolt.md (or repair by removing stray markers) instead of appending" },
+        { "ref": "integrations/specsmd/src/models/runs/summary.test.ts:157-200", "role": "test", "note": "only well-formed or absent markers are exercised" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "bolt-model-summary#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not duplicate the section when the end marker is missing\", () => {\n  const damaged = `intro\\n\\n### Model Usage\\n\\n${SUMMARY_START}\\nold\\n`;\n  const table = renderModelSummary([], {});\n  const twice = applyModelSummary(applyModelSummary(damaged, table), table);\n  expect(twice.split(SUMMARY_START).length - 1).toBeLessThanOrEqual(1);\n});"
+      },
+      "recommendation": "Treat any marker count other than zero pairs or exactly one ordered pair as a damaged document: fail with a clear error or normalize to one pair, so repeated renders stay idempotent.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "non-idempotent-retry",
+      "rule": null,
+      "title": "Repeated stop of the same subagent records cumulative usage again",
+      "claim": "captureSubagentUsage sums the whole transcript on every allowed stop and the record carries no agent id, so a second SubagentStop of the same agent (resumed or continued run appending to the same transcript) records the first run's tokens a second time.",
+      "trigger": "A background aidlc-* subagent that stops, is continued with a follow-up message, and stops again: the second record's usage includes all tokens of the first; the runtime log has two verify.implementer records 8 s apart (20:44:46Z input 68/output 59180, 20:44:54Z 74/59579) whose near-equal growing totals match this pattern.",
+      "impact": "Summary and report double-count tokens and cost of continued runs; records cannot be deduplicated afterwards because agent_id is not stored. Severity holds at medium only if SubagentStop does fire more than once per agent id in practice.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/capture.ts",
+        "line_start": 72,
+        "line_end": 92,
+        "symbol": "captureSubagentUsage",
+        "snippet": "const transcript = await readTranscriptUsage(options.transcriptPath);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/capture.ts:72", "role": "missing-guard", "note": "guard: keep per-agent consumed message ids or totals (e.g. in the bolt verification state keyed by agent_id) and record only the delta, or record agent_id so readers can keep the last record per agent" },
+        { "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-2", "role": "source", "note": "two implementer records 8 s apart with growing near-equal totals" },
+        { "ref": "integrations/specsmd/src/hook/subagent-stop.ts:284-286", "role": "sink", "note": "capture on every allowed stop" }
+      ],
+      "severity": "medium",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "subagent-usage-capture#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"records each message of an agent once across two stops\", async () => {\n  await appendTranscript(path, msg(\"m1\", 10, 100));\n  await runHook(\"subagent-stop\", { agent_id: \"a1\", agent_type: \"aidlc-implementer\", agent_transcript_path: path, cwd: root });\n  await appendTranscript(path, msg(\"m2\", 5, 50));\n  await runHook(\"subagent-stop\", { agent_id: \"a1\", agent_type: \"aidlc-implementer\", agent_transcript_path: path, cwd: root });\n  const records = await readRunRecords(runsFile);\n  const output = records.reduce((s, r) => s + (r.usage.output_tokens ?? 0), 0);\n  expect(output).toBe(150);\n});"
+      },
+      "recommendation": "Make capture idempotent per agent id: record the delta since the last capture of that agent, or store the agent id and let summary/report keep only the latest record per agent.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unbounded-note-length",
+      "rule": null,
+      "title": "Unclipped observed-models and mismatch notes can reject the whole hook record",
+      "claim": "The notes 'observed models: ...' and 'model-mismatch: assigned X, observed Y' are built without clipNote, so a note over 200 characters fails validateRunRecord and the hook drops the record with only a stderr line.",
+      "trigger": "A transcript whose usage lines name seven distinct ids of about 28 characters each (or one id longer than about 160 characters, which MODEL_ID_PATTERN allows) makes the note exceed 200 characters; appendRunRecord throws and captureUsage writes 'cannot record the usage' to stderr.",
+      "impact": "The run's usage is lost entirely instead of being recorded with a shortened note; rare trigger.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/capture.ts",
+        "line_start": 85,
+        "line_end": 89,
+        "symbol": "captureSubagentUsage",
+        "snippet": "? [`observed models: ${transcript.models.join(\", \")}`]"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/capture.ts:87", "role": "missing-guard", "note": "guard: wrap with clipNote(...), as unresolvedFields already does" },
+        { "ref": "integrations/specsmd/src/models/runs/assemble.ts:111", "role": "missing-guard", "note": "mismatch note also unclipped" },
+        { "ref": "integrations/specsmd/src/models/runs/log.ts:175-181", "role": "sink", "note": "notes over 200 characters are rejected" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "subagent-usage-capture#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Clip every generated note to the schema limit before validation.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "wrong-element-selected",
+      "rule": null,
+      "title": "Observed model is the last newly seen model, not the model of the last usage line",
+      "claim": "models is ordered by first appearance, so models.at(-1) picks the model that first appeared last rather than the model of the last assistant line as decision D7 ('the last one') describes.",
+      "trigger": "Usage lines with models A, B, A (fallback to B and back): models = [A, B], observed_model = B although the run ended on A; pricing and the mismatch note then use B.",
+      "impact": "Wrong observed model and price for runs that switch models more than once; rare.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/capture.ts",
+        "line_start": 83,
+        "line_end": 83,
+        "symbol": "captureSubagentUsage",
+        "snippet": "observedModel: transcript.models.at(-1) ?? null,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/transcript.ts:87-89", "role": "missing-guard", "note": "guard: also return `lastModel` updated on every usage line" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "subagent-usage-capture#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Track the model of the last usage line separately from the distinct-model list.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Lock failure on a verifier stop is recorded as outcome completed",
+      "claim": "When mutateState throws, decideStop returns PLAIN_ALLOW with failed false, so a verifier run whose output is missing or invalid is recorded with outcome completed.",
+      "trigger": "A security-verifier stops without its output file while another process holds the verification lock past its timeout: the stop is allowed and captureUsage writes outcome completed.",
+      "impact": "Quality signals derived from run outcomes overstate success for that run; rare.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/subagent-stop.ts",
+        "line_start": 222,
+        "line_end": 227,
+        "symbol": "decideStop",
+        "snippet": "return PLAIN_ALLOW;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/subagent-stop.ts:226", "role": "missing-guard", "note": "guard: `return { decision: ALLOW_STOP, failed: true };` since the output problem is known at this point" },
+        { "ref": "integrations/specsmd/src/hook/subagent-stop.ts:262", "role": "sink", "note": "outcome derived from failed" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Report the run as failed (or add a note) when the stop is allowed with a known output problem.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "One unterminated or blank line makes the whole run log unreadable",
+      "claim": "appendRunRecord appends without checking that the file ends with a newline, and readRunRecords rejects the whole file on any non-JSON line, so a log without a final newline or with a blank line breaks summary and report permanently.",
+      "trigger": "model-runs.jsonl saved by an editor that strips the final newline (or with a blank line added); the next record is glued onto the last line, and `aidlc-models summary --bolt <id>` and `report` exit 5 with 'line N: not valid JSON' from then on.",
+      "impact": "Bolt completion summary and reports fail until the file is repaired by hand; requires a hand edit of the log.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/log.ts",
+        "line_start": 274,
+        "line_end": 281,
+        "symbol": "appendRunRecord",
+        "snippet": "const handle = await open("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/log.ts:274-289", "role": "missing-guard", "note": "guard: if the file is non-empty and its last byte is not '\\n', prefix the line with '\\n' in the same single write" },
+        { "ref": "integrations/specsmd/src/models/runs/log.ts:335", "role": "sink", "note": "any invalid line rejects the whole log" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "run-record-log#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Keep each appended record on its own line regardless of the previous content, and decide whether blank lines are tolerated by the reader.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Malformed state.json or findings.json reads as a clean bolt",
+      "claim": "readJson returns undefined for any read or parse error, so a truncated or unreadable findings.json or state.json yields zero confirmed findings, zero escalations and rounds unknown while available stays true; hidden error types: JSON SyntaxError from a partial write, EACCES, EISDIR.",
+      "trigger": "verification/findings.json truncated mid-write: the report prints 'confirmed findings 0; findings none' for a bolt that has confirmed findings.",
+      "impact": "The quality side of the cost-quality comparison looks better than it is, with no hint that data was unreadable; ledger files are machine-written, so rare.",
+      "location": {
+        "file": "integrations/specsmd/src/models/report/report.ts",
+        "line_start": 235,
+        "line_end": 241,
+        "symbol": "readJson",
+        "snippet": "return JSON.parse(readFileSync(path, \"utf8\"));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/report/report.ts:238-239", "role": "missing-guard", "note": "guard: return undefined only for ENOENT; otherwise mark the signals unreadable (e.g. `available: false` with a reason) or raise ModelConfigError" },
+        { "ref": "memory-bank/standards/coding-standards.md:134", "role": "rule", "note": "TS: `try/catch` only at boundaries." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "cost-quality-report#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Distinguish a missing file from an unreadable one and surface the latter in the report.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Intent report crashes with a raw ENOENT when memory-bank/bolts is absent",
+      "claim": "boltsOfIntent calls readdirSync on memory-bank/bolts without a guard, so an intent that has records but no bolts directory yet fails with an untyped error mapped to the internal exit code.",
+      "trigger": "`aidlc-models report --intent <id>` during inception in a project where memory-bank/intents/<id>/ exists and memory-bank/bolts/ does not yet.",
+      "impact": "The inception-only report fails instead of showing the intent records with 'no bolts'.",
+      "location": {
+        "file": "integrations/specsmd/src/models/report/collect.ts",
+        "line_start": 20,
+        "line_end": 20,
+        "symbol": "boltsOfIntent",
+        "snippet": "const entries = readdirSync(join(root, BOLTS_DIR), { withFileTypes: true });"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/report/collect.ts:20", "role": "missing-guard", "note": "guard: `if (!existsSync(join(root, BOLTS_DIR))) return [];`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "cost-quality-report#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Treat a missing bolts directory as an empty bolt list.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Intent report silently drops bolts whose bolt.md cannot be parsed",
+      "claim": "boltsOfIntent swallows every error while reading a bolt's frontmatter and excludes that bolt, so its records and quality signals vanish from the intent totals without notice; hidden error types: YAML syntax error, EACCES, missing bolt.md.",
+      "trigger": "A bolt of the intent whose bolt.md frontmatter has a YAML error (for example an unresolved merge conflict): `aidlc-models report --intent <id>` totals omit that bolt's runs and print no warning.",
+      "impact": "Intent cost totals are understated with no indication; the comment documents the skip, but the report does not tell the reader.",
+      "location": {
+        "file": "integrations/specsmd/src/models/report/collect.ts",
+        "line_start": 31,
+        "line_end": 33,
+        "symbol": "boltsOfIntent",
+        "snippet": "return false;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/report/collect.ts:31-32", "role": "missing-guard", "note": "guard: collect skipped bolt ids and list them in the report (or fail with ModelConfigError for a bolt that has a model-runs.jsonl)" },
+        { "ref": "memory-bank/standards/coding-standards.md:134", "role": "rule", "note": "TS: `try/catch` only at boundaries." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "cost-quality-report#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Report skipped bolts explicitly so totals are not silently partial.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "Summary cells escape the pipe but not line breaks",
+      "claim": "cell escapes only '|', while the validator accepts any non-empty stage and client string, so a stage with a newline from a hand-edited log splits the Markdown table row.",
+      "trigger": "A model-runs.jsonl line with \"stage\":\"verify.x\\ny\" passes readRunRecords, and `aidlc-models summary` writes a broken row into bolt.md.",
+      "impact": "Cosmetic corruption of the bolt summary from hand-edited logs; records written by the command and the hook use catalogue keys.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/summary.ts",
+        "line_start": 22,
+        "line_end": 22,
+        "symbol": "cell",
+        "snippet": "const cell = (text: string): string => text.replaceAll(\"|\", \"\\\\|\");"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/runs/summary.ts:22", "role": "missing-guard", "note": "guard: also replace /\\r?\\n/g with a space" }
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "bolt-model-summary#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Normalize whitespace in table cells or restrict stage values in the validator.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Were runtime records 1 and 2 (verify.implementer at 20:44:46Z and 20:44:54Z) written by two stops of one agent, by a manual backfill, or by two separate agents?", "why_unresolved": "Records carry no agent id; the only subagent transcript ending near that time belongs to the test-author (meta agentType aidlc-test-author), and the hook build time could not be correlated." },
+    { "question": "Does SubagentStop fire more than once per agent_id when a background subagent is continued?", "why_unresolved": "Runtime behavior of the client; not observable from the repository." },
+    { "question": "Does `orca orchestration worker-show --json` report cache token figures, and under which keys?", "why_unresolved": "No real worker-show output in the repository; orca.ts reads only input/output figures." },
+    { "question": "Can a worktree have more than one active bolt, so that captureUsage (first active bolt of discoverActive) writes a verifier's record to a different bolt than the one decideStop matched?", "why_unresolved": "Decision D7 fixes 'first active bolt'; whether multiple active bolts per worktree occur depends on the workflow." }
+  ]
+}
