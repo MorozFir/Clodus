@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-422f1b2105f3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/ratelimit/module.go:14-24",
+      "note": "newReporter is the only caller of src.Bind, and the unused _ *Reporter parameter of newDecorator is the only production consumer of *Reporter"
+    },
+    {
+      "ref": "internal/app/app.go:73",
+      "note": "openStorage invokes only *state.Store, *audit.Logger and *tools.Service; the reporter is built only through the router decorator group"
+    },
+    {
+      "ref": "internal/research/ratelimit/command.go:43-49",
+      "note": "an unbound Source returns ErrNotReady, which the usage command returns at line 64-66"
+    },
+    {
+      "ref": "internal/research/ratelimit/graph_usage_test.go:59",
+      "note": "fx.Populate of reporter constructs *Reporter directly, binding the source without the decorator"
+    },
+    {
+      "ref": "internal/research/ratelimit_wiring_test.go:35",
+      "note": "limitDeps requests Reporter directly, binding the source without the decorator"
+    },
+    {
+      "ref": "internal/research/ratelimit/command_test.go:50-51",
+      "note": "command tests bind the reporter by hand"
+    },
+    {
+      "ref": "internal/app/research_test.go:55-200",
+      "note": "app-level research tests run web-search, fetch, help and serve, none runs research usage"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+      "note": "AC-1 is stated for `clodus research usage --json` as run by the binary"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the only path that binds the reporter in the real binary is the unused *Reporter parameter of newDecorator, and that no test runs research usage through that path. In the code, newReporter at module.go:14-17 is the only caller of Bind and module.go:24 is its only production consumer, while app.go:73 forces only the store, the audit log and the service; graph_usage_test.go:59, ratelimit_wiring_test.go:35 and command_test.go:51 all construct or bind *Reporter themselves, and no test under internal/app or cmd/clodus runs research usage. Dropping that parameter would therefore make the AC-1 command fail with ErrNotReady in the binary while every test still passes, so the oracle lets the main behavior of the criterion regress unnoticed and medium fits."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-9233d338352d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/router/router.go:267-273",
+      "note": "any non-context decorator error, including *Rejection{rate-limit|quota}, is turned into ReasonRejected; the error value is not inspected"
+    },
+    {
+      "ref": "internal/research/ratelimit/limiter.go:40",
+      "note": "FailureReason is defined; outside it only limiter_test.go:33-35 and tracker_test.go:34 call it in the reviewed tree"
+    },
+    {
+      "ref": "internal/research/ratelimit/limiter.go:221-226",
+      "note": "Observe is called only from usage_test.go; no production caller"
+    },
+    {
+      "ref": "internal/research/ratelimit/module.go:30-41",
+      "note": "the module registers a decorator, migration and subcommand but no observer, so provider failures never reach Observe"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22-23",
+      "note": "AC-1 and AC-2 require the skip reasons rate-limit and quota"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+      "note": "the usage report lists the last failure reason per provider"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:106-114",
+      "note": "the plan defers both consequences to integration; the router records rejected until then"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the reviewed router reports a limiter skip as rate-limit or quota and whether provider failures reach Limiter.Observe. In the reviewed tree router.go:272 returns ReasonRejected for every decorator error, nothing outside tests calls FailureReason or Observe, and module.go:30-41 registers no observer, so AC-1/AC-2 reasons and the provider-failure part of last_failure are not met here. One detail is stale: since merge 9ca9706 (2026-10-16 03:56) the topic branch feature/researcher-agent contains the guard hooks (rejectionReason reads FailureReason through errors.As), so the reason part resolves once this bolt is merged, but no router.AsObserver adapter for Limiter.Observe exists there either, so the last_failure part still needs an owner and medium fits."
+}

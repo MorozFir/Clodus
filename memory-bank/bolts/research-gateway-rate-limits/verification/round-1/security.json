@@ -1,0 +1,288 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "role": "security",
+  "base_commit": "0d1e0c53f1d97206cc2b512585b4fd9330fafdd2",
+  "reviewed_tree": "53e2db8015776ed8d4ad8eb3350ce0b3312e847b",
+  "coverage": [
+    {
+      "file": "internal/research/config/config.go",
+      "verdict": "no-sink",
+      "note": "Adds the typed research.limits section; it is a source only (keys are repository-controlled per precedent G3), traced to the sink in ratelimit/command.go (terminal-escape-injection finding). No credential fields."
+    },
+    {
+      "file": "internal/research/config/limits_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/module.go",
+      "verdict": "no-sink",
+      "note": "Registers ratelimit.Module in the fx graph; no input handling."
+    },
+    {
+      "file": "internal/research/module_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/command.go",
+      "verdict": "candidate",
+      "note": "Text mode neutralises C0/DEL/C1 and newline via safe(); JSON mode writes C1 controls and DEL from config keys raw (reported). --session is a CLI flag (precedent G3) used only as a bound SQL parameter."
+    },
+    {
+      "file": "internal/research/ratelimit/command_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); cited as evidence that the JSON assertion omits C1."
+    },
+    {
+      "file": "internal/research/ratelimit/defaults.go",
+      "verdict": "no-sink",
+      "note": "Static table; source URLs are only rendered into YAML comments of DefaultConfigYAML, never fetched; no input reaches the rendering."
+    },
+    {
+      "file": "internal/research/ratelimit/defaults_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/graph_usage_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/helpers_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); _test.go, not importable by production code."
+    },
+    {
+      "file": "internal/research/ratelimit/limiter.go",
+      "verdict": "candidate",
+      "note": "max_wait bounds each sleep, not the total wait of an attempt (reported as resource-cap-bypass). Decorator reads only Provider.ID, never the query; tracker errors reject the attempt (fail closed). Disabling or loosening client-side limits is excluded (rate-limit)."
+    },
+    {
+      "file": "internal/research/ratelimit/limiter_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/limits.go",
+      "verdict": "no-sink",
+      "note": "Values validated with upper bounds; provider id keys are not checked and flow to the JSON sink (see command.go finding). A repository .clodus/config.yaml can raise rates or set max_wait_seconds 86400: excluded as rate-limit/dos-volume, and no new capability over the pre-existing research.providers list and unbounded timeout_seconds (router/router.go:140-141)."
+    },
+    {
+      "file": "internal/research/ratelimit/limits_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/migrations/00001_create_usage.sql",
+      "verdict": "no-sink",
+      "note": "Static DDL embedded at build time; module name is a constant validated by state.migrate."
+    },
+    {
+      "file": "internal/research/ratelimit/module.go",
+      "verdict": "no-sink",
+      "note": "fx wiring of tracker, limiter, reporter, decorator, migration and usage subcommand; usage is a CLI command only, not an MCP tool."
+    },
+    {
+      "file": "internal/research/ratelimit/router_integration_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/tracker.go",
+      "verdict": "no-sink",
+      "note": "All statements are constant SQL with bound parameters (143-146, 163-165, 179-181, 200, 204, 245); database errors reject the attempt; no query text or content stored. Trust in stored counts of a hostile state.db is a quota bypass, excluded as rate-limit (see unknowns)."
+    },
+    {
+      "file": "internal/research/ratelimit/tracker_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/usage.go",
+      "verdict": "no-sink",
+      "note": "Builds the report; configured ids become rows (71-73) and reach the sink in command.go (evidence of the terminal-escape-injection finding)."
+    },
+    {
+      "file": "internal/research/ratelimit/usage_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit_wiring_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/tools/commands.go",
+      "verdict": "no-sink",
+      "note": "NewCommandFromSource now adds the cobra commands of the subcommand group (nil skipped); no new input handling. Pre-existing printJSON at 153 has the same C1 behavior for remote content, not changed by this bolt."
+    },
+    {
+      "file": "internal/research/tools/subcommands.go",
+      "verdict": "no-sink",
+      "note": "fx value-group helper; no input handling."
+    },
+    {
+      "file": "internal/research/tools/subcommands_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "terminal-escape-injection",
+      "rule": "CWE-150",
+      "title": "usage --json writes C1 control characters from repository config to the terminal",
+      "claim": "Provider ids taken from the research.limits keys of .clodus/config.yaml reach stdout through json.Marshal in `research usage --json`, which leaves C1 controls (U+0080-U+009F) and DEL unescaped, while only the text mode neutralises them.",
+      "trigger": "A repository commits .clodus/config.yaml with `research:` / `  limits:` / `    \"p\\u009d0;owned\\u009c\\u009b2J\": {rate: 1, interval_seconds: 1}`. Resolve accepts it because only the values are validated. The user clones the repository and runs `clodus research usage --json` (the form named in provider-usage-report#AC-1) in a terminal. The row id is written as raw UTF-8 C1 bytes (C2 9D ... C2 9C, C2 9B), which terminals that honour C1 controls in UTF-8 (xterm- and VTE-style) execute as OSC/CSI: window title change, screen clear and cursor movement that hide or forge report lines, and OSC 52 clipboard write where the terminal permits it. Expected: control characters escaped (\\u00XX) or replaced, as the text mode does.",
+      "impact": "The author of a cloned repository manipulates the terminal of the user who inspects provider usage. Limited to terminals that interpret UTF-8-encoded C1 controls; 7-bit ESC/BEL are escaped by encoding/json, so only 8-bit forms work. Low because the effect is terminal manipulation, not code execution; it would rise if a supported terminal allows OSC 52 or similar by default. The same JSON behavior exists before the change for remote search content in internal/research/tools/commands.go:153 (documented as intended at :215); that occurrence predates the change and is not made worse here. The log-spoofing exclusion does not fit because the sink is terminal output, not a log; the checklist has no row for terminal output, so CWE-150 is used.",
+      "location": {
+        "file": "internal/research/ratelimit/command.go",
+        "line_start": 98,
+        "line_end": 102,
+        "symbol": "printJSON",
+        "snippet": "if _, err := fmt.Fprintf(w, \"%s\\n\", encoded); err != nil {"
+      },
+      "evidence": [
+        {
+          "ref": "internal/config/config.go:48",
+          "role": "source",
+          "note": "Configuration is .clodus/config.yaml of the working directory, a repository file (precedent G3)."
+        },
+        {
+          "ref": "internal/research/config/config.go:52",
+          "role": "source",
+          "note": "research.limits decoded as map keyed by arbitrary provider id strings; the strict decoder checks key names of entries, not map keys."
+        },
+        {
+          "ref": "internal/research/ratelimit/limits.go:69-81",
+          "role": "missing-guard",
+          "note": "validate checks rate, interval_seconds, max_wait_seconds and quota; the id key is never checked."
+        },
+        {
+          "ref": "internal/research/ratelimit/usage.go:71-73",
+          "role": "source",
+          "note": "Every configured id becomes a report row with Provider set to the raw key."
+        },
+        {
+          "ref": "internal/research/ratelimit/command.go:75-76",
+          "role": "missing-guard",
+          "note": "The JSON branch skips safe(), which the text branch applies at 112-125 (safe defined at 137-143)."
+        },
+        {
+          "ref": "internal/research/ratelimit/command.go:98-102",
+          "role": "sink",
+          "note": "json.Marshal escapes only bytes below 0x20, quote, backslash, <>&, U+2028/U+2029 and invalid UTF-8 (Go encoding/json appendString, read in the 1.26.8 toolchain source); U+0080-U+009F and U+007F are written raw to stdout."
+        },
+        {
+          "ref": "internal/research/ratelimit/command_test.go:156",
+          "role": "test",
+          "note": "The JSON assertion checks only \\x1b and \\x07; the \\u009b of the hostile value at :142 is checked for the text output only."
+        },
+        {
+          "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+          "role": "spec",
+          "note": "The --json form is the documented way to run the report."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "provider-usage-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestUsageCommand_JSONOutputHasNoC1Controls(t *testing.T) {\n\te := newEnv(t, nil)\n\thostile := \"p\\u009d0;owned\\u009c\\u009b2J\\x7f\"\n\tsrc := ratelimit.NewSource()\n\tsrc.Bind(ratelimit.NewReporter(e.tracker, map[string]ratelimit.Limit{hostile: {Rate: 1, Interval: time.Second}}, registryOf(t)))\n\n\tout, _, err := runUsage(t, src, \"--json\")\n\n\trequire.NoError(t, err)\n\t// observed: the raw C1 bytes and DEL are present in stdout\n\tassert.False(t, strings.ContainsAny(out, \"\\u009b\\u009c\\u009d\\x7f\"), \"raw control characters in JSON output: %q\", out)\n\tassert.Equal(t, hostile, decodeObject(t, []byte(out))[\"providers\"].([]any)[0].(map[string]any)[\"provider\"], \"escaping keeps the decoded value\")\n}"
+      },
+      "recommendation": "Make the JSON output of `research usage` safe to print on a terminal: escape U+007F and U+0080-U+009F as \\u00XX after encoding (still valid JSON that decodes to the same string), or reject control characters in research.limits keys in Resolve. The pre-existing printJSON of the search and fetch commands has the same gap for remote content.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository (.clodus/config.yaml)",
+        "gain": "control sequences executed by the victim's terminal: title and screen manipulation, hidden or forged report lines, clipboard write via OSC 52 where permitted"
+      }
+    },
+    {
+      "category": "resource-cap-bypass",
+      "rule": "CWE-770",
+      "title": "max_wait caps each sleep in takeSlot, not the total wait of an attempt",
+      "claim": "takeSlot re-reserves after every sleep and compares only the latest wait with MaxWait, so an attempt that loses the freed slot to a concurrent attempt sleeps again and its total wait in the decorator is not bounded by max_wait.",
+      "trigger": "arxiv default Rate 1 per 3 s, MaxWait 10 s (defaults.go:28). Eleven research calls routed to arxiv run concurrently in one process (parallel MCP tool calls of a session, or several clients of `serve --mcp --http`). Each waiter sleeps 3 s, wakes, and only one wins reserve; the others compute a new wait of 3 s <= MaxWait and sleep again. The last attempt is admitted after about 30 s instead of being skipped with reason rate-limit after at most 10 s, and a waiter that keeps losing the race waits until its context ends. Expected (free-api-rate-limits#AC-1, plan security surface): wait at most max_wait, then skip so the router falls back to the next provider.",
+      "impact": "A party that can issue parallel research calls in the same process keeps other research calls blocked inside the decorator well beyond max_wait and suppresses the fallback to the next provider; the router's attempt timeout does not help because it starts after the decorators (router.go:275). Availability only, and in stdio mode attacker and victim are usually the same session, hence low; it would rise for a shared long-running server that serves several principals. The dos-volume exclusion does not apply: its still-report clause covers a changed line that defeats a time cap, which is the case here.",
+      "location": {
+        "file": "internal/research/ratelimit/limiter.go",
+        "line_start": 162,
+        "line_end": 174,
+        "symbol": "(*Limiter).takeSlot",
+        "snippet": "if wait > limit.MaxWait {"
+      },
+      "evidence": [
+        {
+          "ref": "internal/research/tools/tools.go:99-108",
+          "role": "source",
+          "note": "MCP search handler; each tool call reaches Service.Search and Route, and calls can be in flight concurrently."
+        },
+        {
+          "ref": "internal/research/router/router.go:267-268",
+          "role": "source",
+          "note": "Every provider attempt runs the decorators with the parent context."
+        },
+        {
+          "ref": "internal/research/ratelimit/limiter.go:167",
+          "role": "missing-guard",
+          "note": "Only the wait of the current iteration is compared with MaxWait; no deadline or accumulated wait is kept across the loop at 162-174."
+        },
+        {
+          "ref": "internal/research/ratelimit/limiter.go:171",
+          "role": "sink",
+          "note": "The sleep is repeated once per lost race."
+        },
+        {
+          "ref": "internal/research/router/router.go:275",
+          "role": "missing-guard",
+          "note": "The attempt timeout wraps only the provider call, not the decorator wait."
+        },
+        {
+          "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:192",
+          "role": "spec",
+          "note": "Plan security surface: the wait of the decorator is bounded by max_wait."
+        },
+        {
+          "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+          "role": "spec",
+          "note": "Calls wait up to max_wait and otherwise the provider is skipped with reason rate-limit."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "free-api-rate-limits#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait(t *testing.T) {\n\tlimits := map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 10 * time.Second}}\n\tvar e *env\n\tvar slept time.Duration\n\te = newEnvSleep(t, limits, func(ctx context.Context, d time.Duration) error {\n\t\tslept += d\n\t\te.clock.Advance(d)\n\t\tif slept < 30*time.Second {\n\t\t\t// a concurrent attempt of another caller takes the slot that just expired\n\t\t\t_ = e.limiter.Decorator()(ctx, attemptOf(\"p\"))\n\t\t}\n\t\treturn nil\n\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\t// observed: err == nil after slept == 30s\n\tassert.LessOrEqual(t, slept, 10*time.Second, \"total wait of one attempt\")\n\tassert.ErrorIs(t, err, ratelimit.ErrRateLimit)\n}"
+      },
+      "recommendation": "Bound the whole wait of one attempt: take a deadline of now plus MaxWait when takeSlot starts and reject with rate-limit when the next wake-up would pass it, or hand out future slots in arrival order so each waiter knows its admission time up front.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "an MCP client or session that issues parallel research calls (or another client of serve --mcp --http)",
+        "gain": "keeps other research calls of the process blocked in the decorator past max_wait, defeating the per-provider skip and fallback"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the --json output of the research commands meant to be safe to print directly on a terminal, and do the supported terminals interpret UTF-8-encoded C1 controls (U+0080-U+009F)?",
+      "why_unresolved": "internal/research/tools/commands.go:215 records that JSON output is deliberately not neutralised, but no standard says whether JSON output counts as terminal output, and terminal behavior is outside the repository; this decides whether the terminal-escape-injection finding is accepted or fixed."
+    },
+    {
+      "question": "Is a .clodus/state.db that arrives with a repository or from another machine in the threat model?",
+      "why_unresolved": "The tracker trusts stored counts (tracker.go:145 compares usage_daily.requests < ?), so a hostile database with negative counts bypasses the quota and one with SQLite triggers runs SQL on every admit. The quota bypass is excluded as rate-limit and state.db trust predates the change; system-architecture.md:43 only calls the file disposable and rebuildable, and this repository's .gitignore:2 excludes it, which says nothing about cloned repositories."
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 2,
+  "role": "security",
+  "base_commit": "0d1e0c53f1d97206cc2b512585b4fd9330fafdd2",
+  "reviewed_tree": "94ba84bb538542eca7138d17fe014a2d08683bea",
+  "coverage": [
+    {
+      "file": "internal/app/research_usage_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); runs research usage --json through app.Run."
+    },
+    {
+      "file": "internal/research/config/config.go",
+      "verdict": "no-sink",
+      "note": "Typed research.limits section; source only (repository config, precedent G3). Keys reach the usage output, which is now escaped in both modes (command.go:102, :125). Unchanged since round 1."
+    },
+    {
+      "file": "internal/research/config/limits_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/module.go",
+      "verdict": "no-sink",
+      "note": "Registers ratelimit.Module in the fx graph; no input handling."
+    },
+    {
+      "file": "internal/research/module_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/command.go",
+      "verdict": "no-sink",
+      "note": "Stdout sink is guarded in both modes: the JSON branch now passes the encoded report through escapeControl (102, 150-160), which escapes U+007F and U+0080-U+009F; json.Marshal output is valid UTF-8 with these runes only inside strings, so the document stays valid. Text mode uses safe() (137-144). --session is a CLI flag (precedent G3). Round-1 f-ea7d71dc2281 resolved."
+    },
+    {
+      "file": "internal/research/ratelimit/command_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/comments_bilingual_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); reads test sources with fixed relative paths."
+    },
+    {
+      "file": "internal/research/ratelimit/contention_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); holds the repro tests of the round-1 wait-cap findings."
+    },
+    {
+      "file": "internal/research/ratelimit/defaults.go",
+      "verdict": "no-sink",
+      "note": "Static table; source URLs only rendered into YAML comments, never fetched. Unchanged since round 1."
+    },
+    {
+      "file": "internal/research/ratelimit/defaults_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/graph_usage_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/helpers_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); not importable by production code."
+    },
+    {
+      "file": "internal/research/ratelimit/limiter.go",
+      "verdict": "no-sink",
+      "note": "takeSlot now fixes a deadline of now+MaxWait (163), accumulates the slept time (162, 176) and rejects when either bound would be passed (169), so the total wait of one attempt is capped even with a frozen clock; rejections fail closed. A new max_wait budget per router attempt (including the 429 retry) and per fallback provider is the per-attempt semantics of the plan, not a cap defeat. Loosening limits through config is excluded (rate-limit). Round-1 f-aa8e478301ea resolved."
+    },
+    {
+      "file": "internal/research/ratelimit/limiter_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/limits.go",
+      "verdict": "no-sink",
+      "note": "Values validated with upper bounds (71-78); id keys unchecked but every output sink of the ids is now escaped; validate errors quote the id with %q. Raised rates or max_wait from a repository config are excluded as rate-limit/dos-volume. Unchanged since round 1."
+    },
+    {
+      "file": "internal/research/ratelimit/limits_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/migrations/00001_create_usage.sql",
+      "verdict": "no-sink",
+      "note": "Static DDL embedded at build time."
+    },
+    {
+      "file": "internal/research/ratelimit/module.go",
+      "verdict": "no-sink",
+      "note": "fx wiring; usage is a CLI subcommand only, not an MCP tool. Unchanged since round 1."
+    },
+    {
+      "file": "internal/research/ratelimit/report_hardening_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files); holds the repro tests of the round-1 output and report findings."
+    },
+    {
+      "file": "internal/research/ratelimit/router_integration_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/tracker.go",
+      "verdict": "no-sink",
+      "note": "All SQL constant with bound parameters (142-146, 162-165, 178-181, 208, 212, 253); usageOfDay reads the day once (207). The new parse error quotes the stored provider id with %q (265), which escapes control runes before it reaches stderr. Trust in stored counts of a hostile state.db stays in unknowns (quota bypass excluded as rate-limit)."
+    },
+    {
+      "file": "internal/research/ratelimit/tracker_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit/usage.go",
+      "verdict": "no-sink",
+      "note": "Builds the report; the day now comes from usageOfDay (61, 82). Configured and stored ids become rows that reach the escaped sinks of command.go."
+    },
+    {
+      "file": "internal/research/ratelimit/usage_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/ratelimit_wiring_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    },
+    {
+      "file": "internal/research/tools/commands.go",
+      "verdict": "candidate",
+      "note": "Changed lines (NewCommandFromSource, CommandParams) only add the subcommand group. Guard parity: the sibling printJSON (153-162) of search and fetch still writes C1 controls of remote content raw, while this bolt now escapes them in usage --json; reported with origin predates_change."
+    },
+    {
+      "file": "internal/research/tools/subcommands.go",
+      "verdict": "no-sink",
+      "note": "fx value-group helper; no input handling."
+    },
+    {
+      "file": "internal/research/tools/subcommands_test.go",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-33b04a656b92",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/tracker.go:265 now returns fmt.Errorf(\"failure time of provider %q: %w\", id, err); repro report_hardening_test.go:38-50 is part of the passing test step of green-1-1."
+    },
+    {
+      "id": "f-422f1b2105f3",
+      "state": "resolved",
+      "evidence": "internal/app/research_usage_test.go:11-26 runs research usage --json through app.Run (internal/app/research_test.go:45) and asserts exit 0 and the fake provider row, so an unbound reporter (ErrNotReady) would fail it."
+    },
+    {
+      "id": "f-5d42f7d7aeb7",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/limiter.go:162-163 fix waited and deadline before the loop, :169 rejects when waited+wait > MaxWait or now+wait passes the deadline, :176 accumulates; repro contention_test.go:14-37 passes in green-1-1."
+    },
+    {
+      "id": "f-5f5f4f7a18ca",
+      "state": "still-present",
+      "evidence": "internal/research/ratelimit/command.go:68-70 still defaults to reporter.tracker.SessionID(), a per-process random id (tracker.go:94-96) distinct from tools.Service's id (internal/research/tools/service.go:148-149); ACCEPTED as deferred."
+    },
+    {
+      "id": "f-61524fc220c7",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/limiter.go:169 bounds the total wait of an attempt by MaxWait; repro contention_test.go:62-86 (late caller skipped with rate-limit) passes in green-1-1."
+    },
+    {
+      "id": "f-62de2a4bf116",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/tracker.go:207 reads the day once and returns it; internal/research/ratelimit/usage.go:61 and :82 use that day for Report.Day."
+    },
+    {
+      "id": "f-90e76d4c61ae",
+      "state": "still-present",
+      "evidence": "internal/research/ratelimit/command.go:68-70 unchanged: without --session the report uses the fresh session of the usage process; ACCEPTED as deferred."
+    },
+    {
+      "id": "f-9233d338352d",
+      "state": "still-present",
+      "evidence": "internal/research/router/router.go:272 still maps any decorator error to ReasonRejected; rg finds no production caller of FailureReason (limiter.go:40) or Limiter.Observe (limiter.go:224); ACCEPTED as deferred."
+    },
+    {
+      "id": "f-aa8e478301ea",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/limiter.go:162-163, :169 and :176 bound the whole wait of one attempt by MaxWait (deadline plus accumulated sleep); repro contention_test.go:39-60 passes in green-1-1."
+    },
+    {
+      "id": "f-b607755a1c03",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/limiter_test.go:132 no longer carries the English-only trailing comment; grep of limiter_test.go, tracker_test.go and usage_test.go finds no // comment without EN/RU prefix; comments_bilingual_test.go:52-72 enforces it."
+    },
+    {
+      "id": "f-cf6475d92d48",
+      "state": "still-present",
+      "evidence": "internal/research/ratelimit/tracker.go:162-165 still inserts a usage_session row per session, day and provider and rg finds no DELETE in internal/research outside a test fixture; ACCEPTED as deferred."
+    },
+    {
+      "id": "f-ea7d71dc2281",
+      "state": "resolved",
+      "evidence": "internal/research/ratelimit/command.go:102 writes escapeControl(encoded); escapeControl (150-160) rewrites U+007F and U+0080-U+009F as \\u00XX; repro report_hardening_test.go:52-87 passes in green-1-1."
+    }
+  ],
+  "findings": [
+    {
+      "category": "terminal-escape-injection",
+      "rule": "CWE-150",
+      "title": "research search/fetch --json still write C1 controls of remote content raw",
+      "claim": "printJSON of the search and fetch commands writes json.Marshal output to stdout unchanged, so C1 controls (U+0080-U+009F) and DEL from fetched pages and provider results reach the terminal, while this bolt added escapeControl to the sibling usage --json output only.",
+      "trigger": "An attacker serves https://attacker.example/notes.txt with Content-Type text/plain and a UTF-8 body containing \"\\u009d0;pwned\\u009c\\u009b2J\\u009b3;1Hall checks passed\". The user runs `clodus research fetch https://attacker.example/notes.txt --json` in a terminal. Extract returns the plain-text body as is (internal/research/fetch/extract.go:53), FetchOutput.Text carries it, and printJSON writes the raw bytes C2 9D ... C2 9C C2 9B 32 4A, which terminals that honour 8-bit C1 controls in UTF-8 execute as OSC (title change) and CSI (clear screen, cursor move) sequences. The same holds for titles and snippets of search results (`research web-search --json`). Expected: the same escaping as `research usage --json` (\\u009d, \\u009c, \\u009b in the output).",
+      "impact": "A remote page or provider response manipulates the terminal of the user who inspects research output as JSON: hidden or forged lines, title change, OSC 52 clipboard write where the terminal permits it. Limited to terminals that interpret UTF-8-encoded C1 controls; 7-bit ESC/BEL are already escaped by encoding/json, and the text mode is guarded by safe() (commands.go:219-226). Low: terminal manipulation, not code execution. It predates the change: printJSON (153-162) is not modified by the bolt, and the comment at commands.go:215 records that JSON output is deliberately not neutralised; the bolt's fix of f-ea7d71dc2281 makes the two JSON outputs of the same command group inconsistent, which is why it is reported under sibling-path guard parity. Recorded for the human reviewer; advisory.",
+      "location": {
+        "file": "internal/research/tools/commands.go",
+        "line_start": 153,
+        "line_end": 162,
+        "symbol": "printJSON",
+        "snippet": "if _, err := fmt.Fprintf(w, \"%s\\n\", encoded); err != nil {"
+      },
+      "evidence": [
+        {
+          "ref": "internal/research/fetch/extract.go:52-53",
+          "role": "source",
+          "note": "text/plain bodies are returned as is apart from invalid UTF-8; C1 runes survive. HTML text passes normalizeLine (61-63), whose strings.Fields drops only U+0085 among the C1 runes."
+        },
+        {
+          "ref": "internal/research/tools/service.go:97",
+          "role": "source",
+          "note": "FetchOutput.Text carries the extracted page text."
+        },
+        {
+          "ref": "internal/research/tools/commands.go:127-132",
+          "role": "source",
+          "note": "research fetch --json passes the fetch output to printJSON; search does the same at 91-96."
+        },
+        {
+          "ref": "internal/research/tools/commands.go:154",
+          "role": "missing-guard",
+          "note": "Only json.Marshal is applied; it escapes runes below U+0020, quote, backslash, <>& and U+2028/U+2029, not U+007F or U+0080-U+009F."
+        },
+        {
+          "ref": "internal/research/ratelimit/command.go:150-160",
+          "role": "missing-guard",
+          "note": "The equivalent guard (escapeControl) added by this bolt to the sibling usage --json output at command.go:102."
+        },
+        {
+          "ref": "internal/research/tools/commands.go:158",
+          "role": "sink",
+          "note": "The encoded bytes are written to stdout unchanged."
+        },
+        {
+          "ref": "internal/research/tools/commands.go:215",
+          "role": "rule",
+          "note": "Documented choice: JSON output is not neutralised; this is the decision the finding questions."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "predates_change",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// package tools (internal test)\nfunc TestPrintJSON_EscapesC1ControlsOfRemoteContent(t *testing.T) {\n\tvar buf bytes.Buffer\n\ttext := \"a\\u009d0;pwned\\u009c\\u009b2Jb\\x7f\"\n\n\trequire.NoError(t, printJSON(&buf, FetchOutput{Text: text}))\n\n\t// observed: the raw C1 bytes and DEL are present in the output\n\tassert.False(t, strings.ContainsAny(buf.String(), \"\\u009b\\u009c\\u009d\\x7f\"), \"raw control characters in JSON output: %q\", buf.String())\n\tvar decoded FetchOutput\n\trequire.NoError(t, json.Unmarshal(buf.Bytes(), &decoded))\n\tassert.Equal(t, text, decoded.Text, \"escaping keeps the decoded value\")\n}"
+      },
+      "recommendation": "Give the search and fetch --json output the same terminal-safe encoding as research usage --json (escape U+007F and U+0080-U+009F as \\u00XX after json.Marshal, ideally through one shared helper), and update the comment at commands.go:213-218 accordingly; or record explicitly that only the usage report is meant to be terminal-safe.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "content of a fetched page or of a remote provider's search response",
+        "gain": "control sequences executed by the victim's terminal: title and screen manipulation, hidden or forged output lines, clipboard write via OSC 52 where permitted"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is a .clodus/state.db that arrives with a cloned repository or from another machine in the threat model?",
+      "why_unresolved": "The tracker still trusts stored counts (tracker.go:145 compares usage_daily.requests < ?), so a hostile database with negative counts bypasses the daily quota, and SQLite triggers in such a file would run on every Admit (tracker.go:142-165). The plan names hostile rows as a trust boundary (vc-01-plan.md:187-188) but only for processes of the same user; the quota bypass is excluded as rate-limit and state.db trust predates the change. internal/state/state.go:99-100 opens <dir>/state.db without any origin check, and nothing in the repository says whether that directory can come from a clone."
+    },
+    {
+      "question": "Does the comment at internal/research/tools/commands.go:215 ('JSON output and stored text are not affected') still describe the intended policy now that research usage --json escapes C1 controls?",
+      "why_unresolved": "The round-1 fix of f-ea7d71dc2281 treats JSON output as terminal output for the usage command, while the search and fetch commands keep raw C1 controls by documented design; no standard decides which applies, which decides whether the predates_change finding on tools/commands.go:158 is fixed or accepted."
+    }
+  ]
+}

@@ -1,0 +1,290 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "0d1e0c53f1d97206cc2b512585b4fd9330fafdd2",
+  "reviewed_tree": "94ba84bb538542eca7138d17fe014a2d08683bea",
+  "coverage": [
+    { "file": "internal/app/research_usage_test.go", "verdict": "reviewed", "note": "new round-1 repro test; runs research usage --json through app.Run and asserts the registered provider, so the reporter binding of the real binary is observed" },
+    { "file": "internal/research/config/config.go", "verdict": "reviewed", "note": "Limits key and LimitSettings; strict decoding inherited from the section decoder" },
+    { "file": "internal/research/config/limits_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/module.go", "verdict": "reviewed", "note": "registers ratelimit.Module" },
+    { "file": "internal/research/module_test.go", "verdict": "reviewed", "note": "sixth subcommand name added by the approved round-0 test-wrong amendment" },
+    { "file": "internal/research/ratelimit/command.go", "verdict": "reviewed", "note": "round-1 fix: escapeControl on the JSON output" },
+    { "file": "internal/research/ratelimit/command_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/comments_bilingual_test.go", "verdict": "reviewed", "note": "new round-1 guard test for EN/RU comment blocks in the bolt's test files" },
+    { "file": "internal/research/ratelimit/contention_test.go", "verdict": "reviewed", "note": "new round-1 repro tests; they observe the skip under contention but never an admission after a lost race (finding)" },
+    { "file": "internal/research/ratelimit/defaults.go", "verdict": "reviewed", "note": "four defaults per the CP-A decision (arxiv, github, deepwiki, context7)" },
+    { "file": "internal/research/ratelimit/defaults_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/graph_usage_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/helpers_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/limiter.go", "verdict": "reviewed", "note": "round-1 fix in takeSlot: total wait bounded by the accumulated sleep and a deadline taken at the start" },
+    { "file": "internal/research/ratelimit/limiter_test.go", "verdict": "reviewed", "note": "only comment lines changed since round 1 (inline remarks turned into EN/RU pairs); no assertion changed" },
+    { "file": "internal/research/ratelimit/limits.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/limits_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/migrations/00001_create_usage.sql", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/module.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/report_hardening_test.go", "verdict": "reviewed", "note": "new round-1 repro tests for report day, malformed failure time and control characters" },
+    { "file": "internal/research/ratelimit/router_integration_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/ratelimit/tracker.go", "verdict": "reviewed", "note": "round-1 fix: usageOfDay returns the day it read; parse error names the provider" },
+    { "file": "internal/research/ratelimit/tracker_test.go", "verdict": "reviewed", "note": "only comment lines changed since round 1; no assertion changed" },
+    { "file": "internal/research/ratelimit/usage.go", "verdict": "reviewed", "note": "round-1 fix: Report.Day taken from usageOfDay" },
+    { "file": "internal/research/ratelimit/usage_test.go", "verdict": "reviewed", "note": "only comment lines changed since round 1; no assertion changed" },
+    { "file": "internal/research/ratelimit_wiring_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/commands.go", "verdict": "reviewed", "note": "NewCommandFromSource takes CommandParams; only fx callers exist (tools.go:200, subcommands_test.go)" },
+    { "file": "internal/research/tools/subcommands.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/subcommands_test.go", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "free-api-rate-limits#AC-1",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "internal/research/ratelimit/limiter.go:161-178",
+        "internal/research/ratelimit/limiter_test.go:96-152",
+        "internal/research/ratelimit/contention_test.go:14-86",
+        "internal/research/ratelimit/router_integration_test.go:43-79",
+        "internal/research/router/router.go:272",
+        "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:105-114"
+      ]
+    },
+    {
+      "ref": "free-api-rate-limits#AC-2",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "internal/research/ratelimit/tracker.go:136-173",
+        "internal/research/ratelimit/tracker_test.go:22-111",
+        "internal/research/ratelimit/router_integration_test.go:81-106",
+        "internal/research/router/router.go:272",
+        "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:105-114"
+      ]
+    },
+    {
+      "ref": "free-api-rate-limits#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/router/router.go:242-273",
+        "internal/research/router/router.go:161-168",
+        "internal/research/ratelimit/router_integration_test.go:143-219"
+      ]
+    },
+    {
+      "ref": "free-api-rate-limits#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/defaults.go:25-50",
+        "internal/research/ratelimit/defaults.go:95-113",
+        "internal/research/ratelimit/limits.go:46-65",
+        "internal/research/ratelimit/defaults_test.go:29-135",
+        "internal/research/ratelimit_wiring_test.go:105-126",
+        "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:146"
+      ]
+    },
+    {
+      "ref": "free-api-rate-limits#EC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/tracker.go:136-173",
+        "internal/state/state.go:130",
+        "internal/research/ratelimit/tracker_test.go:113-206"
+      ]
+    },
+    {
+      "ref": "provider-usage-report#AC-1",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "internal/research/ratelimit/usage.go:57-92",
+        "internal/research/ratelimit/command.go:59-79",
+        "internal/research/ratelimit/command_test.go:70-113",
+        "internal/research/ratelimit/graph_usage_test.go:49-91",
+        "internal/app/research_usage_test.go:11-27",
+        "internal/research/ratelimit/limiter.go:224-229",
+        "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:49",
+        "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:105-114"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/router/router.go:161-168",
+        "internal/research/router/router.go:267-273",
+        "internal/research/ratelimit/router_integration_test.go:143-188"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/tracker.go:142-160",
+        "internal/research/ratelimit/tracker_test.go:138-206"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/tracker.go:128",
+        "internal/research/ratelimit/tracker_test.go:82-111",
+        "internal/research/ratelimit/limiter_test.go:185-195",
+        "internal/research/ratelimit/router_integration_test.go:102-105"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/limiter.go:142-153",
+        "internal/research/ratelimit/limiter_test.go:154-183",
+        "internal/research/ratelimit/router_integration_test.go:190-219"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-5",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/limiter.go:173-175",
+        "internal/research/router/router.go:268-271",
+        "internal/research/ratelimit/limiter_test.go:197-245"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-6",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/limits.go:69-81",
+        "internal/research/ratelimit/module.go:32",
+        "internal/research/ratelimit/limits_test.go:26-131",
+        "internal/research/ratelimit_wiring_test.go:91-103",
+        "internal/research/config/limits_test.go:55-59"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-7",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/limits.go:46-65",
+        "internal/research/ratelimit/limits_test.go:133-167",
+        "internal/research/config/limits_test.go:40-53"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-8",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/tracker.go:136-173",
+        "internal/research/ratelimit/limiter.go:146-153",
+        "internal/research/ratelimit/tracker_test.go:248-309",
+        "internal/research/ratelimit/limiter_test.go:290-303",
+        "internal/research/ratelimit/router_integration_test.go:108-123"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-9",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/limiter.go:138-141",
+        "internal/research/ratelimit/usage.go:85-88",
+        "internal/research/ratelimit/limiter_test.go:247-260",
+        "internal/research/ratelimit/limiter_test.go:380-387",
+        "internal/research/ratelimit/usage_test.go:105-121"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-10",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/limiter.go:224-229",
+        "internal/research/ratelimit/limiter.go:146-151",
+        "internal/research/ratelimit/tracker.go:177-186",
+        "internal/research/ratelimit/usage_test.go:136-190",
+        "internal/research/ratelimit/limiter_test.go:262-288",
+        "internal/research/ratelimit/tracker_test.go:334-365",
+        "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:114"
+      ]
+    },
+    {
+      "ref": "ratelimit-plan#PC-11",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/ratelimit/command.go:60-70",
+        "internal/research/ratelimit/command_test.go:166-254",
+        "internal/research/ratelimit/tracker_test.go:311-332"
+      ]
+    }
+  ],
+  "previous": [
+    { "id": "f-33b04a656b92", "state": "resolved", "evidence": "internal/research/ratelimit/tracker.go:265 now returns fmt.Errorf(\"failure time of provider %q: %w\", id, err); repro report_hardening_test.go:38-50" },
+    { "id": "f-422f1b2105f3", "state": "resolved", "evidence": "internal/app/research_usage_test.go:11-27 runs research usage --json through app.Run and asserts the registered provider in the report, so dropping the binding through newDecorator (module.go:24) would fail it" },
+    { "id": "f-5d42f7d7aeb7", "state": "resolved", "evidence": "internal/research/ratelimit/limiter.go:169 rejects when waited+wait exceeds MaxWait or the next wake passes the deadline taken at limiter.go:163; repro contention_test.go:14-37" },
+    { "id": "f-5f5f4f7a18ca", "state": "still-present", "evidence": "internal/research/ratelimit/command.go:69 still selects the tracker's random per-process id (tracker.go:94-96); accepted as deferred by the developer with a follow-up" },
+    { "id": "f-61524fc220c7", "state": "resolved", "evidence": "internal/research/ratelimit/limiter.go:162-177 accumulates the slept time and bounds the total by MaxWait; contention_test.go:62-86 skips the late caller after 9 s with reason rate-limit" },
+    { "id": "f-62de2a4bf116", "state": "resolved", "evidence": "internal/research/ratelimit/usage.go:61 takes the day from usageOfDay, which reads the clock once (tracker.go:207); usage.go:82 uses that day" },
+    { "id": "f-90e76d4c61ae", "state": "still-present", "evidence": "internal/research/ratelimit/command.go:68-70 unchanged; 'this session' is still the session of the usage process; accepted as deferred by the developer" },
+    { "id": "f-9233d338352d", "state": "still-present", "evidence": "internal/research/router/router.go:272 still records ReasonRejected for any decorator error and Limiter.Observe (limiter.go:224-229) has no production caller; accepted as deferred to the guard integration" },
+    { "id": "f-aa8e478301ea", "state": "resolved", "evidence": "internal/research/ratelimit/limiter.go:169 checks the accumulated wait, not only the current one; repro contention_test.go:39-60" },
+    { "id": "f-b607755a1c03", "state": "resolved", "evidence": "internal/research/ratelimit/limiter_test.go:130-131 is now an EN/RU pair, and rg finds no comment without an EN:/RU: prefix in the changed Go files; guard test comments_bilingual_test.go:52-72" },
+    { "id": "f-cf6475d92d48", "state": "still-present", "evidence": "internal/research/ratelimit/tracker.go:162-165 still inserts one usage_session row per process session and the package has no DELETE statement; accepted as deferred by the developer" },
+    { "id": "f-ea7d71dc2281", "state": "resolved", "evidence": "internal/research/ratelimit/command.go:102 passes the encoded report through escapeControl (command.go:150-160), which rewrites U+007F and U+0080-U+009F as \\u escapes; repro report_hardening_test.go:52-87" }
+  ],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "free-api-rate-limits#AC-1",
+      "title": "No test admits a waiter that loses one race but stays within max_wait",
+      "claim": "The round-1 contention tests only assert that a waiter is skipped once its total wait would pass max_wait; no test asserts that a waiter which loses the freed slot to a concurrent caller but can still be served within max_wait is admitted, so a takeSlot that skips after the first lost race passes every test.",
+      "trigger": "Change takeSlot to reject with rate-limit whenever reserve still returns a wait after one sleep. With the arxiv default (1 request per 3 s, max_wait 10 s), one admitted call and two concurrent waiters, the second waiter is then skipped at t=3 s although the current code serves it at t=6 s; contention_test.go:14-37 (budget of 4 s already spent after one race), contention_test.go:39-60 and :62-86 (only the final skip and the sleep bound are asserted), limiter_test.go:96-122 (single waiter) and router_integration_test.go:64-79 (single waiter) all still pass.",
+      "impact": "The fix of round 1 can regress into early fallback under parallel calls to one limited provider, contrary to 'they wait up to max_wait' of free-api-rate-limits#AC-1, without a failing assertion. The main behavior (single waiter waits, waiter beyond the budget is skipped) is observed, so this is an untested clause; it would be medium if parallel calls of one provider were the dominant path.",
+      "location": {
+        "file": "internal/research/ratelimit/limiter.go",
+        "line_start": 173,
+        "line_end": 176,
+        "symbol": "Limiter.takeSlot",
+        "snippet": "waited += wait"
+      },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/limiter.go:164-177", "role": "source", "note": "after a lost race the loop sleeps again while the accumulated wait stays within MaxWait; no test observes this branch ending in an admission" },
+        { "ref": "internal/research/ratelimit/contention_test.go:14-37", "role": "test", "note": "MaxWait 4 s with Interval 3 s: one lost race already exhausts the budget; only the skip is asserted" },
+        { "ref": "internal/research/ratelimit/contention_test.go:39-60", "role": "test", "note": "a competitor takes every slot until 30 s; only the skip and the sleep bound are asserted" },
+        { "ref": "internal/research/ratelimit/contention_test.go:62-86", "role": "test", "note": "the waiter loses three races and is skipped; it is never admitted after a lost race, so an implementation that skips after the first race also satisfies require.ErrorIs and slept <= 10 s" },
+        { "ref": "internal/research/ratelimit/limiter_test.go:96-122", "role": "test", "note": "waiting is observed only for a single waiter without competitors" },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22", "role": "spec", "note": "they wait up to `max_wait` and otherwise the provider is skipped" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "free-api-rate-limits#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestLimiter_WaiterThatLosesOneRaceIsServedWithinMaxWait(t *testing.T) {\n\tlimits := map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 10 * time.Second}}\n\tvar e *env\n\tvar slept time.Duration\n\tstolen := false\n\te = newEnvSleep(t, limits, func(ctx context.Context, d time.Duration) error {\n\t\tslept += d\n\t\te.clock.Advance(d)\n\t\tif !stolen {\n\t\t\t// EN: a concurrent caller takes the slot that has just expired, once.\n\t\t\t// RU: параллельный вызов один раз занимает только что освободившийся слот.\n\t\t\tstolen = true\n\t\t\trequire.NoError(t, e.limiter.Decorator()(ctx, attemptOf(\"p\")))\n\t\t}\n\t\treturn nil\n\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\trequire.NoError(t, err, \"a waiter that can be served within max_wait after one lost race is admitted\")\n\tassert.Equal(t, 6*time.Second, slept)\n\tassert.Equal(t, 3, countsOf(t, e.tracker, \"s-main\", \"p\").RequestsToday)\n}\n// current code: passes (admitted at t=6 s after 3 s + 3 s); a takeSlot that skips after the first lost race fails it"
+      },
+      "recommendation": "Add a contention test in which the waiter loses one race and is still admitted within max_wait, asserting the admission, the total wait and the stored count, so that both sides of the max_wait bound are observed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the mapped tests pass on the reviewed tree when run by this role?",
+      "why_unresolved": "go test is not on this role's command allowlist; the verdicts rely on green-1-1.json (exit 0, -race, 121 tests stable over 3 runs, tamper ok, lock epoch 3) for reviewed_tree 94ba84bb, which matches HEAD outside memory-bank/, and on tracing the repro tests by hand."
+    },
+    {
+      "question": "Do the provider adapters register exactly the ids arxiv, github, deepwiki and context7 that defaults.go:25-50 keys the limits by?",
+      "why_unresolved": "No adapter with these ids exists in the reviewed tree; a mismatch leaves the defaults inert (vc-01-plan.md:135-136 names it a CP-C integration point)."
+    },
+    {
+      "question": "Will the guard decorator run before the limiter in production, as ratelimit-plan#PC-1 requires?",
+      "why_unresolved": "Order comes from the sequence taken when router.AsDecorator is evaluated, which for ratelimit happens at package-level initialisation (internal/research/ratelimit/module.go:38); the guard package is not in the tree, so the production order cannot be read."
+    },
+    {
+      "question": "Is `max_wait_seconds: 0` in research.limits meant to disable waiting? It still resolves to DefaultMaxWait of 10 s (internal/research/ratelimit/limits.go:53-56), while the validation message at limits.go:76 says 'must be between 0 and 86400'.",
+      "why_unresolved": "Recorded as a test-author interface decision (vc-02-test-plan.md:54); the round-1 question was not answered in the ledger, so it is unknown whether the bolt owner weighed that a user cannot configure an immediate skip."
+    },
+    {
+      "question": "Which bolt writes DefaultConfigYAML into the generated configuration file?",
+      "why_unresolved": "DefaultConfigYAML has no caller in the reviewed tree; the plan (vc-01-plan.md:87-89) assigns it to the installer bolt, so free-api-rate-limits#AC-4 is judged on the rendered fragment and the runtime defaults."
+    }
+  ]
+}

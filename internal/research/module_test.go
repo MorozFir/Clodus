@@ -198,7 +198,7 @@ func TestModule_CLIGroupIsResearch(t *testing.T) {
 	for _, sub := range found.Cmd.Commands() {
 		names = append(names, sub.Name())
 	}
-	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch", "validate", "save"}, names)
+	assert.ElementsMatch(t, []string{"web-search", "docs-search", "code-search", "paper-search", "fetch", "validate", "save", "usage"}, names)
 }
 
 func TestModule_IncludesGuard(t *testing.T) {

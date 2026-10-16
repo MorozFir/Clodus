@@ -2,11 +2,11 @@
 id: provider-usage-report
 unit: research-gateway
 intent: researcher-agent
-status: draft
+status: complete
 priority: should
-created: 2026-10-10T13:00:00Z
+created: 2026-10-10T13:00:00.000Z
 assigned_bolt: research-gateway-rate-limits
-implemented: false
+implemented: true
 ---
 
 # Story: provider-usage-report

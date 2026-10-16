@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
+	"go.uber.org/fx"
 
 	"github.com/MorozFir/clodus/internal/cli"
 	"github.com/MorozFir/clodus/internal/research/provider"
@@ -34,7 +35,24 @@ func NewCommand(svc *Service) cli.Command { return newCommand(fixedService(svc))
 // EN: command needs neither the storage nor the configuration.
 // RU: NewCommandFromSource строит группу команд `research` поверх источника, привязываемого позже, поэтому построение
 // RU: команды не требует ни хранилища, ни конфигурации.
-func NewCommandFromSource(src *Source) cli.Command { return newCommand(src.Service) }
+func NewCommandFromSource(p CommandParams) cli.Command {
+	cmd := newCommand(p.Source.Service)
+	for _, sub := range p.Subcommands {
+		if sub != nil {
+			cmd.Cmd.AddCommand(sub)
+		}
+	}
+	return cmd
+}
+
+// EN: CommandParams are the fx inputs of NewCommandFromSource; the subcommand group is optional.
+// RU: CommandParams - входные данные fx для NewCommandFromSource; группа подкоманд необязательна.
+type CommandParams struct {
+	fx.In
+
+	Source      *Source
+	Subcommands []*cobra.Command `group:"clodus.research.subcommands"`
+}
 
 // EN: newCommand builds the command group over a service getter.
 // RU: newCommand строит группу команд поверх получателя сервиса.

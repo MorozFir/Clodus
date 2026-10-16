@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-b607755a1c03",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "CLAUDE.md:66", "note": "Rule: all code comments and docstrings are bilingual, English first, Russian second." },
+    { "ref": "internal/research/ratelimit/limiter_test.go:66", "note": "Trailing comment '// t+10: the first slot expired, the second did not' has no Russian counterpart." },
+    { "ref": "internal/research/ratelimit/limiter_test.go:122", "note": "Trailing comment '// the slot frees in 25 s' is English only; matches the finding snippet at symbol TestLimiter_SkipsWithRateLimitBeyondMaxWait." },
+    { "ref": "internal/research/ratelimit/tracker_test.go:84", "note": "Trailing comment '// 23:59:59 UTC on 2026-10-16' is English only; line 91 is the same." },
+    { "ref": "internal/research/ratelimit/usage_test.go:56", "note": "Trailing comment '// yesterday: not counted today' is English only; line 204 is the same." },
+    { "ref": "internal/research/ratelimit/usage_test.go:18-19", "note": "The same file uses EN/RU comment pairs elsewhere, so the inline remarks deviate from the convention the file itself follows." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the new test files contain code comments without the Russian line that CLAUDE.md:66 requires for every comment. A grep of '//' in the three files shows English-only trailing comments at limiter_test.go:66 and :122, tracker_test.go:84 and :91 and usage_test.go:56 and :204, while usage_test.go:18-19 shows the EN/RU pair form, and git diff against base_commit 0d1e0c5 shows all three files are added by this bolt. The standard is violated as stated, with no behavioral effect, so the reported low severity fits."
+}

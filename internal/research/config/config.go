@@ -53,6 +53,15 @@ type GuardSettings struct {
 	SecretAllowlist []string `yaml:"secret_allowlist"`
 }
 
+// EN: LimitSettings are the client-side limits of one provider; Quota 0 means no daily quota.
+// RU: LimitSettings - клиентские ограничения одного провайдера; Quota 0 означает отсутствие дневной квоты.
+type LimitSettings struct {
+	Rate            int `yaml:"rate"`
+	IntervalSeconds int `yaml:"interval_seconds"`
+	MaxWaitSeconds  int `yaml:"max_wait_seconds"`
+	Quota           int `yaml:"quota"`
+}
+
 // EN: Settings are the typed contents of the `research` section; Order is keyed by source class name (web, docs, code, paper).
 // RU: Settings - типизированное содержимое секции `research`; Order индексируется именем класса источника (web, docs, code, paper).
 type Settings struct {
@@ -61,6 +70,9 @@ type Settings struct {
 	TimeoutSeconds int                 `yaml:"timeout_seconds"`
 	Fetch          FetchSettings       `yaml:"fetch"`
 	Guard          GuardSettings       `yaml:"guard"`
+	// EN: Limits holds the client-side limits keyed by provider id.
+	// RU: Limits содержит клиентские ограничения, индексированные id провайдера.
+	Limits map[string]LimitSettings `yaml:"limits"`
 }
 
 // EN: Load decodes the `research` section over the defaults and rejects unknown keys.

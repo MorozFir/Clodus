@@ -11,6 +11,7 @@ import (
 	"github.com/MorozFir/clodus/internal/research/guard"
 	"github.com/MorozFir/clodus/internal/research/provider"
 	"github.com/MorozFir/clodus/internal/research/providers/free"
+	"github.com/MorozFir/clodus/internal/research/ratelimit"
 	"github.com/MorozFir/clodus/internal/research/router"
 	"github.com/MorozFir/clodus/internal/research/tools"
 	"github.com/MorozFir/clodus/internal/secrets"
@@ -26,5 +27,6 @@ var Module = fx.Module("research",
 	fetch.Module,
 	tools.Module,
 	guard.Module,
+	ratelimit.Module,
 	fx.Provide(func(r *secrets.Resolver) provider.CredentialResolver { return r }),
 )
