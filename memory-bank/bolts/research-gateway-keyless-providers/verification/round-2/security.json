@@ -1,0 +1,51 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "security",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 2,
+  "base_commit": "78c3d7905be098522cf3c79acef6e5ea4a88f64b",
+  "reviewed_tree": "7ac59c1a9cda73c6e57d6a8b09dbcd25eaf59012",
+  "coverage": [
+    {"file": "internal/research/config/defaults.yaml", "verdict": "no-sink", "note": "static provider list and order; no input reaches it"},
+    {"file": "internal/research/config/defaults_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/config/embed.go", "verdict": "no-sink", "note": "go:embed of a constant file"},
+    {"file": "internal/research/module.go", "verdict": "no-sink", "note": "adds free.Module to the fx graph; no data flow"},
+    {"file": "internal/research/providers/free/arxiv.go", "verdict": "no-sink", "note": "fixed https base, query values encoded by url.Values, body capped at 4 MiB, result URLs checked by parsed scheme (isWebURL); error entries rejected; precedent: results are untrusted data, fetch module applies its own address policy (internal/research/fetch/policy.go)"},
+    {"file": "internal/research/providers/free/arxiv_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/context7.go", "verdict": "no-sink", "note": "API key resolved at call time and passed only to the gate transport; error text carries the credential reference name, not the value; source URLs checked by isWebURL"},
+    {"file": "internal/research/providers/free/context7_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/contract_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/deepwiki.go", "verdict": "no-sink", "note": "result URL built with url.URL on a fixed host, path escaped by URL.String; no credential"},
+    {"file": "internal/research/providers/free/deepwiki_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/findings_round1_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/free.go", "verdict": "no-sink", "note": "shared helpers; transport errors drop the URL, logFailure omits query, library and URL; endpoints fixed by constants, WithBaseURL is a code-level option not reachable from config or tool input"},
+    {"file": "internal/research/providers/free/githubsearch.go", "verdict": "no-sink", "note": "token sent only to the fixed api.github.com base; Go strips Authorization on cross-host redirects; token never logged"},
+    {"file": "internal/research/providers/free/githubsearch_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/helpers_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/mcp.go", "verdict": "no-sink", "note": "bearer header added only when request host equals the configured endpoint host; gate context bounds in-flight requests; SDK buffering before the size check is the deferred f-7edd5411336b (resource cap, dos-volume class)"},
+    {"file": "internal/research/providers/free/module.go", "verdict": "no-sink", "note": "fx wiring; credential resolver injected, no values stored"},
+    {"file": "internal/research/providers/free/property_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/registry_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/providers/free/testdata/arxiv-feed.xml", "verdict": "no-sink", "note": "test fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-docs.json", "verdict": "no-sink", "note": "test fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-resolve.json", "verdict": "no-sink", "note": "test fixture"},
+    {"file": "internal/research/providers/free/testdata/deepwiki-answer.json", "verdict": "no-sink", "note": "test fixture"},
+    {"file": "internal/research/providers/free/testdata/github-code.json", "verdict": "no-sink", "note": "test fixture"},
+    {"file": "internal/research/providers/free/testdata/github-repositories.json", "verdict": "no-sink", "note": "test fixture"}
+  ],
+  "previous": [
+    {"id": "f-1d04db025654", "state": "cannot-tell", "evidence": "internal/research/config/embed.go:9; functional finding about a generator outside this bolt, accepted by the owner, no security aspect"},
+    {"id": "f-62506fdd36ee", "state": "resolved", "evidence": "internal/research/providers/free/arxiv.go:93 isErrorEntry rejects /api/errors entries; empty text rejected at arxiv.go:68 with ErrEmptyQuery"},
+    {"id": "f-7edd5411336b", "state": "still-present", "evidence": "internal/research/providers/free/mcp.go:136 size check runs after the SDK has buffered the result; deferred by the owner"},
+    {"id": "f-9a19ff177487", "state": "still-present", "evidence": "internal/research/providers/free/githubsearch.go:119 capItems cuts the merged list, code items appended after repositories; deferred by the owner"},
+    {"id": "f-a47ceea6a648", "state": "cannot-tell", "evidence": "refuted in triage; edge-case finding with no security aspect, not re-examined"},
+    {"id": "f-afef7866bb2b", "state": "cannot-tell", "evidence": "missing-test finding on internal/research/module.go:22; wiring is present in the tree, test coverage is not a security question"},
+    {"id": "f-b53a4bf950a2", "state": "resolved", "evidence": "internal/research/providers/free/free.go:35 isWebURL checks parsed scheme http/https and non-empty host; used in arxiv.go, context7.go and githubsearch.go"},
+    {"id": "f-e5c4f7838c2b", "state": "cannot-tell", "evidence": "refuted in triage; githubsearch.go code-search failure is logged and noted, no security aspect"}
+  ],
+  "findings": [],
+  "unknowns": [
+    {"question": "Do callers of the router sanitize provider snippets (third-party text) before they reach a model session? Snippets from arxiv, context7 and deepwiki are untrusted content; the prompt-injection handling belongs to the tools layer outside this diff.", "missing": "review of internal/research/tools output handling"},
+    {"question": "Could the MCP SDK limit the size of a tool result before buffering (relevant to deferred f-7edd5411336b)?", "missing": "SDK transport options for a response size cap"}
+  ]
+}

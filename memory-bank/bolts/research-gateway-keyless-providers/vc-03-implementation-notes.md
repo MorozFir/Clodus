@@ -26,7 +26,7 @@ raised as the second conflict.
 - [x] `internal/research/config/defaults.yaml` - providers and order from the decision report.
 - [x] `internal/research/module.go` - adds the free module (one line plus import).
 
-`internal/research/config/embed.go` already exported the embedded defaults and was not changed.
+`internal/research/config/embed.go` is a new file of this bolt (stub of the test phase) and exports the embedded defaults; its content was not changed by the implementation.
 
 ## Decisions
 
@@ -40,7 +40,7 @@ raised as the second conflict.
 ## Deviations
 
 - Plan item 1 lists `WithBaseURL`; the stubs and tests also use `WithEndpoint` for MCP adapters, kept as in the stubs.
-- `embed.go` needed no change.
+- `embed.go` content needed no change after the test phase.
 
 ## Conflicts Raised
 
@@ -49,7 +49,7 @@ raised as the second conflict.
 
 ## Green Gate
 
-- Last green report: none yet (gate not run by this phase)
+- Last green report: `verification/gates/green-0-1.json` (fix round 1: `green-1-1.json`)
 - Attempts in this round: 1
 
 ## Dependencies Added

@@ -85,8 +85,89 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "21905e4aab0eac5f42477ce89c731351f67a5c8be82ab49b8dd78ea7f2f427df",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b93495c55d72",
+      "history": [
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-21905e4aab0e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "A key with a trailing newline or only whitespace reaches the Authorization header as is, so every context7 call fails with a transport error, while github-search trims its token.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "key from Resolve is used without TrimSpace",
+            "ref": "internal/research/providers/free/context7.go:65",
+            "role": "source"
+          },
+          {
+            "note": "guard: key = strings.TrimSpace(key); if key == \"\" { return provider.Response{}, fmt.Errorf(\"%s: credential %s: %w\", context7ID, context7Credential, secrets.ErrNotFound) }",
+            "ref": "internal/research/providers/free/context7.go:69",
+            "role": "missing-guard"
+          },
+          {
+            "note": "github-search applies strings.TrimSpace to its token; context7 does not",
+            "ref": "internal/research/providers/free/githubsearch.go:136",
+            "role": "source"
+          },
+          {
+            "note": "Resolve returns any non-empty env value unchanged",
+            "ref": "internal/secrets/secrets.go:100",
+            "role": "source"
+          }
+        ],
+        "impact": "The provider is registered as available (the credential resolves) yet fails on every call with only ErrTransport in the log, and the user cannot tell the key format is the cause. Severity rises if the setup flow of research-installer-setup stores pasted values untrimmed.",
+        "location": {
+          "file": "internal/research/providers/free/context7.go",
+          "line_end": 69,
+          "line_start": 69,
+          "snippet": "session, err := c.opts.connectMCP(ctx, context7ID, key)",
+          "symbol": "Context7.search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Trim the resolved key and treat an empty result as a missing credential, as github-search does.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestContext7_KeyWithTrailingNewlineStillAuthenticates(t *testing.T) {\n\t// resolver returns \"secret\\n\"; MCP test server records the Authorization header\n\t// expected: header == \"Bearer secret\" and Search succeeds\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Context7 API key is not trimmed before it becomes the bearer header",
+        "trigger": "The keychain entry or CLODUS_CONTEXT7_API_KEY holds \"key\\n\" (pasted value) or \"  \"; Resolve returns it unchanged (non-empty), connectMCP sets \"Bearer key\\n\" and the HTTP client rejects the header value."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "62506fdd36ee7af3c9360e5e62eba530eb97f607a084ca9992a39b5b2c94c41c",
       "first_round": 1,
@@ -109,11 +190,16 @@
           "detail": "internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure, internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-62506fdd36ee",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -161,10 +247,16 @@
         "internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest",
         "internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -459,7 +551,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "afef7866bb2bd729f01edce53e71253ad9c30737b3869e38325058d2ca07cc70",
       "first_round": 1,
@@ -552,8 +644,74 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "b2b95818d5aea62921f748b0563204c5506374fba1b66593472583f6d83024dd",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "d032949f904b",
+      "history": [
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-b2b95818d5ae",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "integer-overflow",
+        "claim": "time.Duration(secs) * time.Second overflows int64 for secs above about 9.2e9 and yields a negative or arbitrary wait.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "guard: add secs <= int(math.MaxInt64/int64(time.Second)) to the condition, otherwise fall through to the fallback wait",
+            "ref": "internal/research/providers/free/githubsearch.go:180",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The router receives a RateLimitError with a negative or wrong RetryAfter and may retry at once or never; requires a misbehaving server, so no claim beyond info.",
+        "location": {
+          "file": "internal/research/providers/free/githubsearch.go",
+          "line_end": 181,
+          "line_start": 181,
+          "snippet": "return &provider.RateLimitError{RetryAfter: time.Duration(secs) * time.Second}",
+          "symbol": "rateLimit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the seconds value before the multiplication.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Retry-After seconds are converted to a Duration without an upper bound",
+        "trigger": "A response with status 429 and header Retry-After: 99999999999 reaches rateLimit; the product wraps around."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.5,
       "fingerprint": "b53a4bf950a2620292373f3e2c7536d61743cdd00308f162bcd9fbf234d82c75",
       "first_round": 1,
@@ -576,11 +734,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b53a4bf950a2",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -637,10 +800,16 @@
         "internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped",
         "internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -754,6 +923,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
