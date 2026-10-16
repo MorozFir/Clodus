@@ -67,6 +67,9 @@ func Apply(ctx context.Context, env Env, a Answers, opts ApplyOptions) (Result, 
 		}
 	}
 	if searxng != nil {
+		if env.Probe == nil {
+			return Result{}, errors.New("searxng health check: no health probe is configured")
+		}
 		if a.SearXNG.Mode == ModeManaged {
 			if err := StartSearXNG(ctx, env); err != nil {
 				return Result{}, err
