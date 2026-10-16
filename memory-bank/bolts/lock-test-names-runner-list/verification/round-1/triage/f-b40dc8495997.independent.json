@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "finding": "f-b40dc8495997",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:56-60", "note": "runStep returns outputTail built from the last lines of stderr and stdout." },
+    { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:79-84", "note": "Non-spawn exec failures return exitStatus null with the error message only in outputTail." },
+    { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:110-118", "note": "Non-zero/null exit and missing output file reasons are built from exitStatus or a fixed string; run.outputTail is never read." },
+    { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:9-14", "note": "ListOutcome carries only reason on failure, so the output tail cannot reach the caller another way." },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:246-248", "note": "The lock warning is only the listing reason." },
+    { "ref": "memory-bank/standards/coding-standards.md:125", "note": "Error handling standard: wrap with context." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the command output that runStep collects reaches the fallback warning when commands.list fails. listTestNames builds the reason at list-tests.ts:110-118 only from exitStatus or a fixed string and never reads run.outputTail, ListOutcome has no other field for it, and lock.ts:247 warns with that reason alone, so a non-zero exit, an exitStatus null failure or a missing output file is reported without its cause. AC-1 is met in its letter because a reason is named, but the coding standard's wrap-with-context rule is not, and low severity fits a diagnostic gap where the lock is still written and the fallback announced."
+}

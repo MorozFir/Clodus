@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 2,
+  "finding": "f-b4925ff79b7f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:48-94",
+      "note": "lex blanks only comments and quoted strings; a regex literal such as /\\)/ keeps its ')' in lexed.code"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:155-169",
+      "note": "closeParen counts every '(' and ')' of the code, so the regex ')' drops depth to 0 at the ')' that closes the inner it(\"b\", ...) call"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:260-261",
+      "note": "limit/bounded cut the code at that early offset"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:306-317",
+      "note": "the describe body range is computed on bounded only"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:104-115",
+      "note": "with the closing brace past the cut, bodyRange returns [open, bounded.length], so a later it(\"c\") lies outside the suite node"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:326-331",
+      "note": "a test outside every node range is named without the suite prefix (\"c\" instead of \"g > c\")"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an unbalanced ')' in a regex literal inside a literal-titled describe ends the suite body before later tests. lex (test-scan.ts:48-94) leaves regex literals intact, closeParen (155-169) reaches depth 0 at the close of the inner it call, and the body range at 306-308 is taken from the truncated bounded text, so the later test gets no enclosing node at 326-331. At base_commit 84cfdca the suite body came from bodyRange over the full lexed.code without a paren bound (base test-scan.ts:217-219), so this misnaming is introduced by the bolt and fails closed as the finding says, which fits medium."
+}

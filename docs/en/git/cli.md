@@ -161,7 +161,8 @@ aidlc-git commit --intent <intent-id> --stage <stage> --summary <text> [--bolt <
 | `--summary` | yes | Summary paragraph of the message; must not be empty |
 
 Commits the stage paths on the checked-out branch, which must be the recorded branch of the intent stage or of the bolt. Stage
-paths: the intent directory for inception and operations; for a bolt the bolt directory, the `owned_paths`, the unit
+paths: the intent directory for inception and operations (for inception also the `bolt.md` files whose `intent` is the given intent and
+`memory-bank/story-index.md`); for a bolt the bolt directory, the `owned_paths`, the unit
 directory and, for `complete`, `requirements.md`. The message comes from the templates and the staged diff; it is validated
 against the `commit:` rules before the commit. The index is restored when anything fails before the commit exists. Refuses
 (exit `3`) on protected branches, on a detached `HEAD`, on a branch that is not the recorded branch, when the stage paths hold
@@ -185,7 +186,8 @@ aidlc-git integrate --intent <intent-id> (--stage inception|operations | --bolt 
 Run from the topic worktree. `bolt_integration: local-merge`: checks that both worktrees are clean, merges with
 `git merge --no-ff`, records `integrated_commit` and the event in a record commit, removes the worktree through its provider
 and deletes the branch, each removal only after `git merge-base --is-ancestor`. A command that was interrupted after the
-record commit finishes the removal when it is run again. `bolt_integration: pr`: prints the MR/PR title and body, merges
+record commit finishes the removal when it is run again. A run after a completed integration (the branch is gone and the integration is recorded) exits `0` with
+"already integrated" and changes nothing. `bolt_integration: pr`: prints the MR/PR title and body, merges
 nothing. Refuses (exit `3`) when the current tree is the worktree of the branch, a worktree is dirty, there is nothing to
 integrate, the text is refused by the rules, or the file that holds the record is not reachable. Exit `6` with
 `result.conflicts` on a merge conflict (the merge is aborted). Result for a local merge: `intent`, `target`, `topic`,

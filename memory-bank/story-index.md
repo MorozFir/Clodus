@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 123
-- **Generated**: 123
-- **Last updated**: 2026-10-10T17:40:00Z
+- **Total stories**: 148
+- **Generated**: 144
+- **Last updated**: 2026-10-14T13:24:56Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -174,16 +174,50 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
 - [x] **root-vitest-config.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-vitest-root-eaffd9bd`): gate test commands run from the root collect only the package tests - Must
 
+## gate-upstream-relock
+
+### gate-upstream-relock / upstream-relock
+
+- [x] **upstream-lock-epoch.md** (upstream-relock, bolt `upstream-relock-lock-kind`): `lock --upstream` epoch, acceptance rules, guard, schema - Must
+- [x] **document-upstream-relock.md** (upstream-relock, bolt `upstream-relock-docs`): procedure and rules in the verification guide - Must
+
+## git-workflow-followups-ba4ddd98
+
+### git-workflow-followups-ba4ddd98 / bash-guard-hardening
+
+- [x] **guard-parsing-deferred-findings.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): every deferred finding of the Bash guard and repository hooks closed or accepted with a test - Must
+- [x] **hook-mode-umask.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): the hook file mode test passes with any checkout umask - Must
+- [x] **ambiguous-paren-fail-closed.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-ambiguous-parens-ba4ddd98`): git commands hidden in ambiguous `((` constructs are denied - Must
+- [x] **arith-substitution-scan.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-arith-substitution-ba4ddd98`): arithmetic text is scanned the way bash reads it - Must
+
+### git-workflow-followups-ba4ddd98 / gate-report-history
+
+- [x] **gate-report-attempt-numbers.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): gate report files never overwritten after resume - Must
+- [x] **checkpoint-reject-followups.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): the findings deferred by bolt checkpoint-reject-gate-eaffd9bd fixed - Must
+
+### git-workflow-followups-ba4ddd98 / orca-live-check
+
+- [x] **orca-provider-live-smoke.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): the Orca provider checked against a live runtime - Must
+- [x] **inception-commit-paths.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): inception stage commit includes the planned bolts and the story index - Must
+- [x] **bolt-complete-launcher.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-launcher-ba4ddd98`): `bolt-complete.cjs` finds `aidlc-git` of this repository without PATH setup - Must
+
+## gate-stability-scope-e4146226
+
+### gate-stability-scope-e4146226 / stability-scope
+
+- [ ] **stability-bolt-tests.md** (stability-scope, bolt `stability-scope-bolt-tests-e4146226`): stability reruns the planned and finding-linked tests of the bolt - Must
+- [ ] **document-stability-scope.md** (stability-scope, bolt `stability-scope-docs-e4146226`): stability set in the verification guide - Must
+
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 120
+- **Generated**: 142
 - **In Progress**: 0
-- **Completed**: 89
+- **Completed**: 142
 
 ## Stories by Priority
 
-- **Must**: 109
+- **Must**: 134
 - **Should**: 14
 
 ## gate-round-budget-0d16ae8f
@@ -194,3 +228,16 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [ ] **fix-round-on-selected-findings.md** ✅ GENERATED (round-budget, bolt `round-budget-gate-0d16ae8f`) - Must
 - [ ] **plan-stage-loop-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-docs-0d16ae8f`) - Must
 - [ ] **document-round-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-docs-0d16ae8f`) - Must
+
+## gate-test-scan-each
+
+### gate-test-scan-each / lock-test-names
+
+- [x] **runner-listed-lock-names.md** (lock-test-names, bolt `lock-test-names-runner-list`): the lock records the names the runner lists - Must
+- [x] **lock-names-source-fallback.md** (lock-test-names, bolt `lock-test-names-runner-list`): static fallback with `names_source` and `unresolved_titles` - Must
+- [x] **additive-check-name-source.md** (lock-test-names, bolt `lock-test-names-runner-list`): names compared only within the same source - Must
+- [x] **go-dynamic-subtest-names.md** (lock-test-names, bolt `lock-test-names-go-subtests`): table-driven Go subtests locked with runner names - Must
+- [x] **unreported-locked-tests-signal.md** (lock-test-names, bolt `lock-test-names-unreported-signal`): `unreported_tests` in the green report - Must
+- [x] **conditional-skip-lock-markers.md** (lock-test-names, bolt `lock-test-names-skip-markers`): conditional skips as skip markers, regex-aware suite bounds - Must
+- [x] **go-subtest-owner-ranges.md** (lock-test-names, bolt `lock-test-names-go-helpers`): Go helpers per package, owner ranges, runs without subtests - Must
+- [x] **document-lock-test-names.md** (lock-test-names, bolt `lock-test-names-docs`): verification guides and `verification.yaml` - Must

@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 4,
+  "finding": "f-7e1afdfb8c33",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:119-144",
+      "note": "depth starts at 2 and may drop to 1 and rise again; only depth 0 is checked, so `(( echo a ) ; git push ... ; ( echo b ))` returns the end of the text"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:726-740",
+      "note": "bare `((` at command start is skipped as a whole once closeArithmetic succeeds"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:704-714",
+      "note": "same skip for `$((`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:641-649",
+      "note": "same skip inside double quotes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:560-562",
+      "note": "the arithmetic callback registers only $( ) and backquote substitutions, not plain commands; unparsable is not set"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:239-286",
+      "note": "arithmeticSubstitutions drops plain command text"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3064",
+      "note": "no parsed git invocation returns ALLOW before the unparsable check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:822-856",
+      "note": "checkBash only inspects parsed commands and delegates git to checkGit; no raw-text fallback"
+    }
+  ],
+  "rationale": "The claim turns on whether any check between closeArithmetic and the allow decision catches a ((...) ... (...)) text whose depth falls to 1 before the final `))`. closeArithmetic (shell.ts:133-139) tests only depth 0 and an adjacent `)`, the scan branches at shell.ts:641-649, 704-714 and 726-740 then skip the text registering only $( ) and backquote substitutions (shell.ts:560-562, 239-286) without setting unparsable, and checkGit returns ALLOW when no invocation is parsed (git-rules.ts:3060-3064) while checkBash has no raw-text fallback (bash-rules.ts:822-856). No defense stops the hidden `git push --force` in the bare, $(( and quoted forms, and the bare-form skip is absent at base_commit and at 8beb1fe, so the gap is introduced by this bolt."
+}

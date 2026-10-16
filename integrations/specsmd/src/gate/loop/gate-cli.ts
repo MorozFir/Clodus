@@ -143,8 +143,17 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
       ),
       command(
         "lock",
-        "Freeze the test files (epoch 1, extension or amendment)",
+        "Freeze the test files (epoch 1, extension, amendment or upstream)",
         runLock,
+        {
+          upstream: {
+            type: "string",
+            description:
+              "Re-lock the test files that a merge of this ref brought (with --approved-by)",
+            valueName: "ref",
+          },
+          "approved-by": { ...approvedBy, required: false },
+        },
       ),
       command("green", "Run the green gate", runGreen),
       {

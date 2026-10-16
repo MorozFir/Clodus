@@ -1,0 +1,125 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "security",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 3,
+  "base_commit": "135c83985587bca2a89dd65dc7e782841c0e08df",
+  "reviewed_tree": "583d5152183ef5b850ff33dba994153b69eaf1c4",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "candidate",
+      "note": "Since round 2 the only change is the $[ ] branch in closeDoubleQuote (lines 161-162), which skips a legacy arithmetic expansion inside a double-quoted string as one unit through closeBracket. This narrows the string-end differential of f-698502b35b4e and adds no new sink. Candidates in this file are the known ledger findings listed in previous; nothing new is reported."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "no-sink",
+      "note": "Not changed since round 2. The read-only deny on parsed.isAmbiguous only narrows what a read-only role may run."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "no-sink",
+      "note": "Not changed since round 2. It only renames ambiguous to isAmbiguous."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only (repro tests of f-698502b35b4e)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-698502b35b4e",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:161-162 closeDoubleQuote now skips $[ ] as a unit through closeBracket, so a quote inside it no longer ends the string."
+    },
+    {
+      "id": "f-8b22b3413b0b",
+      "state": "still-present",
+      "evidence": "The diff since round 2 touches only closeDoubleQuote. The backtick closes in scan are unchanged, and arithmeticSubstitutions still closes a backtick with indexOf (shell.ts:359), not with the escape-aware skipBacktick."
+    },
+    {
+      "id": "f-bdab274eb1bf",
+      "state": "still-present",
+      "evidence": "Same cause as f-8b22b3413b0b: shell.ts:359 is const close = text.indexOf(\"`\", index + 1); and the scan backtick branches did not change in this round."
+    },
+    {
+      "id": "f-44b345e0fabb",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:189-195 still ends a single-quoted string at the next ', with no $'...' escape handling."
+    },
+    {
+      "id": "f-443de50c472a",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:208-215 skips only $( ) as a unit in closeArithmetic, with no ${ } branch."
+    },
+    {
+      "id": "f-49a23910be31",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:208-215 is unchanged. The finding is accepted in the ledger."
+    },
+    {
+      "id": "f-4d0552e72d0e",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:343 readonly hasUnclosed: boolean;"
+    },
+    {
+      "id": "f-67846d1b6d54",
+      "state": "still-present",
+      "evidence": "guard-hardening-parens-round1.test.ts did not change since round 2 (the diff between f3caae8 and 583d515 touches only shell.ts and guard-hardening-arith-round2.test.ts)."
+    },
+    {
+      "id": "f-77d2d6523ed0",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:197-206 closeArithmetic skips double-quoted strings through closeDoubleQuote, which skips nested backticks and $( ) as units."
+    },
+    {
+      "id": "f-c587ffc1702a",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/shell.ts:276-283 closeBracket skips backtick pairs through skipBacktick."
+    },
+    {
+      "id": "f-05dd8dc8e89b",
+      "state": "still-present",
+      "evidence": "Unclosed-level handling in scan did not change in this round. It fails closed, and the ledger records it as refuted."
+    }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Inside a double-quoted $[ ] that closeDoubleQuote now hands to closeBracket, closeBracket (shell.ts:271-275) skips '...' and \"...\" as units with indexOf. Does bash's double-quote parse of $[ ] treat quotes inside it the same way?",
+      "why_unresolved": "bash could not be run under this role's allowlist. Bash's source is not in the repository. A mismatch would only move the string end and would be another form of the open string-end differential findings."
+    }
+  ]
+}

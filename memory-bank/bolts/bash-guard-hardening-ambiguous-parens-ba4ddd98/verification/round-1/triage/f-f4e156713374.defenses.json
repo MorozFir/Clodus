@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "finding": "f-f4e156713374",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/shell.ts:304", "note": "GIT_WORD matches only a literal git or gh token, so the raw text `g\\it push` does not match" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:799-817", "note": "the only open-${ guard tests GIT_WORD on the raw text, then resets braceDepth so the following `#` line is skipped as a comment and its $(...) is never registered" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:926-927", "note": "end of scan sets no unparsable or ambiguous flag for the reset open ${" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3071", "note": "checkGit denies only on ambiguous; with no git invocation collected it returns ALLOW before the unparsable check" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:82-92", "note": "the Bash command reaches checkBash with no other raw-text check" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-822", "note": "without an active bolt only checkGit applies; with bolts, pass 2 uses the same parser output, which lacks the hidden substitution" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any control other than the raw-text GIT_WORD test at the newline catches a `${` left open across a newline when the git word is spelled with a backslash or split by quotes. GIT_WORD at shell.ts:304 only matches a literal git or gh token, shell.ts:805-817 reset the brace depth and skip the `#` line without registering its substitution, checkGit returns ALLOW at git-rules.ts:3069-3071 when no invocation is collected, and pre-tool-use.ts and bash-rules.ts add no raw-text normalization or permission rule in front of it. No defense stops the trigger, so the AC-4 fail-closed requirement is not met for this spelling."
+}

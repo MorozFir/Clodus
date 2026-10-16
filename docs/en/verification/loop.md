@@ -166,13 +166,16 @@ the finding `not-reproduced` (no longer load-bearing, kept as advisory, shown at
 ## 7. Test lock and tamper detection
 
 `aidlc-gate lock --bolt <id>` writes `verification/test-lock.json` (schema `aidlc-test-lock/v1`): `epoch`, `test_globs`
-and, per test file, `sha256`, test names, assertion count and skip marker count, plus `amendments`.
+and, per test file, `sha256`, test names with their source (`names_source`) and the count of titles the static scanner
+could not resolve (`unresolved_titles`), assertion count and skip marker count, plus `amendments`. Section 7.1 describes
+how the test names are obtained.
 
 | Lock | When | Rule |
 |------|------|------|
 | epoch 1 | after the red gate of stage 2 | records the approved oracle |
-| `extension` | after `red --findings` in the fix loop | additive only: no test file or test name removed, assertion count per file not lower, skip markers not higher |
+| `extension` | after `red --findings` in the fix loop | additive only: no test file or test name removed (names compared as in 7.2), assertion count per file not lower, skip markers not higher |
 | `amendment` | after a conflict resolved as `test-wrong` | the listed test files may change once; the approval is recorded with `approved_by` |
+| `upstream` | after the base branch was merged into the bolt branch (`lock --upstream`, section 7.4) | changed test files must equal the merged ref or be explained by its history; a hand-merged file passes the additive check; the approval is recorded with `approved_by` |
 
 The green gate and `aidlc-gate complete-check` recompute the hashes of every file matching `test_globs`. An added,
 removed or modified test file since the lock is tamper: exit code `4`, immediate escalation, because a changed locked
@@ -187,6 +190,189 @@ The green report also carries signals for the functional verifier role. They are
 | `catch-all-handler` | a test file has more catch-all handlers than at `base_commit` (empty `catch`, promise catches that drop the error; `recover()` and empty `if err != nil` branches in Go) |
 | `widened-tolerance` | the widest numeric tolerance of a test file is larger than at `base_commit` (`toBeCloseTo` digits, `delta`/`epsilon`/`tol` options, `InDelta`/`InEpsilon`) |
 
+<a id="test-names-of-the-lock"></a>
+
+### 7.1 Test names of the lock
+
+The locked names are the ids that the red gate, the stability step of the green gate and the traceability block use:
+vitest titles joined with ` > `, Go `TestName/subtest` with spaces replaced by `_`. Every locked file records where
+its names come from:
+
+| Field | Value | Meaning |
+|-------|-------|---------|
+| `names_source` | `runner` | names reported by the test runner: `commands.list`, or a `go test -json` run for Go subtests with dynamic names |
+| `names_source` | `scan` | names found by the static scanner of the gate |
+| `unresolved_titles` | integer `>= 0` | test and suite calls whose title the static scanner could not resolve; `0` for `runner` |
+
+`aidlc-gate lock` obtains the names in this order:
+
+1. Runner list. When the profile sets `commands.list` (`ts`: `npx vitest list --json={out}`), the command runs once
+   from the repository root without running tests. Every file of `test_globs` that the list names gets
+   `names_source: runner` with the listed names, sorted and without duplicates. Listed files outside `test_globs`
+   are ignored.
+2. Static fallback per file. A file that the list does not name, and every file when the list is not configured or
+   fails (non-zero exit, timeout, missing or invalid output, a report format other than `vitest-json`), is scanned
+   statically and gets `names_source: scan`. A list failure prints the warning
+   `test names come from the static scan: <reason>`; the reason is one line and, for a failed command, includes the end
+   of its output.
+3. Conditionally skipped files. `vitest list` leaves out tests that `skipIf` / `runIf` skip. A file absent from a
+   successful list whose scanned tests are all conditionally skipped (by their own call or by an enclosing suite)
+   is locked as `runner` with no tests and `unresolved_titles: 0`, unless the previous epoch locked it as `scan`; then
+   it stays scanned, so the additive check compares its names.
+4. Go subtests with dynamic names (profile `report_format: go-test-json`), see below.
+
+Assertion and skip marker counts always come from the static scan, whatever the name source. Two consecutive locks
+of an unchanged tree write a byte-identical `files` section. The result of `aidlc-gate lock` counts the locked files
+per name source in `names_sources`.
+
+#### Go subtests with dynamic names
+
+`go test -list` reports top-level tests only, so the `go` profile keeps `commands.list: null`, and the lock prints the
+warning `test names come from the static scan: commands.list is not configured`. The static scanner finds
+`func TestX(t *testing.T)` functions and `t.Run("literal", ...)` subtests. A test function is dynamic when it calls
+`<ident>.Run(` with at least two arguments and the first argument is not a single string literal (`tc.name`,
+`"case "+tc.name`, `fmt.Sprintf(...)`); `cmd.Run()` and `srv.Run(ctx)` are not dynamic calls.
+
+- Owner ranges. Only `func TestX(<name> *testing.T)` is an entry point; `TestMain(m *testing.M)` is not.
+  `Benchmark*`, `Fuzz*` and `Example*` functions bound their own ranges, so a dynamic `b.Run` or `f.Run` inside them is
+  ignored. As in `go test`, a prefix names an entry point only when the next character is not a lower-case letter
+  (`Testify` and `FuzzyCases` are ordinary functions).
+- Package-wide helpers. A dynamic call outside every entry point (in a helper function) makes every test function of
+  every `_test.go` file of the same directory dynamic. A non-test `.go` file of `test_globs` with such a helper also
+  marks its directory as a utility package: a `_test.go` file that imports a path equal to the directory name or
+  ending with `/<directory name>` is dynamic as a whole.
+- Run. One `commands.test_selected` run per package directory, with the regex `^(?:TestA|TestB)$` of its dynamic
+  functions and the package `./<dir>`, under the command timeout. Unlike the vitest list, this run executes those
+  test functions.
+- Names. A dynamic function contributes its own name and every reported `<function>/...` name; the file keeps the
+  scanned names of its other functions and gets `names_source: runner`, `unresolved_titles: 0`. A dynamic function
+  that passes without subtests resolves to its own name. A failing function with reported subtests is locked with
+  the names reported.
+- Names not obtained. No `test_selected` command, a command that cannot start, a timeout, no report, a build or
+  import failure, a panic or an unfinished test, a dynamic function without any reported event, or a dynamic function
+  reported `failed` or `skipped` without any subtest (it stopped before its table loop). The file then keeps the
+  scanned names with `names_source: scan` and `unresolved_titles` equal to its dynamic calls (plus one for each
+  function made dynamic by a helper without a call of its own), and the lock prints the warning
+  `<file>: Go subtest names come from the static scan: <reason>`.
+
+#### Static scanner
+
+The scanner names the tests of `scan` files and counts assertions and skip markers of every file. Comments and string
+contents are blanked first, so a call inside a string or a comment does not count.
+
+- Calls. `describe`, `suite`, `it` and `test` with the modifiers `.skip`, `.only`, `.todo`, `.concurrent`,
+  `.sequential`, `.fails`, `.each`, `.for` and `.skipIf(<condition>)` / `.runIf(<condition>)`. A member call (an
+  identifier preceded by `.` or `?.`, such as `regex.test(...)`) is not a test.
+- `.each` / `.for` in all forms: an array table `it.each([...])("title", fn)`, a tagged template table
+  ``it.each`a | b ...`("title", fn)``, for `it`, `test`, `describe` and `suite`. A literal title without placeholders is
+  used as written. A title with vitest placeholders (`%s %d %i %f %j %o %# %$`, `$name`), a template literal with
+  substitutions or a non-literal title (identifier, call) cannot be resolved and adds 1 to `unresolved_titles`. A test
+  with such a title is left out of the names; a suite keeps its level (the written title, or the title expression
+  without comments and with collapsed whitespace), so the names of its inner tests keep the suite level.
+- Template titles. ``it(`case ${n}`, ...)`` adds 1 to `unresolved_titles` and is not named.
+- Suite bounds. The callback of a suite is searched only inside the arguments of the same call. Regular expression
+  literals are lexed for these bounds, so a `)` or `{` inside `/.../` does not end a suite; titles and counts use the
+  view without regex detection.
+- Go. `TestX` functions and literal `t.Run` names joined with `/`.
+
+The scanner does not emulate vitest title formatting, so names of a `scan` file with `unresolved_titles > 0` can
+differ from the names the runner reports.
+
+### 7.2 Compatibility of existing locks
+
+A lock written before name sources existed (no `names_source`, no `unresolved_titles`) is read as
+`names_source: scan` and `unresolved_titles: 0`; tamper detection, `complete-check` and the conflict command work
+with it unchanged. The additive check of a later epoch compares names per locked file as follows:
+
+| Previous -> new source | File sha256 | Name check |
+|------------------------|-------------|------------|
+| any | unchanged | names are not compared; a difference is recorded in `unchanged_name_changes` of the epoch entry and printed as the warning `<file>: file is unchanged but its test names differ from the lock; names are not compared` |
+| same source | changed | every previous name must remain (`test removed` otherwise); for `runner` -> `runner` a name absent from the new list is exempt only when the static scan of the new content finds it conditionally skipped (`skipIf` / `runIf`) |
+| `scan` -> `runner` | changed | names are not compared; the transition is recorded in `source_transitions` of the epoch entry |
+| `runner` -> `scan` | changed | refused (fail-closed): `names source changed from runner to scan on a changed file; test names cannot be compared`; only an approved amendment covering the file lets the lock pass |
+
+The assertion and skip marker checks apply to every file, whatever its name source and hash. A `runner` -> `scan`
+transition of an unchanged file is recorded in `source_transitions` and printed as the warning
+`<file>: names source changed from runner to scan; test names are not compared`.
+
+Skip markers are counted on the compact code view (configuration reference, section 3.2). A file of a running bolt
+with a spaced form such as `it.skip (` gets a higher count at its next epoch, which is a skip marker violation; resolve
+it through a conflict and an amendment. The default patterns `.skipIf(` and `.runIf(` apply to bolts initialized after
+the change; a running bolt keeps the pattern list of its configuration snapshot.
+
+### 7.3 Known limitations
+
+The following cases are known and accepted; most of them fail closed (refused lock, scan fallback with a warning).
+
+| Area | Limitation | Effect |
+|------|------------|--------|
+| Go helpers | Utility packages are read only when they match the `go` profile `test_globs` (`**/testutil/**`, `**/testhelpers/**` by default) | A table test whose `t.Run` lives in a helper package outside `test_globs` is locked with the scanned names only, without `unresolved_titles`; add the package to `test_globs` |
+| Go helpers | Import paths written as raw string literals (`` import `x/testutil` ``) are not read | The importing test file is not made dynamic |
+| Go helpers | Utility packages are matched by the last path element | An unrelated package with the same last element causes one extra `go test` run |
+| Go run | A dynamic function that stops partway through its table loop reports some subtests | The reported names are locked; later epochs stay additive over them |
+| Go run | One widened function that fails without subtests, or a widened file excluded by build constraints | The whole file falls back to `scan` with a warning |
+| Go run | A test output line starting with `panic: ` | The package falls back to `scan` with a warning |
+| Scanner | In `.tsx` / `.jsx` files a JSX closing tag `</` is read as the start of a regex literal | Suite bounds of the file can be wrong, so `scan` names can lose a suite level |
+| Scanner | A `/` after a postfix `++` or `--` is read as the start of a regex literal | Same as above |
+| Scanner | Vitest title formatting (`$name`, `%s`) is not emulated | Such titles count in `unresolved_titles` |
+| Skip markers | Skip markers are counted per file, not per test | Moving a marker (`.skip`, `.skipIf(`) from one test to a locked test keeps the count and is not a violation |
+| Skip markers | A project pattern with a blank before `(` or around `.` never matches the compact view | Write patterns without blanks |
+| Conditional files | The all-conditional rule needs every scanned test to be conditionally skipped; unresolved titles or aliased test functions do not count | A changed runner-listed file of that kind is refused as `runner` -> `scan`; an amendment covers it |
+
+### 7.4 Re-lock after merging the base branch
+
+When the base branch is merged into the work branch of a bolt with a lock, the merge adds, changes or removes test files
+the bolt did not write, and the next green gate fails on its tamper step (exit code `4`, phase `awaiting-human`).
+`extension` and `amendment` do not cover such changes; the upstream form of `lock` does.
+
+Procedure:
+
+1. Merge the base branch (for example `dev`) into the work branch.
+2. `aidlc-gate lock --bolt <id> --upstream <ref> --approved-by <name>`, where `<ref>` is the merged ref
+   (`dev`, `origin/dev`, a full ref name or a commit id). Allowed in phases `awaiting-human` and `implementing`; the
+   phase does not change.
+3. After a tamper escalation: `aidlc-gate resume --bolt <id> --approved-by <name>` returns to `implementing`.
+4. `aidlc-gate green --bolt <id>` passes the tamper step against the new epoch.
+
+The command compares every test file matching `test_globs` with the previous epoch and checks each changed file against
+the commit `<ref>` resolves to:
+
+| Change | Accepted when | Refused message |
+|--------|---------------|-----------------|
+| added | the file exists in `<ref>` with the same bytes | `added file is absent from <ref>`, `added file differs from <ref>` |
+| modified | the file equals `<ref>:<path>`, or (hand-merged) it passes the additive check of the previous epoch (names, assertion count, skip markers, as for `extension`) | the additive messages of the file |
+| removed | the file is absent from `<ref>` and its path is known: it exists at `base_commit`, at the commit of an earlier `upstream` entry that lists it, or in the history of `<ref>` | `removed file is present in <ref>`, `removed file does not exist at the base commit <id>` |
+
+One refused file refuses the whole command with one message per file; nothing is written. Other refusals: no changed
+test file (`nothing to re-lock`), no lock yet, another phase, `--upstream` without `--approved-by` or the reverse, a ref
+that starts with `-` or names no commit (`unknown ref`), and a ref that matches several refs (`ambiguous ref`; give a
+full ref name or a commit id). The ambiguity check does not depend on `core.warnAmbiguousRefs` of the repository. Git
+runs as an argument array with the command timeout; there is no network access.
+
+On success the command writes only `verification/test-lock.json` and one `lock` history event in `state.json`
+(`lock_epoch` set, `updated` kept). The new epoch re-snapshots all test files and appends an entry to `amendments`:
+
+| Field | Value |
+|-------|-------|
+| `epoch` | previous epoch + 1 |
+| `kind` | `upstream` |
+| `ref` | `<ref>` as given |
+| `commit` | full commit id `<ref>` resolved to |
+| `approved_by` | `<name>` |
+| `files` | sorted paths of the accepted added, modified and removed files |
+
+Later tamper checks, extensions and upstream epochs compare against this snapshot. The form records a human approval:
+`aidlc-hook pre-tool-use` denies it inside role runs (section 12); plain `lock` is unchanged.
+
+Known limitations (deferred to a follow-up fix of the gate):
+
+| Area | Limitation |
+|------|------------|
+| Guard | The role-run guard matches literal words. A `lock` call is treated as upstream when an argument contains `upstream`, `$` or a backtick, but a `lock` word built by shell expansion (`$'lock'`, `{lock,}`) and `aidlc-gate` started through `env`, `npx`, `sudo` or another launcher are not recognized. The same holds for every human-only command |
+| Ref ancestry | `<ref>` is not checked to be an ancestor of `HEAD`, and a ref that contains commits of the bolt branch (for example `HEAD`) lets modified bolt tests through as "equal to the ref" without the additive check |
+| Removals | A removal is accepted when the path appears anywhere in the history of `<ref>`, including a bolt test re-created at a path the base branch once had |
+| Pathspecs | Paths are passed to `git ls-tree` and `git log` as ordinary pathspecs; glob characters in a test path can widen a match |
+
 ## 8. Green gate
 
 `aidlc-gate green --bolt <id>` runs these steps in order and records them in
@@ -195,8 +381,15 @@ The green report also carries signals for the functional verifier role. They are
 1. `tamper`: check of the test lock. Fail: exit code `4`.
 2. `build`, `typecheck`, `lint`: the profile commands of the same name. Fail: exit code `3`.
 3. `test`: full test suite. Fail: exit code `3` with the failing tests.
-4. `stability`: tests added or changed in the bolt run `thresholds.stability_runs` more times (default 3); any flip
-   fails the gate.
+4. `stability`: the tests of the bolt run `thresholds.stability_runs` more times (default 3); any flip fails the
+   gate. The tests of the bolt are the planned tests (criteria and properties) and the finding-linked tests
+   (`extensions`) of the traceability block in `vc-02-test-plan.md` that are present in the lock; other locked tests,
+   including test files changed by a merge of the base branch, are covered by the `test` step only. With no such test
+   the step is `n/a` with reason `no bolt tests`. A locked id that is absent from every rerun report is not flaky: it is listed under
+   `unreported_tests` of the green report with `reason: not-in-report` and the `names_source` of its lock entry, and
+   the step fails with `stability: locked tests not reported by the runner: <ids>; re-lock the test names or amend
+   them through aidlc-gate conflict`. An id that some reports contain with another status (skipped, pending, failed)
+   is flaky; a rerun without a report fails the step with `stability rerun <n> produced no test report`.
 5. `coverage`: the profile `coverage` command writes `lcov` (TypeScript) or a Go cover profile; it is intersected with
    the added and changed lines of `production_globs` since `base_commit`. Thresholds `changed_line_coverage` (default
    0.8) and, where the format has branches, `changed_branch_coverage` (default 0.75).
@@ -210,6 +403,10 @@ The green report also carries signals for the functional verifier role. They are
 On a pass the round counter advances and the phase becomes `verifying` (or `awaiting-human` once, when
 `checkpoints.implement: human`). On a failure the implementer gets the report and retries; the attempt that reaches
 `loop.max_green_attempts` (default 3) escalates with exit code `6`.
+
+The attempt number in a report file name is the next number after the highest existing report of the same gate in
+the round, also when `aidlc-gate resume` has reset the attempt counter, so an earlier report is never overwritten.
+`aidlc-gate report` lists every red and green attempt of every round.
 
 ## 9. Verify round
 
@@ -297,7 +494,7 @@ stateDiagram-v2
 ## 12. Checkpoints and escalation
 
 Human decisions are recorded with `--approved-by <name>` by the main session; `aidlc-hook pre-tool-use` denies
-`checkpoint`, `resume`, `budget`, `abort`, `finding accept` and `conflict resolve` inside role runs.
+`checkpoint`, `resume`, `budget`, `abort`, `finding accept`, `conflict resolve` and `lock --upstream` inside role runs.
 
 | Checkpoint | Stage | The human approves | Command on approval |
 |------------|-------|--------------------|---------------------|

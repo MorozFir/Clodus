@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-54b919639d44",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528",
+      "note": "a removed locked file is refused only when `<commit>:<path>` exists; the code behaves as the finding describes"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:34-35",
+      "note": "FR-1: 'a removed test file that is absent from `<ref>`' is accepted and re-snapshotted"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:26",
+      "note": "AC-3 (the cited rule) refuses only 'a removed file present in `<ref>`'"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:149-151",
+      "note": "the plan sentence is derived from AC-5 and the AC-2 additive check on hand-modified files; it adds no rule for removed files"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-3 requires refusing the removal of a locked test file that `<ref>` never contained. lock.ts:525-528 refuses a removal only when the file exists at the commit, which is exactly the rule FR-1 (requirements.md:34-35) states as accepted and the only removal case AC-3 (story line 26) refuses. The code meets the cited criterion as written; requiring proof that the ref deleted the file is a stricter rule than the spec, which is a decision for the bolt owner rather than a defect against AC-3."
+}

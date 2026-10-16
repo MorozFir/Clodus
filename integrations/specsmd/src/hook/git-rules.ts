@@ -16,7 +16,7 @@ import {
 import { classifyBranchName } from "../git/rules/branch-names.js";
 import { validateCommitMessage } from "../git/rules/commit-message.js";
 import type { Caller } from "./path-rules.js";
-import { parseCommandLine, type SimpleCommand } from "./shell.js";
+import { parseCommandLineOrdered, type SimpleCommand } from "./shell.js";
 import { ALLOW, deny, type Decision } from "./types.js";
 
 export interface GitContext {
@@ -31,7 +31,8 @@ type RuleId =
   | "force-push"
   | "commit-message"
   | "hooks-config"
-  | "human-only";
+  | "human-only"
+  | "unresolvable";
 
 const GIT_TIMEOUT_MS = 5000;
 const MAX_MESSAGE_FILE_BYTES = 1024 * 1024;
@@ -192,6 +193,9 @@ function lex(text: string): Lexed {
   let quoted = false;
   let digitsOnly = true;
   let pending: { heredoc: boolean; stripTabs: boolean } | null = null;
+  // EN: A heredoc was announced in the command under construction.
+  // RU: В строящейся команде объявлен heredoc.
+  let ownsDoc = false;
   let index = 0;
 
   const endWord = (): void => {
@@ -208,6 +212,7 @@ function lex(text: string): Lexed {
     digitsOnly = true;
     if (pending !== null) {
       if (pending.heredoc) {
+        ownsDoc = true;
         pendingDocs.push({
           delimiter: value,
           stripTabs: pending.stripTabs,
@@ -230,9 +235,12 @@ function lex(text: string): Lexed {
     while (words.length > 0 && RESERVED.has(words[0]?.value ?? "")) {
       words = words.slice(1);
     }
-    if (words.length > 0) {
+    // EN: A command without words that owns a heredoc stays in the list, so the heredoc is not given to the next command.
+    // RU: Команда без слов, владеющая heredoc, остается в списке, чтобы heredoc не достался следующей команде.
+    if (words.length > 0 || ownsDoc) {
       commands.push(words);
     }
+    ownsDoc = false;
     words = [];
   };
 
@@ -451,6 +459,20 @@ interface GitCall {
   // EN: A global option of an unknown form, possibly with a value: the subcommand cannot be told reliably.
   // RU: Глобальная опция неизвестной формы, возможно со значением: подкоманду нельзя определить надежно.
   readonly unresolved: boolean;
+  // EN: `git --help <sub>`, `git <sub> --help` or `git <sub> -h`: prints usage only.
+  // RU: `git --help <sub>`, `git <sub> --help` или `git <sub> -h`: только печатает справку.
+  readonly help: boolean;
+  // EN: Configuration given for one command by `-c <key>=<value>` and `--config-env <key>=<variable>`.
+  // RU: Конфигурация одной команды из `-c <ключ>=<значение>` и `--config-env <ключ>=<переменная>`.
+  readonly settings: readonly GlobalSetting[];
+}
+
+interface GlobalSetting {
+  readonly key: string;
+  readonly value: string | undefined;
+  // EN: The value names an environment variable (`--config-env`).
+  // RU: Значение - имя переменной окружения (`--config-env`).
+  readonly fromEnv: boolean;
 }
 
 interface Invocation {
@@ -515,24 +537,48 @@ const GLOBAL_EQUALS = [
 
 function parseGitCall(args: readonly string[]): GitCall {
   const dirs: string[] = [];
+  const settings: GlobalSetting[] = [];
   let redirected = false;
   let unresolved = false;
+  let help = false;
   let position = 0;
+  const addSetting = (text: string | undefined, fromEnv: boolean): void => {
+    if (text === undefined) {
+      return;
+    }
+    const equals = text.indexOf("=");
+    settings.push({
+      key: equals === -1 ? text : text.slice(0, equals),
+      value: equals === -1 ? undefined : text.slice(equals + 1),
+      fromEnv,
+    });
+  };
   while (position < args.length) {
     const arg = args[position] ?? "";
     if (arg === "-C") {
       dirs.push(args[position + 1] ?? "");
       position += 2;
+    } else if (arg === "-c" || arg === "--config-env") {
+      addSetting(args[position + 1], arg === "--config-env");
+      position += 2;
+    } else if (arg.startsWith("--config-env=")) {
+      addSetting(arg.slice("--config-env=".length), true);
+      position += 1;
     } else if (GLOBAL_WITH_VALUE.has(arg)) {
       redirected = redirected || arg === "--git-dir" || arg === "--work-tree";
       position += 2;
     } else if (arg.startsWith("--git-dir=") || arg.startsWith("--work-tree=")) {
       redirected = true;
       position += 1;
+    } else if (arg === "--exec-path" && position === args.length - 1) {
+      // EN: A bare query that prints the path; followed by a word it is an option of an unknown form.
+      // RU: Голый запрос, печатающий путь; перед другим словом это опция неизвестной формы.
+      position += 1;
     } else if (
       GLOBAL_FLAGS.has(arg) ||
       GLOBAL_EQUALS.some((prefix) => arg.startsWith(prefix))
     ) {
+      help = help || arg === "-h" || arg === "--help";
       position += 1;
     } else if (arg.startsWith("-")) {
       unresolved = true;
@@ -541,12 +587,15 @@ function parseGitCall(args: readonly string[]): GitCall {
       break;
     }
   }
+  const rest = args.slice(position + 1);
   return {
     sub: args[position] ?? "",
-    rest: args.slice(position + 1),
+    rest,
     dirs,
     redirected,
     unresolved,
+    help: help || rest[0] === "-h" || rest[0] === "--help",
+    settings,
   };
 }
 
@@ -638,7 +687,26 @@ function collect(
 ): Invocation[] {
   const found: Invocation[] = [];
   let cwd: string | null = start;
+  // EN: Scopes entered so far with the directory to restore when a scope ends: a `cd` inside a subshell, a pipeline
+  // EN: element or a background list does not change the directory of the commands after it.
+  // RU: Открытые области с каталогом, который восстанавливается при выходе: `cd` внутри подоболочки, элемента конвейера
+  // RU: или фонового списка не меняет каталог последующих команд.
+  const scopes: { id: number; saved: string | null }[] = [];
   for (const [index, command] of commands.entries()) {
+    const wanted = command.frames ?? [];
+    for (;;) {
+      const top = scopes[scopes.length - 1];
+      if (top === undefined || wanted.includes(top.id)) {
+        break;
+      }
+      cwd = top.saved;
+      scopes.pop();
+    }
+    for (const id of wanted) {
+      if (!scopes.some((scope) => scope.id === id)) {
+        scopes.push({ id, saved: cwd });
+      }
+    }
     const first = command.words[0];
     if (first === "cd" || first === "pushd" || first === "popd") {
       cwd = nextDirectory(cwd, command.words);
@@ -650,6 +718,11 @@ function collect(
     }
     if (tool.tool === "git") {
       const git = parseGitCall(tool.args);
+      if (git.help && !git.unresolved) {
+        // EN: A help request prints usage and changes nothing: it is no push, commit or other classified call.
+        // RU: Запрос справки только печатает текст и ничего не меняет: это не push, commit и не другой проверяемый вызов.
+        continue;
+      }
       found.push({
         command,
         index,
@@ -827,7 +900,11 @@ async function localBranchExists(dir: string, name: string): Promise<boolean> {
   try {
     const result = await exec(
       ["git", "show-ref", "--verify", "--quiet", `${BRANCH_PREFIX}${name}`],
-      { cwd: dir, timeoutMs: GIT_TIMEOUT_MS },
+      {
+        cwd: dir,
+        timeoutMs: GIT_TIMEOUT_MS,
+        env: { GIT_DIR: undefined, GIT_WORK_TREE: undefined },
+      },
     );
     return result.status === 0;
   } catch {
@@ -839,8 +916,59 @@ function changesBranch(git: GitCall): boolean {
   return (
     git.sub === "checkout" ||
     git.sub === "switch" ||
+    (git.sub === "symbolic-ref" && symbolicTarget(git.rest) !== undefined) ||
     (git.sub === "branch" && branchForm(git.rest).mode === "move")
   );
+}
+
+// EN: `gh pr checkout` switches to a branch whose name the line does not give.
+// RU: `gh pr checkout` переключает на ветку, имя которой в строке не указано.
+function ghSwitches(inv: Invocation): boolean {
+  if (inv.tool !== "gh") {
+    return false;
+  }
+  const positional = ghPositional(inv.args);
+  return positional.some(
+    (word, at) =>
+      word === "pr" &&
+      (positional[at + 1] === "checkout" || positional[at + 1] === "co"),
+  );
+}
+
+// EN: Ref that `git symbolic-ref HEAD <ref>` points HEAD at, or `undefined` for a read or a delete.
+// RU: Ссылка, на которую `git symbolic-ref HEAD <ref>` направляет HEAD, либо `undefined` для чтения и удаления.
+function symbolicTarget(rest: readonly string[]): string | undefined {
+  const positional: string[] = [];
+  for (let position = 0; position < rest.length; position += 1) {
+    const arg = rest[position] ?? "";
+    if (arg === "-m") {
+      position += 1;
+    } else if (arg === "-d" || arg === "--delete") {
+      return undefined;
+    } else if (!arg.startsWith("-")) {
+      positional.push(arg);
+    }
+  }
+  return positional[0] === "HEAD" ? positional[1] : undefined;
+}
+
+// EN: Branch operand of `git checkout` / `git switch`: the first operand, except that `checkout <tree> <path>...` and
+// EN: `checkout <tree> -- <path>...` restore paths and switch nothing, while `checkout <branch> --` switches.
+// RU: Операнд-ветка `git checkout` / `git switch`: первый операнд; `checkout <tree> <path>...` и
+// RU: `checkout <tree> -- <path>...` восстанавливают пути и ничего не переключают, а `checkout <branch> --` переключает.
+function switchTarget(git: GitCall): string | undefined {
+  const dashAt = git.rest.indexOf("--");
+  const before = dashAt === -1 ? git.rest : git.rest.slice(0, dashAt);
+  const operands = operandsOf(before);
+  if (git.sub === "checkout") {
+    if (dashAt !== -1 && dashAt < git.rest.length - 1) {
+      return undefined;
+    }
+    if (dashAt === -1 && operands.length >= 2) {
+      return undefined;
+    }
+  }
+  return operands[0];
 }
 
 // EN: Branch after a switching command, or `null` when it does not change the branch.
@@ -852,21 +980,38 @@ async function branchAfter(
   if (git.sub === "branch") {
     return SWITCHED;
   }
+  if (git.sub === "symbolic-ref") {
+    const ref = symbolicTarget(git.rest);
+    if (ref === undefined) {
+      return null;
+    }
+    return ref.startsWith(BRANCH_PREFIX) && !DYNAMIC_TEXT.test(ref)
+      ? { kind: "branch", name: ref.slice(BRANCH_PREFIX.length) }
+      : SWITCHED;
+  }
   const names = createdNames(git);
   const [created] = names;
   if (created !== undefined) {
     return { kind: "branch", name: created };
   }
-  if (git.rest.some((arg) => arg === "--detach" || arg === "-d")) {
+  const universe = git.sub === "switch" ? SWITCH_OPTIONS : CHECKOUT_OPTIONS;
+  const named = (full: string): boolean =>
+    git.rest
+      .slice(
+        0,
+        git.rest.indexOf("--") === -1 ? undefined : git.rest.indexOf("--"),
+      )
+      .some(
+        (arg) =>
+          arg.startsWith("--") && longOption(arg, universe).name === full,
+      );
+  if (git.rest.some((arg) => arg === "-d") || named("--detach")) {
     return { kind: "detached" };
   }
-  if (
-    git.rest.includes("--") ||
-    git.rest.some((arg) => arg === "-p" || arg === "--patch")
-  ) {
+  if (git.rest.some((arg) => arg === "-p") || named("--patch")) {
     return null;
   }
-  const [target] = operandsOf(git.rest);
+  const target = switchTarget(git);
   if (target === undefined) {
     return null;
   }
@@ -886,7 +1031,11 @@ async function trackSwitches(
   run: Run,
   invocations: readonly Invocation[],
 ): Promise<void> {
-  if (!invocations.some((inv) => inv.git !== null && changesBranch(inv.git))) {
+  if (
+    !invocations.some(
+      (inv) => (inv.git !== null && changesBranch(inv.git)) || ghSwitches(inv),
+    )
+  ) {
     return;
   }
   const effective = new Map<Invocation, Branch>();
@@ -895,6 +1044,7 @@ async function trackSwitches(
   for (const inv of invocations) {
     const git = inv.git;
     if (git === null) {
+      tainted = tainted || ghSwitches(inv);
       continue;
     }
     const key = inv.dir === null ? null : await repositoryKey(inv.dir);
@@ -926,12 +1076,309 @@ async function trackSwitches(
 const isLong = (name: string, full: string, min: number): boolean =>
   name.length >= min && full.startsWith(name);
 
-// EN: Values of the options `short` (letters, also in clusters) and `long` of a checkout-like command.
-// RU: Значения опций `short` (буквы, в том числе в кластерах) и `long` команды вида checkout.
+// EN: Long options of the parsed subcommands, as git(1) lists them; an abbreviation that starts exactly one of them
+// EN: selects it, as in git. A `--no-` prefix negates an option of the list.
+// RU: Длинные опции разбираемых подкоманд, как их перечисляет git(1); сокращение, с которого начинается ровно одна из
+// RU: них, выбирает ее, как в git. Префикс `--no-` отрицает опцию списка.
+const SWITCH_OPTIONS = [
+  "--conflict",
+  "--create",
+  "--detach",
+  "--discard-changes",
+  "--force",
+  "--force-create",
+  "--guess",
+  "--help",
+  "--ignore-other-worktrees",
+  "--merge",
+  "--orphan",
+  "--overwrite-ignore",
+  "--progress",
+  "--quiet",
+  "--recurse-submodules",
+  "--track",
+];
+const CHECKOUT_OPTIONS = [
+  ...SWITCH_OPTIONS.filter((name) => name !== "--create"),
+  "--ignore-skip-worktree-bits",
+  "--no-overlay",
+  "--overlay",
+  "--patch",
+  "--pathspec-file-nul",
+  "--pathspec-from-file",
+  "--ours",
+  "--theirs",
+];
+const BRANCH_OPTIONS = [
+  "--abbrev",
+  "--all",
+  "--color",
+  "--column",
+  "--contains",
+  "--copy",
+  "--create-reflog",
+  "--delete",
+  "--edit-description",
+  "--force",
+  "--format",
+  "--help",
+  "--ignore-case",
+  "--list",
+  "--merged",
+  "--move",
+  "--no-abbrev",
+  "--no-color",
+  "--no-column",
+  "--no-contains",
+  "--no-merged",
+  "--no-track",
+  "--omit-empty",
+  "--points-at",
+  "--quiet",
+  "--recurse-submodules",
+  "--remotes",
+  "--set-upstream",
+  "--set-upstream-to",
+  "--show-current",
+  "--sort",
+  "--track",
+  "--unset-upstream",
+  "--verbose",
+];
+const REBASE_OPTIONS = [
+  "--abort",
+  "--allow-empty-message",
+  "--apply",
+  "--autosquash",
+  "--autostash",
+  "--committer-date-is-author-date",
+  "--continue",
+  "--edit-todo",
+  "--empty",
+  "--exec",
+  "--force-rebase",
+  "--fork-point",
+  "--gpg-sign",
+  "--help",
+  "--ignore-date",
+  "--ignore-whitespace",
+  "--interactive",
+  "--keep-base",
+  "--keep-empty",
+  "--merge",
+  "--no-ff",
+  "--no-stat",
+  "--no-verify",
+  "--onto",
+  "--preserve-merges",
+  "--quiet",
+  "--quit",
+  "--rebase-merges",
+  "--reapply-cherry-picks",
+  "--reschedule-failed-exec",
+  "--rerere-autoupdate",
+  "--reset-author-date",
+  "--root",
+  "--show-current-patch",
+  "--signoff",
+  "--skip",
+  "--stat",
+  "--strategy",
+  "--strategy-option",
+  "--update-refs",
+  "--verbose",
+  "--verify",
+  "--whitespace",
+];
+const CONFIG_OPTIONS = [
+  "--add",
+  "--all",
+  "--blob",
+  "--bool",
+  "--bool-or-int",
+  "--bool-or-str",
+  "--comment",
+  "--default",
+  "--edit",
+  "--expiry-date",
+  "--file",
+  "--fixed-value",
+  "--get",
+  "--get-all",
+  "--get-color",
+  "--get-colorbool",
+  "--get-regexp",
+  "--get-urlmatch",
+  "--global",
+  "--help",
+  "--includes",
+  "--int",
+  "--list",
+  "--local",
+  "--name-only",
+  "--null",
+  "--path",
+  "--regexp",
+  "--remove-section",
+  "--rename-section",
+  "--replace-all",
+  "--show-origin",
+  "--show-scope",
+  "--system",
+  "--type",
+  "--unset",
+  "--unset-all",
+  "--url",
+  "--value",
+  "--worktree",
+];
+const PUSH_OPTIONS = [
+  "--all",
+  "--atomic",
+  "--branches",
+  "--delete",
+  "--dry-run",
+  "--exec",
+  "--follow-tags",
+  "--force",
+  "--force-if-includes",
+  "--force-with-lease",
+  "--help",
+  "--ipv4",
+  "--ipv6",
+  "--mirror",
+  "--no-verify",
+  "--porcelain",
+  "--progress",
+  "--prune",
+  "--push-option",
+  "--quiet",
+  "--receive-pack",
+  "--recurse-submodules",
+  "--repo",
+  "--set-upstream",
+  "--signed",
+  "--tags",
+  "--thin",
+  "--verbose",
+  "--verify",
+];
+const COMMIT_OPTIONS = [
+  "--all",
+  "--allow-empty",
+  "--allow-empty-message",
+  "--amend",
+  "--author",
+  "--branch",
+  "--cleanup",
+  "--date",
+  "--dry-run",
+  "--edit",
+  "--file",
+  "--fixup",
+  "--gpg-sign",
+  "--help",
+  "--include",
+  "--interactive",
+  "--long",
+  "--message",
+  "--no-post-rewrite",
+  "--no-status",
+  "--no-verify",
+  "--null",
+  "--only",
+  "--patch",
+  "--pathspec-file-nul",
+  "--pathspec-from-file",
+  "--porcelain",
+  "--quiet",
+  "--reedit-message",
+  "--reset-author",
+  "--reuse-message",
+  "--short",
+  "--signoff",
+  "--squash",
+  "--status",
+  "--template",
+  "--trailer",
+  "--untracked-files",
+  "--verbose",
+  "--verify",
+];
+const OPTION_UNIVERSES: Readonly<Record<string, readonly string[]>> = {
+  switch: SWITCH_OPTIONS,
+  checkout: CHECKOUT_OPTIONS,
+  branch: BRANCH_OPTIONS,
+  rebase: REBASE_OPTIONS,
+};
+
+// EN: Full name of the long option `raw` (`--name` without a value): spelled in full, or an abbreviation of exactly one
+// EN: option of `options`; `null` for an unknown or an ambiguous name.
+// RU: Полное имя длинной опции `raw` (`--имя` без значения): записанной полностью либо сокращением ровно одной опции
+// RU: из `options`; `null` для неизвестного или неоднозначного имени.
+function resolveLongName(
+  raw: string,
+  options: readonly string[],
+): string | null {
+  if (options.includes(raw)) {
+    return raw;
+  }
+  if (raw.length <= 2) {
+    return null;
+  }
+  const found = options.filter((name) => name.startsWith(raw));
+  if (found.length === 1) {
+    return found[0] ?? null;
+  }
+  if (found.length === 0 && raw.startsWith("--no-")) {
+    const positive = resolveLongName(`--${raw.slice(5)}`, options);
+    return positive === null ? null : `--no-${positive.slice(2)}`;
+  }
+  return null;
+}
+
+interface LongOption {
+  readonly name: string | null;
+  // EN: Text after `=`, or `undefined` when the option has no attached value.
+  // RU: Текст после `=` либо `undefined`, если у опции нет присоединенного значения.
+  readonly value: string | undefined;
+}
+
+function longOption(arg: string, options: readonly string[]): LongOption {
+  const equals = arg.indexOf("=");
+  return {
+    name: resolveLongName(equals === -1 ? arg : arg.slice(0, equals), options),
+    value: equals === -1 ? undefined : arg.slice(equals + 1),
+  };
+}
+
+// EN: Long options before `--` that name no option of the list or an ambiguous abbreviation.
+// RU: Длинные опции до `--`, не называющие опцию списка либо являющиеся неоднозначным сокращением.
+function unclearOptions(
+  args: readonly string[],
+  options: readonly string[],
+): string[] {
+  const result: string[] = [];
+  for (const arg of args) {
+    if (arg === "--") {
+      break;
+    }
+    if (arg.startsWith("--") && longOption(arg, options).name === null) {
+      result.push(arg);
+    }
+  }
+  return result;
+}
+
+// EN: Values of the options `short` (letters, also in clusters) and `long` of a checkout-like command; long options may be
+// EN: abbreviated within `universe`.
+// RU: Значения опций `short` (буквы, в том числе в кластерах) и `long` команды вида checkout; длинные опции могут быть
+// RU: сокращены в пределах `universe`.
 function optionValues(
   args: readonly string[],
   short: readonly string[],
   long: readonly string[],
+  universe: readonly string[] = long,
 ): string[] {
   const values: string[] = [];
   for (let position = 0; position < args.length; position += 1) {
@@ -940,12 +1387,10 @@ function optionValues(
       break;
     }
     if (arg.startsWith("--")) {
-      const equals = arg.indexOf("=");
-      const name = equals === -1 ? arg : arg.slice(0, equals);
-      if (long.includes(name)) {
-        const value =
-          equals === -1 ? args[position + 1] : arg.slice(equals + 1);
-        if (equals === -1) {
+      const option = longOption(arg, universe);
+      if (option.name !== null && long.includes(option.name)) {
+        const value = option.value ?? args[position + 1];
+        if (option.value === undefined) {
           position += 1;
         }
         if (value !== undefined) {
@@ -1022,7 +1467,7 @@ function branchForm(rest: readonly string[]): BranchForm {
       break;
     }
     if (arg.startsWith("--")) {
-      const name = arg.split("=")[0] ?? arg;
+      const { name } = longOption(arg, BRANCH_OPTIONS);
       if (name === "--delete") {
         mode = "delete";
       } else if (name === "--move") {
@@ -1031,7 +1476,7 @@ function branchForm(rest: readonly string[]): BranchForm {
         mode = "copy";
       } else if (name === "--force") {
         force = true;
-      } else if (BRANCH_LISTING_LONG.some((item) => isLong(name, item, 4))) {
+      } else if (name !== null && BRANCH_LISTING_LONG.includes(name)) {
         listing = true;
       }
     } else if (arg.startsWith("-") && arg.length > 1) {
@@ -1064,13 +1509,14 @@ function branchForm(rest: readonly string[]): BranchForm {
 function createdNames(git: GitCall): string[] {
   const { sub, rest } = git;
   if (sub === "checkout") {
-    return optionValues(rest, ["b", "B"], ["--orphan"]);
+    return optionValues(rest, ["b", "B"], ["--orphan"], CHECKOUT_OPTIONS);
   }
   if (sub === "switch") {
     return optionValues(
       rest,
       ["c", "C"],
       ["--create", "--force-create", "--orphan"],
+      SWITCH_OPTIONS,
     );
   }
   if (sub === "branch") {
@@ -1132,11 +1578,19 @@ function pushForm(rest: readonly string[]): PushForm {
       operands.push(...rest.slice(position + 1));
       break;
     }
-    if (PUSH_WITH_VALUE.has(arg)) {
-      repo = repo || arg === "--repo";
+    const option = arg.startsWith("--") ? longOption(arg, PUSH_OPTIONS) : null;
+    if (
+      option !== null &&
+      option.value === undefined &&
+      option.name !== null &&
+      PUSH_WITH_VALUE.has(option.name)
+    ) {
+      repo = repo || option.name === "--repo";
       position += 1;
-    } else if (arg.startsWith("--")) {
-      const name = arg.split("=")[0] ?? arg;
+    } else if (arg === "-o") {
+      position += 1;
+    } else if (option !== null) {
+      const name = option.name ?? arg;
       repo = repo || name === "--repo";
       force =
         force ||
@@ -1329,34 +1783,156 @@ async function checkPush(
 }
 
 const REBASE_WITH_VALUE = new Set([
-  "--onto",
   "-s",
-  "--strategy",
   "-X",
-  "--strategy-option",
   "-x",
+  "--onto",
+  "--strategy",
+  "--strategy-option",
   "--exec",
+  "--empty",
+  "--whitespace",
 ]);
+const TRUE_VALUE = /^(?:true|yes|on|1)$/i;
 
-// EN: `git rebase <upstream> <branch>` switches to <branch> and rewrites it: the branch operand when it is protected.
-// RU: `git rebase <upstream> <branch>` переключается на <branch> и переписывает ее: операнд-ветка, если она защищена.
-function rebasedProtected(
-  rest: readonly string[],
-  config: GitConfig,
-): string | undefined {
+interface RebaseForm {
+  // EN: The branch operand that `git rebase` switches to and rewrites.
+  // RU: Операнд-ветка, на которую `git rebase` переключается и которую переписывает.
+  readonly branch: string | undefined;
+  // EN: `--update-refs` (or `rebase.updateRefs=true` given with `-c`) is in effect: other branches are moved too.
+  // RU: Действует `--update-refs` (или `rebase.updateRefs=true` из `-c`): двигаются и другие ветки.
+  readonly updateRefs: boolean;
+}
+
+// EN: `git rebase [<upstream> [<branch>]]`; with `--root` there is no upstream, so the first operand is the branch.
+// RU: `git rebase [<upstream> [<branch>]]`; с `--root` upstream нет, поэтому первый операнд - ветка.
+function rebaseForm(git: GitCall): RebaseForm {
   const operands: string[] = [];
-  for (let position = 0; position < rest.length; position += 1) {
-    const arg = rest[position] ?? "";
-    if (REBASE_WITH_VALUE.has(arg)) {
+  let root = false;
+  let flag: boolean | undefined;
+  for (let position = 0; position < git.rest.length; position += 1) {
+    const arg = git.rest[position] ?? "";
+    if (arg === "--") {
+      operands.push(...git.rest.slice(position + 1));
+      break;
+    }
+    if (arg.startsWith("--")) {
+      const { name, value } = longOption(arg, REBASE_OPTIONS);
+      root = root || name === "--root";
+      if (name === "--update-refs") {
+        flag = true;
+      } else if (name === "--no-update-refs") {
+        flag = false;
+      }
+      if (name !== null && value === undefined && REBASE_WITH_VALUE.has(name)) {
+        position += 1;
+      }
+    } else if (REBASE_WITH_VALUE.has(arg)) {
       position += 1;
     } else if (!arg.startsWith("-")) {
       operands.push(arg);
     }
   }
-  const branch = operands[1];
-  return branch !== undefined && config.protected_branches.includes(branch)
-    ? branch
-    : undefined;
+  const configured = git.settings.some(
+    (setting) =>
+      setting.key.toLowerCase() === "rebase.updaterefs" &&
+      (setting.fromEnv ||
+        setting.value === undefined ||
+        TRUE_VALUE.test(setting.value) ||
+        DYNAMIC_TEXT.test(setting.value)),
+  );
+  return {
+    branch: operands[root ? 0 : 1],
+    updateRefs: flag ?? configured,
+  };
+}
+
+// EN: Short name of a branch ref given as `refs/heads/<name>`, `heads/<name>` or `<name>`.
+// RU: Короткое имя ветки, записанной как `refs/heads/<имя>`, `heads/<имя>` или `<имя>`.
+const branchName = (ref: string): string =>
+  ref.replace(/^(?:refs\/)?heads\//, "");
+
+// EN: Why `git update-ref` would change a protected branch, or `null`.
+// RU: Почему `git update-ref` изменил бы защищенную ветку, либо `null`.
+async function updateRefProblem(
+  run: Run,
+  inv: Invocation,
+  git: GitCall,
+  config: GitConfig,
+): Promise<string | null> {
+  if (git.rest.some((arg) => arg === "--stdin")) {
+    return "git update-ref --stdin takes the refs from standard input and cannot be inspected";
+  }
+  const positional: string[] = [];
+  for (let position = 0; position < git.rest.length; position += 1) {
+    const arg = git.rest[position] ?? "";
+    if (arg === "-m") {
+      position += 1;
+    } else if (!arg.startsWith("-")) {
+      positional.push(arg);
+    }
+  }
+  const [ref] = positional;
+  if (ref === undefined) {
+    return null;
+  }
+  if (DYNAMIC_TEXT.test(ref)) {
+    return "git update-ref names a ref that is not statically known";
+  }
+  if (ref === "HEAD") {
+    const current = await branchOf(run, inv);
+    if (current.kind === "unknown") {
+      return `git update-ref HEAD changes the current branch and it cannot be determined (${current.why})`;
+    }
+    return current.kind === "branch" &&
+      config.protected_branches.includes(current.name)
+      ? `git update-ref HEAD would change the protected branch "${current.name}"`
+      : null;
+  }
+  const isBranchRef = ref.startsWith(BRANCH_PREFIX) || ref.startsWith("heads/");
+  return isBranchRef && config.protected_branches.includes(branchName(ref))
+    ? `git update-ref would change the protected branch "${branchName(ref)}"`
+    : null;
+}
+
+// EN: Why `git fetch` would write a protected local branch through the destination of a refspec, or `null`.
+// RU: Почему `git fetch` записал бы защищенную локальную ветку через назначение refspec, либо `null`.
+function fetchProblem(git: GitCall, config: GitConfig): string | null {
+  // EN: The first operand is the remote (or a repository URL, which may hold a colon).
+  // RU: Первый операнд - remote (или URL репозитория, в котором может быть двоеточие).
+  const specs = operandsOf(git.rest).slice(1);
+  for (const raw of specs) {
+    const spec = raw.startsWith("+") ? raw.slice(1) : raw;
+    const colon = spec.lastIndexOf(":");
+    if (colon === -1) {
+      continue;
+    }
+    const destination = spec.slice(colon + 1);
+    if (destination.includes("*")) {
+      if (
+        destination === "*" ||
+        destination.startsWith(BRANCH_PREFIX) ||
+        destination.startsWith("heads/")
+      ) {
+        return "git fetch with a wildcard destination can update a protected branch";
+      }
+      continue;
+    }
+    if (DYNAMIC_TEXT.test(destination)) {
+      return "git fetch names a destination that is not statically known";
+    }
+    const isBranchRef =
+      destination.startsWith(BRANCH_PREFIX) ||
+      destination.startsWith("heads/") ||
+      !destination.startsWith("refs/");
+    if (
+      isBranchRef &&
+      config.protected_branches.includes(branchName(destination))
+    ) {
+      return `git fetch would write the protected branch "${branchName(destination)}"`;
+    }
+  }
+  return null;
 }
 
 async function checkProtected(
@@ -1367,16 +1943,15 @@ async function checkProtected(
   if (git === null) {
     return null;
   }
-  if (git.unresolved) {
-    // EN: No rule id: the rule that applies is unknown while the subcommand is unknown.
-    // RU: Без идентификатора правила: пока подкоманда неизвестна, неизвестно и применимое правило.
-    return deny(
-      `git guard: the git subcommand cannot be determined because of a global option of an unknown form: ${shown(inv.command.words)}; put the subcommand right after known global options`,
-    );
-  }
   const { sub, rest } = git;
   const guarded = GUARDED_SUBS.has(sub);
-  if (!guarded && sub !== "branch" && sub !== "push") {
+  if (
+    !guarded &&
+    sub !== "branch" &&
+    sub !== "push" &&
+    sub !== "update-ref" &&
+    sub !== "fetch"
+  ) {
     return null;
   }
   const loaded = await configOf(run);
@@ -1388,12 +1963,30 @@ async function checkProtected(
   }
   const { config } = loaded;
   let reason: string | null = null;
+  const rebase = sub === "rebase" ? rebaseForm(git) : undefined;
+  const rebased =
+    rebase?.branch !== undefined &&
+    config.protected_branches.includes(rebase.branch)
+      ? rebase.branch
+      : undefined;
+  // EN: `git pull` hands its refspecs to fetch, so a protected destination is refused like in fetch.
+  // RU: `git pull` передает refspec в fetch, поэтому защищенное назначение запрещается так же, как у fetch.
+  const pulled = sub === "pull" ? fetchProblem(git, config) : null;
   if (sub === "branch") {
     reason = await checkBranchRefs(run, inv, git, config);
   } else if (sub === "push") {
     reason = await checkPush(run, inv, git, config);
-  } else if (sub === "rebase" && rebasedProtected(rest, config) !== undefined) {
-    reason = `git rebase would rewrite the protected branch "${rebasedProtected(rest, config) ?? ""}"`;
+  } else if (sub === "update-ref") {
+    reason = await updateRefProblem(run, inv, git, config);
+  } else if (sub === "fetch") {
+    reason = fetchProblem(git, config);
+  } else if (pulled !== null) {
+    reason = pulled;
+  } else if (rebased !== undefined) {
+    reason = `git rebase would rewrite the protected branch "${rebased}"`;
+  } else if (rebase?.updateRefs === true) {
+    reason =
+      "git rebase --update-refs moves every branch that points into the rebased commits, protected branches included";
   } else {
     const current = await branchOf(run, inv);
     if (current.kind === "unknown") {
@@ -1415,6 +2008,106 @@ async function checkProtected(
     : denial(
         "protected-branch",
         `${reason}: ${shown(inv.command.words)}; protected branches (${config.protected_branches.join(", ")}) change only through a merge request, a fast-forward to ${config.remote}/<branch> is allowed`,
+      );
+}
+
+// ---------------------------------------------------------------------------
+// EN: Rule unresolvable.  RU: Правило unresolvable.
+// ---------------------------------------------------------------------------
+
+const unresolvable = (inv: Invocation, text: string): Decision =>
+  denial(
+    "unresolvable",
+    `${text}: ${shown(inv.command.words)}; write the subcommand and the branch literally so the line can be checked`,
+  );
+
+// EN: The dynamic branch operand of `git rebase`, or of `git branch` when it deletes, moves, copies or forces a branch.
+// RU: Динамический операнд-ветка `git rebase` либо `git branch`, когда он удаляет, переименовывает, копирует или принудительно меняет ветку.
+function dynamicBranchOperand(git: GitCall): string | undefined {
+  if (git.sub === "rebase") {
+    const branch = rebaseForm(git).branch;
+    return branch !== undefined && DYNAMIC_TEXT.test(branch)
+      ? branch
+      : undefined;
+  }
+  if (git.sub === "branch") {
+    const form = branchForm(git.rest);
+    // EN: Only the operands that name a branch git changes are tested, not a start point or a copy source.
+    // RU: Проверяются только операнды, называющие изменяемую git ветку, но не начальная точка и не источник копии.
+    const changed =
+      form.mode === "list"
+        ? []
+        : form.mode === "create"
+          ? form.operands.slice(0, 1)
+          : form.mode === "copy"
+            ? form.operands.slice(-1)
+            : form.operands;
+    return changed.find((name) => DYNAMIC_TEXT.test(name));
+  }
+  return undefined;
+}
+
+// EN: A git line is denied when its subcommand, the branch operand of a switching command or an option that decides over a
+// EN: protected branch cannot be resolved statically.
+// RU: Строка git запрещается, если подкоманду, операнд-ветку переключающей команды или опцию, влияющую на защищенную ветку,
+// RU: нельзя определить статически.
+async function checkResolvable(
+  run: Run,
+  inv: Invocation,
+): Promise<Decision | null> {
+  const git = inv.git;
+  if (git === null) {
+    return null;
+  }
+  if (git.unresolved) {
+    return unresolvable(
+      inv,
+      "the git subcommand cannot be determined because of a global option of an unknown form",
+    );
+  }
+  if (DYNAMIC_TEXT.test(git.sub)) {
+    return unresolvable(
+      inv,
+      "the git subcommand is produced by an expansion and is not known before the shell runs",
+    );
+  }
+  if (git.sub === "checkout" || git.sub === "switch") {
+    const target = switchTarget(git);
+    if (target !== undefined && DYNAMIC_TEXT.test(target)) {
+      return unresolvable(
+        inv,
+        `the branch operand ${JSON.stringify(target)} is produced by an expansion and is not known before the shell runs`,
+      );
+    }
+  }
+  const dynamicBranch = dynamicBranchOperand(git);
+  if (dynamicBranch !== undefined) {
+    return unresolvable(
+      inv,
+      `the branch operand ${JSON.stringify(dynamicBranch)} is produced by an expansion and is not known before the shell runs`,
+    );
+  }
+  const universe = OPTION_UNIVERSES[git.sub];
+  if (universe === undefined) {
+    return null;
+  }
+  const unclear = unclearOptions(git.rest, universe);
+  if (unclear.length === 0) {
+    return null;
+  }
+  const loaded = await configOf(run);
+  const protectedNames =
+    "config" in loaded ? loaded.config.protected_branches : [];
+  const hit = operandsOf(git.rest).find(
+    (operand) =>
+      DYNAMIC_TEXT.test(operand) ||
+      protectedNames.includes(branchName(operand)),
+  );
+  return hit === undefined
+    ? null
+    : unresolvable(
+        inv,
+        `the option ${unclear.join(" ")} is unknown or ambiguous and the operand "${hit}" may be a protected branch`,
       );
 }
 
@@ -1491,14 +2184,15 @@ function matchLex(run: Run, inv: Invocation): number | null {
   const firstDynamic = parsed.findIndex((word) => DYNAMIC_TEXT.test(word));
   let found: number | null = null;
   for (const [number, candidate] of lexedOf(run).commands.entries()) {
-    if (run.usedCommands.has(number) || candidate.length <= firstDynamic) {
+    if (
+      run.usedCommands.has(number) ||
+      candidate.length !== parsed.length ||
+      candidate.length <= firstDynamic
+    ) {
       continue;
     }
     const same = parsed.every(
-      (value, at) =>
-        DYNAMIC_TEXT.test(value) ||
-        at >= candidate.length ||
-        candidate[at]?.value === value,
+      (value, at) => DYNAMIC_TEXT.test(value) || candidate[at]?.value === value,
     );
     if (same) {
       run.usedCommands.add(number);
@@ -1531,12 +2225,28 @@ interface Source {
   readonly word: Word;
 }
 
+interface CommitSources {
+  readonly sources: Source[];
+  // EN: Value of `--cleanup`, when given.
+  // RU: Значение `--cleanup`, если оно задано.
+  readonly cleanup: Word | undefined;
+  // EN: `-e` or `--edit` is in effect: git opens the editor and applies the cleanup of the editor session.
+  // RU: Действует `-e` или `--edit`: git открывает редактор и применяет очистку сеанса редактора.
+  readonly edit: boolean;
+  // EN: An option that takes a message source has no value (for example `-F` followed by a process substitution).
+  // RU: У опции, задающей источник сообщения, нет значения (например, `-F` перед подстановкой процесса).
+  readonly missing: boolean;
+}
+
 const COMMIT_VALUE_LETTERS = new Set(["m", "F", "C", "c", "t", "S", "u"]);
 
-// EN: Message sources of `git commit`: `-m`, `-F` (also in short clusters and abbreviations) and `--trailer`.
-// RU: Источники сообщения `git commit`: `-m`, `-F` (в том числе в кластерах и сокращениях) и `--trailer`.
-function commitSources(args: readonly Word[]): Source[] {
+// EN: Message sources of `git commit`: `-m`, `-F` (also in short clusters and abbreviations), `--trailer` and `--cleanup`.
+// RU: Источники сообщения `git commit`: `-m`, `-F` (в том числе в кластерах и сокращениях), `--trailer` и `--cleanup`.
+function commitSources(args: readonly Word[]): CommitSources {
   const sources: Source[] = [];
+  let cleanup: Word | undefined;
+  let missing = false;
+  let edit = false;
   for (let position = 0; position < args.length; position += 1) {
     const word = args[position];
     const arg = word?.value ?? "";
@@ -1544,30 +2254,44 @@ function commitSources(args: readonly Word[]): Source[] {
       break;
     }
     if (arg.startsWith("--")) {
-      const equals = arg.indexOf("=");
-      const name = equals === -1 ? arg : arg.slice(0, equals);
-      const kind = isLong(name, "--message", 4)
-        ? "text"
-        : isLong(name, "--file", 5)
-          ? "file"
-          : isLong(name, "--trailer", 4)
-            ? "trailer"
-            : null;
+      const { name, value: attached } = longOption(arg, COMMIT_OPTIONS);
+      if (name === "--edit") {
+        edit = true;
+      } else if (name === "--no-edit") {
+        edit = false;
+      }
+      const kind =
+        name === "--message"
+          ? "text"
+          : name === "--file"
+            ? "file"
+            : name === "--trailer"
+              ? "trailer"
+              : name === "--cleanup"
+                ? "cleanup"
+                : null;
       if (kind !== null) {
         let value: Word | undefined;
-        if (equals === -1) {
+        if (attached === undefined) {
           position += 1;
           value = args[position];
         } else {
-          value = { value: arg.slice(equals + 1), dynamic: word.dynamic };
+          value = { value: attached, dynamic: word.dynamic };
         }
-        if (value !== undefined) {
+        if (value === undefined) {
+          missing = true;
+        } else if (kind === "cleanup") {
+          cleanup = value;
+        } else {
           sources.push({ kind, word: value });
         }
       }
     } else if (arg.startsWith("-") && arg.length > 1) {
       for (let at = 1; at < arg.length; at += 1) {
         const letter = arg.charAt(at);
+        if (letter === "e") {
+          edit = true;
+        }
         if (!COMMIT_VALUE_LETTERS.has(letter)) {
           continue;
         }
@@ -1580,7 +2304,9 @@ function commitSources(args: readonly Word[]): Source[] {
           } else {
             value = { value: attached, dynamic: word.dynamic };
           }
-          if (value !== undefined) {
+          if (value === undefined) {
+            missing = true;
+          } else {
             sources.push({
               kind: letter === "m" ? "text" : "file",
               word: value,
@@ -1593,7 +2319,7 @@ function commitSources(args: readonly Word[]): Source[] {
       }
     }
   }
-  return sources;
+  return { sources, cleanup, edit, missing };
 }
 
 // EN: Standard input given to the commit by a heredoc or a here-string, or why it is not available.
@@ -1667,7 +2393,6 @@ const HARMLESS_COMMANDS = new Set([
   "which",
   "sleep",
   "aidlc-gate",
-  "gh",
 ]);
 const HARMLESS_GIT = new Set([
   "status",
@@ -1703,9 +2428,50 @@ function mayWriteFiles(command: SimpleCommand): boolean {
   }
   const name = baseName(first);
   if (name === "git") {
-    return !HARMLESS_GIT.has(parseGitCall(command.words.slice(1)).sub);
+    const call = parseGitCall(command.words.slice(1));
+    return !HARMLESS_GIT.has(call.sub) || writesFileOption(call);
+  }
+  if (name === "gh") {
+    return ghWritesFiles(command.words.slice(1));
   }
   return !HARMLESS_COMMANDS.has(name) && !AIDLC_GIT_WORD.test(name);
+}
+
+// EN: A read-only git subcommand with an option that writes a file: `--output[=<file>]` of the diff family and the
+// EN: `-O<command>` / `--open-files-in-pager` of `git grep`.
+// RU: Подкоманда git только для чтения с опцией, записывающей файл: `--output[=<файл>]` семейства diff и
+// RU: `-O<команда>` / `--open-files-in-pager` у `git grep`.
+function writesFileOption(call: GitCall): boolean {
+  for (const arg of call.rest) {
+    if (arg === "--") {
+      break;
+    }
+    if (arg.startsWith("--")) {
+      const name = arg.split("=")[0] ?? arg;
+      if (
+        name.length >= 4 &&
+        ("--output".startsWith(name) ||
+          (call.sub === "grep" && "--open-files-in-pager".startsWith(name)))
+      ) {
+        return true;
+      }
+    } else if (call.sub === "grep" && /^-[A-Za-z]*O/.test(arg)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// EN: `gh` writes a file with `-O` / `--output`, into a directory with `-D` / `--dir`, and with `download` commands.
+// RU: `gh` пишет файл через `-O` / `--output`, в каталог через `-D` / `--dir` и командами `download`.
+function ghWritesFiles(args: readonly string[]): boolean {
+  return args.some(
+    (arg) =>
+      arg === "download" ||
+      /^-[A-Za-z]*[OD]/.test(arg) ||
+      arg.startsWith("--output") ||
+      arg.startsWith("--dir"),
+  );
 }
 
 async function readMessageFile(
@@ -1734,6 +2500,30 @@ async function readMessageFile(
   }
 }
 
+const SCISSORS_LINE = "# ------------------------ >8 ------------------------";
+
+// EN: Cleanup mode named by `--cleanup`: `strip`, `scissors` or `message` (git leaves the text as is for `whitespace`,
+// EN: `verbatim` and `default` of a message given on the command line), or the problem with the value.
+// RU: Режим очистки из `--cleanup`: `strip`, `scissors` или `message` (для `whitespace`, `verbatim` и `default` у
+// RU: сообщения из командной строки git оставляет текст как есть) либо проблема со значением.
+function cleanupOf(
+  word: Word | undefined,
+): { mode: "strip" | "scissors" | "message" } | { problem: string } {
+  if (word === undefined) {
+    return { mode: "message" };
+  }
+  if (word.dynamic) {
+    return { problem: "the --cleanup mode is not statically known" };
+  }
+  const mode = word.value.toLowerCase();
+  if (mode === "strip" || mode === "scissors") {
+    return { mode };
+  }
+  return mode === "whitespace" || mode === "verbatim" || mode === "default"
+    ? { mode: "message" }
+    : { problem: `unknown --cleanup mode ${JSON.stringify(word.value)}` };
+}
+
 async function checkCommitMessage(
   run: Run,
   inv: Invocation,
@@ -1746,13 +2536,43 @@ async function checkCommitMessage(
   // EN: The subcommand stands before any expansion, so its index is the same in the parser and in the lexer words.
   // RU: Подкоманда стоит до любых подстановок, поэтому ее индекс одинаков в словах разборщика и лексера.
   const subAt = inv.command.words.length - git.rest.length;
-  const sources = commitSources(words.slice(subAt));
-  if (sources.length === 0) {
-    return null;
-  }
+  const found = commitSources(words.slice(subAt));
+  const { sources } = found;
   const shownCommand = shown(inv.command.words);
   const fail = (text: string): Decision =>
     denial("commit-message", `${text}: ${shownCommand}`);
+  // EN: The comment character decides which lines git removes from the message, so the validated text would differ.
+  // RU: Символ комментария определяет, какие строки git удаляет из сообщения, поэтому проверенный текст отличался бы.
+  const commentSetting = git.settings.find((setting) =>
+    /^core\.comment(?:char|string)$/i.test(setting.key),
+  );
+  if (commentSetting !== undefined) {
+    return fail(
+      `${commentSetting.key} given for one commit changes which lines of the message are comments and cannot be checked`,
+    );
+  }
+  if (found.missing) {
+    return fail(
+      "the message source has no value that can be read (a process substitution or a missing operand)",
+    );
+  }
+  if (sources.length === 0) {
+    return null;
+  }
+  if (
+    sources.some((source) => source.kind === "trailer") &&
+    git.settings.some((setting) =>
+      /^trailer\..+\.(?:key|cmd|command)$/i.test(setting.key),
+    )
+  ) {
+    return fail(
+      "a trailer key is mapped through -c or --config-env, so the trailer that git writes cannot be resolved",
+    );
+  }
+  const cleanup = cleanupOf(found.cleanup);
+  if ("problem" in cleanup) {
+    return fail(cleanup.problem);
+  }
   const parts: string[] = [];
   const trailers: string[] = [];
   for (const { kind, word } of sources) {
@@ -1766,10 +2586,13 @@ async function checkCommitMessage(
     } else if (kind === "text") {
       parts.push(word.value);
     } else {
-      if (
-        word.value !== "-" &&
-        run.commands.slice(0, inv.index).some(mayWriteFiles)
-      ) {
+      // EN: A command of a background list runs beside the later commands of the line, so those can write the file first.
+      // RU: Команда фонового списка выполняется параллельно с последующими командами строки, поэтому они могут записать файл раньше.
+      const writers =
+        inv.command.background === true
+          ? run.commands.filter((_, at) => at !== inv.index)
+          : run.commands.slice(0, inv.index);
+      if (word.value !== "-" && writers.some(mayWriteFiles)) {
         return fail(
           `the message file ${word.value} may be written by an earlier command of the line and is not statically known`,
         );
@@ -1802,11 +2625,24 @@ async function checkCommitMessage(
         ? null
         : fail(`message matches forbidden pattern ${hit}`);
     }
-    const result = validateCommitMessage(
-      [...parts, ...trailers].join("\n\n"),
-      loaded.config,
-      { cleanup: "message" },
-    );
+    const joined = [...parts, ...trailers].join("\n\n");
+    const lines = joined.split(/\r?\n/);
+    const cut = lines.indexOf(SCISSORS_LINE);
+    // EN: Without the editor git does not apply the scissors cut: `scissors` acts as `whitespace` and `strip` removes
+    // EN: only comment lines, so a scissors line stays in the message (as a comment line for `strip`).
+    // RU: Без редактора git не применяет отсечение по ножницам: `scissors` действует как `whitespace`, а `strip` убирает
+    // RU: только строки-комментарии, поэтому строка ножниц остается в сообщении (для `strip` - как комментарий).
+    const text =
+      cleanup.mode === "scissors" && found.edit && cut !== -1
+        ? lines.slice(0, cut).join("\n")
+        : cleanup.mode === "strip" && !found.edit
+          ? lines
+              .map((line) => (line === SCISSORS_LINE ? "# scissors" : line))
+              .join("\n")
+          : joined;
+    const result = validateCommitMessage(text, loaded.config, {
+      cleanup: cleanup.mode === "strip" ? "strip" : "message",
+    });
     return result.ok ? null : fail(result.problems.join("; "));
   } catch (error) {
     return fail(
@@ -1848,6 +2684,7 @@ const CONFIG_WITH_VALUE = new Set([
   "--comment",
   "--value",
 ]);
+const CONFIG_SECTION_INTO_INCLUDE = new Set(["include", "includeif"]);
 const CONFIG_WRITE_OPTIONS = new Set([
   "--add",
   "--replace-all",
@@ -1915,6 +2752,7 @@ function configProblem(rest: readonly string[]): string | null {
   let write = false;
   let edit = false;
   let section: "remove" | "rename" | null = null;
+  let unclear = false;
   for (let position = 0; position < rest.length; position += 1) {
     const arg = rest[position] ?? "";
     if (arg === "--") {
@@ -1922,17 +2760,21 @@ function configProblem(rest: readonly string[]): string | null {
       break;
     }
     if (arg.startsWith("--")) {
-      const equals = arg.indexOf("=");
-      const name = equals === -1 ? arg : arg.slice(0, equals);
+      const { name: resolved, value } = longOption(arg, CONFIG_OPTIONS);
+      if (resolved === null) {
+        unclear = true;
+        continue;
+      }
+      const name = resolved;
       read = read || CONFIG_READ_OPTIONS.has(name);
       write = write || CONFIG_WRITE_OPTIONS.has(name);
-      edit = edit || isLong(name, "--edit", 4);
+      edit = edit || name === "--edit";
       if (name === "--remove-section") {
         section = "remove";
       } else if (name === "--rename-section") {
         section = "rename";
       }
-      if (equals === -1 && CONFIG_WITH_VALUE.has(name)) {
+      if (value === undefined && CONFIG_WITH_VALUE.has(name)) {
         position += 1;
       }
     } else if (arg.startsWith("-") && arg.length > 1) {
@@ -1955,6 +2797,24 @@ function configProblem(rest: readonly string[]): string | null {
   if (verb === "edit" || edit) {
     return "git config opens the configuration for editing";
   }
+  if (unclear) {
+    // EN: An option that is unknown or ambiguous may take a value, so the operands cannot be told apart: any operand that
+    // EN: names a guarded key or section decides.
+    // RU: Неизвестная или неоднозначная опция может брать значение, поэтому операнды не различить: решает любой операнд,
+    // RU: называющий защищаемый ключ или секцию.
+    const hit = operands.find((operand) => {
+      const head = operand.toLowerCase().split(".")[0] ?? "";
+      return (
+        isProtectedKey(operand) ||
+        DYNAMIC_TEXT.test(operand) ||
+        PROTECTED_SECTIONS.has(head) ||
+        CONFIG_SECTION_INTO_INCLUDE.has(head)
+      );
+    });
+    if (hit !== undefined) {
+      return `git config has an option that is unknown or ambiguous and names ${hit}`;
+    }
+  }
   const verbSection =
     verb === "remove-section"
       ? "remove"
@@ -1969,9 +2829,14 @@ function configProblem(rest: readonly string[]): string | null {
       .slice(0, kind === "rename" ? 2 : 1)
       .map((item) => item.toLowerCase());
     const hit = names.find(
-      (name) =>
+      (name, at) =>
         PROTECTED_SECTIONS.has(name.split(".")[0] ?? name) ||
-        DYNAMIC_TEXT.test(name),
+        DYNAMIC_TEXT.test(name) ||
+        // EN: The new name of a rename: `include` and `includeIf.<condition>` pull in other files.
+        // RU: Новое имя при переименовании: `include` и `includeIf.<условие>` подключают другие файлы.
+        (kind === "rename" &&
+          at === 1 &&
+          CONFIG_SECTION_INTO_INCLUDE.has(name.split(".")[0] ?? name)),
     );
     return hit === undefined
       ? null
@@ -1994,41 +2859,85 @@ function configProblem(rest: readonly string[]): string | null {
 
 // EN: Key named by a `-c <name>=<value>` or `--config-env <name>=<variable>` global option before the subcommand.
 // RU: Ключ, названный глобальной опцией `-c <name>=<value>` или `--config-env <name>=<variable>` перед подкомандой.
-function globalConfigProblem(inv: Invocation, git: GitCall): string | null {
-  const global = inv.args.slice(
-    0,
-    Math.max(0, inv.args.length - git.rest.length - 1),
-  );
-  for (let position = 0; position < global.length; position += 1) {
-    const arg = global[position] ?? "";
-    let setting: string | undefined;
-    if (arg === "-c" || arg === "--config-env") {
-      setting = global[position + 1];
-      position += 1;
-    } else if (arg.startsWith("--config-env=")) {
-      setting = arg.slice("--config-env=".length);
-    }
-    if (setting !== undefined) {
-      const key = setting.split("=")[0] ?? setting;
-      if (isProtectedKey(key)) {
-        return `git sets ${key} for one command`;
-      }
+function globalConfigProblem(git: GitCall): string | null {
+  for (const setting of git.settings) {
+    if (isProtectedKey(setting.key) || DYNAMIC_TEXT.test(setting.key)) {
+      return `git sets ${setting.key} for one command`;
     }
   }
   return null;
 }
 
-// EN: Environment assignments of the command that name `core.hooksPath` through the variables git reads configuration from.
-// RU: Присваивания окружения команды, называющие `core.hooksPath` через переменные, из которых git читает конфигурацию.
-function environmentProblem(inv: Invocation): string | null {
-  const hit = inv.command.assignments.find(
-    (item) =>
-      /^GIT_CONFIG_(?:PARAMETERS|KEY_[0-9]+)=/.test(item) &&
-      /core\.hookspath/i.test(item),
-  );
-  return hit === undefined
-    ? null
-    : `${hit.split("=")[0] ?? hit} sets core.hooksPath`;
+const ENV_CONFIG =
+  /^(GIT_CONFIG_(?:PARAMETERS|GLOBAL|SYSTEM|KEY_[0-9]+))=([\s\S]*)$/;
+const ENV_DECLARATIONS = new Set([
+  "export",
+  "declare",
+  "typeset",
+  "readonly",
+  "local",
+]);
+
+// EN: Keys of a `GIT_CONFIG_PARAMETERS` value: entries `'key'='value'` or the older `'key=value'`.
+// RU: Ключи значения `GIT_CONFIG_PARAMETERS`: записи `'ключ'='значение'` или более старые `'ключ=значение'`.
+function parameterKeys(value: string): string[] {
+  const keys: string[] = [];
+  for (const match of value.matchAll(/'([^']*)'(?:='[^']*')?/g)) {
+    const entry = match[1] ?? "";
+    keys.push(
+      match[0].includes("'='") ? entry : (entry.split("=")[0] ?? entry),
+    );
+  }
+  if (keys.length === 0) {
+    keys.push(
+      ...value
+        .split(/\s+/)
+        .filter((token) => token !== "")
+        .map((token) => token.split("=")[0] ?? token),
+    );
+  }
+  return keys;
+}
+
+// EN: Environment that reaches the command and names a guarded key or cannot be resolved: assignments before the git word,
+// EN: and assignment-only or `export` commands earlier in the line.
+// RU: Окружение, доходящее до команды и называющее защищаемый ключ либо не поддающееся разбору: присваивания перед словом
+// RU: git, а также команды из одних присваиваний или `export` раньше в строке.
+function environmentProblem(run: Run, inv: Invocation): string | null {
+  const items = [...inv.command.assignments];
+  for (const earlier of run.commands.slice(0, inv.index)) {
+    const first = earlier.words[0];
+    if (first === undefined) {
+      items.push(...earlier.assignments);
+    } else if (ENV_DECLARATIONS.has(first)) {
+      items.push(
+        ...earlier.assignments,
+        ...earlier.words.slice(1).filter((word) => ASSIGNMENT.test(word)),
+      );
+    }
+  }
+  for (const item of items) {
+    const match = ENV_CONFIG.exec(item);
+    const name = match?.[1];
+    const value = match?.[2] ?? "";
+    if (name === undefined) {
+      continue;
+    }
+    if (DYNAMIC_TEXT.test(value)) {
+      return `${name} is not statically known`;
+    }
+    const keys =
+      name === "GIT_CONFIG_PARAMETERS"
+        ? parameterKeys(value)
+        : name.startsWith("GIT_CONFIG_KEY_")
+          ? [value]
+          : [];
+    const hit = keys.find((key) => isProtectedKey(key));
+    if (hit !== undefined) {
+      return `${name} sets ${hit}`;
+    }
+  }
+  return null;
 }
 
 // EN: `--no-verify` (also abbreviated to `--no-v`) and, for `commit`, `-n` outside the values of other options.
@@ -2068,14 +2977,14 @@ function bypassProblem(git: GitCall): string | null {
   return null;
 }
 
-function checkHooksConfig(inv: Invocation): Decision | null {
+function checkHooksConfig(run: Run, inv: Invocation): Decision | null {
   const git = inv.git;
   if (git === null) {
     return null;
   }
   const reason =
-    environmentProblem(inv) ??
-    globalConfigProblem(inv, git) ??
+    environmentProblem(run, inv) ??
+    globalConfigProblem(git) ??
     (git.sub === "config" ? configProblem(git.rest) : null) ??
     bypassProblem(git);
   return reason === null ? null : hooksConfigDenial(inv, reason);
@@ -2087,7 +2996,7 @@ function checkHooksConfig(inv: Invocation): Decision | null {
 
 // EN: `gh pr create`, global options skipped (`-R <repo>` takes a value).
 // RU: `gh pr create`, глобальные опции пропускаются (`-R <repo>` принимает значение).
-function isGhPrCreate(args: readonly string[]): boolean {
+function ghPositional(args: readonly string[]): string[] {
   const positional: string[] = [];
   for (let position = 0; position < args.length; position += 1) {
     const arg = args[position] ?? "";
@@ -2097,6 +3006,11 @@ function isGhPrCreate(args: readonly string[]): boolean {
       positional.push(arg);
     }
   }
+  return positional;
+}
+
+function isGhPrCreate(args: readonly string[]): boolean {
+  const positional = ghPositional(args);
   // EN: Any position: the value of an unknown global option may precede `pr`.
   // RU: Любая позиция: значение неизвестной глобальной опции может стоять перед `pr`.
   return positional.some(
@@ -2143,10 +3057,27 @@ export async function checkGit(
   command: string,
   ctx: GitContext,
 ): Promise<Decision> {
-  const parsed = parseCommandLine(command);
+  const parsed = parseCommandLineOrdered(command);
+  if (parsed.isAmbiguous === true) {
+    // EN: Arithmetic text or an open parameter expansion with a git or gh word hides what runs, found or not.
+    // RU: Арифметический текст или открытая подстановка параметра со словом git или gh скрывает выполняемое, найден вызов или нет.
+    return denial(
+      "unresolvable",
+      "arithmetic text or an open parameter expansion holding a git or gh word hides what runs and cannot be judged",
+    );
+  }
   const invocations = collect(parsed.commands, ctx.cwd);
   if (invocations.length === 0) {
     return ALLOW;
+  }
+  if (parsed.unparsable) {
+    // EN: An unterminated quote or substitution hides where the git command ends and what its words are.
+    // RU: Незакрытая кавычка или подстановка скрывает, где кончается команда git и каковы ее слова.
+    const [first] = invocations;
+    return denial(
+      "unresolvable",
+      `the command line has an unterminated quote or substitution and cannot be parsed: ${shown(first?.command.words ?? [])}`,
+    );
   }
   const run: Run = {
     ctx,
@@ -2165,11 +3096,12 @@ export async function checkGit(
   const rules: ((
     inv: Invocation,
   ) => Decision | null | Promise<Decision | null>)[] = [
+    (inv) => checkResolvable(run, inv),
     (inv) => checkProtected(run, inv),
     (inv) => checkBranchName(run, inv),
     (inv) => checkForcePush(inv),
     (inv) => checkCommitMessage(run, inv),
-    (inv) => checkHooksConfig(inv),
+    (inv) => checkHooksConfig(run, inv),
     (inv) => checkHumanOnly(run, inv),
   ];
   for (const rule of rules) {

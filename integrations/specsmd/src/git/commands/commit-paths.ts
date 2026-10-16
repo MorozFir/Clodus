@@ -12,18 +12,28 @@ export interface StagePathsInput {
   readonly bolt?: string;
   readonly stage: string;
   readonly ownedPaths: readonly string[];
+  /** EN: Ids of the bolts of the intent; used by the inception stage. RU: Идентификаторы болтов интента; используются стадией inception. */
+  readonly intentBolts?: readonly string[];
 }
 
 /**
  * EN: Repository-relative stage paths: for a bolt the bolt directory, the `owned_paths`, the unit directory and, for
- * EN: the stage `complete`, the `requirements.md` of the intent; for inception and operations the intent directory.
+ * EN: the stage `complete`, the `requirements.md` of the intent; for operations the intent directory; for inception also the `bolt.md` of the bolts of the intent.
  * RU: Пути стадии относительно корня репозитория: для болта каталог болта, `owned_paths`, каталог модуля и, для стадии
- * RU: `complete`, `requirements.md` интента; для inception и operations каталог интента.
+ * RU: `complete`, `requirements.md` интента; для operations каталог интента; для inception также `bolt.md` болтов интента.
  */
 export function stagePaths(input: StagePathsInput): string[] {
   const intentDirectory = `memory-bank/intents/${input.intent}`;
   if (input.kind === "stage") {
-    return [intentDirectory];
+    if (input.stage !== "inception") {
+      return [intentDirectory];
+    }
+    return [
+      intentDirectory,
+      ...(input.intentBolts ?? []).map(
+        (bolt) => `memory-bank/bolts/${bolt}/bolt.md`,
+      ),
+    ];
   }
   if (input.unit === undefined || input.bolt === undefined) {
     throw new UsageError("the unit and the bolt are required for a bolt stage");

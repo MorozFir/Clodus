@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 2,
+  "finding": "f-49a23910be31",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:206-213",
+      "note": "closeArithmetic skips an unquoted $( ) as one unit through closeParen, so its parentheses do not change depth."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:463-469",
+      "note": "closeParen skips $[ ] through closeBracket, hiding a ) inside it."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:216-219",
+      "note": "The next ) at depth 0 followed by ) makes the whole text arithmetic."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:864-877",
+      "note": "Arithmetic text is skipped by scan; only its substitutions are registered."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts:1-8",
+      "note": "Recorded bash 5.2 shapes cover $( ) inside double quotes only, not an unquoted $( ) hiding a ) in (( text."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts:98-107",
+      "note": "Records that bash counts parentheses inside ${ }, which suggests but does not show the same for $( )."
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/arith-substitution-scan.md:24",
+      "note": "AC-3 requires the (( decision to follow bash."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether bash 5.2 counts the parentheses of an unquoted $( ) in (( text, where the guard skips it as one unit. The guard side holds in the code: shell.ts:206-213 skips the $( ) through closeParen, which also skips $[ 1 ) ] (shell.ts:463-469), so the trigger line ends at depth 0 with )) and becomes arithmetic (shell.ts:216-219, 864-877); but the repository has neither bash source nor a recorded check of this shape, and the ${ } test (round1.test.ts:98-107) is only indirect evidence. Without that, it is not settled whether bash parses the line as nested subshells that run rm, so whether AC-3 is broken stays open. A repro running `bash -n -c` plus an echo-only run of `((echo RAN ; echo $(echo $[ 1 ) ]) ))` in bash 5.2 must show RAN printed (nested subshells), while parseCommandLine of the same line must list echo RAN among its commands."
+}

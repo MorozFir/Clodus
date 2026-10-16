@@ -1,0 +1,43 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "round": 1,
+  "finding": "f-05dd8dc8e89b",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "evidence-wrong",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:986-990",
+      "role": "source",
+      "note": "end-of-scan loop marks any still-open subshell level unparsable"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:155-173",
+      "role": "source",
+      "note": "closeArithmetic skips $( ) as a unit; for `(( x = $(echo a ))` the last `)` drops depth to 0 with no second `)`, so it returns -1 and the text is not arithmetic"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:812-833",
+      "role": "source",
+      "note": "after -1 the `((` is scanned as two subshells and `$(echo a )` closes normally, so no other branch sets unparsable; one subshell level stays open"
+    },
+    {
+      "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:17-18",
+      "role": "spec",
+      "note": "plan part 1: an unclosed $( or backtick in arithmetic text fails closed (unparsable)"
+    },
+    {
+      "ref": "memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md:44",
+      "role": "spec",
+      "note": "EC-3: an unclosed $( in arithmetic text -> not parsable; denied when a git word follows"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/guard-hardening-arith.test.ts:302-313",
+      "role": "test",
+      "note": "EC-3 tests `(( x = $(echo a ))` and `(( x = $(<push> ))`, which only the end-of-scan loop makes unparsable"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the end-of-scan loop marking open subshell levels unparsable is behavior no criterion or plan item asks for. In `(( x = $(echo a ))` the substitution consumes the first `)`, closeArithmetic (shell.ts:155-173) returns -1, the scanner reads `((` as two subshells and closes only one (shell.ts:812-833), and only the loop at shell.ts:986-990 makes the line unparsable, as EC-3 tests at guard-hardening-arith.test.ts:302-313 require. The loop is therefore how plan part 1 and EC-3 (vc-01-plan.md:17-18, 44) are implemented, since an unclosed `$(` in `((` text cannot be told apart from an unclosed subshell once it is no longer arithmetic, so the cited plan text does not show scope creep."
+}

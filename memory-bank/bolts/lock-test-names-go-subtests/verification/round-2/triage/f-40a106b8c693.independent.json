@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 2,
+  "finding": "f-40a106b8c693",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:157-171",
+      "note": "A dynamic call outside every test function only widens to the test functions of the same file; a helper-only file has no ranges, so it returns functions [] with calls 1, and a file that only calls the helper returns functions [] with calls 0."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:234-247",
+      "note": "Only `_test.go` files are inspected and a file is kept only when `runs.functions.length > 0`; with both files skipped, `contents.size === 0` returns early with no run, no warning and no unresolved_titles change."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:272-280",
+      "note": "The fallback that sets unresolved_titles and warns is reached only for files in the `dynamic` map, so the cross-file case never gets it."
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:110-111",
+      "note": "The approved deviation treats a helper that creates dynamic subtests as within AC-1 scope, but the implementation scopes it to one file."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:17-24",
+      "note": "AC-1 and the story goal ask that table-driven tests be locked with the names go test reports."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a table test whose dynamic t.Run lives in a helper of another file of the package gets runner names or at least a scan fallback with a non-zero count. findDynamicRuns widens a helper's dynamic call only to test functions of the same file (go-subtests.ts:166-170), and applyGoSubtestNames keeps only files with a non-empty function list and returns early otherwise (lock.ts:240-247), so both files are skipped with no run, no warning and unresolved_titles 0. That leaves TestParse/<case> out of the lock silently, which misses the AC-1 goal for a helper case the approved deviation already counts as in scope, and gives no AC-2 style signal either; medium fits a silent failure on a secondary path."
+}

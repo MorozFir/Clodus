@@ -1,0 +1,208 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "5060ef07f0be24928f8f4c46f9695d74cb48c4d7",
+  "reviewed_tree": "af1ea2b93834cc702c0d78aac6a765574433be91",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "runLock: timeout from resolveCommandTimeout, warnings collected via onWarning, names_sources counted from lock.files with the namesSourceOf default." },
+    { "file": "integrations/specsmd/src/gate/tests/config.ts", "verdict": "reviewed", "note": "Optional commands.list: validateCommand maps undefined to null; preflightTools treats undefined as not configured; lock does not preflight list and runStep spawn failures become a fallback warning." },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.ts", "verdict": "reviewed", "note": "Story runner-listed-lock-names edge case 'list output names a file outside test_globs -> ignored' holds: confine drops paths outside root and snapshotTestFiles only looks up globbed paths. Findings on all-or-nothing listing and on reasons without the command output." },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "Story lock-names-source-fallback edge case 'runner lists some files but not a file in test_globs -> that file only falls back to scan' holds when the list command succeeds (lock.ts:100-110). Skipping name comparison for scan->runner on a changed file is allowed by additive-check-name-source AC-3 and FR-5; skipping names of a byte-identical file is the approved unchanged-hash rule (requirements.md:82-84), not reported. Duplicate full names recorded once (lock.ts:113), as the story edge case asks." },
+    { "file": "integrations/specsmd/src/gate/tests/select.ts", "verdict": "reviewed", "note": "Per-part escaping joined with (?: | > ); selection only narrows the run and results are matched to ids afterwards." },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "reviewed", "note": "Unresolved describe.each titles keep the written text as the group name ('$name case > x'), which the locked test test-scan-each.test.ts:80 expects; not reported. Findings on tagged-template .each and non-literal .each titles not counted in unresolved_titles." },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "reviewed", "note": "list optional in ProfileConfig.commands; names_source and unresolved_titles optional for old locks." },
+    { "file": "integrations/specsmd/src/schema/test-lock.schema.json", "verdict": "reviewed", "note": "Matches validateTestLock: optional names_source enum, unresolved_titles >= 0, source_transitions and unchanged_name_changes." },
+    { "file": "integrations/specsmd/src/schema/verification-config.schema.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/test/e2e/harness.ts", "verdict": "reviewed", "note": "Lean override sets list: null, so e2e locks take the scan path." },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fake-list.mjs", "verdict": "reviewed", "note": "Fixture; excluded from the vitest include of integrations/specsmd/vitest.config.ts." },
+    { "file": "integrations/specsmd/testdata/lock-test-names/parametrised.test.ts", "verdict": "reviewed", "note": "Fixture; uses globals from its own config, excluded from the package vitest include (testdata/**)." },
+    { "file": "integrations/specsmd/testdata/lock-test-names/vitest.config.mjs", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-names.test.ts", "verdict": "skipped", "note": "Locked test file; searched for expectations only, test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.test.ts", "verdict": "skipped", "note": "Locked test file; searched for expectations only." },
+    { "file": "integrations/specsmd/src/gate/tests/lock-names.test.ts", "verdict": "skipped", "note": "Locked test file; searched for expectations only." },
+    { "file": "integrations/specsmd/src/gate/tests/lock.test.ts", "verdict": "skipped", "note": "Locked test file; 4-line expectation change for sorted names." },
+    { "file": "integrations/specsmd/src/gate/tests/select.test.ts", "verdict": "skipped", "note": "Locked test file." },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts", "verdict": "skipped", "note": "Locked test file; searched for expectations only." },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.test.ts", "verdict": "skipped", "note": "Locked test file." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "partial-failure",
+      "rule": "lock-names-source-fallback#AC-1",
+      "title": "One test file that fails to load drops runner names for every file",
+      "claim": "listTestNames treats the listing as all-or-nothing, so when vitest list refuses to write its JSON because one module fails to collect, every file of the lock falls back to the static scan instead of only the file the runner could not load.",
+      "trigger": "With commands.list: [npx, vitest, list, \"--json={out}\"], one file inside the vitest include throws at import time (missing module, top-level throw, env-dependent setup). vitest's processCollected prints the module error and returns before processJsonOutput (cli-api.DVe0nWUx.js:10561-10568), so {out} is never written; runStep returns content null and listTestNames returns ok:false at list-tests.ts:116-117. createLock then calls snapshotTestFiles with listed undefined (lock.ts:249-253).",
+      "impact": "Bolt owners get scan names for all files, including the it.each / describe.each / template-title tests this bolt exists to fix; those names never appear in a runner report, so the green stability step reports them as flaky (or, after the unreported-signal bolt, as unreported) although only one unrelated file was broken. FR-3 says the fallback applies to 'a file the runner does not load'. Severity would rise to high if the red gate does not already reject runs in which an unrelated file fails to collect (see unknowns); it would drop to low if it always does.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/list-tests.ts",
+        "line_start": 116,
+        "line_end": 117,
+        "symbol": "listTestNames",
+        "snippet": "return { ok: false, reason: \"commands.list wrote no output file\" };"
+      },
+      "evidence": [
+        { "ref": "node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:10559-10568", "role": "source", "note": "processCollected returns without writing --json output when any module or suite has errors." },
+        { "ref": "node_modules/vitest/dist/chunks/cac.BfaZ95xE.js:1445-1452", "role": "source", "note": "Unhandled collection errors also return before any output is written." },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:246-253", "role": "sink", "note": "A failed listing discards runner names for all files." },
+        { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:110-117", "role": "missing-guard", "note": "Guard direction: when the listing fails, re-list per test file (or exclude the modules named in the output tail and re-run once), keep runner names for the files that listed, and name the failing files in the warning, e.g. `for (const file of globbed) { const one = await runStep({ cwd, command: [...command, file], read: \"out\", timeoutMs }); ... }`." },
+        { "ref": "memory-bank/intents/gate-test-scan-each/requirements.md:55-57", "role": "spec", "note": "FR-3: the static scanner is used 'for that file' when the runner does not load a file." }
+      ],
+      "severity": "medium",
+      "confidence": 0.72,
+      "origin": "introduced",
+      "spec_ref": "lock-names-source-fallback#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a file that fails to load falls back alone\", async () => {\n  const dir = await makeRepo({\n    \"vitest.config.mjs\": 'export default { test: { globals: true, include: [\"*.test.ts\"] } };',\n    \"good.test.ts\": 'it.each([1, 2])(\"adds %i\", () => {});',\n    \"broken.test.ts\": 'throw new Error(\"boom\");\\nit(\"x\", () => {});',\n  });\n  const warnings: string[] = [];\n  const lock = await createLock({\n    cwd: dir,\n    bolt: \"b\",\n    config: configWith({ test_globs: [\"*.test.ts\"], list: [\"npx\", \"vitest\", \"list\", \"--json={out}\"] }),\n    redReport: passingRed(),\n    onWarning: (m) => warnings.push(m),\n  });\n  expect(lock.files[\"good.test.ts\"]).toMatchObject({ names_source: \"runner\", tests: [\"adds 1\", \"adds 2\"] });\n  expect(lock.files[\"broken.test.ts\"]?.names_source).toBe(\"scan\");\n  expect(warnings.join(\"\\n\")).toContain(\"broken.test.ts\");\n});"
+      },
+      "recommendation": "Make the fallback per file when the list command fails because of individual modules: keep runner names for files the runner could list and fall back only for the files it could not, naming them in the warning. If per-file listing is too slow, decide explicitly that a failed listing degrades the whole lock and state it in the story.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Fallback warning drops the list command output that names the cause",
+      "claim": "listTestNames builds the warning reason from the exit status or the missing output file only and discards run.outputTail, so the cause of the fallback (collection error, unknown option, missing package) never reaches the lock result; hidden error types: module collection errors, vitest CLI usage errors, npx resolution failures, signals (exitStatus null).",
+      "trigger": "vitest list fails to collect one module: it exits 0 without writing {out} and the warning reads 'test names come from the static scan: commands.list wrote no output file'; a run killed by a signal reads 'commands.list exited with status null'.",
+      "impact": "The bolt owner sees a degraded lock with no hint what to fix and has to rerun the command by hand. Low because the lock is still written and the fallback is announced.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/list-tests.ts",
+        "line_start": 110,
+        "line_end": 114,
+        "symbol": "listTestNames",
+        "snippet": "reason: `commands.list exited with status ${String(run.exitStatus)}`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:56-60", "role": "source", "note": "runStep returns outputTail with the last lines of stderr and stdout." },
+        { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:110-117", "role": "missing-guard", "note": "Append the tail: `const detail = run.outputTail === \"\" ? \"\" : `: ${run.outputTail.split(\"\\n\").slice(-3).join(\" | \")}`;` to both reasons." },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "\"Wrap with context\"." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "lock-names-source-fallback#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"names the command output in the fallback reason\", async () => {\n  const outcome = await listTestNames({ cwd, profile: profileWith({ list: [\"node\", \"-e\", \"console.error('Collect Error: boom'); process.exit(2)\"] }) });\n  expect(outcome.ok).toBe(false);\n  if (!outcome.ok) expect(outcome.reason).toContain(\"boom\");\n});"
+      },
+      "recommendation": "Include the last lines of the command output in the reason for non-zero exit, missing output file and exitStatus null.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "lock-names-source-fallback#AC-3",
+      "title": "Tagged-template .each calls are neither named nor counted as unresolved",
+      "claim": "JS_CALL requires '(' after the modifier chain, so it.each`a | b ...`(\"adds $a\", fn) and describe.each`...`(...) do not match at all; their tests are missing from the scan and unresolved_titles stays 0.",
+      "trigger": "A scanned vitest file (commands.list null, failing or timed out) containing `it.each`\\n  a | b\\n  ${1} | ${2}\\n`(\"adds $a\", ({ a }) => {})`: scanTestFile returns tests [] and unresolved_titles 0.",
+      "impact": "The lock records the file as fully resolved while its parametrised tests are absent, so the reader of the lock and later gates cannot tell that the scan missed them. Low because unresolved_titles is informational and only the scan fallback is affected; it would rise if a later gate decision uses unresolved_titles.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 130,
+        "line_end": 131,
+        "symbol": "JS_CALL",
+        "snippet": "const JS_CALL ="
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:130-131", "role": "missing-guard", "note": "Accept a backtick after an .each/.for chain: end the pattern with `\\s*([(`])` and, for a backtick, skip the template (lexed.strings has its offset) and then require `\\s*\\(` before the title, as for the call form." },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:173-183", "role": "source", "note": "Only the call form `.each(table)(` is handled." },
+        { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:29", "role": "spec", "note": "unresolved_titles equals the number of .each calls whose titles cannot be resolved." }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "lock-names-source-fallback#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"counts a tagged-template each as unresolved\", () => {\n  const src = 'it.each`\\n  a | b\\n  ${1} | ${2}\\n`(\"adds $a\", ({ a }) => {\\n  expect(a).toBe(1);\\n});\\n';\n  const result = scanTestFile(\"x.test.ts\", src, profile);\n  expect(result.unresolved_titles).toBe(1);\n});"
+      },
+      "recommendation": "Recognise the tagged-template form of .each/.for and treat its title like the call form (resolved when it has no placeholder, otherwise counted).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "lock-names-source-fallback#AC-3",
+      "title": "Non-literal title of an .each call is skipped without counting it",
+      "claim": "When the title argument is not a quote (an identifier, a function call, a String() expression), jsTests continues before the unresolved counter, so it.each(cases)(title, fn) and describe.each(t)(name, ...) leave no name and no unresolved count.",
+      "trigger": "Scanned file with `const title = \"adds %i\"; it.each([1, 2])(title, (n) => { expect(n).toBeGreaterThan(0); });`: titleQuote returns null at test-scan.ts:184, the loop continues at line 185-187 and unresolved_titles is 0.",
+      "impact": "Same as for tagged templates: the scan fallback reports a file as fully resolved while parametrised tests are missing from the lock. Low because the field is informational and the path is the fallback.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 184,
+        "line_end": 187,
+        "symbol": "jsTests",
+        "snippet": "if (quote === null) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:157-161", "role": "source", "note": "titleQuote returns null for any title that does not start with a quote." },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:185-187", "role": "missing-guard", "note": "`if (quote === null) { if (each) { unresolved += 1; } continue; }`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "lock-names-source-fallback#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"counts an each call with a non-literal title\", () => {\n  const src = 'const title = \"adds %i\";\\nit.each([1, 2])(title, (n) => {\\n  expect(n).toBeGreaterThan(0);\\n});\\n';\n  expect(scanTestFile(\"x.test.ts\", src, profile).unresolved_titles).toBe(1);\n});"
+      },
+      "recommendation": "Count an .each/.for call whose title is not a literal as unresolved (and decide whether plain calls with non-literal titles count too).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "additive-check-name-source#AC-2",
+      "title": "Runner names omit skipped tests, so an environment-dependent skip reads as a removal",
+      "claim": "vitest list drops every test whose collected state is skipped (cli-api.DVe0nWUx.js:10615), so runner names depend on runtime skip conditions (skipIf/runIf, .only, missing tools), and a runner-to-runner comparison of a changed file reports 'test removed' when the lock environment differs between epochs.",
+      "trigger": "Epoch N is locked where go is installed, listing 'go subtests > lists names' from a describe.skipIf(!hasGo) block; the test author adds a test to the same file and epoch N+1 is locked where go is absent. The file hash changed and both sources are runner, so lock.ts:196-200 reports 'test removed \"go subtests > lists names\"' and the lock is refused.",
+      "impact": "A test author is blocked by a false additive violation and needs a conflict amendment. Low because both epochs of one bolt usually run on the same machine; it rises if bolts move between worktrees or CI with different tooling.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 193,
+        "line_end": 196,
+        "symbol": "additiveViolations",
+        "snippet": "for (const test of comparable ? before.tests : []) {"
+      },
+      "evidence": [
+        { "ref": "node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:10611-10616", "role": "source", "note": "formatCollectedAsJSON skips tests whose result state is skipped." },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:193-203", "role": "missing-guard", "note": "Skip-aware comparison, e.g. treat a missing runner name as removed only when the scan of the new file no longer contains its last title segment, or record skipped tests from the list output separately." }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "additive-check-name-source#AC-2",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Document that runner names exclude skipped tests and make the additive check tolerate names that disappear only because they are skipped in the current environment, or capture skipped tests in the listing.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the red gate fail when an unrelated test file fails to collect, which would keep the all-or-nothing listing finding from being reachable at lock time?",
+      "why_unresolved": "red.ts and parse-vitest-json.ts turn suites without tests into setup failures of kind import/build, but whether red rejects them for files outside the plan was not traced; also the extension path (red --findings) was not traced."
+    },
+    {
+      "question": "Does vitest list set a non-zero exit code when processCollected returns early on module errors?",
+      "why_unresolved": "Read the dist code only; running vitest list against a broken fixture is outside the allowed commands. Either way the listing falls back as a whole; only the warning text differs."
+    },
+    {
+      "question": "Runner names of a byte-identical file can change because imported tables or production exports changed (it.each(Object.keys(handlers))); the approved unchanged-hash rule then lets such removals pass with a warning only.",
+      "why_unresolved": "requirements.md:82-84 assumes names of an unchanged file differ only by the scanner or the runner; that is an approved requirement, so it is recorded here for the human reviewer instead of as a finding."
+    }
+  ]
+}

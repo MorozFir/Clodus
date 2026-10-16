@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "finding": "f-fba4a432ed24",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:157-161",
+      "note": "titleQuote returns null when the first non-space character after the arguments start is not a quote, e.g. an identifier `title`."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:173-187",
+      "note": "For an .each/.for call the scan moves past the table to the title argument, then `if (quote === null) { continue; }` skips the call before the `unresolved += 1` at lines 198-200."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:26",
+      "note": "AC-3 requires unresolved_titles to equal the number of .each calls whose titles cannot be resolved."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an .each/.for call whose title is a non-literal expression adds to unresolved_titles. In jsTests, titleQuote returns null for an identifier title and line 185-187 continues without counting, so `it.each([1, 2])(title, fn)` produces no name and unresolved_titles 0 (the finding's evidence note quoting an `if (each)` branch does not match the file, but the defect is present at the symbol). AC-3 asks for every .each call whose title cannot be resolved to be counted, so the criterion is not met for this case, and low severity fits a fallback-only informational count."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 2,
+  "finding": "f-9652a394f548",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:565-575",
+      "note": "a removed path absent from the ref is refused whenever it does not exist at options.baseCommit; no earlier upstream epoch commit is considered as an origin"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:545-548",
+      "note": "removed is every path of previous.files missing now, so a file locked by an earlier upstream epoch and deleted by a later merge lands in removed"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:398",
+      "note": "the CLI always passes state.base_commit as baseCommit"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/state.ts:43",
+      "note": "base_commit is set once at init from the input and is not moved by later merges"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:34-35",
+      "note": "FR-1: a removed test file that is absent from <ref> is accepted and re-snapshotted, with no limit to files present at the base commit"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24",
+      "note": "AC-1: files removed exactly as in <ref> are re-locked; the story does not limit the number of base merges"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a test file that a first upstream epoch locked, and that a second merge of the same ref removes, is accepted by the second lock --upstream. lock.ts:568-575 refuses any removed path absent at options.baseCommit, which the CLI fixes to state.base_commit (commands-gates.ts:398, set once at state.ts:43), so a file created on the ref after the base commit is refused even though the ref removed it. FR-1 and AC-1 require accepting a removed file absent from the ref without any base-commit restriction, so this case is not met; medium fits because it needs two base merges with an intervening upstream add and delete."
+}

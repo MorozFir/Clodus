@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "finding": "f-4ae4bfc717fb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+      "note": "DYNAMIC_RUN takes any identifier receiver and only requires that the next non-space character after `Run(` is not a quote; `cmd.Run()` matches because `)` passes both lookaheads, and `srv.Run(ctx)` matches as well."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:104-112",
+      "note": "Each match increments calls and adds the enclosing Test function to functions, with no check that the call is a testing.T subtest call with a name and a function argument."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:239-281",
+      "note": "A file with any match is run through go test; on success it becomes names_source runner, on failure names_source scan with unresolved_titles = runs.calls although the file has no dynamic t.Run."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:194-196",
+      "note": "A names_source change between epochs skips the removed-test comparison for that file."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:27-29",
+      "note": "AC-2 counts dynamic t.Run calls and AC-3 requires literal-only files to stay as the static scanner reports them."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a non-subtest `.Run(` call in a Go test with literal-only subtests is taken for a dynamic t.Run. The regex at go-subtests.ts:83 matches `cmd.Run()` and `srv.Run(ctx)` (any identifier receiver, any non-quote next character), and lock.ts:239-281 then executes the tests and either switches the file to names_source runner or records unresolved_titles 1 for a file with no dynamic t.Run, which deviates from AC-3 and AC-2. The trigger's `exec.Command(...).Run()` form does not match because `)` rather than an identifier precedes `.Run`, but the defect holds at the symbol for the `cmd.Run()` form the claim also names, so the medium severity fits a secondary-path deviation that needs a common but specific pattern."
+}

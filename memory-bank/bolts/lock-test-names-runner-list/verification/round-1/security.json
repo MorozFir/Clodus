@@ -1,0 +1,115 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "role": "security",
+  "base_commit": "5060ef07f0be24928f8f4c46f9695d74cb48c4d7",
+  "reviewed_tree": "af1ea2b93834cc702c0d78aac6a765574433be91",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "candidate", "note": "runLock passes the list timeout and warnings; an extension epoch moves to implementing without a checkpoint (line 397-398), so the additive check in lock.ts is the only guard there" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-names.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/config.ts", "verdict": "no-sink", "note": "typing change for the optional list command; commands.list goes through validateCommand like the other commands and comes from the config snapshotted at init" },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.ts", "verdict": "candidate", "note": "command runs as an argument array through runStep with a timeout; output paths confined to the root and only used as lookup keys against test_globs files; every failure path returns ok:false, which lock.ts turns into a scan fallback (reported as f on lock.ts additiveViolations)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-names.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "candidate", "note": "two findings on additiveViolations: name check skipped on a source transition, and skipped for byte-identical files whose runner names come from other files" },
+    { "file": "integrations/specsmd/src/gate/tests/select.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/select.ts", "verdict": "no-sink", "note": "every name part is regex-escaped before joining; the -t regex only narrows the run and results are matched to planned ids afterwards; no argument injection (argument array)" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "no-sink", "note": "static scanner, regex over lexed code; assertion and skip counting unchanged; regex-dos excluded" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/src/schema/test-lock.schema.json", "verdict": "no-sink", "note": "optional enum and integer fields, additionalProperties stays false for transitions" },
+    { "file": "integrations/specsmd/src/schema/verification-config.schema.json", "verdict": "no-sink", "note": "adds list with the shared command definition" },
+    { "file": "integrations/specsmd/test/e2e/harness.ts", "verdict": "no-sink", "note": "test helper (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fake-list.mjs", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/parametrised.test.ts", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/lock-test-names/vitest.config.mjs", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "fail-open",
+      "rule": "CWE-636",
+      "title": "Additive lock check skips test-name comparison when the list command fails",
+      "claim": "When the previous epoch has names_source runner and the list command of the new epoch fails or times out, every file falls back to scan and additiveViolations no longer compares names, so a test removed from any locked file is accepted with only a warning.",
+      "trigger": "Epoch N was locked with commands.list configured (files have names_source runner). In extending-tests after `aidlc-gate red --findings`, the test author deletes a locked test from a file not covered by any amendment, keeps the assertion count by adding one trivial `expect(1).toBe(1)` elsewhere in that file, and adds to any test file a top-level `if (process.argv.includes(\"list\")) await new Promise(() => {});` (or `throw`). `vitest run` used by red is unaffected; `vitest list` hangs until the command timeout or exits non-zero, listTestNames returns ok:false (list-tests.ts:104-115), createLock only warns (lock.ts:246-248) and snapshots every file as scan, sourceTransitions records runner->scan, and comparable is false at lock.ts:193-195, so the removed name is never checked. Observed: lock epoch N+1 is written and the state moves to implementing. Expected: the removal is a `test removed` violation unless an approved amendment covers the file, as it is for scan->scan and runner->runner.",
+      "impact": "The test lock is the control that keeps the tests approved at the tests checkpoint from being weakened; an extension epoch passes no human checkpoint (commands-gates.ts:397-398), and green then checks only the names in the new lock (green.ts:96). A model session in the test-author role can drop locked tests without an amendment. The fallback and the skip are what story additive-check-name-source EC-1 asks for, so the fix needs a decision. Medium because it needs a configured commands.list and a deliberate sabotage of the listing, and the assertion-count check remains; it would be high if lock warnings are not surfaced to the bolt owner before completion.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 193,
+        "line_end": 196,
+        "symbol": "additiveViolations",
+        "snippet": "namesSourceOf(before) === namesSourceOf(after) &&"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:96-115", "role": "source", "note": "list command runs repository code (vitest config, top-level code of test files) and any timeout or non-zero exit becomes ok:false" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:246-252", "role": "missing-guard", "note": "a failed listing only warns and passes undefined, so all files become names_source scan" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:193-203", "role": "sink", "note": "comparable is false on a source change, the removed-test loop iterates over []" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:265-272", "role": "missing-guard", "note": "runner->scan transition only produces a warning; scan->runner produces none" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:361-398", "role": "sink", "note": "extension epoch writes the lock and moves to implementing with no checkpoint" },
+        { "ref": "integrations/specsmd/src/gate/tests/green.ts:83-96", "role": "sink", "note": "green stability uses the names of the new lock as planned ids" },
+        { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/additive-check-name-source.md:46", "role": "spec", "note": "edge case asks for names not compared and a warning on runner->scan" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "additive-check-name-source#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// previous lock: file a.test.ts names_source runner, tests [\"a > x\", \"a > y\"], assertions 2\n// work tree: a.test.ts has only it(\"x\") with two expect( calls; config commands.list points to a script that exits 3\nconst lock = await createLock({ cwd, bolt, config, redReport, previous, timeoutMs: 5000 });\n// expected: rejects with LockRefusedError mentioning 'test removed \"a > y\"'\n// observed: resolves, lock.files['a.test.ts'].names_source === 'scan'\nawait expect(createLock({ cwd, bolt, config, redReport, previous })).rejects.toThrow(/test removed/);"
+      },
+      "recommendation": "Fail closed when the name source of a changed, locked file leaves runner and no approved amendment covers it: refuse the lock (or require the list command to succeed when the previous epoch used it), or compare the previous runner names against the scan names and against a runner listing retried once, so a source change alone never lets a locked name disappear unapproved.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "model session in the test-author role during extending-tests (controls test files and the vitest config in test_globs)",
+        "gain": "removes locked, human-approved tests without an amendment so the implementer passes green against a weaker suite"
+      }
+    },
+    {
+      "category": "control-regression",
+      "rule": "CWE-693",
+      "title": "Runner names of a byte-identical test file are not compared although they depend on other files",
+      "claim": "additiveViolations skips the name check for a file whose sha256 is unchanged, but runner-listed names of `.each` and loop-generated tests come from tables in other files (helpers, testdata fixtures), so shrinking such a table removes locked tests without a violation.",
+      "trigger": "A locked file `x.test.ts` contains `it.each(cases)(\"case %s\", ...)` with `cases` imported from `integrations/specsmd/testdata/x/cases.json` (in test_globs, assertions 0). Epoch N is a runner lock with names `case a`, `case b`, `case c`. In extending-tests the test author deletes `c` from cases.json and leaves x.test.ts untouched. The listing now yields two names; for x.test.ts before.sha256 === after.sha256 so comparable is false (lock.ts:195); cases.json has no names and no assertions to compare. Observed: lock written, `unchanged_name_changes` recorded and a warning. Expected: `x.test.ts: test removed \"case c\"` unless an amendment covers it.",
+      "impact": "Parametrised cases, which this bolt brings under the lock for the first time, can be removed by editing a data or helper file in an extension epoch with no human checkpoint; green then no longer runs them. Not a regression against base_commit, where such names were not locked at all, hence medium; it would be lower if the bolt owner must acknowledge every unchanged_name_changes warning.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 193,
+        "line_end": 195,
+        "symbol": "additiveViolations",
+        "snippet": "before.sha256 !== after.sha256;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:100-118", "role": "source", "note": "runner names are taken per file from the listing, independent of the file hash" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:189-196", "role": "missing-guard", "note": "comment assumes only the way names are read can change for a byte-identical file" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:273-280", "role": "sink", "note": "the difference is detected but only warned and recorded" },
+        { "ref": "integrations/specsmd/testdata/lock-test-names/parametrised.test.ts:5-10", "role": "test", "note": "table-driven names the runner lists" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "additive-check-name-source#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Compare names whenever both epochs use the same source, regardless of the file hash, and keep the byte-identical exemption only for a source change; or treat a name loss in an unchanged runner file as a violation that an amendment must cover.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "model session in the test-author role during extending-tests",
+        "gain": "drops locked parametrised test cases without an amendment by editing a fixture or helper file"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `vitest list --json` exit non-zero when a test file throws during collection, or does it still write the JSON and exit 0 without that file?",
+      "why_unresolved": "Running vitest list on a crafted file is outside the read-only command allowlist; the timeout variant of the trigger (top-level never-resolving await under argv `list`) does not depend on the answer, a per-file omission would instead give a per-file runner->scan transition with the same effect."
+    },
+    {
+      "question": "Are lock warnings (`result.warnings`, `amendments[].source_transitions`, `unchanged_name_changes`) shown to the bolt owner at a checkpoint or in complete-check?",
+      "why_unresolved": "No consumer of these fields exists in the reviewed tree beyond the lock reply; whether the orchestrator surfaces them decides between medium and high for both findings."
+    }
+  ]
+}

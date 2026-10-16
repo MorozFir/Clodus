@@ -23,6 +23,7 @@ import {
   currentBranch,
   gitOutput,
   literalPathspec,
+  listIntentBolts,
   readBoltRecord,
   statusEntries,
   withPrivateFiles,
@@ -52,6 +53,10 @@ interface Resolved {
   readonly render: (changes: readonly Change[], summary: string) => string;
 }
 
+// EN: Story index of the repository; it belongs to the inception commit.
+// RU: Индекс историй репозитория; он входит в коммит inception.
+const STORY_INDEX = "memory-bank/story-index.md";
+
 // EN: The recorded branch, the stage paths and the template of the target in the current tree.
 // RU: Записанная ветка, пути стадии и шаблон цели в текущем дереве.
 async function resolveTarget(
@@ -69,12 +74,19 @@ async function resolveTarget(
     }
     return {
       recorded,
-      paths: stagePaths({
-        kind: "stage",
-        intent,
-        stage: target.stage,
-        ownedPaths: [],
-      }),
+      paths: [
+        ...stagePaths({
+          kind: "stage",
+          intent,
+          stage: target.stage,
+          ownedPaths: [],
+          intentBolts:
+            target.stage === "inception"
+              ? await listIntentBolts(environment.root, intent)
+              : [],
+        }),
+        ...(target.stage === "inception" ? [STORY_INDEX] : []),
+      ],
       render: (changes, summary) =>
         renderIntentStageMessage({
           intent,

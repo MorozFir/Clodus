@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 1,
+  "finding": "f-2962a53c96cf",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:215-224",
+      "note": "a runner-omitted name is reported as removed only when the static scan of the new content lacks it too; the code does what the finding describes"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:30",
+      "note": "AC-1 requires no \"test removed\" violation for any locked name the new runner list omits while the static scan of the new content still records it; skipIf/runIf is given as an example, not as a limiting condition"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:31",
+      "note": "AC-2, the cited spec_ref, requires the violation only for a test absent from both the runner list and the static scan, which is not the dead-code case"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a locked test moved into dead code, so that the runner omits it but the static scan still records its name, escapes the \"test removed\" check. At lock.ts:215-224 the violation fires only when the name is missing from both the runner list and the scan, so the behavior is real as described. The plan's AC-1 (vc-01-plan.md:30) requires exactly this exemption for any name the runner omits while the scan still records it, and the cited AC-2 (line 31) covers only tests absent from both sources, so the spec asks for this behavior and does not require the stricter check; narrowing the exemption to skip-modifier calls is a spec change for a human decision, not a defect against these criteria."
+}

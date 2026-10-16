@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "finding": "f-2e79b9c58157",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:79-92",
+      "note": "only line 81 has two slashes on one line and they enclose ' 2 ' only; lines 82 and 85 have one slash, so regexEnd returns null at the newline even without startsRegex"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts:97",
+      "note": "property forms; only 'n / m / k' has a slash pair and it encloses ' m ', no parenthesis or brace"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:138-146",
+      "note": "regex branch blanks the content between slashes in the structure view; startsRegex is the only check that keeps a division pair out of it"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:53-73",
+      "note": "previous-character rule that no test input makes decisive"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:77-101",
+      "note": "regexEnd returns null on a line break, so a lone division slash is never a regex regardless of startsRegex"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:47",
+      "note": "EC-1: division not taken for a regex literal; bound unchanged"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether any test input has a division slash pair on one line whose enclosed text holds a parenthesis or brace, so that skipping startsRegex would change the scanned names. In test-scan-regex.test.ts:81-85 and the generator at :97, the only same-line slash pairs enclose ' 2 ' and ' m ', and lone slashes are already rejected by regexEnd at test-scan.ts:81-82, so blanking at test-scan.ts:138-146 leaves the structure unchanged and the tests pass with or without the previous-character rule; a grep of the other scanner test files found no division inputs. The gap is real but covers a story edge case (EC-1), while the main behavior of the regex-bound criterion is asserted at test-scan-regex.test.ts:19-74, so under the coverage rule it is low rather than medium."
+}

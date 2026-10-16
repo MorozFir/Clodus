@@ -144,6 +144,19 @@ function humanOnlyCommand(args: readonly string[]): string | null {
       return name;
     }
   }
+  // EN: The upstream form of `lock` records a human approval; plain `lock` does not.
+  // RU: Форма `lock` с `--upstream` фиксирует решение человека; обычный `lock` - нет.
+  // EN: An argument with `upstream`, `$` or a backtick may build the flag at run time, so it is treated the same way.
+  // RU: Аргумент с `upstream`, `$` или обратной кавычкой может собрать флаг при запуске, поэтому он трактуется так же.
+  if (
+    args.includes("lock") &&
+    args.some(
+      (word) =>
+        word.includes("upstream") || word.includes("$") || word.includes("`"),
+    )
+  ) {
+    return "lock --upstream";
+  }
   for (const [first, second] of [
     ["finding", "accept"],
     ["conflict", "resolve"],
@@ -830,6 +843,13 @@ export async function checkBash(
     }
     ctx.warn(
       "aidlc-hook: the command cannot be parsed; the write guard covers only its parsable part\n",
+    );
+  }
+  // EN: A read-only role cannot run a line whose arithmetic text or open expansion may hide a command.
+  // RU: Роль только для чтения не может выполнять строку, арифметический текст или открытая подстановка которой может скрывать команду.
+  if (readOnly && parsed.isAmbiguous === true) {
+    return deny(
+      "arithmetic text or an open parameter expansion holding a git or gh word hides what runs; read-only roles may run only simple allowlisted commands",
     );
   }
   // EN: Pass 1 over the whole line: completion gate and human-only commands, whose messages take precedence.

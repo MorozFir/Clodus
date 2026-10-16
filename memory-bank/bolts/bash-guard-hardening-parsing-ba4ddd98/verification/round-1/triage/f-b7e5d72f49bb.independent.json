@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "finding": "f-b7e5d72f49bb",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2468-2471", "note": "--cleanup=strip and --cleanup=scissors are kept as their own modes for a command-line message" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2578-2587", "note": "scissors mode validates only the lines above the scissors line; strip is passed on to the validator" },
+    { "ref": "integrations/specsmd/src/git/rules/commit-message.ts:48-53", "note": "strip mode drops everything from the scissors line on before checking forbidden patterns" },
+    { "ref": "integrations/specsmd/src/hook/guard-hardening-forms.test.ts:200-210", "note": "the tests cover strip comment removal and scissors without a scissors line, nothing after the line" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether git, given -m or -F and no editor, keeps the text after a scissors line under --cleanup=strip and --cleanup=scissors, while the guard throws that text away before validating it. The guard does cut there (git-rules.ts:2580-2584 for scissors, commit-message.ts:48-53 for strip), and cleanupOf was added by this bolt (at base_commit a6fea6f the guard always validated with cleanup message), so a trailer placed after the line is never checked. Whether git actually keeps that text is up to git's own cleanup code, which is not in the repository and which the read-only allowlist does not let me run, so the code here cannot settle it. Repro: in a temporary repo run `git commit --allow-empty --cleanup=<strip|scissors> -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"Trailer-Key: Bot\"` and look at the message `git log -1 --format=%B` records; if the trailer is there, the guard has to deny the command (decide(...) returns commit-message)."
+}

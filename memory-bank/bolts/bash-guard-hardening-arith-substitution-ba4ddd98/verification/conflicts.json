@@ -1,0 +1,23 @@
+{
+  "bolt": "bash-guard-hardening-arith-substitution-ba4ddd98",
+  "conflicts": [
+    {
+      "created": "2026-10-11T22:06:50Z",
+      "id": "c-6c3d92f0ac44",
+      "reason": "Test expects denial of a nested-subshell line whose command is gh pr merge, but AC-3 requires bash-exact classification (nested subshells scanned as commands) and no git rule denies gh pr merge: 'gh pr merge', '(gh pr merge)' and '((cd sub) && (gh pr merge))' are allowed by checkGit.",
+      "ref": "arith-substitution-scan#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T22:07:10Z",
+        "files": [
+          "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts::guard-hardening-parens-round1 > f-3cf0e2e88a25 a backslash-escaped git word in an adjacent-pair subshell is denied"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

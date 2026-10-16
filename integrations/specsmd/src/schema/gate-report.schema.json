@@ -23,6 +23,19 @@
     "not_reproduced": { "type": "array", "items": { "type": "string" } },
     "failing_tests": { "type": "array", "items": { "type": "string" } },
     "flaky_tests": { "type": "array", "items": { "type": "string" } },
+    "unreported_tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["test", "reason", "names_source"],
+        "additionalProperties": false,
+        "properties": {
+          "test": { "type": "string" },
+          "reason": { "const": "not-in-report" },
+          "names_source": { "enum": ["runner", "scan"] }
+        }
+      }
+    },
     "tamper": {
       "type": "object",
       "required": ["ok", "modified", "added", "removed"],

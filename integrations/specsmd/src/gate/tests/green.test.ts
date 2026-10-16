@@ -54,6 +54,17 @@ const PASS_TESTS: FakeTest[] = [
   { file: "src/impl.test.ts", name: "one", status: "passed" },
   { file: "src/impl.test.ts", name: "two", status: "passed" },
 ];
+const PLAN_PATH = "memory-bank/bolts/b1/vc-02-test-plan.md";
+const PLAN = `# Test plan
+
+\`\`\`yaml aidlc-traceability
+schema: aidlc-traceability/v1
+criteria:
+  "s#AC-1": { tests: ["src/impl.test.ts::one", "src/impl.test.ts::two"] }
+properties: []
+extensions: {}
+\`\`\`
+`;
 const FULL_LCOV =
   "SF:src/impl.ts\nDA:1,1\nDA:2,1\nDA:3,1\nDA:5,1\nDA:6,1\nend_of_record\n";
 
@@ -83,10 +94,16 @@ async function project(
     "src/impl.ts": IMPL,
     "src/impl.test.ts": IMPL_TEST,
   },
+  withPlan = true,
 ): Promise<Project> {
   const cwd = makeRepo(files);
   const base = gitSync(cwd, "rev-parse", "HEAD");
   writeFiles(cwd, afterBase);
+  // EN: The stability step reruns the tests listed in the traceability block of the bolt test plan.
+  // RU: Шаг стабильности перезапускает тесты из блока трассировки плана тестов болта.
+  if (withPlan) {
+    writeFiles(cwd, { [PLAN_PATH]: PLAN });
+  }
   const scratch = makeTempDir();
   const tool = join(scratch, "fake.mjs");
   const seq = join(scratch, "seq.mjs");
@@ -468,10 +485,11 @@ describe("stability (AC-3, EC)", () => {
     expect(calls[1]?.at(-1)).toBe("^(?:one|two)$");
   });
 
-  it("skips stability as n/a when no test file is new or changed since the base commit", async () => {
+  it("skips stability as n/a with reason no bolt tests when the bolt has no test plan", async () => {
     const p = await project(
       { "src/impl.test.ts": IMPL_TEST },
       { "src/impl.ts": IMPL },
+      false,
     );
     const tests = p.file("tests.json", vitestJson(p.cwd, PASS_TESTS));
     const outcome = await runGreenGate(
@@ -481,6 +499,9 @@ describe("stability (AC-3, EC)", () => {
     );
     expect(outcome.exitCode).toBe(0);
     expect(stepStatuses(outcome.report).stability).toBe("n/a");
+    expect(
+      outcome.report.steps.find((step) => step.name === "stability")?.detail,
+    ).toEqual({ reason: "no bolt tests" });
     expect(p.calls(tests)).toHaveLength(1);
   });
 });

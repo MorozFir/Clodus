@@ -6,7 +6,6 @@ import {
   branchExists,
   commitOf,
   defaultGitRun,
-  deleteBranch,
   gitText,
 } from "./git-run.js";
 import { assertRegistered, listGitWorktrees } from "./git-provider.js";
@@ -31,7 +30,20 @@ export interface OrcaProviderOptions {
   readonly root: string;
   readonly orca: OrcaClient;
   readonly git?: GitRun;
+  /** EN: Bounds of the wait for the asynchronous removal of a worktree. RU: Пределы ожидания асинхронного удаления worktree. */
+  readonly removal?: {
+    /** EN: Longest wait in milliseconds (default 30000). RU: Наибольшее ожидание в миллисекундах (по умолчанию 30000). */
+    readonly timeoutMs?: number;
+    /** EN: Pause between checks in milliseconds (default 250). RU: Пауза между проверками в миллисекундах (по умолчанию 250). */
+    readonly intervalMs?: number;
+  };
 }
+
+const DEFAULT_REMOVAL_TIMEOUT_MS = 30_000;
+const DEFAULT_REMOVAL_INTERVAL_MS = 250;
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((done) => setTimeout(done, ms));
 
 function samePath(left: string, right: string): boolean {
   const real = (path: string): string => {
@@ -49,6 +61,24 @@ export function createOrcaProvider(
 ): WorktreeProvider {
   const run = options.git ?? defaultGitRun;
   const { root, orca } = options;
+  const timeoutMs = options.removal?.timeoutMs ?? DEFAULT_REMOVAL_TIMEOUT_MS;
+  const intervalMs = options.removal?.intervalMs ?? DEFAULT_REMOVAL_INTERVAL_MS;
+
+  // EN: Polls `git worktree list` until the path is no longer registered; false when the bound is reached first.
+  // RU: Опрашивает `git worktree list`, пока путь не перестанет быть зарегистрированным; false, если предел вышел раньше.
+  async function waitUnregistered(path: string): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const entries = await listGitWorktrees(run, root);
+      if (!entries.some((entry) => samePath(entry.path, path))) {
+        return true;
+      }
+      if (Date.now() >= deadline) {
+        return false;
+      }
+      await sleep(intervalMs);
+    }
+  }
 
   // EN: The branch Orca returned must be checked out in the returned path, start at the base and have no own commits.
   // RU: Ветка, возвращенная Orca, должна быть выбрана в возвращенном пути, начинаться с базы и не иметь своих коммитов.
@@ -129,7 +159,26 @@ export function createOrcaProvider(
       await assertContained(run, root, record, removal.target);
       await assertRegistered(run, root, record);
       await orca.remove(record.worktree);
-      await deleteBranch(run, root, record.branch);
+      if (!(await waitUnregistered(record.worktree))) {
+        throw new RefusalError(
+          `orca did not finish removing worktree ${record.worktree} within ${String(timeoutMs)} ms; branch ${record.branch} is kept`,
+        );
+      }
+      // EN: The runtime may delete the branch itself; a branch that vanished meanwhile is not an error.
+      // RU: Среда может сама удалить ветку; ветка, исчезнувшая за это время, не ошибка.
+      if (await branchExists(run, root, record.branch)) {
+        const deleted = await run(["branch", "-D", record.branch], {
+          cwd: root,
+        });
+        if (
+          deleted.status !== 0 &&
+          (await branchExists(run, root, record.branch))
+        ) {
+          throw new RefusalError(
+            `delete branch ${record.branch}: ${deleted.stderr.trim()}`,
+          );
+        }
+      }
     },
     async list(): Promise<WorktreeEntry[]> {
       return (await orca.list()).map((item) => ({

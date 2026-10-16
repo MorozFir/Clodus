@@ -39,6 +39,10 @@ const OBJECT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const ZERO_ID = /^(?:0{40}|0{64})$/;
 const TEMPLATE_LINE =
   /^(\S+) Please enter the commit message for your changes\./m;
+// EN: First line of the editor template git writes for a merge commit.
+// RU: Первая строка шаблона редактора, который git пишет для коммита слияния.
+const MERGE_TEMPLATE_LINE =
+  /^(\S+) Please enter a commit message to explain why this merge is necessary/m;
 const DEFAULT_COMMENT = "#";
 
 const line = (rule: RuleId, text: string): string =>
@@ -87,7 +91,7 @@ async function resolveCleanup(
     configValue(git, "core.commentString"),
     configValue(git, "core.commentChar"),
   ]);
-  const template = TEMPLATE_LINE.exec(text);
+  const template = TEMPLATE_LINE.exec(text) ?? MERGE_TEMPLATE_LINE.exec(text);
   const configured = commentString ?? commentChar;
   const comment =
     configured === undefined || configured === ""
@@ -107,7 +111,7 @@ async function resolveCleanup(
       return {
         mode: template === null ? "message" : "strip",
         comment,
-        scissors: false,
+        scissors: template !== null,
       };
   }
 }
