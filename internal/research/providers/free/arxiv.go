@@ -66,6 +66,9 @@ func (a *Arxiv) search(ctx context.Context, q provider.Query) (provider.Response
 	if err := ctx.Err(); err != nil {
 		return provider.Response{}, fmt.Errorf("%s: %w", arxivID, err)
 	}
+	if strings.TrimSpace(q.Text) == "" {
+		return provider.Response{}, fmt.Errorf("%s: %w", arxivID, ErrEmptyQuery)
+	}
 	target, err := endpointURL(arxivID, a.opts.baseURL, "/api/query", url.Values{
 		"search_query": {"all:" + q.Text},
 		"start":        {"0"},
@@ -87,6 +90,9 @@ func (a *Arxiv) search(ctx context.Context, q provider.Query) (provider.Response
 	}
 	items := make([]provider.Item, 0, len(feed.Entries))
 	for _, e := range feed.Entries {
+		if isErrorEntry(e) {
+			return provider.Response{}, fmt.Errorf("%s: %w", arxivID, ErrTool)
+		}
 		u := entryURL(e)
 		if u == "" {
 			continue
@@ -105,7 +111,7 @@ func (a *Arxiv) search(ctx context.Context, q provider.Query) (provider.Response
 // RU: entryURL выбирает страницу аннотации записи: ссылку alternate, иначе id записи.
 func entryURL(e atomEntry) string {
 	for _, l := range e.Links {
-		if (l.Rel == "alternate" || l.Rel == "") && strings.HasPrefix(l.Href, "http") {
+		if (l.Rel == "alternate" || l.Rel == "") && isWebURL(l.Href) {
 			return l.Href
 		}
 	}
@@ -113,8 +119,23 @@ func entryURL(e atomEntry) string {
 	if strings.HasPrefix(id, "http://arxiv.org/") {
 		return "https://" + strings.TrimPrefix(id, "http://")
 	}
-	if strings.HasPrefix(id, "https://") {
+	if strings.HasPrefix(id, "https://") && isWebURL(id) {
 		return id
 	}
 	return ""
+}
+
+// EN: isErrorEntry detects the entry arXiv returns with status 200 to report a malformed request.
+// RU: isErrorEntry обнаруживает запись, которой arXiv со статусом 200 сообщает о некорректном запросе.
+func isErrorEntry(e atomEntry) bool {
+	refs := []string{strings.TrimSpace(e.ID)}
+	for _, l := range e.Links {
+		refs = append(refs, strings.TrimSpace(l.Href))
+	}
+	for _, r := range refs {
+		if strings.HasPrefix(r, "http://arxiv.org/api/errors") || strings.HasPrefix(r, "https://arxiv.org/api/errors") {
+			return true
+		}
+	}
+	return false
 }

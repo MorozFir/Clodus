@@ -59,3 +59,14 @@ None. `github.com/modelcontextprotocol/go-sdk` v1.8.0 was already in `go.mod`.
 ## Developer Notes
 
 Credential names are `context7-api-key` and `github-token`. Retry wait for GitHub is one second; per-minute pacing stays with the rate-limit decorator.
+
+## Fix Round 1
+
+Findings f-62506fdd36ee and f-b53a4bf950a2. Files changed, all under `internal/research/providers/free`:
+
+- `free.go`: added sentinel `ErrEmptyQuery`, the helper `isWebURL` (absolute http or https URL with non-empty host) and the failure kind `invalid-query` in `failureKind`.
+- `arxiv.go`: empty or whitespace-only query text returns `ErrEmptyQuery` before any request; an entry whose id or link points at `arxiv.org/api/errors` fails the search with `ErrTool` (no query content in the error); entry links and ids are accepted only through `isWebURL`.
+- `context7.go`: section sources are accepted only through `isWebURL`.
+- `githubsearch.go`: repository and code hit `html_url` values are accepted only through `isWebURL` (same check reviewed in the other adapters; the DeepWiki URL is built with a fixed https scheme and host, so it needs no change).
+
+No dependencies added.

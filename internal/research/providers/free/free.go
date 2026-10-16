@@ -27,7 +27,18 @@ var (
 	ErrDecode        = errors.New("undecodable response")
 	ErrTool          = errors.New("tool reported an error")
 	ErrResponseLarge = errors.New("response too large")
+	ErrEmptyQuery    = errors.New("empty query text")
 )
+
+// EN: isWebURL reports whether raw is an absolute http or https URL with a non-empty host.
+// RU: isWebURL сообщает, является ли raw абсолютным http- или https-URL с непустым хостом.
+func isWebURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	return (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
+}
 
 // EN: StatusError reports a non-success HTTP status of a provider.
 // RU: StatusError сообщает о неуспешном HTTP-статусе провайдера.
@@ -156,6 +167,8 @@ func failureKind(err error) (kind string, status int) {
 		return "status", se.Code
 	case errors.Is(err, ErrDecode):
 		return "decode", 0
+	case errors.Is(err, ErrEmptyQuery):
+		return "invalid-query", 0
 	case errors.Is(err, ErrTool):
 		return "tool", 0
 	case errors.Is(err, ErrResponseLarge):

@@ -115,7 +115,7 @@ func parseSnippets(text string) []provider.Item {
 				body = append(body, line)
 			}
 		}
-		if !strings.HasPrefix(source, "http") {
+		if !isWebURL(source) {
 			continue
 		}
 		if title == "" {

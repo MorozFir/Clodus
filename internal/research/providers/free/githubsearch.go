@@ -93,7 +93,7 @@ func (g *GitHubSearch) search(ctx context.Context, q provider.Query) (provider.R
 	}
 	items := make([]provider.Item, 0, len(repos.Items))
 	for _, r := range repos.Items {
-		if r.HTMLURL == "" {
+		if !isWebURL(r.HTMLURL) {
 			continue
 		}
 		items = append(items, provider.Item{URL: r.HTMLURL, Title: r.FullName, Snippet: truncateRunes(collapse(r.Description), maxSnippetRune), Provider: githubID})
@@ -104,7 +104,7 @@ func (g *GitHubSearch) search(ctx context.Context, q provider.Query) (provider.R
 		switch err := g.fetch(ctx, "/search/code", values, headers, &code); {
 		case err == nil:
 			for _, c := range code.Items {
-				if c.HTMLURL == "" {
+				if !isWebURL(c.HTMLURL) {
 					continue
 				}
 				items = append(items, provider.Item{URL: c.HTMLURL, Title: c.Repository.FullName + ": " + c.Path, Snippet: truncateRunes(collapse(c.Repository.Description), maxSnippetRune), Provider: githubID})
