@@ -3,32 +3,34 @@ id: model-selection-docs-guide
 unit: model-selection-docs
 intent: model-selection
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - model-selection-guide
   - model-configuration-reference
   - readme-model-selection
   - measurement-procedure
-created: 2026-10-09T12:52:00Z
-started: 2026-10-15T21:09:45Z
-completed: null
-current_stage: test
+created: 2026-10-09T12:52:00.000Z
+started: 2026-10-15T21:09:45.000Z
+completed: "2026-10-16T00:54:26Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-15T21:26:02Z
+    completed: 2026-10-15T21:26:02.000Z
     artifact: implementation-plan.md
     approved_by: Egor Morozov (delegated)
   - name: implement
-    completed: 2026-10-15T21:46:07Z
+    completed: 2026-10-15T21:46:07.000Z
     artifact: implementation-walkthrough.md
     approved_by: Egor Morozov (delegated)
   - name: test
-    completed: 2026-10-16T00:54:10Z
+    completed: 2026-10-16T00:54:10.000Z
     artifact: test-walkthrough.md
     approved_by: Egor Morozov (delegated)
-requires_bolts: [model-delegation-aidlc-wiring]
+requires_bolts:
+  - model-delegation-aidlc-wiring
 enables_bolts: []
-requires_units: [model-delegation]
+requires_units:
+  - model-delegation
 blocks: false
 complexity:
   avg_complexity: 1
@@ -41,7 +43,7 @@ models:
     source: rubric
     score: 4
     risk: []
-    rationale: "score 4 (1+1+1+1) -> low"
+    rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-selection-docs-guide--model-selection
