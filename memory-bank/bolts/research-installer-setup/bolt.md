@@ -39,6 +39,14 @@ owned_paths:
   - internal/setup/**
   - deploy/compose.yaml
   - deploy/searxng/**
+  # EN: Extensions approved at CP-A (2026-10-16): SearXNG settings and backends wiring, strict SearXNG probe, setup command registration, x/term for hidden key entry.
+  # RU: Расширения, одобренные на CP-A (2026-10-16): настройки SearXNG и подключение бэкендов, строгая проверка SearXNG, регистрация команды setup, x/term для скрытого ввода ключа.
+  - internal/research/config/config.go
+  - internal/research/module.go
+  - internal/research/fetch/backends/searxng.go
+  - internal/app/app.go
+  - go.mod
+  - go.sum
 verification:
   profile: go
   loop: { max_rounds: 4, max_extra_rounds: 2 }

@@ -98,6 +98,8 @@ Setup behaviour (precision of the stories):
 - `installer-plan#PC-27` (`install-script-bootstrap#AC-1`): **Given** a source build, **When** the script runs, **Then** it passes `--source <repository root>` to `clodus setup` before the user's arguments, so `agents/` and `deploy/` of the checkout are used; the script has no logic beyond bootstrap (no provider, service or client choice)
 - `installer-plan#PC-28` (`non-interactive-setup#AC-1`): **Given** the interactive mode, **When** the user answers the prompts, **Then** the questions are: SearXNG (none / managed / external URL), providers (with the catalog lines of PC-17), a key per free-key provider, clients; a prompt run and an answers run with the same choices produce identical `.clodus/config.yaml`, `.mcp.json`, Codex config and rendered forms (compared byte for byte in the tests); end of input before the last question is an error without any write
 
+- `installer-plan#PC-29` (`client-registration#AC-2`, CP-A condition 2026-10-16): **Given** an existing Codex `config.toml` that the merge would change, **When** applied, **Then** the original is first copied byte for byte to `config.toml.clodus.bak` in the same directory (mode 0600), only when the content changes and only when no backup of that name exists yet (the first backup, the state before clodus, is never overwritten); **Given** a merge that produces identical content, **Then** no file is written and no backup is created, so a rerun is idempotent; a failing backup stops the apply before the config is touched
+
 ## Scope
 
 Profile: `go` (bolt frontmatter override).
@@ -194,6 +196,7 @@ keychain or the real home directory: `Runner`, `KeyStore`, `LookPath`, `LookupEn
 | `free-provider-selection#AC-4` | `configfile_test.go::TestApplyConfig_WritesDefaultLimitsOfSelectedProviders`, `configfile_test.go::TestApplyConfig_LimitsEqualRatelimitDefaultSettings`, `configfile_test.go::TestApplyConfig_LimitsOfUnselectedProvidersAbsent` | |
 | `client-registration#AC-1` | `clients_test.go::TestRegisterClaude_WritesMCPEntryAndRendersAgent`, `clients_test.go::TestMergeMCPJSON_PreservesOtherServersAndKeys`, `clients_test.go::TestMergeMCPJSON_ReplacesExistingClodusEntry`, `clients_test.go::TestMergeMCPJSON_InvalidJSONIsNotOverwritten`, `clients_test.go::TestRegisterClaude_RefusesSymlinkedTarget` | `installer-plan#PC-18`, `#PC-19` |
 | `client-registration#AC-2` | `codextoml_test.go::TestMergeCodexTOML_AppendsTableToExistingFile`, `codextoml_test.go::TestMergeCodexTOML_PreservesEverythingElseByteForByte`, `codextoml_test.go::TestMergeCodexTOML_ReplacesExistingClodusTableAndSubtables`, `codextoml_test.go::TestMergeCodexTOML_EscapesSpecialCharacters`, `codextoml_test.go::TestMergeCodexTOML_CreatesMissingFileWithMode0600`, `clients_test.go::TestRegisterCodex_WritesConfigAndInstallsForm`, `clients_test.go::TestRegisterCodex_HonoursCodexHomeAndOverride` | the table parser is checked against properties below |
+| `client-registration#AC-2` (backup) | `codextoml_test.go::TestRegisterCodex_BacksUpExistingConfigBeforeChange`, `codextoml_test.go::TestRegisterCodex_KeepsFirstBackupOnLaterChanges`, `codextoml_test.go::TestRegisterCodex_UnchangedConfigCreatesNoBackupAndNoWrite`, `codextoml_test.go::TestRegisterCodex_BackupFailureLeavesConfigUntouched` | `installer-plan#PC-29` |
 | `client-registration#AC-3` | `clients_test.go::TestApply_ClientNotInstalledWarnsAndSkips`, `clients_test.go::TestApply_ClientNotInstalledWritesNoFileOfThatClient`, `clients_test.go::TestDetectClients_UsesLookPath` | `installer-plan#PC-21` |
 | `non-interactive-setup#AC-1` | `apply_test.go::TestApply_AnswersRunAndPromptRunProduceIdenticalFiles`, `prompt_test.go::TestPrompt_ProducesAnswersEqualToFile`, `answers_test.go::TestLoadAnswers_StrictDecodeRejectsUnknownKeys`, `answers_test.go::TestLoadAnswers_RejectsUnknownProviderAndPaidServices`, `answers_test.go::TestLoadAnswers_RejectsSecretFields`, `command_test.go::TestSetup_FlagsOverrideAnswersFile`, `command_test.go::TestSetup_YesWithoutAnswersIsUsageError`, `command_test.go::TestSetup_NonInteractiveMissingRequiredAnswerIsUsageError`, `prompt_test.go::TestPrompt_EndOfInputBeforeLastQuestionWritesNothing` | `installer-plan#PC-7`, `#PC-8`, `#PC-28` |
 | `non-interactive-setup#AC-2` | `apply_test.go::TestApply_RerunWithSameChoicesChangesNoFile`, `apply_test.go::TestApply_RerunKeepsModificationTimes`, `configfile_test.go::TestApplyConfig_IdenticalContentIsNotWritten`, `configfile_test.go::TestApplyConfig_WriteIsAtomicThroughRename` | content hash and mtime of every file before and after; `installer-plan#PC-10` |
@@ -202,7 +205,7 @@ keychain or the real home directory: `Runner`, `KeyStore`, `LookPath`, `LookupEn
 | `installer-plan#PC-1` | `internal/research/config/searxng_settings_test.go::TestLoad_SearXNGKeysAreDecoded`, `internal/research/config/searxng_settings_test.go::TestLoad_SearXNGDefaultsWhenAbsent`, `internal/research/config/searxng_settings_test.go::TestLoad_UnknownKeyInSearXNGIsRejected` | |
 | `installer-plan#PC-2`, `#PC-3`, `#PC-4` | `internal/research/searxng_wiring_test.go::TestModule_RegistersSearXNGDisabledByDefault`, `internal/research/searxng_wiring_test.go::TestModule_DefaultConfigurationBuilds`, `internal/research/searxng_wiring_test.go::TestModule_SelectedSearXNGServesWebQuery`, `internal/research/searxng_wiring_test.go::TestModule_InvalidBaseURLStopsStartupNamingTheKey`, `internal/research/searxng_wiring_test.go::TestModule_SettingsBridgeCarriesTimeoutAndAllowPublic` | fx graph with the state module as in the rate-limit wiring test; a loopback `httptest` server |
 | `installer-plan#PC-5`, `#PC-6` | `internal/research/fetch/backends/probe_strict_test.go::TestCheck_JSONWithoutResultsKeyIsNotOK`, `internal/research/fetch/backends/probe_strict_test.go::TestCheck_EmptyResultsArrayIsOK`, `internal/research/fetch/backends/probe_strict_test.go::TestCheck_ResultsNullOrNotArrayIsNotOK`, `internal/research/fetch/backends/probe_strict_test.go::TestSearch_AnswerWithoutResultsStillEmpty` | new file only; the locked tests of the merged bolt are not edited |
-| `installer-plan#PC-7`-`#PC-28` | covered by the story rows above | each is listed in the Notes column of its story |
+| `installer-plan#PC-7`-`#PC-29` | covered by the story rows above | each is listed in the Notes column of its story |
 | app wiring | `graph_test.go::TestAppGraph_RegistersSetupCommand`, `graph_test.go::TestSetupCommand_HelpWorksWithoutStorage` | `internal/setup/graph_test.go` builds the graph with `app.Module` |
 
 Criteria marked `manual`: none. Two behaviours are not exercised against the real thing and are listed for CP-C as
@@ -242,7 +245,7 @@ gateway-to-client end-to-end belongs to the later bolt `researcher-agent-integra
 ## Loop budget
 
 - `max_rounds`: 4; `max_extra_rounds`: 2 (project defaults are 3 and 1).
-- Justification: five stories, 18 acceptance criteria and 28 plan-defined criteria across Go packages, a POSIX shell script
+- Justification: five stories, 18 acceptance criteria and 29 plan-defined criteria across Go packages, a POSIX shell script
   and compose files; the surface includes secrets handling, file merging of user-owned files, process execution and a
   download-verify-install path. The guard and rate-limit bolts of this intent, with a narrower surface, used four rounds and
   two extra rounds respectively, and the shell/TOML parts are new ground for the verifiers. The values are recorded as the
@@ -272,6 +275,7 @@ single source of truth of what is selected; `apply` derives every effect from `A
 1. Codex configuration scope: user scope `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`); the MCP entry is a text-level merge of one
    `[mcp_servers.clodus]` table, because the repository has no TOML library and a new dependency is avoided. The Codex researcher form stays
    project-scoped (`.codex/researcher/SKILL.md`) as rendered by `agentdef`.
+1a. CP-A condition: the Codex config is backed up (`config.toml.clodus.bak`, first state only) before any change and the merge is idempotent (PC-29).
 2. Source of `agents/` and `deploy/`: the `--source` directory (checkout root for a source build, `$XDG_DATA_HOME/clodus` for a release
    archive); the binary does not embed them because embedding cannot reach directories outside its package.
 3. The SearXNG provider is always constructed (default `http://127.0.0.1:18080`) and enabled only through `research.providers`, so an
