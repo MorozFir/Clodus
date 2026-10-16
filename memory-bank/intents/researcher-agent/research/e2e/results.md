@@ -43,7 +43,7 @@ All six reports pass `research_validate_report` with citation verification (0 vi
 
 ## 4. Observations
 
-- Deviation from "zero keys": the run set the free Context7 key and a GitHub token in the process environment (developer decision). The reports relied on SearXNG, fetch and keyless providers; web-07, docs-03 (docs search plus fetch), code-01 and papers-01 used no key-gated result in a citation. A run without the two variables was not performed.
+- Deviation from "zero keys": the run set the free Context7 key and a GitHub token in the process environment (developer decision). Every citation is a URL fetched with `research_fetch` (or an internal path); keyed providers (Context7, GitHub search) appeared only as search hits (web-07 and secret-01 list context7 among providers). A run without the two variables was not performed.
 
 - Fetch-log session: `research_validate_report` with `verify` accepts the report in the same MCP process; the researcher read `session_id` from the fetch result for the verification. The independent verification here needed the session id from `state.db` (`fetch_log.session_id`, one per MCP process); there is no CLI command that lists sessions. A stable cross-process session id remains the open item of the observer wiring.
 - A keychain lookup that times out logs `provider disabled: credential lookup failed` for the CLI when `CLODUS_CONTEXT7_API_KEY` is not set; the MCP server had the variable and was not affected.
