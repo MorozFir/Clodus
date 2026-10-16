@@ -361,7 +361,20 @@ func TestApply_AnswersRunAndPromptRunProduceIdenticalFiles(t *testing.T) {
 	require.NotEmpty(t, left)
 	assert.Equal(t, left, right, "config, .mcp.json, Codex config and rendered forms are identical")
 	assert.Equal(t, fromAnswers.Keys.Sets(), fromPrompt.Keys.Sets())
-	assert.Equal(t, fromAnswers.Runner.Lines(), fromPrompt.Runner.Lines())
+	// EN: the source directories of the two fixtures differ, so the compose path is compared without them.
+	// RU: каталоги источника двух окружений различаются, поэтому путь compose сравнивается без них.
+	assert.Equal(t, hRunnerLinesWithoutSource(fromAnswers), hRunnerLinesWithoutSource(fromPrompt))
+}
+
+// EN: hRunnerLinesWithoutSource returns the recorded command lines with the source directory of the fixture replaced by a marker.
+// RU: hRunnerLinesWithoutSource возвращает записанные строки команд, заменяя каталог источника окружения маркером.
+func hRunnerLinesWithoutSource(f *hFixture) []string {
+	lines := f.Runner.Lines()
+	out := make([]string, 0, len(lines))
+	for _, line := range lines {
+		out = append(out, strings.ReplaceAll(line, f.Source, "<source>"))
+	}
+	return out
 }
 
 // EN: hRandomAnswers draws valid answers: a provider subset, a SearXNG choice, a client subset and key sources.

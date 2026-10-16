@@ -87,7 +87,7 @@ type Settings struct {
 	Limits map[string]LimitSettings `yaml:"limits"`
 	// EN: SearXNG configures the self-hosted SearXNG provider.
 	// RU: SearXNG настраивает self-hosted провайдера SearXNG.
-	SearXNG SearXNGSettings `yaml:"-"` // stub: the implementer sets the key to "searxng"
+	SearXNG SearXNGSettings `yaml:"searxng"`
 }
 
 // EN: Load decodes the `research` section over the defaults and rejects unknown keys.
@@ -100,7 +100,8 @@ func Load(c *appconfig.Config) (Settings, error) {
 			TimeoutSeconds: defaultFetchTimeoutSeconds,
 			MaxRedirects:   defaultFetchMaxRedirects,
 		},
-		Guard: GuardSettings{MaxCodeFragment: defaultMaxCodeFragment},
+		Guard:   GuardSettings{MaxCodeFragment: defaultMaxCodeFragment},
+		SearXNG: SearXNGSettings{BaseURL: DefaultSearXNGURL},
 	}
 	settings, err := appconfig.Section(c, SectionName, defaults)
 	if err != nil {

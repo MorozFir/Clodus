@@ -21,6 +21,7 @@ import (
 	"github.com/MorozFir/clodus/internal/research"
 	"github.com/MorozFir/clodus/internal/research/tools"
 	"github.com/MorozFir/clodus/internal/secrets"
+	"github.com/MorozFir/clodus/internal/setup"
 	"github.com/MorozFir/clodus/internal/state"
 )
 
@@ -66,6 +67,7 @@ var Module = fx.Module("app",
 	cli.Module,
 	research.Module,
 	agentdef.Module,
+	setup.Module,
 )
 
 // EN: openStorage forces construction of the state store, the audit log and the research service so that startup creates

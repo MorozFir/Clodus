@@ -5,13 +5,21 @@
 package setup
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"os"
+	"os/exec"
 	"time"
+
+	"github.com/zalando/go-keyring"
+	"golang.org/x/term"
 
 	rconfig "github.com/MorozFir/clodus/internal/research/config"
 	"github.com/MorozFir/clodus/internal/research/fetch/backends"
+	"github.com/MorozFir/clodus/internal/secrets"
 )
 
 // EN: ErrNotImplemented marks a stub body that the implementation replaces.
@@ -64,4 +72,95 @@ type Streams struct {
 
 // EN: DefaultEnv returns the Env over the real program environment: exec, the OS keychain, os.LookupEnv.
 // RU: DefaultEnv возвращает Env над реальным окружением программы: exec, системное хранилище ключей, os.LookupEnv.
-func DefaultEnv(Streams) Env { return Env{} }
+func DefaultEnv(s Streams) Env {
+	env := Env{
+		Root:      ".",
+		LookPath:  exec.LookPath,
+		LookupEnv: os.LookupEnv,
+		Runner:    execRunner{},
+		Keys:      systemKeys{},
+		Probe:     probeSearXNG,
+		In:        s.In,
+		Out:       s.Out,
+		Err:       s.Err,
+		Now:       time.Now,
+	}
+	if f, ok := s.In.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+		fd := int(f.Fd())
+		env.ReadSecret = func() (string, error) {
+			b, err := term.ReadPassword(fd)
+			if err != nil {
+				return "", fmt.Errorf("read key without echo: %w", err)
+			}
+			return string(b), nil
+		}
+	}
+	return env
+}
+
+// EN: execRunner runs programs with os/exec: an argument list, no shell, the environment of the process.
+// RU: execRunner запускает программы через os/exec: список аргументов, без shell, окружение процесса.
+type execRunner struct{}
+
+// EN: Run returns the standard output; when the program fails the returned bytes also hold its standard error.
+// RU: Run возвращает стандартный вывод; если программа завершилась с ошибкой, возвращенные байты содержат и стандартный вывод ошибок.
+func (execRunner) Run(ctx context.Context, dir, name string, args ...string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // G204: the callers pass fixed program names and argument lists.
+	cmd.Dir = dir
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return append(stdout.Bytes(), stderr.Bytes()...), fmt.Errorf("run %s: %w", name, err)
+	}
+	return stdout.Bytes(), nil
+}
+
+// EN: systemKeys adapts the OS keychain library to KeyStore with the error semantics of the secrets package.
+// RU: systemKeys приводит библиотеку системного хранилища ключей к KeyStore с семантикой ошибок пакета secrets.
+type systemKeys struct{}
+
+// EN: Set stores a secret; a failure maps to secrets.ErrKeychainUnavailable.
+// RU: Set сохраняет секрет; сбой отображается в secrets.ErrKeychainUnavailable.
+func (systemKeys) Set(service, account, value string) error {
+	if err := keyring.Set(service, account, value); err != nil {
+		return fmt.Errorf("%w: %w", secrets.ErrKeychainUnavailable, err)
+	}
+	return nil
+}
+
+// EN: Get reads a secret; a missing entry maps to secrets.ErrNotFound and every other failure to secrets.ErrKeychainUnavailable.
+// RU: Get читает секрет; отсутствие записи отображается в secrets.ErrNotFound, любой другой сбой - в secrets.ErrKeychainUnavailable.
+func (systemKeys) Get(service, account string) (string, error) {
+	v, err := keyring.Get(service, account)
+	return v, mapKeyringError(err)
+}
+
+// EN: Delete removes a secret with the same error mapping as Get.
+// RU: Delete удаляет секрет с тем же отображением ошибок, что и Get.
+func (systemKeys) Delete(service, account string) error {
+	return mapKeyringError(keyring.Delete(service, account))
+}
+
+// EN: mapKeyringError maps a library error to the sentinels of the secrets package.
+// RU: mapKeyringError отображает ошибку библиотеки в сентинельные ошибки пакета secrets.
+func mapKeyringError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, keyring.ErrNotFound):
+		return secrets.ErrNotFound
+	default:
+		return fmt.Errorf("%w: %w", secrets.ErrKeychainUnavailable, err)
+	}
+}
+
+// EN: probeSearXNG checks an instance with the health check of the SearXNG provider.
+// RU: probeSearXNG проверяет экземпляр проверкой здоровья провайдера SearXNG.
+func probeSearXNG(ctx context.Context, s rconfig.SearXNGSettings) backends.Health {
+	p, err := backends.NewSearXNG(backends.SearXNGSettings{BaseURL: s.BaseURL, AllowPublic: s.AllowPublic, TimeoutSeconds: s.TimeoutSeconds})
+	if err != nil {
+		return backends.Health{Status: backends.StatusMisconfigured, Message: err.Error()}
+	}
+	return p.Check(ctx)
+}

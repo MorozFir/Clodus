@@ -198,6 +198,13 @@ func category(c provider.Class) string {
 // EN: Search queries SearXNG and maps the results to items.
 // RU: Search опрашивает SearXNG и преобразует результаты в элементы.
 func (s *SearXNG) Search(ctx context.Context, q provider.Query) (provider.Response, error) {
+	out, _, err := s.search(ctx, q)
+	return out, err
+}
+
+// EN: search runs one query and returns the mapped response together with the raw answer body.
+// RU: search выполняет один запрос и возвращает преобразованный ответ вместе с исходным телом ответа.
+func (s *SearXNG) search(ctx context.Context, q provider.Query) (provider.Response, []byte, error) {
 	target := *s.base
 	target.Path = strings.TrimRight(target.Path, "/") + "/search"
 	target.RawPath = ""
@@ -205,30 +212,30 @@ func (s *SearXNG) Search(ctx context.Context, q provider.Query) (provider.Respon
 	target.RawQuery = url.Values{"q": {q.Text}, "format": {"json"}, "categories": {category(q.Class)}}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), http.NoBody)
 	if err != nil {
-		return provider.Response{}, fmt.Errorf("build searxng request: %w", err)
+		return provider.Response{}, nil, fmt.Errorf("build searxng request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return provider.Response{}, fmt.Errorf("searxng request: %w", err)
+		return provider.Response{}, nil, fmt.Errorf("searxng request: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusTooManyRequests {
-		return provider.Response{}, &provider.RateLimitError{RetryAfter: retryAfter(resp.Header.Get("Retry-After"))}
+		return provider.Response{}, nil, &provider.RateLimitError{RetryAfter: retryAfter(resp.Header.Get("Retry-After"))}
 	}
 	if resp.StatusCode != http.StatusOK {
-		return provider.Response{}, &statusError{code: resp.StatusCode}
+		return provider.Response{}, nil, &statusError{code: resp.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes+1))
 	if err != nil {
-		return provider.Response{}, fmt.Errorf("read searxng response: %w", err)
+		return provider.Response{}, nil, fmt.Errorf("read searxng response: %w", err)
 	}
 	if len(data) > maxBodyBytes {
-		return provider.Response{}, fmt.Errorf("searxng response exceeds %d bytes: %w", maxBodyBytes, ErrResponseTooLarge)
+		return provider.Response{}, nil, fmt.Errorf("searxng response exceeds %d bytes: %w", maxBodyBytes, ErrResponseTooLarge)
 	}
 	var parsed searxResponse
 	if err := json.Unmarshal(data, &parsed); err != nil {
-		return provider.Response{}, fmt.Errorf("decode searxng response: %w", ErrBadResponse)
+		return provider.Response{}, nil, fmt.Errorf("decode searxng response: %w", ErrBadResponse)
 	}
 	retrieved := time.Now().UTC()
 	var out provider.Response
@@ -244,7 +251,7 @@ func (s *SearXNG) Search(ctx context.Context, q provider.Query) (provider.Respon
 			URL: strings.TrimSpace(r.URL), Title: r.Title, Snippet: r.Content, Provider: SearXNGID, RetrievedAt: retrieved,
 		})
 	}
-	return out, nil
+	return out, data, nil
 }
 
 // EN: retryAfter reads the Retry-After header as seconds; an absent or invalid value is zero.
@@ -263,8 +270,11 @@ func retryAfter(value string) time.Duration {
 // EN: Check probes the instance and reports whether JSON output is available.
 // RU: Check проверяет экземпляр и сообщает, доступен ли вывод JSON.
 func (s *SearXNG) Check(ctx context.Context) Health {
-	_, err := s.Search(ctx, provider.Query{Class: provider.ClassWeb, Text: probeText, Limit: 1})
+	_, data, err := s.search(ctx, provider.Query{Class: provider.ClassWeb, Text: probeText, Limit: 1})
 	if err == nil {
+		if !hasResultsArray(data) {
+			return Health{Status: StatusMisconfigured, Message: "searxng answered json without a results array: check that the instance is SearXNG with json in search.formats"}
+		}
 		return Health{Status: StatusOK, Message: "searxng answers json"}
 	}
 	var st *statusError
@@ -280,4 +290,15 @@ func (s *SearXNG) Check(ctx context.Context) Health {
 		}
 		return Health{Status: StatusError, Message: err.Error()}
 	}
+}
+
+// EN: hasResultsArray reports whether the JSON object holds a `results` key whose value is an array.
+// RU: hasResultsArray сообщает, содержит ли JSON-объект ключ `results` со значением-массивом.
+func hasResultsArray(data []byte) bool {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return false
+	}
+	raw, ok := fields["results"]
+	return ok && strings.HasPrefix(strings.TrimSpace(string(raw)), "[")
 }
