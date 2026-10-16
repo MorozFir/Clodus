@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-5dabfcca150c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:36-38",
+      "note": "A regular run file larger than MAX_RUN_FILE_BYTES (8 MiB, line 13) is not pushed and nothing records that it was skipped."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:28-30",
+      "note": "Any readdir error of memory-bank/bolts or memory-bank/intents returns an empty list without a trace."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:79-83",
+      "note": "A readFile error is swallowed with continue; readUnknownModelFailures returns only model entries, no skipped-file information."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:153-160",
+      "note": "discoveryWarnings emits warnings only for found models, so a skipped file produces no warning in doctor (doctor.ts:247-251)."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:174-176",
+      "note": "D12 reads every bolts/*/ and intents/*/model-runs.jsonl and allows skipping only symbolic links and unparseable lines; no size limit is specified."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/discovery-staleness-check.md:25",
+      "note": "AC-2: a run record whose launch failed with an unknown-model error must yield a warning naming the model."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a run file that is oversized or unreadable is dropped from the unknown-model scan without any signal in doctor. staleness.ts:36 skips files above 8 MiB, lines 28-30 and 79-83 turn readdir and readFile errors into no data, and discoveryWarnings at 153-160 only reports found models, so an unknown-model failure in such a file yields no warning at all. Plan D12 permits skipping only symbolic links and unparseable lines and AC-2 requires a warning for such a record, so the behavior departs from the spec; low fits because doctor is advisory and the oversize trigger needs a long record history."
+}

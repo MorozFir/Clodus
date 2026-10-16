@@ -303,7 +303,7 @@ Global options:
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent",
         "hooks": [
           {
             "type": "command",
@@ -353,7 +353,7 @@ Global options:
 
 | Точка входа | Событие | Назначение |
 |-------------|---------|------------|
-| `aidlc-hook pre-tool-use` | `PreToolUse` | Разрешить или запретить вызов инструмента записи или команду Bash |
+| `aidlc-hook pre-tool-use` | `PreToolUse` | Разрешить или запретить вызов инструмента записи или команду Bash; дополнить или запретить модель и усилие роли `aidlc-*`, запускаемой через `Agent` при активном bolt (выбор модели) |
 | `aidlc-hook subagent-stop` | `SubagentStop` | Не дать роли только для чтения завершиться без валидного выходного файла |
 | `aidlc-hook stop` | `Stop` | Не дать основной сессии молча остановиться в автоматической фазе |
 | `aidlc-hook session-start` | `SessionStart` | Добавить состояние цикла активного bolt в возобновленную, сжатую или очищенную сессию |

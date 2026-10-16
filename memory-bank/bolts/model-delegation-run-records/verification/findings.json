@@ -1,0 +1,2700 @@
+{
+  "bolt": "model-delegation-run-records",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "0603e7c7d3cf9f408aa1e1c9f80e47ffab2d00324f7bd384b68b4d0fd9f9d48e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "805d5729c84d",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-0603e7c7d3cf",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The test for two concurrent record calls runs them as in-process promises, so an implementation using synchronous read-modify-write of the whole file would pass although two separate aidlc-models processes would lose a line.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "call() uses runIn",
+            "ref": "integrations/specsmd/src/models/runs/record.test.ts:370-384",
+            "role": "test"
+          },
+          {
+            "note": "runIn calls runModelsCli in the test process",
+            "ref": "integrations/specsmd/src/models/cli/test-helpers.ts:73-88",
+            "role": "test"
+          },
+          {
+            "note": "two concurrent record calls",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/run-record-log.md:27",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main behavior (one O_APPEND write per line) is present and other assertions check the line content, so a regression here needs a deliberate rewrite of the append path; low.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/record.test.ts",
+          "line_end": 384,
+          "line_start": 382,
+          "snippet": "const pair = await Promise.all([call(0), call(1)]);",
+          "symbol": "concurrent records leave complete lines"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add one case that starts the record command as separate processes against the same log.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const runs = await Promise.all([0, 1].map((i) => execa('node', [CLI, ...rec(['--note', `run-${i}`])], { cwd: root })));\nexpect(runs.map((r) => r.exitCode)).toEqual([0, 0]);\nexpect(logLines(boltRunsFile(root, BOLT))).toHaveLength(2);"
+        },
+        "rule": "run-record-log#AC-4",
+        "severity": "low",
+        "spec_ref": "run-record-log#AC-4",
+        "title": "Concurrency test runs record calls in one process only",
+        "trigger": "Replace the O_APPEND write with readFileSync plus writeFileSync of the old content and the new line: in one event loop the calls never interleave and the test stays green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Add a two-process concurrency test for aidlc-models record in a follow-up",
+        "kind": "deferred",
+        "rationale": "Test-quality gap only; production append uses one O_APPEND write per record (D3), verified by review",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0603e7c7d3cf.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.75,
+      "fingerprint": "06c3c5181785d5fe24e66f8f787aef9e540e22784287bb304e1fd762a57fd7cc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "95da7f055e2d",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-06c3c5181785",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Reading A (implemented): the assigned and observed model ids are compared literally; reading B: a mismatch means a different model, so an assigned alias that resolves to the observed id is not a mismatch; under reading A every claude-code subagent record carries a model-mismatch note and is priced at the full observed id while the baseline is priced at the alias.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "literal comparison, no alias resolution",
+            "ref": "integrations/specsmd/src/models/runs/assemble.ts:106-113",
+            "role": "missing-guard"
+          },
+          {
+            "note": "price key is observed_model before model",
+            "ref": "integrations/specsmd/src/models/report/report.ts:112",
+            "role": "sink"
+          },
+          {
+            "note": "baseline model is the first tier candidate (an alias for claude-code)",
+            "ref": "integrations/specsmd/src/models/runs/commands.ts:247",
+            "role": "sink"
+          },
+          {
+            "note": "native_model_kind: alias",
+            "ref": ".specsmd/aidlc/model-catalog.yaml:17",
+            "role": "spec"
+          },
+          {
+            "note": "false mismatch note",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1",
+            "role": "source"
+          },
+          {
+            "note": "real mismatch indistinguishable from the others",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:3",
+            "role": "source"
+          },
+          {
+            "note": "record message.model as the observed model and note a mismatch with the assigned model",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md:30",
+            "role": "spec"
+          }
+        ],
+        "impact": "The mismatch note loses its signal, and with a price table keyed by the ids the profile assigns (aliases) every subagent record has unknown cost (priceOf uses observed_model first) while --baseline reprices at the alias, so actual and baseline costs are taken from different keys. Severity rises if the price table is expected to list only catalogue candidates.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/assemble.ts",
+          "line_end": 113,
+          "line_start": 106,
+          "snippet": "parts.observedModel !== assigned.model",
+          "symbol": "composeRecord"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide how an alias assignment is compared with and priced against the full id the transcript reports (alias map from discovery, prefix family match, or price entries required for both forms), and make mismatch notes and pricing follow that rule.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('an alias resolving to the observed model is not a mismatch and is priced', () => {\n  const record = composeRecord({ ...parts, assigned: { ...assigned, model: 'sonnet' }, observedModel: 'claude-sonnet-5-5', prices: { sonnet: { input: 3, output: 15 } }, usage: { input_tokens: 1_000_000, output_tokens: 0 } });\n  expect(record.notes).not.toContainEqual(expect.stringMatching(/^model-mismatch/));\n  expect(record.cost_usd).toBeCloseTo(3);\n});"
+        },
+        "rule": "subagent-usage-capture#AC-1",
+        "severity": "medium",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Alias assignment vs full observed id flags every run as a model mismatch",
+        "trigger": "Client claude-code has native_model_kind alias; records at model-runs.jsonl lines 1, 2, 4 and 5 note 'model-mismatch: assigned sonnet, observed claude-sonnet-5-5' and 'assigned opus, observed claude-opus-5-5', while line 3 (assigned opus, observed claude-sonnet-5-5) is a real mismatch that the notes do not distinguish."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-06c3c5181785.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "0935d1d30bea1b70aec03e5ad65fc26ce4ae366b7bd9619e97852de69109a3f2",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "fb506d46635f",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-0935d1d30bea",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "non-idempotent-retry",
+        "claim": "The D16 early return only fires when skipped > 0, so a stop whose transcript is missing, unreadable or has no usage lines records a null-usage run on every stop of the same agent, although D16 says a stop that adds no new usage line records nothing.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "nothing-new check requires at least one skipped line",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:127-133",
+            "role": "source"
+          },
+          {
+            "note": "missing text gives skipped 0 and null usage",
+            "ref": "integrations/specsmd/src/models/runs/transcript.ts:312-319",
+            "role": "sink"
+          },
+          {
+            "note": "a stop that adds no new usage line records nothing",
+            "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:297",
+            "role": "spec"
+          },
+          {
+            "note": "edge case 'Transcript path missing -> record with null usage' covers the first stop only",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md",
+            "role": "spec"
+          },
+          {
+            "note": "if (before !== undefined && transcript.counted.ids.length === 0 && transcript.counted.positions.length === 0) return null;  // and keep an entry for null-usage stops so the second one is recognised",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:127",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Inflated run counts and repeated 'usage unknown' rows for one delegation. Low because the transcript must be missing on a resumed agent; the first null record is required by the story edge case.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 133,
+          "line_start": 126,
+          "snippet": "transcript.skipped > 0 &&",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Remember per transcript key that a null-usage record was already written and skip later stops that still add no usage line; keep the first null-usage record the story requires.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = hookRepo();\nconst missing = join(root, \"gone.jsonl\");\nfor (let i = 0; i < 3; i += 1) {\n  await subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", missing), makeEnv());\n}\nexpect(logObjects(boltRunsFile(root, BOLT))).toHaveLength(1);"
+        },
+        "rule": "run-record-log#AC-1",
+        "severity": "low",
+        "spec_ref": "subagent-usage-capture#AC-2",
+        "title": "Repeated stops with an unreadable transcript append a null-usage record each time",
+        "trigger": "agent_transcript_path names a file that was removed or is unreadable (readText returns null at transcript.ts:222-223), and the agent is resumed and stops three times: three records with usage null/null are appended, each counted as a run in the summary Runs column and listed under 'usage unknown'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "1d4e3eea67266d9c09cd14ef90392cfbc99f8958b838e59acbe5ce99b6e4b36a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7fddc9517523",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > a note over 200 characters is clipped and the record is still written, integrations/specsmd/src/models/runs/record.test.ts::clipped capture notes (review round 1, D18) > a mismatch note over 200 characters is clipped and the record stays valid",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-1d4e3eea6726",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unbounded-note-length",
+        "claim": "The notes 'observed models: ...' and 'model-mismatch: assigned X, observed Y' are built without clipNote, so a note over 200 characters fails validateRunRecord and the hook drops the record with only a stderr line.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: wrap with clipNote(...), as unresolvedFields already does",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:87",
+            "role": "missing-guard"
+          },
+          {
+            "note": "mismatch note also unclipped",
+            "ref": "integrations/specsmd/src/models/runs/assemble.ts:111",
+            "role": "missing-guard"
+          },
+          {
+            "note": "notes over 200 characters are rejected",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:175-181",
+            "role": "sink"
+          }
+        ],
+        "impact": "The run's usage is lost entirely instead of being recorded with a shortened note; rare trigger.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 89,
+          "line_start": 85,
+          "snippet": "? [`observed models: ${transcript.models.join(\", \")}`]",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Clip every generated note to the schema limit before validation.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Unclipped observed-models and mismatch notes can reject the whole hook record",
+        "trigger": "A transcript whose usage lines name seven distinct ids of about 28 characters each (or one id longer than about 160 characters, which MODEL_ID_PATTERN allows) makes the note exceed 200 characters; appendRunRecord throws and captureUsage writes 'cannot record the usage' to stderr."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > a note over 200 characters is clipped and the record is still written",
+        "integrations/specsmd/src/models/runs/record.test.ts::clipped capture notes (review round 1, D18) > a mismatch note over 200 characters is clipped and the record stays valid"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "20bc48a204dcc191b6776946109c31d7a83bcf3f2460527f0b1dfd7d29754928",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7b5a86b0786f",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-20bc48a204dc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "When handle.write returns fewer bytes than the line, appendRunRecord throws but leaves the partial line in the file; the next append prepends a newline, so the fragment becomes its own line and readRunRecords throws 'not valid JSON' for it on every summary and report from then on.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "fragment is left in place",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:316-318",
+            "role": "source"
+          },
+          {
+            "note": "next append isolates the fragment on its own line",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:313-315",
+            "role": "source"
+          },
+          {
+            "note": "any invalid line aborts the whole read",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:368-372",
+            "role": "sink"
+          },
+          {
+            "note": "await handle.truncate(size);  // restore the size read before the write, then throw",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:318",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "All later summaries and reports of the bolt fail until the line is removed by hand. Low because short writes on regular files are rare.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/log.ts",
+          "line_end": 319,
+          "line_start": 316,
+          "snippet": "throw reject(file, \"\", \"short write of the record line\");",
+          "symbol": "appendRunRecord"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Leave the log as it was when the append fails (truncate to the size read before the write), or let readers skip a final unterminated fragment with a warning.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "vi.spyOn(FileHandle.prototype, \"write\").mockResolvedValueOnce({ bytesWritten: 10, buffer: Buffer.alloc(0) });\nawait expect(appendRunRecord(file, valid)).rejects.toThrow();\nawait appendRunRecord(file, valid);\nawait expect(readRunRecords(file)).resolves.toHaveLength(1);"
+        },
+        "rule": "run-record-log#AC-4",
+        "severity": "low",
+        "spec_ref": "run-record-log#AC-4",
+        "title": "A partially written line after a short write makes the log unreadable",
+        "trigger": "The bolt's file system fills up during the append (write returns a short count before ENOSPC): the fragment '{\"ts\":\"2026-10-16T...\",\"stage\":\"verify.impl' stays at the end; after space is freed the next record is appended after a '\\n' and `aidlc-models summary --bolt <id>` exits with 'line N: not valid JSON'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "22c4d0039fcf7e8bce6cfcb11132b876a65434ac231855c1dd404a067381c4dc",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "6549b34496c9",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T21:47:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-22c4d0039fcf",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "baselineOf reprices with costAt(baseline.model) where baseline.model is the first tier candidate (an alias such as opus for claude-code), while D15 prices the actual records at the observed full id first, so a price table keyed by full ids prices every actual record and leaves the baseline unknown.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "baseline model is tierCandidates(...)[0], the catalogue form (alias for claude-code)",
+            "ref": "integrations/specsmd/src/models/runs/commands.ts:253",
+            "role": "source"
+          },
+          {
+            "note": "records are priced at the observed full id first, alias only as fallback",
+            "ref": "integrations/specsmd/src/models/report/report.ts:124-137",
+            "role": "rule"
+          },
+          {
+            "note": "exact key lookup returns null for the alias",
+            "ref": "integrations/specsmd/src/models/report/report.ts:97-104",
+            "role": "sink"
+          },
+          {
+            "note": "const key = Object.hasOwn(prices, baseline.model) ? baseline.model : Object.keys(prices).find((id) => modelsMatch(baseline.model, id)) ?? baseline.model; then costAt(key, ...)",
+            "ref": "integrations/specsmd/src/models/report/report.ts:203",
+            "role": "missing-guard"
+          },
+          {
+            "note": "recorded tokens are repriced at the first deep candidate and the difference is shown",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/cost-quality-report.md:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "The maintainer cannot compare against the baseline with a price table keyed the way D15 prefers; the workaround is to also key the aliases. Medium; low if the project documents that price tables are keyed by catalogue aliases.",
+        "location": {
+          "file": "integrations/specsmd/src/models/report/report.ts",
+          "line_end": 204,
+          "line_start": 200,
+          "snippet": "priced.map((record) => costAt(baseline.model, record.usage, prices)),",
+          "symbol": "baselineOf"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Resolve the baseline model to a price entry with the same D15 match rule used for records (exact key, else the priced id that the alias matches), or record the decision that price tables must also carry alias keys.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const record = { ...baseRecord, model: \"opus\", observed_model: \"claude-opus-5-5\", usage: { input_tokens: 1000, output_tokens: 100 } };\nconst prices = { \"claude-opus-5-5\": { input: 15, output: 75 }, \"claude-sonnet-5-5\": { input: 3, output: 15 } };\nconst report = buildReport({ records: [record], prices, signals: [], baseline: { tier: \"deep\", model: \"opus\" } });\nexpect(report.baseline?.baseline_usd).not.toBeNull();"
+        },
+        "rule": "cost-quality-report#AC-2",
+        "severity": "medium",
+        "spec_ref": "cost-quality-report#AC-2",
+        "title": "Baseline repricing looks up the alias candidate literally in the price table",
+        "trigger": "Client claude-code (alias candidates, runtime records show model opus / observed claude-opus-5-5) with prices { claude-opus-5-5: {...}, claude-sonnet-5-5: {...} }: `aidlc-models report --bolt <id> --baseline deep` prices every record through priceOf (report.ts:132-133) but costAt(\"opus\", ...) returns null at report.ts:101, so the output is 'baseline cost unknown' instead of the repriced total and difference."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Apply the D15 price lookup (alias segment match against price keys) to the baseline candidate in report.ts, with a repro test, in the next bolt touching cost reports (model-delegation-aidlc-wiring or a follow-up fix)",
+        "kind": "deferred",
+        "rationale": "No fix round left (extra round used for D14-D18); baseline repricing only affects the --baseline comparison of report, actual costs use the D15 lookup",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-22c4d0039fcf.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "25eec40051a20f0a7709e1301ce72f2082eef4b8c3f50e8714853791c0aab248",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1db113aaf3af",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > sums cache creation and cache read tokens next to input and output, integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > deduplicates cache figures by message id and counts a missing member as zero, integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > for any distinct messages the cache figures are the sums over the messages, integrations/specsmd/src/hook/subagent-usage.test.ts::cache tokens on subagent stop (review round 1, D14) > records the cache figures and a cost that prices them, integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > a record with cache token members in usage is valid and is kept by append and read",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-25eec40051a2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "incomplete-usage-sum",
+        "claim": "readTranscriptUsage sums only usage.input_tokens and usage.output_tokens and drops cache_creation_input_tokens and cache_read_input_tokens, which carry nearly all input of a real Claude subagent, so the recorded input and every cost derived from it are wrong.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: read cache_creation_input_tokens and cache_read_input_tokens (missing = 0) and either add them to input or carry them as separate figures priced by their own rates, e.g. `const cacheRead = isCount(usage[\"cache_read_input_tokens\"]) ? usage[\"cache_read_input_tokens\"] : 0;`",
+            "ref": "integrations/specsmd/src/models/runs/transcript.ts:71-76",
+            "role": "missing-guard"
+          },
+          {
+            "note": "runtime records written by the built hook: input_tokens 38..124 against output_tokens 12872..131629 for runs that read whole repositories",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-6",
+            "role": "source"
+          },
+          {
+            "note": "cost = input_tokens/1e6 * price.input + output; no cache component",
+            "ref": "integrations/specsmd/src/models/report/report.ts:100",
+            "role": "sink"
+          },
+          {
+            "note": "fixture holds cache_read_input_tokens 999 and the tests expect it excluded",
+            "ref": "integrations/specsmd/testdata/models/runs/transcripts/usage.jsonl:2",
+            "role": "test"
+          }
+        ],
+        "impact": "The summary table, report totals, per-stage/tier/model costs and the --baseline comparison (FR-10) are computed from input figures that miss hundreds of thousands of billed tokens per call; cost comparisons between tiers are meaningless for subagent records. Severity would drop to medium if the price table were documented as covering uncached input only and reports stated so.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/transcript.ts",
+          "line_end": 76,
+          "line_start": 71,
+          "snippet": "const input = usage[\"input_tokens\"];",
+          "symbol": "readTranscriptUsage"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Capture cache creation and cache read tokens from transcripts (and Orca usage where available) and price them, either folded into input or as separate record fields with separate price-table rates; update the schema and the fixture expectations accordingly.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"counts cache tokens of a real transcript line\", async () => {\n  const file = await writeTranscript([\n    { type: \"assistant\", message: { id: \"m1\", model: \"model-b\", usage: { input_tokens: 2, cache_creation_input_tokens: 1000, cache_read_input_tokens: 250000, output_tokens: 300 } } },\n  ]);\n  const result = await readTranscriptUsage(file);\n  // EN: expected per the chosen representation; folded form shown\n  expect(result.usage.input_tokens).toBe(251002);\n  expect(result.usage.output_tokens).toBe(300);\n});"
+        },
+        "rule": "subagent-usage-capture#AC-1",
+        "severity": "high",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Transcript usage ignores cache tokens, so cost is understated by orders of magnitude",
+        "trigger": "Any real aidlc-* subagent stop: the transcript of the test-author run of this bolt has assistant lines such as usage {\"input_tokens\":2,\"cache_creation_input_tokens\":1278,\"cache_read_input_tokens\":260708,\"output_tokens\":325}; the hook recorded input_tokens 124 for that run (model-runs.jsonl line 3) and 68, 74, 84, 38, 106 for the other runs."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::cache tokens on subagent stop (review round 1, D14) > records the cache figures and a cost that prices them",
+        "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > a record with cache token members in usage is valid and is kept by append and read",
+        "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > deduplicates cache figures by message id and counts a missing member as zero",
+        "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > for any distinct messages the cache figures are the sums over the messages",
+        "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage cache tokens (review round 1, D14) > sums cache creation and cache read tokens next to input and output"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-25eec40051a2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.75,
+      "fingerprint": "2873804441d24c9252912ae48c7c12816c66a4e282b6f4af8295190e7d701bff",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "880db83257c1",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-2873804441d2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "wrong-element-selected",
+        "claim": "models is ordered by first appearance, so models.at(-1) picks the model that first appeared last rather than the model of the last assistant line as decision D7 ('the last one') describes.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "guard: also return `lastModel` updated on every usage line",
+            "ref": "integrations/specsmd/src/models/runs/transcript.ts:87-89",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Wrong observed model and price for runs that switch models more than once; rare.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "observedModel: transcript.models.at(-1) ?? null,",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Track the model of the last usage line separately from the distinct-model list.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Observed model is the last newly seen model, not the model of the last usage line",
+        "trigger": "Usage lines with models A, B, A (fallback to B and back): models = [A, B], observed_model = B although the run ended on A; pricing and the mismatch note then use B."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "2c535b4723a2705c7e5cd27cf5ab8b0596fe1ca6bf346c18c312b1e57c5a46de",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1db113aaf3af",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > cost adds cache creation at 1.25 and cache read at 0.1 of the input price, integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > a null cache figure counts zero in the cost, integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > report input tokens count input plus cache creation plus cache read, integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > the rendered tables show the cache write and cache read columns, integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > the Tokens column counts input, cache creation and cache read tokens and the output, integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record stores the cache token options in usage and omits them when absent, integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record rejects a negative or fractional cache token option with exit 5, integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record takes cache figures from the Orca usage object in both spellings",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-2c535b4723a2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Reading A (implemented, plan D7): input tokens are message.usage.input_tokens only; reading B (needed for the story goal 'so that cost can be computed'): input includes cache_creation_input_tokens and cache_read_input_tokens, which carry almost all input of a Claude Code subagent.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only input_tokens and output_tokens are read",
+            "ref": "integrations/specsmd/src/models/runs/transcript.ts:71-75",
+            "role": "source"
+          },
+          {
+            "note": "fixture carries cache_read_input_tokens 999 which the tests expect to be ignored",
+            "ref": "integrations/specsmd/testdata/models/runs/transcripts/usage.jsonl:2",
+            "role": "test"
+          },
+          {
+            "note": "expects 360 input tokens, i.e. cache tokens excluded",
+            "ref": "integrations/specsmd/src/hook/subagent-usage.test.ts:128",
+            "role": "test"
+          },
+          {
+            "note": "input_tokens 38 for a full security-verifier run",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:5",
+            "role": "source"
+          },
+          {
+            "note": "So that cost can be computed without manual entry",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md:18",
+            "role": "spec"
+          },
+          {
+            "note": "input and output tokens are summed",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md:24",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under reading A recorded input is two to four orders of magnitude below what was processed, so cost_usd, the summary Cost column, report totals and the --baseline comparison understate input cost almost entirely while looking authoritative. Reading B needs new usage fields (the schema has additionalProperties false on usage) and cache prices in the price table, so the choice belongs to the bolt owner.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/transcript.ts",
+          "line_end": 75,
+          "line_start": 71,
+          "snippet": "const input = usage[\"input_tokens\"];",
+          "symbol": "readTranscriptUsage"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether run records must account for cached input; if so, extend usage, schema and price table so cost reflects cache creation and cache read tokens, and update the fixture expectations.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('counts cached input of a transcript', async () => {\n  const file = transcriptOf([JSON.stringify({ type: 'assistant', message: { id: 'm1', model: 'model-b', usage: { input_tokens: 2, cache_creation_input_tokens: 4724, cache_read_input_tokens: 91896, output_tokens: 10 } } })]);\n  const result = await readTranscriptUsage(file);\n  // reading B: all processed input is accounted for (as one sum or as separate cache fields)\n  expect(result.usage.input_tokens).toBe(2 + 4724 + 91896);\n});"
+        },
+        "rule": "subagent-usage-capture#AC-1",
+        "severity": "high",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Input tokens exclude cache creation and cache read tokens",
+        "trigger": "Security verifier run of this bolt: its final API call alone reported input_tokens 2, cache_creation_input_tokens 4724, cache_read_input_tokens 91896, yet the record at model-runs.jsonl line 5 holds input_tokens 38 for the whole run; the implementer records show 68 to 84 input tokens against about 200000 cache-read tokens per call."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > a null cache figure counts zero in the cost",
+        "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > cost adds cache creation at 1.25 and cache read at 0.1 of the input price",
+        "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > report input tokens count input plus cache creation plus cache read",
+        "integrations/specsmd/src/models/report/report.test.ts::report cache tokens (review round 1, D14) > the rendered tables show the cache write and cache read columns",
+        "integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record rejects a negative or fractional cache token option with exit 5",
+        "integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record stores the cache token options in usage and omits them when absent",
+        "integrations/specsmd/src/models/runs/record.test.ts::record command cache tokens (review round 1, D14) > record takes cache figures from the Orca usage object in both spellings",
+        "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > the Tokens column counts input, cache creation and cache read tokens and the output"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2c535b4723a2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "3ce46ff3cee9a08b80ad01eadc83331608364708e32a4ed6b107c1cf43bcac40",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c6f885b3befd",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-3ce46ff3cee9",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "any reader of the repository or merge request the bolt artifacts are pushed to (no active attacker step needed)",
+          "gain": "local user name, home directory layout and Claude session and agent ids of contributors"
+        },
+        "category": "secret-exposure",
+        "claim": "captureSubagentUsage keys model-runs.state.json by the raw agent_transcript_path and writes it into memory-bank/bolts/<id>/, a tracked artifact directory that no ignore rule covers, so the OS user name, home directory layout, encoded project path and session and agent ids of the person running the bolt are committed with the bolt artifacts.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "agent_transcript_path from hook stdin, an absolute path under the user's home directory",
+            "ref": "integrations/specsmd/src/hook/input.ts:37",
+            "role": "source"
+          },
+          {
+            "note": "agentId and transcriptPath forwarded to capture",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:259-262",
+            "role": "source"
+          },
+          {
+            "note": "key is the raw path plus agent id; no hash or path-relative form",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:118",
+            "role": "missing-guard"
+          },
+          {
+            "note": "state file placed next to model-runs.jsonl inside the committed bolt directory; .gitignore has no entry for it",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:117",
+            "role": "missing-guard"
+          },
+          {
+            "note": "writeAtomic of the state file with the key verbatim",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:161-167",
+            "role": "sink"
+          },
+          {
+            "note": "Never log: ... PII",
+            "ref": "memory-bank/standards/coding-standards.md:156",
+            "role": "rule"
+          }
+        ],
+        "impact": "Everyone with read access to the repository (or its MR) learns the local user name, home path and Claude session ids of each contributor who ran a bolt; personal data on the never-log list (coding-standards.md: PII) leaves the machine. Low because the data is identifying but not a credential; it would rise if transcript paths could embed secrets (for example a home path with a token-like name) or if the repository is public.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 167,
+          "line_start": 161,
+          "snippet": "`${JSON.stringify({ transcripts: { ...counted, [key]: next } })}\\n`,",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the state file out of the committed tree (ignore rule or a location outside the repository such as a per-user cache), or key entries by a one-way hash of transcript path and agent id so no user path reaches the bolt directory.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "await captureSubagentUsage({ root, bolt: 'rec-bolt', agentType: 'aidlc-implementer', agentId: 'a1', transcriptPath: '/home/alice/.claude/projects/-home-alice-repo/s1/subagents/agent-a1.jsonl', outcome: 'completed', now: () => '2026-10-16T00:00:00Z' }); // with the fixture transcript copied to that path in a temp home\nconst state = readFileSync(join(root, 'memory-bank/bolts/rec-bolt/model-runs.state.json'), 'utf8');\nexpect(state).not.toContain('/home/alice');"
+        },
+        "rule": "CWE-359",
+        "severity": "low",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Hook state file stores absolute home-directory transcript paths in the work tree",
+        "trigger": "Any allowed SubagentStop of an aidlc-* subagent while a bolt is active, with hook input such as agent_transcript_path \"/home/<user>/.claude/projects/-home-<user>-<project>/<session-uuid>/subagents/agent-<id>.jsonl\" and agent_id \"<id>\": capture.ts:118 builds the key from that path, capture.ts:161-167 writes {\"transcripts\":{\"/home/<user>/...\\n<id>\":{...}}} to memory-bank/bolts/<bolt>/model-runs.state.json, and the bolt owner commits the bolt directory as usual (.gitignore lists no model-runs file)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "4c487ccba1f74675ea29ead7232f42b9b74e71bb7470aa33c2808171372fed84",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "880db83257c1",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-4c487ccba1f7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "plan-deviation",
+        "claim": "Plan D7 says the observed model is the last one seen, but capture takes the last entry of the distinct-models list in order of first appearance, so a transcript using model-a, then model-b, then model-a again records model-b; the notes claim no deviation from the plan.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:83",
+            "role": "sink"
+          },
+          {
+            "note": "models deduplicated in order of first appearance",
+            "ref": "integrations/specsmd/src/models/runs/transcript.ts:83-90",
+            "role": "source"
+          },
+          {
+            "note": "D7: message.model gives the observed model (the last one)",
+            "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:164",
+            "role": "spec"
+          },
+          {
+            "note": "claims no deviation from the plan; line 60 states the different rule",
+            "ref": "memory-bank/bolts/model-delegation-run-records/vc-03-implementation-notes.md:42",
+            "role": "spec"
+          }
+        ],
+        "impact": "Wrong observed model and price key for runs that switch models and switch back; rare in practice, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "observedModel: transcript.models.at(-1) ?? null,",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Take the observed model from the last usage line (or document and approve the first-appearance rule in the plan).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const file = transcriptOf([assistant('m1','model-a',1,1), assistant('m2','model-b',1,1), assistant('m3','model-a',1,1)]);\nconst record = await captureSubagentUsage({ root, bolt: BOLT, agentType: 'aidlc-implementer', transcriptPath: file, outcome: 'completed', now: () => NOW });\nexpect(record?.observed_model).toBe('model-a');"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Observed model is the last new model, not the model of the last usage line",
+        "trigger": "Transcript with usage lines of models a, b, a: readTranscriptUsage returns models [a, b] and captureSubagentUsage sets observed_model b although the final messages ran on a."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::observed model and notes on subagent stop (review round 1, D17, D18) > the observed model is the model of the last usage line"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4c487ccba1f7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "4ede7a0c24b1ff494645aa8932f57f62ade426ace21a006f7b627bcf86915f09",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c4a00cd49bfa",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-4ede7a0c24b1",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readCounted turns any read or parse error of model-runs.state.json into an empty state, so every later stop recounts its whole transcript and the next write replaces the file with the current key only, erasing the entries of all other transcripts; hidden error types: SyntaxError of a damaged or conflict-marked file, EACCES, EISDIR, EIO.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "bare catch returns {} for ENOENT and every other error alike",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:75-79",
+            "role": "source"
+          },
+          {
+            "note": "rewrites the file from the empty state",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:161-167",
+            "role": "sink"
+          },
+          {
+            "note": "} catch (error) { if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return {}; throw new ModelConfigError(file, [{ path: \"\", message: \"cannot read the counted messages\" }], { cause: error }); }",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:77",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Double-counted usage with no message on stderr. Low because the file is written atomically by the hook and is normally not edited; it would be medium if the state file is committed and merged between branches.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 83,
+          "line_start": 74,
+          "snippet": "parsed = JSON.parse(await readFile(file, \"utf8\"));",
+          "symbol": "readCounted"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat only a missing state file as empty; report any other read or parse error on stderr and skip the record rather than recounting the transcript.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = hookRepo();\nconst file = growing(root);\nwriteFileSync(file, line(\"m1\", \"model-b\", 10, 1));\nawait subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", file), makeEnv());\nwriteFileSync(join(root, \"memory-bank\", \"bolts\", BOLT, \"model-runs.state.json\"), \"{ broken\");\nappendFileSync(file, line(\"m2\", \"model-b\", 5, 1));\nconst env = makeEnv();\nawait subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", file), env);\nconst records = logObjects(boltRunsFile(root, BOLT));\nexpect(records).toHaveLength(1);\nexpect(env.lines.join(\"\")).toContain(\"model-runs.state.json\");"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Unreadable state file resets the counted ids of every transcript",
+        "trigger": "model-runs.state.json contains merge conflict markers or is hand-edited into invalid JSON, then a resumed implementer stops: readCounted returns {} at capture.ts:77-78, the new record carries the full cumulative usage again and the state file is rewritten with one entry."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "6d72c31065530ea7df93c9dbbf186c2715add7e01077048a39649274a6c52ff8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4063419e84e1",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/report/report.test.ts::report without a bolts directory (review round 1, D18) > an intent report treats a missing bolts directory as no bolts",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-6d72c3106553",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "boltsOfIntent calls readdirSync on memory-bank/bolts without a guard, so an intent that has records but no bolts directory yet fails with an untyped error mapped to the internal exit code.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: `if (!existsSync(join(root, BOLTS_DIR))) return [];`",
+            "ref": "integrations/specsmd/src/models/report/collect.ts:20",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The inception-only report fails instead of showing the intent records with 'no bolts'.",
+        "location": {
+          "file": "integrations/specsmd/src/models/report/collect.ts",
+          "line_end": 20,
+          "line_start": 20,
+          "snippet": "const entries = readdirSync(join(root, BOLTS_DIR), { withFileTypes: true });",
+          "symbol": "boltsOfIntent"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a missing bolts directory as an empty bolt list.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "cost-quality-report#AC-1",
+        "title": "Intent report crashes with a raw ENOENT when memory-bank/bolts is absent",
+        "trigger": "`aidlc-models report --intent <id>` during inception in a project where memory-bank/intents/<id>/ exists and memory-bank/bolts/ does not yet."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/report/report.test.ts::report without a bolts directory (review round 1, D18) > an intent report treats a missing bolts directory as no bolts"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "90b0839197ba2760b31903325ba0224611075c7b2d0c65b04285a94c884752e0",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3236b8479890",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-90b0839197ba",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "captureSubagentUsage appends the record before it writes the counted ids, so when writeAtomic fails (ENOSPC, EACCES on the bolt directory, or the process is killed between the two steps) the record stays in the log while the state does not name its messages, and the next stop of that agent records them again.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "append first",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:152",
+            "role": "source"
+          },
+          {
+            "note": "state second; an error here is not distinguished",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:161-167",
+            "role": "sink"
+          },
+          {
+            "note": "message claims the usage was not recorded",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:266-269",
+            "role": "sink"
+          },
+          {
+            "note": "write the state with the new ids before the append (a lost record is visible as missing usage, a duplicate is not), or report a state-write failure as 'recorded, state not saved'",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:152",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Double-counted usage after a rare I/O failure, and a stderr message that says the record was not written when it was. Low because it needs an I/O failure in the short window between the two writes.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 168,
+          "line_start": 152,
+          "snippet": "const record = await appendRunRecord(runsFile, candidate);",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Order or couple the two writes so that a failure between them cannot produce a second count of the same messages, and make the stderr message say which step failed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// make the state path unwritable after the first stop\nmkdirSync(join(boltDir, \"model-runs.state.json\"));  // rename onto a directory fails\nawait subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", file), env);\nrmSync(join(boltDir, \"model-runs.state.json\"), { recursive: true });\nappendFileSync(file, line(\"m2\", \"model-b\", 5, 1));\nawait subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", file), makeEnv());\nconst usages = logObjects(boltRunsFile(root, BOLT)).map((r) => r[\"usage\"]);\nexpect(usages.at(-1)).toMatchObject({ input_tokens: 5, output_tokens: 1 });"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Record appended but state write failure leaves its messages uncounted",
+        "trigger": "Disk full after the 1-line append at capture.ts:152 makes writeAtomic at capture.ts:161 throw; captureUsage prints 'cannot record the usage' although the record was written; the agent is resumed and its next stop recounts every message."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "9e964a08c55e9639207f9eb866b72f278c217c30d4235b91ff44392db36997bc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2e1cc341b20a",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-9e964a08c55e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When mutateState throws, decideStop returns PLAIN_ALLOW with failed false, so a verifier run whose output is missing or invalid is recorded with outcome completed.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: `return { decision: ALLOW_STOP, failed: true };` since the output problem is known at this point",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:226",
+            "role": "missing-guard"
+          },
+          {
+            "note": "outcome derived from failed",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:262",
+            "role": "sink"
+          }
+        ],
+        "impact": "Quality signals derived from run outcomes overstate success for that run; rare.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/subagent-stop.ts",
+          "line_end": 227,
+          "line_start": 222,
+          "snippet": "return PLAIN_ALLOW;",
+          "symbol": "decideStop"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report the run as failed (or add a note) when the stop is allowed with a known output problem.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Lock failure on a verifier stop is recorded as outcome completed",
+        "trigger": "A security-verifier stops without its output file while another process holds the verification lock past its timeout: the stop is allowed and captureUsage writes outcome completed."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Record outcome failed or unknown when mutateState throws on a verifier stop, in a follow-up fix",
+        "kind": "deferred",
+        "rationale": "Rare path (lock timeout on a verifier stop); outcome field only, stop decision unaffected",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.55,
+      "fingerprint": "b05acabaedce1df0f3ec178bbb6a079438dd1629f13d530b71025b506da95996",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bf5382854782",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before, integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > the counted message ids are kept per transcript in the state file next to the log",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-b05acabaedce",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "non-idempotent-retry",
+        "claim": "captureSubagentUsage sums the whole transcript on every allowed stop and the record carries no agent id, so a second SubagentStop of the same agent (resumed or continued run appending to the same transcript) records the first run's tokens a second time.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "guard: keep per-agent consumed message ids or totals (e.g. in the bolt verification state keyed by agent_id) and record only the delta, or record agent_id so readers can keep the last record per agent",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:72",
+            "role": "missing-guard"
+          },
+          {
+            "note": "two implementer records 8 s apart with growing near-equal totals",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-2",
+            "role": "source"
+          },
+          {
+            "note": "capture on every allowed stop",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:284-286",
+            "role": "sink"
+          }
+        ],
+        "impact": "Summary and report double-count tokens and cost of continued runs; records cannot be deduplicated afterwards because agent_id is not stored. Severity holds at medium only if SubagentStop does fire more than once per agent id in practice.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 92,
+          "line_start": 72,
+          "snippet": "const transcript = await readTranscriptUsage(options.transcriptPath);",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make capture idempotent per agent id: record the delta since the last capture of that agent, or store the agent id and let summary/report keep only the latest record per agent.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"records each message of an agent once across two stops\", async () => {\n  await appendTranscript(path, msg(\"m1\", 10, 100));\n  await runHook(\"subagent-stop\", { agent_id: \"a1\", agent_type: \"aidlc-implementer\", agent_transcript_path: path, cwd: root });\n  await appendTranscript(path, msg(\"m2\", 5, 50));\n  await runHook(\"subagent-stop\", { agent_id: \"a1\", agent_type: \"aidlc-implementer\", agent_transcript_path: path, cwd: root });\n  const records = await readRunRecords(runsFile);\n  const output = records.reduce((s, r) => s + (r.usage.output_tokens ?? 0), 0);\n  expect(output).toBe(150);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Repeated stop of the same subagent records cumulative usage again",
+        "trigger": "A background aidlc-* subagent that stops, is continued with a follow-up message, and stops again: the second record's usage includes all tokens of the first; the runtime log has two verify.implementer records 8 s apart (20:44:46Z input 68/output 59180, 20:44:54Z 74/59579) whose near-equal growing totals match this pattern."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before",
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > the counted message ids are kept per transcript in the state file next to the log"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b05acabaedce.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "b086e99d85d5a155cefba56a043fa723fc33450abdc4fd4597e354298e5fcba8",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c6f885b3befd",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T21:47:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-b086e99d85d5",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "captureSubagentUsage reads model-runs.state.json, appends the record and writes back the whole object without a lock, so two hook processes of different agents that stop at the same time each write the object they read and the later rename drops the other agent's counted message ids, and a later stop of that agent records its cumulative usage again (the f-c612ec35bbca double count returns).",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "state read once, before the slow resolution and append",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:119-120",
+            "role": "source"
+          },
+          {
+            "note": "whole object written from the stale read; writeAtomic is last-writer-wins",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:161-167",
+            "role": "sink"
+          },
+          {
+            "note": "capture runs outside any lock",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:255-265",
+            "role": "source"
+          },
+          {
+            "note": "the project's own read-change-write of state.json is done under withLock for exactly this reason",
+            "ref": "integrations/specsmd/src/hook/state-update.ts:24-34",
+            "role": "rule"
+          },
+          {
+            "note": "await withLock(dirname(runsFile), async () => { const counted = await readCounted(stateFile); /* read transcript, append, write state */ }, { timeoutMs: 3000 });",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:119",
+            "role": "missing-guard"
+          },
+          {
+            "note": "D16: the records of one transcript sum to its total usage exactly once",
+            "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:291-297",
+            "role": "spec"
+          }
+        ],
+        "impact": "Bolt summary tokens, report totals and cost double count the resumed run; the loss is silent. Medium because it needs overlapping hook runs plus a later stop of the agent whose entry was lost; it would be high if resumed agents run in parallel as a matter of course.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/capture.ts",
+          "line_end": 167,
+          "line_start": 119,
+          "snippet": "`${JSON.stringify({ transcripts: { ...counted, [key]: next } })}\\n`,",
+          "symbol": "captureSubagentUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Serialize the state-file cycle (read state, read transcript, append, write state) per bolt directory with the existing withLock primitive, or re-read and merge the state under a lock right before writing it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"concurrent stops of two agents keep both transcripts counted\", async () => {\n  const root = hookRepo();\n  const a = join(root, \"a.jsonl\");\n  const b = join(root, \"b.jsonl\");\n  writeFileSync(a, line(\"m1\", \"model-b\", 10, 1));\n  writeFileSync(b, line(\"n1\", \"model-b\", 20, 2));\n  await Promise.all([\n    subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", a), makeEnv()),\n    subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-2\", b), makeEnv()),\n  ]);\n  appendFileSync(a, line(\"m2\", \"model-b\", 5, 1));\n  appendFileSync(b, line(\"n2\", \"model-b\", 6, 1));\n  await subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-1\", a), makeEnv());\n  await subagentStop(stopOf(root, AGENT_TYPES.implementer, \"a-2\", b), makeEnv());\n  const records = logObjects(boltRunsFile(root, BOLT));\n  expect(records.slice(2).map((r) => r[\"usage\"])).toEqual([\n    { input_tokens: 5, output_tokens: 1 },\n    { input_tokens: 6, output_tokens: 1 },\n  ]);\n});"
+        },
+        "rule": "run-record-log#AC-4",
+        "severity": "medium",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Concurrent stops overwrite each other's entries in model-runs.state.json",
+        "trigger": "Two aidlc-* subagents of the same bolt stop within one hook runtime of each other (parallel verifiers or the refuter batch: runtime model-runs.jsonl lines 8-15 show refuter stops 1-2 s apart): process P1 reads {} at capture.ts:120, P2 reads {}, P1 writes {T1}, P2 writes {T2}. Agent 1 is then resumed with a follow-up message and stops again: before is undefined at capture.ts:121-125, every message of T1 is counted again and the new record repeats the whole usage of the first run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Serialise model-runs.state.json updates with the verification lock or a per-file lock plus re-read-merge, with a two-process test, in a follow-up fix bolt",
+        "kind": "deferred",
+        "rationale": "No fix round left; needs two SubagentStop processes of the same bolt finishing within the same write window, effect is a re-count of one transcript's usage in a later record",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-b086e99d85d5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b48fba3e2bab4ca83d45d613002825613cc2f86364bede93e79564a08933eef7",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4435a13c4a87",
+      "history": [
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-b48fba3e2bab",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The text-report test checks the quality signals only with word regexes (gates, rounds, escalations, confirmed) and the other text test compares the command output with renderReport itself, so the numbers printed for gate results, rounds, escalations and confirmed findings are unobserved.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "word-only regexes for the quality section",
+            "ref": "integrations/specsmd/src/models/report/report.test.ts:368-371",
+            "role": "test"
+          },
+          {
+            "note": "compares the CLI text with renderReport of the same data, so a wrong renderer passes",
+            "ref": "integrations/specsmd/src/models/report/report.test.ts:374-380",
+            "role": "test"
+          },
+          {
+            "note": "qualityLine builds the printed signal values",
+            "ref": "integrations/specsmd/src/models/report/report.ts:369-378",
+            "role": "sink"
+          },
+          {
+            "note": "quality signals ... are printed",
+            "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/cost-quality-report.md:24",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression in the human-readable quality section of `aidlc-models report` would ship unnoticed; the `--json` form is still asserted value by value (report.test.ts:357), so the main data path is observed and the severity stays low.",
+        "location": {
+          "file": "integrations/specsmd/src/models/report/report.test.ts",
+          "line_end": 371,
+          "line_start": 368,
+          "snippet": "expect(text.stdout).toMatch(/rounds?/i);",
+          "symbol": "report prints cost per stage tier and model and quality signals"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert the printed quality line of the fixture bolt against the literal values encoded by writeVerification.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = makeRunsRoot();\nwriteVerification(root, \"mixed-bolt\");\nconst text = await runIn(root, [\"report\", \"--bolt\", \"mixed-bolt\"]);\nexpect(text.stdout).toContain(\"mixed-bolt: gates green 2 passed 1 failed, red 1 passed 1 failed; rounds 2; escalations 2; confirmed findings 2; findings FIXED 1, OPEN 2\");"
+        },
+        "rule": "cost-quality-report#AC-1",
+        "severity": "low",
+        "spec_ref": "cost-quality-report#AC-1",
+        "title": "Printed quality signal values are never asserted in the text report",
+        "trigger": "Change qualityLine in report.ts so it prints `rounds unknown` and `escalations 0` regardless of the signals (or drops the confirmed findings count): every test of report.test.ts stays green, because the JSON assertions use the data object and the text assertions match only the words."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "c27ed817e2586e94b4dbd56cd026229541182d2731d672bbac1f32b74b6d76ba",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "dd49f7491c24",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c27ed817e258",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readJson returns undefined for any read or parse error, so a truncated or unreadable findings.json or state.json yields zero confirmed findings, zero escalations and rounds unknown while available stays true; hidden error types: JSON SyntaxError from a partial write, EACCES, EISDIR.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: return undefined only for ENOENT; otherwise mark the signals unreadable (e.g. `available: false` with a reason) or raise ModelConfigError",
+            "ref": "integrations/specsmd/src/models/report/report.ts:238-239",
+            "role": "missing-guard"
+          },
+          {
+            "note": "TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          }
+        ],
+        "impact": "The quality side of the cost-quality comparison looks better than it is, with no hint that data was unreadable; ledger files are machine-written, so rare.",
+        "location": {
+          "file": "integrations/specsmd/src/models/report/report.ts",
+          "line_end": 241,
+          "line_start": 235,
+          "snippet": "return JSON.parse(readFileSync(path, \"utf8\"));",
+          "symbol": "readJson"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish a missing file from an unreadable one and surface the latter in the report.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "cost-quality-report#AC-1",
+        "title": "Malformed state.json or findings.json reads as a clean bolt",
+        "trigger": "verification/findings.json truncated mid-write: the report prints 'confirmed findings 0; findings none' for a bolt that has confirmed findings."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Report unreadable verification files as 'verification data unreadable' instead of zero, in a follow-up",
+        "kind": "deferred",
+        "rationale": "Report quality signals are informational; malformed ledger files are produced only by interrupted writes of the gate",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "c57e4bcdeefc0ee21aa8fc83b9bd7e24287935cd6574446f7dfa505054d3cac6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "90ddda88998e",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c57e4bcdeefc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "boltsOfIntent swallows every error while reading a bolt's frontmatter and excludes that bolt, so its records and quality signals vanish from the intent totals without notice; hidden error types: YAML syntax error, EACCES, missing bolt.md.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: collect skipped bolt ids and list them in the report (or fail with ModelConfigError for a bolt that has a model-runs.jsonl)",
+            "ref": "integrations/specsmd/src/models/report/collect.ts:31-32",
+            "role": "missing-guard"
+          },
+          {
+            "note": "TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          }
+        ],
+        "impact": "Intent cost totals are understated with no indication; the comment documents the skip, but the report does not tell the reader.",
+        "location": {
+          "file": "integrations/specsmd/src/models/report/collect.ts",
+          "line_end": 33,
+          "line_start": 31,
+          "snippet": "return false;",
+          "symbol": "boltsOfIntent"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report skipped bolts explicitly so totals are not silently partial.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "cost-quality-report#AC-1",
+        "title": "Intent report silently drops bolts whose bolt.md cannot be parsed",
+        "trigger": "A bolt of the intent whose bolt.md frontmatter has a YAML error (for example an unresolved merge conflict): `aidlc-models report --intent <id>` totals omit that bolt's runs and print no warning."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Warn on stderr and list skipped bolts in the intent report, in a follow-up",
+        "kind": "deferred",
+        "rationale": "Intent totals only; bolt.md parse errors are caught by other gates before reporting",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "c612ec35bbca6c7a839712e54a674216cffef04fe0e8e69c0587cbae5d742d98",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "aa6a82e36849",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before, integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a stop that adds no new usage line records nothing, integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > lines without a message id are counted by position once",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-c612ec35bbca",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The hook appends a record on every allowed SubagentStop and each record carries the usage summed over the whole transcript so far, so a subagent that ends a turn and continues (for example after a background task notification) is logged as several runs whose token counts overlap, and summaries and reports count its tokens several times.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "capture on every allowed stop, no per-agent-run deduplication",
+            "ref": "integrations/specsmd/src/hook/subagent-stop.ts:284-285",
+            "role": "sink"
+          },
+          {
+            "note": "usage read from the full transcript on each stop",
+            "ref": "integrations/specsmd/src/models/runs/capture.ts:72",
+            "role": "source"
+          },
+          {
+            "note": "first of three records of one implementer run (ts 20:44:46)",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1",
+            "role": "source"
+          },
+          {
+            "note": "second record 8 s later, usage 74/59579",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:2",
+            "role": "source"
+          },
+          {
+            "note": "third record at 21:02:56, usage 84/62483; the session subagent directory holds only one aidlc-implementer transcript (agent-aa9a30c15f5054a91, three end_turn lines at the record times)",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:4",
+            "role": "source"
+          },
+          {
+            "note": "D7: 'a blocked stop records nothing, so a run is recorded once'",
+            "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:160",
+            "role": "spec"
+          },
+          {
+            "note": "no test stops the same agent id twice with a growing transcript",
+            "ref": "integrations/specsmd/src/hook/subagent-usage.test.ts:82",
+            "role": "test"
+          }
+        ],
+        "impact": "bolt-model-summary shows Runs 3 and about three times the real output tokens for verify.implementer; cost-quality-report totals and the baseline difference are inflated by the same factor. Every delegated role that is woken again after a turn end is affected, which is common for background workers. Blocked verifier stops are handled, so only the resumed-after-allowed-stop case remains.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/subagent-stop.ts",
+          "line_end": 285,
+          "line_start": 284,
+          "snippet": "await captureUsage(input, env, failed);",
+          "symbol": "subagentStop"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the log hold the usage of each subagent run exactly once, for example by keying captures on the agent id and recording only the usage added since the previous capture of that agent, or by replacing the earlier record of the same run.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a subagent stopped twice in one run is counted once', async () => {\n  const root = hookRepo();\n  const t = transcriptOf([assistant('m1', 'model-b', 100, 10)]);\n  await subagentStop(stopOf(root, AGENT_TYPES.implementer, 'a-1', t), makeEnv());\n  appendFileSync(t, assistant('m2', 'model-b', 50, 5) + '\\n');\n  await subagentStop(stopOf(root, AGENT_TYPES.implementer, 'a-1', t), makeEnv());\n  const report = buildReport({ records: await readRunRecords(boltRunsFile(root, BOLT)), prices: {}, signals: [] });\n  expect(report.totals.input_tokens).toBe(150);\n  expect(report.totals.output_tokens).toBe(15);\n});"
+        },
+        "rule": "subagent-usage-capture#AC-1",
+        "severity": "high",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "One subagent run is recorded once per allowed stop with cumulative usage",
+        "trigger": "Runtime evidence of this bolt: the single aidlc-implementer run (one agent transcript, started 2026-10-14T20:31:34Z, turn ends at 20:44:45, 20:44:53 and 21:02:55) produced the three records at model-runs.jsonl lines 1, 2 and 4 with usage 68/59180, 74/59579 and 84/62483; each is the cumulative total at that stop."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a later stop of the same transcript records only the usage not counted before",
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > a stop that adds no new usage line records nothing",
+        "integrations/specsmd/src/hook/subagent-usage.test.ts::one record per run on repeated stops (review round 1, D16) > lines without a message id are counted by position once"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c612ec35bbca.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "cdd39869a9b57d3f34669a8386d212aa68190cd6f5286fc717553740d7c3da25",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "808f05106e78",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > append after a file without a final newline starts a new line, integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > read skips blank lines",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-cdd39869a9b5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "appendRunRecord appends without checking that the file ends with a newline, and readRunRecords rejects the whole file on any non-JSON line, so a log without a final newline or with a blank line breaks summary and report permanently.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: if the file is non-empty and its last byte is not '\\n', prefix the line with '\\n' in the same single write",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:274-289",
+            "role": "missing-guard"
+          },
+          {
+            "note": "any invalid line rejects the whole log",
+            "ref": "integrations/specsmd/src/models/runs/log.ts:335",
+            "role": "sink"
+          }
+        ],
+        "impact": "Bolt completion summary and reports fail until the file is repaired by hand; requires a hand edit of the log.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/log.ts",
+          "line_end": 281,
+          "line_start": 274,
+          "snippet": "const handle = await open(",
+          "symbol": "appendRunRecord"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep each appended record on its own line regardless of the previous content, and decide whether blank lines are tolerated by the reader.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "run-record-log#AC-1",
+        "title": "One unterminated or blank line makes the whole run log unreadable",
+        "trigger": "model-runs.jsonl saved by an editor that strips the final newline (or with a blank line added); the next record is glued onto the last line, and `aidlc-models summary --bolt <id>` and `report` exit 5 with 'line N: not valid JSON' from then on."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > append after a file without a final newline starts a new line",
+        "integrations/specsmd/src/models/runs/log.test.ts::run log cache tokens and blank lines (review round 1, D14, D18) > read skips blank lines"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "cdf88e85b61b179b583c8962426e5b7f125988ffe33bbeb9c1060d0eac953368",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "95da7f055e2d",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch, integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > the price of the assigned alias is used when the matching observed id has no price, integrations/specsmd/src/models/report/report.test.ts::report price lookup by model match (review round 1, D15) > the assigned alias prices a matching observed id without its own price",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-cdf88e85b61b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "composeRecord compares the assigned model (an alias such as sonnet for claude-code, native_model_kind alias) with the transcript model (a full id such as claude-sonnet-5-5) by string equality, so every subagent record gets a false model-mismatch note, and priceOf keys prices by the observed full id while the --baseline model and records without an observed model use the alias.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: normalize both ids through the client's alias map before comparing, e.g. `sameModel(client, assigned.model, parts.observedModel)`",
+            "ref": "integrations/specsmd/src/models/runs/assemble.ts:106-113",
+            "role": "missing-guard"
+          },
+          {
+            "note": "model alias vs observed full id in every record; cost_usd null in every record",
+            "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-6",
+            "role": "source"
+          },
+          {
+            "note": "model: sonnet",
+            "ref": ".claude/agents/aidlc-implementer.md:5",
+            "role": "source"
+          },
+          {
+            "note": "native_model_kind: alias for claude-code",
+            "ref": ".specsmd/aidlc/model-catalog.yaml:17",
+            "role": "spec"
+          },
+          {
+            "note": "price lookup by observed_model ?? model",
+            "ref": "integrations/specsmd/src/models/report/report.ts:112",
+            "role": "sink"
+          },
+          {
+            "note": "baseline model is the tier candidate in alias form",
+            "ref": "integrations/specsmd/src/models/runs/commands.ts:247",
+            "role": "sink"
+          }
+        ],
+        "impact": "The mismatch note, meant to flag a run on the wrong model, fires on every run and hides real mismatches (record 3: test-author assigned opus ran on sonnet looks the same as the others); a price table keyed by alias leaves every subagent cost unknown, one keyed by full id leaves the baseline unknown; summary and report rows split one model into two keys. Would be high if the report were used for model-choice decisions without manual review.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/assemble.ts",
+          "line_end": 113,
+          "line_start": 106,
+          "snippet": "parts.observedModel !== assigned.model",
+          "symbol": "composeRecord"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Define one canonical model key for comparison, pricing and grouping (alias resolution for alias-kind clients, or a prefix/family match), and apply it in composeRecord, priceOf, the summary key and the baseline.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not flag an alias and its full id as a mismatch\", () => {\n  const record = composeRecord({ ...parts, assigned: { ...assigned, model: \"sonnet\", client: \"claude-code\" }, observedModel: \"claude-sonnet-5-5\" });\n  expect(record.notes).not.toContainEqual(expect.stringMatching(/^model-mismatch/));\n});\nit(\"prices actual and baseline under the same key\", () => {\n  const prices = { sonnet: { input: 3, output: 15 } };\n  expect(priceOf({ ...rec, model: \"sonnet\", observed_model: \"claude-sonnet-5-5\", usage: { input_tokens: 1e6, output_tokens: 0 } }, prices)).toBe(3);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "subagent-usage-capture#AC-1",
+        "title": "Assigned alias and observed full model id never compare equal or price alike",
+        "trigger": "Any aidlc-* subagent stop with the shipped agent definitions (model: sonnet / opus): all six runtime records carry \"model-mismatch: assigned sonnet, observed claude-sonnet-5-5\" or \"assigned opus, observed claude-opus-5-5\"; `aidlc-models report --baseline deep` reprices at the alias opus while actual costs look up claude-opus-5-5."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/report/report.test.ts::report price lookup by model match (review round 1, D15) > the assigned alias prices a matching observed id without its own price",
+        "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > an assigned alias that is a segment of the observed id is not a mismatch",
+        "integrations/specsmd/src/models/runs/record.test.ts::model match and price lookup (review round 1, D15) > the price of the assigned alias is used when the matching observed id has no price"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-cdf88e85b61b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.7,
+      "fingerprint": "cf06168f7ba4b48099818ac8e28fb33758fd3a7b6a5489a6c385e3cc85ab5246",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "278994080aaa",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a cell replaces CR and LF by a space and keeps one row per group",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-cf06168f7ba4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "cell escapes only '|', while the validator accepts any non-empty stage and client string, so a stage with a newline from a hand-edited log splits the Markdown table row.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "guard: also replace /\\r?\\n/g with a space",
+            "ref": "integrations/specsmd/src/models/runs/summary.ts:22",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Cosmetic corruption of the bolt summary from hand-edited logs; records written by the command and the hook use catalogue keys.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/summary.ts",
+          "line_end": 22,
+          "line_start": 22,
+          "snippet": "const cell = (text: string): string => text.replaceAll(\"|\", \"\\\\|\");",
+          "symbol": "cell"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Normalize whitespace in table cells or restrict stage values in the validator.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "bolt-model-summary#AC-1",
+        "title": "Summary cells escape the pipe but not line breaks",
+        "trigger": "A model-runs.jsonl line with \"stage\":\"verify.x\\ny\" passes readRunRecords, and `aidlc-models summary` writes a broken row into bolt.md."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a cell replaces CR and LF by a space and keeps one row per group"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "f49a61cda4f7b9f199c9b0ae28c6af1292a0b329c5d9b92027094a0364aae6a4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f1baf3c5ac64",
+      "history": [
+        {
+          "at": "2026-10-15T21:04:58Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:06:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:14:13Z",
+          "detail": "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a start marker without an end marker gives exactly one section, integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > an end marker before the start marker gives exactly one section, integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > two pairs of markers give exactly one section, integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a body with a lone start marker is repaired by the command and stays stable",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-f49a61cda4f7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When the body holds a start marker without an end marker (or an end before the start), applyModelSummary appends a new section; the body then holds two start markers, the once-check is false forever, and each later render appends yet another section.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "guard: when either marker occurs but the pair is not exactly once and in order, refuse with a ModelConfigError naming bolt.md (or repair by removing stray markers) instead of appending",
+            "ref": "integrations/specsmd/src/models/runs/summary.ts:98-109",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only well-formed or absent markers are exercised",
+            "ref": "integrations/specsmd/src/models/runs/summary.test.ts:157-200",
+            "role": "test"
+          }
+        ],
+        "impact": "bolt.md grows a duplicate Model Usage section on every bolt completion, which is the duplication bolt-model-summary#AC-2 forbids; requires a damaged marker, so medium rather than high.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/summary.ts",
+          "line_end": 110,
+          "line_start": 97,
+          "snippet": "start + SUMMARY_START.length <= end;",
+          "symbol": "applyModelSummary"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat any marker count other than zero pairs or exactly one ordered pair as a damaged document: fail with a clear error or normalize to one pair, so repeated renders stay idempotent.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not duplicate the section when the end marker is missing\", () => {\n  const damaged = `intro\\n\\n### Model Usage\\n\\n${SUMMARY_START}\\nold\\n`;\n  const table = renderModelSummary([], {});\n  const twice = applyModelSummary(applyModelSummary(damaged, table), table);\n  expect(twice.split(SUMMARY_START).length - 1).toBeLessThanOrEqual(1);\n});"
+        },
+        "rule": "bolt-model-summary#AC-2",
+        "severity": "medium",
+        "spec_ref": "bolt-model-summary#AC-2",
+        "title": "Unpaired or repeated summary marker makes every render append another section",
+        "trigger": "bolt.md body containing \"<!-- aidlc-models:summary:start -->\\nold table\\n\" without the end marker (end line lost in a merge resolution or a hand edit), then `aidlc-models summary --bolt <id>` run twice: three start markers and two end markers after the second run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a body with a lone start marker is repaired by the command and stays stable",
+        "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > a start marker without an end marker gives exactly one section",
+        "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > an end marker before the start marker gives exactly one section",
+        "integrations/specsmd/src/models/runs/summary.test.ts::summary cache tokens, cells and markers (review round 1, D14, D18) > two pairs of markers give exactly one section"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f49a61cda4f7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "fee938a970dbbc43ebca625ee7f3f73c13b3e5de6c7825d9a189106c11c28897",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "9256ec7bb8f6",
+      "history": [
+        {
+          "at": "2026-10-15T21:46:03Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:46:29Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-fee938a970db",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "isMarker compares whole lines after splitting on LF only, so in a CRLF bolt.md (the frontmatter reader supports CRLF) a damaged marker set is never recognized, placed stays false and every render appends another Model Usage section while the old markers stay.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "body.split(\"\\n\") keeps the \\r",
+            "ref": "integrations/specsmd/src/models/runs/summary.ts:116",
+            "role": "source"
+          },
+          {
+            "note": "CRLF documents are a supported input",
+            "ref": "integrations/specsmd/src/shared/frontmatter.ts:95-96",
+            "role": "source"
+          },
+          {
+            "note": "section appended when nothing was placed",
+            "ref": "integrations/specsmd/src/models/runs/summary.ts:161-166",
+            "role": "sink"
+          },
+          {
+            "note": "const bare = line.endsWith(\"\\r\") ? line.slice(0, -1) : line; return bare === SUMMARY_START || bare === SUMMARY_END;",
+            "ref": "integrations/specsmd/src/models/runs/summary.ts:94",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "bolt.md grows with a duplicated summary on each run; the bolt-model-summary 'rendering twice replaces, not duplicates' behavior fails for CRLF files. Low because it needs both CRLF endings and damaged markers.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/summary.ts",
+          "line_end": 94,
+          "line_start": 93,
+          "snippet": "line === SUMMARY_START || line === SUMMARY_END;",
+          "symbol": "isMarker"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Strip a trailing CR before comparing marker lines in the repair path (and write the section with the document's line ending).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const body = [\"# Bolt\", SUMMARY_START, \"| old |\", SUMMARY_START, \"| old |\", SUMMARY_END, \"\"].join(\"\\r\\n\");\nconst twice = applyModelSummary(applyModelSummary(body, \"T\"), \"T\");\nexpect(twice.split(SUMMARY_START)).toHaveLength(2);\nexpect(twice.split(SUMMARY_END)).toHaveLength(2);"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "bolt-model-summary#AC-2",
+        "title": "Marker repair ignores CRLF marker lines and appends a section on every render",
+        "trigger": "bolt.md with CRLF line endings whose body holds two '<!-- aidlc-models:summary:start -->' lines (for example after a merge), then `aidlc-models summary --bolt <id>` run twice: once is false at summary.ts:107-111, no line equals a marker because each ends in \\r, and two new sections are appended at the end."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 3,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

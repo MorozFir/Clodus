@@ -10,6 +10,7 @@ import { isAbsolute, posix } from "node:path";
 import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
 import { checkGit, type GitContext } from "./git-rules.js";
+import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
   parseCommandLine,
@@ -827,6 +828,13 @@ export async function checkBash(
   command: string,
   ctx: BashContext,
 ): Promise<Decision> {
+  const localSettings = checkLocalSettingsAdd(command, {
+    root: ctx.root,
+    cwd: ctx.cwd,
+  });
+  if (localSettings.kind === "deny") {
+    return localSettings;
+  }
   // EN: With no active bolt only the git rules apply.
   // RU: Без активного болта действуют только правила git.
   if (ctx.views.length === 0) {

@@ -1,0 +1,40 @@
+{
+  "bolt": "model-delegation-run-records",
+  "conflicts": [
+    {
+      "created": "2026-10-14T20:44:39Z",
+      "id": "c-fe2ca997d518",
+      "reason": "Plan D6 says non-negative integer token options are rejected with exit 5 and the test passes the separate arguments '--input-tokens -1'; the shared command line framework (src/shared/cli.ts, outside the owned paths) parses with node:util parseArgs strict, which rejects a string option value starting with a dash as ambiguous and the framework maps that to a usage error with exit 2 before any command code runs, so exit 5 is unreachable inside the owned files. Either the test should use '--input-tokens=-1' or the plan should accept exit 2.",
+      "ref": "run-record-log#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-14T20:45:01Z",
+        "files": [
+          "integrations/specsmd/src/models/runs/record.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/runs/record.test.ts::record command > rejects bad targets, stage keys, token counts and option combinations with exit 5"
+    },
+    {
+      "created": "2026-10-15T21:19:34Z",
+      "id": "c-81a30e4eb754",
+      "reason": "D14 writes cache members when a counted transcript line carries one, but the locked fixture testdata/models/runs/transcripts/usage.jsonl has cache_read_input_tokens 999 on msg_1 while this test (and the hook tests that share the fixture) expect usage of exactly input_tokens 360 and output_tokens 85.",
+      "ref": "subagent-usage-capture#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-15T21:20:33Z",
+        "files": [
+          "integrations/specsmd/src/models/runs/transcript.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/runs/transcript.test.ts::readTranscriptUsage > usage is summed per message id"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

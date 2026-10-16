@@ -16,6 +16,22 @@ export function denyDocument(reason: string): string {
 }
 
 /**
+ * EN: Allows a tool call and replaces its input.
+ * RU: Разрешает вызов инструмента и заменяет его вход.
+ */
+export function updateDocument(
+  updatedInput: Readonly<Record<string, unknown>>,
+): string {
+  return `${JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "allow",
+      updatedInput,
+    },
+  })}\n`;
+}
+
+/**
  * EN: Keeps a stopping session going; `reason` is shown to it as the next instruction.
  * RU: Не дает останавливающейся сессии завершиться; `reason` показывается ей как следующая инструкция.
  */

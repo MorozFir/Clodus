@@ -1,0 +1,40 @@
+{
+  "bolt": "model-resolution-cli",
+  "conflicts": [
+    {
+      "created": "2026-10-14T18:57:06Z",
+      "id": "c-f029d7722e3b",
+      "reason": "The test expects rationale 'score 7 (2+1+2+2), risk public-interface -> high' for score 7 plus one risk flag, but design section 4 (example 'risk public-interface -> medium+1') and the locked core test rubric.test.ts ('risk security -> low+1') fix the rubric rationale as '<base>+1' and plan D11 takes the rationale from the rubric; assessComplexity returns 'medium+1'.",
+      "ref": "complexity-command#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-14T18:57:41Z",
+        "files": [
+          "integrations/specsmd/src/models/cli/complexity.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/cli/complexity.test.ts::complexity command > complexity writes the rubric block and keeps the rest of bolt.md"
+    },
+    {
+      "created": "2026-10-14T18:59:07Z",
+      "id": "c-ed4f6cacb8d2",
+      "reason": "After freeze --bolt alpha (tdd-verified bolt: its own plan/report stages plus the six verify.* roles, as freeze.test.ts and core D11 require), the test expects resolve --stage master.route --bolt alpha to return source frozen; master.route is not a stage of that bolt type, so the frozen file has no entry for it and core D11 resolves it live (source resolved). The frozen-path check must use a stage of the bolt type, e.g. verify.implementer.",
+      "ref": "carried-findings#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-14T18:59:07Z",
+        "files": [
+          "integrations/specsmd/src/models/resolve/carried-findings.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/models/resolve/carried-findings.test.ts::carried findings of the resolution core > frozen file of another bolt is refused"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

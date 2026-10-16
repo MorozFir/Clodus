@@ -15,17 +15,21 @@ The repository currently provides:
 - The verified construction loop: the bolt type `tdd-verified-construction-bolt` with test-first stages, deterministic
   red and green gates, a test lock, three parallel verifier roles, a refutation pass, a findings ledger and bounded
   fix rounds, driven by the `aidlc-gate` command and guarded by the `aidlc-hook` command.
+- Model selection: a model and an effort level for every built-in AI-DLC stage and verification role, computed from
+  abstract tiers, the complexity level of the bolt and three configuration layers (built-in catalogue, project rules,
+  personal settings), with delegation of stages to Orca workers or native delegated runs and run records for cost
+  reporting, driven by the `aidlc-models` command.
 - The project state of the methodology in `memory-bank/` (intents, units, stories, bolts, standards).
 
 ## Repository layout
 
 | Path | Content |
 |------|---------|
-| `.specsmd/aidlc/` | Materialized AI-DLC flow (never edited in place) and the project bolt type overlay |
+| `.specsmd/aidlc/` | Materialized AI-DLC flow (never edited in place), the project bolt type overlay and the built-in model catalogue `model-catalog.yaml` |
 | `vendor/specsmd/` | Pristine upstream copy, manifest `UPSTREAM.yaml` and the recorded patches |
-| `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate`, `aidlc-hook` and `aidlc-git` commands |
+| `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate`, `aidlc-hook`, `aidlc-git` and `aidlc-models` commands |
 | `.claude/` | Role definition files, shared knowledge files and hook wiring of the verified construction loop |
-| `memory-bank/` | Project state of the methodology and `memory-bank/verification.yaml` |
+| `memory-bank/` | Project state of the methodology, `memory-bank/verification.yaml` and the model rules `memory-bank/model-selection.yaml` (personal settings in the git-ignored `memory-bank/model-selection.local.yaml`) |
 | `docs/en/`, `docs/ru/` | Documentation in English and Russian with identical content |
 
 ## Quick start
@@ -83,6 +87,16 @@ Verified construction loop:
 - [Configuration reference](docs/en/verification/configuration.md): `memory-bank/verification.yaml`, bolt overrides,
   `aidlc-gate` commands and exit codes, hooks, troubleshooting.
 
+Model selection:
+
+- [Model selection](docs/en/model-selection/guide.md): tiers, effort, client profiles, stage catalogue, layers and
+  precedence, constraints, unavailable models, complexity rubric, model discovery, delegation with and without Orca, run
+  records, troubleshooting.
+- [Configuration reference](docs/en/model-selection/configuration.md): every key of the catalogue, the project rules
+  and the personal settings, bolt files, `aidlc-models` commands and exit codes, hooks.
+- [Cost and quality measurement](docs/en/model-selection/measurement.md): reference bolts, all-`deep` and default
+  assignments, worktree setup, report, thresholds.
+
 ## Git workflow
 
 Every git operation of the AI-DLC lifecycle runs through the `aidlc-git` command and stays within the Gitflow rules of the
@@ -105,6 +119,30 @@ integrations/specsmd/bin/aidlc-git status --intent rag-indexing-87d7fac1
 
 Guides: [Git workflow](docs/en/git/workflow.md), [Command reference](docs/en/git/cli.md),
 [Configuration](docs/en/git/configuration.md), [Guard rules and repository hooks](docs/en/git/hooks.md).
+
+## Model selection
+
+Every built-in AI-DLC stage and verification role gets a tier (`fast`, `standard`, `deep`) and an effort level (`low`,
+`medium`, `high`, `max`) from the built-in catalogue, overridden by the project rules `memory-bank/model-selection.yaml`
+and by the personal settings `memory-bank/model-selection.local.yaml` (git-ignored); the project may set constraints
+that personal settings cannot bypass. The tier of most construction stages follows the complexity level of the bolt,
+computed by a rubric at bolt planning. Concrete models are not part of the toolkit: they are discovered per client when
+AI-DLC is initialized. A developer marks the models they cannot use, and the resolution falls back to another tier or
+refuses explicitly.
+
+At bolt start the assignment is frozen; each delegated stage runs on an Orca worker when Orca is reachable and as a
+native delegated run of the client otherwise, and interactive stages stay in the main session. Every delegation is
+recorded with its usage for the cost and quality report.
+
+```sh
+integrations/specsmd/bin/aidlc-models discover --client claude-code --candidates candidates-claude-code.yaml
+integrations/specsmd/bin/aidlc-models doctor
+integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt indexer-core-chunking-87d7fac1
+```
+
+Guides: [Model selection](docs/en/model-selection/guide.md),
+[Configuration reference](docs/en/model-selection/configuration.md),
+[Cost and quality measurement](docs/en/model-selection/measurement.md).
 
 ## Contributing
 

@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-d5e5df8c287c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/cli/context.ts:211-216", "note": "loadBolt only checks that type is a non-empty string, so `custom-bolt` passes" },
+    { "ref": "integrations/specsmd/src/models/cli/freeze.ts:33-40", "note": "freezeBolt is called directly, not wrapped in withBoltFile" },
+    { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:73-76", "note": "boltTypeStages throws ModelConfigError with the constant file name \"bolt.md\" for an unknown type" },
+    { "ref": "integrations/specsmd/src/models/cli/context.ts:167-175", "note": "withBoltFile is the rewrap to the real path, applied only in loadBolt and complexity" },
+    { "ref": "integrations/specsmd/src/models/config/errors.ts:33", "note": "message starts with the given file name, so stderr reads `bolt.md: invalid model configuration`" },
+    { "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:135-137", "note": "D6: for bolt.md the message names the bolt file path" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an unknown bolt type error raised during freeze is rewrapped with the real bolt file path. loadBolt accepts any non-empty type, the freeze command then calls freezeBolt outside withBoltFile, and boltTypeStages throws ModelConfigError(\"bolt.md\", ...) whose message is prefixed with that constant name. Plan D6 requires bolt.md errors to name the bolt file path, so the defect is real, introduced by the new CLI file, and low severity fits since the bolt id is on the command line."
+}

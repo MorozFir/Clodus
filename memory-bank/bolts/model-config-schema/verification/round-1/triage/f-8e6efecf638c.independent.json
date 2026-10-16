@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-8e6efecf638c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/config/check.ts:8-10",
+      "note": "MODEL_ID_PATTERN /^[A-Za-z0-9._:/@-]+$/ admits '-' in the first position, so '--settings=/tmp/x' matches; the comment ties the pattern to subprocess arguments"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/check.ts:80-97",
+      "note": "checkModelId applies only the character-class test; no first-character or option-shape check"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/stages.ts:70-72",
+      "note": "stage model ids from the project file are accepted through checkModelId"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/project.ts:264-273",
+      "note": "loadProjectRules reads the repository file and returns validated rules"
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:174-175",
+      "note": "trust boundary: ids restricted because they later become subprocess arguments in model-delegation"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/design.md:232",
+      "note": "planned consumer passes the id as a separate argv element after --model, the form the finding's impact names"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an option-shaped id such as '--settings=/tmp/x' from memory-bank/model-selection.yaml passes validation even though the stated purpose of the pattern is safe subprocess arguments. check.ts:10 permits a leading '-' and checkModelId (check.ts:89) applies only that class, so stages.ts:71 accepts the id and loadProjectRules returns it; no subprocess consumer exists in this tree yet, and design.md:232 places the id as a separate argv element after --model. The character-class wording of client-profiles#AC-3 is met, but the trust boundary in the plan is not achieved for option-shaped ids, and low fits a latent argument-injection gap with no consumer yet."
+}

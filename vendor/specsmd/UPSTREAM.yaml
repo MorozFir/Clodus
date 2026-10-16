@@ -346,9 +346,46 @@ patches:
       .specsmd/aidlc/skills/operations/build.md: 6a431966807172cbcaac422587d7c06bb777b1ec5c2e11e1764baa729282e1cb
       .specsmd/aidlc/templates/construction/bolt-template.md: a661141360a600790aa89a719d7da240d9035c051fefda3236c0bb93d806bdcd
     upstreamable: false
+  - id: model-selection
+    file: vendor/specsmd/patches/model-selection.patch
+    summary: "Model selection wiring: bolt-plan step 8 computes the complexity level with aidlc-models complexity (risk flags) and shows it in the summary; review Checkpoint 3 lists levels and offers an override with reason; bolt-replan runs the same step for appended and split bolts; bolt-start freezes the model assignment before stage 1, runs each non-interactive stage on the executor returned by aidlc-models delegate (session, native subagent with model and effort, or Orca worker), records each run with aidlc-models record, keeps checkpoints in the main session, stops on a non-zero exit, and renders the model summary before bolt-complete.cjs; project-init step 8 runs model discovery; master-agent lists the overlay skill model-setup, shows the recommended model of master.route and offers personal discovery once; inception-agent and operations-agent show the recommended model of their interactive stage; bolt-template carries the models block and the legacy executor reading rule."
+    rationale: "Intent model-selection (design section 9, FR-3, FR-8, FR-14): stages run on the model resolved for their tier and the bolt complexity level, and available models are discovered at initialization instead of being hard-coded"
+    targets:
+      - .specsmd/aidlc/agents/inception-agent.md
+      - .specsmd/aidlc/agents/master-agent.md
+      - .specsmd/aidlc/agents/operations-agent.md
+      - .specsmd/aidlc/skills/construction/bolt-replan.md
+      - .specsmd/aidlc/skills/construction/bolt-start.md
+      - .specsmd/aidlc/skills/inception/bolt-plan.md
+      - .specsmd/aidlc/skills/inception/review.md
+      - .specsmd/aidlc/skills/master/project-init.md
+      - .specsmd/aidlc/templates/construction/bolt-template.md
+    base_sha256:
+      .specsmd/aidlc/agents/inception-agent.md: f9cb4887ed50000d23129415b02139c975b22b57c30c355b7f99df8108525ad6
+      .specsmd/aidlc/agents/master-agent.md: dc02394648dfdb332ae7a19f2d8684a783e04e760088bd7ab50fa8b95c35beb2
+      .specsmd/aidlc/agents/operations-agent.md: d9525ff88382f97fa75cc99875626205a2fe88246670e81ea12f5b3f20a3c84f
+      .specsmd/aidlc/skills/construction/bolt-replan.md: a4f51ac9156e3a65688e6f5fb0e1d869c4535999d03c802e78719a9c8f63000f
+      .specsmd/aidlc/skills/construction/bolt-start.md: cd0a4195c94d5a71dc0dd43dcd667e4f717f9ed39f3abd2b7ed00ac638f75777
+      .specsmd/aidlc/skills/inception/bolt-plan.md: ce9426d56dcb7b6dec6d66e438f7578697bf9ea3d1eb9232312e4a5f325a0f8f
+      .specsmd/aidlc/skills/inception/review.md: b948424e0a866e105c67183beb12cb420601a35d5679ef36143896bf165cde90
+      .specsmd/aidlc/skills/master/project-init.md: 305f4d07271c102ca4a7e464b97cae99face163158c6625b409903f419bfbf13
+      .specsmd/aidlc/templates/construction/bolt-template.md: a661141360a600790aa89a719d7da240d9035c051fefda3236c0bb93d806bdcd
+    result_sha256:
+      .specsmd/aidlc/agents/inception-agent.md: 24f9346c79751dab7dabc64fbc5e0ae8fc7e532c3263473916b6893fe12bfa26
+      .specsmd/aidlc/agents/master-agent.md: 920f5c3861deea89a3f33c7789107c42d7cae1f35398923990c839b5135408ab
+      .specsmd/aidlc/agents/operations-agent.md: 0f9542b8014685cc6bb5f34c9b17c062b1003ea51a0f8c9828c6ae129e830707
+      .specsmd/aidlc/skills/construction/bolt-replan.md: f1e98f2e958ed033c7864c0233f0215c79689d724e322730a4e7aef762455a42
+      .specsmd/aidlc/skills/construction/bolt-start.md: dc8ad070e841057afbcf1ad7aef6be06378e100b3da2d61727b54f72e3362c48
+      .specsmd/aidlc/skills/inception/bolt-plan.md: 1dd510ec80279ccba5c65dbdb389bd7e73eace7502af39c37c363536c9af057c
+      .specsmd/aidlc/skills/inception/review.md: 429f4275a71ed5946cf3c427805e2ab348c2d60fc6965edc5ca6f8a1d4323d0c
+      .specsmd/aidlc/skills/master/project-init.md: e46a2e3c20fbc72faa4a54082b0e8619e54b2a4343c17a002cce36b1308dfe22
+      .specsmd/aidlc/templates/construction/bolt-template.md: 4aec5cde8e2fc041f38a038e27dff2c0e3ee3fff082486b81501691409cf5c2a
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"
+  - ".specsmd/aidlc/model-catalog.yaml"
+  - ".specsmd/aidlc/skills/master/model-setup.md"
 installed_manifest:
   path: .specsmd/manifest.yaml
   tools:

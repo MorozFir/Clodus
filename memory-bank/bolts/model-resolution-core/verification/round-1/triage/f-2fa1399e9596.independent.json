@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-2fa1399e9596",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:104-106",
+      "note": "tier is clamped to stage bounds; the explicit model is checked only by checkExplicitModel, which ignores the tier"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:149-159",
+      "note": "explicit model is returned with clamp.tier, so a fast-tier model is reported under tier standard"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/constraints.ts:58-80",
+      "note": "rejectingList checks forbidden, allowed, unavailable and available lists only (finding cited 169-191; file has 112 lines)"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/constraint-clamping.md:18-24",
+      "note": "goal guarantees minimum quality, AC-1 speaks only of the personal tier being clamped"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/design.md:213-214",
+      "note": "design clamps the tier and drops only forbidden or not allowed explicit models, consistent with reading (a)"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an explicit model from a pin or personal stage bypasses min_tier while only the tier label is clamped, and whether the spec settles this. resolve.ts:149-159 returns explicit.model with clamp.tier, and checkExplicitModel/rejectingList (constraints.ts:58-97, cited at wrong lines 169-191 in the finding) test only the four model lists, so a fast-tier model runs under a stage reported as standard. AC-1 constrains only the tier, the story goal (line 18) promises guaranteed minimum quality, and design.md:213-214 supports the implemented reading, so the behavior is real and the criterion is genuinely ambiguous as the finding states."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-cdf88e85b61b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/assemble.ts:106-113",
+      "note": "mismatch decided by raw string inequality parts.observedModel !== assigned.model, no alias normalization"
+    },
+    {
+      "ref": ".specsmd/aidlc/model-catalog.yaml:17",
+      "note": "claude-code declares native_model_kind: alias, so the assigned model is an alias such as sonnet"
+    },
+    {
+      "ref": ".claude/agents/aidlc-implementer.md:5",
+      "note": "model: sonnet in the shipped agent definition"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-8",
+      "note": "every runtime record carries model-mismatch, including alias/full-id pairs of the same model (sonnet vs claude-sonnet-5-5, opus vs claude-opus-5-5), and record 3 (a real opus-vs-sonnet mismatch) looks the same; cost_usd null throughout"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:108-113",
+      "note": "priceOf looks up the observed full id first, while the baseline at commands.ts:247 is a tier candidate in alias form"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md:30",
+      "note": "spec asks to note a mismatch with the assigned model, i.e. a real model difference"
+    }
+  ],
+  "rationale": "The claim turns on whether composeRecord can tell an alias assignment (sonnet) from the same model's full transcript id (claude-sonnet-5-5). assemble.ts:106-113 compares the two by plain string inequality with no alias resolution, although the catalogue declares claude-code assignments as aliases, and all eight runtime records in model-runs.jsonl:1-8 carry a model-mismatch note, the genuine opus-vs-sonnet case included. So the note the story asks for (subagent-usage-capture.md:30) fires on every subagent run and no longer singles out a real mismatch, and pricing keys the observed full id while the baseline uses the alias form, which the finding grades correctly as medium."
+}

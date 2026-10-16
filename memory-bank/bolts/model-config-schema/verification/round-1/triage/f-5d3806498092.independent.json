@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-5d3806498092",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/config/project.test.ts:242-251", "note": "test asserts only line >= 1, column >= 1 and a generic N:N or 'line N' message pattern" },
+    { "ref": "integrations/specsmd/src/models/config/check.ts:212-220", "note": "line and column fall back to 1 when the parser reports no position, which the test accepts" },
+    { "ref": "integrations/specsmd/testdata/models/project-syntax-error.yaml:4-5", "note": "the syntax error is at line 4 or later, so a correct position is distinguishable from 1:1" },
+    { "ref": "memory-bank/intents/model-selection/units/model-config/stories/project-rules-file.md:47", "note": "edge case requires exit 5 with line and column" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the test would fail if the reported position regressed to the 1:1 fallback. The test at project.test.ts:248-250 only checks lower bounds of 1 and a generic N:N message pattern, while check.ts:218-219 can yield 1:1 and the fixture's error sits at line 4 or later. The position clause of the edge case is therefore unobserved while the main behavior (exit 5, file) is asserted, so low severity fits the coverage rule."
+}

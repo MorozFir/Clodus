@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-executors",
+  "round": 1,
+  "finding": "f-196e8c0b7d07",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/delegate/delegate.ts:55-61",
+      "note": "wantsProbe depends only on interactive, sessionModel and personal executor; descriptor.executor_kinds is not consulted, so probeOrca runs for a profile without orca."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/delegate/executor.ts:146-148",
+      "note": "hasOrca is checked only inside selectExecutor, after the probe already ran."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/delegate/executor.ts:97-103",
+      "note": "an unreachable probe yields the note `orca unreachable: <reason>` (each step has a 5000 ms timeout, line 34/56)."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/delegate/delegate.ts:112",
+      "note": "probe notes are appended to the decision notes, including when the executor is subagent."
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-executors/vc-01-plan.md:71-79",
+      "note": "plan: step 3 applies only when executor_kinds contains orca, and the probe runs only when step 3 can apply."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether delegateStage probes Orca for a client whose executor_kinds lacks orca. delegate.ts:55-61 computes wantsProbe without descriptor.executor_kinds, so with personal executor auto and a non-session stage probeOrca runs, and delegate.ts:112 appends its `orca unreachable` note even though selectExecutor (executor.ts:146-148) can never pick orca for that client. This contradicts plan D2 (vc-01-plan.md:71-79), which restricts the probe to cases where step 3 can apply; the decision itself stays correct, so the reported low severity fits."
+}

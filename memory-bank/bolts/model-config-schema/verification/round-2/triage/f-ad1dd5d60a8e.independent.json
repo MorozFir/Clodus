@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 2,
+  "finding": "f-ad1dd5d60a8e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:324-328", "note": "short magic ':!' and ':^' push the flag 'exclude'" },
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:341-342", "note": "an exclude flag makes pathHits return false unconditionally, whatever force and directory are" },
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:371-381", "note": "evaluate denies only on force with all/fromFile or on a path hit, so 'git add -f :!src' (paths ['\\:!src'], all false) is allowed" },
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:184-186", "note": "the guard itself treats the root ('.') as covering the file under force, so the implicit pathspec of an exclude-only list would be denied if modelled" },
+    { "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:116-119", "note": "D3 requires deny when -f/--force is combined with a pathspec that covers the file, including '.'" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a forced add whose pathspecs are all exclude magic is allowed although git applies the exclusion to the whole result set, which the locally installed gitglossary (man7/gitglossary.7.gz line 734) states: 'When there is no non-exclude pathspec, the exclusion is applied to the result set as if invoked without any pathspec'. In pathHits every ':!', ':^' or ':(exclude)' word returns false at lines 341-342, and evaluate at lines 371-381 then allows 'git add -f :!src' because no path hits and neither all nor fromFile is set, while the equivalent 'git add -f .' is denied through coversLiteral at lines 184-186. This leaves a forced add that covers memory-bank/model-selection.local.yaml unguarded, contrary to plan D3, and medium fits the narrow but ordinary spelling it needs."
+}
