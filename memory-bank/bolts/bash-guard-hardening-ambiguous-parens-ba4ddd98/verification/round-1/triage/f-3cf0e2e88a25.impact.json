@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 1,
+  "finding": "f-3cf0e2e88a25",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:749-762",
+      "note": "`((` at command start whose parentheses close as `))` is consumed as arithmetic and produces no command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:255-258",
+      "note": "a backslash pair is copied verbatim into rest, so `g\\it` stays split"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:579-585",
+      "note": "ambiguous is set only when GIT_WORD matches the raw rest"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:304",
+      "note": "GIT_WORD needs contiguous git or gh"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3061-3072",
+      "note": "not ambiguous and no invocation collected returns ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:819-821",
+      "note": "with no active bolt only checkGit decides"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:853-879",
+      "note": "with an active bolt the write guard and read-only allowlist iterate parsed.commands, which is empty here, so nothing else denies"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22-24",
+      "note": "AC-1 and AC-3 require denial of git hidden in such constructs"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a git word spelled with a backslash or quote split inside an adjacent-pair `((...))` reaches an allow decision with nothing else stopping it. closeArithmetic accepts `((cd sub) && (g\\it push --force origin main))` as arithmetic (shell.ts:749-762), rest keeps `g\\it` verbatim (shell.ts:255-258) so GIT_WORD misses it (shell.ts:304, 582), checkGit returns ALLOW with no invocation (git-rules.ts:3069-3071), and checkBash adds no other guard because its later passes iterate the empty command list (bash-rules.ts:819-821, 861-879). The guarded session can therefore run a force push or commit to a protected branch, and the human-only push rule is skipped too, which defeats AC-1 and AC-3 on a normal path and fits high."
+}

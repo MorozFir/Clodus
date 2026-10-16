@@ -1,0 +1,136 @@
+# Guard rules and repository hooks
+
+[Русский](../../ru/git/hooks.md)
+
+## 1. Purpose
+
+The git rules of the project are enforced in two places that share one implementation: the Bash guard of `aidlc-hook`,
+which checks every Bash command of a session before it runs, and the repository git hooks `commit-msg`, `pre-commit` and
+`pre-push`, which apply the same rules to developers in any terminal. This guide lists the rules, explains how to install
+and remove the hooks, how to read a refusal, and how to resolve a conflict reported by `aidlc-git integrate`. The lifecycle
+is described in [Git workflow](workflow.md), the commands in [Command reference](cli.md), the rule settings in
+[Configuration](configuration.md).
+
+## 2. Where the rules come from
+
+| Rule input | Source |
+|------------|--------|
+| Protected branches, remote | `protected_branches`, `remote` of `memory-bank/git.yaml` |
+| Commit message rules | `commit:` section of `memory-bank/git.yaml` |
+| Branch name pattern | one classifier shared with `aidlc-git` (`feature/<name>`, `fix/<name>`, `hotfix/<name>`, `release/<major>.<minor>.<patch>`, work branches `<topic>--<stage>[--<bolt>]--<intent>`) |
+
+Changing these settings changes the Bash guard, the hooks and the `aidlc-git` validators together, without code changes. When
+`memory-bank/git.yaml` is invalid, the guard and the hooks refuse the command they would check and print the path of each
+error.
+
+## 3. Bash guard
+
+The guard runs as the `PreToolUse` hook of the `Bash` tool (`aidlc-hook pre-tool-use`, wiring in
+[Verification configuration](../verification/configuration.md)). It parses the command line, including the single level of
+`bash -c` and `eval`, and denies a command with a message `git guard [<rule>]: <reason>: <command>; <what to do>`. The calls
+of `aidlc-git` and `aidlc-gate` themselves are not blocked: the guard sees only the outer command, and the CLI applies its
+own checks. The guard is best effort: indirect calls (`xargs git`, scripts, aliases) are not inspected, and the repository
+hooks are the backstop for them.
+
+| Rule | Denied |
+|------|--------|
+| `protected-branch` | On a protected branch (the current branch is read from the repository): `commit`, `merge`, `rebase`, `reset`, `cherry-pick`, `revert`, `am`, `pull`. Allowed on a protected branch: `git merge --ff-only <remote>/<branch>` and `git pull --ff-only` from the remote for the branch itself. Also denied: `git branch` deleting, moving, copying over or force-creating a protected branch; `git rebase` of a protected branch operand; `git push` to a protected branch (explicit, implicit from the current branch, wildcard, `--all`, `--mirror`) |
+| `branch-name` | Creating a branch (`git branch`, `git checkout -b/-B`, `git switch -c/-C`, `git worktree add -b`) whose name is not a topic, release, hotfix or work branch name, or is a protected name; the message lists the expected forms |
+| `force-push` | `git push` with `--force`, `--force-with-lease`, `--force-if-includes` or a `+` refspec |
+| `commit-message` | `git commit` whose inline message (`-m`, `--message`, `-F`, `--file`, `--trailer`, standard input) does not pass the `commit:` rules: not `<type>(<scope>): <summary>`, a type outside `commit.types`, a missing scope or body, a match of `commit.forbidden_patterns` (attribution signatures among them), a message that is not statically known (shell expansion, command substitution) or a message file that an earlier command of the same line may write |
+| `hooks-config` | Changing `core.hooksPath` or `aidlc.hooksInstalled` (`git config`, `-c`, `--config-env`, environment variables of git configuration) and skipping hooks with `--no-verify` or `commit -n` on `commit`, `merge`, `cherry-pick`, `revert`, `am` and `push`; the hooks are managed only by `aidlc-git hooks install` and `uninstall` |
+| `human-only` | `aidlc-git publish --confirm`, raw `git push` and `gh pr create`: publishing is run by the developer, not by a role run of the verified loop. In the main session the message asks the developer to run the command with the `!` prefix |
+| `unresolvable` | A git command line the guard cannot check statically: a subcommand or a branch operand of `checkout`, `switch`, `branch`, `rebase` produced by an expansion; a global option of an unknown form; an option that decides over a protected branch and is not literal; `((`, `$((` or an open `${ }` whose text holds the words `git` or `gh` and cannot be classified as arithmetic. Arithmetic text is read the way bash reads it: every `$(` and backtick in it is a command substitution whose command is checked, quotes do not hide it, and `((` is arithmetic only when the matching `))` closes adjacent; otherwise it is two nested subshells. Plain arithmetic without git (`(( i++ ))`, `x=$(( a + 1 ))`, `16#gh`) is allowed |
+
+A denied command line runs no part of the command. Commit with `-F <path>` of a message file written by an earlier,
+separate tool call, or with a plain `-m` text, and use `aidlc-git commit` for stage commits so that messages come from the
+templates.
+
+## 4. Repository git hooks
+
+The tracked hooks are in `integrations/specsmd/githooks/`: `commit-msg`, `pre-commit` and `pre-push`. Each is a POSIX `sh`
+script that runs `integrations/specsmd/dist/bin/aidlc-hook.js git-hook <name>` of the package that contains the script, so
+the hook works in every linked worktree. When the package is not built, the hook refuses with
+`git hook [<name>]: <path> is missing; run "npm ci" and "npm run build -w integrations/specsmd" in the repository, or run
+"aidlc-git hooks uninstall"`.
+
+| Hook | Check | Refusal rule |
+|------|-------|--------------|
+| `commit-msg` | The message file passes the `commit:` rules, with the cleanup mode that git applies (comment lines, scissors line) | `commit-message` |
+| `pre-commit` | The checked-out branch is not protected and its name is a topic, release, hotfix or work branch name; a detached `HEAD` (rebase, bisect) is accepted | `protected-branch`, `branch-name` |
+| `pre-push` | For each updated branch ref: deleting a protected branch, pushing to a protected branch or to a branch with an invalid name, and every update that is not a fast-forward (the remote commit must be present locally and an ancestor of the pushed commit) | `protected-branch`, `branch-name`, `force-push` |
+
+Refusals are printed as `git hook [<rule>]: <reason>` on stderr. A hook exits `0` when it accepts, `1` when it refuses or
+fails (an invalid `git.yaml`, a missing repository, an evaluation error) and `2` on a usage error. Tags and other refs are
+not checked by `pre-push`. The hooks never install themselves: nothing is installed by `npm ci`, the build or a skill.
+
+## 5. Installation and removal
+
+```sh
+aidlc-git hooks install
+aidlc-git hooks status
+aidlc-git hooks uninstall
+```
+
+| Command | Effect | Refusal (exit `3`) |
+|---------|--------|--------------------|
+| `hooks install` | Sets the local `core.hooksPath` to `integrations/specsmd/githooks` and the marker `aidlc.hooksInstalled`; running it again changes nothing | `core.hooksPath` already points elsewhere or in a non-local scope; a hook file is missing |
+| `hooks uninstall` | Removes `core.hooksPath` and the marker when the path is the tracked directory and the scope is local | `core.hooksPath` points elsewhere or in a non-local scope; nothing is changed |
+| `hooks status` | Prints the state and the problems | states `changed`, `missing` and `incomplete` exit `3` |
+
+The state reported by `hooks status`:
+
+| State | Meaning | Exit |
+|-------|---------|------|
+| `installed` | `core.hooksPath` is the tracked directory and the three hooks are executable files | `0` |
+| `not-installed` | `core.hooksPath` is not set | `0` |
+| `foreign` | `core.hooksPath` is set to another directory; it is not changed | `0` |
+| `changed` | The marker is set, but `core.hooksPath` points elsewhere | `3` |
+| `missing` | The marker is set, but `core.hooksPath` is not set | `3` |
+| `incomplete` | A hook file is missing or not executable | `3` |
+
+A hook file counts as executable when its owner executable bit is set, as git checks it; group and other bits do not
+matter, so the state does not depend on the umask of the checkout.
+
+`core.hooksPath` is stored in the local configuration of the repository, which linked worktrees share. If another tool
+already manages `core.hooksPath`, `hooks install` refuses and leaves it as it is: remove the other setting or run its own
+uninstall first.
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Action |
+|---------|-------|--------|
+| `git guard [protected-branch]: git commit changes the protected branch "dev"` or `git hook [protected-branch]: a commit on the protected branch ...` | The checked-out branch is `main`, `dev` or another protected branch | Create the topic branch with `aidlc-git topic start`, work in a work worktree, reach `dev` through an MR/PR |
+| `git guard [branch-name]: ... expected feature/<name>, fix/<name>, ...` | A branch with a free-form name | Use `aidlc-git topic start`, `stage start`, `bolt start`, `release start` or `hotfix start`; they build names from ids |
+| `git guard [commit-message]: ... subject must have the form <type>(<scope>): <summary>` / `type "x" is not in commit.types` / `scope is required` | The message does not follow the rules | Rewrite the message as `<type>(<scope>): <summary>` with an allowed type, or use `aidlc-git commit` |
+| `... message matches forbidden pattern <regex>` | The text contains an attribution signature or another `commit.forbidden_patterns` match | Remove the matching text; do not add the signature |
+| `git guard [commit-message]: ... is not statically known` | The message comes from a shell expansion or a file that the same line writes | Write the message file in an earlier, separate call and pass its literal path with `-F`, or use `-m` with plain text |
+| `git guard [force-push]` or `git hook [force-push]: ... is not a fast-forward` | A history rewrite would be pushed | Fetch, merge the remote branch instead of rewriting, and push without `--force` |
+| `git guard [human-only]: ... publishes to the remote` | A push or MR/PR creation from a role run or by raw git | Prepare the files with `aidlc-git pr prepare` or `intent finish`, then the developer runs `aidlc-git publish ... --confirm` |
+| `git guard [hooks-config]` | An attempt to change `core.hooksPath` or to skip a hook | Use `aidlc-git hooks install` / `uninstall`; remove `--no-verify` |
+| `git guard [unresolvable]: ... write the subcommand and the branch literally` | The subcommand, a branch operand or an option comes from an expansion, or a git command is inside an arithmetic construct | Write the git command literally on its own, outside `((`/`$((` and without variables in the subcommand or branch |
+| `git hook [<name>]: <path> is missing; run "npm ci" ...` | The package is not built | Run `npm ci` (the root `prepare` script builds the package) or `aidlc-git hooks uninstall` |
+| `memory-bank/git.yaml is invalid: ...` from the guard or a hook | A key of the configuration is invalid | Fix the file; each error carries its JSON path ([Configuration](configuration.md)) |
+| `hooks status` exits `3` | State `changed`, `missing` or `incomplete` | Read the printed problems; run `aidlc-git hooks install` again or restore the hook files |
+
+## 7. Conflicts after integrate
+
+`aidlc-git integrate` never resolves a conflict. When the merge of the work branch into the topic branch conflicts, the command
+runs `git merge --abort`, so the topic worktree is clean and on the pre-merge commit, prints the conflicting files and exits
+with code `6`; the work branch and its worktree are kept and nothing was recorded.
+
+1. In the work worktree, bring the topic branch into the work branch with a message that passes the commit rules:
+   `git merge -m "merge(<intent-id>): merge <topic> into <work branch>" <topic>`.
+2. Resolve the files named in the output, stage them and commit the resolution (the `commit-msg` hook checks the message).
+3. When the bolt code changed during the resolution, run the verification of the bolt again.
+4. Run `aidlc-git integrate` again from the topic worktree.
+
+Other refusals of `integrate` (exit code `3`) are not conflicts: an uncommitted change in the topic or work worktree (commit or
+discard it), a missing record file, or a branch without changes against the topic branch. If the command stops after the
+merge and the record commit, only the removal of the branch and worktree remains; run the same command again.
+
+## 8. Related documents
+
+- [Git workflow](workflow.md): lifecycle, branch names, providers.
+- [Command reference](cli.md): `hooks`, `integrate`, `publish`.
+- [Verification configuration](../verification/configuration.md): wiring of `aidlc-hook` and the hook rules of the verified loop.

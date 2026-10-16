@@ -112,14 +112,14 @@ Sort bolts by:
 ```markdown
 ## Bolts for Unit: {unit-name}
 
-- ✅ **001-{unit-name}** ({bolt-type}) - Completed 100% - Stories: 001-*, 002-*
-- ⏳ **002-{unit-name}** ({bolt-type}) - In progress 50% - Stories: 003-*, 004-* ← current
-- [ ] **003-{unit-name}** ({bolt-type}) - Planned 0% - Stories: 005-*
+- ✅ **{unit-name}-{bolt-slug-a}-{intent-hash}** ({bolt-type}) - Completed 100% - Stories: {story-slug-1}, {story-slug-2}
+- ⏳ **{unit-name}-{bolt-slug-b}-{intent-hash}** ({bolt-type}) - In progress 50% - Stories: {story-slug-3}, {story-slug-4} ← current
+- [ ] **{unit-name}-{bolt-slug-c}-{intent-hash}** ({bolt-type}) - Planned 0% - Stories: {story-slug-5}
 
 ### Quick Actions
 
-1 - **Continue 002-{unit-name}**: Resume current work
-2 - **View 001-{unit-name} status**: Review completed bolt
+1 - **Continue {unit-name}-{bolt-slug-b}-{intent-hash}**: Resume current work
+2 - **View {unit-name}-{bolt-slug-a}-{intent-hash} status**: Review completed bolt
 
 **Type a number to continue.**
 ```
@@ -133,8 +133,8 @@ Sort bolts by:
 ```text
 ### Available Bolts
 
-1 - 001-{unit-name} (planned) - Stories: 001-*, 002-*
-2 - 002-{unit-name} (planned) - Stories: 003-*, 004-*
+1 - {unit-name}-{bolt-slug-a}-{intent-hash} (planned) - Stories: {story-slug-1}, {story-slug-2}
+2 - {unit-name}-{bolt-slug-b}-{intent-hash} (planned) - Stories: {story-slug-3}, {story-slug-4}
 
 Which bolt would you like to work on?
 ```

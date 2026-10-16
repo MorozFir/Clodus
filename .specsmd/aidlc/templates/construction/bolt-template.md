@@ -26,9 +26,9 @@ memory-bank/bolts/{bolt-id}/
 
 ```yaml
 ---
-id: {unit-slug}-{bolt-slug}
+id: {unit-slug}-{bolt-slug}-{intent-hash}
 unit: {unit-slug}
-intent: {intent-slug}
+intent: {intent-slug}-{intent-hash}
 type: ddd-construction-bolt
 status: planned
 stories:
@@ -52,6 +52,17 @@ complexity:
   avg_uncertainty: 1       # 1=Low, 2=Medium, 3=High
   max_dependencies: 2      # Highest dependency score among stories
   testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
+
+# Model Selection (written by `aidlc-models complexity`; do not compute by hand)
+models:
+  complexity:
+    level: medium            # low | medium | high; selects the tier of every delegated stage
+    source: rubric           # rubric | override | defaulted
+    score: 7                 # sum of the four complexity factors (4..12)
+    risk: []                 # security, data-migration, public-interface
+    rationale: "score 7 (2+1+2+2), no risk -> medium"
+    override_reason: null    # set by `aidlc-models complexity --set <level> --reason <text>`
+  pin: null                  # optional bolt pin: { tier | model, effort?, stages?: [<stage-key>] }
 ---
 ```
 
@@ -63,7 +74,7 @@ Before creating a bolt, verify ALL required fields are present:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}`) |
+| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}-{intent-hash}`) |
 | `unit` | **YES** | Parent unit ID |
 | `intent` | **YES** | Parent intent ID |
 | `type` | **YES** | Bolt type (`ddd-construction-bolt` or `simple-construction-bolt`) |
@@ -73,8 +84,14 @@ Before creating a bolt, verify ALL required fields are present:
 | `requires_bolts` | **YES** | Array of bolt IDs this depends on (can be empty `[]`) |
 | `enables_bolts` | **YES** | Array of bolt IDs waiting on this (can be empty `[]`) |
 | `complexity` | **YES** | Complexity assessment block |
+| `models` | No | Complexity level and optional pin; written by `aidlc-models complexity` at bolt planning. A missing block resolves as level `medium` (source `defaulted`) |
 
 **If any required field is missing, the bolt is INVALID.**
+
+The informal field `executor: <model>` of older bolts is a legacy pin: a bolt without `models.pin` that still carries
+it resolves as if pinned to that model, and `aidlc-models doctor` warns about it. New bolts use `models.pin`.
+The frozen model assignment of a started bolt is stored in `memory-bank/bolts/{bolt-id}/models/assignment.json`
+(written by `aidlc-models freeze` in `bolt-start`), its run records in `memory-bank/bolts/{bolt-id}/model-runs.jsonl`.
 
 ---
 
@@ -152,9 +169,9 @@ Before creating a bolt, verify ALL required fields are present:
 
 ```yaml
 ---
-id: auth-service-foundation
+id: auth-service-foundation-87d7fac1
 unit: auth-service
-intent: user-authentication
+intent: user-authentication-87d7fac1
 type: ddd-construction-bolt
 status: in-progress
 stories:
@@ -171,7 +188,7 @@ stages_completed:
 
 requires_bolts: []
 enables_bolts:
-  - auth-service-flows
+  - auth-service-flows-87d7fac1
 requires_units: []
 blocks: false
 
@@ -182,7 +199,7 @@ complexity:
   testing_scope: 2
 ---
 
-# Bolt: auth-service-foundation
+# Bolt: auth-service-foundation-87d7fac1
 
 ## Overview
 
@@ -215,7 +232,7 @@ Implement core authentication functionality including user registration with ema
 - None (first bolt)
 
 ### Enables
-- bolt-auth-service-2 (MFA implementation)
+- auth-service-flows-87d7fac1 (MFA implementation)
 
 ## Success Criteria
 

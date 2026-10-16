@@ -115,6 +115,46 @@ Based on your project type, this standard is recommended but not required:
 Would you like to define this now, or skip for later?
 ```
 
+### 7. Commit rules
+
+Ask for the commit rules of the project and write them to `memory-bank/git.yaml`. Show each rule with its default and accept an empty answer as "use the default":
+
+- `convention`: `conventional-commits` (the only supported value, no question is asked)
+- `types`: allowed commit types; default: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`, `merge`
+- `scope`: `required` or `optional`; default: `required`
+- `body_required`: whether a commit body is mandatory; default: false (no body requirement)
+- `forbidden_patterns`: regular expressions that a message must not match; default: `Co-[Aa]uthored-[Bb]y:` and `[Gg]enerated (with|by)`
+- `language`: `en`, `ru` or `any`; default: `en`
+- `style`: free-text guidance for commit authors; default: "Text is dry, strict and purely technical. It describes the diff between the source branch and the branch being merged as precisely as possible: what changed, where, and the technical reason. No emotional, promotional or conversational wording, no filler, no emojis." (followed by the commit format and MR/PR rules of the project instructions, section 2)
+
+Then call the command with the chosen options; omit an option to keep its default:
+
+```text
+aidlc-git config init [--commit-type <type>]... [--scope required|optional] [--body-required] [--forbidden-pattern <regex>]... [--language en|ru|any] [--style "<text>"]
+```
+
+A repeated `--commit-type` or `--forbidden-pattern` option replaces the whole default list, so pass the default values too when you only want to add one.
+
+An existing `memory-bank/git.yaml` is kept: when the file exists, the command exits 3 and changes nothing, so report that the current rules stay in force and edit the file by hand to change them. The commit steps of the inception and construction skills follow `commit.style` and `commit.language` of this file.
+
+### 8. Model discovery
+
+Model ids are never hard-coded: the models available to the team are discovered here and written to
+`memory-bank/model-selection.yaml`, which maps the abstract tiers `fast < standard < deep` and the effort scale
+`low < medium < high < max` to the models of each client. Run the procedure of
+`.specsmd/aidlc/skills/master/model-setup.md` in project mode:
+
+1. Ask which clients the team uses (client ids of `.specsmd/aidlc/model-catalog.yaml`, for example `claude-code`,
+   `codex`); discover only those.
+2. For each client, build the candidate file from the client's current official model documentation (or from its
+   list command when the catalogue defines one), propose the tier and the supported effort levels of each model,
+   and show the proposal for confirmation.
+3. Offer the probe (one minimal call per candidate); run it only when the human confirms.
+4. Run `aidlc-models discover --client <client-id> --candidates <file> [--probe]`, then `aidlc-models doctor`.
+
+On an offline machine the human enters the candidate file by hand. A skipped step leaves model selection off: stages
+run on the session model until `model-setup` runs.
+
 ---
 
 ## Facilitation Principles
@@ -203,6 +243,7 @@ After completing all standards:
 - ⏭️ **System Architecture**: Skipped
 - ⏭️ **UX Guide**: Skipped
 - ⏭️ **API Conventions**: Skipped
+- ✅ **Model Selection**: Discovered models of {clients} in `memory-bank/model-selection.yaml` (or ⏭️ Skipped)
 
 ### Summary
 

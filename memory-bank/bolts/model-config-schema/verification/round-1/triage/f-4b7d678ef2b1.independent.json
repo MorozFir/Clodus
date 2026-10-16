@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-4b7d678ef2b1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:99-111",
+      "note": "coversFile: '*.yaml' is not '' or a parent prefix, has glob chars, so the result is globMatch('*.yaml', 'memory-bank/model-selection.local.yaml')"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/glob.ts:83-85",
+      "note": "a single '*' compiles to [^/]*, so '*.yaml' and '*' never match a path containing '/' and coversFile returns false"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-129",
+      "note": "with force and no -A, the only deny paths are namesFile or coversFile; both false for '*.yaml', so evaluate returns false and the command is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worktree.ts:151-166",
+      "note": "relativeToRoot from the root yields rel '*.yaml' unchanged"
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:116-119",
+      "note": "approved D3 requires deny when -f is combined with a pathspec that covers the file, including 'a glob matching it'"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the guard treats a forced root-level pathspec glob such as '*.yaml' or '*' as covering memory-bank/model-selection.local.yaml, which git pathspec matching does because '*' crosses '/' without :(glob) magic (read-only `git grep -l -e \"\" -- '*glob.ts'` in this repository returned integrations/specsmd/src/shared/glob.ts). coversFile delegates to globMatch, whose single '*' compiles to [^/]* (glob.ts:83-85), so for rel '*.yaml' it returns false and evaluate allows the forced add; the only glob case tested is the directory-anchored 'memory-bank/*.yaml'. This violates plan D3's 'a glob matching it' clause and the story's goal that the file is never committed by accident, at the medium level reported since it needs an explicit -f with a root glob."
+}

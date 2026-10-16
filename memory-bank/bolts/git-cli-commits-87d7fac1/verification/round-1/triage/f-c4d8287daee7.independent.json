@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 1,
+  "finding": "f-c4d8287daee7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:203-212",
+      "note": "stageProvider returns the whole current-tree block when it has no <stage>_provider, and providerOf takes its generic `provider` before ever reading `own`"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:116-129",
+      "note": "providerOf returns the first filled `provider` key"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:330-334",
+      "note": "integrate refuses to run from the stage worktree, so `block` always comes from another tree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:211-216",
+      "note": "stage start writes <stage>_provider only into the new stage worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:147",
+      "note": "the intent block carries the topic provider as `provider`"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:300-304",
+      "note": "removal goes through the resolved provider"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/integrate-work-branch.md:22",
+      "note": "AC-1 requires the worktree to be removed by its provider"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a stage integration picks the topic provider over the operations_provider recorded in the stage worktree when the current tree has no <stage>_provider. integrate-resolve.ts:203-208 returns the whole current-tree block when the stage key is missing, and providerOf (116-129) returns its `provider` (the topic provider written at start.ts:147) before `own`; integrate.ts:330-334 means `block` never comes from the stage worktree, and start.ts:211-216 writes operations_provider only there. When the topic and stage providers differ, removeWork (integrate.ts:300-304) uses the wrong provider, which contradicts AC-1's requirement that the worktree be removed by its own provider."
+}

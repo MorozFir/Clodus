@@ -22,7 +22,9 @@
           "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "tests": { "type": "array", "items": { "type": "string" } },
           "assertions": { "type": "integer", "minimum": 0 },
-          "skip_markers": { "type": "integer", "minimum": 0 }
+          "skip_markers": { "type": "integer", "minimum": 0 },
+          "names_source": { "enum": ["runner", "scan"] },
+          "unresolved_titles": { "type": "integer", "minimum": 0 }
         }
       }
     },
@@ -32,13 +34,31 @@
         "type": "object",
         "required": ["epoch", "kind", "files"],
         "additionalProperties": false,
+        "if": { "properties": { "kind": { "const": "upstream" } }, "required": ["kind"] },
+        "then": { "required": ["ref", "commit", "approved_by"] },
         "properties": {
           "epoch": { "type": "integer", "minimum": 2 },
-          "kind": { "enum": ["extension", "amendment"] },
+          "kind": { "enum": ["extension", "amendment", "upstream"] },
+          "ref": { "type": "string", "minLength": 1 },
+          "commit": { "type": "string", "minLength": 1 },
           "findings": { "type": "array", "items": { "type": "string" } },
           "conflict": { "type": "string" },
           "approved_by": { "type": "string" },
-          "files": { "type": "array", "items": { "type": "string" } }
+          "files": { "type": "array", "items": { "type": "string" } },
+          "unchanged_name_changes": { "type": "array", "items": { "type": "string" } },
+          "source_transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["file", "from", "to"],
+              "additionalProperties": false,
+              "properties": {
+                "file": { "type": "string" },
+                "from": { "enum": ["runner", "scan"] },
+                "to": { "enum": ["runner", "scan"] }
+              }
+            }
+          }
         }
       }
     }

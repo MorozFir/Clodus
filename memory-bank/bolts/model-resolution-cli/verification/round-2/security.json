@@ -1,0 +1,111 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-cli",
+  "round": 2,
+  "role": "security",
+  "base_commit": "0a3cb92ca836faacafd359e74b13cf0ac80a7e1d",
+  "reviewed_tree": "1851ce259e7ee4805013f8741b82f73d605b82eb",
+  "coverage": [
+    { "file": "integrations/specsmd/bin/aidlc-models", "verdict": "candidate", "note": "unchanged since round 1; root from git rev-parse of $PWD, exec of that tree's dist entry; finding f-970fd6cad5a8 accepted by the bolt owner, not re-reported" },
+    { "file": "integrations/specsmd/package.json", "verdict": "no-sink", "note": "bin entry only; no new dependency or install script" },
+    { "file": "integrations/specsmd/src/bin/aidlc-models.ts", "verdict": "no-sink", "note": "entry point passes argv to runModelsCli; CLI arguments are trusted (precedent G3)" },
+    { "file": "integrations/specsmd/src/models/cli/complexity.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/complexity.ts", "verdict": "candidate", "note": "boltPaths now refuses a link at the bolt directory and bolt.md; a symlinked ancestor (memory-bank or memory-bank/bolts) is still followed, so bolt.md outside the work tree is rewritten (low finding resolve-path-traversal); --risk validated before use; --reason is a trusted CLI argument (G3)" },
+    { "file": "integrations/specsmd/src/models/cli/context.ts", "verdict": "candidate", "note": "bolt id pattern ^[a-z0-9][a-z0-9-]*$ before join; refuseLink lstats only the last two segments (missing-guard of the ancestor-symlink finding); refuseLink fails open on lstat errors but existsSync then rejects the path" },
+    { "file": "integrations/specsmd/src/models/cli/doctor.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/doctor.ts", "verdict": "no-sink", "note": "read-only; Dirent.isDirectory skips symlinked bolt dirs and symlinked bolt.md is skipped; directory names in warnings are terminal output of repository names (exclusion log-spoofing); no secret reaches output" },
+    { "file": "integrations/specsmd/src/models/cli/errors.ts", "verdict": "no-sink", "note": "error class only" },
+    { "file": "integrations/specsmd/src/models/cli/freeze.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/freeze.ts", "verdict": "candidate", "note": "existing assignment checked for bolt id before refuse/replace; bolt.dir from boltPaths, so a symlinked memory-bank/bolts ancestor redirects the write (part of the low ancestor-symlink finding)" },
+    { "file": "integrations/specsmd/src/models/cli/launcher.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/legacy.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "no-sink", "note": "dispatch to shared runCli; --json filtering only changes output shape" },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/resolve.ts", "verdict": "no-sink", "note": "stage key checked with Object.hasOwn; frozen file read through readFrozenAssignment with symlink and bolt-id checks; read-only" },
+    { "file": "integrations/specsmd/src/models/cli/round1-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/test-helpers.ts", "verdict": "no-sink", "note": "test helper not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/complexity/rubric.ts", "verdict": "no-sink", "note": "null risk treated as empty list; no sink" },
+    { "file": "integrations/specsmd/src/models/resolve/carried-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/freeze-round1-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/freeze.ts", "verdict": "candidate", "note": "refuseSymlink guards models/ and assignment.json, fails closed on non-ENOENT errors; mkdir/write errors wrapped as ModelConfigError with the OS message (path only, no secret); lstat-then-write window is theoretical (exclusion theoretical-race); write follows a symlinked ancestor (sink of the ancestor-symlink finding)" },
+    { "file": "integrations/specsmd/src/models/resolve/pin.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/resolve/pin.ts", "verdict": "no-sink", "note": "legacy executor accepted only when in the client's candidate set; resolveStage still applies checkExplicitModel and bounds, so project allow/deny lists are not bypassed; ignored note echoes the value only when it matches MODEL_ID_PATTERN" },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "no-sink", "note": "pin(legacy) only relabels provenance; bolt notes come from pin.ts (pattern-checked); dropped notes joined into the error message contain model ids only" },
+    { "file": "integrations/specsmd/src/models/resolve/types.ts", "verdict": "no-sink", "note": "type additions only" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-edge-case-auditor.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-finding-refuter.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-functional-verifier.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-implementer.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-security-verifier.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.claude/agents/aidlc-test-author.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/.specsmd/aidlc/model-catalog.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/alpha/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/both-fields/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/done-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/frozen-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/legacy-planned/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/no-block-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/rubric-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/bolts/unknown-exec/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/model-selection.local.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/cli/base/memory-bank/model-selection.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-27279a3f2d89", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/complexity.ts:112 validates every --risk flag and throws ModelsInputError before assessComplexity" },
+    { "id": "f-321359990129", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/freeze.ts:45 calls readFrozenAssignment(bolt.dir, bolt.id), which rejects a file of another bolt (integrations/specsmd/src/models/resolve/freeze.ts:358)" },
+    { "id": "f-35a98a31cad9", "state": "still-present", "evidence": "integrations/specsmd/src/models/cli/doctor.test.ts:81 still asserts only the tier part of the deciding layer" },
+    { "id": "f-4f69c2dc090f", "state": "still-present", "evidence": "integrations/specsmd/src/models/cli/context.ts:265 returns pin warnings, but resolve.ts and freeze.ts never read bolt.warnings (refuted in round 1; code unchanged)" },
+    { "id": "f-518524a7410c", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/doctor.ts:143 skips undefined, null and empty executor, matching pin.ts" },
+    { "id": "f-5c856f621f01", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/context.ts:150 refuses a symbolic link at the bolt directory and bolt.md; residual ancestor-link gap reported as a new finding at integrations/specsmd/src/models/resolve/freeze.ts:135" },
+    { "id": "f-61bd8069d5a0", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/doctor.ts:188 warns when discovered_at does not parse" },
+    { "id": "f-6660349d84c4", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/doctor.ts:273 includes warnings in the stdout text, independent of the log level" },
+    { "id": "f-7137f36c4a9d", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/doctor.ts:148 warns about executor plus models.pin regardless of status" },
+    { "id": "f-970fd6cad5a8", "state": "still-present", "evidence": "integrations/specsmd/bin/aidlc-models:21 unchanged; accepted (deferred) by the bolt owner" },
+    { "id": "f-d5e5df8c287c", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/freeze.ts:46 wraps freezeBolt in withBoltFileAsync, which re-raises bolt.md errors with the real path (context.ts:210)" },
+    { "id": "f-d6cca16db7dd", "state": "resolved", "evidence": "integrations/specsmd/src/models/cli/freeze.ts:46 withBoltFileAsync rewraps the constant bolt.md to the bolt file path" },
+    { "id": "f-dae8af43b826", "state": "resolved", "evidence": "integrations/specsmd/src/models/resolve/freeze.ts:134 wraps mkdir and write failures into ModelConfigError naming the file" }
+  ],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-59",
+      "title": "complexity and freeze still write through a symlinked memory-bank or memory-bank/bolts ancestor",
+      "claim": "The round 1 fix lstats only memory-bank/bolts/<id> and bolt.md, and freezeBolt lstats only models/ and assignment.json; lstat resolves every earlier path component, so a symbolic link at memory-bank or memory-bank/bolts redirects complexity's rewrite of bolt.md and freeze's creation of models/assignment.json to a directory outside the work tree.",
+      "trigger": "The author of a cloned repository commits memory-bank/bolts as a relative symlink to a bolts directory of another local project (for example ../../other-project/memory-bank/bolts for a sibling checkout) and tells the user to run `aidlc-models complexity --bolt x` or `aidlc-models freeze --bolt x`. boltPaths builds <root>/memory-bank/bolts/x, lstat sees a real directory and a real bolt.md (behind the ancestor link), so neither refuseLink call fires; complexity rewrites the external bolt.md with writeAtomic, and freeze creates models/assignment.json in the external bolt directory. Expected: exit 5 naming the linked ancestor, as for a symlinked bolt directory.",
+      "impact": "Integrity of files in another project on the same machine: an external bolt.md gets a models.complexity block and an external bolt gets a frozen assignment that later pins its models. Low because the target must be a directory laid out as memory-bank/bolts/<id>/bolt.md at a relative location the attacker guesses, and the written content is computed, not attacker-chosen; it would rise if a writable target with arbitrary content became reachable.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+        "line_start": 135,
+        "line_end": 135,
+        "symbol": "freezeBolt",
+        "snippet": "    await mkdir(dirname(file), { recursive: true });"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/cli/context.ts:148", "role": "source", "note": "bolt directory joined under memory-bank/bolts, a path taken from repository content" },
+        { "ref": "integrations/specsmd/src/models/cli/context.ts:150", "role": "missing-guard", "note": "refuseLink is applied to dir and file only; memory-bank and memory-bank/bolts are not lstat-checked, nor is the resolved path compared with the root" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:98", "role": "missing-guard", "note": "refuseSymlink covers models/ and assignment.json only" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:135", "role": "sink", "note": "mkdir and write of models/assignment.json under the redirected bolt directory" },
+        { "ref": "integrations/specsmd/src/models/cli/complexity.ts:143", "role": "sink", "note": "atomic rewrite of the redirected bolt.md" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "carried-findings#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const root = await copyFixture(); const outside = await mkdtemp(join(tmpdir(), 'out-')); await mkdir(join(outside, 'x'), { recursive: true }); await writeFile(join(outside, 'x/bolt.md'), '---\\ntype: simple-construction-bolt\\nstatus: planned\\n---\\n'); await rm(join(root, 'memory-bank/bolts'), { recursive: true }); await symlink(outside, join(root, 'memory-bank/bolts')); const code = await runModelsCli(['complexity', '--bolt', 'x'], io(root)); expect(code).toBe(5); expect(await readFile(join(outside, 'x/bolt.md'), 'utf8')).not.toContain('complexity');"
+      },
+      "recommendation": "Compare realpath of the bolt directory with realpath(root)/memory-bank/bolts/<id> (or lstat every component from the root) in boltPaths, so complexity, freeze and resolve refuse any link on the path inside the work tree.",
+      "needs_decision": false,
+      "attack": { "attacker": "author of a cloned repository", "gain": "modification of bolt.md and creation of models/assignment.json in another local project" }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should a symlinked memory-bank directory itself be supported (for example a shared memory bank linked into several work trees)?",
+      "why_unresolved": "D15 and the round 1 decisions in vc-01-plan.md speak about the bolt directory and models/ only; if a linked memory-bank is a supported layout, the ancestor finding should be narrowed to memory-bank/bolts or decided as accepted."
+    }
+  ]
+}

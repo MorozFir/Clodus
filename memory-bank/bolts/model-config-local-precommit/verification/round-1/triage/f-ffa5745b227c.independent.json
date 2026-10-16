@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-local-precommit",
+  "round": 1,
+  "finding": "f-ffa5745b227c",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-pre-commit.md:17",
+      "note": "The story asks for refusal by the repository pre-commit hook of a commit that stages the file; the mechanism is named, not a guarantee over every commit-creating command."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-pre-commit.md:24-28",
+      "note": "Every criterion is conditioned on 'When `git commit` runs'; none names revert, cherry-pick, rebase or merge."
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-local-precommit/vc-01-plan.md:12-16",
+      "note": "'Every staging route' is enumerated as routes the shell guard misses (forced adds, pathspecs, update-index, aliases, wrappers); sequencer and merge commits are not among them."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:427-429",
+      "note": "pre-commit dispatches to preCommit, which is the hook the criteria require."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding turns on whether the bolt must refuse the personal file in commits created by revert, cherry-pick, rebase or merge, which do not go through `git commit`'s pre-commit hook. The story requires refusal by the pre-commit hook and every acceptance criterion is conditioned on `git commit` running (story lines 17 and 24-28), and the plan's 'every staging route' at lines 12-16 enumerates index-staging routes, not other commit-creating commands; preCommit is wired to pre-commit at git-hook.ts:427-429 as required. Extending coverage to pre-merge-commit or pre-push tree checks is a scope extension outside the cited criteria, not an unmet requirement of this bolt."
+}

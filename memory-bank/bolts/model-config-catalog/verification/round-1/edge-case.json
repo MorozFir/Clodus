@@ -1,0 +1,234 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-catalog",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "e2ac46e1f637ad5c8489a745114260c243b778e6",
+  "reviewed_tree": "52694e7bc63d052adbb93a38cf2d838127dfa75f",
+  "coverage": [
+    { "file": ".specsmd/aidlc/model-catalog.yaml", "verdict": "reviewed", "note": "29 keys match design section 3; every by_complexity map is complete; no model ids" },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.test.ts", "verdict": "reviewed", "note": "call sites match validateCatalogue/loadCatalogue/stageDefault signatures" },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.ts", "verdict": "reviewed", "note": "entry rule, tier_effort, stage key pattern, forbidden keys and Object.hasOwn lookup in stageDefault checked; missing file, empty file (null -> must be a mapping), tier: null and partial by_complexity all reach an issue. Story built-in-stage-catalogue edge cases (key form, by_complexity without high) are handled at catalogue.ts:220 and catalogue.ts:177-179" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "reviewed", "note": "missing directories yield no sources, which surfaces as orphan keys rather than a silent pass; CRLF headings handled by \\s*$; nested bolt-type template files skipped by design. Story catalogue-coverage-check edge case (optional ddd ADR still requires a key) is satisfied by the ADR mapping entry" },
+    { "file": "integrations/specsmd/src/models/catalog/definition.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/catalog/definition.ts", "verdict": "reviewed", "note": "path join guarded by VERIFY_STAGE; frontmatter parsing and null conflation reported" },
+    { "file": "integrations/specsmd/src/models/catalog/no-model-ids.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/catalog/overlay.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/catalog/test-helpers.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/catalog/types.ts", "verdict": "reviewed", "note": "types only" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-client.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-key-form.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-no-high.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-no-tier.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.claude/agents/aidlc-newrole.md", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.specsmd/aidlc/skills/master/new-skill.md", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/valid-minimal.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/discovery-ids.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "memory-bank/bolts/model-config-catalog/bolt.md", "verdict": "skipped", "note": "bolt state artifact, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-01-plan.md", "verdict": "skipped", "note": "plan read as input, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-02-test-plan.md", "verdict": "skipped", "note": "planning artifact, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-03-implementation-notes.md", "verdict": "skipped", "note": "read as context, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/state.json", "verdict": "skipped", "note": "loop state artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/test-lock.json", "verdict": "skipped", "note": "test lock artifact" },
+    { "file": "memory-bank/intents/model-selection/units/model-config/construction-log.md", "verdict": "skipped", "note": "log artifact" },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "reviewed", "note": "one overlay entry added; exercised by overlay.test.ts" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "built-in-stage-catalogue#AC-2",
+      "title": "Definition model line with a YAML comment or quotes resolves to null",
+      "claim": "MODEL_LINE accepts only an unquoted bare token followed by end of line, so valid YAML forms of the same value (`model: opus # note`, `model: \"opus\"`, `model: 'sonnet'`) make readDefinitionModel return null and the verify.* definition fallback disappears.",
+      "trigger": "A role definition frontmatter line `model: opus  # default before model discovery` (design section 1 assigns a frontmatter comment on `.claude/agents/aidlc-*.md` to bolt model-delegation-aidlc-wiring) or `model: \"sonnet\"`: `(\\S+)[ \\t]*$` cannot reach end of line past `# ...`, and the quoted capture `\"sonnet\"` fails MODEL_ID_PATTERN; readDefinitionModel returns null and resolveFromDefinition returns null.",
+      "impact": "Before discovery all affected verify.* roles lose their definition model; the resolver then has no model for the verification loop roles (design 2.5 compatibility rule FR-2 broken). Severity rises to high if the planned comment lands on the model line itself; lowers to low if comments are only ever placed on separate lines.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 16,
+        "line_end": 16,
+        "symbol": "MODEL_LINE",
+        "snippet": "const MODEL_LINE = /^model:[ \\t]*(\\S+)[ \\t]*$/m;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:42-44", "role": "sink", "note": "regex miss or quoted capture -> null" },
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:16", "role": "missing-guard", "note": "parse the frontmatter block with the yaml package (parse(frontmatter)?.model) or strip quotes and a trailing ` #...` comment: /^model:[ \\t]*[\"']?([^\\s\"'#]+)[\"']?[ \\t]*(?:#.*)?$/m" },
+        { "ref": "memory-bank/intents/model-selection/design.md:26", "role": "spec", "note": "`.claude/agents/aidlc-*.md` (frontmatter comment only) owned by a later bolt" },
+        { "ref": "memory-bank/intents/model-selection/design.md:131-132", "role": "spec", "note": "verify.* roles resolve to the definition frontmatter model when discovery is missing" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "built-in-stage-catalogue#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  ['model: opus  # default before discovery', 'opus'],\n  ['model: \"sonnet\"', 'sonnet'],\n  [\"model: 'opus'\", 'opus'],\n])('definition model accepts YAML scalar form %s', (line, expected) => {\n  const dir = mkdtempSync(join(tmpdir(), 'catalog-agents-'));\n  writeFileSync(join(dir, 'aidlc-implementer.md'), `---\\nname: aidlc-implementer\\n${line}\\n---\\nBody\\n`);\n  expect(readDefinitionModel(dir, 'verify.implementer')).toBe(expected);\n});"
+      },
+      "recommendation": "Read the frontmatter as YAML (the yaml package is already a dependency) and validate the resulting `model` string against MODEL_ID_PATTERN, so any valid YAML spelling of the value resolves the same.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "resolveFromDefinition collapses every failure reason into null",
+      "claim": "resolveFromDefinition returns the same null for a non-verify stage and for hidden error types: missing definition file, file without frontmatter (or BOM-prefixed), model line absent, model value failing MODEL_ID_PATTERN, and a verify.* stage absent from the catalogue, so the caller cannot tell a broken definition from 'no fallback applies'.",
+      "trigger": "`.claude/agents/aidlc-implementer.md` contains `model: sonnet[1m]` (or the catalogue drops `verify.implementer`): resolveFromDefinition(catalogue, 'verify.implementer', 'medium', { agentsDir }) returns null, indistinguishable from resolveFromDefinition(catalogue, 'master.route', ...).",
+      "impact": "The resolver (design 2.5) reports 'run model discovery (model-setup)' for a verify role whose definition is present but malformed, sending the developer to the wrong fix; no data loss. Raises to medium if the resolver treats null as 'skip and use a default'.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 61,
+        "line_end": 63,
+        "symbol": "resolveFromDefinition",
+        "snippet": "if (model === null || fallback === null) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:34-44", "role": "source", "note": "four distinct conditions all return null" },
+        { "ref": "integrations/specsmd/src/models/config/errors.ts:44-58", "role": "missing-guard", "note": "for a verify.* stage whose definition file exists but yields no valid model, throw new ModelConfigError(file, [{ path: 'model', message: 'missing or invalid model in definition frontmatter' }]) instead of returning null" },
+        { "ref": "memory-bank/standards/coding-standards.md:123", "role": "rule", "note": "Pattern: return errors (Go); typed `Error` classes with `cause` (TS)." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "built-in-stage-catalogue#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('malformed definition model is an error, not a missing fallback', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'catalog-agents-'));\n  writeFileSync(join(dir, 'aidlc-implementer.md'), '---\\nmodel: sonnet[1m]\\n---\\n');\n  expect(() => resolveFromDefinition(loadBuiltinCatalogue(ROOT), 'verify.implementer', 'medium', { agentsDir: dir })).toThrow(ModelConfigError);\n});"
+      },
+      "recommendation": "Keep null only for 'not a verify.* stage' and 'definition file absent'; report an existing definition with a missing or invalid model, and a verify.* stage absent from the catalogue, as a typed error naming the file.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-error-context",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Unreadable role definition throws a raw Node error",
+      "claim": "readFileSync at definition.ts:42 runs after an existsSync check without a wrapper, so EACCES, EISDIR, or an ENOENT from a file removed between the two calls escape as a bare ErrnoException instead of a ModelConfigError with the file and a cause.",
+      "trigger": "`.claude/agents/aidlc-test-author.md` is a directory or has mode 000; readDefinitionModel(agentsDir, 'verify.test-author') throws `EISDIR: illegal operation on a directory, read` / `EACCES` with no catalogue context and the generic exit code instead of exit 5.",
+      "impact": "The developer gets a low-level error without the stage being resolved; rare in practice. Stays low.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 42,
+        "line_end": 42,
+        "symbol": "readDefinitionModel",
+        "snippet": "const frontmatter = FRONTMATTER.exec(readFileSync(file, \"utf8\"))?.[1];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:39-42", "role": "missing-guard", "note": "replace existsSync + readFileSync with try { text = readFileSync(file, 'utf8') } catch (error) { if (code === 'ENOENT') return null; throw new ModelConfigError(file, [{ path: '', message: 'cannot read the file' }], { cause: error }) } as readYaml does at check.ts:194-205" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:194-205", "role": "rule", "note": "existing pattern in the same module family" },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Read the file inside a try that maps ENOENT to null and every other error to ModelConfigError with the file path and cause.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "BOM-prefixed definition file loses its frontmatter",
+      "claim": "FRONTMATTER is anchored at the first character without allowing U+FEFF, so a definition saved with a UTF-8 BOM yields no frontmatter and readDefinitionModel returns null.",
+      "trigger": "`.claude/agents/aidlc-implementer.md` saved by an editor that writes a BOM: text starts with `\\uFEFF---`, `^---` does not match, model is null.",
+      "impact": "The affected verify role loses its definition fallback without a message; rare because the files are maintained in the repository.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 15,
+        "line_end": 15,
+        "symbol": "FRONTMATTER",
+        "snippet": "const FRONTMATTER = /^---\\r?\\n([\\s\\S]*?)\\r?\\n---/;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:15", "role": "missing-guard", "note": "const FRONTMATTER = /^\\uFEFF?---\\r?\\n([\\s\\S]*?)\\r?\\n---/;" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "built-in-stage-catalogue#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('BOM-prefixed definition keeps its model', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'catalog-agents-'));\n  writeFileSync(join(dir, 'aidlc-implementer.md'), '\\uFEFF---\\nmodel: sonnet\\n---\\n');\n  expect(readDefinitionModel(dir, 'verify.implementer')).toBe('sonnet');\n});"
+      },
+      "recommendation": "Accept an optional leading BOM before the frontmatter delimiter.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Agent frontmatter `model: inherit` is returned as a model id",
+      "claim": "Agent definitions may use the non-id value `inherit`, which passes MODEL_ID_PATTERN, so resolveFromDefinition would return model `inherit` with source `definition` and the executor would receive it as a concrete model.",
+      "trigger": "A verify role definition changed to `model: inherit`; readDefinitionModel returns 'inherit' and resolveFromDefinition returns { model: 'inherit', source: 'definition' }.",
+      "impact": "An executor invoked with `--model inherit` fails or picks an unintended model; only reachable if a role definition switches to inherit, which none does today.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 44,
+        "line_end": 44,
+        "symbol": "readDefinitionModel",
+        "snippet": "return model !== undefined && MODEL_ID_PATTERN.test(model) ? model : null;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:44", "role": "missing-guard", "note": "return model !== undefined && model !== 'inherit' && MODEL_ID_PATTERN.test(model) ? model : null; (or surface inherit as a distinct result)" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "built-in-stage-catalogue#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide how `inherit` resolves (no definition fallback, or the session model) and treat it explicitly instead of as an id.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "roleStageKey slices the prefix without checking it",
+      "claim": "roleStageKey removes six characters unconditionally, so a name without the `aidlc-` prefix yields a wrong key instead of an error.",
+      "trigger": "roleStageKey('test-author') returns 'verify.uthor'; roleStageKey('aidlc') returns 'verify.'. Current callers (coverage.ts ROLES mapping) always pass prefixed names.",
+      "impact": "No current caller is affected; a future caller passing a bare role name gets a nonexistent stage key silently.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 21,
+        "line_end": 21,
+        "symbol": "roleStageKey",
+        "snippet": "return `verify.${roleName.slice(ROLE_PREFIX.length)}`;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:21", "role": "missing-guard", "note": "if (!roleName.startsWith(ROLE_PREFIX) || roleName.length === ROLE_PREFIX.length) throw new TypeError(`role name must start with ${ROLE_PREFIX}`);" },
+        { "ref": "integrations/specsmd/src/models/catalog/coverage.ts:76-79", "role": "source", "note": "only caller in production code passes prefixed names" }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Validate the prefix (and a non-empty remainder) before slicing.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Will the frontmatter comment that bolt model-delegation-aidlc-wiring adds to `.claude/agents/aidlc-*.md` sit on the `model:` line?",
+      "why_unresolved": "design.md:26 says 'frontmatter comment only' without the placement; it decides whether the MODEL_LINE finding becomes high."
+    },
+    {
+      "question": "How will model-resolution-core treat a null from resolveFromDefinition for a verify.* stage?",
+      "why_unresolved": "No production caller exists in the reviewed tree; design 2.5 only states the exit 3 for non-verify stages."
+    },
+    {
+      "question": "Can a future bolt-type template contain a `### Stage N:` line inside a fenced example block?",
+      "why_unresolved": "STAGE_HEADING (coverage.ts:11) does not skip code fences; current bolt-type files have no such block, so no trigger exists today."
+    }
+  ]
+}

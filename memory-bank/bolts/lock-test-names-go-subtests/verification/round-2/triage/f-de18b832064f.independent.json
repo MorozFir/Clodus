@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 2,
+  "finding": "f-de18b832064f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:292-297",
+      "note": "A dynamic function counts as reported when any reported name equals it, so a parent test that failed before its t.Run loop (only `TestX` reported) leaves `missing` undefined."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:247",
+      "note": "Only test names are passed on; the parent status is dropped, and a failing (non-panic, finished) test passes the aborted check at lines 237-246."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:262-271",
+      "note": "ok:true replaces the dynamic function names with the reported ones and sets names_source runner, unresolved_titles 0, with no warning."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:24-25",
+      "note": "AC-1 requires TestX/<case_name> for every case; AC-2 requires the scan fallback when the subtest names cannot be obtained."
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:28-40",
+      "note": "Decision 1 assumes a failing table test still reports every subtest; decision 3 only catches a function with no reported event at all."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a dynamic test that stops (t.Fatal or return) before its t.Run loop, so that go test reports only the parent name, still yields ok:true with no case names. The check at go-subtests.ts:292-297 accepts an exact parent-name match as a reported function, line 247 discards the status, and lock.ts:262-271 then writes names_source runner with unresolved_titles 0 and no warning. The lock therefore omits every TestX/<case> id while claiming full resolution, contrary to story AC-1 and the AC-2 fallback for names that cannot be obtained, and red-state setup failures against stubs make the trigger plausible, so medium fits."
+}

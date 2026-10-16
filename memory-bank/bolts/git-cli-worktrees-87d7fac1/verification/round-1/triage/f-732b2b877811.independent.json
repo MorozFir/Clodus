@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-732b2b877811",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-01-plan.md:85",
+      "note": "AC-6 is a single Given/When/Then: given non-zero exit with empty stderr, the reason is `exit <status>` (or the signal); 'never an empty string' qualifies that Then, not a for-any invariant over stderr shapes"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-01-plan.md:160-165",
+      "note": "the plan's Properties section, confirmed at CP-A, names the four criteria that require property tests (orca-git AC-5, record-git-state AC-2, follow-up AC-5, follow-up AC-3); follow-up-worktrees#AC-6 is not among them"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts:278-295",
+      "note": "both named cases of AC-6 are asserted: empty stderr with exit 3 yields 'exit 3' and no empty parentheses (line 285), SIGTERM yields the signal"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/fetch.ts:32-38",
+      "note": "after trim, an empty last line falls through to non-empty literal fallbacks `exit <status>` or `killed by signal <signal|unknown>`"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether follow-up-worktrees#AC-6 is an invariant criterion that requires a property test. The plan defines AC-6 as one Given/When/Then for empty stderr (vc-01-plan.md:85) and its Properties section (vc-01-plan.md:160-165) lists the four property criteria without AC-6, while the test at check-worktrees-findings.test.ts:278-295 asserts both cases the criterion names, including the non-empty check. The spec does not ask for a property test here, so the absence of a `properties` entry is not a coverage defect."
+}

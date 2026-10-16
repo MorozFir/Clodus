@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "finding": "f-9d1ae9ef1350",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:80",
+      "note": "TEST_FUNCTION `^func\\s+(Test\\w*)\\s*\\(` accepts `func TestMain(m *testing.M)`, so TestMain becomes an owner range."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+      "note": "DYNAMIC_RUN matches `m.Run()`: after `(` the next character `)` is neither a quote nor whitespace, so the lookaheads pass."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:104-111",
+      "note": "The match inside TestMain adds TestMain to the dynamic functions of the file."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/parse-go-test-json.ts:63-72",
+      "note": "Events without a Test field are package-level and never become reported tests, so no reported name equals TestMain."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:216-226",
+      "note": "TestMain in `own` with no reported event yields ok:false for the whole file, dropping the TestX/<case> names of a table test in the same file."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:162",
+      "note": "The static scanner requires a `*testing.T` parameter, so it excludes TestMain; the new module diverges."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:24",
+      "note": "AC-1 requires TestX/<case_name> for every case of a table-driven test file."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `func TestMain(m *testing.M) { os.Exit(m.Run()) }` is classified as a dynamic test function whose name go test never reports. TEST_FUNCTION (line 80) has no `*testing.T` guard and DYNAMIC_RUN (line 83) matches `m.Run()`, while cmd/go registers TestMain(*testing.M) as t.TestMain and not in the test list (Go SDK src/cmd/go/internal/load/test.go:714-727), so no Test=TestMain event exists and parse-go-test-json.ts:63-72 never reports it. The missing check at go-subtests.ts:216-226 therefore makes every file containing such a TestMain fall back to the scan, so a table test sharing that file misses AC-1 and a standalone main_test.go gets a spurious warning; medium fits."
+}

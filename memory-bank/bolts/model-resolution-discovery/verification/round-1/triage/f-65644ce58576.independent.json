@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-65644ce58576",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/cli/discover.test.ts:702-705",
+      "note": "valid-id arbitrary /^[A-Za-z0-9][A-Za-z0-9.:@-]{0,20}$/ has no '_' or '/' and forces an alphanumeric first character; the other branch is fc.string of 1..10 characters"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/discover.test.ts:723-729",
+      "note": "accept branch of the property runs only for generated ids matching the pattern, so '_' and '/' reach it only through fc.string by chance"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/discover.test.ts:735",
+      "note": "numRuns 25"
+    },
+    {
+      "ref": "integrations/specsmd/testdata/models/discover/candidates/valid.yaml:7-14",
+      "note": "candidate fixtures use model-a, model-b, model-c only; candidates.test.ts:139 and the other candidate-file cases use model-a style ids as well"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/candidates.ts:148-149",
+      "note": "readFileEntry validates the id through checkModelId, the code a narrowed check would change"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/model-discovery-command.md:26",
+      "note": "AC-3 pattern ^[A-Za-z0-9._:/@-]+$ includes '_' and '/'"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:210-211",
+      "note": "property: SHALL accept the id otherwise"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the AC-3 property and the example tests never reliably send a candidate-file id containing '_' or '/', or one with a leading '.', ':' or '@', through discover's accept path. The valid arbitrary at discover.test.ts:703 cannot generate those characters or leading characters, the fc.string branch yields a fully valid id containing them only by chance in 25 runs, and the only '/' ids in the tests (probe.test.ts 'm:1/b@2') exercise probeArgv, not candidate-file parsing; every candidate fixture and example uses model-a style ids. The 'accept otherwise' clause of the planned property is therefore weakly observed, while the rejection side of AC-3 is asserted, so the reported low severity fits the coverage rule."
+}

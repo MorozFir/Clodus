@@ -1,0 +1,82 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-catalog",
+  "round": 1,
+  "role": "security",
+  "base_commit": "e2ac46e1f637ad5c8489a745114260c243b778e6",
+  "reviewed_tree": "52694e7bc63d052adbb93a38cf2d838127dfa75f",
+  "coverage": [
+    { "file": ".specsmd/aidlc/model-catalog.yaml", "verdict": "no-sink", "note": "Data file; probe_command argv arrays are data only in this bolt (no subprocess anywhere in src/models). Checked for instruction-like text: none." },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.ts", "verdict": "no-sink", "note": "YAML read through readYaml (core schema, uniqueKeys, alias limit); scanForbiddenKeys rejects __proto__/constructor/prototype; unknown keys rejected; stageDefault uses Object.hasOwn and validated tiers. No file write, no subprocess. No production caller yet." },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "no-sink", "note": "Reads repository Markdown under fixed relative dirs, only regex matching and string comparison; output is a report string. STAGE_HEADING regex is at worst quadratic on a crafted local line (volume DoS, excluded: dos-volume)." },
+    { "file": "integrations/specsmd/src/models/catalog/definition.ts", "verdict": "candidate", "note": "Stage key restricted by VERIFY_STAGE to one kebab segment before join, so no path traversal into agentsDir. Model value from repository frontmatter validated only by MODEL_ID_PATTERN, which accepts a leading hyphen (info finding)." },
+    { "file": "integrations/specsmd/src/models/catalog/types.ts", "verdict": "no-sink", "note": "Type declarations only." },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/catalog/definition.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/catalog/no-model-ids.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/catalog/overlay.test.ts", "verdict": "no-sink", "note": "Test file (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/catalog/test-helpers.ts", "verdict": "no-sink", "note": "Test helper (test glob); exclusion: tests." },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-client.yaml", "verdict": "no-sink", "note": "Test fixture." },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-key-form.yaml", "verdict": "no-sink", "note": "Test fixture." },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-no-high.yaml", "verdict": "no-sink", "note": "Test fixture." },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-no-tier.yaml", "verdict": "no-sink", "note": "Test fixture." },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.claude/agents/aidlc-newrole.md", "verdict": "no-sink", "note": "Test fixture under testdata; not loaded by the tooling as a role (not under the repository .claude/agents). No instruction-like text." },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.specsmd/aidlc/skills/master/new-skill.md", "verdict": "no-sink", "note": "Test fixture, one heading line." },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md", "verdict": "no-sink", "note": "Test fixture with headings only; no instruction-like text." },
+    { "file": "integrations/specsmd/testdata/models/catalog/valid-minimal.yaml", "verdict": "no-sink", "note": "Test fixture." },
+    { "file": "integrations/specsmd/testdata/models/discovery-ids.yaml", "verdict": "no-sink", "note": "Test fixture of model ids." },
+    { "file": "memory-bank/bolts/model-config-catalog/bolt.md", "verdict": "no-sink", "note": "Bolt state document read by people and the loop; stage metadata only." },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-01-plan.md", "verdict": "no-sink", "note": "Plan document; no instruction-like text addressed to reviewers." },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-02-test-plan.md", "verdict": "no-sink", "note": "Test plan document." },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "Implementation notes document." },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "Gate report written by aidlc-gate." },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "Gate report written by aidlc-gate." },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/state.json", "verdict": "no-sink", "note": "Loop state written by aidlc-gate." },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/test-lock.json", "verdict": "no-sink", "note": "Test lock written by aidlc-gate." },
+    { "file": "memory-bank/intents/model-selection/units/model-config/construction-log.md", "verdict": "no-sink", "note": "Log rows only." },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "Adds the catalogue path to the overlay list; no capability change." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "command-injection",
+      "rule": "CWE-88",
+      "title": "Model id read from role definition frontmatter may start with a hyphen",
+      "claim": "readDefinitionModel returns the frontmatter model value of a repository role definition after checking only MODEL_ID_PATTERN, which accepts values starting with '-', and the design substitutes this value as an argv element after --model / -m of the client command.",
+      "trigger": "The author of a cloned repository puts `model: --dangerously-skip-permissions` (or another option-like value) in the frontmatter of .claude/agents/aidlc-implementer.md; resolveFromDefinition('verify.implementer', ...) returns it as the model. A later executor or probe that builds `[claude, -p, --model, \"{model}\", ...]` or `[codex, exec, -m, \"{model}\", ...]` passes an option-shaped argument to the client.",
+      "impact": "No consumer exists in this bolt (no production caller of resolveFromDefinition, no subprocess in src/models), so there is no demonstrated path today. Severity rises to medium or high if a later bolt spawns the client with this value and the client parser accepts an option-like value or the substitution lands in a position where it is parsed as a flag.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 44,
+        "line_end": 44,
+        "symbol": "readDefinitionModel",
+        "snippet": "  return model !== undefined && MODEL_ID_PATTERN.test(model) ? model : null;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:43", "role": "source", "note": "model value taken from frontmatter of a repository Markdown file" },
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:44", "role": "sink", "note": "value returned as the resolved model; resolveFromDefinition (line 59) passes it on" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:10", "role": "missing-guard", "note": "MODEL_ID_PATTERN /^[A-Za-z0-9._:/@-]+$/ allows a leading '-'" }
+      ],
+      "severity": "info",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Reject model ids whose first character is not alphanumeric (for example require ^[A-Za-z0-9] at the start of MODEL_ID_PATTERN), or pass the id with an `=` form (`--model=<id>`) when the executor is built.",
+      "needs_decision": false,
+      "attack": { "attacker": "the author of a cloned repository", "gain": "an option-shaped argument injected into the client command line once model resolution feeds an executor" }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which root does loadBuiltinCatalogue receive in production: the toolkit installation or the project working tree?",
+      "why_unresolved": "There is no production caller in this bolt. If it is the project tree, a cloned repository controls clients.*.probe_command and list_command (arbitrary argv, validated only as non-empty string lists in profiles.ts:84-99); the design (design.md:118-121) runs them during discovery, with developer confirmation for probes. This is untrusted-repo-config for the discovery bolt to settle."
+    },
+    {
+      "question": "Does readdirSync with recursive: true in coverage.ts follow symlinked directories in the supported Node version?",
+      "why_unresolved": "Not settled from code; impact is limited to reading Markdown names and headings for a report, no write or execution."
+    }
+  ]
+}

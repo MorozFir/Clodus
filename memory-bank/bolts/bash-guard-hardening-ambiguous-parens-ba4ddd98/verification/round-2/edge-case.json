@@ -1,0 +1,78 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "ba2e22a6398ef931d3156c0c1a885dec8a619e3e",
+  "reviewed_tree": "c072779ca101dc997bbc18583919b59bf9074179",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "arithmeticSubstitutions (quotedEnd, backslash, backtick, nested $((, unclosed $( paths), GIT_WORD, hasGitWord, scan arithmetic/((/$[/double-quoted $(( and newline braceDepth paths, parseAt propagation through substitutions, wrappers and orphans traced; finding 1. Base-N false denial (f-99cc1d9fbf5f) still present and not re-reported." },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "checkGit denies on parsed.ambiguous before collect; toolOf matches only the literal names, so the parser flag is the only guard for misread (( )) text" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens.test.ts", "verdict": "reviewed", "note": "read to compare tested inputs with untested paths" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts", "verdict": "reviewed", "note": "round-1 repros cover backslash, '' and \"\" splits; no backslash-newline split is tested" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-3cf0e2e88a25", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:594 tests hasGitWord(rest), which removes quotes and backslashes (shell.ts:316); a residual spelling (backslash-newline) is reported as a new finding" },
+    { "id": "f-65fa627b6512", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:316 implements the chosen reading (word as the shell reads it after quote and backslash removal)" },
+    { "id": "f-746d7d8e2d28", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.ts:822 parses with parseCommandLine and never reads parsed.ambiguous; bash-rules.ts is unchanged by the diff" },
+    { "id": "f-99cc1d9fbf5f", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:310 GIT_WORD still treats `#` as a left delimiter, so `36#gh` in arithmetic rest matches" },
+    { "id": "f-9e3dc75dab8f", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:594 uses hasGitWord, so \"g\"it, g''it and g\\it in the arithmetic rest resolve to git" },
+    { "id": "f-a1166eb2878c", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:814 uses hasGitWord(text) for the open-${ check" },
+    { "id": "f-a270e124dbfe", "state": "still-present", "evidence": "integrations/specsmd/src/hook/shell.ts:37 boolean field is still named `ambiguous`" },
+    { "id": "f-f4e156713374", "state": "resolved", "evidence": "integrations/specsmd/src/hook/shell.ts:814 normalizes the text before the word test, so g\\it and g''it after an open ${ set ambiguous" }
+  ],
+  "findings": [
+    {
+      "category": "unnormalized-word-match",
+      "rule": "ambiguous-paren-fail-closed#AC-1",
+      "title": "Git word split by a backslash-newline escapes the ambiguity check in misread (( )) and open ${ text",
+      "claim": "hasGitWord removes each backslash but keeps the newline after it, while bash deletes a backslash-newline pair as a line continuation, so `gi\\<newline>t` or `g\\<newline>h` in arithmetic rest or after an open `${` is read as git/gh by bash but not by the word test, and the hidden git command is allowed.",
+      "trigger": "checkGit('((cd sub) && (gi\\\nt push --force origin main))') (JS string; the shell text has a backslash followed by a real newline inside `git`): scan takes `((` at command start (shell.ts:761-774), closeArithmetic skips the `\\`+newline pair and returns the end because the last two parentheses are adjacent (shell.ts:128-130, 142), arithmeticSubstitutions copies the pair into rest (shell.ts:258-261), hasGitWord turns `gi\\\nt` into `gi\nt` (shell.ts:316) and GIT_WORD finds no word, ambiguous stays false, no command is collected and checkGit returns ALLOW (git-rules.ts:3069-3071). Bash's parse_matched_pair drops the backslash-newline while reading the (( text, parse_arith_cmd fails on `(cd sub) &&` and the text is re-read as nested subshells, so `git push --force origin main` runs. Same for the open-${ path: checkGit('ls ${x:-\n#$(gi\\\nt push --force origin main)}') is not flagged at shell.ts:814, the `#` line is skipped as a comment up to the continuation newline (shell.ts:826-829) and only `t push ...` is parsed: ALLOW; bash keeps `${` open, removes the continuation and runs `git push --force origin main` when x is unset. The same spelling at top level (`gi\\\nt push --force origin main`) is resolved to git by scan (shell.ts:627-629), so only the hidden paths miss it.",
+      "impact": "A force push to main or any denied git/gh call hidden in the exact constructs this bolt closes (AC-1 adjacent-pair subshells, AC-4 open ${ with a # line) is allowed, for the spelling class the human decision in round 1 asked to cover (word read as the shell reads it). Graded high consistent with the confirmed f-3cf0e2e88a25; it would be medium if deliberate evasion by the caller is outside the guard's threat model.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 316,
+        "line_end": 316,
+        "symbol": "hasGitWord",
+        "snippet": "const hasGitWord = (text: string): boolean => GIT_WORD.test(text.replace(/['\"\\\\]/g, \"\"));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:316", "role": "missing-guard", "note": "guard snippet: `const hasGitWord = (text: string): boolean => GIT_WORD.test(text.replace(/\\\\\\n/g, \"\").replace(/['\"\\\\]/g, \"\"));` (delete backslash-newline pairs first, as the shell's line continuation does, then the remaining quotes and backslashes)" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:259", "role": "source", "note": "the backslash branch copies `\\` and the following newline into rest unchanged" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:128", "role": "source", "note": "closeArithmetic skips the backslash-newline pair, so the misread (( text still closes as arithmetic" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:814", "role": "missing-guard", "note": "the open-${ check uses the same hasGitWord and misses the continuation spelling" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:827", "role": "sink", "note": "the `#` line is skipped as a comment up to the continuation newline, hiding the substitution" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:3071", "role": "sink", "note": "no ambiguity and no invocation: the line is allowed" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:627", "role": "source", "note": "at top level scan drops the backslash-newline pair and joins the word, so the guard is inconsistent only on the hidden paths" },
+        { "ref": "integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts:69", "role": "test", "note": "round-1 repros use `\\i`, `''` and `\"\"` splits only" }
+      ],
+      "severity": "high",
+      "confidence": 0.82,
+      "origin": "introduced",
+      "spec_ref": "ambiguous-paren-fail-closed#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a git or gh word split by a backslash-newline in an adjacent-pair subshell or after an open parameter expansion is denied with the unresolvable rule\", async () => {\n  const project = makeProject();\n  await expectAll(\n    project,\n    [\n      \"((cd sub) && (gi\\\\\\nt push --force origin main))\",\n      \"((cd sub) && (g\\\\\\nh pr merge))\",\n      \"ls ${x:-\\n#$(gi\\\\\\nt push --force origin main)}\",\n    ],\n    UNRESOLVABLE_DENIAL,\n  );\n  await expectAll(project, [\"(( i +\\\\\\n 1 ))\", \"x=$(( a \\\\\\n+ 1 ))\"], \"allow\");\n});"
+      },
+      "recommendation": "Remove backslash-newline pairs before the quote and backslash removal in hasGitWord, so every spelling that bash resolves to git or gh after line continuation and quote removal fails closed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the trace of the backslash-newline finding confirmed by execution against bash?",
+      "why_unresolved": "The role's allowlist admits only read-only commands and the profile test commands, so neither bash nor a scratch test could be run; bash behavior is taken from parse_matched_pair (backslash-newline dropped unless inside single quotes) and parse_dparen (failed arithmetic text re-read as subshells)."
+    },
+    {
+      "question": "Should spellings that resolve to git only after expansion (ANSI-C `$'\\x67it'`, globs such as `/usr/bin/g?t`, `$(echo git)`, `$x` with x=git) inside misread (( )) text be denied?",
+      "why_unresolved": "hasGitWord does not see them, but the same spellings at top level are also not recognised by toolOf (git-rules.ts:605-607 matches only the literal names), so this is a pre-existing class outside the bolt scope; recorded for the security role and the human reviewer."
+    },
+    {
+      "question": "Does the remaining duplication in arithmeticSubstitutions matter?",
+      "why_unresolved": "A backslash pair inside a single-quoted segment is appended twice (shell.ts:258-261 does not check quotedEnd) and a nested $(( inside the segment appends its rest again (shell.ts:287). This only adds text after the whole segment is already present, so it can over-approximate but not hide a word; not reported."
+    }
+  ]
+}

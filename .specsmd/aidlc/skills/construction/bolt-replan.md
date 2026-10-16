@@ -33,9 +33,9 @@ Replan bolts during Construction phase - add new bolts, split existing ones, or 
 ```markdown
 ## Current Bolt Status: {unit-name}
 
-- ✅ **auth-service-foundation** ({bolt-type}): user-signup, user-login - completed - No dependencies
-- ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify - in-progress - requires auth-service-foundation
-- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup - planned - requires auth-service-flows
+- ✅ **auth-service-foundation-87d7fac1** ({bolt-type}): user-signup, user-login - completed - No dependencies
+- ⏳ **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify - in-progress - requires auth-service-foundation-87d7fac1
+- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): mfa-setup - planned - requires auth-service-flows-87d7fac1
 
 ### Summary
 
@@ -86,8 +86,9 @@ Select an option (1-4):
    ```
 
 2. **Determine next bolt ID**:
-   - Choose a symbolic ID `{unit-slug}-{bolt-slug}` (e.g., `auth-service-extensions`), kebab-case, no numeric prefix
-   - Check that the ID is not used in `memory-bank/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/bolts/`)
+   - Choose a symbolic ID `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-extensions-87d7fac1`), kebab-case, no numeric prefix
+   - Generate the ID: `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
+   - Check that the ID is free in `memory-bank/`, in branches and in worktrees: `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
    - Execution order is expressed through `requires_bolts`, not through numbering
 
 3. **Create new bolt(s)**:
@@ -95,6 +96,8 @@ Select an option (1-4):
    - All bolts use type `ddd-construction-bolt` (see: `.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md`)
    - Set `requires_bolts` based on dependencies
    - Include complexity assessment (aggregate of included stories)
+   - Assess the complexity level as in step 8 of `.specsmd/aidlc/skills/inception/bolt-plan.md`: set the risk flags
+     and run `aidlc-models complexity --bolt <bolt-id> [--risk <flags>]`
    - Update `enables_bolts` on existing bolts if needed
 
 4. **Output**:
@@ -104,12 +107,12 @@ Select an option (1-4):
 
    Created 1 new bolt:
 
-   - [ ] **auth-service-extensions** ({bolt-type}): session-mgmt, api-keys - requires auth-service-hardening
+   - [ ] **auth-service-extensions-87d7fac1** ({bolt-type}): session-mgmt, api-keys - requires auth-service-hardening-87d7fac1
 
    Updated dependency graph:
-   auth-service-foundation → auth-service-flows → auth-service-hardening → auth-service-extensions (NEW)
+   auth-service-foundation-87d7fac1 → auth-service-flows-87d7fac1 → auth-service-hardening-87d7fac1 → auth-service-extensions-87d7fac1 (NEW)
 
-   File created: `memory-bank/bolts/auth-service-extensions/bolt.md`
+   File created: `memory-bank/bolts/auth-service-extensions-87d7fac1/bolt.md`
    ```
 
 ---
@@ -137,8 +140,8 @@ Select an option (1-4):
 
    Splittable bolts (planned or in-progress):
 
-   - ⏳ **auth-service-flows** ({bolt-type}): password-reset, email-verify, mfa-setup - in-progress - ⚠️ Confirm to split
-   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt, api-keys, rate-limit - planned - ✅ Can split
+   - ⏳ **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify, mfa-setup - in-progress - ⚠️ Confirm to split
+   - [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): session-mgmt, api-keys, rate-limit - planned - ✅ Can split
 
    Enter bolt ID to split:
    ```
@@ -146,21 +149,28 @@ Select an option (1-4):
 2. **Propose split**:
 
    ```markdown
-   ## Split Proposal: auth-service-hardening
+   ## Split Proposal: auth-service-hardening-87d7fac1
 
    Current: 3 stories (session-mgmt, api-keys, rate-limit)
 
    Proposed split:
 
-   - **auth-service-hardening**: session-mgmt - Core feature
-   - **auth-service-extensions**: api-keys, rate-limit - Related edge cases
+   - **auth-service-hardening-87d7fac1**: session-mgmt - Core feature
+   - **auth-service-extensions-87d7fac1**: api-keys, rate-limit - Related edge cases
 
    Accept this split? (yes/no/customize)
    ```
 
 3. **Execute split**:
    - Archive or update original bolt file
-   - Create new bolt files with new symbolic IDs (checked as in Append step 2)
+   - Create new bolt files with new symbolic IDs: generate each ID, then check it
+     - `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
+     - `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
+   - Bolt branch of the original bolt: when its `bolt.md` has a `git:` block with `branch` (recorded by `aidlc-git bolt start`), keep that branch and its worktree unchanged until the bolt is integrated (`aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`) or abandoned. Abandon a bolt branch only after explicit confirmation from the human, and never delete or rename the branch in this skill. New bolts get their own branches with `aidlc-git bolt start <bolt-id>` when they start. The same rule applies when a bolt is renamed: the old id keeps its branch, and the renamed bolt is a new bolt with a new id
+   - Update the `complexity` block of the original bolt and give the new bolts their own block, then assess the
+     complexity level of every changed or new planned bolt as in step 8 of
+     `.specsmd/aidlc/skills/inception/bolt-plan.md` (`aidlc-models complexity --bolt <bolt-id> [--risk <flags>]`); a
+     started bolt keeps its frozen model assignment
    - Update dependencies on dependent bolts
    - Update `enables_bolts` on prerequisite bolts
 
@@ -169,17 +179,17 @@ Select an option (1-4):
    ```markdown
    ## Bolt Split Complete
 
-   Original: auth-service-hardening (updated)
+   Original: auth-service-hardening-87d7fac1 (updated)
 
    Created:
 
-   - [ ] **auth-service-hardening** ({bolt-type}): session-mgmt - requires auth-service-flows
-   - [ ] **auth-service-extensions** ({bolt-type}): api-keys, rate-limit - requires auth-service-hardening
+   - [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): session-mgmt - requires auth-service-flows-87d7fac1
+   - [ ] **auth-service-extensions-87d7fac1** ({bolt-type}): api-keys, rate-limit - requires auth-service-hardening-87d7fac1
 
    Updated files:
-   - `memory-bank/bolts/auth-service-hardening/bolt.md` (updated)
-   - `memory-bank/bolts/auth-service-extensions/bolt.md` (created)
-   - `memory-bank/bolts/auth-service-flows/bolt.md` (updated enables_bolts)
+   - `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md` (updated)
+   - `memory-bank/bolts/auth-service-extensions-87d7fac1/bolt.md` (created)
+   - `memory-bank/bolts/auth-service-flows-87d7fac1/bolt.md` (updated enables_bolts)
    ```
 
 ---
@@ -205,21 +215,21 @@ Select an option (1-4):
    ```markdown
    ## Current Execution Order
 
-   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-hardening (planned) → auth-service-extensions (planned)
+   auth-service-foundation-87d7fac1 (completed) → auth-service-flows-87d7fac1 (in-progress) → auth-service-hardening-87d7fac1 (planned) → auth-service-extensions-87d7fac1 (planned)
 
-   - 1 - **auth-service-foundation**: completed - ❌ Cannot move
-   - 2 - **auth-service-flows**: in-progress - ⚠️ Will pause if moved
-   - 3 - **auth-service-hardening**: planned - ✅ Can move
-   - 4 - **auth-service-extensions**: planned - ✅ Can move
+   - 1 - **auth-service-foundation-87d7fac1**: completed - ❌ Cannot move
+   - 2 - **auth-service-flows-87d7fac1**: in-progress - ⚠️ Will pause if moved
+   - 3 - **auth-service-hardening-87d7fac1**: planned - ✅ Can move
+   - 4 - **auth-service-extensions-87d7fac1**: planned - ✅ Can move
    ```
 
 2. **Get new order**:
 
    ```markdown
    Enter new order for planned bolts (comma-separated IDs):
-   Example: auth-service-extensions, auth-service-hardening
+   Example: auth-service-extensions-87d7fac1, auth-service-hardening-87d7fac1
 
-   This will execute auth-service-extensions before auth-service-hardening.
+   This will execute auth-service-extensions-87d7fac1 before auth-service-hardening-87d7fac1.
    ```
 
 3. **Validate dependencies**:
@@ -237,11 +247,11 @@ Select an option (1-4):
 
    New execution order:
 
-   auth-service-foundation (completed) → auth-service-flows (in-progress) → auth-service-extensions (planned) → auth-service-hardening (planned)
+   auth-service-foundation-87d7fac1 (completed) → auth-service-flows-87d7fac1 (in-progress) → auth-service-extensions-87d7fac1 (planned) → auth-service-hardening-87d7fac1 (planned)
 
    Updated files:
-   - `memory-bank/bolts/auth-service-hardening/bolt.md` (requires_bolts updated)
-   - `memory-bank/bolts/auth-service-extensions/bolt.md` (requires_bolts updated)
+   - `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md` (requires_bolts updated)
+   - `memory-bank/bolts/auth-service-extensions-87d7fac1/bolt.md` (requires_bolts updated)
    ```
 
 ---
@@ -254,10 +264,10 @@ When modifying bolts, always update dependencies:
 
 ```yaml
 ---
-id: auth-service-hardening
+id: auth-service-hardening-87d7fac1
 type: ddd-construction-bolt
-requires_bolts: [auth-service-flows]
-enables_bolts: [auth-service-extensions]
+requires_bolts: [auth-service-flows-87d7fac1]
+enables_bolts: [auth-service-extensions-87d7fac1]
 requires_units: []
 complexity:
   avg_complexity: 2
@@ -315,12 +325,12 @@ Update Current Bolt Structure to reflect changes.
 
 ### Example
 
-After splitting auth-service-flows:
+After splitting auth-service-flows-87d7fac1:
 
 ```markdown
 ## Replanning History
 
-- **2025-12-07**: split - auth-service-flows → auth-service-flows, auth-service-hardening - Scope too large - ✅ Approved
+- **2025-12-07**: split - auth-service-flows-87d7fac1 → auth-service-flows-87d7fac1, auth-service-hardening-87d7fac1 - Scope too large - ✅ Approved
 ```
 
 ---

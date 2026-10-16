@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "finding": "f-b5fef4ae318d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:237", "note": "JS_CONDITION accepts whitespace between skipIf/runIf and the opening parenthesis, so `it.skipIf (true)(\"x\")` is detected as conditional." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:304-321", "note": "The modifier loop sets conditional = true on that match; the test name lands in the conditional list returned at line 430." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:208-221", "note": "countOccurrences counts literal substrings with indexOf; no whitespace normalization." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:509", "note": "skip_markers counts profile.skip_patterns over lexed.code, which keeps the original whitespace (same length as the source, comments blanked to spaces at lines 105-111)." },
+    { "ref": "integrations/specsmd/src/gate/tests/config.ts:48-56", "note": "Default skip patterns are the literal `.skipIf(` and `.runIf(`, which do not match `.skipIf (`." },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:228-251", "note": "An omitted runner name in the conditional list is exempt from the removal check, and only an increase of skip_markers is reported; with the count unchanged no violation is produced." },
+    { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:24", "note": "AC-1 requires a skip-marker violation when a locked test is rewritten to skipIf/runIf." },
+    { "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:113-114", "note": "The plan records this exact case as accepted residual risk." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the conditional detection and the skip-marker count disagree on `it.skipIf (true)(\"x\")`. JS_CONDITION at test-scan.ts:237 allows whitespace before `(` and marks the test conditional, so lock.ts:228-239 exempts its omission, while test-scan.ts:509 counts the literal `.skipIf(` from config.ts:54 over whitespace-preserving code, so the count stays unchanged and lock.ts:246 reports nothing. The fail-open path of AC-1 exists as stated for unformatted or comment-separated code, and the plan itself lists it as residual risk, so the reported low severity fits."
+}

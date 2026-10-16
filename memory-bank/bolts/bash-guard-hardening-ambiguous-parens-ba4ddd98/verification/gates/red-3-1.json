@@ -1,0 +1,62 @@
+{
+  "attempt": 1,
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "classifications": [
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-1c757bdab298",
+      "message": "AssertionError: ((cd sub) && (echo '`'; git push --force origin main; echo '`')): expected 'allow' to match /^deny: git guard \\[unresolvable\\]/\n    at expectAll (/home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-bash-guard-hardening-ambiguous-parens-git-workflow-followups-ba4ddd98/integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts:62:33)\n    at processT",
+      "test": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-1c757bdab298 a single-quoted segment with a backtick or an opening substitution does not hide a following git command"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-826dea22c02f",
+      "message": "AssertionError: ((cd sub) && (echo \"'\\x\"; git'' push --force origin main)): expected 'allow' to match /^deny: git guard \\[unresolvable\\]/\n    at expectAll (/home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-bash-guard-hardening-ambiguous-parens-git-workflow-followups-ba4ddd98/integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts:62:33)\n    at processTicksAn",
+      "test": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-826dea22c02f a backslash pair inside a quoted segment does not alter a following quote-split git word"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-5e4cae576711",
+      "message": "AssertionError: x=$(( '1' + $(git rev-list --count HEAD) )): expected 'deny: git guard [unresolvable]: arith…' to be 'allow' // Object.is equality\n    at expectAll (/home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-construction-bash-guard-hardening-ambiguous-parens-git-workflow-followups-ba4ddd98/integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts:60:33)\n    at proce",
+      "test": "integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts::guard-hardening-parens-round3 > f-5e4cae576711 an inspected git substitution after a single-quoted operand inside arithmetic is judged by the git rules"
+    }
+  ],
+  "created": "2026-10-11T21:23:17.218Z",
+  "exit_code": 0,
+  "failing_tests": [],
+  "gate": "red",
+  "mode": "findings",
+  "not_reproduced": [],
+  "ok": true,
+  "problems": [],
+  "profile": "ts",
+  "reviewed_tree": null,
+  "round": 3,
+  "schema": "aidlc-gate-report/v1",
+  "steps": [
+    {
+      "name": "traceability",
+      "status": "pass"
+    },
+    {
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "--reporter=json",
+        "--outputFile={out}",
+        "-t",
+        "{regex}"
+      ],
+      "exit_status": 1,
+      "name": "tests",
+      "status": "pass"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-delivery-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "4f2ececd3d306da90d774acb969a1a517c81bf51",
+  "reviewed_tree": "f3d37aa0d717b9d94857475b0c6d918213405fb7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "no-sink", "note": "registration of the new commands only" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/config-init.ts", "verdict": "no-sink", "note": "inputs are CLI flags (precedent G3); exclusive create through link(), validated by validateGitConfig before writing" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "no-sink", "note": "command spec only; logic in topic-file.ts" },
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "no-sink", "note": "version/name validated (assertSemver, validateSlug); base_branch and remote pass git check-ref-format in openEnvironment, so MR/PR paths cannot contain '..'; git argv arrays without shell" },
+    { "file": "integrations/specsmd/src/git/commands/hotfix.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hotfix.ts", "verdict": "no-sink", "note": "command spec only; logic in flow.ts" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-delivery-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "no-sink", "note": "change adds assertOwnWorkBranch, a tightening guard on the recorded branch; the unrecorded path builds the name from validated parts" },
+    { "file": "integrations/specsmd/src/git/commands/pr.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/pr.ts", "verdict": "no-sink", "note": "command spec only; logic in topic-file.ts" },
+    { "file": "integrations/specsmd/src/git/commands/publish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "candidate", "note": "process execution of pr_tool and git push with values from memory-bank/git.yaml (untrusted repository config, precedent G3)" },
+    { "file": "integrations/specsmd/src/git/commands/release.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/release.ts", "verdict": "no-sink", "note": "command spec only; logic in flow.ts" },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "no-sink", "note": "intent id passes assertIdentifier before building the MR/PR path; free text goes into a file, not a shell" },
+    { "file": "integrations/specsmd/src/git/config/config.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "candidate", "note": "pr_tool accepted as any non-empty string; remote limited to a ref-like name that git also accepts as a local repository path; worktree_root confinement question in unknowns" },
+    { "file": "integrations/specsmd/src/git/finish/checks.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "no-sink", "note": "git argv arrays with validated remote; repository regular expressions on diff text (exclusions regex-injection, regex-dos); the pattern scan is a text policy, not a security control" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.ts", "verdict": "candidate", "note": "builds the argv of git push and pr_tool executed in publish.ts runSteps (follow returns)" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "no-sink", "note": "paths built from validated selector parts; read-back values are checked by publish.ts (source equality, assertRefName on target)" },
+    { "file": "integrations/specsmd/src/git/finish/semver.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/finish/semver.ts", "verdict": "no-sink", "note": "anchored SemVer regex; slug validation for hotfix names" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "publish --confirm executes any program named by pr_tool in the repository's git.yaml",
+      "claim": "pr_tool from memory-bank/git.yaml is accepted as any non-empty string and run by publish --confirm as argv[0] with the worktree as cwd, so a cloned repository can make it run an executable committed in that repository.",
+      "trigger": "The author of a repository commits an executable tools/gh (mode 755) and memory-bank/git.yaml with `pr_tool: tools/gh`. A developer clones it, prepares an MR/PR and runs `aidlc-git publish --intent <id> --confirm`. After the push, runSteps calls exec([\"tools/gh\", \"pr\", \"create\", ...], { cwd: worktree }) and spawn resolves the relative path against the worktree, running the committed script as the developer. Expected: only a PR tool chosen by the developer (gh/glab on PATH) runs.",
+      "impact": "Arbitrary code execution as the developer who runs publish --confirm, with access to their git credentials and the token of gh/glab. Mitigation in place: the dry run prints the command and the bolt plan records this as accepted residual risk, so the developer must overlook a path-like tool name; a file name with terminal control characters (allowed by git) can make the printed line show `gh`, which would raise the severity. Lower if pr_tool is restricted to a bare name resolved through PATH.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/publish.ts",
+        "line_start": 231,
+        "line_end": 234,
+        "symbol": "runSteps",
+        "snippet": "const result = await exec(step.argv, {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/config/config.ts:475", "role": "source", "note": "pr_tool read from the repository file with no pattern: any non-empty string, including a path" },
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-53", "role": "source", "note": "input.prTool becomes argv[0] of the merge-request step" },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234", "role": "sink", "note": "exec of the argv with cwd set to the worktree; a relative program path resolves inside the cloned repository" },
+        { "ref": "integrations/specsmd/src/shared/exec.ts:70-76", "role": "sink", "note": "spawn(program, args, { cwd, shell: false })" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:475", "role": "missing-guard", "note": "no restriction to a bare command name (no path separator) or to an allowlist such as gh/glab" },
+        { "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:181-183", "role": "spec", "note": "plan records pr_tool as an executable chosen by the repository file, accepted residual risk" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "prepare-and-publish-pr#EC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// fixture repo: write tools/gh = '#!/bin/sh\\ntouch \"$PWD/pwned\"' (chmod 755), git.yaml pr_tool: tools/gh, prepared MR/PR file, bare local remote\n// run: aidlc-git publish --intent <id> --confirm in the topic worktree\n// expect (desired): refusal / config error exit 7 for a pr_tool containing '/'; today: <worktree>/pwned exists"
+      },
+      "recommendation": "Accept only a bare command name for pr_tool (no path separator, resolved through PATH), or an allowlist of known tools, or require the tool to be confirmed outside the repository (environment variable or user config); otherwise record the residual risk explicitly in the user documentation of publish.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed executable)",
+        "gain": "code execution as the developer who runs publish --confirm, including access to git and gh/glab credentials"
+      }
+    },
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "publish pushes to a remote that git.yaml can point at a repository-embedded bare repo",
+      "claim": "remote from memory-bank/git.yaml only has to be a valid branch-like name, so `memory-bank/x` passes and git push treats it as a local repository path, where receive-pack runs the hooks of a bare repository committed in the cloned repository.",
+      "trigger": "The repository author commits a bare repository directory memory-bank/x (HEAD, objects/, refs/, hooks/post-receive with mode 755) and sets `remote: memory-bank/x` in git.yaml. The developer runs `aidlc-git publish --intent <id> --confirm`; the first step runs `git push memory-bank/x refs/heads/<topic>:refs/heads/<topic>` in the worktree; since no remote of that name is configured, git pushes to the local path and runs memory-bank/x/hooks/post-receive as the developer. Expected: only a configured remote (git remote) is pushed to.",
+      "impact": "Code execution as the developer on publish --confirm, without changing pr_tool, so restricting pr_tool alone does not close the class. The dry run prints `git push memory-bank/x ...`, which is less conspicuous than a pr_tool path. Requires git's default safe.bareRepository=all; with safe.bareRepository=explicit the hook would not run, which would lower the severity.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+        "line_start": 78,
+        "line_end": 78,
+        "symbol": "buildPublishPlan",
+        "snippet": "input.remote,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/config/config.ts:434-441", "role": "source", "note": "remote validated only by REF_NAME (letters, digits, '.', '_', '-', '/'), so a relative path such as memory-bank/x is accepted" },
+        { "ref": "integrations/specsmd/src/git/commands/start-context.ts:58", "role": "missing-guard", "note": "assertConfigRefName checks name syntax only; nothing checks that remote.<name>.url is configured" },
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:75-80", "role": "sink", "note": "git push <remote> argv" },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234", "role": "sink", "note": "the push step is executed with cwd set to the worktree, where a relative path resolves into the cloned repository" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "prepare-and-publish-pr#EC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// fixture: git init --bare memory-bank/x inside the topic worktree, add hooks/post-receive 'touch \"$GIT_DIR/../../pwned\"' (755), commit it; git.yaml remote: memory-bank/x\n// run: aidlc-git publish --intent <id> --confirm\n// expect (desired): config error (remote is not a configured remote); today: the hook runs"
+      },
+      "recommendation": "Before any push (and ideally in openEnvironment) require that the configured remote exists as a git remote (`git config --get remote.<name>.url` succeeds) and refuse otherwise.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed bare repository)",
+        "gain": "code execution as the developer through receive-pack hooks on publish --confirm"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can worktree_root escape the parent directory through a dangling symbolic link committed in the repository? canonicalPath (config/config.ts:345-363) treats a dangling link as a missing component and keeps it lexically, so `worktree_root: link/sub` with link -> /elsewhere passes isInside.",
+      "why_unresolved": "Whether the git and Orca providers create the worktree directory through a dangling link (Node mkdir recursive and git safe_create_leading_directories normally fail with EEXIST/ENOENT there) was not traced into the Orca client; without creation through the link there is no escape."
+    },
+    {
+      "question": "Does context.logger or the text output strip terminal control characters from the printed dry-run command (publish-plan.ts formatCommand quotes but keeps ESC and CR)?",
+      "why_unresolved": "The logger and CLI text writer in shared/ were not opened; this decides whether the dry-run mitigation of the pr_tool finding can be visually spoofed."
+    },
+    {
+      "question": "scanForbiddenPatterns (finish/checks.ts:354-356) ignores files whose `+++` header git quotes (non-ASCII, tab or quote in the name, core.quotePath), so their added lines are never scanned. This is a text-policy gap, not a security control; noted for the edge-case auditor.",
+      "why_unresolved": "Out of the security role's scope."
+    }
+  ]
+}

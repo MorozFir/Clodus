@@ -1,0 +1,74 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 2,
+  "role": "security",
+  "base_commit": "337dfaa847978deaaae1613177eff1e21eff7395",
+  "reviewed_tree": "47fae2f9efaf775c64a67a483eb8afd88c3ceefe",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+      "verdict": "no-sink",
+      "note": "scanGoRuns/importPaths/packageDynamicRuns are linear scans over file contents (blankGo, closingBrace, isDynamicCall are single passes; regexes have no nested quantifiers; volume cost excluded as dos-volume). The only sink is runTestCommand in runDirectory: the -run regex is built from names matched by TEST_FUNCTION `Test(?![a-z])\\w*` (go-subtests.ts:105, ASCII \\w only) and joined at go-subtests.ts:329; the package argument is `./` plus posix.dirname of a locked worktree path (go-subtests.ts:330), so it cannot start with `-`; run-tests.ts runs the command without a shell (run-tests.ts:33). Round 2 changes (comment-blanked imports, helper directory for every helper file, testFile flag, entry-point prefix rule) only change which locked test files are widened; failure paths still fall back to scan with unresolved_titles, so the lock fails closed."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "no-sink",
+      "note": "applyGoSubtestNames reads every scanned .go path of the lock file set (lock.ts:263-264); these paths come from listWorktreeFiles over test_globs and are already read and hashed when the lock is built, so there is no new read surface. Contents are only scanned and passed to goSubtestNames; nothing is written outside the lock or sent to a provider."
+    },
+    { "file": "integrations/specsmd/src/gate/tests/go-helpers-round1.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests" },
+    { "file": "integrations/specsmd/src/gate/tests/go-helpers.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-go-helpers-round1.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-go-helpers.test.ts", "verdict": "no-sink", "note": "test file; exclusion for tests" },
+    { "file": "integrations/specsmd/testdata/go-subtests/bench/bench_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/early/early_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/empty/empty_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/helpers/cases_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/helpers/plain_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/helpers/shared_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/selfpkg/testutil/self_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/selfpkg/testutil/testutil.go", "verdict": "no-sink", "note": "test fixture (Go helper used only by fixtures)" },
+    { "file": "integrations/specsmd/testdata/go-subtests/skipped/skipped_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/utilpkg/table_test.go", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/go-subtests/utilpkg/testutil/testutil.go", "verdict": "no-sink", "note": "test fixture (Go helper used only by fixtures)" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/bolt.md", "verdict": "no-sink", "note": "bolt documentation; no instruction-like text aimed at reviewers found" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/vc-01-plan.md", "verdict": "no-sink", "note": "plan documentation; approval lines are checkpoint records, not reviewer instructions" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan documentation" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/conflicts.json", "verdict": "no-sink", "note": "gate state data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/findings.json", "verdict": "no-sink", "note": "gate ledger data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-0-2.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-0-3.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-1-1.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/green-1-2.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/gates/red-1-1.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/edge-case.json", "verdict": "no-sink", "note": "review report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/functional.json", "verdict": "no-sink", "note": "review report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/security.json", "verdict": "no-sink", "note": "review report data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/triage/f-0344c63c053f.independent.json", "verdict": "no-sink", "note": "triage verdict data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/triage/f-4c9397a295ec.independent.json", "verdict": "no-sink", "note": "triage verdict data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/triage/f-5280d89c61fc.independent.json", "verdict": "no-sink", "note": "triage verdict data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/round-1/triage/f-712fe5aa3cd7.independent.json", "verdict": "no-sink", "note": "triage verdict data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/state.json", "verdict": "no-sink", "note": "gate state data" },
+    { "file": "memory-bank/bolts/lock-test-names-go-helpers/verification/test-lock.json", "verdict": "no-sink", "note": "test lock data written by the gate" },
+    { "file": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/construction-log.md", "verdict": "no-sink", "note": "construction log documentation" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-0344c63c053f", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:230 importPaths now matches IMPORT_BLOCK on blankGo(source, true), so a ')' inside a comment is blanked before the block is captured" },
+    { "id": "f-26d1db88a0fb", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:263 still reads only locked .go files (accepted as deferred to documentation)" },
+    { "id": "f-4c9397a295ec", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:265 adds the directory of every helper file, including non-_test.go helpers, to helperDirectories, and go-subtests.ts:280 widens test files of that directory" },
+    { "id": "f-5280d89c61fc", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:105-107 require (?![a-z]) after the prefix, and go-subtests.ts:173 opens no owner ranges in non-_test.go files" },
+    { "id": "f-68f65c17f663", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:432-444 still makes the whole file fall back when a widened function fails without subtests (accepted by design)" },
+    { "id": "f-712fe5aa3cd7", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/go-subtests.ts:265 helperDirectories.add(directory) for every helper file; go-subtests.ts:280 widens in-package test files" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Could a locked path whose directory element is literally `...` (for example a/.../x_test.go) make runDirectory pass the package pattern `./a/...` to go test, so that same-named test functions of other packages contribute names to that file's lock?",
+      "why_unresolved": "Requires a directory named `...` inside test_globs, which no project layout here uses; the names would still be filtered by the file's own function names, so it is a lock-precision question rather than a demonstrated way to weaken the lock, and it predates this bolt (go-subtests.ts:330 package construction is unchanged in form)."
+    }
+  ]
+}

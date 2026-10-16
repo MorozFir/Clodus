@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-dae8af43b826",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:133",
+      "note": "HEAD: await mkdir(dirname(file), { recursive: true }); runs outside any try in freezeBolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:154-155",
+      "note": "HEAD: const handle = await open(temporary, \"wx\", 0o644); precedes the wrapping try"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/cli.ts:341-349",
+      "note": "a non-AidlcError gets exitCodeOf 1 and is printed as 'internal error'"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/errors.ts:235-237",
+      "note": "unknown errors map to EXIT_ERROR"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:65",
+      "note": "carried-findings#AC-5 asks only for wrapping a non-EEXIST failure of the exclusive link"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:193-194",
+      "note": "D18 scopes the wrap to the link failure"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the mkdir and open calls of freezeBolt and writeExclusive raise unwrapped Node errors that the CLI maps to exit 1 'internal error'. At HEAD freeze.ts:133 and :154 sit outside the wrapping try and cli.ts:341-349 turns any non-AidlcError into exit 1 with 'internal error', so the behavior is real; at base_commit 0a3cb92 the same calls stand in the same unwrapped form at freeze.ts:129 and :150 (git show 0a3cb92:integrations/specsmd/src/models/resolve/freeze.ts). The bolt only changed the link branch as D18 and carried-findings#AC-5 require, which do not cover mkdir or open, so the defect predates the change."
+}

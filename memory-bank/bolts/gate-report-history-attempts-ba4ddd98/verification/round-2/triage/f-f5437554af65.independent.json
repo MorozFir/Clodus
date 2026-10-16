@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "gate-report-history-attempts-ba4ddd98",
+  "round": 2,
+  "finding": "f-f5437554af65",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md:72-73",
+      "note": "plan states a 'For any ... SHALL' invariant on the next report number"
+    },
+    {
+      "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:191-192",
+      "note": "invariant criteria are rewritten as properties to be covered by property-based tests"
+    },
+    {
+      "ref": "memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-02-test-plan.md:60",
+      "note": "traceability lists properties: []"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gate-report-history.test.ts:135-155",
+      "note": "only example of the gap case: single-digit files 1 and 3, no foreign names"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:265-273",
+      "note": "directory scan whose numeric max and anchored pattern carry the invariant; no test file references highestNumbered"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the plan's stated numbering invariant has a property-based test. The plan states it as 'For any set of existing report files ... SHALL' (vc-01-plan.md:72-73), the bolt type requires such properties to be covered by property-based tests (bolt type lines 191-192), yet the traceability block has properties: [] and the only gap test uses single-digit files 1 and 3 with no foreign names, while no test references highestNumbered. A string comparison or an unanchored prefix regression in context.ts:265-273 would pass every locked test, so this is a missing property test of an invariant criterion and medium fits the coverage rule."
+}

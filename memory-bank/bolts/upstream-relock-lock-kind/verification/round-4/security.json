@@ -1,0 +1,130 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 4,
+  "role": "security",
+  "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
+  "reviewed_tree": "9b67c4cbda138ffcef0f733842db3514cad81e6b",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "candidate", "note": "runUpstreamLock writes the lock with approved_by from argv and has no caller check of its own; the PreToolUse hook is the only human-only control. resolveCommit passes the ref as argv after a leading-dash check and forces core.warnAmbiguousRefs=true; no injection. Missing ancestry check is the accepted risk f-56876a0d3753." },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "no-sink", "note": "option declarations only; parseArgs is strict, has no abbreviations, and a repeated non-multiple string option keeps the last value (relevant to the brace-expansion spelling in the finding)" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "no-sink", "note": "git called with argv arrays, paths after --, commit is a resolved full id. The new inHistory fallback (line 542) accepts a removal of any path touched in the ref history; with ref HEAD this covers bolt-authored files, which falls under the accepted risks f-ae9b3272607e / f-56876a0d3753 and the refuted reading of f-08e38fb1a993, so it is not reported again" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "no-sink", "note": "type fields only" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "candidate", "note": "humanOnlyCommand requires the literal word lock and a word containing upstream, $ or a backtick; lock spelled through an expansion, brace expansion of --upstream, and launchers that gateArguments does not recognize (env, npx, sudo) still pass" },
+    { "file": "integrations/specsmd/src/schema/test-lock.schema.json", "verdict": "no-sink", "note": "schema for kind upstream; no sink" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts", "verdict": "no-sink", "note": "test file; covers only expansions inside the --upstream word" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts", "verdict": "no-sink", "note": "test file" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-08e38fb1a993", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:542 return inHistory(options, path); a bolt-authored file is in the history of a ref that contains the bolt commits (HEAD), so its removal is accepted again; refuted as per spec" },
+    { "id": "f-23e42f4d7bea", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:183 observes acceptance of a non-additive modified file equal to the ref" },
+    { "id": "f-54b919639d44", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:542 same as f-08e38fb1a993; refuted as per spec" },
+    { "id": "f-56876a0d3753", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:337-371 resolveCommit has no merge-base ancestry check against base_commit (accepted)" },
+    { "id": "f-60f1db440d1f", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:542 existedBefore falls back to the ref history; lock-upstream-round3.test.ts:109 covers it" },
+    { "id": "f-64ebc224d3b4", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts existsAt and blobAt throw GitError on non-zero status" },
+    { "id": "f-66b3d0d4bdba", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:386 const hasFile = await access(ctx.paths.lockPath).then( maps every access error to false" },
+    { "id": "f-81735e3a3763", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:349 forces core.warnAmbiguousRefs=true" },
+    { "id": "f-9652a394f548", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts existedBefore consults earlier upstream entries" },
+    { "id": "f-9b4874ce9c46", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts existedBefore restricts removals to base, earlier-upstream or ref-history files" },
+    { "id": "f-a59011846bc5", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.ts:151-158 expansions inside the --upstream word are now denied, but the check still needs the literal word lock and a word containing 'upstream'; lo${U}ck and --up{stream=HEAD,stream=HEAD} pass (re-reported in findings)" },
+    { "id": "f-aad1cff49883", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:270 expect(output(run)).toMatch(/lock/i);" },
+    { "id": "f-ad8b5b29f9e2", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts existedBefore consults earlier upstream entries" },
+    { "id": "f-ae9b3272607e", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:636 a modified file equal to the ref blob skips the additive check, ref may be HEAD (accepted)" },
+    { "id": "f-ca961a998f04", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:366 ambiguous refs refused" },
+    { "id": "f-cabf45b66395", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:205 requires ref, commit and approved_by for an upstream entry" },
+    { "id": "f-cda06b267291", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:636 additive modified files not matching the ref are accepted (refuted as intended behavior)" },
+    { "id": "f-e261cf5719e2", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:349 forces core.warnAmbiguousRefs=true" },
+    { "id": "f-f91503f6b390", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts blobAt checks existsAt first and throws GitError on other failures" }
+  ],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Role run can run lock --upstream by spelling --upstream through shell expansion",
+      "claim": "The round-4 guard denies lock only when a parsed word equals 'lock' and another word contains 'upstream', '$' or a backtick. A role run can still reach runUpstreamLock by spelling the subcommand through an expansion (lo${U}ck, $'lock', \"$L\") or by building --upstream with brace expansion (--up{stream=HEAD,stream=HEAD}), and then re-lock edited tests under a forged approved_by.",
+      "trigger": "Inside the implementer subagent run (caller.agentId set, role null), phase implementing: weaken a locked test and commit it. Then run either (a) aidlc-gate lo${U}ck --bolt <id> --upstream HEAD --approved-by \"Egor Morozov\" with U unset: the parser keeps the word 'lo${U}ck' literally (shell.ts:285 only treats '$(' as special), args.includes(\"lock\") at bash-rules.ts:152 is false, humanOnlyCommand returns null, bash expands the word to 'lock'; or (b) aidlc-gate lock --bolt <id> --up{stream=HEAD,stream=HEAD} --approved-by x: no word contains 'upstream', '$' or a backtick ('--up{stream=...' breaks the substring), bash brace-expands it to two identical --upstream=HEAD options and strict parseArgs keeps the last value. checkBash allows both; runUpstreamLock (commands-gates.ts:450 onward) resolves HEAD, the committed file equals HEAD:<path> and skips the additive check (lock.ts:636), and writeLock stores the new epoch with the given approved_by. Expected: the hook denies the command as human-only (AC-5).",
+      "impact": "The implementer replaces locked tests with weaker versions and records a human approval that never happened; the green tamper check passes because the lock itself is rewritten. Medium as triaged in round 3 (needs deliberate evasion by the model; the same deny-list approach also guards the older human-only commands); high if the hook is the only protection of human-only gate commands.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+        "line_start": 410,
+        "line_end": 410,
+        "symbol": "runUpstreamLock",
+        "snippet": "await writeLock(ctx.paths.lockPath, lock);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:450", "role": "source", "note": "--upstream / --approved-by taken from argv with no check of who runs the command" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:151-158", "role": "missing-guard", "note": "requires the literal word 'lock' and a word containing 'upstream', '$' or a backtick; lock spelled through expansion and brace-built --upstream are not matched" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:285-299", "role": "missing-guard", "note": "only $( and backticks are special; $VAR, ${VAR}, $'..' and {a,b} stay literal in the word" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:636", "role": "sink", "note": "modified file equal to the ref blob is accepted without the additive check; ref may be HEAD" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:410", "role": "sink", "note": "new lock written with the argv approved_by" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts:33-37", "role": "test", "note": "only expansions inside the --upstream word are tested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// in bash-rules-upstream-round3.test.ts, reuse verdict()/sub()\nit(\"denies lock --upstream when lock or the option is built by other expansions\", async () => {\n  for (const command of [\n    `aidlc-gate lo\\${U}ck --bolt ${BOLT} --upstream HEAD --approved-by x`,\n    `aidlc-gate $'lock' --bolt ${BOLT} --upstream HEAD --approved-by x`,\n    `aidlc-gate lock --bolt ${BOLT} --up{stream=HEAD,stream=HEAD} --approved-by x`,\n  ]) {\n    expect(await verdict(command, sub(\"implementer\")), command).toMatch(/^deny.*records a human decision/);\n  }\n});"
+      },
+      "recommendation": "Fail closed for role runs: deny any aidlc-gate invocation from a caller with agentId whose arguments contain an unresolved expansion character ($, backtick, {, *, ?, [) or whose first positional is not a literal known subcommand, and deny --approved-by in role runs regardless of the subcommand spelling; or add a non-hook check in runUpstreamLock (for example an environment marker set only for subagent sessions) so the command refuses itself in role runs.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the implementer role run (model) or content that steers it",
+        "gain": "re-lock weakened or replaced test files with a forged human approval, defeating the test lock"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Human-only gate check does not recognize aidlc-gate started through env, npx or sudo",
+      "claim": "gateArguments recognizes aidlc-gate only as the first word or after node; the parser strips time, command, exec and nohup but not env, npx or sudo, so 'env aidlc-gate lock --upstream ...' reaches the gate with no human-only check and needs no expansion at all.",
+      "trigger": "Inside the implementer subagent run, phase implementing, after committing a weakened locked test: env aidlc-gate lock --bolt <id> --upstream HEAD --approved-by \"Egor Morozov\" (or env node <path>/aidlc-gate.js ..., npx aidlc-gate ...). words[0] is 'env', so GATE_WORD does not match and words[0] is not node; gateArguments returns null, humanOnlyCommand receives an empty list and returns null, checkBash allows, env execs aidlc-gate from the same PATH, and runUpstreamLock writes the new epoch. Expected: deny as human-only.",
+      "impact": "Same gain as the expansion bypass, with a plain command a model may also produce without intent to evade. Predates the change for checkpoint/resume/abort/finding accept, and the change adds lock --upstream behind the same recognizer. Medium; high if role sessions have no other permission layer restricting gate commands.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/bash-rules.ts",
+        "line_start": 129,
+        "line_end": 129,
+        "symbol": "gateArguments",
+        "snippet": "  if (GATE_WORD.test(baseName(first))) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:450", "role": "source", "note": "--upstream / --approved-by from argv" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:127-139", "role": "missing-guard", "note": "only direct aidlc-gate or node aidlc-gate are recognized" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:30-45", "role": "missing-guard", "note": "prefix words stripped (shell.ts:148) are time, command, exec, nohup; env, npx, sudo, xargs are not" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:855-856", "role": "missing-guard", "note": "humanOnlyCommand receives [] when gateArguments returns null" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:410", "role": "sink", "note": "lock rewritten with the argv approved_by" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "predates_change",
+      "spec_ref": "upstream-lock-epoch#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"denies lock --upstream started through env in a role run\", async () => {\n  expect(await verdict(`env aidlc-gate lock --bolt ${BOLT} --upstream HEAD --approved-by x`, sub(\"implementer\"))).toMatch(/^deny/);\n});"
+      },
+      "recommendation": "Unwrap env (with its NAME=value and option words), npx/pnpm exec, sudo and xargs before gateArguments, or match any word whose basename is aidlc-gate(.js|.ts) anywhere in the simple command when the caller has agentId.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the implementer role run (model) or content that steers it",
+        "gain": "run human-only gate commands, including lock --upstream with a forged approval"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is there a permission layer besides the PreToolUse hook (settings deny rules, a session marker) that restricts aidlc-gate in implementer runs?",
+      "why_unresolved": "Session permission configuration is outside the diff and was not inspected; it decides whether both findings are medium or high."
+    }
+  ]
+}

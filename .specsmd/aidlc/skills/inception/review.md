@@ -82,13 +82,27 @@ Verify cross-artifact consistency:
 - {unit-2}: S4, S5
 
 **Bolt Plan** ({n} bolts)
-- {unit-1}-{bolt-slug}: Stories S1-S3
-- {unit-2}-{bolt-slug}: Stories S4-S5
+- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale})
+- {unit-2}-{bolt-slug}: Stories S4-S5 - level {level} ({rationale})
 
 Review the breakdown above. Any changes needed?
 1 - Looks good, continue
 2 - Need changes (specify what)
+3 - Override a complexity level (bolt, level, reason)
 ```
+
+Read the level and the rationale of each bolt from `models.complexity` in its `bolt.md` (written by `bolt-plan` step 8;
+show `level medium (defaulted)` when the block is missing). The level selects the model tier of the delegated stages
+of the bolt.
+
+On option 3, ask for the bolt, the new level and the reason, then run:
+
+```text
+aidlc-models complexity --bolt <bolt-id> --set <low|medium|high> --reason "<reason>"
+```
+
+The command stores `source: override` and the reason next to the rubric result; show the updated line and present the
+review again.
 
 **Wait for user response.**
 
@@ -190,6 +204,26 @@ Ready to start construction?
 ```
 
 **Wait for user response.**
+
+**After approval** (option 1 or 2), close the inception stage:
+
+1. Commit the final state of the inception artifacts: stage them with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+   ```text
+   aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit` and the merge below, and tell the user that nothing was committed or integrated.
+
+   When `git status --porcelain` shows nothing to commit, skip the commit and continue with the integrate step.
+
+2. Merge the inception branch into the topic branch. Run the call from the topic worktree recorded in `git.topic_worktree` of `requirements.md`, not the inception worktree (the command refuses to merge a branch from its own worktree):
+
+   ```text
+   aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"
+   ```
+
+If the user chooses option 3, do not commit or integrate.
 
 ---
 

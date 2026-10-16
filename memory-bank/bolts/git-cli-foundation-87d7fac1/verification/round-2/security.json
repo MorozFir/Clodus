@@ -1,0 +1,233 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-cli-foundation-87d7fac1",
+  "round": 2,
+  "role": "security",
+  "base_commit": "754a93d3e513ca824e703d95c9b2838b59891d7f",
+  "reviewed_tree": "01327acc9a2a759a7610fa12e3cb3f89165a216c",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/bin/aidlc-git",
+      "verdict": "candidate",
+      "note": "entry still resolved from the $PWD repository root (f-da912d337754, accepted by the developer); only change is exit 5 -> exit 1 for a missing build, no new sink"
+    },
+    {
+      "file": "integrations/specsmd/package.json",
+      "verdict": "no-sink",
+      "note": "adds bin entry dist/bin/aidlc-git.js only; no scripts or dependencies changed"
+    },
+    {
+      "file": "integrations/specsmd/src/bin/aidlc-git.ts",
+      "verdict": "no-sink",
+      "note": "calls runMain(gitCliSpec) only"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.ts",
+      "verdict": "no-sink",
+      "note": "round 2 change only adds repositoryRoot() for id new of every kind (git rev-parse via exec argv, no shell); ids still validated by assertIdentifier/validateSlug before use; GIT_CEILING_DIRECTORIES from env trusted (precedent G3)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "no-sink",
+      "note": "unchanged since round 1: REF_NAME blocks leading '-' and ':'; pr_tool and worktree_root have no consumer in this bolt (see unknowns); YAML parsed with yaml.parse; forbidden_patterns ReDoS excluded (regex-dos)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/errors.ts",
+      "verdict": "no-sink",
+      "note": "error class only"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check.ts",
+      "verdict": "no-sink",
+      "note": "new HASHED_BOLT branch-name match is pure string comparison on branch names from for-each-ref; git argv without shell with '--' separators unchanged; regex backtracking on a CLI-supplied id is self-inflicted (no boundary)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/ids.ts",
+      "verdict": "no-sink",
+      "note": "unchanged since round 1; intent id asserted kebab-case before path join"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names.ts",
+      "verdict": "no-sink",
+      "note": "new intent-hash check in classifyBranchName is pure string logic; makes classification stricter"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+      "verdict": "candidate",
+      "note": "round 2 fix checks '#' lines (resolves f-c9c0c0127be3) but truncates at a scissors line regardless of git's cleanup mode; reported"
+    },
+    {
+      "file": "integrations/specsmd/src/schema/git-config.schema.json",
+      "verdict": "no-sink",
+      "note": "schema document; mirrors loader rules"
+    },
+    {
+      "file": "integrations/specsmd/src/shared/exit-codes.ts",
+      "verdict": "no-sink",
+      "note": "constants only"
+    },
+    {
+      "file": "integrations/specsmd/src/git/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper (exclusion test-only-files); not imported by production code"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/cli-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/project-config.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/check-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/ids/ids.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/launcher.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/launcher-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/branch-names-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test file (exclusion test-only-files)"
+    },
+    {
+      "file": "memory-bank/git.yaml",
+      "verdict": "no-sink",
+      "note": "unchanged since round 1; project configuration, no instruction-like text addressed to tools or reviewers"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-11b38adc5351", "state": "resolved", "evidence": "integrations/specsmd/src/git/ids/check.ts:170-181 matches a hashed bolt without --intent by bolt segment and trailing hash" },
+    { "id": "f-13c0dd630326", "state": "resolved", "evidence": "integrations/specsmd/src/git/ids/check.ts:170-181 (same fix as f-11b38adc5351)" },
+    { "id": "f-1bcc1dd15262", "state": "resolved", "evidence": "integrations/specsmd/src/git/rules/branch-names.ts:138-148 rejects a bolt segment that ends with the intent hash" },
+    { "id": "f-21447edfd989", "state": "still-present", "evidence": "integrations/specsmd/src/git/cli.ts:116 and 207-210: --no-fetch unchanged, no warning added in runCheck" },
+    { "id": "f-245c4c9264ae", "state": "still-present", "evidence": "integrations/specsmd/src/git/ids/ids.ts:12 ORDINAL_PREFIX still requires a trailing '-'" },
+    { "id": "f-317b69814cc9", "state": "still-present", "evidence": "integrations/specsmd/src/git/rules/branch-names.ts:71 boltSegment result used without checking that the bolt hash equals the intent hash" },
+    { "id": "f-33f6f57c2b4c", "state": "still-present", "evidence": "integrations/specsmd/src/git/cli.ts:52-68 error shape unchanged (finding refuted in round 1)" },
+    { "id": "f-563890b0aed0", "state": "still-present", "evidence": "integrations/specsmd/src/git/config/config.test.ts not changed after round 1" },
+    { "id": "f-66f67a7e840e", "state": "still-present", "evidence": "integrations/specsmd/src/git/ids/ids.test.ts not changed after round 1" },
+    { "id": "f-9048adf5a360", "state": "still-present", "evidence": "integrations/specsmd/src/git/ids/check.ts targetOf unchanged (finding refuted in round 1)" },
+    { "id": "f-92f282e81176", "state": "still-present", "evidence": "integrations/specsmd/src/git/config/config.ts:216 REF_NAME regex unchanged" },
+    { "id": "f-9d8ef442eba3", "state": "resolved", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:28-30 truncates at the scissors line (see new finding for the -m side effect)" },
+    { "id": "f-a429cb554a27", "state": "still-present", "evidence": "integrations/specsmd/src/git/config/project-config.test.ts not changed after round 1" },
+    { "id": "f-bc2704a9d5da", "state": "resolved", "evidence": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts:142-145 adds fast-check arbitraries for subject and body length" },
+    { "id": "f-c9c0c0127be3", "state": "resolved", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:41 and 90 match forbidden patterns against rawBody, which keeps '#' lines" },
+    { "id": "f-ca1ab151fcf2", "state": "still-present", "evidence": "integrations/specsmd/src/git/ids/check.ts:264 '\"\".split(\"\\n\").at(-1) ?? \"unknown error\"' unchanged" },
+    { "id": "f-da912d337754", "state": "still-present", "evidence": "integrations/specsmd/bin/aidlc-git:10-23 still resolves the entry from the $PWD repository; accepted by the developer" },
+    { "id": "f-dd06abcb5e17", "state": "resolved", "evidence": "integrations/specsmd/src/git/cli.ts:96-100 requires the repository for intent, unit and story" },
+    { "id": "f-df0cdd7c1f13", "state": "resolved", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:33-35 takes the first non-blank line as subject" },
+    { "id": "f-e09e4bf29a0d", "state": "resolved", "evidence": "integrations/specsmd/bin/aidlc-git:20 exits 1 for a missing build" },
+    { "id": "f-ff0c63e2be83", "state": "still-present", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts:47-56 unchanged (finding refuted in round 1)" }
+  ],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Scissors line in a -m message hides later lines from forbidden patterns",
+      "claim": "validateCommitMessage drops every line from a scissors line on before matching commit.forbidden_patterns, but git commit -m uses the whitespace cleanup mode and stores the scissors line and everything after it, so a forbidden attribution line placed after a literal scissors line passes the validator and lands in the commit.",
+      "trigger": "git commit --allow-empty -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"Co-Authored-By: Bot <b@x>\" (git 2.47.3): the commit-msg hook receives all three paragraphs and git log -1 --format=%B shows the Co-Authored-By line stored. The same text through the validator logic gives cut=2 and an empty rawBody, so no forbidden pattern is matched and the result is ok:true (reproduced in node with the lines 28-41 logic).",
+      "impact": "The round-1 '#' bypass (f-c9c0c0127be3) is closed, but the scissors cut reopens the same bypass of the commit-text policy for any -m or -F message: attribution trailers or project product-name patterns from memory-bank/git.yaml can be committed by a session whose commits are checked by the Bash guard or commit-msg hook built on this validator. Harm is limited to commit-text policy; it does not apply when git runs the editor with -v, where git itself cuts at the line.",
+      "location": {
+        "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+        "line_start": 29,
+        "line_end": 30,
+        "symbol": "validateCommitMessage",
+        "snippet": "const kept = cut === -1 ? all : all.slice(0, cut);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:20-22",
+          "role": "source",
+          "note": "message text supplied by the caller (CLI, Bash guard, commit-msg hook per module comment at line 3)"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:90",
+          "role": "sink",
+          "note": "forbidden patterns tested only against subject and rawBody, which excludes everything after the scissors line"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message.ts:29-30",
+          "role": "missing-guard",
+          "note": "truncation applied regardless of whether git will apply scissors cleanup (only with an edited message or --cleanup=scissors)"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts:88",
+          "role": "test",
+          "note": "only the git commit -v case is tested; the -m case where git keeps the lines is not"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "validate-commit-messages#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"checks forbidden patterns after a scissors line in a -m message\", () => {\n  const text = \"feat(x): y\\n\\n# ------------------------ >8 ------------------------\\n\\nCo-Authored-By: Bot <b@x>\\n\";\n  expect(validateCommitMessage(text, DEFAULT_GIT_CONFIG).ok).toBe(false);\n});"
+      },
+      "recommendation": "Match forbidden_patterns against the full message text including lines after a scissors line (exclusion only removes the diff from body and subject checks), or let the caller state the cleanup mode git will apply and cut only for scissors cleanup.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "model session whose git commit is checked by the guard or commit-msg hook built on this validator",
+        "gain": "commit text matching commit.forbidden_patterns (attribution trailers, product names) passes the check"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Will a later bolt execute commit.pr_tool from memory-bank/git.yaml as a program, or create worktrees under worktree_root?",
+      "why_unresolved": "config.ts accepts any non-empty pr_tool and an unconfined worktree_root from repository-authored config; no consumer exists in this bolt. If consumed, pr_tool should be allowlisted and worktree_root confined (precedent G3)."
+    },
+    {
+      "question": "Will the Bash guard and commit-msg hook pass -m/-F message text to validateCommitMessage, and with which cleanup mode?",
+      "why_unresolved": "The consumers are planned for later bolts; the reach of the scissors and '#' differentials depends on them."
+    }
+  ]
+}

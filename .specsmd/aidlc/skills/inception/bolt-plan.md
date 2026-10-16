@@ -188,45 +188,45 @@ Establish execution order based on dependencies:
 **⚠️ DO NOT CREATE A SUMMARY DOCUMENT CALLED "bolt-plan.md"**
 
 1. **Read Path**: Check `schema.bolts` from `.specsmd/aidlc/memory-bank.yaml`
-   *(Default: `memory-bank/bolts/{bolt-id}/`)*
+   *(Default: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/`)*
 
 2. **Determine Bolt ID**:
-   - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}` (e.g., `auth-service-foundation`), kebab-case, no numeric prefix
+   - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-foundation-87d7fac1`), kebab-case, no numeric prefix
+   - `{intent-hash}` is the 8 lowercase hex hash of the intent id, created with `aidlc-git id new` when the intent is created
+   - Generate the id of a new bolt: `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
    - `{bolt-slug}` names what the bolt delivers (e.g., `foundation`, `flows`, `hardening`)
-   - Before creating an ID, check that it is not used:
-     - in `memory-bank/` (directories under `memory-bank/bolts/`, `requires_bolts` and `enables_bolts` of existing bolts)
-     - in any branch: `git branch -a`
-     - in `dev`: `git ls-tree -r --name-only dev memory-bank/bolts/`
+   - Before creating an ID, check it: `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
+   - Also check the `requires_bolts` and `enables_bolts` of the existing bolts for the id; the id must not appear there as another bolt
    - Execution order is expressed through bolt dependencies (`requires_bolts`, `enables_bolts`), not through numbering
 
    **⚠️ CRITICAL**: IDs must allow independent creation in different branches without collisions. Never derive an ID from a counter.
 
 3. **Create Directory + File Per Bolt**:
    For EACH bolt in the plan:
-   - Create directory: `memory-bank/bolts/{unit-slug}-{bolt-slug}/`
-   - Create file inside: `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md`
+   - Create directory: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/`
+   - Create file inside: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md`
    - Use template: `.specsmd/aidlc/templates/construction/bolt-template.md`
 
    **Naming Convention** (from `memory-bank.yaml`):
-   - Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
-   - The ID is unique across `memory-bank/bolts/`, all branches and `dev` (see step 2)
-   - Examples: `auth-service-foundation/`, `auth-service-flows/`, `payment-service-checkout/`, `auth-service-hardening/`
+   - Format: `{unit-slug}-{bolt-slug}-{intent-hash}/` (symbolic, kebab-case, no numeric prefix)
+   - The ID uniqueness is verified by the id check of step 2 (`aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`)
+   - Examples: `auth-service-foundation-87d7fac1/`, `auth-service-flows-87d7fac1/`, `payment-service-checkout-87d7fac1/`
 
    **Example**: Planning bolts across multiple units (order from dependencies):
 
    ```text
    memory-bank/bolts/
-   ├── auth-service-foundation/bolt.md   ← requires_bolts: []
-   ├── auth-service-flows/bolt.md        ← requires_bolts: [auth-service-foundation]
-   ├── payment-service-checkout/bolt.md  ← requires_bolts: [auth-service-foundation]
-   ├── auth-service-hardening/bolt.md    ← requires_bolts: [auth-service-flows]
-   └── api-gateway-routing/bolt.md       ← requires_bolts: [auth-service-hardening]
+   ├── auth-service-foundation-87d7fac1/bolt.md   ← requires_bolts: []
+   ├── auth-service-flows-87d7fac1/bolt.md        ← requires_bolts: [auth-service-foundation-87d7fac1]
+   ├── payment-service-checkout-87d7fac1/bolt.md  ← requires_bolts: [auth-service-foundation-87d7fac1]
+   ├── auth-service-hardening-87d7fac1/bolt.md    ← requires_bolts: [auth-service-flows-87d7fac1]
+   └── api-gateway-routing-87d7fac1/bolt.md       ← requires_bolts: [auth-service-hardening-87d7fac1]
    ```
 
    **Stage artifacts will be added to same directory during construction:**
 
    ```text
-   memory-bank/bolts/auth-service-foundation/
+   memory-bank/bolts/auth-service-foundation-87d7fac1/
    ├── bolt.md                      ← You create this now
    └── {stage-artifacts}            ← Created during construction (varies by bolt type)
    ```
@@ -237,17 +237,17 @@ Establish execution order based on dependencies:
 
    ```markdown
    ---
-   id: {unit-slug}-{bolt-slug}
+   id: {unit-slug}-{bolt-slug}-{intent-hash}
    unit: {unit-slug}
-   intent: {intent-slug}
+   intent: {intent-slug}-{intent-hash}
    type: {bolt-type}  # From unit-brief.md or default (ddd-construction-bolt, simple-construction-bolt)
    status: planned
    stories: [story-1, story-2]
    created: {date}
 
    # Dependency Tracking (REQUIRED)
-   requires_bolts: [auth-service-foundation]       # Bolts that must complete first
-   enables_bolts: [auth-service-hardening, api-service-core] # Bolts that depend on this
+   requires_bolts: [auth-service-foundation-87d7fac1]       # Bolts that must complete first
+   enables_bolts: [auth-service-hardening-87d7fac1, api-service-core-87d7fac1] # Bolts that depend on this
    requires_units: [auth-service]           # Units that must be complete
    blocks: false                            # true if waiting on dependency
 
@@ -259,7 +259,7 @@ Establish execution order based on dependencies:
      testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
    ---
 
-   ## Bolt: {unit-slug}-{bolt-slug}
+   ## Bolt: {unit-slug}-{bolt-slug}-{intent-hash}
 
    ### Objective
    {What this bolt will accomplish}
@@ -276,17 +276,43 @@ Establish execution order based on dependencies:
 
    #### Bolt Dependencies (within intent)
 
-   - **auth-service-foundation** (Required): Completed
-   - **auth-service-flows** (Optional): In Progress
+   - **auth-service-foundation-87d7fac1** (Required): Completed
+   - **auth-service-flows-87d7fac1** (Optional): In Progress
 
    #### Unit Dependencies (cross-unit)
 
    - **auth-service**: Needs auth tokens - Completed
 
    #### Enables (other bolts waiting on this)
-   - auth-service-hardening
-   - api-service-core
+   - auth-service-hardening-87d7fac1
+   - api-service-core-87d7fac1
    ```
+
+### 8. Assess the Complexity Level
+
+The complexity level (`low`, `medium`, `high`) selects the model tier of every delegated stage of the bolt
+(`memory-bank/model-selection.yaml`, `.specsmd/aidlc/model-catalog.yaml`). It is computed by a fixed rubric from the
+`complexity` block of step 7 and the risk flags of the bolt.
+
+1. **Set the risk flags** of each bolt from its stories:
+   - `security`: the bolt changes authentication, authorization, secrets handling, input validation at a trust
+     boundary or other security-sensitive code
+   - `data-migration`: the bolt changes stored data or its schema in place
+   - `public-interface`: the bolt changes a public API, a command line, a file format or another interface used
+     outside the unit
+2. **Compute the level** for each bolt created in step 7:
+
+   ```text
+   aidlc-models complexity --bolt <bolt-id> [--risk <flag>[,<flag>...]]
+   ```
+
+   The command writes `models.complexity` (`level`, `source: rubric`, `score`, `risk`, `rationale`) into the
+   frontmatter of `bolt.md` and prints the level with its rationale. Omit `--risk` for a bolt without flags.
+3. **Show the level** of every bolt in the summary of this skill (`level <level>` after the bolt type).
+4. **On failure** (the command is missing or exits non-zero), show its message, leave `models.complexity` unset and
+   continue: resolution then uses level `medium` with source `defaulted`.
+
+The level is reviewed at Checkpoint 3 (`review` skill), where an override with a reason is offered.
 
 ### 9. Validate Plan
 
@@ -304,6 +330,7 @@ Check the plan against:
 - [ ] `requires_bolts` - Dependency array present (can be empty `[]`)
 - [ ] `enables_bolts` - Enables array present (can be empty `[]`)
 - [ ] `complexity` - Complexity block with all 4 fields
+- [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
 
 **Content Validation**:
 
@@ -314,6 +341,25 @@ Check the plan against:
 - [ ] No circular dependencies exist
 - [ ] Cross-unit dependencies are explicit
 
+### 10. Commit the Bolt Plan
+
+Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+
+```text
+aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+```
+
+An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+
+The bolt directories are outside the stage paths of `aidlc-git commit`. Until the command covers `memory-bank/bolts` in the inception stage commit, commit them with a plain commit: write a Conventional Commit message `docs(<intent-id>): plan bolts of unit <unit-slug>` to a message file, then run:
+
+```text
+git add -- memory-bank/bolts
+git commit -F <message-file>
+```
+
+Do this before `review` integrates the inception stage, so that the inception worktree is clean. Skip it for an intent without a `git:` block.
+
 ---
 
 ## Output
@@ -323,13 +369,13 @@ Check the plan against:
 **⚠️ YOU MUST CREATE THESE DIRECTORIES AND FILES:**
 
 ```text
-memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
+memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
 ```
 
 **Naming Convention** (from `memory-bank.yaml`):
 
-- Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
-- Example: `auth-service-foundation/`, `auth-service-flows/`, `analytics-tracker-events/`
+- Format: `{unit-slug}-{bolt-slug}-{intent-hash}/` (symbolic, kebab-case, no numeric prefix)
+- Example: `auth-service-foundation-87d7fac1/`, `auth-service-flows-87d7fac1/`, `analytics-tracker-events-87d7fac1/`
 
 **⚠️ DO NOT CREATE:**
 
@@ -345,17 +391,17 @@ memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md  ← CREATE THIS DIRECTORY AND
 
 ### Bolts Created
 
-- [ ] **auth-service-foundation** ({bolt-type}): user-signup, user-login
-- [ ] **auth-service-flows** ({bolt-type}): password-reset, email-verify
-- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup
+- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}, level {level}): user-signup, user-login
+- [ ] **auth-service-flows-87d7fac1** ({bolt-type}, level {level}): password-reset, email-verify
+- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}, level {level}): mfa-setup
 
 ### Dependency Graph
-auth-service-foundation ──► auth-service-flows ──► auth-service-hardening
+auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1
 
 ### Directories Created
-✅ `memory-bank/bolts/auth-service-foundation/bolt.md`
-✅ `memory-bank/bolts/auth-service-flows/bolt.md`
-✅ `memory-bank/bolts/auth-service-hardening/bolt.md`
+✅ `memory-bank/bolts/auth-service-foundation-87d7fac1/bolt.md`
+✅ `memory-bank/bolts/auth-service-flows-87d7fac1/bolt.md`
+✅ `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md`
 
 ### Total
 - {n} bolts created

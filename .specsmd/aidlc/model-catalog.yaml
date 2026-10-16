@@ -1,0 +1,55 @@
+# EN: Built-in stage catalogue of model selection (schema aidlc-models-catalog/v1): default tier and effort per stage
+# EN: and capability descriptors of the supported clients. It holds no model ids; ids come from model discovery.
+# EN: Overlay file of the vendored AI-DLC flow: listed in third_party/specsmd/UPSTREAM.yaml.
+# RU: Встроенный каталог стадий выбора моделей (схема aidlc-models-catalog/v1): уровень и усилие по умолчанию для стадий
+# RU: и описания возможностей поддерживаемых клиентов. Идентификаторов моделей нет; они берутся из обнаружения моделей.
+# RU: Overlay-файл вендоренного потока AI-DLC: перечислен в third_party/specsmd/UPSTREAM.yaml.
+schema: aidlc-models-catalog/v1
+
+# EN: Effort used when neither a layer nor the stage entry sets one.
+# RU: Усилие, если его не задали ни слой, ни запись стадии.
+tier_effort: { fast: low, standard: medium, deep: high }
+
+clients:
+  claude-code:
+    executor_kinds: [subagent, orca]
+    orca_agent: claude
+    native_model_kind: alias
+    list_command: null
+    probe_command: [claude, -p, --model, "{model}", --max-turns, "1", --output-format, json, "Reply with: ok"]
+  codex:
+    executor_kinds: [orca]
+    orca_agent: codex
+    list_command: null
+    probe_command: [codex, exec, -m, "{model}", "Reply with: ok"]
+
+stages:
+  master.route: { tier: fast, effort: low, interactive: true }
+  inception.requirements: { tier: deep, effort: high, interactive: true }
+  inception.context: { tier: standard, effort: medium }
+  inception.units: { tier: standard, effort: high }
+  inception.stories: { tier: standard, effort: medium }
+  inception.bolt-plan: { tier: standard, effort: high }
+  inception.review: { tier: standard, effort: medium, interactive: true }
+  construction.simple.plan: { by_complexity: { low: standard, medium: standard, high: deep } }
+  construction.simple.implement: { by_complexity: { low: fast, medium: standard, high: deep } }
+  construction.simple.test: { by_complexity: { low: fast, medium: standard, high: standard } }
+  construction.ddd.domain-model: { by_complexity: { low: standard, medium: deep, high: deep } }
+  construction.ddd.technical-design: { by_complexity: { low: standard, medium: deep, high: deep } }
+  construction.ddd.adr: { by_complexity: { low: standard, medium: deep, high: deep } }
+  construction.ddd.implement: { by_complexity: { low: fast, medium: standard, high: deep } }
+  construction.ddd.test: { by_complexity: { low: fast, medium: standard, high: standard } }
+  construction.spike.explore: { tier: deep, effort: high }
+  construction.spike.document: { tier: standard, effort: medium }
+  construction.tdd.plan: { by_complexity: { low: standard, medium: standard, high: deep } }
+  construction.tdd.report: { tier: fast, effort: low }
+  verify.test-author: { by_complexity: { low: standard, medium: deep, high: deep } }
+  verify.implementer: { by_complexity: { low: fast, medium: standard, high: deep } }
+  verify.security-verifier: { tier: deep, effort: high }
+  verify.functional-verifier: { by_complexity: { low: standard, medium: deep, high: deep } }
+  verify.edge-case-auditor: { by_complexity: { low: standard, medium: deep, high: deep } }
+  verify.finding-refuter: { tier: deep, effort: high }
+  operations.build: { tier: fast, effort: low }
+  operations.deploy: { tier: standard, effort: medium, interactive: true }
+  operations.verify: { tier: standard, effort: medium }
+  operations.monitor: { tier: fast, effort: low }

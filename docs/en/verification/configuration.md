@@ -39,6 +39,7 @@ command exits with code `5`.
 | `blocking` | mapping | see 3.4 | Which confirmed findings are load-bearing by severity and confidence |
 | `checkpoints` | mapping | `implement: auto` | Whether a human approves after the first green gate |
 | `exclusions` | list | `[]` | Hard exclusions applied by `aidlc-gate ingest` |
+| `timeouts` | mapping | `command_ms: 120000` | Timeout of the gate command steps; read at every gate run, see 3.7 |
 
 Profile selection at `init`: the `profile` of the bolt override when given; otherwise the single profile whose `detect`
 files all exist; otherwise `default_profile`; otherwise exit code `5` with the message
@@ -58,7 +59,13 @@ repository the `ts` profile is detected by `integrations/specsmd/package.json`; 
 | `mutation_format` | no | `mutation-testing-json` | Report format of the mutation command |
 | `sentinel` | yes | none | Error name accepted by the red gate as `not-implemented` (`NotImplementedError`, `ErrNotImplemented`) |
 | `assertion_patterns` | no | `assert.`, `require.`, `t.Error`, `t.Fatal`, `expect(` | Substrings counted as assertions by the lock |
-| `skip_patterns` | no | `t.Skip`, `.skip(`, `.only(`, `.todo(`, `xit(` | Substrings counted as skip markers by the lock |
+| `skip_patterns` | no | `t.Skip`, `.skip(`, `.only(`, `.todo(`, `xit(`, `.skipIf(`, `.runIf(` | Substrings counted as skip markers by the lock, matched on a compact code view (see below) |
+
+`assertion_patterns` and `skip_patterns` are literal substrings counted in the code of a test file with comments and
+string contents blanked. Skip markers are counted on a compact view of that code from which whitespace before `.` and
+`(` and after `.` is removed, so `it.skipIf (x)`, `it.skipIf/**/(x)` and `it . skipIf(x)` all count as `.skipIf(`. A
+project pattern that itself contains a blank before `(` or around `.` therefore never matches; write patterns without
+blanks.
 
 ### 3.3 Commands
 
@@ -73,6 +80,7 @@ Commands are argument arrays, never shell lines; `null` disables a step. Only `t
 | `test_selected` | red gate, stability re-runs | `{out}`, `{regex}` test name pattern, `{packages}` Go packages (whole argument only) |
 | `coverage` | green gate step `coverage` | `{dir}` or `{out}` |
 | `mutation` | green gate step `mutation` | `{out}`; the changed files are passed in `AIDLC_CHANGED_FILES` (one path per line) |
+| `list` | `aidlc-gate lock`: test names of the lock without running tests ([loop, 7.1](loop.md#test-names-of-the-lock)); optional, absent equals `null` | `{out}` list file |
 
 The `ts` profile of this repository:
 
@@ -94,10 +102,25 @@ ts:
     test_selected: [npx, vitest, run, --reporter=json, "--outputFile={out}", -t, "{regex}"]
     coverage: [npx, vitest, run, --coverage, --coverage.reporter=lcov, "--coverage.reportsDirectory={dir}"]
     mutation: null
+    list: [npx, vitest, list, "--json={out}"]
   report_format: vitest-json
   coverage_format: lcov
   sentinel: NotImplementedError
 ```
+
+`commands.list` per profile:
+
+| Profile | `commands.list` | Names of the lock |
+|---------|-----------------|-------------------|
+| `ts` | `[npx, vitest, list, "--json={out}"]` | the names `vitest list` reports for every test file it loads, without running tests; files it does not list are scanned statically |
+| `go` | `null` | `go test -list` reports top-level tests only, so the profile has no list command: names come from the static scan, and subtests with a dynamic `t.Run` name come from a `go test -json` run of `test_selected` ([loop, 7.1](loop.md#test-names-of-the-lock)) |
+
+The list command is run from the repository root, once per `aidlc-gate lock`, as an argument array with the command
+timeout of section 3.7. It must exit `0` and write a JSON array of entries with string `name` and `file` to `{out}`;
+entries whose file lies outside the repository are dropped. Only the `vitest-json` report format supports it. A
+missing tool, a non-zero exit, a timeout, a missing or invalid output file do not abort the lock: every file is
+scanned statically and the lock prints a warning with the reason. The `ts` command relies on the root
+`vitest.config.ts` of the repository.
 
 Test support files (helpers, harnesses) and the configuration of the test runner belong to `test_globs`: they decide
 what the tests prove, so they are written only in the test phases and are hashed by the lock together with the tests.
@@ -141,18 +164,37 @@ This project defines `{ id: dos-volume, role: security, category: "^(dos|rate-li
 ### 3.6 Trust model of commands
 
 Every command in `memory-bank/verification.yaml` (`build`, `typecheck`, `lint`, `test`, `test_selected`, `coverage`,
-`mutation`) and every command set by the `verification:` overrides of a `bolt.md` is trusted repository input.
+`mutation`, `list`) and every command set by the `verification:` overrides of a `bolt.md` is trusted repository input.
 `aidlc-gate` runs these commands with the rights of the user who starts it, without a sandbox. Commands are argument
 arrays and are not passed to a shell, which prevents quoting mistakes but does not limit what the started program does.
 
 Review guidance:
 
 - Review a change to `memory-bank/verification.yaml` or to the `verification:` key of a `bolt.md` like a change to
-  executable code: it decides which programs run on the next `aidlc-gate init`, `red`, `green` or `checkpoint tests`.
+  executable code: it decides which programs run on the next `aidlc-gate init`, `red`, `lock`, `green` or `checkpoint tests`.
 - Read these files before running `aidlc-gate` in a repository or branch that you did not author.
 - Keep commands to tools that the project already uses; avoid commands that download or install software, and avoid
   absolute paths to programs outside the repository.
 - Treat a change of `test_globs` or `production_globs` in the same way: it changes which files the loop protects.
+
+### 3.7 Command timeout
+
+`timeouts.command_ms` is the timeout in milliseconds of every command step that `aidlc-gate red` and
+`aidlc-gate green` run (build, typecheck, lint, test, stability, coverage, mutation), and of the commands that
+`aidlc-gate lock` runs to obtain test names (`list`, and `test_selected` for Go subtests). It is an execution environment
+setting, not a verification rule: the gate reads it at every run and does not store it in the configuration snapshot
+taken at `init`, so a change applies to running loops.
+
+| Source | Precedence |
+|--------|------------|
+| Environment variable `AIDLC_GATE_COMMAND_TIMEOUT_MS` | 1 (highest) |
+| `verification.timeouts.command_ms` in `bolt.md` | 2 |
+| `timeouts.command_ms` in `memory-bank/verification.yaml` | 3 |
+| Built-in default `120000` | 4 |
+
+A value that is not a positive integer is a configuration error (exit code `5`) naming the key or the variable. This
+repository sets `600000`, because the full test suite takes longer than 120 s on a loaded machine; a step that exceeds
+the timeout fails with `test command timed out` (or the name of the step).
 
 ## 4. Bolt overrides
 
@@ -167,6 +209,7 @@ well, see [3.6](#trust-model-of-commands).
 | `production_globs`, `test_globs` | Replace the globs of the selected profile |
 | `stub_files` | Production files the test author may write in test phases |
 | `loop`, `thresholds`, `mutation`, `blocking`, `checkpoints`, `profiles`, `exclusions` | Deep-merged over the project sections |
+| `timeouts.command_ms` | Timeout of the gate command steps for this bolt; read at every gate run (3.7) |
 | `max_rounds`, `max_extra_rounds`, `max_red_attempts`, `max_green_attempts`, `max_fix_attempts`, `max_parallel_refuters`, `refuter_votes` | Shorthand for the same key under `loop` |
 | `changed_line_coverage`, `changed_branch_coverage`, `stability_runs` | Shorthand for the same key under `thresholds` |
 
@@ -211,9 +254,9 @@ Global options:
 | `aidlc-gate init` | `--bolt <id>`, `--reinit` | no state yet; `--reinit` only in `aborted` | Creates `verification/`, `state.json` (`planning`, `base_commit`, configuration snapshot); `--reinit` keeps the old directory as `verification.aborted-<timestamp>/` |
 | `aidlc-gate status` | `--bolt <id>` | any | Phase, round, attempts, escalation and the next command |
 | `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | transitions without an owning command | Only `planning -> test-authoring` (after CP-A) and `deciding -> extending-tests`; other transitions exit `2` naming the owning command; the current phase is a no-op |
-| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>` | `planning`, `locking`, `reporting` | Records CP-A, CP-B (sets `implementing`) or CP-C |
+| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>`, optional `--reject` with `--reason <text>` | `planning`, `locking`, `reporting` | Records CP-A, CP-B (sets `implementing`) or CP-C; with `--reject` records a rejection (CP-B: back to `test-authoring`, see loop guide section 12) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` with `--findings` | Red gate; writes `gates/red-<round>-<attempt>.json` |
-| `aidlc-gate lock` | `--bolt <id>` | `locking` (after a red pass), `extending-tests` | Epoch 1, extension or amendment of `test-lock.json`; extension and amendment set `implementing` |
+| `aidlc-gate lock` | `--bolt <id>` | `locking` (after a red pass), `extending-tests` | Epoch 1, extension or amendment of `test-lock.json`; extension and amendment set `implementing`; the result has `warnings` (also printed as `warning:` lines) and `names_sources` (count of locked files per name source) |
 | `aidlc-gate green` | `--bolt <id>` | `implementing` | Green gate; writes `gates/green-<round>-<attempt>.json`; pass sets `verifying` |
 | `aidlc-gate conflict` | `--bolt <id>`, `--test <test-id>`, `--ref <criterion>`, `--reason <text>` | `implementing` | Records a spec/test conflict in `conflicts.json`; sets `awaiting-human` |
 | `aidlc-gate conflict resolve` | `--bolt <id>`, `--conflict <c-id>`, `--as <test-wrong\|spec-wrong\|implementation-wrong>`, `--approved-by <name>` | `awaiting-human` | `test-wrong`: `extending-tests` with an amendment right; `spec-wrong`: abort, next step `bolt-replan`; `implementation-wrong`: `implementing` |
@@ -257,7 +300,7 @@ inside role runs.
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent",
         "hooks": [
           {
             "type": "command",
@@ -307,7 +350,7 @@ inside role runs.
 
 | Entry | Event | Purpose |
 |-------|-------|---------|
-| `aidlc-hook pre-tool-use` | `PreToolUse` | Allow or deny a write tool call or a Bash command |
+| `aidlc-hook pre-tool-use` | `PreToolUse` | Allow or deny a write tool call or a Bash command; complete or deny the model and effort of an `aidlc-*` role spawned with `Agent` while a bolt is active (model selection) |
 | `aidlc-hook subagent-stop` | `SubagentStop` | Keep a read-only role from finishing without a valid output file |
 | `aidlc-hook stop` | `Stop` | Keep the main session from stopping silently in an automatic phase |
 | `aidlc-hook session-start` | `SessionStart` | Inject the loop state of the active bolt into a resumed, compacted or cleared session |
@@ -390,6 +433,10 @@ Latency target: p95 below 300 ms per hook call, excluding `complete-check`.
 | `aidlc-gate: run "npm ci" at the repository root` (exit code `5`) | `dist/` missing | run `npm ci` at the repository root |
 | `bolt <id> has type simple-construction-bolt; aidlc-gate works only with tdd-verified-construction-bolt` (exit code `2`) | gate command on an upstream bolt type | set `type: tdd-verified-construction-bolt` before the bolt starts |
 | `lock <path> is held by pid <pid>; gave up after <ms> ms` (exit code `1`) | a red or green gate holds `verification/.lock` | wait for the running gate or raise `AIDLC_GATE_LOCK_TIMEOUT_MS` |
+| `warning: test names come from the static scan: <reason>` (`aidlc-gate lock`) | `commands.list` is not configured, failed, timed out or wrote no valid output | expected for the `go` profile; otherwise fix the list command (run it by hand from the repository root) and lock again while the phase allows it |
+| `warning: <file>: Go subtest names come from the static scan: <reason>` (`aidlc-gate lock`) | the `go test -json` run for dynamic `t.Run` names failed, or a dynamic test reported no subtests | fix the build or the test that stops before its table loop; until then the file is locked with `names_source: scan` and `unresolved_titles` |
+| `<file>: names source changed from runner to scan on a changed file; test names cannot be compared` (exit code `3`) | a changed locked file lost its runner names (list failure, file no longer listed) | restore the list command and lock again, or record a conflict so that an amendment covers the file |
+| `stability: locked tests not reported by the runner: <ids>; re-lock the test names or amend them through aidlc-gate conflict` (exit code `3`) | locked ids absent from every stability rerun report (`unreported_tests`) | re-lock the names (an extension in the fix loop) or record a conflict for an amendment; this is not flakiness |
 
 General checks:
 

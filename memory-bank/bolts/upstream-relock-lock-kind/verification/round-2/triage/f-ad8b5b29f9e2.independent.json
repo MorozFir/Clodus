@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 2,
+  "finding": "f-ad8b5b29f9e2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:565-575",
+      "note": "a removed path absent from the ref is still refused when existsAt(baseCommit, path) is false; earlier upstream epochs are not consulted"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:545-548",
+      "note": "removed is computed against previous.files, which includes files accepted by an earlier upstream epoch"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:398",
+      "note": "the CLI always passes state.base_commit as baseCommit"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:180",
+      "note": "base_commit is set at init; grep finds no other writer in src/gate/loop"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:24",
+      "note": "AC-1 requires acceptance of test files removed exactly as in <ref>"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:34-35",
+      "note": "FR-1: a removed test file absent from <ref> is accepted"
+    }
+  ],
+  "rationale": "The claim turns on whether a test file brought in by an earlier upstream epoch, absent from the original base commit, can later be removed through the upstream form when the ref has also deleted it. createUpstreamLock lists it in removed (lock.ts:545-548), blobAt returns null, and lines 568-574 then refuse it because existsAt(state.base_commit, path) is false; state.base_commit comes from commands-gates.ts:398 and is written only at init (commands-lifecycle.ts:180). AC-1 and FR-1 require a removal exactly as in <ref> to be accepted, so this case is refused against the spec; it needs two base merges, so medium fits."
+}

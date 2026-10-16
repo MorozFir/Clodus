@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 3,
+  "finding": "f-a59011846bc5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:149-154",
+      "note": "lock --upstream is recognized only when a parsed word equals --upstream or starts with --upstream="
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:850-856",
+      "note": "the human-only check for role runs (agentId set) runs on the parsed words, and nothing else denies an implementer (role null) gate call"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:285-299",
+      "note": "only $( and backticks get special handling; a $VAR outside quotes stays in the word as literal text, so --upstream$U reaches humanOnlyCommand unchanged"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:383-410",
+      "note": "runUpstreamLock accepts phase implementing and any resolvable commit, then writes the new lock"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:612-623",
+      "note": "a modified file that matches the ref blob skips the additive check, so a committed weakened test is accepted with ref HEAD"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:648",
+      "note": "approved_by is copied from the argument"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:28",
+      "note": "AC-5 requires the hook to deny lock --upstream in a role run"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the role-run deny for lock --upstream can be bypassed when the flag is spelled through an unquoted shell variable. The parser in shell.ts:285-299 handles only $( and backticks, so the word stays as --upstream$U, and humanOnlyCommand in bash-rules.ts:149-154 matches only the literal --upstream or the --upstream= prefix and returns null; bash then expands the word to --upstream, and runUpstreamLock (commands-gates.ts:383-410) writes a new epoch from HEAD with the approved_by value taken from the argument (lock.ts:612-623, 648). So an implementer run can rewrite the test lock under a made-up approval, which breaks AC-5 (story line 28), and medium fits because the model has to deliberately evade the check."
+}

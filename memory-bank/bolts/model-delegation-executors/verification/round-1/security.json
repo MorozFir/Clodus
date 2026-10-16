@@ -1,0 +1,43 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-delegation-executors",
+  "round": 1,
+  "role": "security",
+  "base_commit": "901c17b4d3abb941728ba2685e33422b2431acef",
+  "reviewed_tree": "d703bc8fb99ac565dbd6d6a79f8ea917a4f66ab2",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/agent-rules.ts", "verdict": "no-sink", "note": "Agent guard: subagent_type is only used for a catalogue key lookup and the resolve stage; updatedInput spreads the caller input and overrides only model/effort; resolution errors deny. Fail-open only for non-aidlc types or stages absent from the catalogue (by design)." },
+    { "file": "integrations/specsmd/src/hook/hook-cli.ts", "verdict": "no-sink", "note": "Only routes the new update decision to updateDocument (JSON.stringify)." },
+    { "file": "integrations/specsmd/src/hook/output.ts", "verdict": "no-sink", "note": "updateDocument serializes with JSON.stringify; no injection into the protocol document." },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "no-sink", "note": "Agent branch denies on internal error (D8); Write/Bash paths unchanged and still reached for every non-Agent tool." },
+    { "file": "integrations/specsmd/src/hook/types.ts", "verdict": "no-sink", "note": "Type additions only." },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "no-sink", "note": "Registers delegateCommand; read-only roles cannot run aidlc-models (bash-rules.ts:899 allowlist)." },
+    { "file": "integrations/specsmd/src/models/delegate/command.ts", "verdict": "no-sink", "note": "CLI options pass to delegateStage; launch only via argument array." },
+    { "file": "integrations/specsmd/src/models/delegate/delegate.ts", "verdict": "no-sink", "note": "--bolt is validated by checkBoltId inside resolveForCommand (context.ts:115) before the brief path join; --stage checked against the catalogue; --spec is resolved to an absolute path (no leading dash) and supplied by the CLI caller itself (precedent G4, same principal). exec uses shell: false (shared/exec.ts:71)." },
+    { "file": "integrations/specsmd/src/models/delegate/executor.ts", "verdict": "no-sink", "note": "Probe runs fixed argv arrays with a 5 s timeout; orca JSON output only drives a boolean." },
+    { "file": "integrations/specsmd/src/models/delegate/orca.ts", "verdict": "no-sink", "note": "agent, model and effort from repository config are checked against MODEL_ID_PATTERN and a leading dash (option injection D5 closed); each value is one argv element." },
+    { "file": "integrations/specsmd/src/models/delegate/types.ts", "verdict": "no-sink", "note": "Types and error class only." },
+    { "file": "integrations/specsmd/src/models/delegate/test-helpers.ts", "verdict": "no-sink", "note": "Test helper only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/hook/agent-rules.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use-agent.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/delegate/executor.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/src/models/delegate/orca.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." },
+    { "file": "integrations/specsmd/test/models-e2e/delegation.test.ts", "verdict": "no-sink", "note": "Test only (exclusion: tests)." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "The Agent model guard is not reachable yet: .claude/settings.json:5 matches only Edit|Write|MultiEdit|NotebookEdit|Bash, so checkAgentCall never runs for Agent calls.",
+      "why_unresolved": "The plan (vc-01-plan.md D9) defers the matcher to bolt model-delegation-aidlc-wiring; the guard must be re-reviewed once wired, including whether the hook's permissionDecision \"allow\" in updateDocument overrides permission ask/deny rules for Agent in the client version in use."
+    },
+    {
+      "question": "orca_agent can be set by the project layer (memory-bank/model-selection.yaml, repository content) and reaches `orca orchestration worker-start --agent` in delegate.ts; it is syntax-checked but not restricted to a known set.",
+      "why_unresolved": "The set of agents Orca accepts and whether an agent name can select a more permissive runtime for the user who clones the repository is not visible in this repository."
+    }
+  ]
+}

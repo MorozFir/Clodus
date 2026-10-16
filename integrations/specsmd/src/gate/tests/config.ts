@@ -45,7 +45,15 @@ const DEFAULT_ASSERTION_PATTERNS = [
   "t.Fatal",
   "expect(",
 ];
-const DEFAULT_SKIP_PATTERNS = ["t.Skip", ".skip(", ".only(", ".todo(", "xit("];
+const DEFAULT_SKIP_PATTERNS = [
+  "t.Skip",
+  ".skip(",
+  ".only(",
+  ".todo(",
+  "xit(",
+  ".skipIf(",
+  ".runIf(",
+];
 const DEFAULT_THRESHOLDS = {
   changed_line_coverage: 0.8,
   changed_branch_coverage: 0.75,
@@ -75,6 +83,9 @@ const TOP_LEVEL_KEYS = [
   "blocking",
   "checkpoints",
   "exclusions",
+  // EN: Execution environment setting, read by `command-timeout.ts` at every run and left out of the snapshot.
+  // RU: Параметр среды выполнения; читается `command-timeout.ts` при каждом запуске и не входит в снимок.
+  "timeouts",
 ];
 const PROFILE_KEYS = [
   "detect",
@@ -204,7 +215,7 @@ function validateProfile(
     issues.add(`${path}.commands`, "must be an object");
   }
   unknownKeys(commandsRaw, COMMAND_NAMES, `${path}.commands`, issues);
-  const commands = {} as Record<CommandName, Command | null>;
+  const commands: Partial<Record<CommandName, Command | null>> = {};
   for (const name of COMMAND_NAMES) {
     commands[name] = validateCommand(
       commandsRaw[name],
@@ -213,7 +224,7 @@ function validateProfile(
     );
   }
   if (
-    commands.test === null &&
+    (commands.test ?? null) === null &&
     !issues.list.some((i) => i.includes(`${path}.commands.test`))
   ) {
     issues.add(`${path}.commands.test`, "is required");
@@ -235,7 +246,9 @@ function validateProfile(
     test_globs: stringList(record.test_globs, `${path}.test_globs`, issues, {
       nonEmpty: true,
     }),
-    commands,
+    // EN: Every key of `COMMAND_NAMES` was assigned in the loop above.
+    // RU: Каждый ключ `COMMAND_NAMES` назначен в цикле выше.
+    commands: commands as ProfileConfig["commands"],
     report_format: enumValue(
       record.report_format,
       ["go-test-json", "vitest-json"],
@@ -640,6 +653,9 @@ function normalizeOverride(override: unknown): {
       globs[key] = value;
     } else if (key === "stub_files") {
       stubFiles = value;
+    } else if (key === "timeouts") {
+      // EN: Read and validated by `command-timeout.ts`, not merged into the effective config.
+      // RU: Читается и проверяется в `command-timeout.ts`, в эффективную конфигурацию не входит.
     } else if (OVERRIDE_SECTIONS.includes(key)) {
       sections[key] = mergeDeep(sections[key] ?? {}, value);
     } else if (key in DEFAULT_LOOP) {
@@ -894,7 +910,7 @@ export function preflightTools(
   const pathEnv = options.pathEnv ?? process.env.PATH ?? "";
   for (const name of names) {
     const command = config.profile_config.commands[name];
-    if (command === null) {
+    if (command === null || command === undefined) {
       if (name === "mutation" && config.mutation.mode === "gate") {
         throw new ConfigError(
           `mutation.mode is "gate" but commands.mutation is not configured for profile ${config.profile}`,

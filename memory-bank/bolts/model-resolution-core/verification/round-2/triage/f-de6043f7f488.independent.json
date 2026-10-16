@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 2,
+  "finding": "f-de6043f7f488",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/constraints.ts:92-101",
+      "note": "checkExplicitModel returns model null and note `dropped: <model> (<list>)` for a forbidden explicit model"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:113-124",
+      "note": "explicit.note carries the dropped note and notes combines clamp and dropped notes"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:163",
+      "note": "explicit.model is null, so the explicit-model return is skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:179-199",
+      "note": "without discovery the definition path throws with only the definition rejection (line 188) or builds notes from clamp.note only (line 198), discarding explicit.note"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:155-159",
+      "note": "D5: an explicit model rejected by a list is dropped with note `dropped: <model> (<list name>)`"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:176-177",
+      "note": "D10: notes keep pipeline order (clamp, dropped, fallback)"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/constraint-clamping.md:25",
+      "note": "AC-2: the explicit model is dropped with a note"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the dropped note of a list-rejected explicit model survives when a verify.* stage falls back to its role definition without discovered models. resolve.ts:113-124 computes the dropped note into explicit.note and notes, but the definition branch at resolve.ts:198 rebuilds notes from clamp.note only and the error at line 188 passes only the definition model's rejection, so the dropped note is discarded on both paths. D5, D10 and constraint-clamping AC-2 require the drop to carry a note in pipeline order, so the defect is real, introduced by this bolt (resolve.ts is absent at base_commit), and medium fits a silent loss on a secondary path."
+}

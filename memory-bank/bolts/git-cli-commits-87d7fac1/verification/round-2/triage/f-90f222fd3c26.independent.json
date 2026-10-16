@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 2,
+  "finding": "f-90f222fd3c26",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:279-283",
+      "note": "every status entry in the stage paths, an `AD` entry included, becomes a commit path; no filter on the status code"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:51-73",
+      "note": "statusEntries returns raw porcelain v1 records with their two-letter code, so an added-then-deleted file appears as `AD`"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:179-217",
+      "note": "the same literal pathspec list is passed to `git add --all` and then to `git commit --pathspec-from-file`; a non-zero commit exit becomes a RefusalError and the index is restored"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `git commit --pathspec-from-file` exits non-zero when one literal pathspec names a path that, after `git add --all`, is in neither the index nor HEAD. The repository code passes the `AD` path unfiltered from statusEntries (commit-files.ts:51-73) through files (commit.ts:283) into both git calls (commit.ts:185-214) and refuses on any non-zero commit status (commit.ts:215-216), so the finding holds exactly when git rejects the unmatched pathspec. That outcome is git behavior outside the repository, and running git in a scratch repository was blocked for this role, so it is not settled by code read here. A repro test in the bolt worktree creates and stages memory-bank/bolts/<bolt>/tmp.md, deletes it, modifies another stage file, runs `aidlc-git commit --stage implement` and expects exit 0 with the other file committed."
+}

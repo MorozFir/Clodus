@@ -1,0 +1,275 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "a6fea6f37979e28621c5a2d02a13498e81271ac0",
+  "reviewed_tree": "fab7289cd1bd2f24a46cf209b652a22d0084e747",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "every changed hunk and the callers checkGit, collect, trackSwitches, checkProtected, checkResolvable, checkCommitMessage, checkHooksConfig. Accepted dispositions f-c08c4f51a6d3, f-54a9ad3a84f9, f-6a63b234e8d2, f-792316542899 (vc-01-plan.md disposition table) and the literal GIT_CONFIG_GLOBAL/SYSTEM path residual (vc-03 Decisions) are not reported." },
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "scan levels/frames, pipe and background handling, parseAt ordering and nestedIn; parseCommandLine order for bash-rules unchanged" },
+    { "file": "integrations/specsmd/src/hook/git-hook.ts", "verdict": "reviewed", "note": "merge template line and scissors flag of resolveCleanup; scissors-tail removal for the merge template is required by guard-parsing-deferred-findings#EC-4" },
+    { "file": "integrations/specsmd/src/git/commands/hooks-mode.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/git-hook-wrappers.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/git-hook.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts", "verdict": "skipped", "note": "test file; conflict recorded by the implementer" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-forms.test.ts", "verdict": "skipped", "note": "test file; read to check coverage of --cleanup=scissors" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-hooks-config.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-merge-template.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-options.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-order.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/hook/guard-hardening-unresolvable.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/bolt.md", "verdict": "skipped", "note": "bolt state, no code" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-01-plan.md", "verdict": "skipped", "note": "read as input" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-02-test-plan.md", "verdict": "skipped", "note": "bolt artifact, no code" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md", "verdict": "skipped", "note": "read as input" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/conflicts.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/state.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/test-lock.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/construction-log.md", "verdict": "skipped", "note": "log, no code" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "guard-parsing-deferred-findings#AC-2",
+      "title": "Commit with $(cat <<'EOF') body holding an apostrophe is now denied",
+      "claim": "The parser's closeParen does not skip heredoc bodies, so a single apostrophe in the body of `$(cat <<'EOF' ... EOF)` makes the line unparsable. checkGit now denies every unparsable line that has a git invocation, so this ordinary, statically readable commit form is falsely denied with rule unresolvable.",
+      "trigger": "On feature/x: git commit -m \"$(cat <<'EOF'\\ndocs(x): handle the user's input\\n\\n- M a.md\\nEOF\\n)\". closeParen (shell.ts:121-124) sees the apostrophe in \"user's\" as an unterminated single quote and returns -1. scan sets unparsable (shell.ts:373-374), and checkGit returns a denial at git-rules.ts:3007-3014. The lexer reads the same body without trouble through CAT_HEREDOC.",
+      "impact": "Agents and developers commit with the canonical heredoc-in-substitution form. Any commit body with an apostrophe (don't, user's) or an odd number of double quotes is now refused, and the deny reason talks about an unterminated quote that does not exist. At base_commit checkGit did not deny unparsable lines, so this is a regression on the main commit flow. It would be lower only if that form were rare.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 3007,
+        "line_end": 3014,
+        "symbol": "checkGit",
+        "snippet": "if (parsed.unparsable) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:121-124", "role": "source", "note": "closeParen treats a quote inside a heredoc body as an opening quote and runs to the end of the text" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:371-377", "role": "source", "note": "a -1 from closeParen inside double quotes sets unparsable" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:3007-3014", "role": "sink", "note": "new: any unparsable line with a git invocation is denied (vc-03 Decisions: 'Unparsable line')" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:116-117", "role": "missing-guard", "note": "the lexer recognises $(cat <<DELIM ... DELIM) via CAT_HEREDOC; closeParen in shell.ts needs the same heredoc skip: after `<<[-]['\"]?DELIM['\"]?` and a newline, skip whole lines until a line equal to DELIM before going on with quote and paren tracking" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.test.ts:814-827", "role": "test", "note": "the existing $(cat <<'EOF') tests use bodies without apostrophes" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a $(cat <<'EOF') message with an apostrophe in the body is validated, not denied as unparsable\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = [\"git commit -m \\\"$(cat <<'EOF'\", \"docs(x): handle the user's input\", \"\", \"- M a.md\", \"EOF\", ')\"'].join(\"\\n\");\n  expect(await decide(project, command)).toBe(\"allow\");\n  expect(parseCommandLineOrdered(command).unparsable).toBe(false);\n});"
+      },
+      "recommendation": "Make the shell parser skip heredoc bodies inside a command substitution, the way the lexer does, so a statically readable line is not marked unparsable. Keep denying lines that really have an unterminated quote.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-parsing-deferred-findings#AC-2",
+      "title": "Dynamic branch operand of branch -D/-m/-f and rebase <up> <branch> allowed",
+      "claim": "checkResolvable denies a dynamic branch operand only for checkout and switch. checkBranchRefs and the rebase branch check compare operands with the protected names literally, so a branch operand produced by an expansion is never resolved and the operation is allowed.",
+      "trigger": "B=main; git branch -D \"$B\". branchForm gives mode delete with operands [\"$B\"], and named() at git-rules.ts:1727 finds no literal match, so checkBranchRefs returns null. Likewise git rebase origin/dev \"$BR\" on feature/x: rebaseForm gives branch \"$BR\", which is not in protected_branches (git-rules.ts:1969), so the current-branch check runs on feature/x and allows it, although git switches to $BR and rewrites it.",
+      "impact": "A local protected branch can be deleted, renamed, force-reset or rewritten through a variable. This is the case AC-2 names (a branch operand that cannot be resolved statically) for branch-changing subcommands other than checkout and switch. Remote branch protection limits the damage to the local clone, which keeps this at medium.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 2043,
+        "line_end": 2051,
+        "symbol": "checkResolvable",
+        "snippet": "if (git.sub === \"checkout\" || git.sub === \"switch\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1726-1727", "role": "missing-guard", "note": "literal comparison only; add: if (form.mode !== \"list\" && form.operands.some((name) => DYNAMIC_TEXT.test(name))) return `git branch names a branch that is not statically known`" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1966-1971", "role": "missing-guard", "note": "add: if (rebase?.branch !== undefined && DYNAMIC_TEXT.test(rebase.branch)) deny as unresolvable" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1845", "role": "source", "note": "rebase branch operand is taken verbatim" },
+        { "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md:23", "role": "spec", "note": "AC-2: subcommand, branch operand or message source not resolvable statically -> denied" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a dynamic branch operand of a branch-changing subcommand is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of ['git branch -D \"$B\"', 'git branch -m \"$B\" old', 'git branch -f \"$B\" HEAD', 'git rebase origin/dev \"$BR\"']) {\n    expect(await decide(project, command), command).toMatch(/^git guard \\[/);\n  }\n});"
+      },
+      "recommendation": "Extend checkResolvable, or the branch and rebase checks, so that a dynamic operand in the branch position of branch delete/move/copy/force-create and of rebase <upstream> <branch> is denied with a git guard reason.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-parsing-deferred-findings#EC-7",
+      "title": "git pull <remote> <src>:<protected> writes a protected branch unchecked",
+      "claim": "fetchProblem is applied only to fetch. git pull passes its refspecs to fetch, which updates the destination ref, but the pull path in checkProtected only checks the current branch, so a pull with a protected destination is allowed from a topic branch.",
+      "trigger": "On feature/x: git pull origin +feature/x:main (or git pull . feature/x:main). sub is pull, so checkProtected goes to the current-branch branch (git-rules.ts:1985-1999). feature/x is not protected, so reason stays null. No other rule matches, and git force-updates refs/heads/main before merging.",
+      "impact": "The local protected branch is moved without a merge request, which is the case EC-7 closes for fetch. The pre-push hook and remote protection still block publishing it, which keeps this at medium.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1978,
+        "line_end": 1979,
+        "symbol": "checkProtected",
+        "snippet": "} else if (sub === \"fetch\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1978-1979", "role": "missing-guard", "note": "use `sub === \"fetch\" || sub === \"pull\"`, or run fetchProblem(git, config) for pull before the current-branch check" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1900-1936", "role": "source", "note": "fetchProblem already resolves <src>:<dst> destinations, including the + prefix and non-refs/ names" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1705-1714", "role": "source", "note": "protectedProblem checks pull only on a protected current branch" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"git pull with a protected refspec destination is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\"git pull origin +feature/x:main\", \"git pull . feature/x:main\", \"git pull origin x:refs/heads/dev\"]) {\n    expect(summary(await decide(project, command)), command).toBe(\"protected-branch\");\n  }\n  expect(await decide(project, \"git pull origin feature/x\")).toBe(\"allow\");\n});"
+      },
+      "recommendation": "Check the refspec destinations of git pull exactly like those of git fetch.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-parsing-deferred-findings#EC-11",
+      "title": "--cleanup=scissors cuts the message although git keeps it without an editor",
+      "claim": "cleanupOf maps scissors to truncation at the scissors line, but git applies scissors only when the editor runs (with -m or -F and no -e it acts as whitespace). So the guard validates a prefix of the message and allows text after the scissors line that git commits.",
+      "trigger": "On feature/x: git commit --cleanup=scissors -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"<forbidden trailer>: Bot\". The joined text has the scissors line, so line 2582 validates only \"feat(x): y\" and allows it. git (no editor) keeps every line, forbidden trailer included.",
+      "impact": "The Bash guard lets a forbidden trailer or an invalid body through. The commit-msg hook resolves mode message for this file and still rejects it, so the defect sits behind another guard.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 2581,
+        "line_end": 2587,
+        "symbol": "checkCommitMessage",
+        "snippet": "cleanup.mode === \"scissors\" && cut !== -1"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2469-2471", "role": "source", "note": "scissors returned as its own mode for every message source" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2581-2587", "role": "missing-guard", "note": "truncate only when the commit opens an editor (-e/--edit); otherwise treat scissors like whitespace: `const editor = commitEdits(args); cleanup.mode === \"scissors\" && editor && cut !== -1`" },
+        { "ref": "integrations/specsmd/src/hook/guard-hardening-forms.test.ts:207", "role": "test", "note": "only a scissors message without a scissors line is tested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"--cleanup=scissors with -m validates the text after a scissors line\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = 'git commit --cleanup=scissors -m \"feat(x): y\" -m \"# ------------------------ >8 ------------------------\" -m \"' + TRAILER_UC + ': Bot\"';\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+      },
+      "recommendation": "Apply scissors truncation only when git will open the editor for the commit; for -m/-F without --edit validate the whole text, as git's whitespace mode keeps it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-parsing-deferred-findings#EC-5",
+      "title": "rebase.updateRefs from GIT_CONFIG_* or an earlier git config is not seen",
+      "claim": "rebaseForm detects update-refs only from the flag and from -c/--config-env settings. The GIT_CONFIG_PARAMETERS / GIT_CONFIG_KEY_<n> forms that environmentProblem parses, and a `git config rebase.updateRefs true` earlier in the same line, are not checked.",
+      "trigger": "On feature/x: GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=rebase.updateRefs GIT_CONFIG_VALUE_0=true git rebase -i HEAD~5, or git config rebase.updateRefs true && git rebase -i HEAD~5. configured (git-rules.ts:1836) reads only git.settings, environmentProblem (git-rules.ts:2877) matches only hook keys, and configProblem does not guard rebase.updateRefs, so the rebase is allowed.",
+      "impact": "When dev or main points into the rebased range, the rebase moves the protected branch, which EC-5 means to deny. The precondition (a protected tip inside the rebased commits) is uncommon, so low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1836,
+        "line_end": 1843,
+        "symbol": "rebaseForm",
+        "snippet": "const configured = git.settings.some("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1836-1843", "role": "missing-guard", "note": "also take keys from the environment items gathered by environmentProblem (GIT_CONFIG_PARAMETERS, GIT_CONFIG_KEY_<n>) and treat an earlier `git config rebase.updateRefs` write in the line as in effect" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2848-2880", "role": "source", "note": "environment items are collected but only compared with isProtectedKey" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rebase.updateRefs set through the environment is treated like --update-refs\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = \"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=rebase.updateRefs GIT_CONFIG_VALUE_0=true git rebase -i HEAD~2\";\n  expect(summary(await decide(project, command))).toBe(\"protected-branch\");\n});"
+      },
+      "recommendation": "Resolve rebase.updateRefs from every command-scope configuration form the guard already parses, and from a write earlier in the same line.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-parsing-deferred-findings#EC-7",
+      "title": "fetch destinations from --refmap or -c remote.<r>.fetch are not checked",
+      "claim": "fetchProblem reads destinations only from command-line refspecs. A plain fetch whose mapping comes from --refmap or from -c remote.<name>.fetch=<src>:refs/heads/<protected> updates the protected branch unchecked.",
+      "trigger": "On feature/x: git -c remote.origin.fetch=+refs/heads/feature/x:refs/heads/main fetch origin, or git fetch --refmap=+refs/heads/*:refs/heads/* origin main. The specs at git-rules.ts:1903 hold no colon, so fetchProblem returns null.",
+      "impact": "The local protected branch can be force-set from any remote branch. This needs a deliberate configuration form, and push is blocked separately, so low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1903,
+        "line_end": 1903,
+        "symbol": "fetchProblem",
+        "snippet": "const specs = operandsOf(git.rest).slice(1);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1903", "role": "missing-guard", "note": "also check values of --refmap and git.settings with key /^remote\\..+\\.fetch$/i through the same destination logic" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"fetch mappings from -c and --refmap into a protected branch are denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  for (const command of [\"git -c remote.origin.fetch=+refs/heads/x:refs/heads/main fetch origin\", \"git fetch --refmap=+refs/heads/*:refs/heads/* origin main\"]) {\n    expect(summary(await decide(project, command)), command).toBe(\"protected-branch\");\n  }\n});"
+      },
+      "recommendation": "Include destinations coming from --refmap and command-scope remote.<name>.fetch settings in the fetch check.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-parsing-deferred-findings#EC-4",
+      "title": "commit-msg now cuts at a scissors line for the commit template without verbose",
+      "claim": "resolveCleanup now sets scissors for the commit template too (it was false at base). git cuts at the scissors line only for verbose or cleanup=scissors, so a non-verbose editor commit with text after a scissors line is validated on the prefix only.",
+      "trigger": "commit.cleanup unset; GIT_EDITOR appends \"feat(x): y\\n# ------------------------ >8 ------------------------\\n<forbidden trailer>: Bot\" to the commit template file. The hook validates only up to the scissors line. git (default cleanup = strip, not verbose) removes only the comment lines and keeps the trailer line.",
+      "impact": "The last backstop for editor-driven commits can be passed by putting text after a self-written scissors line. This needs a scripted editor, so low. EC-4 states the scissors removal for the merge template, so the commit-template change may be intended.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 114,
+        "line_end": 114,
+        "symbol": "resolveCleanup",
+        "snippet": "scissors: template !== null,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:110-115", "role": "source", "note": "default branch: template present -> strip with scissors" },
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:121-127", "role": "sink", "note": "withoutScissors drops every line after the cut" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "guard-parsing-deferred-findings#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Decide whether the hook truncates at scissors only when the file also holds the verbose diff marker text git writes below the cut line, so that non-verbose files are validated in full.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is `env VAR=... git <sub>` (and `env git push ...`) meant to be covered? toolOf (git-rules.ts:602-616) recognises only git/gh/aidlc-git as words[0], and `env` is neither unwrapped nor reserved, so no git rule sees such a line. That includes the GIT_CONFIG_* forms of EC-3.",
+      "why_unresolved": "The code predates the change and the plan does not name the env form; if the parser or toolOf handles `env` somewhere I did not read, the gap does not exist. Noted for the security role and the human reviewer."
+    },
+    {
+      "question": "Does the commit-msg hook run before or after git truncates at the scissors line for non-verbose commits in the git version the project uses?",
+      "why_unresolved": "The git source was recalled, not read, and no git commit could be run in a read-only review; this sets the confidence of the git-hook.ts:114 finding."
+    },
+    {
+      "question": "Should the long-option universes stay exactly as in git? CHECKOUT_OPTIONS (git-rules.ts:1101) inherits --force-create and --discard-changes from switch, so `git checkout --forc main` is ambiguous to the guard and denied with rule unresolvable, while git resolves it to --force.",
+      "why_unresolved": "This is only an over-denial of a rare abbreviation; it is listed so the refuter can decide whether it is worth a finding."
+    }
+  ]
+}

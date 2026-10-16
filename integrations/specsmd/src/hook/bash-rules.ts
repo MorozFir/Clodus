@@ -9,6 +9,8 @@ import { readdirSync } from "node:fs";
 import { isAbsolute, posix } from "node:path";
 import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
+import { checkGit, type GitContext } from "./git-rules.js";
+import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
   parseCommandLine,
@@ -142,6 +144,19 @@ function humanOnlyCommand(args: readonly string[]): string | null {
     if (args.includes(name)) {
       return name;
     }
+  }
+  // EN: The upstream form of `lock` records a human approval; plain `lock` does not.
+  // RU: Форма `lock` с `--upstream` фиксирует решение человека; обычный `lock` - нет.
+  // EN: An argument with `upstream`, `$` or a backtick may build the flag at run time, so it is treated the same way.
+  // RU: Аргумент с `upstream`, `$` или обратной кавычкой может собрать флаг при запуске, поэтому он трактуется так же.
+  if (
+    args.includes("lock") &&
+    args.some(
+      (word) =>
+        word.includes("upstream") || word.includes("$") || word.includes("`"),
+    )
+  ) {
+    return "lock --upstream";
   }
   for (const [first, second] of [
     ["finding", "accept"],
@@ -799,6 +814,12 @@ function nextDirectory(
   return cwd === null ? null : `${cwd}/${target}`;
 }
 
+const gitContext = (ctx: BashContext): GitContext => ({
+  root: ctx.root,
+  cwd: ctx.cwd,
+  caller: ctx.caller,
+});
+
 /**
  * EN: Decision for a Bash command line under the rules of design 6.3, over all active bolts.
  * RU: Решение для командной строки Bash по правилам дизайна 6.3 для всех активных болтов.
@@ -807,8 +828,17 @@ export async function checkBash(
   command: string,
   ctx: BashContext,
 ): Promise<Decision> {
+  const localSettings = checkLocalSettingsAdd(command, {
+    root: ctx.root,
+    cwd: ctx.cwd,
+  });
+  if (localSettings.kind === "deny") {
+    return localSettings;
+  }
+  // EN: With no active bolt only the git rules apply.
+  // RU: Без активного болта действуют только правила git.
   if (ctx.views.length === 0) {
-    return ALLOW;
+    return checkGit(command, gitContext(ctx));
   }
   const parsed = parseCommandLine(command);
   const { role } = ctx.caller;
@@ -821,6 +851,13 @@ export async function checkBash(
     }
     ctx.warn(
       "aidlc-hook: the command cannot be parsed; the write guard covers only its parsable part\n",
+    );
+  }
+  // EN: A read-only role cannot run a line whose arithmetic text or open expansion may hide a command.
+  // RU: Роль только для чтения не может выполнять строку, арифметический текст или открытая подстановка которой может скрывать команду.
+  if (readOnly && parsed.isAmbiguous === true) {
+    return deny(
+      "arithmetic text or an open parameter expansion holding a git or gh word hides what runs; read-only roles may run only simple allowlisted commands",
     );
   }
   // EN: Pass 1 over the whole line: completion gate and human-only commands, whose messages take precedence.
@@ -838,6 +875,12 @@ export async function checkBash(
         );
       }
     }
+  }
+  // EN: Git rules (FR-16) after the messages of pass 1 and before the write guard.
+  // RU: Правила git (FR-16) после сообщений прохода 1 и до защиты записи.
+  const git = await checkGit(command, gitContext(ctx));
+  if (git.kind === "deny") {
+    return git;
   }
   // EN: Pass 2: write-like commands and the read-only allowlist, with the working directory tracked through `cd`.
   // RU: Проход 2: команды записи и список разрешенных команд, рабочий каталог отслеживается через `cd`.

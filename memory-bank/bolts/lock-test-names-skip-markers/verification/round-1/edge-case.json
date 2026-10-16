@@ -1,0 +1,240 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "a37d0573efd39a00061777655ab352afd1ed79a4",
+  "reviewed_tree": "1bf46dff67245b867a219647c5524961ab4c4727",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/config.ts",
+      "verdict": "reviewed",
+      "note": "DEFAULT_SKIP_PATTERNS extended; an explicit skip_patterns list still replaces the defaults (plan interface 1)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/config.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "reviewed",
+      "note": "snapshotTestFiles all-conditional branch and additiveViolations exemption traced. EC-2 (it.skip -> it.skipIf keeps one marker) holds: '.skip(' does not match inside '.skipIf('."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+      "verdict": "reviewed",
+      "note": "Regex-aware structure view traced for closeParen/argumentEnd/bodyRange/callback search. EC-1 division cases (`a / b`, `x) / 2`, `1 / 2`, `arr[0] / 2`) are not taken for regex starts. `++ /` and `-- /` and JSX `} />` are taken for regex starts, but no trigger with an unbalanced bracket count inside one line was found, so not reported."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-skip-markers.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-scan-regex.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/lock-command-warnings.test.ts",
+      "verdict": "reviewed",
+      "note": "AC-5: text warning lines compared with the JSON warnings message by message in order."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "skip-marker-relocation",
+      "rule": "conditional-skip-lock-markers#AC-1",
+      "title": "Moving a skipIf marker from one test to a locked test disables it silently",
+      "claim": "The skip-marker check compares only per-file counts, and the removal check exempts every name the new content marks as conditional, so a locked runner-listed test can be rewritten to skipIf/runIf without a violation when another skip marker is removed in the same epoch.",
+      "trigger": "Locked epoch (runner): `it(\"a\")`, `it(\"b\")`, `it.skipIf(cond)(\"c\")` with c not listed, skip_markers 1, tests [a, b]. New epoch: `it(\"a\")`, `it.skipIf(true)(\"b\")`, `it(\"c\")`; runner lists [a, c]. Same applies to replacing an existing `it.skip(\"c\")` and to moving a test-level skipIf to `describe.skipIf` that encloses more tests.",
+      "impact": "A locked test of the oracle is disabled without a lock violation, which is the fail-open path AC-1 closes for the single-marker case. Requires an existing skip marker in the file; files with no markers are protected by the count. Would be high if files with conditional tests are common in the project.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 228,
+        "line_end": 250,
+        "symbol": "additiveViolations",
+        "snippet": "if (!after.tests.includes(test) && !exempt.includes(test)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:228-233",
+          "role": "missing-guard",
+          "note": "exempt covers any name conditional in the new content, including a name that was runner-listed (so not skipped) in the locked epoch. Guard: record the conditional names in the lock and exempt only names conditional in both epochs, e.g. `const exempt = namesSourceOf(after) === \"runner\" ? (conditionalNames.get(path) ?? []).filter((n) => (before.conditional_tests ?? []).includes(n)) : [];` with a skip-marker violation per newly conditional locked name."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:246",
+          "role": "sink",
+          "note": "Only the per-file count is compared: one marker removed and one added leaves the count equal."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:509",
+          "role": "source",
+          "note": "skip_markers is a substring count over the whole file."
+        },
+        {
+          "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:18",
+          "role": "spec",
+          "note": "So that a locked test cannot be disabled through skipIf/runIf without a lock violation."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "conditional-skip-lock-markers#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a locked test made conditional while another marker is removed is a violation\", async () => {\n  const content =\n    'it(\"a\", () => { expect(1).toBe(1); });\\n' +\n    'it.skipIf(true)(\"b\", () => { expect(2).toBe(2); });\\n' +\n    'it(\"c\", () => { expect(3).toBe(3); });\\n';\n  const outcome = await extend(content, { tests: [\"a\", \"b\"], skip_markers: 1 }, [\"a\", \"c\"]);\n  expect(outcome.violations).not.toEqual([]);\n  expect(outcome.violations.join(\"\\n\")).toContain(\"b\");\n});"
+      },
+      "recommendation": "Track conditional skips per test name rather than only per file count, so a locked runner-listed name that becomes conditional is a violation regardless of other markers in the file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "conditional-skip-lock-markers#AC-3",
+      "title": "All-conditional file with unresolved or aliased tests is still refused as runner-to-scan",
+      "claim": "The all-conditional branch requires at least one statically resolved test name, so a file whose conditionally skipped tests have placeholder titles (`it.each(...)(\"case %i\")`) or use an alias (`const itDb = it.runIf(env)`) falls back to `scan` and is refused as a runner-to-scan change.",
+      "trigger": "Epoch 1 locked with DB_URL set: runner lists `db > case 1`, `db > case 2` for `describe.runIf(process.env.DB_URL)(\"db\", () => { it.each([1, 2])(\"case %i\", ...) })`. Epoch 2 runs without DB_URL and the file changed: the listing omits the file, scan.tests is [] (title unresolved), allConditional is false, names_source becomes scan and the lock is refused with `names source changed from runner to scan on a changed file`.",
+      "impact": "The bolt owner gets the false refusal AC-3 was meant to remove and needs an amendment. Limited to all-conditional files whose tests are parameterized with placeholders or declared through an alias of a conditional `it`.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 112,
+        "line_end": 117,
+        "symbol": "snapshotTestFiles",
+        "snippet": "scan.tests.length > 0 &&"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:112-117",
+          "role": "missing-guard",
+          "note": "Guard: let the scanner report whether every test head (resolved or unresolved) is conditional, e.g. `const allConditional = listed !== undefined && !listed.has(path) && scanned.heads > 0 && scanned.heads === scanned.conditionalHeads;` and count heads of conditional suites/calls including unresolved titles."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:392-411",
+          "role": "source",
+          "note": "A test call with an unresolved title increments `unresolved` and is not pushed to `tests`, so it never reaches scan.tests or the conditional names."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:216-225",
+          "role": "sink",
+          "note": "runner -> scan on a changed file is a violation."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "conditional-skip-lock-markers#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"an all-conditional file with placeholder titles absent from the runner list keeps names_source runner\", async () => {\n  const content =\n    'describe.runIf(false)(\"db\", () => {\\n' +\n    '  it.each([1, 2])(\"case %i\", (n) => { expect(n).toBeGreaterThan(0); });\\n' +\n    '});\\n';\n  const outcome = await extend(content, { tests: [\"db > case 1\", \"db > case 2\"], skip_markers: 1 }, []);\n  expect(outcome.violations).toEqual([]);\n  expect(outcome.lock?.files[\"a.test.ts\"]?.names_source).toBe(\"runner\");\n});"
+      },
+      "recommendation": "Decide all-conditional on every test head the scanner sees, including unresolved titles, so the AC-3 exemption covers parameterized conditional tests; aliased conditional `it` can stay out of scope if documented.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "All-conditional files are locked with no test names, so removed tests go unnoticed",
+      "claim": "A file absent from the runner listing with only conditional tests was previously locked from the static scan with its names, and removing one of them was a `test removed` violation; it is now locked as runner with `tests: []`, so later removals are not detected by name, and a scan-to-runner transition on a changed file skips the name comparison.",
+      "trigger": "Lock epoch with scanned names [db > a, db > b] (names_source scan, e.g. epoch 1 had no list command or it failed) for `describe.runIf(process.env.DB_URL)(\"db\", ...)`. Next epoch: delete `it(\"b\")` and add one `expect` to a; the listing succeeds without the file, allConditional is true, the file becomes runner with tests [], the transition skips names, assertion count is unchanged: no violation. Same for two consecutive runner-[] epochs.",
+      "impact": "A locked test inside an environment-gated suite can be deleted with only the assertion count as a guard, which a compensating assertion defeats. Before the change the scan path detected it. Lower if such files are rare in the project; the plan prescribes `tests: []`, so the fix needs a decision.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 117,
+        "line_end": 117,
+        "symbol": "snapshotTestFiles",
+        "snippet": "const runnerNames = allConditional ? [] : listed?.get(path);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:117",
+          "role": "missing-guard",
+          "note": "Guard: keep the scanned conditional names, e.g. `const runnerNames = allConditional ? scan.tests : listed?.get(path);`, so the next epoch compares them (they stay exempt only while still conditional)."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/lock.ts:211-213",
+          "role": "sink",
+          "note": "comparable is false when the source changes, so scan -> runner skips the name check."
+        },
+        {
+          "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:57-60",
+          "role": "spec",
+          "note": "Plan interface 3 prescribes `tests: []` for this case."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "conditional-skip-lock-markers#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"removing a scanned test of an all-conditional file is a violation\", async () => {\n  const content =\n    'describe.runIf(false)(\"db\", () => {\\n' +\n    '  it(\"a\", () => { expect(1).toBe(1); expect(2).toBe(2); });\\n' +\n    '});\\n';\n  const outcome = await extend(content, { tests: [\"db > a\", \"db > b\"], skip_markers: 1, names_source: \"scan\" }, []);\n  expect(outcome.violations).toContain('a.test.ts: test removed \"db > b\"');\n});"
+      },
+      "recommendation": "Keep the names of an all-conditional file comparable across epochs (record the scanned names or keep the file on the scan source when the previous epoch was scan), so deleting a gated test stays a violation.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "skipIf with whitespace or a comment before `(` is conditional but not counted",
+      "claim": "The scanner treats `.skipIf\\s*(` / `.runIf\\s*(` as a conditional skip and exempts the test from the removal check, while skip markers are counted as the literal substrings `.skipIf(` / `.runIf(`, so `it.skipIf (true)(\"x\")` disables a locked test without any violation.",
+      "trigger": "Locked runner file with `it(\"x\")`, skip_markers 0; new content `it.skipIf (true)(\"x\", ...)` or `it.skipIf/**/(true)(\"x\", ...)`; runner omits x; x is in conditionalNames, so not reported as removed; count stays 0.",
+      "impact": "Fail-open path of AC-1 for unformatted test files. The plan records it as residual risk because formatted code never contains it; raise to medium if the target project's green gate does not run a formatter check over test files.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 509,
+        "line_end": 509,
+        "symbol": "scanTestFile",
+        "snippet": "skip_markers: countOccurrences(lexed.code, profile.skip_patterns),"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:237",
+          "role": "source",
+          "note": "JS_CONDITION = /^\\.(?:skipIf|runIf)\\s*\\(/ accepts whitespace (and blanked comments) before `(`."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:509",
+          "role": "missing-guard",
+          "note": "Guard: count on a view with whitespace before `(` collapsed, e.g. `countOccurrences(lexed.code.replace(/\\s+\\(/g, \"(\"), profile.skip_patterns)`, or count conditional heads found by jsTests."
+        },
+        {
+          "ref": "memory-bank/bolts/lock-test-names-skip-markers/vc-01-plan.md:113-114",
+          "role": "spec",
+          "note": "Residual risk accepted in the plan."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "conditional-skip-lock-markers#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"it.skipIf with a space before the parenthesis is a skip-marker violation\", async () => {\n  const outcome = await extend('it.skipIf (true)(\"x\", () => { expect(1).toBe(1); });\\n', { tests: [\"x\"], skip_markers: 0 }, []);\n  expect(outcome.violations).not.toEqual([]);\n});"
+      },
+      "recommendation": "Make the skip-marker count and the conditional detection agree on the same token rule.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `vitest list` omit tests whose skipIf condition holds (and keep `.skip` tests)? The findings on lock.ts assume the story statement that the runner lists none.",
+      "why_unresolved": "Running vitest list on a sample was not allowed under the memory limit; taken from the story and the existing tests."
+    },
+    {
+      "question": "Can a false regex start in the structure view (after `++`/`--`, or JSX `} />` followed by another `/` on the same line, since regexEnd reads raw content including string and comment slashes) blank an unbalanced `(` or `{` and truncate a suite body?",
+      "why_unresolved": "No realistic test-file line with an unbalanced bracket between the two slashes was found; not reported."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-skill-wiring-ordinal-cleanup-87d7fac1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "e9a74df5f8d8b3801035ab5cea680e8124d59f7e",
+  "reviewed_tree": "3c9b2ac3ea73a0e462616646eddf74cddfe5fe62",
+  "coverage": [
+    { "file": ".specsmd/aidlc/README.md", "verdict": "no-sink", "note": "directory-tree example text only; no instruction-like content aimed at reviewers or tools" },
+    { "file": ".specsmd/aidlc/memory-bank.yaml", "verdict": "no-sink", "note": "naming format/example/note strings; no executable or capability-bearing configuration changed" },
+    { "file": ".specsmd/aidlc/scripts/artifact-validator.cjs", "verdict": "no-sink", "note": "adds an ordinal regex rejection to naming checks and changes messages; checks are stricter, directory names only reach addResult messages" },
+    { "file": ".specsmd/aidlc/scripts/bolt-complete.cjs", "verdict": "no-sink", "note": "readBolt now joins process.argv[2] into BOLTS_DIR without the readdir lookup; ids containing '-' (including '../x-y') were already joined directly at base_commit, so the change only widens to dash-less ids; argv is trusted (precedent G3). findStoryFile narrowed from endsWith match to exact unit match, reducing surface. frontmatter intent/unit path joins predate the change and are not made reachable by it" },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-list.md", "verdict": "no-sink", "note": "example ids in skill text; no instructions that widen tool capability" },
+    { "file": ".specsmd/aidlc/skills/construction/navigator.md", "verdict": "no-sink", "note": "example ids in skill text" },
+    { "file": ".specsmd/aidlc/skills/inception/bolt-plan.md", "verdict": "no-sink", "note": "id format text; replaces git branch/ls-tree checks with `aidlc-git id check`, a read-only uniqueness check; no new write or network capability" },
+    { "file": ".specsmd/aidlc/skills/inception/intent-create.md", "verdict": "no-sink", "note": "id format text; references `aidlc-git id new`/`id check` only" },
+    { "file": ".specsmd/aidlc/skills/inception/story-create.md", "verdict": "no-sink", "note": "story naming text" },
+    { "file": ".specsmd/aidlc/skills/inception/units.md", "verdict": "no-sink", "note": "unit naming text" },
+    { "file": "CLAUDE.md", "verdict": "no-sink", "note": "section 4 id format rules only; no change to permissions, attribution or tool-use rules" },
+    { "file": "integrations/specsmd/test/vendored-ids-docs.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "integrations/specsmd/test/vendored-ids-scan.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests); spawnSync with fixed arguments in repository root" },
+    { "file": "integrations/specsmd/test/vendored-ids-scripts.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests); spawnSync of node with fixed script paths" },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "patch registry entry with target list and sha256 values; no fetch URL or executable hook added" },
+    { "file": "vendor/specsmd/patches/ordinal-ids-cleanup.patch", "verdict": "no-sink", "note": "patch mirrors the vendored changes reviewed above; no instruction-like text aimed at reviewers found" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does `aidlc-git id check` / `aidlc-git id new`, now referenced by the skills and CLAUDE.md, exist and stay read-only (no branch or ref creation) when run by inception roles?",
+      "why_unresolved": "The command implementation is not part of this diff; only its references were added here."
+    }
+  ]
+}

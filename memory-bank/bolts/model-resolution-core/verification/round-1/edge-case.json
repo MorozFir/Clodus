@@ -1,0 +1,263 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "f334614b7dadddc47063de46791e469b4af90ca0",
+  "reviewed_tree": "b1e4ebb5f7eeb6b9b36f3d89af5a557a7122dc4d",
+  "coverage": [
+    { "file": "integrations/specsmd/src/models/complexity/rubric.ts", "verdict": "reviewed", "note": "Missing block with risk flags drops the flags; design section 4 ('missing block -> level medium, source defaulted') allows it, not reported. Duplicate flags counted once per complexity-rubric EC-2." },
+    { "file": "integrations/specsmd/src/models/complexity/rubric.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/availability.ts", "verdict": "reviewed", "note": "Walk bounds, fail policy, unsupported tier without models (D9) and empty available_models (unavailable-model-fallback EC-2) handled." },
+    { "file": "integrations/specsmd/src/models/resolve/availability.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/bolt.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/constraints.ts", "verdict": "reviewed", "note": "min_tier equal to max_tier forces the tier (constraint-clamping EC-1); min above max is a ModelConfigError." },
+    { "file": "integrations/specsmd/src/models/resolve/constraints.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/errors.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/freeze.ts", "verdict": "reviewed", "note": "A stage missing from the frozen file falls through to live resolution; design section 5 ('if bolt has models/assignment.json with stage -> return frozen entry') allows it, not reported. Frozen entries ignore current personal availability; bolt-assignment-freeze AC-2 allows it, noted in unknowns." },
+    { "file": "integrations/specsmd/src/models/resolve/freeze.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/merge.ts", "verdict": "reviewed", "note": "Own-property lookups (Object.hasOwn) guard prototype stage keys." },
+    { "file": "integrations/specsmd/src/models/resolve/merge.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/resolve/test-helpers.ts", "verdict": "reviewed", "note": "test helper only" },
+    { "file": "integrations/specsmd/src/models/resolve/types.ts", "verdict": "reviewed", "note": "types only" },
+    { "file": "integrations/specsmd/testdata/models/resolve/agents/aidlc-implementer.md", "verdict": "reviewed", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/resolve/personal-unknown-stage.yaml", "verdict": "reviewed", "note": "fixture" },
+    { "file": "integrations/specsmd/testdata/models/resolve/personal-valid.yaml", "verdict": "reviewed", "note": "fixture" },
+    { "file": "memory-bank/bolts/model-resolution-core/bolt.md", "verdict": "skipped", "note": "bolt state document, no code paths" },
+    { "file": "memory-bank/bolts/model-resolution-core/vc-01-plan.md", "verdict": "skipped", "note": "plan document; read as spec input" },
+    { "file": "memory-bank/bolts/model-resolution-core/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan document" },
+    { "file": "memory-bank/bolts/model-resolution-core/vc-03-implementation-notes.md", "verdict": "skipped", "note": "implementation notes document" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate report, generated" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate report, generated" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/state.json", "verdict": "skipped", "note": "gate state, generated" },
+    { "file": "memory-bank/bolts/model-resolution-core/verification/test-lock.json", "verdict": "skipped", "note": "gate lock, generated" },
+    { "file": "memory-bank/intents/model-selection/units/model-resolution/construction-log.md", "verdict": "skipped", "note": "log document" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "constraint-clamping#AC-1",
+      "title": "Definition fallback returns a tier outside min_tier/max_tier without clamping",
+      "claim": "On the no-discovery path a verify.* stage returns fallback.tier from the catalogue default, skipping the computed clamp, so the reported tier can violate the stage bounds and the clamp note is lost.",
+      "trigger": "Project has no client profile (clients: {}), constraints.stages['verify.implementer'].min_tier: deep, catalogue default for verify.implementer is standard, role definition sets model: model-def; resolveStage(context, 'verify.implementer') returns tier 'standard' with notes [] although clamp computed 'deep' and 'clamped: standard -> deep (min_tier)' at resolve.ts:105.",
+      "impact": "The assignment and frozen file report a tier and derived effort below the project minimum for every verify.* role resolved before discovery, so project constraints do not hold on this path. Higher if model-delegation uses the tier or effort to launch the stage; lower if the definition path is accepted as exempt from constraints by decision.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+        "line_start": 173,
+        "line_end": 182,
+        "symbol": "resolveStage",
+        "snippet": "tier: fallback.tier,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:105", "role": "source", "note": "clamp is computed from the merged tier but not applied on the definition path" },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:174", "role": "missing-guard", "note": "const clamped = clampTier(fallback.tier, bounds); use clamped.tier and append clamped.note to notes (effort: catalogue effort unchanged or recomputed per D4)" },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:181", "role": "sink", "note": "only the dropped note survives; the clamp note is discarded" },
+        { "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:232", "role": "spec", "note": "property: resolved tier before fallback SHALL lie within the bounds" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "constraint-clamping#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"definition fallback respects min_tier\", () => {\n  const context = contextWith({\n    project: projectWith({\n      clients: {},\n      constraints: { stages: { [VERIFY_IMPLEMENTER]: { min_tier: \"deep\" } } },\n    }),\n  });\n  const result = resolveStage(context, VERIFY_IMPLEMENTER);\n  expect(result.source).toBe(\"definition\");\n  expect(result.tier).toBe(\"deep\");\n  expect(result.notes).toContain(\"clamped: standard -> deep (min_tier)\");\n});"
+      },
+      "recommendation": "Apply the stage bounds to the definition fallback tier and carry the clamp note, or record a decision that the definition path is exempt from tier constraints.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Non-mapping models block in bolt.md is silently ignored",
+      "claim": "readBoltModels treats a present but non-mapping `models` value (list, string, number) as absent and returns medium/defaulted with no pin, hiding a malformed block and a misplaced pin.",
+      "trigger": "bolt.md frontmatter `models: [{ pin: { tier: deep } }]` or `models: high`; readBoltModels(frontmatter) returns { complexity: { level: 'medium', source: 'defaulted' }, pin: null } without a ModelConfigError, while a non-mapping `models.complexity` or `models.pin` does raise 'must be a mapping'.",
+      "impact": "The bolt owner's pin and complexity level are dropped and the bolt runs on default tiers with no error; hidden error types: malformed YAML structure, wrong indentation of the models block. Lower if the frontmatter loader in the CLI bolt validates `models` as a mapping first.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/bolt.ts",
+        "line_start": 130,
+        "line_end": 133,
+        "symbol": "readBoltModels",
+        "snippet": "isRecord(frontmatter) && isRecord(frontmatter[\"models\"])"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/bolt.ts:131", "role": "source", "note": "non-record models collapses to undefined" },
+        { "ref": "integrations/specsmd/src/models/resolve/bolt.ts:134", "role": "missing-guard", "note": "const raw = isRecord(frontmatter) ? frontmatter[\"models\"] : undefined; if (raw !== undefined && raw !== null && !isRecord(raw)) issues.push({ path: \"models\", message: \"must be a mapping\" });" },
+        { "ref": "integrations/specsmd/src/models/resolve/bolt.ts:45", "role": "rule", "note": "the nested blocks already report 'must be a mapping'; the top block does not" },
+        { "ref": "memory-bank/standards/coding-standards.md:123", "role": "rule", "note": "Pattern: return errors (Go); typed `Error` classes with `cause` (TS)." }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"non-mapping models block is a validation error\", () => {\n  for (const models of [[{ pin: { tier: \"deep\" } }], \"high\", 3]) {\n    expect(() => readBoltModels({ models })).toThrow(ModelConfigError);\n  }\n});"
+      },
+      "recommendation": "Report a present `models` value that is not a mapping as a ModelConfigError issue at path `models`, consistent with the nested blocks.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-null",
+      "rule": null,
+      "title": "Frozen entries validated only for tier, effort and model before being returned as Assignment",
+      "claim": "readFrozenAssignment checks only tier, effort and model of each entry, and resolveStage spreads the entry as an Assignment, so missing or wrong client, stage, provenance, notes or complexity reach callers as undefined.",
+      "trigger": "models/assignment.json whose entry for 'construction.tdd.plan' is { \"tier\": \"standard\", \"effort\": \"medium\", \"model\": \"model-b\" } (hand edit or merge-conflict resolution); readFrozenAssignment accepts it and resolveStage returns an object with client, provenance and notes undefined; also an entry stored under key A whose `stage` field says B is accepted.",
+      "impact": "Downstream consumers (resolve CLI output, delegation using `client` to pick the executor profile, `notes.length`) get undefined fields or a TypeError instead of the exit-5 ModelConfigError the plan promises for an invalid file. Higher once model-delegation reads `client` from the frozen entry.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+        "line_start": 156,
+        "line_end": 156,
+        "symbol": "readFrozenAssignment",
+        "snippet": "return value as FrozenAssignment;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:114-122", "role": "missing-guard", "note": "checkEntry: also check entry.stage === key, checkString(entry.client), isRecord(entry.provenance), Array.isArray(entry.notes), isComplexity(entry.complexity?.level), and that value.bolt is a string" },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:90", "role": "sink", "note": "return { ...(frozenStages[stage] as Assignment), source: \"frozen\" };" },
+        { "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:241", "role": "spec", "note": "the frozen file is repository content and is validated before use" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "bolt-assignment-freeze#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"frozen entry missing assignment fields is invalid\", async () => {\n  const dir = await mkdtemp(join(tmpdir(), \"frozen-\"));\n  await mkdir(join(dir, \"models\"));\n  await writeFile(join(dir, ASSIGNMENT_FILE), JSON.stringify({\n    schema: ASSIGNMENT_SCHEMA, bolt: \"b\", created: \"2026-01-01T00:00:00.000Z\",\n    stages: { \"construction.tdd.plan\": { tier: \"standard\", effort: \"medium\", model: \"model-b\" } },\n  }));\n  expect(() => readFrozenAssignment(dir)).toThrow(ModelConfigError);\n});"
+      },
+      "recommendation": "Validate every Assignment field of a frozen entry (and the key/stage match) so an incomplete file fails with exit 5 instead of returning partial assignments.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": "bolt-assignment-freeze#AC-3",
+      "title": "Existence check and atomic write of assignment.json are not exclusive",
+      "claim": "freezeBolt checks existsSync before resolving all stages and writes later with writeAtomic (rename), so two concurrent freezes both pass the check and the later one silently replaces the first frozen file.",
+      "trigger": "Two bolt-start runs (two worktree sessions or a retried orchestrator step) call freezeBolt for the same boltDir without force; both see no file at freeze.ts:73, both resolve, both rename into place; the second returns success instead of exit 5.",
+      "impact": "A frozen assignment can be replaced without --force, against bolt-assignment-freeze AC-3; needs concurrent callers on the same bolt directory, which is uncommon.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/freeze.ts",
+        "line_start": 73,
+        "line_end": 73,
+        "symbol": "freezeBolt",
+        "snippet": "if (existsSync(file) && options.force !== true) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:108", "role": "sink", "note": "rename-based atomic write overwrites any file created since the check" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:73", "role": "missing-guard", "note": "without force, create the final file exclusively (link/rename-noreplace or open with flag 'wx' after writing the temp file) and map EEXIST to the same ModelConfigError" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "bolt-assignment-freeze#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make the no-force write exclusive at write time so the exists check cannot be bypassed by a concurrent freeze.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": null,
+      "title": "Definition model rejected by constraints reports 'run model discovery'",
+      "claim": "When the verify.* definition model is forbidden, not allowed or unavailable, resolveStage throws the discovery error, hiding the constraint that rejected the model and dropping its 'dropped:' reason.",
+      "trigger": "No client profile, role definition aidlc-implementer.md has model: model-def, project forbidden_models: [model-def]; resolveStage(context, 'verify.implementer') throws 'no discovered models for client client-a; run model discovery (model-setup)'.",
+      "impact": "The user runs discovery although the real cause is a project or personal list; misleading message only, exit code 3 stays correct.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+        "line_start": 184,
+        "line_end": 184,
+        "symbol": "resolveStage",
+        "snippet": "throw discoveryError(stage, clamp.tier, client);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:171", "role": "source", "note": "the rejection note of checkExplicitModel is discarded" },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:184", "role": "missing-guard", "note": "when fallback !== null but rejected, include `dropped: <model> (<list>)` in the ResolutionError message" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "layered-precedence-merge#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Name the list that rejected the definition model in the error, keeping the discovery hint for the case without a usable definition.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-empty",
+      "rule": "layered-precedence-merge#EC-2",
+      "title": "Pin with empty stages list is accepted and applies to no stage",
+      "claim": "readPinStages accepts `stages: []`, and mergeStage then applies the pin to no stage, so a pin the owner set has no effect and no error is reported.",
+      "trigger": "bolt.md `models.pin: { tier: deep, stages: [] }`; readBoltModels accepts it and mergeStage computes pinApplies false for every stage.",
+      "impact": "The pin is a silent no-op; small harm since the owner wrote an empty list, but nothing tells them.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/bolt.ts",
+        "line_start": 105,
+        "line_end": 108,
+        "symbol": "readPinStages",
+        "snippet": "if (!Array.isArray(value)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/merge.ts:55", "role": "sink", "note": "includes on an empty list is always false" },
+        { "ref": "integrations/specsmd/src/models/resolve/bolt.ts:105", "role": "missing-guard", "note": "if (!Array.isArray(value) || value.length === 0) issues.push({ path, message: \"must be a non-empty list of stage keys\" })" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "layered-precedence-merge#EC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Reject an empty pin stage list, or document that it disables the pin.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Pin and frozen model ids accept a leading '-' that the definition path rejects",
+      "claim": "readDefinitionModel rejects model ids starting with '-', but the pin (readPin) and frozen entries (checkEntry) rely on checkModelId, whose MODEL_ID_PATTERN /^[A-Za-z0-9._:/@-]+$/ accepts a leading '-'.",
+      "trigger": "bolt.md `models.pin: { model: \"--dangerous\" }` or a frozen entry with \"model\": \"-x\"; both validate and resolveStage returns the id as the model.",
+      "impact": "The id reaches the executor argument array (`--model <model>`) of model-delegation and can be parsed as an option; harm depends on how delegation builds arguments (security role to assess).",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/bolt.ts",
+        "line_start": 91,
+        "line_end": 91,
+        "symbol": "readPin",
+        "snippet": "checkModelId(value[\"model\"], at(path, \"model\"), issues);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:62", "role": "rule", "note": "!model.startsWith(\"-\") && guard exists only on the definition path" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:10", "role": "source", "note": "pattern allows '-' as first character" },
+        { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:121", "role": "missing-guard", "note": "reject ids starting with '-' here and in readPin (or in checkModelId)" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Apply one model-id rule on every entry path, including the leading '-' rejection.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a leading '-' model id from the pin or frozen file reach an executor argument array as an option (argument injection)?",
+      "why_unresolved": "The delegation code is in a later bolt; overlap with the security role, reported here only as an inconsistent guard."
+    },
+    {
+      "question": "Should a frozen entry whose model is now in the person's unavailable_models (frozen file committed by another developer) be returned unchanged?",
+      "why_unresolved": "bolt-assignment-freeze AC-2 requires the frozen entry despite changed personal settings, while unavailable-model-fallback AC-4 says the resolved model is never unavailable for the person; the stories conflict for shared bolts and need a human decision."
+    },
+    {
+      "question": "Is the definition fallback meant to ignore project, pin and personal tier/effort layers entirely (effort provenance always 'catalogue' even when it came from tier_effort)?",
+      "why_unresolved": "Plan D7 fixes tier/effort from the catalogue but does not mention constraints or provenance of a tier_effort-derived effort inside stageDefault."
+    }
+  ]
+}

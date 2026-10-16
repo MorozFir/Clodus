@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 3,
+  "finding": "f-be8194e0c0a4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:115-118",
+      "note": "rev-list --merges --parents over the whole target history lists every reachable merge, including M1 reached through the second parent of M2"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:122-125",
+      "note": "integrated whenever the tip equals any non-first parent of any such merge; nothing checks that the tip is the branch's own work or lies off the target mainline"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:174-177",
+      "note": "topic target is the remote base, stage target the topic branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:116",
+      "note": "topic branch is created at the remote base tip, so its tip stays D0 until the first own commit"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:210",
+      "note": "stage branches are created at the topic tip, same pattern for operations"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/report-git-status.md:22",
+      "note": "AC-1 requires each branch to be listed with state integrated, unmerged or missing"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a fresh topic branch whose tip D0 is the second parent of some merge M1 that later reaches origin/dev reads integrated. isMergedBy lists every merge reachable from the target with its parents (status.ts:115-118) and returns true when the tip appears among any non-first parent (status.ts:122-125), and start.ts:116 leaves the topic tip at the base tip D0, so M1 = merge(other-tip, D0) reachable through M2 = merge(D0, M1) makes the untouched topic read integrated. That is a wrong state under report-git-status AC-1 for a branch with no own work, on an ordinary dev-sync history, and medium fits a status-only misreport."
+}

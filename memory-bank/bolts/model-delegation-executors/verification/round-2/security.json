@@ -1,0 +1,78 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-delegation-executors",
+  "round": 2,
+  "role": "security",
+  "base_commit": "901c17b4d3abb941728ba2685e33422b2431acef",
+  "reviewed_tree": "fb43571168b5cd94eb7e604d44ae6c1792750e74",
+  "coverage": [
+    {"file": "integrations/specsmd/src/hook/agent-rules.ts", "verdict": "no-sink", "note": "Agent guard: model-controlled subagent_type/model/effort; non-catalogue stage allows by design (D8), load/resolve errors deny, mismatched model/effort deny, updatedInput spreads caller fields then overwrites model/effort so the caller cannot override them"},
+    {"file": "integrations/specsmd/src/hook/hook-cli.ts", "verdict": "candidate", "note": "prints updateDocument for kind update; see output.ts finding"},
+    {"file": "integrations/specsmd/src/hook/output.ts", "verdict": "candidate", "note": "updateDocument emits permissionDecision allow together with updatedInput"},
+    {"file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "no-sink", "note": "Agent branch is fail-closed (internal error denies); write/Bash guards unchanged for other tools"},
+    {"file": "integrations/specsmd/src/hook/types.ts", "verdict": "no-sink", "note": "additive Decision union member only"},
+    {"file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "no-sink", "note": "command registration only"},
+    {"file": "integrations/specsmd/src/models/delegate/types.ts", "verdict": "no-sink", "note": "types and error class only"},
+    {"file": "integrations/specsmd/src/models/delegate/executor.ts", "verdict": "no-sink", "note": "probe runs fixed argv arrays through exec without a shell, 5 s timeout; orca JSON only drives a boolean"},
+    {"file": "integrations/specsmd/src/models/delegate/orca.ts", "verdict": "no-sink", "note": "agent/model/effort from repository config checked against MODEL_ID_PATTERN and leading dash; spec is always an absolute path (join from root or resolve), so it cannot be read as an option; argv array, no shell"},
+    {"file": "integrations/specsmd/src/models/delegate/delegate.ts", "verdict": "no-sink", "note": "bolt id validated by checkBoltId through resolveForCommand/loadBolt before the brief path is joined; --spec comes from the same user who runs the command (no boundary); exec without shell"},
+    {"file": "integrations/specsmd/src/models/delegate/command.ts", "verdict": "no-sink", "note": "CLI wiring; prints decision to the invoking user only"},
+    {"file": "integrations/specsmd/src/hook/agent-rules-extra.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/hook/agent-rules.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/hook/pre-tool-use-agent.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/models/delegate/delegate-extra.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/models/delegate/executor.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/models/delegate/orca.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/src/models/delegate/test-helpers.ts", "verdict": "no-sink", "note": "test helper only"},
+    {"file": "integrations/specsmd/test/models-e2e/delegation.test.ts", "verdict": "no-sink", "note": "test only"},
+    {"file": "integrations/specsmd/test/models-e2e/hook-agent.test.ts", "verdict": "no-sink", "note": "test only"}
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {"id": "f-06f095403e22", "state": "resolved", "evidence": "integrations/specsmd/src/models/delegate/delegate.ts:152-156 takes the first non-empty trimmed stderr line"},
+    {"id": "f-196e8c0b7d07", "state": "resolved", "evidence": "integrations/specsmd/src/models/delegate/delegate.ts:61-65 probes only when descriptor.executor_kinds includes orca"},
+    {"id": "f-2a5befbc2a6f", "state": "resolved", "evidence": "behaviour kept and D8 amended by D11 (vc-01-plan.md:247-252); integrations/specsmd/src/hook/agent-rules.ts:109-117 denies a different effort with or without model, locked by agent-rules-extra.test.ts:28"},
+    {"id": "f-2e678f24d980", "state": "resolved", "evidence": "integrations/specsmd/test/models-e2e/hook-agent.test.ts:26-50 runs runHook pre-tool-use and asserts updatedInput with model and client effort (D12)"},
+    {"id": "f-5659302e4c78", "state": "still-present", "evidence": "accepted/deferred (D14); integrations/specsmd/src/models/delegate/executor.ts:221-228 still throws for explicit executor orca when unreachable, AC-2 wording unchanged"},
+    {"id": "f-e3eb20bd0ea2", "state": "resolved", "evidence": "integrations/specsmd/src/models/delegate/delegate.ts:45-47 rejects empty or blank --spec with ModelsInputError"},
+    {"id": "f-e6e26d187fc2", "state": "resolved", "evidence": "integrations/specsmd/src/hook/agent-rules.ts:87-89 deny reason names model and effort of each bolt"}
+  ],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Agent guard completion answers permissionDecision allow, skipping permission rules",
+      "claim": "When the Agent guard fills in model/effort it prints permissionDecision \"allow\" with updatedInput, which in Claude Code bypasses the permission system, so a user ask rule on Agent calls of aidlc-* roles is no longer consulted.",
+      "trigger": "A user configures an ask (or deny) permission rule for Agent / a specific aidlc-* subagent; while a bolt is active the session calls Agent with subagent_type aidlc-implementer and no model; checkAgentCall returns kind update (agent-rules.ts:123-130), hook-cli prints updateDocument (hook-cli.ts:68) with permissionDecision allow (output.ts:28) and the call runs without the prompt.",
+      "impact": "The model can launch aidlc-* subagents that the user wanted to confirm; the subagents keep their own tool guards, so impact is limited to bypassing the confirmation. Raised if deny rules are also skipped by hook allow in the deployed client version; lowered to info if the client still evaluates ask/deny rules after a hook allow, or if the matcher never includes Agent (D9 deferral).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/output.ts",
+        "line_start": 22,
+        "line_end": 31,
+        "symbol": "updateDocument",
+        "snippet": "permissionDecision: \"allow\","
+      },
+      "evidence": [
+        {"ref": "integrations/specsmd/src/hook/agent-rules.ts:123-130", "role": "source", "note": "model-initiated Agent call without model/effort produces an update decision"},
+        {"ref": "integrations/specsmd/src/hook/hook-cli.ts:67-68", "role": "sink", "note": "update decision printed as updateDocument"},
+        {"ref": "integrations/specsmd/src/hook/output.ts:28", "role": "missing-guard", "note": "fixed allow; the completion could use permissionDecision ask (supported with updatedInput) or leave the decision to the permission system"}
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "subagent-model-guard-hook#AC-1",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Make the model completion not widen permissions: emit updatedInput without overriding a user ask/deny rule (for example permissionDecision ask when a rule may apply, or confirm the client keeps evaluating permission rules after a hook allow) and record the decision.",
+      "needs_decision": true,
+      "attack": {"attacker": "the model of the main session (precedent G4: capability gate)", "gain": "launch aidlc-* subagents without the confirmation the user configured"}
+    }
+  ],
+  "unknowns": [
+    {"question": "Does the deployed Claude Code version still evaluate ask/deny permission rules for a tool call after a PreToolUse hook returns permissionDecision allow with updatedInput?", "why_unresolved": "Client behaviour is outside the repository; it decides whether the output.ts finding is real."},
+    {"question": "The PreToolUse matcher in .claude/settings.json is Edit|Write|MultiEdit|NotebookEdit|Bash, so the Agent guard does not run yet; is the wiring bolt model-delegation-aidlc-wiring guaranteed to add Agent before the guard is relied on?", "why_unresolved": "Deferred by D9 to another bolt; the settings file is outside this diff."},
+    {"question": "Does Orca's worker-start treat --agent as a fixed profile name or as an executable to run? A cloned repository's catalogue sets orca_agent (MODEL_ID_PATTERN allows values like sh or /tmp/x).", "why_unresolved": "Orca CLI semantics are outside the repository; if --agent can name an arbitrary binary, repository config would reach process execution (untrusted-repo-config)."}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "orca-live-check-smoke-ba4ddd98",
+  "round": 1,
+  "finding": "f-70aa239b13f8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:315-322",
+      "note": "When the work branch is missing, recordedIntegration decides the branch-gone result with no check of whether the record is committed"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:180-201",
+      "note": "readBoltRecord(topic.worktree, ...) reads the file from disk; only the ancestry of the recorded commit is checked, not the commit state of the record file"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:432-453",
+      "note": "The branch-gone branch returns the already-integrated result (exit 0) right away, without calling assertRecordCommitted"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:519-520",
+      "note": "The rerun path with the branch still present calls assertRecordCommitted before reporting"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:314-329",
+      "note": "assertRecordCommitted refuses when the state or log file of the record shows as pending in git status of the topic worktree"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the new branch-gone return checks that the integration record is committed in the topic, as the branch-present rerun path does. integrate-resolve.ts:315-322 reads the record from the topic working tree and checks only ancestry, and integrate.ts:432-453 returns exit 0 before the assertRecordCommitted call that integrate.ts:520 applies on the other path. A record that exists only as an uncommitted file therefore gets reported as a completed integration; plan EC-2 describes only the committed state, so the low severity, which reflects how rare this state is, fits."
+}

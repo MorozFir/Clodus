@@ -34,6 +34,7 @@ export function parseHookInput(source: string): HookInput {
     throw new HookInputError("stdin must be a JSON object");
   }
   const toolInput = raw["tool_input"];
+  const transcript = text(raw["agent_transcript_path"]);
   return {
     event: text(raw["hook_event_name"]),
     toolName: text(raw["tool_name"]),
@@ -43,5 +44,6 @@ export function parseHookInput(source: string): HookInput {
     agentType: text(raw["agent_type"]),
     stopHookActive: raw["stop_hook_active"] === true,
     source: text(raw["source"]),
+    ...(transcript === undefined ? {} : { agentTranscriptPath: transcript }),
   };
 }

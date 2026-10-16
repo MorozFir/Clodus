@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 114
-- **Generated**: 114
-- **Last updated**: 2026-10-10T13:00:00Z
+- **Total stories**: 221
+- **Generated**: 221
+- **Last updated**: 2026-10-14T15:48:16Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -107,19 +107,171 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **intent-status-closure.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): consistent status hierarchy and the review record in every bolt - Must
 - [x] **inception-construction-closure.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): construction closure section in the inception log - Must
 
+## model-selection
+
+### model-selection / model-config
+
+- [x] **built-in-stage-catalogue.md** ✅ GENERATED (model-config, bolt `model-config-catalog`): a built-in catalogue `.specsmd/aidlc/model-catalog.yaml` of AI-DLC stage keys with default tier, complexity ma... - Must
+- [x] **catalogue-coverage-check.md** ✅ GENERATED (model-config, bolt `model-config-catalog`): a test that every stage used by AI-DLC agent definitions, skills and bolt types is in the catalogue and every ... - Must
+- [x] **client-profiles.md** ✅ GENERATED (model-config, bolt `model-config-schema`): client profiles that map each tier to ordered candidate models and abstract effort to client effort values - Must
+- [x] **local-settings-commit-guard.md** ✅ GENERATED (model-config, bolt `model-config-schema`): the personal settings file to stay out of git - Must
+- [ ] **local-settings-pre-commit.md** (model-config, bolt `model-config-local-precommit`): pre-commit hook refuses commits that stage the personal settings file - Must
+- [x] **personal-settings-file.md** ✅ GENERATED (model-config, bolt `model-config-schema`): a git-ignored `memory-bank/model-selection.local.yaml` with my client, executor, available/unavailable models ... - Must
+- [x] **project-rules-file.md** ✅ GENERATED (model-config, bolt `model-config-schema`): a committed `memory-bank/model-selection.yaml` (`aidlc-models/v1`) with client overrides, stage overrides, con... - Must
+- [x] **tier-effort-scales.md** ✅ GENERATED (model-config, bolt `model-config-schema`): ordered tier, effort and complexity scales with comparison helpers - Must
+
+### model-selection / model-resolution
+
+- [x] **model-discovery-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): `aidlc-models discover --client <id> [--candidates <file>] [--probe] [--personal]` - Must
+- [x] **availability-probe.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): an optional probe of each candidate model with one minimal non-interactive call of the client - Must
+- [x] **personal-availability-discovery.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): `discover --personal --probe` to write my available and unavailable models into my local file - Must
+- [x] **discovery-staleness-check.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): `doctor` to warn about stale discovery and unknown models - Should
+- [x] **bolt-assignment-freeze.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): the assignment of every stage of a bolt frozen at bolt start - Must
+- [x] **complexity-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): `aidlc-models complexity --bolt <id> [--risk <flags>] [--set <level> --reason <text>]` writing the `models.com... - Must
+- [x] **complexity-rubric.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): a deterministic rubric that turns the upstream complexity block and risk flags into `low|medium|high` - Must
+- [x] **constraint-clamping.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): project constraints applied after the merge so that personal settings cannot bypass them - Must
+- [x] **doctor-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): `aidlc-models doctor [--client]` printing the effective table of every built-in stage and complexity level - Must
+- [x] **layered-precedence-merge.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): tier, effort and model merged from catalogue, project, bolt pin and personal layers with per-field provenance - Must
+- [x] **legacy-executor-pin.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): the informal `executor: <model>` field read as a bolt pin and superseded by `models.pin` - Should
+- [x] **resolve-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): `aidlc-models resolve --stage <key> [--bolt <id>] [--client <id>] --json` - Must
+- [x] **unavailable-model-fallback.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): a valid model from another tier, or an explicit refusal, when none of my tier's candidates is available - Must
+
+### model-selection / model-delegation
+
+- [x] **init-model-discovery-step.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): a model discovery step in `project-init`, a re-runnable `model-setup` skill and a personal discovery offer on ... - Must
+- [x] **bolt-model-summary.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): a model usage summary table in `bolt.md` on completion - Should
+- [x] **bolt-plan-complexity-step.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): bolt planning to compute and show the complexity level of each bolt - Must
+- [x] **construction-stage-delegation.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): construction to freeze the assignment at bolt start and run each stage on its resolved executor - Must
+- [x] **cost-quality-report.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): `aidlc-models report [--bolt|--intent] [--baseline <tier>]` - Should
+- [x] **delegation-e2e-scenarios.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): end-to-end tests of delegation with a stub `orca` and a fixture repository - Must
+- [x] **executor-selection.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): the executor of a delegated stage chosen as Orca worker, native subagent or session - Must
+- [x] **orca-worker-launch.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): `aidlc-models delegate --stage --bolt --dry-run` returning the exact Orca argument array - Must
+- [x] **project-model-rules-wiring.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): initial project rules for Clodus and the hook matcher wired - Must
+- [x] **run-record-log.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): an append-only `model-runs.jsonl` per bolt (and per intent for inception) written by `aidlc-models record` - Must
+- [x] **session-model-recommendation.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): master, inception and operations agents to show the recommended model of the current interactive stage when it... - Should
+- [x] **subagent-model-guard-hook.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): the pre-tool-use hook to enforce the resolved model and effort of `aidlc-*` roles spawned with `Agent` - Must
+- [x] **subagent-usage-capture.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): token usage of a finished `aidlc-*` subagent captured by the subagent-stop hook - Should
+- [x] **verification-loop-role-models.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): the tdd-verified bolt type to spawn each role with its resolved model and effort and record each run - Must
+
+### model-selection / model-selection-docs
+
+- [x] **measurement-procedure.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): a documented procedure to measure cost and quality against the all-`deep` baseline on a reference bolt set - Should
+- [x] **model-configuration-reference.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): a reference of every key of the three configuration files and the CLI - Must
+- [x] **model-selection-guide.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): a bilingual guide to tiers, effort, layers, complexity and delegation - Must
+- [x] **readme-model-selection.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): README.md and README.ru.md to mention model selection and link the guide - Must
+
 ---
+
+## git-workflow-87d7fac1
+
+### git-workflow-87d7fac1 / git-cli
+
+- [x] **cli-entrypoint-and-exit-codes.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): an `aidlc-git` binary with subcommand dispatch, `--json`, logging and a dedicated exit-code table - Must
+- [x] **git-config-schema.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): `memory-bank/git.yaml` (`aidlc-git/v1`) loaded, validated and merged with defaults - Must
+- [x] **generate-hashed-ids.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): `aidlc-git id new` to generate intent and bolt ids per R10 - Must
+- [x] **check-id-uniqueness.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): `aidlc-git id check` to report whether an id is free, taken or not fully checked - Must
+- [x] **build-and-validate-branch-names.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): one function that builds branch names from ids and one pattern that validates any name - Must
+- [x] **validate-commit-messages.md** ✅ GENERATED (git-cli, bolt `git-cli-foundation-87d7fac1`): one validator of commit messages - Must
+- [x] **worktree-provider-orca-git.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): worktrees created through Orca with a git fallback and verified after creation - Must
+- [x] **start-topic-branch.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-git topic start` to create the topic branch, its worktree and the inception branch and worktree - Must
+- [x] **start-stage-and-bolt-branches.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-git bolt start <bolt-id>` and `stage start --stage inception|operations` - Must
+- [x] **record-git-state.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `git:` blocks in `requirements.md` and `bolt.md` and git events in the logs - Must
+- [x] **gate-init-base-commit.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-gate init` to use `git.base_commit` of `bolt.md` - Must
+- [x] **report-git-status.md** ✅ GENERATED (git-cli, bolt `git-cli-worktrees-87d7fac1`): `aidlc-git status [--intent <id>]` - Must
+- [x] **render-message-templates.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): templates for stage, completion, inception and integration commits and MR/PR bodies - Must
+- [x] **commit-stage-artifacts.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git commit --intent <id> --stage <stage> [--bolt <id>] --summary <text>` - Must
+- [x] **integrate-work-branch.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git integrate --intent <id> (--stage <stage> | --bolt <id>)` - Must
+- [x] **status-worktree-sources.md** ✅ GENERATED (git-cli, bolt `git-cli-commits-87d7fac1`): `aidlc-git status` reads `git:` blocks from all worktrees and work-branch tips - Must
+- [x] **deferred-findings-git-cli.md** ✅ GENERATED (git-cli, bolt `git-cli-hardening-87d7fac1`): findings deferred by the git-cli bolts fixed before intent finish - Must
+- [x] **finish-intent-gate.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git intent finish <intent-id>` to refuse an incomplete intent and prepare the MR/PR to `dev` - Must
+- [x] **prepare-and-publish-pr.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git pr prepare` and `aidlc-git publish --confirm` - Must
+- [x] **release-and-hotfix-flow.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `release start|finish` and `hotfix start|finish` - Should
+- [x] **init-git-config.md** ✅ GENERATED (git-cli, bolt `git-cli-delivery-87d7fac1`): `aidlc-git config init` to write a validated `memory-bank/git.yaml` including the `commit:` rules - Must
+
+### git-workflow-87d7fac1 / git-guards
+
+- [x] **protected-branch-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to block writes to `main` and `dev` - Must
+- [x] **branch-name-and-force-push-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to block non-conforming branch names and force pushes - Must
+- [x] **commit-message-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): the Bash guard to check inline commit messages - Must
+- [x] **human-only-publish-guard.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): `aidlc-git publish`, raw `git push` and `gh pr create` to be human-only - Must
+- [x] **commit-message-cleanup-modes.md** ✅ GENERATED (git-guards, bolt `git-guards-bash-rules-87d7fac1`): commit messages validated after the cleanup git applies in the calling context - Must
+- [x] **repository-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): tracked `commit-msg`, `pre-commit` and `pre-push` hooks - Must
+- [x] **install-git-hooks.md** ✅ GENERATED (git-guards, bolt `git-guards-repo-hooks-87d7fac1`): `aidlc-git hooks install|uninstall|status` - Must
+
+### git-workflow-87d7fac1 / git-skill-wiring
+
+- [x] **replace-ordinal-examples.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-ordinal-cleanup-87d7fac1`): no ordinal id example in the materialized flow - Must
+- [x] **reject-numeric-ids-in-scripts.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-ordinal-cleanup-87d7fac1`): `bolt-complete.cjs` and `artifact-validator.cjs` to reject numeric ids - Must
+- [x] **hashed-id-rules-in-project-docs.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-ordinal-cleanup-87d7fac1`): `CLAUDE.md` section 4, `memory-bank.yaml` naming and the id instructions of skills to describe R10 - Must
+- [x] **wire-inception-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in inception skills - Must
+- [x] **wire-construction-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in construction skills and `bolt-complete.cjs` - Must
+- [x] **wire-operations-and-master-skills.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): fixed `aidlc-git` calls in operations and master skills - Must
+- [x] **wire-project-init-commit-rules.md** ✅ GENERATED (git-skill-wiring, bolt `git-skill-wiring-skills-87d7fac1`): `master/project-init` to ask for the commit rules and call `aidlc-git config init` - Must
+
+### git-workflow-87d7fac1 / git-workflow-docs
+
+- [x] **git-workflow-guide.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a guide of the git lifecycle of an intent - Must
+- [x] **git-cli-reference.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a reference of every `aidlc-git` command and `git.yaml` key - Must
+- [x] **git-hooks-installation-guide.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): a guide for the guard rules and repository hooks - Must
+- [x] **readme-git-workflow.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-docs-guides-87d7fac1`): README sections for the git workflow and id format - Must
+- [x] **intent-finish-clean.md** ✅ GENERATED (git-workflow-docs, bolt `git-workflow-finish-fixes-87d7fac1`): `aidlc-git intent finish` passes for this intent - Must
+## gate-checkpoint-reject-eaffd9bd
+
+### gate-checkpoint-reject-eaffd9bd / checkpoint-reject
+
+- [x] **reject-tests-checkpoint.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `aidlc-gate checkpoint --name tests --reject` to reopen test authoring - Must
+- [x] **reject-plan-and-report-checkpoints.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --name plan|report --reject` to record a rejection without changing the phase - Must
+- [x] **record-checkpoint-rejection.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): every rejection recorded in the loop state history and reflected by `status` and `next` - Must
+- [x] **guard-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-gate-eaffd9bd`): `checkpoint --reject` to be human-only - Must
+- [x] **document-checkpoint-reject.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-docs-eaffd9bd`): the bolt type definition and the loop guides to describe the reject command - Must
+- [x] **configurable-gate-command-timeout.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-command-timeout-eaffd9bd`): the command timeout of the red and green gates configurable - Must
+- [x] **root-vitest-config.md** ✅ GENERATED (checkpoint-reject, bolt `checkpoint-reject-vitest-root-eaffd9bd`): gate test commands run from the root collect only the package tests - Must
+
+## gate-upstream-relock
+
+### gate-upstream-relock / upstream-relock
+
+- [x] **upstream-lock-epoch.md** (upstream-relock, bolt `upstream-relock-lock-kind`): `lock --upstream` epoch, acceptance rules, guard, schema - Must
+- [x] **document-upstream-relock.md** (upstream-relock, bolt `upstream-relock-docs`): procedure and rules in the verification guide - Must
+
+## git-workflow-followups-ba4ddd98
+
+### git-workflow-followups-ba4ddd98 / bash-guard-hardening
+
+- [x] **guard-parsing-deferred-findings.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): every deferred finding of the Bash guard and repository hooks closed or accepted with a test - Must
+- [x] **hook-mode-umask.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-parsing-ba4ddd98`): the hook file mode test passes with any checkout umask - Must
+- [x] **ambiguous-paren-fail-closed.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-ambiguous-parens-ba4ddd98`): git commands hidden in ambiguous `((` constructs are denied - Must
+- [x] **arith-substitution-scan.md** ✅ GENERATED (bash-guard-hardening, bolt `bash-guard-hardening-arith-substitution-ba4ddd98`): arithmetic text is scanned the way bash reads it - Must
+
+### git-workflow-followups-ba4ddd98 / gate-report-history
+
+- [x] **gate-report-attempt-numbers.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): gate report files never overwritten after resume - Must
+- [x] **checkpoint-reject-followups.md** ✅ GENERATED (gate-report-history, bolt `gate-report-history-attempts-ba4ddd98`): the findings deferred by bolt checkpoint-reject-gate-eaffd9bd fixed - Must
+
+### git-workflow-followups-ba4ddd98 / orca-live-check
+
+- [x] **orca-provider-live-smoke.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): the Orca provider checked against a live runtime - Must
+- [x] **inception-commit-paths.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-smoke-ba4ddd98`): inception stage commit includes the planned bolts and the story index - Must
+- [x] **bolt-complete-launcher.md** ✅ GENERATED (orca-live-check, bolt `orca-live-check-launcher-ba4ddd98`): `bolt-complete.cjs` finds `aidlc-git` of this repository without PATH setup - Must
+
+## gate-stability-scope-e4146226
+
+### gate-stability-scope-e4146226 / stability-scope
+
+- [ ] **stability-bolt-tests.md** (stability-scope, bolt `stability-scope-bolt-tests-e4146226`): stability reruns the planned and finding-linked tests of the bolt - Must
+- [ ] **document-stability-scope.md** (stability-scope, bolt `stability-scope-docs-e4146226`): stability set in the verification guide - Must
 
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 76
+- **Generated**: 221
 - **In Progress**: 0
-- **Completed**: 76
+- **Completed**: 144
 
 ## Stories by Priority
 
-- **Must**: 63
-- **Should**: 13
+- **Must**: 198
+- **Should**: 23
 
 ## researcher-agent
 
@@ -181,3 +333,16 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 - [ ] **readme-researcher-section.md** ✅ GENERATED (researcher-docs, bolt `researcher-docs-guide`): a researcher section in `README.md` and `README.ru.md` - Must
 - [ ] **researcher-docs-bilingual.md** ✅ GENERATED (researcher-docs, bolt `researcher-docs-guide`): documentation in `docs/en/research/` and `docs/ru/research/` - Must
+
+## gate-test-scan-each
+
+### gate-test-scan-each / lock-test-names
+
+- [x] **runner-listed-lock-names.md** (lock-test-names, bolt `lock-test-names-runner-list`): the lock records the names the runner lists - Must
+- [x] **lock-names-source-fallback.md** (lock-test-names, bolt `lock-test-names-runner-list`): static fallback with `names_source` and `unresolved_titles` - Must
+- [x] **additive-check-name-source.md** (lock-test-names, bolt `lock-test-names-runner-list`): names compared only within the same source - Must
+- [x] **go-dynamic-subtest-names.md** (lock-test-names, bolt `lock-test-names-go-subtests`): table-driven Go subtests locked with runner names - Must
+- [x] **unreported-locked-tests-signal.md** (lock-test-names, bolt `lock-test-names-unreported-signal`): `unreported_tests` in the green report - Must
+- [x] **conditional-skip-lock-markers.md** (lock-test-names, bolt `lock-test-names-skip-markers`): conditional skips as skip markers, regex-aware suite bounds - Must
+- [x] **go-subtest-owner-ranges.md** (lock-test-names, bolt `lock-test-names-go-helpers`): Go helpers per package, owner ranges, runs without subtests - Must
+- [x] **document-lock-test-names.md** (lock-test-names, bolt `lock-test-names-docs`): verification guides and `verification.yaml` - Must

@@ -1,0 +1,161 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-local-precommit",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "7dd2c00894f15ae00c21b74cc02d530e57459f74",
+  "reviewed_tree": "a738efb616397ee9edbf094310ea851b16612984",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "reviewed",
+      "note": "Paths walked: diff status 0 / non-zero / exec throw (timeout, output limit, spawn), empty staged list, exact and case-folded match, control-character path (printable, unreachable for a matching path), unborn branch, detached HEAD, GIT_INDEX_FILE pass-through, rename/copy/type-change/unmerged entries (kept by --diff-filter=d), deletion-only (AC-3). A letter-case variant passing when core.ignorecase is false or unset is planned behavior (vc-01-plan.md derived situation 6) and is not reported."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts",
+      "verdict": "reviewed",
+      "note": "Read for the situations the tests already pin; no production paths."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "local-settings-pre-commit#AC-2",
+      "title": "core.ignorecase lookup failure silently disables case-folded matching",
+      "claim": "The exit status of `git config --type=bool --get core.ignorecase` is ignored, so any failure other than 'unset' (unknown option on git older than 2.18, exit 129; any other non-zero status) is read as ignoreCase=false and a letter-case variant of the personal file passes; hidden error types: unsupported --type option, unexpected git error status.",
+      "trigger": "On a case-insensitive work tree (core.ignorecase=true) with a git that rejects `--type=bool` (exit 129, empty stdout), `memory-bank/Model-Selection.local.yaml` is staged and `git commit` runs; the hook compares case-sensitively and accepts the commit.",
+      "impact": "The developer's personal settings file is committed under a letter-case variant although AC-2 asks for a refusal; the rule fails open while the diff read right above it fails closed. Limited to old git versions or abnormal git exits; would rise if the project supports git < 2.18.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 269,
+        "line_end": 272,
+        "symbol": "preCommit",
+        "snippet": "await git([\"config\", \"--type=bool\", \"--get\", \"core.ignorecase\"])"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:269-272",
+          "role": "missing-guard",
+          "note": "Guard: const ic = await git([\"config\", \"--type=bool\", \"--get\", \"core.ignorecase\"]); if (ic.status !== 0 && ic.status !== 1) { io.stderr(line(\"local-settings\", \"core.ignorecase cannot be read (git config failed), the commit is refused\")); return EXIT_REFUSED; } const ignoreCase = ic.status === 0 && ic.stdout.trim() === \"true\";"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:257-268",
+          "role": "source",
+          "note": "The staged-path read on the same rule fails closed on a non-zero status; the config read does not."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:80-81",
+          "role": "rule",
+          "note": "configValue in the same file checks result.status === 0 before using stdout."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "local-settings-pre-commit#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"refuses when core.ignorecase cannot be read\", async () => {\n  const repo = makeProject();\n  stage(repo, PERSONAL);\n  // a fake git on PATH that exits 129 for `config --type=bool ...` and delegates everything else to the real git\n  const bin = makeTempDir(\"aidlc-fakegit-\");\n  writeFiles(bin, { git: `#!/bin/sh\\ncase \"$*\" in *--type=bool*core.ignorecase*) exit 129;; esac\\nexec ${realGit} \"$@\"\\n` });\n  chmodSync(join(bin, \"git\"), 0o755);\n  gitSync(repo, \"restore\", \"--staged\", \"--\", PERSONAL);\n  gitSync(repo, \"config\", \"core.ignorecase\", \"true\");\n  stage(repo, VARIANT);\n  const result = await preCommit(repo, { PATH: `${bin}:${process.env.PATH}` });\n  expect(result.code).toBe(1);\n  expect(result.err).toContain(\"[local-settings]\");\n});"
+      },
+      "recommendation": "Treat status 0 as the value, status 1 as unset (false), and any other status as a refusal of rule local-settings, consistent with the fail-closed diff read.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "local-settings-pre-commit",
+      "title": "Commits made by revert, cherry-pick, rebase or merge bypass the pre-commit rule",
+      "claim": "The local-settings rule runs only in the pre-commit hook, which git does not invoke for commits created by the sequencer (revert, cherry-pick, rebase) or by a merge (pre-merge-commit, not installed), so those routes can put the personal file into a commit without a refusal.",
+      "trigger": "A developer removes an accidentally committed personal file (the AC-3 route, commit R) and later runs `git revert R`: the revert re-adds `memory-bank/model-selection.local.yaml` and records the commit without running pre-commit. Likewise `git cherry-pick X` of a commit that adds the file.",
+      "impact": "The personal settings file returns to the shared history although the story aims to keep it out 'whatever command put it into the index'; requires the file to exist in some commit already (earlier accident, --no-verify, or hooks not installed at the time), which keeps it low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 40,
+        "line_end": 40,
+        "symbol": null,
+        "snippet": "const HOOK_NAMES = [\"commit-msg\", \"pre-commit\", \"pre-push\"] as const;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/commands/hooks.ts:19",
+          "role": "missing-guard",
+          "note": "Installed hooks are commit-msg, pre-commit, pre-push only; a pre-merge-commit hook (and a pre-push check of pushed trees) would cover merges and every local commit route. Guard sketch: add \"pre-merge-commit\" to both HOOK_NAMES lists and route it to preCommit."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:427-429",
+          "role": "sink",
+          "note": "Only pre-commit reaches preCommit; pre-push checks branch names and fast-forward only, not the pushed tree content."
+        },
+        {
+          "ref": "memory-bank/bolts/model-config-local-precommit/vc-01-plan.md:12-16",
+          "role": "spec",
+          "note": "The plan states the rule closes every staging route of the file."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not let git revert re-add the personal file\", async () => {\n  const repo = makeProjectWithCommittedPersonal();\n  installHooks(repo); // core.hooksPath -> integrations/specsmd/githooks\n  gitSync(repo, \"rm\", \"-q\", \"--cached\", \"--\", PERSONAL);\n  gitSync(repo, \"commit\", \"-q\", \"-m\", \"chore(x): remove the personal file\");\n  const r = spawnSync(\"git\", [\"revert\", \"--no-edit\", \"HEAD\"], { cwd: repo, env: gitTestEnv() });\n  expect(r.status).not.toBe(0);\n  expect(gitSync(repo, \"ls-tree\", \"-r\", \"--name-only\", \"HEAD\")).not.toContain(PERSONAL);\n});"
+      },
+      "recommendation": "Decide whether the guarantee covers non-commit routes; if so, install a pre-merge-commit hook running the same rule and add a pre-push check that refuses pushed commits whose tree adds the personal file, otherwise record these routes as residual in the plan's Security Surface.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "local-settings-pre-commit#AC-5",
+      "title": "Thrown diff failures are reported under the protected-branch rule",
+      "claim": "When `git diff --cached` throws in exec (10 s timeout, 64 MiB output limit, git not startable), the refusal is printed by the runGitHook catch with rule `protected-branch`, so the message names the wrong rule and does not mention the staged-path read.",
+      "trigger": "A large index makes `git diff --cached --name-only -z --diff-filter=d` exceed GIT_TIMEOUT_MS (10 000 ms); exec rejects with ExecTimeoutError and stderr shows `git hook [protected-branch]: pre-commit cannot be evaluated: ...` on a feature branch.",
+      "impact": "The commit is still refused (fail-closed holds), but the developer is pointed at the protected-branch rule instead of the local-settings read; misleading message only.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 408,
+        "line_end": 409,
+        "symbol": "runGitHook",
+        "snippet": "name === \"commit-msg\" ? \"commit-message\" : \"protected-branch\";"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/shared/exec.ts:88-117",
+          "role": "source",
+          "note": "Timeout and output overflow reject instead of resolving with a status."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:430-437",
+          "role": "missing-guard",
+          "note": "Guard: catch the exec rejection inside stagedPaths and return null so the local-settings refusal at lines 258-267 is printed, e.g. try { result = await git([...]) } catch { return null; } (or pass the error text into the message)."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "predates_change",
+      "spec_ref": "local-settings-pre-commit#AC-5",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Make a failed staged-path read always end in the `local-settings` refusal line, whether git exits non-zero or exec rejects.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the project support git versions older than 2.18, where `git config --type=bool` is rejected?",
+      "why_unresolved": "No minimum git version found in memory-bank/standards; this sets the severity of the core.ignorecase finding."
+    },
+    {
+      "question": "Does the git version in use run pre-commit for `git revert`/`git cherry-pick` when the editor is opened?",
+      "why_unresolved": "The role may not run git commands that create repositories or commits; the claim relies on git's documented hook set (sequencer commits pass --no-verify, merges use pre-merge-commit)."
+    }
+  ]
+}

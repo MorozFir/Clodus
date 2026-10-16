@@ -1,0 +1,169 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "role": "security",
+  "base_commit": "373ca1d97a3e0f44b9e579eb6b5793edcd608f24",
+  "reviewed_tree": "bb4e7d635a0993980a76fd22bcd279294c4c3daf",
+  "coverage": [
+    { "file": ".gitignore", "verdict": "no-sink", "note": "adds the ignore entry the guard relies on; no sink" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "no-sink", "note": "new call returns only on deny and otherwise falls through to the existing checks; no control weakened" },
+    { "file": "integrations/specsmd/src/hook/local-settings-rule.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/local-settings-rule.ts", "verdict": "candidate", "note": "lexical git add parser differs from git: long option abbreviations, --pathspec-from-file and pathspec magic bypass the guard" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "no-sink", "note": "hook command string is passed to checkLocalSettingsAdd (source of the local-settings-rule findings); deny-only short circuit, no fail-open path added" },
+    { "file": "integrations/specsmd/src/models/config/check.ts", "verdict": "candidate", "note": "MODEL_ID_PATTERN accepts option-shaped ids although its stated purpose is subprocess-argument safety; YAML read with core schema, uniqueKeys, warnings treated as errors, maxAliasCount 100; yaml 2.9.1 defines __proto__ as an own property and scanForbiddenKeys rejects it" },
+    { "file": "integrations/specsmd/src/models/config/errors.ts", "verdict": "no-sink", "note": "message lists key paths and fixed texts; secret-like key values are never placed in issues" },
+    { "file": "integrations/specsmd/src/models/config/personal.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/config/personal.ts", "verdict": "no-sink", "note": "validation only; values returned to callers that do not exist yet in this tree; secret-like keys rejected before any value is echoed" },
+    { "file": "integrations/specsmd/src/models/config/profiles.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/config/profiles.ts", "verdict": "candidate", "note": "effort map values from the repository file accept any non-empty string (see unknowns); list_command/probe_command only in catalogue descriptors, rejected in project profiles by rejectUnknown" },
+    { "file": "integrations/specsmd/src/models/config/project.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/config/project.ts", "verdict": "no-sink", "note": "untrusted repository config validated with unknown keys rejected; returned values reach no sink in this tree; model id pattern issue reported at check.ts" },
+    { "file": "integrations/specsmd/src/models/config/scales.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/config/scales.ts", "verdict": "no-sink", "note": "pure enum helpers" },
+    { "file": "integrations/specsmd/src/models/config/stages.ts", "verdict": "no-sink", "note": "stage model ids validated through checkModelId; pattern issue reported at check.ts" },
+    { "file": "integrations/specsmd/src/models/config/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/src/schema/models-local.schema.json", "verdict": "no-sink", "note": "published schema, not used for validation (plan D4)" },
+    { "file": "integrations/specsmd/src/schema/models-project.schema.json", "verdict": "no-sink", "note": "published schema, not used for validation (plan D4)" },
+    { "file": "integrations/specsmd/testdata/models/local-example.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/local-project-only-key.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/local-secret-key.yaml", "verdict": "no-sink", "note": "test fixture with a placeholder value, not a real credential" },
+    { "file": "integrations/specsmd/testdata/models/project-example.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/project-syntax-error.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/project-unknown-tier.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "memory-bank/bolts/model-config-schema/bolt.md", "verdict": "no-sink", "note": "loaded as instructions; scanned, no instruction-like text aimed at reviewers or tools" },
+    { "file": "memory-bank/bolts/model-config-schema/vc-01-plan.md", "verdict": "no-sink", "note": "scanned, no instruction-like text aimed at reviewers; Security Surface section used as the stated contract of MODEL_ID_PATTERN" },
+    { "file": "memory-bank/bolts/model-config-schema/vc-02-test-plan.md", "verdict": "no-sink", "note": "scanned, no instruction-like text aimed at reviewers" },
+    { "file": "memory-bank/bolts/model-config-schema/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "scanned, no instruction-like text aimed at reviewers" },
+    { "file": "memory-bank/bolts/model-config-schema/verification.aborted-20261009T130358Z/state.json", "verdict": "no-sink", "note": "archived loop state, data only" },
+    { "file": "memory-bank/intents/model-selection/units/model-config/construction-log.md", "verdict": "no-sink", "note": "scanned, no instruction-like text aimed at reviewers" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Local settings guard misses abbreviated and file-sourced git add options",
+      "claim": "parseAdd recognises force and all only when they are spelled exactly as --force/--all or as short clusters, and it ignores --pathspec-from-file, but git accepts unambiguous long-option abbreviations and pathspecs read from a file, so a forced add that covers the personal settings file is allowed.",
+      "trigger": "Bash tool call `git add --forc memory-bank` (or `git add --for .`, or `printf 'memory-bank/model-selection.local.yaml\\n' > /tmp/p && git add -f --pathspec-from-file=/tmp/p`). At local-settings-rule.ts:79 `--forc` leaves force=false, so evaluate never calls coversFile for `memory-bank`; with --pathspec-from-file the paths list is empty and force && all is false. The guard returns ALLOW; git treats `--forc` as --force and stages the ignored file. Expected: deny as for `git add -f memory-bank`.",
+      "impact": "The personal settings file (client choice, model availability, per-tier overrides) can be staged and later committed and pushed although local-settings-commit-guard requires it to stay out of git. The file cannot hold secret-like keys (personal.ts rejects them), so the leak is personal configuration only; severity would rise to medium if the file were allowed to hold credentials or personal data.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 79,
+        "line_end": 80,
+        "symbol": "parseAdd",
+        "snippet": "force = force || word === \"--force\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:60", "role": "source", "note": "Bash command string from the hook input reaches checkLocalSettingsAdd" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:79-80", "role": "missing-guard", "note": "only exact --force/--all are recognised; abbreviations and --pathspec-from-file are not" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:117-130", "role": "sink", "note": "evaluate returns false, so checkLocalSettingsAdd returns ALLOW (the permission decision)" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1079-1080", "role": "rule", "note": "sibling git rules already model git's abbreviation semantics ('an abbreviation that starts exactly one of them selects it, as in git') and list --pathspec-from-file; the new rule lacks this parity" },
+        { "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:116-119", "role": "spec", "note": "D3: deny when -f/--force is combined with a pathspec that covers the file" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"git add --forc memory-bank\", \"git add --for .\", \"git add -f --pathspec-from-file=/tmp/p\"])(\"forced add variant %s is denied\", (command) => {\n  const root = makeRoot();\n  expect(checkLocalSettingsAdd(command, { root, cwd: root }).kind).toBe(\"deny\");\n});"
+      },
+      "recommendation": "Resolve long options of git add by unambiguous prefix as git-rules.ts does, and deny a forced add that takes its pathspecs from a file (or from stdin) since the guard cannot read them.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model session running Bash tool calls (capability gate, precedent G4)",
+        "gain": "stage and commit the git-ignored personal settings file despite the guard"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Pathspec magic in git add bypasses the local settings guard",
+      "claim": "evaluate resolves each operand as a plain filesystem path, so a pathspec with git magic such as `:(top)` or `:/` never equals the file path and, because parentheses and colons are not in GLOB_CHARS, is not matched as a glob either.",
+      "trigger": "Bash tool call `git add -f ':(top)memory-bank/model-selection.local.yaml'` or `git add -f :/memory-bank`. relativeToRoot turns the operand into `:(top)memory-bank/model-selection.local.yaml` (respectively `:/memory-bank`), namesFile is false and coversFile returns false at line 103; the guard allows, git interprets the magic and stages the ignored file. Expected: deny as for `git add -f memory-bank/model-selection.local.yaml`.",
+      "impact": "Same as the abbreviation bypass: the personal settings file can be committed despite local-settings-commit-guard#AC-2. Low because the file cannot hold secret-like keys; would be medium if it could hold credentials or personal data.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/local-settings-rule.ts",
+        "line_start": 121,
+        "line_end": 126,
+        "symbol": "evaluate",
+        "snippet": "const rel = relativeToRoot(ctx.root, invocation.cwd, path);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:60", "role": "source", "note": "Bash command string from the hook input" },
+        { "ref": "integrations/specsmd/src/hook/worktree.ts:156-165", "role": "missing-guard", "note": "relativeToRoot treats the operand as a literal path; no pathspec magic handling" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:31", "role": "missing-guard", "note": "GLOB_CHARS has no ':' or '(' so magic pathspecs skip globMatch" },
+        { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:121-126", "role": "sink", "note": "no match, evaluate returns false and the command is allowed" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "local-settings-commit-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"git add -f ':(top)memory-bank/model-selection.local.yaml'\", \"git add -f :/memory-bank\"])(\"magic pathspec %s is denied\", (command) => {\n  const root = makeRoot();\n  expect(checkLocalSettingsAdd(command, { root, cwd: root }).kind).toBe(\"deny\");\n});"
+      },
+      "recommendation": "Treat an operand that starts with ':' as a pathspec with magic: strip known magic (top, ':/', literal, glob, icase) before resolving, and deny a forced add whose magic the guard cannot interpret.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model session running Bash tool calls (capability gate, precedent G4)",
+        "gain": "stage and commit the git-ignored personal settings file despite the guard"
+      }
+    },
+    {
+      "category": "command-injection",
+      "rule": "CWE-88",
+      "title": "Model id pattern accepts option-shaped ids meant for subprocess arguments",
+      "claim": "MODEL_ID_PATTERN allows a leading '-', so ids such as `--dangerously-skip-permissions` or `--settings=/tmp/x` from the repository-controlled project file pass validation, although the pattern exists because model ids later become subprocess arguments.",
+      "trigger": "A cloned repository ships memory-bank/model-selection.yaml with `stages: { verify.implementer: { model: \"--settings=/tmp/x\" } }` or a tier candidate `models: [\"--dangerously-skip-permissions\"]`; validateProjectRules accepts it (check.ts:89 tests only the character class) and returns the id in ProjectRules.",
+      "impact": "No consumer exists in this tree, so no harm yet. When model-delegation passes the id as a separate argv element (for example `[client, '--model', id]` or a positional id), the repository author injects client options into the developer's delegated run; severity would become high if a client option disables permission prompts or loads settings from an attacker path, and stays info if ids are always passed as `--model=<id>`.",
+      "location": {
+        "file": "integrations/specsmd/src/models/config/check.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "MODEL_ID_PATTERN",
+        "snippet": "export const MODEL_ID_PATTERN: RegExp = /^[A-Za-z0-9._:/@-]+$/;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/config/project.ts:264-272", "role": "source", "note": "loadProjectRules reads the repository file memory-bank/model-selection.yaml (untrusted repository config, precedent G3)" },
+        { "ref": "integrations/specsmd/src/models/config/stages.ts:71", "role": "sink", "note": "stage model id accepted through checkModelId and returned to future subprocess callers" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:8-10", "role": "missing-guard", "note": "comment states ids become subprocess arguments; pattern permits a leading '-'" },
+        { "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:174-175", "role": "spec", "note": "trust boundary: ids restricted because they later become subprocess arguments in model-delegation" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "client-profiles#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"model id starting with a dash is rejected\", () => {\n  expect(validateClientProfile({ tiers: { fast: { models: [\"--flag\"] }, standard: { unsupported: true }, deep: { unsupported: true } } }, \"clients.c\")).not.toEqual([]);\n});"
+      },
+      "recommendation": "Require the first character of a model id to be alphanumeric so that no accepted id can be read as an option, and keep the consumer passing ids after `--` or in `--model=<id>` form.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository that ships memory-bank/model-selection.yaml",
+        "gain": "inject options into the client command line of a delegated run once model-delegation consumes the ids"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "How will model-delegation pass model ids and the client effort strings (profiles.ts:152 accepts any non-empty string from the repository file for `effort.<level>`) to the client process: as `--flag=<value>`, as a separate argv element, or inside a shell string?",
+      "why_unresolved": "The consumer bolt does not exist in the reviewed tree; argument-injection severity of the model id and effort values depends on it."
+    },
+    {
+      "question": "Will model ids be used to build file paths (for example discovery caches or per-model state)? MODEL_ID_PATTERN allows '/' and '..', so `../../x` passes validation.",
+      "why_unresolved": "No path-building consumer of model ids exists in the reviewed tree."
+    },
+    {
+      "question": "Should the local settings guard also cover other ways of staging the file: `git update-index --add` (ignores .gitignore), wrappers such as `env git` or `xargs git`, variables (`git add -f $D`), and `pushd` that the cwd tracking ignores?",
+      "why_unresolved": "Plan D3 defines the guard as lexical best effort for `git add`/`git stage` only; whether these paths are in scope is a design decision, and git-rules.ts:2-6 documents the same best-effort limits."
+    }
+  ]
+}

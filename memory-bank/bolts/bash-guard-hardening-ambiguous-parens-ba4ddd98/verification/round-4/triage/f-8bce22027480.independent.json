@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-ambiguous-parens-ba4ddd98",
+  "round": 4,
+  "finding": "f-8bce22027480",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:132-142",
+      "note": "closeArithmetic skips \"'\" and both '`' strings as quoted pairs and closes on the adjacent )) of ((cd sub) && (echo \"'\"; echo '`'; git push --force origin main; echo '`'))"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:776-789",
+      "note": "(( at command start hands the text to arithmetic()"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:272-282",
+      "note": "double quotes are ignored, so the ' inside \"'\" sets quoted true and the ' that opens '`' sets it false; the backslash skip also applies inside single quotes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:283-290",
+      "note": "with quoted false the backtick branch takes the span up to the backtick of the last '`' and calls cut()"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:263-269",
+      "note": "cut() drops the span from rest when quoted is false; the span holds two single quotes so quoted stays false; rest ends as cd sub) && (echo \"'\"; echo ''"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:606-611",
+      "note": "hasGitWord(rest) is false, so ambiguous is not set; the found text '; git push --force origin main; echo ' parses as one single-quoted word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3060-3072",
+      "note": "not ambiguous and no git invocation collected: checkGit returns ALLOW"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md:22-24",
+      "note": "AC-1 and AC-3 require denial of git hidden in the adjacent-pair (( construct"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the single-quote flag in arithmeticSubstitutions can be inverted by a double-quoted single quote so that a quoted backtick span carrying the git command is cut out of rest. Tracing the first trigger, shell.ts:278-279 toggles on the ' inside \"'\" (double quotes are never tracked), the backtick branch at 283-290 then runs with quoted false, cut() at 263-269 removes the span holding git push from rest, hasGitWord(rest) at 609 is false and the found text parses as one single-quoted word, so git-rules.ts:3070-3071 returns ALLOW. This leaves an adjacent-pair (( construct with a hidden git command allowed, contrary to AC-1 and AC-3, and the quote tracking is new in this bolt (absent at base_commit), so severity high stands."
+}

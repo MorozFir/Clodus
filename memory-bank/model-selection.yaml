@@ -1,0 +1,70 @@
+# Project rules of model selection (schema aidlc-models/v1).
+# `clients` is written by `aidlc-models discover` (skill `model-setup`); the other keys are edited by hand.
+schema: aidlc-models/v1
+default_client: claude-code
+on_unavailable: nearest-higher
+discovery:
+  max_age_days: 30
+constraints:
+  stages:
+    verify.security-verifier:
+      min_tier: deep
+clients:
+  claude-code:
+    discovered_at: 2026-10-15T21:28:29Z
+    tiers:
+      fast:
+        models:
+          - haiku
+      standard:
+        models:
+          - sonnet
+      deep:
+        models:
+          - opus
+          - fable
+    effort:
+      low: low
+      medium: medium
+      high: high
+      max: max
+    models:
+      opus:
+        source: docs
+        probe: ok
+        effort:
+          - low
+          - medium
+          - high
+          - max
+      fable:
+        source: docs
+        probe: ok
+        effort:
+          - low
+          - medium
+          - high
+          - max
+      sonnet:
+        source: docs
+        probe: ok
+        effort:
+          - low
+          - medium
+          - high
+          - max
+      haiku:
+        source: docs
+        probe: ok
+        effort:
+          - low
+          - medium
+          - high
+          - max
+# USD per 1M tokens (Anthropic API list prices of the models behind the aliases on 2026-10-15:
+# opus = Opus 5.5, fable = Fable 5.1, sonnet = Sonnet 5.5, haiku = Haiku 5.5 for prompts up to 100K tokens).
+prices:
+  opus: { input: 4, output: 20 }
+  fable: { input: 10, output: 50 }
+  sonnet: { input: 2, output: 10 }
+  haiku: { input: 0.1, output: 0.5 }

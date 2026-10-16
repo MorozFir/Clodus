@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-8d9dc187a28a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/discover/probe.ts:51-56",
+      "note": "Every ExecError that is not a timeout (handled at 48-50) and whose code is not exec-output-limit becomes reason not-installed; spawnErrorCode is never inspected."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:123-131",
+      "note": "Any child 'error' event is rejected as an ExecError with no code option and with spawnErrorCode set to the errno code (EACCES, EAGAIN, EMFILE and so on)."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/errors.ts:64-66",
+      "note": "Without options.code the ExecError code is the generic 'exec', so the branch at probe.ts:54 selects not-installed for all such spawn errors."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:147-148",
+      "note": "D6 maps only spawn ENOENT to failed not-installed."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-03-implementation-notes.md:34",
+      "note": "The implementer records that any ExecError other than timeout or overflow is mapped to not-installed, wider than D6."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/probe.ts:81-87",
+      "note": "The misclassified reason is written as failed:not-installed in models.<id>.probe."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether probeOne tells a missing binary (ENOENT) apart from other spawn failures such as EACCES on a file that exists but is not executable. exec.ts:123-131 wraps every spawn 'error' event in an ExecError with the generic code 'exec' and keeps the errno only in spawnErrorCode, and probe.ts:51-56 maps that generic code to not-installed without ever reading spawnErrorCode. So an installed client that cannot be started is recorded as failed:not-installed, which is wider than D6 (plan lines 147-148 map only ENOENT) and gives a misleading diagnosis while exit 4 is still reported, so the low severity fits."
+}

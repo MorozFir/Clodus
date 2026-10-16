@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 2,
+  "finding": "f-b086e99d85d5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/capture.ts:119-120",
+      "note": "the shared per-bolt state file is read once, with no lock, before the transcript read, the assignment resolution and the append"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/capture.ts:161-167",
+      "note": "the whole object rebuilt from that stale read replaces the file, so a concurrent writer's entry is lost"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/fs-atomic.ts:42-46",
+      "note": "writeAtomic writes a per-pid temp file and renames it into place, so the last rename wins; there is no merge and no lock"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/subagent-stop.ts:255-265",
+      "note": "the hook calls captureSubagentUsage directly; nothing in the hook path takes withLock around it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/state-update.ts:24-34",
+      "note": "the hook does guard its other read-change-write cycle (state.json) with withLock, which shows the pattern was available"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:291-297",
+      "note": "D16 requires the records of one transcript to sum to its total usage exactly once, which depends on the state entries surviving"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that two concurrent stop-hook processes of the same bolt can overwrite each other's counted-message entries in model-runs.state.json. captureSubagentUsage reads the state with no lock (capture.ts:119-120) and writes back the full object from that read (capture.ts:161-167) using writeAtomic, which is a last-writer-wins temp-file rename (fs-atomic.ts:42-46); the hook's caller holds no lock (subagent-stop.ts:255-265), unlike its state.json cycle (state-update.ts:24-34). A lost entry makes the next stop of that agent find no counted ids (capture.ts:121-125) and record the agent's full usage again, which breaks D16; medium fits because this needs overlapping stops followed by a resume."
+}

@@ -17,6 +17,10 @@ specs.md. Его область охватывает обогащение кон
   красным и зеленым шлюзами, блокировкой тестов, тремя параллельными ролями верификаторов, проходом опровержения,
   журналом замечаний и ограниченными раундами исправления; им управляет команда `aidlc-gate`, а защищает команда
   `aidlc-hook`.
+- Выбор моделей: модель и уровень усилия для каждой встроенной стадии AI-DLC и каждой роли проверки, вычисляемые по
+  абстрактным уровням, уровню сложности bolt и трем слоям конфигурации (встроенный каталог, правила проекта,
+  персональные настройки), с делегированием стадий рабочим процессам Orca или нативным делегированным запускам клиента
+  и записями запусков для отчета о стоимости; им управляет команда `aidlc-models`.
 - Состояние проекта по методологии в `memory-bank/` (intents, units, stories, bolts, стандарты).
 - Researcher: исследование с цитатами по бесплатным источникам, доступное как MCP-инструменты и CLI-команды бинарного
   файла `clodus` (см. [Researcher](#researcher)).
@@ -25,11 +29,11 @@ specs.md. Его область охватывает обогащение кон
 
 | Путь | Содержимое |
 |------|------------|
-| `.specsmd/aidlc/` | Материализованный процесс AI-DLC (никогда не правится на месте) и overlay типа bolt проекта |
+| `.specsmd/aidlc/` | Материализованный процесс AI-DLC (никогда не правится на месте), overlay типа bolt проекта и встроенный каталог моделей `model-catalog.yaml` |
 | `third_party/specsmd/` | Нетронутая копия upstream, манифест `UPSTREAM.yaml` и записанные патчи |
-| `integrations/specsmd/` | Пакет TypeScript с командами `aidlc-sync`, `aidlc-gate` и `aidlc-hook` |
+| `integrations/specsmd/` | Пакет TypeScript с командами `aidlc-sync`, `aidlc-gate`, `aidlc-hook`, `aidlc-git` и `aidlc-models` |
 | `.claude/` | Файлы определений ролей, общие файлы знаний и подключение хуков цикла проверяемой разработки |
-| `memory-bank/` | Состояние проекта по методологии и `memory-bank/verification.yaml` |
+| `memory-bank/` | Состояние проекта по методологии, `memory-bank/verification.yaml` и правила моделей `memory-bank/model-selection.yaml` (персональные настройки в игнорируемом git файле `memory-bank/model-selection.local.yaml`) |
 | `cmd/clodus/`, `internal/` | Бинарный файл `clodus`: шлюз исследований, установщик, отображение определений |
 | `agents/researcher/` | Каноническое определение researcher |
 | `deploy/`, `scripts/install.sh` | Файл compose для self-hosted SearXNG и скрипт установки |
@@ -98,6 +102,14 @@ clodus setup --check
 - [Вендоринг и обновление](docs/ru/aidlc/vendoring.md): закрепленная копия upstream, набор патчей, команды
   `aidlc-sync`, процедура обновления.
 
+Процесс работы с git:
+
+- [Процесс работы с git](docs/ru/git/workflow.md): жизненный цикл intent, идентификаторы и имена веток, провайдеры worktree,
+  интеграция, релиз, hotfix, публикация.
+- [Справочник команд](docs/ru/git/cli.md): команды `aidlc-git`, параметры и коды завершения.
+- [Конфигурация](docs/ru/git/configuration.md): `memory-bank/git.yaml`, правила коммитов, `config init`.
+- [Правила защиты и хуки репозитория](docs/ru/git/hooks.md): Bash-защита, хуки git, установка, диагностика, конфликты.
+
 Цикл проверяемой разработки:
 
 - [Цикл проверяемой разработки](docs/ru/verification/loop.md): этапы, фазы цикла, шлюзы, блокировка тестов, журнал
@@ -111,10 +123,68 @@ Researcher:
 
 - [Researcher](docs/ru/research/README.md): назначение, страницы, быстрый старт, сводка отчета о выборе.
 
+Выбор моделей:
+
+- [Выбор моделей](docs/ru/model-selection/guide.md): уровни, усилие, профили клиентов, каталог стадий, слои и приоритет,
+  ограничения, недоступные модели, рубрика сложности, обнаружение моделей, делегирование с Orca и без него, записи
+  запусков, диагностика.
+- [Справочник по конфигурации](docs/ru/model-selection/configuration.md): каждый ключ каталога, правил проекта и
+  персональных настроек, файлы bolt, команды и коды завершения `aidlc-models`, хуки.
+- [Измерение стоимости и качества](docs/ru/model-selection/measurement.md): эталонные bolt, назначения «все `deep`» и
+  по умолчанию, подготовка worktree, отчет, пороги.
+
+## Процесс работы с git
+
+Любая операция git в жизненном цикле AI-DLC выполняется командой `aidlc-git` и остается в рамках правил Gitflow проекта:
+`main` и `dev` изменяются только через MR/PR, тематические ветки `<type>/<name>` начинаются от `dev`, каждая стадия и каждый
+bolt работают в своей ветке и своем worktree. Push и создание MR/PR выполняются только командой
+`aidlc-git publish --confirm`.
+
+Формат идентификаторов: идентификатор intent — `<intent-slug>-<hash>` с 8 строчными hex-символами (`rag-indexing-87d7fac1`),
+идентификатор bolt — `<unit-slug>-<bolt-slug>-<intent-hash>`, units и stories — обычные slug. Рабочие ветки называются
+`<topic>--<stage>[--<bolt-segment>]--<intent-id>`; хеш встречается один раз, в конце.
+
+Worktree создаются через Orca, когда его среда доступна (после создания ветка переименовывается в требуемое имя), и через
+`git worktree add` в остальных случаях. Хуки git репозитория, применяющие те же правила, устанавливаются явно командой
+`aidlc-git hooks install`.
+
+```sh
+integrations/specsmd/bin/aidlc-git id new --kind intent --slug rag-indexing
+integrations/specsmd/bin/aidlc-git topic start --type feature --name rag-indexer --intent rag-indexing-87d7fac1
+integrations/specsmd/bin/aidlc-git status --intent rag-indexing-87d7fac1
+```
+
+Руководства: [Процесс работы с git](docs/ru/git/workflow.md), [Справочник команд](docs/ru/git/cli.md),
+[Конфигурация](docs/ru/git/configuration.md), [Правила защиты и хуки репозитория](docs/ru/git/hooks.md).
+
+## Выбор моделей
+
+Каждая встроенная стадия AI-DLC и каждая роль проверки получают уровень (`fast`, `standard`, `deep`) и уровень усилия
+(`low`, `medium`, `high`, `max`) из встроенного каталога, которые переопределяются правилами проекта
+`memory-bank/model-selection.yaml` и персональными настройками `memory-bank/model-selection.local.yaml` (игнорируется
+git); проект может задать ограничения, которые персональные настройки не обходят. Уровень большинства стадий разработки
+следует уровню сложности bolt, который рубрика вычисляет при планировании bolt. Конкретные модели не входят в
+инструментарий: они обнаруживаются для каждого клиента при инициализации AI-DLC. Разработчик отмечает модели, которые
+ему недоступны, и разрешение переходит на другой уровень или явно отказывает.
+
+При старте bolt назначение замораживается; каждая делегированная стадия выполняется в рабочем процессе Orca, когда Orca
+доступен, и как нативный делегированный запуск клиента в остальных случаях, а интерактивные стадии остаются в основной
+сессии. Каждое делегирование записывается вместе с расходом для отчета о стоимости и качестве.
+
+```sh
+integrations/specsmd/bin/aidlc-models discover --client claude-code --candidates candidates-claude-code.yaml
+integrations/specsmd/bin/aidlc-models doctor
+integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt indexer-core-chunking-87d7fac1
+```
+
+Руководства: [Выбор моделей](docs/ru/model-selection/guide.md),
+[Справочник по конфигурации](docs/ru/model-selection/configuration.md),
+[Измерение стоимости и качества](docs/ru/model-selection/measurement.md).
+
 ## Участие в разработке
 
 - Git workflow: Gitflow с тематическими ветками от `dev` и рабочими ветками по этапам AI-DLC, как описано в
-  [Методология AI-DLC](docs/ru/aidlc/methodology.md).
+  [Процесс работы с git](docs/ru/git/workflow.md) и [Методология AI-DLC](docs/ru/aidlc/methodology.md).
 - Коммиты следуют Conventional Commits на английском языке.
 - Документация двуязычная: у каждой страницы в `docs/en/` есть страница с тем же именем и содержанием в `docs/ru/`.
 - Комментарии в коде двуязычные: сначала строка на английском, затем на русском.

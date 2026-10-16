@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "checkpoint-reject-gate-eaffd9bd",
+  "round": 1,
+  "finding": "f-7838512ca49c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/units/checkpoint-reject/stories/reject-tests-checkpoint.md:24",
+      "note": "AC-3: 'one red attempt before the reject' -> post-reject red is attempt 2; does not say whether a passing red counts."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:196",
+      "note": "const attempt = (state.attempts[key] ?? 0) + 1; the number is failed attempts + 1."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:68-79",
+      "note": "failAttempt is the only place that increments state.attempts[key]; it runs only on a failed red."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:255-271",
+      "note": "Passing red sets last_red/last_red_pass/lock_pending and moves to locking; attempts is not touched."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:297",
+      "note": "Reject resets lock_epoch and lock_pending only; attempts unchanged, so a first-try passing red is followed by attempt 1 again."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/gate-report.ts:54-70",
+      "note": "Report file name is red-<round>-<attempt>.json."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/gate-report.ts:305-309",
+      "note": "writeAtomic to that name replaces the earlier report with the same attempt number."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts:196-210",
+      "note": "The AC-3 test arranges a failed red then a passing red (both before the reject); the passing red and the post-reject red both get attempt 2, so the test itself overwrites red-0-2.json."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on how the red attempt number is computed across a CP-B reject and whether the red report backing the rejected lock survives. The number is failed attempts + 1 (commands-gates.ts:196), a passing red never increments state.attempts (commands-gates.ts:255-271), the reject leaves attempts untouched (commands-lifecycle.ts:297), and the report is written to red-<round>-<attempt>.json with an atomic replace (gate-report.ts:305-309), so on a first-try passing red the post-reject red is attempt 1 and overwrites red-0-1.json, and in the AC-3 test arrangement red-0-2.json is overwritten the same way. AC-3 is therefore met only under the failed-only reading, which the story text does not settle, and under either reading the red evidence of the rejected lock is lost, so the finding holds as stated at medium with an owner decision on the reading."
+}

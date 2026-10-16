@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-0603e7c7d3cf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/record.test.ts:370-384",
+      "note": "concurrency case runs runIn calls as in-process promises via Promise.all"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/test-helpers.ts:73-90",
+      "note": "runIn calls runModelsCli inside the test process, no child process"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/log.ts:273-289",
+      "note": "current append is a single O_APPEND write; a synchronous read-modify-write replacement would run atomically within one event loop"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/run-record-log.md:27",
+      "note": "AC-4: two concurrent record calls leave two complete lines"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the concurrency test can tell an O_APPEND write from a read-modify-write that would lose lines across separate record processes. runIn at test-helpers.ts:73-90 calls runModelsCli in the test process, and record.test.ts:382 only overlaps those calls with Promise.all, so a synchronous readFileSync/writeFileSync block could never interleave and the case would stay green. The oracle is therefore weak for the cross-process meaning of AC-4, while the current code at log.ts:273-289 meets it, which fits the reported low severity."
+}

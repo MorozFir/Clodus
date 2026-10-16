@@ -1,0 +1,88 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "5060ef07f0be24928f8f4c46f9695d74cb48c4d7",
+  "reviewed_tree": "a1d1097e52872cfefb48b15c21da5e610283f324",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "Unchanged since round 1; warnings carrying the new output tail flow into result.warnings and 'warning:' lines (commands-gates.ts:366-412) without further processing." },
+    { "file": "integrations/specsmd/src/gate/tests/config.ts", "verdict": "reviewed", "note": "Unchanged since round 1." },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.ts", "verdict": "reviewed", "note": "withOutput appends run.outputTail (bounded to 20 lines / 1000 chars by run-step.ts:28-30) for non-zero, null exit and missing output; the timeout reason keeps no tail but names its cause. All-or-nothing listing unchanged (refuted f-e9cf5ef82890)." },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "Unchanged since round 1; story lock-names-source-fallback edge case 'Runner lists some files but not a file in test_globs -> that file only falls back to scan' still holds." },
+    { "file": "integrations/specsmd/src/gate/tests/select.ts", "verdict": "reviewed", "note": "Unchanged since round 1." },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.ts", "verdict": "reviewed", "note": "Tagged-template branch: unterminated template gives indexOf -1 + 1 = 0 and is guarded by table === 0 (test-scan.ts:186); a backtick after a non-each call is skipped (176-178). New finding: a non-literal describe.each title is counted but drops the suite level." },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "reviewed", "note": "Unchanged since round 1." },
+    { "file": "integrations/specsmd/src/schema/test-lock.schema.json", "verdict": "reviewed", "note": "Unchanged since round 1." },
+    { "file": "integrations/specsmd/src/schema/verification-config.schema.json", "verdict": "reviewed", "note": "Unchanged since round 1." },
+    { "file": "integrations/specsmd/test/e2e/harness.ts", "verdict": "reviewed", "note": "Unchanged since round 1." },
+    { "file": "integrations/specsmd/testdata/lock-test-names/fake-list.mjs", "verdict": "reviewed", "note": "Fixture, unchanged." },
+    { "file": "integrations/specsmd/testdata/lock-test-names/parametrised.test.ts", "verdict": "reviewed", "note": "Fixture, unchanged." },
+    { "file": "integrations/specsmd/testdata/lock-test-names/vitest.config.mjs", "verdict": "reviewed", "note": "Fixture, unchanged." },
+    { "file": "integrations/specsmd/src/gate/loop/lock-command-names.test.ts", "verdict": "skipped", "note": "Locked test file; read only for f-9ac2ad8883e7 (timeout set after redPassed at line 134)." },
+    { "file": "integrations/specsmd/src/gate/tests/list-tests.test.ts", "verdict": "skipped", "note": "Locked test file; test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/gate/tests/lock-names.test.ts", "verdict": "skipped", "note": "Locked test file." },
+    { "file": "integrations/specsmd/src/gate/tests/lock.test.ts", "verdict": "skipped", "note": "Locked test file." },
+    { "file": "integrations/specsmd/src/gate/tests/select.test.ts", "verdict": "skipped", "note": "Locked test file." },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts", "verdict": "skipped", "note": "Locked test file; read for expectations of the round-1 extensions (lines 135-207)." },
+    { "file": "integrations/specsmd/src/gate/tests/test-scan.test.ts", "verdict": "skipped", "note": "Locked test file." }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-4a06f5de2467", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:193 unchanged since round 1 (deferred to lock-test-names-unreported-signal)" },
+    { "id": "f-9ac2ad8883e7", "state": "resolved", "evidence": "memory-bank/bolts/lock-test-names-runner-list/vc-03-implementation-notes.md:62 states the timeout is set after redPassed since epoch 5 (lock-command-names.test.ts:134); the count of 44 matches vc-02-test-plan.md:11" },
+    { "id": "f-9b9694b86491", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:193 unchanged; byte-identical files still skip name comparison (approved rule)" },
+    { "id": "f-b40dc8495997", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/list-tests.ts:73-76 and 117-135 append the trimmed outputTail for non-zero exit, null exit status and missing output file" },
+    { "id": "f-c73b89d4a16b", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:131 accepts a backtick table and 195-200 count a non-literal each title; residual suite-level loss for a non-literal describe.each title reported as a new finding" },
+    { "id": "f-e4234643ed2a", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:193 unchanged; runner names still omit skipped tests (deferred)" },
+    { "id": "f-e9cf5ef82890", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/list-tests.ts:128-135: a missing output file still drops runner names for every file; only the reason text changed" },
+    { "id": "f-ebebc5343cd6", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:131 and 182-188 skip a tagged-template table and read the title from the second call" },
+    { "id": "f-fba4a432ed24", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/test-scan.ts:195-200 increments unresolved for an each-call whose title is not a quote" }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "lock-names-source-fallback#AC-2",
+      "title": "describe.each with a non-literal title drops its suite level from the inner test names",
+      "claim": "When the title of a describe.each/describe.for call is not a literal, jsTests counts it as unresolved and continues before the describe branch, so no suite node is pushed and every test inside the callback is recorded without the .each level, unlike a literal unresolved title, which keeps the written text as the group name.",
+      "trigger": "Scanned vitest file (commands.list null, failing or timed out) containing `const name = \"group %s\";\\ndescribe.each([1])(name, () => {\\n  it(\"a\", () => {});\\n});`: titleQuote returns null at test-scan.ts:194, the branch at 195-202 adds 1 to unresolved and continues, the later match of `it(\"a\"` finds no enclosing node and the lock records the name `a` instead of a name under the group.",
+      "impact": "The scan fallback records a name 'a' that the runner never reports (runner: 'group 1 > a'), the case AC-2 says must not happen ('not a alone'); a second top-level `it(\"a\")` in the same file would also collapse with it in the deduplicated set. Low because the file is flagged by unresolved_titles and only the scan fallback is affected; it would rise if later gates match scanned names against runner results without consulting unresolved_titles.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/test-scan.ts",
+        "line_start": 195,
+        "line_end": 202,
+        "symbol": "jsTests",
+        "snippet": "// EN: A non-literal title of an each-call cannot be resolved statically."
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:194-202", "role": "source", "note": "Non-literal title: unresolved += 1, then continue before the describe/suite branch." },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:216-228", "role": "sink", "note": "Only this branch pushes the suite node that gives inner tests their ancestor; a literal unresolved title uses `title ?? written`." },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:195-202", "role": "missing-guard", "note": "For describe/suite each-calls with a non-literal title, still push a node before continuing, named by the source text of the argument: `const argEnd = closeParen(lexed.code, argsAt); const callback = /(=>|\\))\\s*\\{/.exec(lexed.code.slice(argsAt)); if (callback !== null) { const range = bodyRange(lexed.code, argsAt + callback.index); if (range !== null) nodes.push({ name: content.slice(argsAt, argsAt + /^[^,)]*/.exec(lexed.code.slice(argsAt))![0].length).trim(), start: range[0], end: range[1], test: false }); }`." },
+        { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/lock-names-source-fallback.md:25", "role": "spec", "note": "AC-2: the name keeps the .each level, 'not a alone'." },
+        { "ref": "integrations/specsmd/src/gate/tests/test-scan-each.test.ts:199-206", "role": "source", "note": "The extension test uses an empty describe.each callback, so the dropped level is not observed." }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "lock-names-source-fallback#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps a suite level for a describe.each with a non-literal title\", () => {\n  const result = scan([\n    'const name = \"group %s\";',\n    \"describe.each([1])(name, () => {\",\n    '  it(\"a\", () => {});',\n    \"});\",\n  ]);\n  expect(result.unresolved_titles).toBe(1);\n  expect(result.tests).not.toContain(\"a\");\n  expect(result.tests).toEqual([\"name > a\"]);\n});"
+      },
+      "recommendation": "Keep a suite node for a describe/suite each-call whose title is not a literal, named by the written argument text as for literal unresolved titles, so inner tests keep the .each level.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should the timeout fallback reason also carry the output tail (runStep returns error.stderr as outputTail for ExecTimeoutError, list-tests.ts:111-116 discards it)?",
+      "why_unresolved": "The reason already names the cause (timeout), and f-b40dc8495997 covered only non-zero, null-exit and missing-output cases; whether a partial stderr is wanted there is a design choice not stated in the story."
+    },
+    {
+      "question": "Does a nested template literal inside a `${...}` hole of a tagged .each table break the tagged-table skip?",
+      "why_unresolved": "lex() (test-scan.ts:51-78) ends a template at the next backtick without tracking `${}` nesting, so a nested template would end the table early; this is a pre-existing lexer limitation affecting the whole scan, not only the new branch, and no realistic test file using it was found."
+    }
+  ]
+}

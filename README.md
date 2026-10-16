@@ -15,6 +15,10 @@ The repository currently provides:
 - The verified construction loop: the bolt type `tdd-verified-construction-bolt` with test-first stages, deterministic
   red and green gates, a test lock, three parallel verifier roles, a refutation pass, a findings ledger and bounded
   fix rounds, driven by the `aidlc-gate` command and guarded by the `aidlc-hook` command.
+- Model selection: a model and an effort level for every built-in AI-DLC stage and verification role, computed from
+  abstract tiers, the complexity level of the bolt and three configuration layers (built-in catalogue, project rules,
+  personal settings), with delegation of stages to Orca workers or native delegated runs and run records for cost
+  reporting, driven by the `aidlc-models` command.
 - The project state of the methodology in `memory-bank/` (intents, units, stories, bolts, standards).
 - The researcher: cited research over free sources, served as MCP tools and CLI commands of the `clodus` binary (see
   [Researcher](#researcher)).
@@ -23,11 +27,11 @@ The repository currently provides:
 
 | Path | Content |
 |------|---------|
-| `.specsmd/aidlc/` | Materialized AI-DLC flow (never edited in place) and the project bolt type overlay |
+| `.specsmd/aidlc/` | Materialized AI-DLC flow (never edited in place), the project bolt type overlay and the built-in model catalogue `model-catalog.yaml` |
 | `third_party/specsmd/` | Pristine upstream copy, manifest `UPSTREAM.yaml` and the recorded patches |
-| `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate` and `aidlc-hook` commands |
+| `integrations/specsmd/` | TypeScript package with the `aidlc-sync`, `aidlc-gate`, `aidlc-hook`, `aidlc-git` and `aidlc-models` commands |
 | `.claude/` | Role definition files, shared knowledge files and hook wiring of the verified construction loop |
-| `memory-bank/` | Project state of the methodology and `memory-bank/verification.yaml` |
+| `memory-bank/` | Project state of the methodology, `memory-bank/verification.yaml` and the model rules `memory-bank/model-selection.yaml` (personal settings in the git-ignored `memory-bank/model-selection.local.yaml`) |
 | `cmd/clodus/`, `internal/` | The `clodus` binary: research gateway, installer, definition renderer |
 | `agents/researcher/` | Canonical definition of the researcher |
 | `deploy/`, `scripts/install.sh` | Self-hosted SearXNG compose file and the install script |
@@ -95,6 +99,14 @@ AI-DLC base:
 - [Vendoring and upgrade](docs/en/aidlc/vendoring.md): pinned upstream copy, patch set, `aidlc-sync` commands, upgrade
   procedure.
 
+Git workflow:
+
+- [Git workflow](docs/en/git/workflow.md): lifecycle of an intent, ids and branch names, worktree providers, integration,
+  release, hotfix, publish.
+- [Command reference](docs/en/git/cli.md): `aidlc-git` commands, options and exit codes.
+- [Configuration](docs/en/git/configuration.md): `memory-bank/git.yaml`, commit rules, `config init`.
+- [Guard rules and repository hooks](docs/en/git/hooks.md): Bash guard, git hooks, installation, troubleshooting, conflicts.
+
 Verified construction loop:
 
 - [Verified construction loop](docs/en/verification/loop.md): stages, loop phases, gates, test lock, findings ledger,
@@ -108,10 +120,67 @@ Researcher:
 
 - [Researcher](docs/en/research/README.md): purpose, pages, quick start, decision report summary.
 
+Model selection:
+
+- [Model selection](docs/en/model-selection/guide.md): tiers, effort, client profiles, stage catalogue, layers and
+  precedence, constraints, unavailable models, complexity rubric, model discovery, delegation with and without Orca, run
+  records, troubleshooting.
+- [Configuration reference](docs/en/model-selection/configuration.md): every key of the catalogue, the project rules
+  and the personal settings, bolt files, `aidlc-models` commands and exit codes, hooks.
+- [Cost and quality measurement](docs/en/model-selection/measurement.md): reference bolts, all-`deep` and default
+  assignments, worktree setup, report, thresholds.
+
+## Git workflow
+
+Every git operation of the AI-DLC lifecycle runs through the `aidlc-git` command and stays within the Gitflow rules of the
+project: `main` and `dev` change only through an MR/PR, topic branches `<type>/<name>` start from `dev`, and each stage and
+bolt works in its own branch and worktree. Push and MR/PR creation happen only with `aidlc-git publish --confirm`.
+
+Id format: an intent id is `<intent-slug>-<hash>` with 8 lowercase hex characters (`rag-indexing-87d7fac1`), a bolt id is
+`<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories are plain slugs. Work branches are named
+`<topic>--<stage>[--<bolt-segment>]--<intent-id>`; the hash appears once, at the end.
+
+Worktrees are created through Orca when its runtime is reachable (the branch is renamed to the required name after the create)
+and through `git worktree add` otherwise. Repository git hooks that apply the same rules are installed explicitly with
+`aidlc-git hooks install`.
+
+```sh
+integrations/specsmd/bin/aidlc-git id new --kind intent --slug rag-indexing
+integrations/specsmd/bin/aidlc-git topic start --type feature --name rag-indexer --intent rag-indexing-87d7fac1
+integrations/specsmd/bin/aidlc-git status --intent rag-indexing-87d7fac1
+```
+
+Guides: [Git workflow](docs/en/git/workflow.md), [Command reference](docs/en/git/cli.md),
+[Configuration](docs/en/git/configuration.md), [Guard rules and repository hooks](docs/en/git/hooks.md).
+
+## Model selection
+
+Every built-in AI-DLC stage and verification role gets a tier (`fast`, `standard`, `deep`) and an effort level (`low`,
+`medium`, `high`, `max`) from the built-in catalogue, overridden by the project rules `memory-bank/model-selection.yaml`
+and by the personal settings `memory-bank/model-selection.local.yaml` (git-ignored); the project may set constraints
+that personal settings cannot bypass. The tier of most construction stages follows the complexity level of the bolt,
+computed by a rubric at bolt planning. Concrete models are not part of the toolkit: they are discovered per client when
+AI-DLC is initialized. A developer marks the models they cannot use, and the resolution falls back to another tier or
+refuses explicitly.
+
+At bolt start the assignment is frozen; each delegated stage runs on an Orca worker when Orca is reachable and as a
+native delegated run of the client otherwise, and interactive stages stay in the main session. Every delegation is
+recorded with its usage for the cost and quality report.
+
+```sh
+integrations/specsmd/bin/aidlc-models discover --client claude-code --candidates candidates-claude-code.yaml
+integrations/specsmd/bin/aidlc-models doctor
+integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt indexer-core-chunking-87d7fac1
+```
+
+Guides: [Model selection](docs/en/model-selection/guide.md),
+[Configuration reference](docs/en/model-selection/configuration.md),
+[Cost and quality measurement](docs/en/model-selection/measurement.md).
+
 ## Contributing
 
 - Git workflow: Gitflow with topic branches from `dev` and work branches per AI-DLC stage, as described in
-  [AI-DLC methodology](docs/en/aidlc/methodology.md).
+  [Git workflow](docs/en/git/workflow.md) and [AI-DLC methodology](docs/en/aidlc/methodology.md).
 - Commits follow Conventional Commits in English.
 - Documentation is bilingual: every page under `docs/en/` has a page with the same name and content under `docs/ru/`.
 - Code comments are bilingual, English line first and Russian line second.

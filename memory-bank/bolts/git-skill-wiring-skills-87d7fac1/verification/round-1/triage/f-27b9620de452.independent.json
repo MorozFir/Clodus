@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "finding": "f-27b9620de452",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/skills/inception/bolt-plan.md:319-323",
+      "note": "step 10 stages memory-bank/bolts and commits with --stage inception and no --bolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-paths.ts:24-27",
+      "note": "a stage-kind target has only memory-bank/intents/<intent> as stage path"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:278-298",
+      "note": "only files under the stage pathspecs are committed; the rest is reported as a warning"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:203-212",
+      "note": "git commit runs with --pathspec-from-file, so staged bolt files outside it stay staged"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/inception/review.md:196-205",
+      "note": "review commits only memory-bank/intents/<intent> and then integrates the inception stage"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:85-99",
+      "note": "assertClean refuses any status entry in the work worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:361",
+      "note": "integrate calls assertClean on the work worktree"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-skill-wiring/stories/wire-inception-skills.md:23",
+      "note": "AC-2 requires an aidlc-git commit at each checkpoint of bolt-plan"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the bolt-plan commit `aidlc-git commit --stage inception` commits the memory-bank/bolts files that step 10 stages. stagePaths returns only memory-bank/intents/<intent> for a stage target, runCommit commits only those pathspecs and merely warns about the rest, no later inception step adds memory-bank/bolts, and integrate refuses through assertClean a work worktree with any status entry. The bolt-plan checkpoint therefore does not commit its own artifacts, as AC-2 requires, and the documented review integration of the inception stage fails for every intent that plans bolts."
+}

@@ -1,0 +1,23 @@
+{
+  "bolt": "lock-test-names-go-subtests",
+  "conflicts": [
+    {
+      "created": "2026-10-11T14:08:38Z",
+      "id": "c-f9119d01157d",
+      "reason": "Five round-1 lock tests assert warnings toEqual([]) for a go profile without commands.list, but the plan (decision 6) keeps the existing 'commands.list is not configured' warning of the go profile, which createLock emits before any Go subtest logic; passing needs a change of the list warning in lock.ts outside the Go branch. Same cause for the prefixed-name, TestMain-only, TestMain-table and helper lock tests.",
+      "ref": "go-dynamic-subtest-names#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T14:09:24Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/lock-go-subtests-round1.test.ts::createLock with calls that are not t.Run > a Run call without arguments in a literal subtest does not start a run"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-commits-87d7fac1",
+  "round": 3,
+  "finding": "f-90f222fd3c26",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-73",
+      "note": "status --porcelain=v1 lists an index-added, worktree-deleted path as code AD with its path"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:279-283",
+      "note": "every status entry path, AD included, goes into the commit file list without filtering"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:179-192",
+      "note": "git add --all over the literal list removes the AD path from the index"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:203-217",
+      "note": "git commit with the same literal pathspec list; a non-zero exit is turned into a refusal"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an AD path stays in the pathspec list given to git commit after git add --all has removed it from the index. statusEntries reports the path with code AD (commit-files.ts:56-73), runCommit keeps it in files unfiltered (commit.ts:283), git add --all drops it from the index (commit.ts:185-192), and git commit with an only-paths pathspec matches against the index overlaid with HEAD and fails with 'pathspec did not match any file(s) known to git' for a path in neither, which commit.ts:215-217 turns into a refusal. The stage commit is therefore refused for this uncommon state while the index is restored, so the reported low severity fits."
+}

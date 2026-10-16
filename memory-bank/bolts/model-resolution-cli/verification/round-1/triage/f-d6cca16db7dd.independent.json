@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-d6cca16db7dd",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:73-76",
+      "note": "unknown bolt type throws ModelConfigError with the constant file \"bolt.md\""
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:96",
+      "note": "freezeBolt calls boltTypeStages first"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/context.ts:207-216",
+      "note": "loadBolt wraps only readBoltModels/readBoltPin with withBoltFile and checks type only for a non-empty string, so an unknown type passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/freeze.ts:32-40",
+      "note": "freezeBolt is called without withBoltFile; no rewrap of the bolt.md error"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-cli/vc-01-plan.md:135-137",
+      "note": "D6: for bolt.md the message names the bolt file path"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an unknown bolt type reaching freeze yields an error naming the real bolt file path. loadBolt accepts any non-empty type string (context.ts:211-216) and freezeCommand calls freezeBolt without withBoltFile (freeze.ts:33-40), so boltTypeStages throws ModelConfigError(\"bolt.md\", ...) at resolve/freeze.ts:74 and nothing in the CLI rewraps it. Plan D6 (vc-01-plan.md:135-137) requires bolt.md errors to name the bolt file path, so the requirement is not met for this case, with low harm as reported."
+}

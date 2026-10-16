@@ -34,6 +34,11 @@ profiles:
       test_selected: [go, test, -json, -race, -run, "{regex}", "{packages}"]
       coverage: [go, test, -coverprofile, "{out}", ./...]
       mutation: null
+      # EN: No list command: `go test -list` reports top-level tests only. Names come from the static scan; subtests
+      # EN: with a dynamic `t.Run` name come from a `go test -json` run of `test_selected` at lock time.
+      # RU: Команды списка нет: `go test -list` выводит только тесты верхнего уровня. Имена берутся из статического
+      # RU: разбора; подтесты с динамическим именем `t.Run` - из запуска `go test -json` командой `test_selected` при блокировке.
+      list: null
     report_format: go-test-json
     coverage_format: go-coverprofile
     sentinel: ErrNotImplemented
@@ -58,6 +63,9 @@ profiles:
       test_selected: [npx, vitest, run, --reporter=json, "--outputFile={out}", -t, "{regex}"]
       coverage: [npx, vitest, run, --coverage, --coverage.reporter=lcov, "--coverage.reportsDirectory={dir}"]
       mutation: null
+      # EN: Lists test names without running tests; the lock records them instead of the static scan.
+      # RU: Выводит имена тестов без их запуска; блокировка записывает их вместо статического разбора.
+      list: [npx, vitest, list, "--json={out}"]
     report_format: vitest-json
     coverage_format: lcov
     sentinel: NotImplementedError
@@ -80,6 +88,14 @@ blocking:
   min_confidence: 0.7
 checkpoints:
   implement: auto
+# EN: Timeout of every command step of the red and green gates. An execution environment setting: read at every gate
+# EN: run (not snapshotted at init); `verification.timeouts.command_ms` in bolt.md and AIDLC_GATE_COMMAND_TIMEOUT_MS
+# EN: override it. The full test suite exceeds the built-in 120 s on a loaded machine.
+# RU: Таймаут каждого командного шага ворот red и green. Параметр среды выполнения: читается при каждом запуске ворот
+# RU: (не входит в снимок при init); переопределяется `verification.timeouts.command_ms` в bolt.md и
+# RU: AIDLC_GATE_COMMAND_TIMEOUT_MS. Полный набор тестов на нагруженной машине превышает встроенные 120 с.
+timeouts:
+  command_ms: 600000
 # EN: Hard exclusions applied by `aidlc-gate ingest` (regular expressions over the category).
 # RU: Жесткие исключения, применяемые `aidlc-gate ingest` (регулярные выражения по категории).
 exclusions:

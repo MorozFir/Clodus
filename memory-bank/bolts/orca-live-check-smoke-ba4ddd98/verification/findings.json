@@ -1,0 +1,575 @@
+{
+  "bolt": "orca-live-check-smoke-ba4ddd98",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "191339cb4365e4b9b89a8e0bf6523e5bc1e30d5c4bf2f55b68b1c95254d855db",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3cfbc40fe408",
+      "history": [
+        {
+          "at": "2026-10-11T16:09:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:11:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-191339cb4365",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "The catch around readdir of memory-bank/bolts hides EACCES, ENOTDIR, EIO and EMFILE as well as the expected ENOENT, so the inception commit silently omits all bolts instead of failing with the cause.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: `catch (error) { if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return []; throw new RefusalError(`read bolts of ${tree}: ${formatError(error)}`, { cause: error }); }` as readBoltRecord does at 138-143",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:187-188",
+            "role": "missing-guard"
+          },
+          {
+            "note": "'TS: `try/catch` only at boundaries.'",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          }
+        ],
+        "impact": "Bolt files are not committed and appear only as generic warnings, without the real cause. Info: the triggers are rare and the files are still visible in the warning.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit-files.ts",
+          "line_end": 189,
+          "line_start": 185,
+          "snippet": "names = await readdir(join(tree, \"memory-bank\", \"bolts\"));",
+          "symbol": "listIntentBolts"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Return an empty list only for a missing bolts directory and surface other errors with context.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "listIntentBolts maps every readdir error to an empty list",
+        "trigger": "memory-bank/bolts exists but is unreadable (EACCES) or is a file (ENOTDIR) when `aidlc-git commit --stage inception` runs."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Refuse or warn on readdir errors other than ENOENT in listIntentBolts",
+        "kind": "deferred",
+        "rationale": "Low impact, outside the acceptance criteria of this bolt; no data loss, rerun path only",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "70aa239b13f86e911b3b7bc4eb14cf2f8ae1d95a0778f71a4ebe7541d80988aa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2276975375ad",
+      "history": [
+        {
+          "at": "2026-10-11T16:09:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:10:46Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:11:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-70aa239b13f8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The new branch-gone return skips the assertRecordCommitted check that the branch-present rerun path applies, so a record that exists only as a working-tree change of the topic worktree is reported as a finished integration with exit 0.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "recordedIntegration reads the record from the topic working tree, not from the topic commit",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:315-322",
+            "role": "source"
+          },
+          {
+            "note": "readBoltRecord(topic.worktree, ...) reads the file on disk; only ancestry of the recorded commit is checked",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:174-202",
+            "role": "source"
+          },
+          {
+            "note": "branch-present rerun refuses an uncommitted record; guard to add before the branch-gone return: `await assertRecordCommitted(run, topic, options, { unit } as ResolvedWork)` (needs the unit of the bolt passed through IntegratedWork)",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:519-520",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The developer and the orchestrator are told the integration is complete while the topic branch has no committed record; `finish` checks read the committed record and fail later or the record is lost on a reset. Rare state, so low; it would rise if a normal failure path left the record uncommitted with the branch already deleted.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 453,
+          "line_start": 432,
+          "snippet": "if (\"state\" in resolved) {",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same committed-record check on the branch-gone path as on the branch-present path before reporting exit 0.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('refuses a rerun when the record is not committed in the topic', async () => {\n  const repo = await integratedBoltRepo(); // completed integration, branch and worktree removed\n  await resetRecordCommitKeepingFile(repo.topicWorktree); // git reset --soft HEAD~1 && git restore --staged .\n  const outcome = await runIntegrate(repo, ['--intent', repo.intent, '--bolt', repo.bolt]);\n  expect(outcome.exitCode).toBe(3);\n  expect(outcome.stderr).toMatch(/not committed/);\n});"
+        },
+        "rule": "orca-provider-live-smoke#EC-2",
+        "severity": "low",
+        "spec_ref": "orca-provider-live-smoke#EC-2",
+        "title": "Rerun reports 'already integrated' while the record is uncommitted in topic",
+        "trigger": "The topic worktree has an uncommitted change that sets git.integrated_commit in memory-bank/bolts/<bolt>/bolt.md to a commit contained in the topic (for example a hand-written record, or a record commit that was reset), and the work branch was deleted; `aidlc-git integrate --intent <id> --bolt <bolt>` then returns exit 0 'already integrated'. With the branch still present the same state is refused by integrate.ts:520 ('the integration record ... is not committed ... commit it first')."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Extend assertRecordCommitted to the branch-gone rerun path",
+        "kind": "deferred",
+        "rationale": "Low impact, outside the acceptance criteria of this bolt; no data loss, rerun path only",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-70aa239b13f8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "8984115c3526a38be8bb51f35acb8d1c095136d68986abbb82d2c2ded0181a43",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "402a931738b6",
+      "history": [
+        {
+          "at": "2026-10-11T16:09:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:10:46Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:11:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8984115c3526",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When the work branch is gone but its worktree is still registered (detached HEAD, or an Orca removal that deleted the branch before unregistering the worktree), integrate returns exit 0 with `removed: true` and leaves the worktree in place.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "`removed: true` reported unconditionally",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:446",
+            "role": "sink"
+          },
+          {
+            "note": "after a timeout the branch is left to the runtime, which may delete it on its own (comment at 167)",
+            "ref": "integrations/specsmd/src/git/worktree/orca-provider.ts:161-166",
+            "role": "source"
+          },
+          {
+            "note": "guard: before returning branch-gone, look up the recorded worktree (bolt git.worktree) in `listGitWorktrees` and refuse (exit 3, naming it) or report `removed: false` when it is still registered",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:322",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A stale worktree directory and registration stay behind while the JSON result says the work was removed, so orchestration that cleans up by the result keeps a leaked worktree. Low because the trigger needs the runtime to delete the branch before the worktree or a manual detach; it would rise if the Orca runtime is shown to delete the branch first.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 322,
+          "line_start": 315,
+          "snippet": "return { state: \"branch-gone\", branch, integratedCommit: integrated };",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Only report the branch-gone state as fully removed when no worktree of the target is still registered; otherwise name the leftover worktree.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('does not report removed when the worktree of a gone branch is still registered', async () => {\n  const repo = await integratedBoltRepoWithWorktreeKept(); // record committed, worktree present\n  git(repo.workWorktree, 'switch', '--detach');\n  git(repo.root, 'branch', '-D', repo.workBranch);\n  const outcome = await runIntegrate(repo, ['--intent', repo.intent, '--bolt', repo.bolt, '--json']);\n  expect(outcome.json.result.removed === false || outcome.exitCode === 3).toBe(true);\n});"
+        },
+        "rule": "orca-provider-live-smoke#EC-2",
+        "severity": "low",
+        "spec_ref": "orca-provider-live-smoke#EC-2",
+        "title": "Branch-gone rerun reports removed: true without checking the worktree",
+        "trigger": "Removal of an Orca worktree timed out in orca-provider.ts:162-165 (exit 3, 'branch ... is kept') while the runtime then deleted the branch but did not finish unregistering the worktree; or the work worktree was switched to a detached HEAD and the branch deleted with `git branch -D`. A rerun of `aidlc-git integrate` reaches integrate-resolve.ts:322 and returns `removed: true, paths: []` with no look at `git worktree list`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Check for a leftover registered worktree in the branch-gone rerun path",
+        "kind": "deferred",
+        "rationale": "Low impact, outside the acceptance criteria of this bolt; no data loss, rerun path only",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8984115c3526.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "c6bb9ac0c16852dbef470526f50fac853600e26b55dbe61d3c8850110340b583",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1db01abf0b3d",
+      "history": [
+        {
+          "at": "2026-10-11T16:09:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:11:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-c6bb9ac0c168",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The branch-gone return is taken before the `config.bolt_integration === \"pr\"` branch and always writes `mode: \"local-merge\"`, so in pr mode the JSON result names a mode the configuration does not use.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "pr handling comes after the early return",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:462-466",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A consumer that dispatches on `mode` treats the result as a local merge. Info: needs a config change after a local integration.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 442,
+          "line_start": 442,
+          "snippet": "mode: \"local-merge\",",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report the already-integrated state with a mode that does not depend on the merge path, or with the configured mode.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "orca-provider-live-smoke#EC-2",
+        "title": "Branch-gone rerun reports mode local-merge under bolt_integration: pr",
+        "trigger": "Config `bolt_integration: pr`, a recorded integrated_commit contained in the topic (for example from an earlier local-merge run before the config changed) and a deleted work branch; `aidlc-git integrate --json` returns `mode: \"local-merge\"`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Report the integration mode of the configuration in the branch-gone rerun result",
+        "kind": "deferred",
+        "rationale": "Low impact, outside the acceptance criteria of this bolt; no data loss, rerun path only",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "cfc9c85015baee6a7210450632729422cfcd4bbb0c2878a08dadf8e8222e65d5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "511ce70ace7a",
+      "history": [
+        {
+          "at": "2026-10-11T16:09:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:11:08Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-cfc9c85015ba",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03-implementation-notes.md states 'Conflicts Raised: None' and that npm run lint reports an unnecessary type assertion at line 55 of the locked test, but conflict c-3f9fea16cac8 was raised and resolved as test-wrong, the cast was removed at lock epoch 2, and the green gate lint step passes.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Conflicts Raised: None.",
+            "ref": "memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-03-implementation-notes.md:37",
+            "role": "spec"
+          },
+          {
+            "note": "claims a remaining lint error in the locked test",
+            "ref": "memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-03-implementation-notes.md:50",
+            "role": "spec"
+          },
+          {
+            "note": "conflict c-3f9fea16cac8 raised and resolved, amendment consumed",
+            "ref": "memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/conflicts.json:6",
+            "role": "test"
+          },
+          {
+            "note": "lint step status pass",
+            "ref": "memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/gates/green-0-2.json:5762",
+            "role": "test"
+          }
+        ],
+        "impact": "No behavior impact; the bolt owner gets a stale account of the implement stage (a test amendment is not mentioned in the notes). Would rise only if the amendment had changed assertions, which it did not (diff f8362c2..e1618aa removes only the cast).",
+        "location": {
+          "file": "integrations/specsmd/src/git/worktree/orca-provider-remove.test.ts",
+          "line_end": 63,
+          "line_start": 54,
+          "snippet": "}): ReturnType<typeof createOrcaProvider> =>",
+          "symbol": "setup"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the notes to list conflict c-3f9fea16cac8 and its amendment and drop the stale lint remark.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "orca-provider-live-smoke#EC-1",
+        "title": "Implementation notes deny a raised conflict and report a lint error that is gone",
+        "trigger": "Reading the notes at the report checkpoint next to verification/conflicts.json and green-0-2.json."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Implementation notes corrected in vc-03-implementation-notes.md after the finding",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f2a1b2015262aee40a2b62d060d2192b6d5cc3bf59fe1572647379ff31e176ee",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "54a539369c28",
+      "history": [
+        {
+          "at": "2026-10-11T16:09:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:10:46Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T16:10:46Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-f2a1b2015262",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The inception path set is built only from bolt directories present on disk, so the deletion of a bolt of the intent that an earlier inception commit added is not committed and lands in the warnings.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "only directories returned by readdir and a readable bolt.md naming the intent are listed",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:186-203",
+            "role": "source"
+          },
+          {
+            "note": "status entries outside the path set become warnings",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:307-322",
+            "role": "sink"
+          },
+          {
+            "note": "guard: also list bolts whose HEAD version names the intent, e.g. `git ls-tree --name-only HEAD memory-bank/bolts/` plus `git show HEAD:memory-bank/bolts/<id>/bolt.md` frontmatter, and include their bolt.md path",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:186",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A dropped bolt survives in the inception branch and is integrated into the topic, where later stages and `status` see a bolt that the plan no longer has. Low because re-planning after an inception commit is uncommon; it would rise if inception is routinely committed in several steps.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit-paths.ts",
+          "line_end": 35,
+          "line_start": 33,
+          "snippet": "...(input.intentBolts ?? []).map(",
+          "symbol": "stagePaths"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Derive the inception bolt paths from both the work tree and HEAD so that removed bolts of the intent are committed as deletions.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('commits the deletion of a bolt.md of the intent', async () => {\n  const repo = await inceptionRepo({ bolts: [{ id: 'foo-bar-87d7fac1', intent: repo.intent }] });\n  await runCommit(repo, ['--intent', repo.intent, '--stage', 'inception', '--summary', 's']);\n  await rm(join(repo.root, 'memory-bank/bolts/foo-bar-87d7fac1'), { recursive: true });\n  const out = await runCommit(repo, ['--intent', repo.intent, '--stage', 'inception', '--summary', 's', '--json']);\n  expect(out.json.result.paths).toContainEqual({ kind: 'deleted', path: 'memory-bank/bolts/foo-bar-87d7fac1/bolt.md' });\n  expect(out.json.result.warnings).toEqual([]);\n});"
+        },
+        "rule": "inception-commit-paths#AC-1",
+        "severity": "low",
+        "spec_ref": "inception-commit-paths#AC-1",
+        "title": "Inception commit ignores a deleted bolt.md of the intent",
+        "trigger": "Inception commit 1 on the inception branch contains memory-bank/bolts/foo-bar-<hash>/bolt.md of the intent; the plan is revised and that directory is removed; `aidlc-git commit --intent <id> --stage inception` lists ` D memory-bank/bolts/foo-bar-<hash>/bolt.md` as 'changes outside the stage paths were not committed' and the stale bolt.md stays in the branch."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f2a1b2015262.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

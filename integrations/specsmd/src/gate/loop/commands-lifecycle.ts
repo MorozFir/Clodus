@@ -1,10 +1,12 @@
 // EN: Handlers of init, status, phase and checkpoint (design 4.4, 4.5, 7.1).
 // RU: Обработчики init, status, phase и checkpoint (дизайн 4.4, 4.5, 7.1).
 import { existsSync } from "node:fs";
-import { rename } from "node:fs/promises";
+import { mkdir, rename } from "node:fs/promises";
+import { join } from "node:path";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
+import { readFrontmatter } from "../../shared/frontmatter.js";
 import { globMatchAny } from "../../shared/glob.js";
 import { revParse } from "../../shared/git.js";
 import { loadOrCreateLedger } from "../ledger/ledger-file.js";
@@ -13,6 +15,8 @@ import { readConflicts, openConflicts } from "./conflicts.js";
 import { workSets } from "./decide.js";
 import {
   ConditionError,
+  type GateContext,
+  highestNumbered,
   loadState,
   locked,
   nonBlank,
@@ -26,7 +30,13 @@ import {
   type Clock,
 } from "./context.js";
 import { transitionOwner } from "./phases.js";
-import { createState, logEvent, moveTo, readLoopState } from "./state.js";
+import {
+  createState,
+  logEvent,
+  moveTo,
+  readLoopState,
+  StateInvalidError,
+} from "./state.js";
 import {
   CHECKPOINT_NAMES,
   PHASES,
@@ -64,6 +74,63 @@ async function dirtyInScope(
 
 const compact = (iso: string): string => iso.replace(/[-:]/g, "");
 
+const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
+
+// EN: Base commit of the loop: `git.base_commit` of `bolt.md` when it is recorded (HEAD must be on a branch, descend
+// EN: from it and be on the recorded `git.branch` when that is set), otherwise HEAD.
+// RU: Базовый коммит цикла: `git.base_commit` из `bolt.md`, если он записан (HEAD должен быть на ветке, происходить
+// RU: от него и быть на записанной `git.branch`, если она задана), иначе HEAD.
+async function initialBaseCommit(ctx: GateContext): Promise<string> {
+  const head = await revParse(ctx.root, "HEAD");
+  const block: unknown = (await readFrontmatter(ctx.paths.boltFile)).get("git");
+  const record =
+    typeof block === "object" && block !== null
+      ? (block as Record<string, unknown>)
+      : {};
+  const recorded = record["base_commit"];
+  if (typeof recorded !== "string" || recorded === "") {
+    return head;
+  }
+  const short = recorded.slice(0, 7);
+  const base = HEX_COMMIT.test(recorded)
+    ? await exec(
+        ["git", "rev-parse", "--verify", "--quiet", `${recorded}^{commit}`],
+        { cwd: ctx.root },
+      )
+    : undefined;
+  const resolved = base?.status === 0 ? base.stdout.trim() : "";
+  if (resolved === "") {
+    throw new ConditionError(
+      `git.base_commit ${recorded} of bolt ${ctx.bolt} is not a commit of this repository; init refused`,
+    );
+  }
+  const branch = record["branch"];
+  const current = await exec(["git", "symbolic-ref", "--short", "-q", "HEAD"], {
+    cwd: ctx.root,
+  });
+  const name = current.status === 0 ? current.stdout.trim() : "";
+  if (name === "") {
+    throw new ConditionError(
+      `HEAD is detached; bolt ${ctx.bolt} records git.base_commit ${short}; init refused`,
+    );
+  }
+  if (typeof branch === "string" && branch !== "" && name !== branch) {
+    throw new ConditionError(
+      `current branch ${name} differs from git.branch ${branch} of bolt ${ctx.bolt}; init refused`,
+    );
+  }
+  const ancestor = await exec(
+    ["git", "merge-base", "--is-ancestor", resolved, "HEAD"],
+    { cwd: ctx.root },
+  );
+  if (ancestor.status !== 0) {
+    throw new ConditionError(
+      `HEAD ${head.slice(0, 7)} does not descend from git.base_commit ${short} of bolt ${ctx.bolt}; init refused`,
+    );
+  }
+  return resolved;
+}
+
 export async function runInit(
   cmd: CommandContext,
   clock: Clock,
@@ -97,7 +164,7 @@ export async function runInit(
       `uncommitted changes in scope; commit or stash them first: ${dirty.join(", ")}`,
     );
   }
-  const baseCommit = await revParse(ctx.root, "HEAD");
+  const baseCommit = await initialBaseCommit(ctx);
   const now = nowOf(ctx);
   let archived: string | undefined;
   if (reinit) {
@@ -208,6 +275,15 @@ export async function runCheckpoint(
     cmd.requireString("approved-by"),
     "--approved-by",
   );
+  const isReject = cmd.getFlag("reject");
+  const reasonOption = cmd.getString("reason");
+  if (!isReject && reasonOption !== undefined) {
+    throw new UsageError("--reason is valid only together with --reject");
+  }
+  if (isReject && reasonOption === undefined) {
+    throw new UsageError("--reason is required with --reject");
+  }
+  const reason = isReject ? nonBlank(reasonOption ?? "", "--reason") : "";
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     const required: Record<CheckpointName, Phase> = {
@@ -216,6 +292,9 @@ export async function runCheckpoint(
       report: "reporting",
     };
     requirePhase(state, [required[name]], `checkpoint ${name}`);
+    if (isReject) {
+      return rejectCheckpoint(ctx, state, name, approvedBy, reason);
+    }
     if (state.checkpoints[name] !== undefined) {
       throw new UsageError(`checkpoint ${name} is already recorded`);
     }
@@ -246,5 +325,93 @@ export async function runCheckpoint(
       artifacts: [repoPath(ctx, ctx.paths.statePath)],
       result: { checkpoint: name, approved_by: approvedBy },
     });
+  });
+}
+
+// EN: Message of a caught value.
+// RU: Сообщение пойманного значения.
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// EN: Records a rejection. Only CP-B changes the phase: the unapproved lock (if one was written) is archived
+// EN: and the bolt returns to `test-authoring`. The red attempt behind the rejected lock stays consumed: the budget
+// EN: counter rises by one, while report numbers come from the files on disk so no red report is overwritten.
+// RU: Записывает отклонение. Фазу меняет только CP-B: неутвержденная блокировка (если она была записана)
+// RU: архивируется, болт возвращается в `test-authoring`. Попытка red за отклоненной блокировкой остается
+// RU: израсходованной: счетчик бюджета растет на единицу, а номера отчетов берутся из файлов на диске,
+// RU: поэтому ни один отчет red не перезаписывается.
+async function rejectCheckpoint(
+  ctx: GateContext,
+  state: LoopState,
+  name: CheckpointName,
+  approvedBy: string,
+  reason: string,
+): Promise<CommandOutcome> {
+  if (state.checkpoints[name] !== undefined) {
+    throw new UsageError(`checkpoint ${name} is already recorded`);
+  }
+  const now = nowOf(ctx);
+  const detail = `${name} rejected by ${approvedBy}: ${reason}`;
+  const artifacts = [repoPath(ctx, ctx.paths.statePath)];
+  let base = state;
+  let target: Phase = state.phase;
+  let archived: { from: string; to: string } | null = null;
+  if (name === "tests") {
+    const redKey = `red-${String(state.round)}`;
+    await mkdir(ctx.paths.gatesDir, { recursive: true });
+    base = {
+      ...state,
+      lock_epoch: 0,
+      lock_pending: false,
+      attempts: {
+        ...state.attempts,
+        [redKey]: (state.attempts[redKey] ?? 0) + 1,
+      },
+    };
+    target = "test-authoring";
+    if (!state.lock_pending) {
+      if (!existsSync(ctx.paths.lockPath)) {
+        throw new ConditionError(
+          `lock file ${repoPath(ctx, ctx.paths.lockPath)} is missing; ${name} cannot be rejected`,
+        );
+      }
+      const prefix = `test-lock-rejected-${String(state.round)}-`;
+      const number =
+        (await highestNumbered(
+          ctx.paths.gatesDir,
+          prefix,
+          repoPath(ctx, ctx.paths.gatesDir),
+        )) + 1;
+      const to = join(ctx.paths.gatesDir, `${prefix}${String(number)}.json`);
+      await rename(ctx.paths.lockPath, to);
+      archived = { from: ctx.paths.lockPath, to };
+      artifacts.push(repoPath(ctx, to));
+    }
+  }
+  const next = moveTo(base, target, now, "checkpoint-rejected", detail);
+  try {
+    await saveState(ctx, next);
+  } catch (error) {
+    // EN: Restore the lock so that the stored state and the lock file stay consistent.
+    // RU: Возвращаем блокировку, чтобы сохраненное состояние и файл блокировки остались согласованными.
+    if (archived !== null) {
+      try {
+        await rename(archived.to, archived.from);
+      } catch (restoreError) {
+        const archivePath = repoPath(ctx, archived.to);
+        throw new StateInvalidError(
+          `state save failed (${errorText(error)}) and restore of the lock from ${archivePath} failed (${errorText(restoreError)}); the lock stays in the archive`,
+          {
+            cause: new AggregateError([error, restoreError], "reject rollback"),
+          },
+        );
+      }
+    }
+    throw error;
+  }
+  return reply(ctx, next, "checkpoint", {
+    artifacts,
+    result: { checkpoint: name, rejected_by: approvedBy, reason },
   });
 }

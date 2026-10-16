@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "orca-live-check-smoke-ba4ddd98",
+  "round": 1,
+  "finding": "f-8984115c3526",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:315-323",
+      "note": "when the work branch does not exist and an integration is recorded, branch-gone is returned before listGitWorktrees at line 324 is consulted, so a still-registered (detached) worktree is never looked up"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:432-452",
+      "note": "the branch-gone result is returned with exit 0 and removed: true, paths: [] unconditionally, without any worktree check"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/orca-provider.ts:162-165",
+      "note": "an Orca removal timeout refuses with the branch kept, leaving a state the runtime may later change outside the CLI"
+    },
+    {
+      "ref": "memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-01-plan.md:37",
+      "note": "EC-2 describes the rerun state with branch and worktree already removed and says nothing is merged or removed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the branch-gone rerun path inspects registered worktrees before reporting removal. integrate-resolve.ts:315-322 returns branch-gone as soon as the branch is missing and the integration is recorded, and integrate.ts:432-452 turns that into exit 0 with removed: true without consulting git worktree list, so a worktree left on a detached HEAD after git branch -D stays registered while the result says it was removed. EC-2 only covers the case where the worktree is already gone, so this is an unhandled edge state rather than a core criterion failure, and the reported low severity fits."
+}

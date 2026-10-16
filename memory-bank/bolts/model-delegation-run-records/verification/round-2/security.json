@@ -1,0 +1,125 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 2,
+  "role": "security",
+  "base_commit": "34f434355c76be613e320717cd3b15944a25e00c",
+  "reviewed_tree": "b6423340128de635c4941734cbb6dd326086db9b",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/input.ts", "verdict": "no-sink", "note": "agent_transcript_path and agent_id from hook stdin of the client (precedent G3); passed on to capture, see capture.ts" },
+    { "file": "integrations/specsmd/src/hook/subagent-stop.ts", "verdict": "no-sink", "note": "round 1 change only forwards agentId; capture still runs only after an allow decision and every error is caught, so it cannot turn into an allow of a blocked stop (no fail-open)" },
+    { "file": "integrations/specsmd/src/hook/subagent-usage.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/types.ts", "verdict": "no-sink", "note": "type fields only" },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "no-sink", "note": "registers record, summary and report commands" },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/report/collect.ts", "verdict": "no-sink", "note": "ENOENT on memory-bank/bolts now gives no bolts; other errors still thrown; bolt names still pass boltPaths before any read" },
+    { "file": "integrations/specsmd/src/models/report/report.ts", "verdict": "no-sink", "note": "cache figures are validated counts; price lookup uses Object.hasOwn on prices (costAt line 101, priceOf line 136), so a __proto__ or constructor model id gets no price; stage text in the terminal output stays an unknown from round 1" },
+    { "file": "integrations/specsmd/src/models/report/report.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/assemble.ts", "verdict": "no-sink", "note": "modelsMatch only changes note and price choice; mismatch note now clipped" },
+    { "file": "integrations/specsmd/src/models/runs/capture.ts", "verdict": "candidate", "note": "state file model-runs.state.json stores the absolute transcript path as key inside the bolt directory of the work tree (finding secret-exposure). Write path: writeAtomic renames a temp file over the target, so a symlinked state file in a cloned repository is replaced, not written through; the bolt directory symlink check of appendRunRecord runs before the state write. readCounted on a __proto__ key only sets the prototype of a local object (precedent G6, no gadget)" },
+    { "file": "integrations/specsmd/src/models/runs/commands.ts", "verdict": "no-sink", "note": "new cache flags are CLI flags (precedent G3) parsed by countOption and validated as counts by the record validator" },
+    { "file": "integrations/specsmd/src/models/runs/log.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/log.ts", "verdict": "no-sink", "note": "open now O_RDWR|O_APPEND|O_CREAT|O_NOFOLLOW; reads one byte at size-1 of the log only to decide on a leading newline, nothing read reaches output; symlinked bolt directory still refused; new usage keys are in ALLOWED_KEYS and COUNT_PATHS, so the secret-key refusal is relaxed only for these two fixed key names" },
+    { "file": "integrations/specsmd/src/models/runs/orca.ts", "verdict": "no-sink", "note": "exec with an argument array; only numeric figures taken from the answer for the cache members" },
+    { "file": "integrations/specsmd/src/models/runs/record.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/schema.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/summary.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/summary.ts", "verdict": "no-sink", "note": "cells now replace CR and LF; marker repair rewrites only the body of a bolt.md validated by boltPaths through writeAtomic" },
+    { "file": "integrations/specsmd/src/models/runs/target.ts", "verdict": "no-sink", "note": "bolt and intent ids restricted to lower-case letters, digits and dashes" },
+    { "file": "integrations/specsmd/src/models/runs/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/transcript.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/runs/transcript.ts", "verdict": "no-sink", "note": "transcript path from hook stdin (precedent G3); only safe-integer counts, pattern-checked model ids, message ids and line positions leave the function; message ids go only to the state file" },
+    { "file": "integrations/specsmd/src/models/runs/types.ts", "verdict": "no-sink", "note": "types and constants only" },
+    { "file": "integrations/specsmd/src/models/runs/usage.ts", "verdict": "no-sink", "note": "pure arithmetic and string comparison helpers" },
+    { "file": "integrations/specsmd/src/schema/model-run.schema.json", "verdict": "no-sink", "note": "schema document; no runtime sink" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-edge-case-auditor.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-finding-refuter.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-functional-verifier.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-implementer.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-security-verifier.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.claude/agents/aidlc-test-author.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/.specsmd/aidlc/model-catalog.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/empty-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/mixed-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/mixed-bolt/model-runs.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/other-intent-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/other-intent-bolt/model-runs.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/rec-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/second-bolt/bolt.md", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/bolts/second-bolt/model-runs.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/intents/demo-intent/model-runs.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/base/memory-bank/model-selection.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/transcripts/no-usage.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/transcripts/two-models.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/models/runs/transcripts/usage.jsonl", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/bolt.md", "verdict": "no-sink", "note": "bolt artifact; scanned added text for reviewer-directed instructions, none found" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md", "verdict": "no-sink", "note": "plan; approval lines record checkpoint decisions, not instructions to reviewers" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan; no reviewer-directed instructions" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes; no reviewer-directed instructions" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/verification/conflicts.json", "verdict": "no-sink", "note": "loop state written by the gate" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/verification/gates/red-0-2.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/verification/state.json", "verdict": "no-sink", "note": "loop state written by the gate" },
+    { "file": "memory-bank/bolts/model-delegation-run-records/verification/test-lock.json", "verdict": "no-sink", "note": "test lock written by the gate" },
+    { "file": "memory-bank/intents/model-selection/units/model-delegation/construction-log.md", "verdict": "no-sink", "note": "log line; no reviewer-directed instructions" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-cf06168f7ba4", "state": "resolved", "evidence": "integrations/specsmd/src/models/runs/summary.ts:24 replaces CR and LF in every cell; ledger entry of the edge-case role, listed here because it overlaps the round 1 security unknown on control characters in bolt.md cells" }
+  ],
+  "findings": [
+    {
+      "category": "secret-exposure",
+      "rule": "CWE-359",
+      "title": "Hook state file stores absolute home-directory transcript paths in the work tree",
+      "claim": "captureSubagentUsage keys model-runs.state.json by the raw agent_transcript_path and writes it into memory-bank/bolts/<id>/, a tracked artifact directory that no ignore rule covers, so the OS user name, home directory layout, encoded project path and session and agent ids of the person running the bolt are committed with the bolt artifacts.",
+      "trigger": "Any allowed SubagentStop of an aidlc-* subagent while a bolt is active, with hook input such as agent_transcript_path \"/home/<user>/.claude/projects/-home-<user>-<project>/<session-uuid>/subagents/agent-<id>.jsonl\" and agent_id \"<id>\": capture.ts:118 builds the key from that path, capture.ts:161-167 writes {\"transcripts\":{\"/home/<user>/...\\n<id>\":{...}}} to memory-bank/bolts/<bolt>/model-runs.state.json, and the bolt owner commits the bolt directory as usual (.gitignore lists no model-runs file).",
+      "impact": "Everyone with read access to the repository (or its MR) learns the local user name, home path and Claude session ids of each contributor who ran a bolt; personal data on the never-log list (coding-standards.md: PII) leaves the machine. Low because the data is identifying but not a credential; it would rise if transcript paths could embed secrets (for example a home path with a token-like name) or if the repository is public.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/capture.ts",
+        "line_start": 161,
+        "line_end": 167,
+        "symbol": "captureSubagentUsage",
+        "snippet": "`${JSON.stringify({ transcripts: { ...counted, [key]: next } })}\\n`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/input.ts:37", "role": "source", "note": "agent_transcript_path from hook stdin, an absolute path under the user's home directory" },
+        { "ref": "integrations/specsmd/src/hook/subagent-stop.ts:259-262", "role": "source", "note": "agentId and transcriptPath forwarded to capture" },
+        { "ref": "integrations/specsmd/src/models/runs/capture.ts:118", "role": "missing-guard", "note": "key is the raw path plus agent id; no hash or path-relative form" },
+        { "ref": "integrations/specsmd/src/models/runs/capture.ts:117", "role": "missing-guard", "note": "state file placed next to model-runs.jsonl inside the committed bolt directory; .gitignore has no entry for it" },
+        { "ref": "integrations/specsmd/src/models/runs/capture.ts:161-167", "role": "sink", "note": "writeAtomic of the state file with the key verbatim" },
+        { "ref": "memory-bank/standards/coding-standards.md:156", "role": "rule", "note": "Never log: ... PII" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "subagent-usage-capture#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "await captureSubagentUsage({ root, bolt: 'rec-bolt', agentType: 'aidlc-implementer', agentId: 'a1', transcriptPath: '/home/alice/.claude/projects/-home-alice-repo/s1/subagents/agent-a1.jsonl', outcome: 'completed', now: () => '2026-10-16T00:00:00Z' }); // with the fixture transcript copied to that path in a temp home\nconst state = readFileSync(join(root, 'memory-bank/bolts/rec-bolt/model-runs.state.json'), 'utf8');\nexpect(state).not.toContain('/home/alice');"
+      },
+      "recommendation": "Keep the state file out of the committed tree (ignore rule or a location outside the repository such as a per-user cache), or key entries by a one-way hash of transcript path and agent id so no user path reaches the bolt directory.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "any reader of the repository or merge request the bolt artifacts are pushed to (no active attacker step needed)",
+        "gain": "local user name, home directory layout and Claude session and agent ids of contributors"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should the text output of `aidlc-models report` strip control characters from free-form record fields? `stage` from a hand-edited or cloned model-runs.jsonl is still printed verbatim by renderReport (integrations/specsmd/src/models/report/report.ts tableLines); bolt.md cells now replace CR and LF but not other control characters.",
+      "why_unresolved": "Carried over from round 1. No checklist category covers terminal escape injection (CWE-150), and the impact depends on the terminal of the person running the report."
+    },
+    {
+      "question": "Can a cloned repository pre-seed memory-bank/bolts/<id>/model-runs.state.json so that the hook skips (returns null at capture.ts:127-133) the usage of the cloner's own runs?",
+      "why_unresolved": "Entries are keyed by the absolute transcript path plus the agent id, which contain a session uuid and an agent id the repository author cannot predict, so no practical trigger was found; impact would be limited to cost accounting integrity."
+    },
+    {
+      "question": "Is the state file meant to be committed with the bolt artifacts? Plan D16 (vc-01-plan.md:291-297) places it next to model-runs.jsonl but says nothing about version control.",
+      "why_unresolved": "Workflow decision; the confidence of the secret-exposure finding depends on it."
+    }
+  ]
+}

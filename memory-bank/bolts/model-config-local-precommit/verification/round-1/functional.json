@@ -1,0 +1,155 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-local-precommit",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "7dd2c00894f15ae00c21b74cc02d530e57459f74",
+  "reviewed_tree": "a738efb616397ee9edbf094310ea851b16612984",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-hook.ts", "verdict": "reviewed", "note": "stagedLocalSettings, printable, stagedPaths and the new head of preCommit traced against AC-1..AC-5; branch rules below line 284 unchanged" },
+    { "file": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts", "verdict": "reviewed", "note": "all 22 traceability ids resolve to existing tests; oracles checked per criterion" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "local-settings-pre-commit#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/git-hook.ts:237-250",
+        "integrations/specsmd/src/hook/git-hook.ts:257",
+        "integrations/specsmd/src/hook/git-hook.ts:273-282",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:73-78",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:94-150",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:239-243"
+      ]
+    },
+    {
+      "ref": "local-settings-pre-commit#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/git-hook.ts:63-72",
+        "integrations/specsmd/src/hook/git-hook.ts:215-225",
+        "integrations/specsmd/src/hook/git-hook.ts:269-273",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:152-169",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:255-262",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:275-289"
+      ]
+    },
+    {
+      "ref": "local-settings-pre-commit#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/git-hook.ts:245",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:171-180"
+      ]
+    },
+    {
+      "ref": "local-settings-pre-commit#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/git-hook.ts:284-308",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:182-222",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:245-253",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:264-273"
+      ]
+    },
+    {
+      "ref": "local-settings-pre-commit#AC-5",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/git-hook.ts:247-249",
+        "integrations/specsmd/src/hook/git-hook.ts:258-268",
+        "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:224-231"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "false-claim",
+      "rule": "local-settings-pre-commit#AC-1",
+      "title": "Printed 'git restore --staged <path>' is not usable on an unborn branch or from a subdirectory",
+      "claim": "The notes claim plain paths are printed so that `git restore --staged <path>` is usable, but on an unborn branch `git restore --staged` has no HEAD to restore from, and the printed path is relative to the top level, so the suggested command does not unstage the file in two situations the plan lists under AC-1.",
+      "trigger": "(a) first commit of a new repository (plan derived situation 1) with memory-bank/model-selection.local.yaml staged: the hook refuses and suggests `git restore --staged memory-bank/model-selection.local.yaml`, which git answers with 'could not resolve HEAD'; (b) `git commit` run from the shell in a subdirectory such as docs/ (plan derived situation 3): the suggested top-level-relative pathspec resolves against docs/ and matches nothing.",
+      "impact": "A developer following the refusal message gets a git error instead of an unstaged file and has to find `git rm --cached` or a `:/` pathspec on their own; the refusal itself still holds, so no file leaks. Would rise only if the message were the sole documented recovery path in the docs.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 276,
+        "line_end": 281,
+        "symbol": "preCommit",
+        "snippet": "`${shown} is the personal model settings file and stays out of git; unstage it with: git restore --staged ${shown}`,"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/model-config-local-precommit/vc-03-implementation-notes.md:24", "role": "spec", "note": "claim: plain paths printed so that `git restore --staged <path>` is usable" },
+        { "ref": "memory-bank/bolts/model-config-local-precommit/vc-01-plan.md:31", "role": "spec", "note": "unborn branch is a planned AC-1 situation" },
+        { "ref": "memory-bank/bolts/model-config-local-precommit/vc-01-plan.md:34", "role": "spec", "note": "hook started from a subdirectory is a planned AC-1 situation" },
+        { "ref": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts:116-121", "role": "test", "note": "unborn-branch test checks only that the command text is present, not that it works" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "local-settings-pre-commit#AC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "d=$(mktemp -d) && cd \"$d\" && git init -q -b feature/x && mkdir memory-bank && echo 'model: a' > memory-bank/model-selection.local.yaml && git add -f memory-bank/model-selection.local.yaml && git restore --staged memory-bank/model-selection.local.yaml; echo exit=$?  # expected: unstaged; observed: fatal: could not resolve HEAD"
+      },
+      "recommendation": "Make the suggested command work in every situation the rule refuses: for example print a top-level pathspec (`:/memory-bank/...`) and, when HEAD is unborn, suggest `git rm --cached` instead; or correct the claim in the notes if the bolt owner accepts the criterion's literal command.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#naming-conventions",
+      "title": "New boolean parameter and local 'ignoreCase' lack the is/has/can prefix",
+      "claim": "The new boolean parameter of the exported `stagedLocalSettings` and the boolean local in `preCommit` are named `ignoreCase`, while the standards require boolean names with an `is`, `has` or `can` prefix.",
+      "trigger": "Reading the signature at git-hook.ts:217 and the local at git-hook.ts:269.",
+      "impact": "Naming only; no behavior is affected. The plan fixed the parameter name in the public interface, so renaming the parameter (callers pass it positionally) or recording an exception is a small change.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 217,
+        "line_end": 217,
+        "symbol": "stagedLocalSettings",
+        "snippet": "ignoreCase: boolean,"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:64", "role": "rule", "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`)." },
+        { "ref": "integrations/specsmd/src/hook/git-hook.ts:269", "role": "source", "note": "local `const ignoreCase =` boolean" },
+        { "ref": "memory-bank/bolts/model-config-local-precommit/vc-01-plan.md:62", "role": "spec", "note": "plan names the interface `stagedLocalSettings(paths, ignoreCase: boolean)`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Rename the parameter and local to a prefixed form such as `isCaseInsensitive`, or have the bolt owner record that the plan-fixed interface name is an accepted exception.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the 22 tests of git-hook-local-settings.test.ts and the existing git-hook test files pass on the reviewed tree?",
+      "why_unresolved": "The command allowlist of this role rejected npx, npm and vitest, and integrations/specsmd has no node_modules in this worktree; verdicts rely on reading the tests and on green-0-1.json (ok: true, no failing tests, changed_line 53/53, changed_branch 14/15)."
+    },
+    {
+      "question": "Can a large staged rename set make `git diff --cached` (rename detection on by default) exceed GIT_TIMEOUT_MS (10 s, git-hook.ts:42), so that an unrelated commit is refused fail-closed by git-hook.ts:258-268 instead of being decided by the branch rules (AC-4)?",
+      "why_unresolved": "Depends on repository size and diff.renameLimit; not exercised by any test. Boundary not named by a criterion, left for the edge-case role (`--no-renames` would avoid the cost without changing the match)."
+    },
+    {
+      "question": "With `diff.relative=true` in the repository config and the hook started from a subdirectory (git-hook-local-settings.test.ts:130-134 does this), does `git diff --cached --name-only` at git-hook.ts:240-246 limit and relativize its output so that the personal file is missed?",
+      "why_unresolved": "git normally starts pre-commit at the work tree top level, so the impact depends on how aidlc-hook is invoked; could not run git with that config under the read-only allowlist. Left for the edge-case role (`--no-relative` would close it)."
+    },
+    {
+      "question": "Is JavaScript `toLowerCase` (git-hook.ts:219-222) the right fold for AC-2? It folds non-ASCII characters (for example U+212A KELVIN SIGN to 'k'), while git's core.ignorecase comparison is ASCII-oriented, so a distinct file name could be refused.",
+      "why_unresolved": "Over-matching only refuses a commit (safe side); the property generator is ASCII-only (git-hook-local-settings.test.ts:294-315). Boundary not named by a criterion, left for the edge-case role."
+    },
+    {
+      "question": "AC-2 says 'case-insensitive work tree'; the code reads that as `core.ignorecase` true (git-hook.ts:269-272). Does the bolt owner accept that reading when the config and the actual file system disagree (repository copied between file systems, config edited by hand)?",
+      "why_unresolved": "git sets core.ignorecase by probing the file system at init/clone, so the readings coincide in normal use; the divergence is rare and was not judged worth an ambiguous-criterion finding."
+    },
+    {
+      "question": "printable() at git-hook.ts:231-233 escapes control characters, but a path containing a control character can never equal or case-fold to LOCAL_SETTINGS_PATH, so the JSON.stringify branch is unreachable from preCommit (likely the uncovered branch in green-0-1.json).",
+      "why_unresolved": "Harmless defensive code in line with the plan's security surface; recorded for the security role rather than reported as scope creep."
+    }
+  ]
+}

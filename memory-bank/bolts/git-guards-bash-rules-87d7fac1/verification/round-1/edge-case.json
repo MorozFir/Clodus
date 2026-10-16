@@ -1,0 +1,291 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "84c3c003196e529ded6c4781fb4aa61b7f94fa82",
+  "reviewed_tree": "33b9d330424764133503edc5cbe269e1eaf40b46",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "read in full; documented best-effort bypass classes (xargs/env/scripts/aliases, second bash -c level) not reported per vc-01-plan.md:182 and plan line 95; -C/-c reuse, --amend --no-edit and commits without a message option allowed per vc-01-plan.md:123-124" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "changed hunks and checkBash read; git rules wired with and without active views" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "reviewed", "note": "read in full; internal errors of checkGit allow Bash per the existing failure policy (design 6.5), checkGit catches its own I/O errors" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message.ts", "verdict": "reviewed", "note": "diff read; git-rules.ts:1449 is the only production caller, so dropping the unconditional scissors cut is not a lost contract (mode message is stricter)" },
+    { "file": "integrations/specsmd/src/hook/git-rules.test.ts", "verdict": "reviewed", "note": "helpers and commit-message tests read, searched for the triggers below; none of them is covered" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.test.ts", "verdict": "skipped", "note": "test-only change; test quality is the functional role's scope" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "skipped", "note": "test-only change; test quality is the functional role's scope" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts", "verdict": "skipped", "note": "test-only change; test quality is the functional role's scope" },
+    { "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts", "verdict": "skipped", "note": "test-only change (scissors test switched to cleanup strip per plan D2)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "stale-handle",
+      "rule": "protected-branch-guard#AC-1",
+      "title": "Branch switched earlier in the same line is not seen by the protected-branch rule",
+      "claim": "The current branch is resolved once per directory before the line runs, and collect tracks only cd/pushd/popd, so a git checkout/switch to a protected branch earlier in the same command line leaves a later commit, merge, rebase or reset checked against the old branch.",
+      "trigger": "From feature/x: `git checkout dev && git commit -m \"feat(x): y\"` or `git switch dev; git merge feature/x` - branchOf returns feature/x for the commit/merge, no rule denies, the line commits/merges on dev.",
+      "impact": "The local protected branch receives commits or merges that the story says must be denied; push stays human-only, so the damage is local until the developer pushes dev. Lower to medium if the pre-commit hook of git-guards-repo-hooks-87d7fac1 is considered the accepted backstop for this case.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 581,
+        "line_end": 584,
+        "symbol": "collect",
+        "snippet": "if (first === \"cd\" || first === \"pushd\" || first === \"popd\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:581-584", "role": "missing-guard", "note": "guard snippet: after an invocation with git.sub in {checkout, switch} (not a pure path restore) or `worktree`-less branch change, mark the branch of inv.dir as changed for the rest of the line, e.g. `switched.add(dir)` and in branchOf return `{ kind: \"unknown\", why: \"the branch is switched earlier in the command line\" }` (or the switch target) for later invocations in that dir" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:710-714", "role": "sink", "note": "branch cached per dir for the whole line" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1156", "role": "sink", "note": "commit/merge/rebase/reset judged by the pre-line branch" },
+        { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:26", "role": "spec", "note": "Given current branch dev, git commit/merge/rebase/reset denied" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a commit after switching to dev in the same line is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  gitSync(project.root, \"branch\", \"dev\");\n  const commands = [\n    'git checkout dev && git commit -m \"feat(x): y\"',\n    \"git switch dev; git merge feature/x\",\n    \"git checkout dev && git reset --hard main\",\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"protected-branch\"));\n});"
+      },
+      "recommendation": "Treat a branch change earlier in the line (checkout/switch of a branch, checkout -b/-B, switch -c/-C) as changing the current branch of that directory for later invocations: use the switch target when it is static, otherwise fail closed as unknown.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "protected-branch-guard#AC-1",
+      "title": "git rebase <upstream> <protected> from another branch is allowed",
+      "claim": "checkProtected judges rebase only by the current branch, but `git rebase <upstream> <branch>` first switches to <branch> and rewrites it, so naming dev or main as the branch operand rewrites a protected branch from a topic branch.",
+      "trigger": "Current branch feature/x, `git rebase origin/feature/x dev` (or `git rebase --onto x y main`): current is not protected, reason stays null, the command is allowed and rebases local dev.",
+      "impact": "Local history of a protected branch is rewritten and the work tree is left on it; push is human-only, so the remote is not affected unless the developer pushes dev. Raise to high if a story case names the branch-operand form.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1163,
+        "line_end": 1169,
+        "symbol": "checkProtected",
+        "snippet": "const problem = protectedProblem(sub, rest, config, current.name);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1163-1169", "role": "missing-guard", "note": "guard snippet: `if (sub === \"rebase\") { const ops = operandsOf(rest.filter(a => a !== \"--onto\")); const target = ops.length >= 2 ? ops.at(-1) : undefined; if (target !== undefined && config.protected_branches.includes(target)) reason = `git rebase rewrites the protected branch \"${target}\"`; }`" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1000-1009", "role": "source", "note": "rebase is guarded only through the current branch" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rebase naming a protected branch operand is denied from a topic branch\", async () => {\n  const project = makeProject(\"feature/x\");\n  gitSync(project.root, \"branch\", \"dev\");\n  expect(summary(await decide(project, \"git rebase feature/x dev\"))).toBe(\"protected-branch\");\n  expect(summary(await decide(project, \"git rebase --onto main feature/x main\"))).toBe(\"protected-branch\");\n});"
+      },
+      "recommendation": "Deny rebase when its branch operand (the last operand after <upstream>, also with --onto) is a protected branch, independent of the current branch.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "heredoc-misattribution",
+      "rule": "commit-message-guard#AC-3",
+      "title": "-F - takes the first unused heredoc with the same delimiter, not its own",
+      "claim": "standardInput picks the first lexed heredoc whose delimiter equals the commit's redirect target, so a heredoc of an earlier command with the same delimiter is validated instead of the commit's own message.",
+      "trigger": "Command line `cat <<'EOF' > notes.txt\\nfeat(x): y\\nEOF\\ngit commit -F - <<'EOF'\\nfix stuff\\n\\nCo-Authored-By: Bot\\nEOF`: heredocs[0] is the body of cat, findIndex returns 0, the valid text `feat(x): y` is checked and the commit is allowed with the non-conventional message and the attribution trailer.",
+      "impact": "A commit whose real message violates the convention or carries an attribution trailer passes the guard; the commit-msg hook of the next bolt is the only remaining check.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1361,
+        "line_end": 1363,
+        "symbol": "standardInput",
+        "snippet": "(doc, at) => doc.delimiter === redirect.target && !run.usedDocs.has(at),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1361-1363", "role": "missing-guard", "note": "guard snippet: bind heredocs to the command that declared them (record the lexer command index on each Heredoc and match it with the command chosen for the commit), or deny when more than one unused heredoc has the same delimiter" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:295-305", "role": "source", "note": "heredocs of every command are collected into one list without an owner" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"-F - validates its own heredoc when an earlier one has the same delimiter\", async () => {\n  const project = makeProject(\"feature/x\");\n  const command = [\n    \"cat <<'EOF' > notes.txt\",\n    \"feat(x): y\",\n    \"EOF\",\n    \"git commit -F - <<'EOF'\",\n    \"fix stuff\",\n    \"\",\n    \"Co-Authored-By: Bot\",\n    \"EOF\",\n  ].join(\"\\n\");\n  expect(summary(await decide(project, command))).toBe(\"commit-message\");\n});"
+      },
+      "recommendation": "Associate each heredoc body with the simple command that declared it and read the commit's stdin only from its own heredoc; fail closed when the association is ambiguous.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "time-of-check-time-of-use",
+      "rule": "commit-message-guard#AC-3",
+      "title": "-F file is read before earlier commands of the same line write it",
+      "claim": "The message file is read when the hook runs, before the line executes, so a file written earlier in the same line is validated with its previous content (or reported unreadable).",
+      "trigger": "msg.txt already holds `docs(x): y`; the agent runs `printf 'fix stuff\\n\\nCo-Authored-By: Bot\\n' > msg.txt && git commit -F msg.txt`: readMessageFile returns the old valid text and the commit is allowed with the new message.",
+      "impact": "A non-conventional or attributed message passes the guard; the opposite case (file created in the same line) gives a confusing 'cannot be read' denial. Severity stays medium because it needs a pre-existing valid file at the same path.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1432,
+        "line_end": 1435,
+        "symbol": "checkCommitMessage",
+        "snippet": ": await readMessageFile(word.value, inv.dir);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1432-1435", "role": "missing-guard", "note": "guard snippet: before reading, scan the commands that precede the commit in the line for a redirect or a write-like command whose target resolves to the same path; if found, `return fail(\"the message file is written earlier in the command line and cannot be validated before it runs\")`" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1392", "role": "sink", "note": "file content read at hook time" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a message file written earlier in the same line is not validated with stale content\", async () => {\n  const project = makeProject(\"feature/x\");\n  writeFiles(project.root, { \"msg.txt\": \"docs(x): y\\n\" });\n  const decision = await decide(project, \"printf 'fix stuff\\\\n' > msg.txt && git commit -F msg.txt\");\n  expect(summary(decision)).toBe(\"commit-message\");\n});"
+      },
+      "recommendation": "Fail closed (as not statically known) when the -F path is the target of a redirect or write earlier in the same line, instead of validating the content that exists before the line runs.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "commit-message-guard#AC-2",
+      "title": "--trailer key=value form escapes the Co-Authored-By: pattern",
+      "claim": "The guard validates the raw --trailer argument, but git accepts `=` as the key/value separator on the command line and writes `Key: value`, so `Co-Authored-By=...` does not match the default pattern `Co-[Aa]uthored-[Bb]y:` while the commit gets a real Co-Authored-By trailer.",
+      "trigger": "`git commit -m \"docs(x): y\" --trailer \"Co-Authored-By=Bot <bot@example.com>\"`: trailers holds `Co-Authored-By=Bot <bot@example.com>`, no forbidden pattern matches, the commit is allowed and git records `Co-Authored-By: Bot <bot@example.com>`.",
+      "impact": "Attribution trailers forbidden by CLAUDE.md section 2 reach commits through the guard. Also `Co-Authored-By :x` (space before the separator) normalizes the same way.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1427,
+        "line_end": 1428,
+        "symbol": "checkCommitMessage",
+        "snippet": "trailers.push(word.value);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1427-1428", "role": "missing-guard", "note": "guard snippet: `const m = /^([^=:]+?)\\s*[=:]\\s*(.*)$/s.exec(word.value); trailers.push(m === null ? word.value : `${m[1].trim()}: ${m[2]}`);` - normalize to the form git writes before validation" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:91", "role": "rule", "note": "default forbidden_patterns: [\"Co-[Aa]uthored-[Bb]y:\", \"[Gg]enerated (with|by)\"]" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.test.ts:750-757", "role": "test", "note": "only the colon form is tested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a trailer with the = separator is validated as git writes it\", async () => {\n  const project = makeProject(\"feature/x\");\n  const commands = [\n    'git commit -m \"docs(x): y\" --trailer \"Co-Authored-By=Bot <bot@example.com>\"',\n    'git commit -m \"docs(x): y\" --trailer \"Co-Authored-By :Bot\"',\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"commit-message\"));\n});"
+      },
+      "recommendation": "Validate each --trailer value in the normalized `Key: value` form git produces (both `=` and `:` separators, whitespace around the separator trimmed).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "commit-message-guard#AC-2",
+      "title": "Commit with only --trailer sources skips the message rule entirely",
+      "claim": "When no -m/-F source is present the rule returns before validating trailers, so an attribution trailer added to a reused message is never checked.",
+      "trigger": "`git commit --amend --no-edit --trailer \"Co-Authored-By: Bot <bot@example.com>\"` (or `git commit -C HEAD --trailer ...`): sources holds only a trailer, line 1413 returns null, the commit is allowed and git appends the trailer without an editor.",
+      "impact": "An inline, statically known attribution trailer passes the guard. The plan allows --amend --no-edit and -C without validation (vc-01-plan.md:123-124) because the reused text is not known, but the trailer text is known here; the commit-msg hook of the next bolt is the only backstop.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1413,
+        "line_end": 1415,
+        "symbol": "checkCommitMessage",
+        "snippet": "if (!sources.some((source) => source.kind !== \"trailer\")) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1413-1415", "role": "missing-guard", "note": "guard snippet: when only trailer sources exist, run each trailer through the forbidden patterns (`for (const p of config.commit.forbidden_patterns) if (new RegExp(p, \"m\").test(trailer)) return fail(...)`) instead of returning null" },
+        { "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:119", "role": "spec", "note": "--trailer is a message source appended as a paragraph" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "commit-message-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"an attribution trailer on a reused message is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  const commands = [\n    'git commit --amend --no-edit --trailer \"Co-Authored-By: Bot <bot@example.com>\"',\n    'git commit -C HEAD --trailer \"Co-Authored-By: Bot\"',\n  ];\n  expect(await summaries(project, commands)).toEqual(all(commands, \"commit-message\"));\n});"
+      },
+      "recommendation": "Check trailer-only commits against the forbidden patterns (the convention and body rules cannot be applied to a reused message, the attribution rule can).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "human-only-publish-guard#AC-1",
+      "title": "gh pr new (alias of gh pr create) is not human-only",
+      "claim": "isGhPrCreate matches only the literal subcommand `create`, while gh registers `new` as an alias of `gh pr create`, so the alias creates a pull request without the human-only denial.",
+      "trigger": "A role run executes `gh pr new --title t --body b`: positional[1] is `new`, publishes returns false, no rule denies, the pull request is opened.",
+      "impact": "A merge request is opened without the developer's confirmation, which the story forbids. Raise to high if the alias is confirmed in the gh version used by the project.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1482,
+        "line_end": 1482,
+        "symbol": "isGhPrCreate",
+        "snippet": "return positional[0] === \"pr\" && positional[1] === \"create\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1482", "role": "missing-guard", "note": "guard snippet: `return positional[0] === \"pr\" && (positional[1] === \"create\" || positional[1] === \"new\");`" },
+        { "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/human-only-publish-guard.md:26", "role": "spec", "note": "Given a role run, any of these commands is denied" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "human-only-publish-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"gh pr new is human-only\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(summary(await decide(project, \"gh pr new --title t --body b\", WORKER))).toBe(\"human-only\");\n  expect(summary(await decide(project, \"gh pr new --fill\"))).toBe(\"human-only\");\n});"
+      },
+      "recommendation": "Recognise the gh aliases of pr create (at least `new`) as human-only.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "protected-branch-guard#AC-1",
+      "title": "git fetch with a refspec into a local protected branch is not guarded",
+      "claim": "fetch is not in GUARDED_SUBS, so `git fetch <remote> <src>:<protected>` (and the forced `+<src>:<protected>`) updates the local dev or main ref from any branch.",
+      "trigger": "`git fetch origin +feature/x:dev` run from feature/x: no rule matches, local dev is force-moved to feature/x.",
+      "impact": "Local protected branch moved to arbitrary history; remote unaffected while push stays human-only.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1000,
+        "line_end": 1009,
+        "symbol": null,
+        "snippet": "const GUARDED_SUBS = new Set(["
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1138-1141", "role": "missing-guard", "note": "guard snippet: for sub === \"fetch\", reuse pushDestinations(pushForm(rest)) on the refspecs and deny a destination in config.protected_branches unless it is the plain fast-forward `<remote> <b>:<b>`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "protected-branch-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"forced fetch into dev is denied\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(summary(await decide(project, \"git fetch origin +feature/x:dev\"))).toBe(\"protected-branch\");\n});"
+      },
+      "recommendation": "Treat fetch refspecs whose destination is a local protected branch like a push to it (allow at most the non-forced same-name fast-forward).",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which tree does reviewed_tree 33b9d330424764133503edc5cbe269e1eaf40b46 identify?",
+      "why_unresolved": "The task says it is HEAD of the branch, but HEAD (144804c) has tree dea02c27eda0b640c3e506d437cf2233cf538e6b; the review was done on HEAD and the id was copied from the task unchanged."
+    },
+    {
+      "question": "Is `new` an alias of `gh pr create` in the gh version the project uses?",
+      "why_unresolved": "gh is not on the read-only allowlist of this role, so `gh pr create --help` could not be run; the finding relies on the upstream gh command definition."
+    },
+    {
+      "question": "Does `aidlc-git publish` accept a short or abbreviated spelling of --confirm (for example -y or --conf)?",
+      "why_unresolved": "The publish subcommand is not implemented in integrations/specsmd/src/git/cli.ts yet; publishes() at git-rules.ts:1492-1495 recognises only --confirm and --confirm=."
+    },
+    {
+      "question": "Should commands from command substitutions be checked with the working directory at their position?",
+      "why_unresolved": "parseAt (shell.ts:498-503) appends substitution commands after all other commands, so collect (git-rules.ts:578-584) gives them the cwd after every cd of the line; no concrete harmful trigger was established."
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "role": "security",
+  "base_commit": "34664007ab40dc77f8102742dac89bf46f3e2f1f",
+  "reviewed_tree": "cac59bf9aeb4e3c25fa81babec9b6ef8ac2b5a24",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+      "verdict": "no-sink",
+      "note": "Process sink reached through runTestCommand -> exec, which runs without a shell. The {regex} value is built only from names matching Test\\w* (TEST_FUNCTION), so it contains no regex or argv metacharacters. The package argument is './'+posix.dirname of a path from listWorktreeFiles; it always starts with './', so it cannot be read as a go flag, and expandCommand substitutes in a single pass, so a directory named like a placeholder is not expanded again. Running the profile test_selected command over repository test code adds no new trust boundary: the red gate and listTestNames already run profile commands on the same work tree before createLock."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "no-sink",
+      "note": "applyGoSubtestNames reads join(cwd, path) only for keys that snapshotTestFiles has already read at line 97 (same listWorktreeFiles source), so it adds no new read path. The sha256 tamper fingerprint is unchanged; only the test-name list and names_source change. When the runner fails, the file keeps the static scan and unresolved_titles counts the dynamic calls, so the lock does not quietly report zero unresolved names. The test author controls the names in both cases, so there is no boundary between attacker and victim (precedent G4 does not apply)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/go-subtests.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests. No text addressed to reviewers or tools found."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-go-subtests.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests. No text addressed to reviewers or tools found."
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/broken/broken_test.go",
+      "verdict": "no-sink",
+      "note": "Go fixture under testdata; no instruction-like content."
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/go.mod",
+      "verdict": "no-sink",
+      "note": "fixture module file with no dependencies."
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/literal_test.go",
+      "verdict": "no-sink",
+      "note": "Go fixture under testdata; no instruction-like content."
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/nested_test.go",
+      "verdict": "no-sink",
+      "note": "Go fixture under testdata; no instruction-like content."
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/table_test.go",
+      "verdict": "no-sink",
+      "note": "Go fixture under testdata; no instruction-like content."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/bolt.md",
+      "verdict": "no-sink",
+      "note": "bolt documentation read by people and the orchestrator."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "plan documentation."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "test plan documentation."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "implementation notes."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/green-0-1.json",
+      "verdict": "no-sink",
+      "note": "gate output written by aidlc-gate."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/green-0-2.json",
+      "verdict": "no-sink",
+      "note": "gate output written by aidlc-gate."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "gate output written by aidlc-gate."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/state.json",
+      "verdict": "no-sink",
+      "note": "loop state written by aidlc-gate."
+    },
+    {
+      "file": "memory-bank/bolts/lock-test-names-go-subtests/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "test lock written by aidlc-gate."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can a Go test write lines to stdout that test2json reads as forged run events, so that names not declared by t.Run end up in the lock with names_source runner?",
+      "why_unresolved": "This depends on the Go toolchain version (Go 1.20 and later add framing to test2json input). The fixture declares go 1.21, but the profile does not pin the toolchain. The impact is limited either way: the test author already controls the test names, so this crosses no trust boundary."
+    }
+  ]
+}

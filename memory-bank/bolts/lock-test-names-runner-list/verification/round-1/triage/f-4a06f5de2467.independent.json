@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-runner-list",
+  "round": 1,
+  "finding": "f-4a06f5de2467",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/list-tests.ts:104-115", "note": "a timeout or non-zero exit of commands.list returns ok:false" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:246-253", "note": "a failed listing only warns and snapshots every file without runner names, so all files get the scan source" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:193-203", "note": "comparable is false when the source differs, so the removed-test loop iterates over an empty list" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:265-272", "note": "the runner to scan transition produces only a warning" },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:367-398", "note": "the extension lock is written and the state moves to implementing; warnings go only into the reply result" },
+    { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/additive-check-name-source.md:44", "note": "EC-1 asks for no name comparison and a warning on runner to scan, so the fail-open path is specified behavior" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a failing commands.list in an extension epoch, after a runner-sourced epoch, lets a locked test name disappear without a violation. listTestNames returns ok:false on timeout or non-zero exit (list-tests.ts:104-115), createLock then only warns and snapshots scan names (lock.ts:246-253), and comparable at lock.ts:193-195 becomes false, so the removal reaches no check while runLock writes the lock and moves to implementing (commands-gates.ts:378-398); at base_commit the names were compared unconditionally, so the bolt introduced this. The story edge case EC-1 (additive-check-name-source.md:44) prescribes exactly this fallback, so the defect is real and introduced but its fix is a spec decision, and medium fits because it needs a configured list command and a deliberately broken listing."
+}
