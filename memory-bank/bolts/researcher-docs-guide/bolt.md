@@ -3,13 +3,13 @@ id: researcher-docs-guide
 unit: researcher-docs
 intent: researcher-agent
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - researcher-docs-bilingual
   - readme-researcher-section
-created: 2026-10-09T12:40:00Z
-started: null
-completed: null
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-16T13:00:00.000Z
+completed: "2026-10-16T13:06:02Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
