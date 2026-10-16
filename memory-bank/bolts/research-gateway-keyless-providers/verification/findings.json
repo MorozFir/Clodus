@@ -14,6 +14,12 @@
           "at": "2026-10-15T22:52:37Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T00:54:50Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
         }
       ],
       "id": "f-1d04db025654",
@@ -63,10 +69,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Reading (a) closes AC-3; generator test belongs to research-installer-setup",
+        "round": 1
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -91,11 +103,17 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure, internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest",
+          "event": "linked-test",
+          "round": 1
         }
       ],
       "id": "f-62506fdd36ee",
       "last_seen_round": 1,
-      "load_bearing": false,
+      "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -139,7 +157,10 @@
       "reporters": [
         "edge-case"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest",
+        "internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure"
+      ],
       "resolution": null,
       "severity": "low",
       "severity_reported": "medium",
@@ -167,6 +188,12 @@
         {
           "at": "2026-10-15T22:52:37Z",
           "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:03Z",
+          "detail": "deferred",
+          "event": "accepted",
           "round": 1
         }
       ],
@@ -226,10 +253,16 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "MCP response byte cap",
+        "kind": "deferred",
+        "rationale": "SDK reads the message before the length check; low impact",
+        "round": 1
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -253,6 +286,12 @@
           "at": "2026-10-16T00:53:10Z",
           "detail": "confirmed",
           "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:15Z",
+          "detail": "deferred",
+          "event": "accepted",
           "round": 1
         }
       ],
@@ -303,10 +342,16 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "keyless providers polish: interleave repository and code items in github-search",
+        "kind": "deferred",
+        "rationale": "Gate refuses fix selection of a needs-decision finding; coordinator fallback",
+        "round": 1
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -413,7 +458,7 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
       "confidence": 0.85,
       "fingerprint": "afef7866bb2bd729f01edce53e71253ad9c30737b3869e38325058d2ca07cc70",
@@ -429,6 +474,12 @@
         {
           "at": "2026-10-16T00:53:10Z",
           "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "not-reproduced",
           "event": "voted",
           "round": 1
         }
@@ -490,7 +541,7 @@
       "severity_reported": "low",
       "status": "OPEN",
       "verification": {
-        "status": "confirmed",
+        "status": "not-reproduced",
         "votes": [
           {
             "lens": "independent",
@@ -513,11 +564,23 @@
           "at": "2026-10-15T22:52:37Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped, internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
         }
       ],
       "id": "f-b53a4bf950a2",
       "last_seen_round": 1,
-      "load_bearing": false,
+      "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -570,13 +633,16 @@
       "reporters": [
         "security"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped",
+        "internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped"
+      ],
       "resolution": null,
       "severity": "low",
       "severity_reported": "low",
       "status": "OPEN",
       "verification": {
-        "status": "unverified",
+        "status": "confirmed",
         "votes": []
       }
     },

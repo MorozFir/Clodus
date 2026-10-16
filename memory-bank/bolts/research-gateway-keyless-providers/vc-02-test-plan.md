@@ -106,7 +106,10 @@ properties:
   - { ref: "keyless-baseline-providers#AC-5", test: "internal/research/providers/free/property_test.go::TestProperty_NoQueryContentInLogsOrErrors" }
   - { ref: "keyless-baseline-providers#AC-4", test: "internal/research/providers/free/property_test.go::TestProperty_ContextEndReturnsPromptlyWithContextError" }
   - { ref: "keyless-baseline-providers#AC-1", test: "internal/research/providers/free/property_test.go::TestProperty_RecordedItemsAreWellFormedAndLimited" }
-extensions: {}
+extensions:
+  "f-62506fdd36ee": { tests: ["internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure", "internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest"], epoch: 4 }
+  "f-afef7866bb2b": { tests: ["internal/research/module_free_test.go::TestModule_RegistersFreeProviders"], epoch: 4 }
+  "f-b53a4bf950a2": { tests: ["internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped", "internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped"], epoch: 4 }
 ```
 
 ## Properties
@@ -121,7 +124,9 @@ None.
 
 ## Extensions
 
-None yet.
+- `f-62506fdd36ee` (epoch 4): arXiv error entry in a 200 Atom feed is returned as a search result - `internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure`, `internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest`
+- `f-afef7866bb2b` (epoch 4): free.Module wiring into research.Module is not observed by any test - `internal/research/module_free_test.go::TestModule_RegistersFreeProviders` (not-reproduced: the wiring is correct, the test passes against the current code)
+- `f-b53a4bf950a2` (epoch 4): Result URL validated by the prefix "http" instead of the parsed scheme - `internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped`, `internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped`
 
 Amendment (conflict c-b7fbe3888fac, test-wrong, approved): `internal/research/providers/free/helpers_test.go` `newHangServer` now drains the request body before waiting on context/release. Reason: the hang server did not read the body, so net/http could not detect client disconnects and `httptest.Server.Close` blocked (TestContract_NoGoroutineLeakAfterCancel, deepwiki/context7 MCP POSTs).
 
