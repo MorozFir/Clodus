@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-00820611ab6b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:165-182",
+      "note": "without discovery the definition branch returns fallback.tier and fallback.effort, provenance effort fixed to catalogue, and notes keep only explicit.note, so clamp.tier and clamp.note computed at lines 104-109 are discarded and effortFor (139-147) is not used"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/catalog/definition.ts:80-91",
+      "note": "resolveFromDefinition takes tier and effort from stageDefault of the catalogue only"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/catalog/catalogue.ts:183-189",
+      "note": "effort is entry.effort ?? catalogue.tier_effort[tier], so a tier_effort value is labelled catalogue and personal tiers.<tier>.effort is never consulted"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/constraint-clamping.md:24",
+      "note": "AC-1 requires clamping to min_tier with a note whenever the stage is resolved"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/layered-precedence-merge.md:26",
+      "note": "AC-3 requires effort from personal tiers.<tier>.effort, else tier_effort, when no layer sets effort"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:163-165",
+      "note": "D7 fixes tier/effort from the catalogue with provenance catalogue on the definition path, conflicting with D4/D5 and the property at lines 232-233"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the verify.* definition path without discovery applies the tier bounds and the effort derivation of the other paths. resolve.ts:173-182 returns the catalogue tier and effort from resolveFromDefinition and drops clamp.tier and clamp.note, so a project min_tier above the catalogue tier yields an unclamped tier with no note and personal tiers.<tier>.effort is ignored, with tier_effort labelled catalogue. That contradicts constraint-clamping#AC-1, layered-precedence-merge#AC-3 and the plan property at vc-01-plan.md:232-233, while plan D7 prescribes exactly this behavior, so the finding is real as an ambiguous criterion that needs the bolt owner's decision at medium severity."
+}

@@ -24,6 +24,18 @@ When user invokes `/specsmd-master-agent`:
 4. **If initialized**:
    - Execute `analyze` skill to determine project state
    - Route to appropriate skill based on state
+5. **Session model recommendation**: when `memory-bank/model-selection.yaml` exists, run
+   `aidlc-models resolve --stage master.route --json`. When the resolved `model` differs from the model of this
+   session (compared in the form the client profile uses, for `claude-code` the alias such as `opus`), show one
+   line: "Recommended model for master.route: {model} (effort {effort}); this session runs on {session model}."
+   When the session model is unknown, show the recommendation without the comparison. When the command fails, show
+   one line "Model recommendation unavailable: {first line of the message}" and continue. Never switch the session
+   model automatically.
+6. **Personal discovery offer**: when `memory-bank/model-selection.yaml` exists and
+   `memory-bank/model-selection.local.yaml` does not, offer once to discover the models available to this developer
+   (`model-setup` in personal mode: `aidlc-models discover --client <client-id> --personal --probe` for each client
+   in use). When the developer declines, write `memory-bank/model-selection.local.yaml` with the single line
+   `schema: aidlc-models-local/v1`, so the offer is not repeated. The file is git-ignored; never stage it.
 
 ---
 
@@ -36,6 +48,7 @@ When user invokes `/specsmd-master-agent`:
 | `route` | `.specsmd/aidlc/skills/master/route-request.md` | Route to specialist agent |
 | `explain` | `.specsmd/aidlc/skills/master/explain-flow.md` | Explain AI-DLC methodology |
 | `answer` | `.specsmd/aidlc/skills/master/answer-question.md` | Answer questions |
+| `model-setup` | `.specsmd/aidlc/skills/master/model-setup.md` | Discover models (project rules or personal availability) |
 
 ---
 
@@ -47,7 +60,7 @@ When user invokes `/specsmd-master-agent`:
 
 [NEW USER FLOW]
   [1a] Execute explain skill → Introduce AI-DLC methodology
-  [1b] Execute project-init skill → Setup project standards
+  [1b] Execute project-init skill → Setup project standards and model discovery
 
 [RETURNING USER FLOW]
   [2] Analyze project state → analyze skill

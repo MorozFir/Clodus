@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-5c856f621f01",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/cli/context.ts:132-139", "note": "boltPaths joins the bolt dir and bolt.md and checks them only with existsSync/statSync, which follow symbolic links; no lstat or realpath check" },
+    { "ref": "integrations/specsmd/src/models/cli/complexity.ts:95-101", "note": "complexity takes the file from boltPaths and reads it through readBoltDocument with no lstat of bolt.md" },
+    { "ref": "integrations/specsmd/src/shared/frontmatter.ts:214-233", "note": "readFrontmatter uses readFile (follows the link); writeFrontmatter calls writeAtomic on the same path" },
+    { "ref": "integrations/specsmd/src/shared/fs-atomic.ts:42-56", "note": "writeAtomic writes a temporary file next to the path and renames it over the path, replacing the link with a regular file holding the target's content plus the new block" },
+    { "ref": "integrations/specsmd/src/models/cli/complexity.ts:134-135", "note": "the models block is set on the document read through the link and written back to bolt.md" },
+    { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:97-99", "note": "refuseSymlink lstats only <boltDir>/models and models/assignment.json, so a symlinked bolt directory itself passes" },
+    { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:190-197", "note": "refuseSymlink inspects only the final path component and treats ENOENT as fine" },
+    { "ref": "integrations/specsmd/src/models/resolve/freeze.ts:133-138", "note": "mkdir and write of models/assignment.json under the (possibly symlinked) bolt directory" },
+    { "ref": "integrations/specsmd/src/models/cli/context.ts:203", "note": "loadBolt, used by the freeze command, also obtains the bolt dir from boltPaths" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any code between the bolt id and the read/write of bolt.md or models/assignment.json rejects a symbolic link at the bolt directory or at bolt.md. boltPaths checks only existsSync/statSync (context.ts:134), complexity reads via readFile and writes via writeAtomic's rename over the path (frontmatter.ts:218, fs-atomic.ts:56), and freeze's refuseSymlink lstats only the models directory and assignment file (freeze.ts:98-99), so a symlinked bolt.md is read through and replaced by a regular file with the external content, and a symlinked bolt directory receives models/assignment.json. The defect is real as stated; carried-findings#AC-2 only names models/ and assignment.json, so this is a CWE-59 gap beyond that criterion rather than an unmet criterion, and the reported low severity fits the narrow preconditions."
+}

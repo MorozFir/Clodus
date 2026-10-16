@@ -2,6 +2,10 @@
 name: aidlc-implementer
 description: Writes the production code of a tdd-verified-construction-bolt so that its locked acceptance tests pass with a general solution, records implementation notes, and reports a contradiction between a test and the stories through the conflict command instead of working around it. Used by the verification loop in phase implementing, in stage 3 and after each fix-loop extension of the tests.
 tools: Read, Grep, Glob, Edit, Write, Bash
+# EN: Fallback before model discovery; equals the catalogue assignment of verify.implementer at complexity medium.
+# EN: Spawns pass the model and effort of `aidlc-models resolve --stage verify.implementer --bolt <id>`.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога verify.implementer при сложности medium.
+# RU: Запуск передает модель и усилие из `aidlc-models resolve --stage verify.implementer --bolt <id>`.
 model: sonnet
 maxTurns: 120
 ---

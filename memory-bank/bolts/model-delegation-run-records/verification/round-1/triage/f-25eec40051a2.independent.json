@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-25eec40051a2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/transcript.ts:71-81",
+      "note": "only usage.input_tokens and usage.output_tokens are read and stored; cache_creation_input_tokens and cache_read_input_tokens are never read"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/transcript.ts:96-100",
+      "note": "recorded input_tokens is the sum of the uncached input field only"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-8",
+      "note": "records written by the hook for real subagent runs show input_tokens 20..124 against output_tokens 3826..131629, which is not the input those multi-turn runs consumed"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:100-101",
+      "note": "cost is input_tokens/1e6 * price.input + output_tokens/1e6 * price.output, so the missing cache input is never priced"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md:17-24",
+      "note": "story purpose is that cost can be computed; AC-1 requires input and output tokens summed and recorded"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/requirements.md:57",
+      "note": "cost goal is computed from recorded usage and the price table, so understated input makes the 25% baseline comparison unreliable"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the input figure recorded from a subagent transcript reflects the input the run consumed, which the story needs so that cost can be computed. transcript.ts:71-81 reads only usage.input_tokens and usage.output_tokens, so cache creation and cache read tokens are dropped, and the hook's real records (model-runs.jsonl:1-8) show input of 20-124 tokens for runs with tens of thousands of output tokens; report.ts:100-101 then prices only that figure. The code is new in this bolt (absent at 34f4343), and the fixture expecting cache_read_input_tokens to be excluded locks in the defect rather than satisfying the criterion, so every subagent cost and the baseline comparison are computed from understated input on the normal path."
+}

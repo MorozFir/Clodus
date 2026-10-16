@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-764ba5fa4614",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/resolve/merge.test.ts:97-104", "note": "Every pair sets lower layer effort low and higher layer effort max, so max-effort-wins with the source of the max layer yields the same effort and effortSource." },
+    { "ref": "integrations/specsmd/src/models/resolve/merge.test.ts:117-132", "note": "All-layer case gives personal effort max, the largest value, so it also cannot separate layer order from highest effort; tier there is separated (personal fast beats pin deep)." },
+    { "ref": "integrations/specsmd/src/models/resolve/resolve.test.ts:74-105", "note": "Pin and personal effort cases each set effort in a single layer only; no competing efforts." },
+    { "ref": "integrations/specsmd/src/models/resolve/test-helpers.ts:51-53", "note": "Catalogue IMPLEMENT entry has no effort, so the personal low case in resolve.test.ts has no competing lower-layer effort." },
+    { "ref": "integrations/specsmd/src/models/resolve/merge.ts:88-90", "note": "Current last-layer-wins effort rule that a max-over-layers rewrite would replace undetected." },
+    { "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/layered-precedence-merge.md:24", "note": "AC-1 requires the higher layer to win for each pair of layers setting the same field, including effort." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test has a higher layer holding a smaller effort than a lower layer. In merge.test.ts:97-104 and :117-132 the winning layer always holds the largest effort, and resolve.test.ts:74-105 never sets effort in two layers, so a max-effort rule with the max layer as source passes every assertion. This is a real weak oracle for the effort clause of AC-1, while tier precedence is observed independently of value order in the all-layer case, so low fits the coverage rule."
+}

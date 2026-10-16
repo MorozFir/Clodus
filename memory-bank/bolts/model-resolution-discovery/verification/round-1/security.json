@@ -1,0 +1,142 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "role": "security",
+  "base_commit": "1929d062de054e69da2d997db744ad3fae914a44",
+  "reviewed_tree": "7d108f7b0af9ffdce498ab907feeae689f35e49e",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/models/cli/discover.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files); titles and comments scanned, no instruction-like text"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/discover.ts",
+      "verdict": "no-sink",
+      "note": "CLI flags are trusted (precedent G3); --available ids are validated in discover.ts:76-82 before use; output lines hold only pattern-validated ids, enum sources, probe values and the relative file path"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/doctor.ts",
+      "verdict": "no-sink",
+      "note": "inline age check replaced by discoveryWarnings; it was not a security control; warning text carries the doctor client and pattern-validated model ids only"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/main.ts",
+      "verdict": "no-sink",
+      "note": "registration of discover; no hook allowlist, permission entry or other registry keyed on aidlc-models subcommands (grep .claude/, src/hook/), so the new writing subcommand widens no grant"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/resolve.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/candidates.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/candidates.ts",
+      "verdict": "candidate",
+      "note": "candidate examined, not reported: list_command from the repository catalogue reaches exec (candidates.ts:339) without a program allowlist. Argument array, shell false, 20 s timeout. The launcher integrations/specsmd/bin/aidlc-models runs the dist of the same work tree, so the catalogue author already controls the CLI code and no boundary is crossed today; the open question is in unknowns. List output ids are validated (candidates.ts:260-262) and error text is passed through printable(); exclusion log-spoofing covers the rest"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/discover.ts",
+      "verdict": "candidate",
+      "note": "candidate examined, not reported: same catalogue-command question as candidates.ts (unknowns). Ids from every source (list, candidate file, project profile through the validating loader, --available) are pattern-checked before probe, write and stdout; client key checked with Object.hasOwn against the catalogue; write targets are fixed paths under the root"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/probe.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/probe.ts",
+      "verdict": "candidate",
+      "note": "candidate examined, not reported: MODEL_ID_PATTERN accepts a leading '-', and probeArgv puts the id into the argv as a whole element. With the shipped probe commands the id is the separate value after --model / -m, so it cannot be read as a flag; exclusion missing-hardening applies (question in unknowns). Probe output is discarded on every path (probe.ts:36-58); ExecTimeoutError output is not read; no shell"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/staleness.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/staleness.ts",
+      "verdict": "no-sink",
+      "note": "reads repository run records (symlinked bolt dirs skipped by Dirent.isDirectory, symlinked files by lstat, 8 MiB cap per file); only ids passing MODEL_ID_PATTERN are echoed, the record client is used for filtering only and never printed"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper (exclusion test-only-files); imported only by src/models/cli/discover.test.ts, no production import"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/types.ts",
+      "verdict": "no-sink",
+      "note": "type declarations only"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/write.ts",
+      "verdict": "no-sink",
+      "note": "target paths are the fixed PROJECT_FILE / PERSONAL_FILE under the root; a symlink target is refused (write.ts:34), writeAtomic opens the temp file with wx and rename replaces a racing symlink instead of following it; serialized values come from the yaml library and the result is re-parsed and validated before the write"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/base/.specsmd/aidlc/model-catalog.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files); copied into temporary roots by tests only"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/base/memory-bank/model-selection.local.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/base/memory-bank/model-selection.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/candidates/tiered-for-list.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/candidates/valid.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files); doc URLs use example.invalid"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/candidates/with-failing.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/scripts/fake-client.mjs",
+      "verdict": "no-sink",
+      "note": "test script (exclusion test-only-files); writes only to the log path from FAKE_CLIENT_LOG set by tests"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/scripts/fake-list.mjs",
+      "verdict": "no-sink",
+      "note": "test script (exclusion test-only-files); writes only to the log path from FAKE_LIST_LOG set by tests"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Is model-catalog.yaml ever loaded by an aidlc-models build other than the repository's own? Examples: a globally linked package bin, or the toolkit installed into another project that has its own .specsmd/aidlc/model-catalog.yaml. If so, list_command (integrations/specsmd/src/models/discover/discover.ts:125 -> candidates.ts:339) and probe_command (probe.ts:36) of a cloned repository run as the developer, with the inherited environment and without a program allowlist (config/profiles.ts:84-99 checks only for non-empty strings). That would be an untrusted-repo-config (CWE-829) finding at medium severity, contradicting the plan's own statement that the catalogue is untrusted.",
+      "why_unresolved": "The only documented entry point, integrations/specsmd/bin/aidlc-models, runs the dist of the work tree that contains $PWD. The root prepare script also builds that dist from the repository, so today the catalogue author already controls the executed CLI code. The installation model for other projects is not described in the repository."
+    },
+    {
+      "question": "Can a candidate id that starts with '-' (accepted by MODEL_ID_PATTERN, config/check.ts:10) be read as an option by a client? Today probeArgv (probe.ts:19) places it as the separate value after '--model' (claude) or '-m' (codex) in the shipped catalogue. The upcoming delegation executors will also put discovered ids from the committed project file into launch argv.",
+      "why_unresolved": "The argument parsers of the clients are outside the repository. Commander-style parsers consume the next element as the required value, and clap rejects a hyphen value by default, but neither was run here. No executor code that builds launch argv exists in this bolt."
+    },
+    {
+      "question": "Should the client effort strings of a candidate file (any non-empty string, candidates.ts:120) be pattern-checked before discovery writes them into the committed project file? resolve returns them as client_effort.",
+      "why_unresolved": "In the reviewed tree, client_effort is only printed (cli/resolve.ts:83) and frozen (resolve/freeze.ts:265); no subprocess argv uses it yet, so no sink is reachable in this bolt."
+    }
+  ]
+}

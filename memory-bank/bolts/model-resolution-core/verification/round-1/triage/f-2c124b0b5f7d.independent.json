@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-2c124b0b5f7d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:114-122",
+      "note": "checkEntry validates only tier, effort and model; stage, client, client_effort, complexity, provenance and notes are never checked, and the stage key is not compared with entry.stage or a known stage"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/freeze.ts:143-156",
+      "note": "after those checks the parsed value is cast and returned as FrozenAssignment"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:88-91",
+      "note": "the stored entry is spread as an Assignment with source frozen, so missing fields reach the caller as undefined"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/types.ts:31-49",
+      "note": "Assignment declares stage, client, complexity, provenance and notes as required"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:240-242",
+      "note": "plan says the frozen file is validated before use, including stage keys, which the code does not check"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether readFrozenAssignment rejects a frozen entry that lacks Assignment fields other than tier, effort and model. checkEntry (freeze.ts:114-122) checks only those three fields, readFrozenAssignment returns the cast value (freeze.ts:156), and resolveStage spreads it as an Assignment (resolve.ts:90), so an entry with only tier, effort and model comes back with undefined client, stage, provenance, notes and complexity instead of a ModelConfigError, and stage keys are not validated as the plan states at vc-01-plan.md:241. The defect is real, but it needs a hand-edited or corrupted assignment.json (freezeBolt always writes full entries), and no production code in this tree reads client or notes from a frozen entry yet, so the claimed TypeError downstream is not reachable today and medium overstates it."
+}

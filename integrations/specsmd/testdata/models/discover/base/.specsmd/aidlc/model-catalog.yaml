@@ -1,0 +1,28 @@
+# EN: Fixture catalogue for the discovery tests: placeholder clients, no model ids. The token @SCRIPTS@ is replaced by the tests with the directory of the fake client scripts.
+# RU: Каталог-фикстура для тестов обнаружения моделей: условные клиенты, без идентификаторов моделей. Токен @SCRIPTS@ тесты заменяют каталогом скриптов фиктивного клиента.
+schema: aidlc-models-catalog/v1
+tier_effort: { fast: low, standard: medium, deep: high }
+clients:
+  client-a:
+    executor_kinds: [subagent]
+    list_command: null
+    probe_command: [node, "@SCRIPTS@/fake-client.mjs", "--model", "{model}"]
+  client-b:
+    executor_kinds: [subagent]
+    list_command: null
+  client-lines:
+    executor_kinds: [subagent]
+    list_command: [node, "@SCRIPTS@/fake-list.mjs", lines]
+    probe_command: [node, "@SCRIPTS@/fake-client.mjs", "--model", "{model}"]
+  client-json:
+    executor_kinds: [subagent]
+    list_command: [node, "@SCRIPTS@/fake-list.mjs", json]
+  client-bad:
+    executor_kinds: [subagent]
+    list_command: [node, "@SCRIPTS@/fake-list.mjs", fail]
+  client-missing:
+    executor_kinds: [subagent]
+    list_command: null
+    probe_command: [aidlc-no-such-client-binary, "--model", "{model}"]
+stages:
+  master.route: { tier: fast, effort: low }

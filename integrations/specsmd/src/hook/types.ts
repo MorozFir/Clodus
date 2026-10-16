@@ -15,11 +15,23 @@ export interface HookInput {
   readonly agentType: string | undefined;
   readonly stopHookActive: boolean;
   readonly source: string | undefined;
+  // EN: Transcript file of a finished subagent (`agent_transcript_path`).
+  // RU: Файл транскрипта завершенного субагента (`agent_transcript_path`).
+  readonly agentTranscriptPath?: string;
 }
 
 export type Decision =
   | { readonly kind: "allow" }
   | { readonly kind: "deny"; readonly reason: string };
+
+// EN: Allow with a replaced tool input; only the `Agent` rules return it.
+// RU: Разрешение с заменой входа инструмента; возвращается только правилами `Agent`.
+export interface UpdateDecision {
+  readonly kind: "update";
+  readonly updatedInput: Readonly<Record<string, unknown>>;
+}
+
+export type HookDecision = Decision | UpdateDecision;
 
 export const ALLOW: Decision = { kind: "allow" };
 

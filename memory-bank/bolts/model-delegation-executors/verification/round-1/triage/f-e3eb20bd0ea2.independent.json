@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-executors",
+  "round": 1,
+  "finding": "f-e3eb20bd0ea2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/delegate/command.ts:52-71", "note": "--spec is an optional string option passed unchanged as context.getString(\"spec\") to delegateStage." },
+    { "ref": "integrations/specsmd/src/shared/cli.ts:247-254", "note": "getString returns the string value as given, including the empty string." },
+    { "ref": "integrations/specsmd/src/shared/cli.ts:275-297", "note": "validate checks only required presence and choices; no empty-value check for --spec." },
+    { "ref": "integrations/specsmd/src/models/delegate/delegate.ts:80-92", "note": "Only spec === undefined selects the default brief; \"\" is not absolute and goes to resolve(options.cwd, options.spec), which yields the cwd directory." },
+    { "ref": "integrations/specsmd/src/models/delegate/orca.ts:29-49", "note": "orcaLaunchArgs checks agent, model and effort only; spec is appended after --spec unchecked." },
+    { "ref": "integrations/specsmd/src/models/delegate/command.ts:72-74", "note": "Without --dry-run the array is executed by launchOrca." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an empty --spec value is rejected or replaced by the default brief before it reaches the Orca array. delegate.ts:80-92 falls back to the default brief only for undefined, and neither the CLI validate step (cli.ts:275-297) nor orcaLaunchArgs (orca.ts:29-49, not the cited 276-281) checks spec, so \"\" resolves to the working directory and is emitted as --spec <cwd>. The story AC-1 requires --spec <brief path>, so the defect is real at the symbol and low severity fits a trigger that needs an empty value from the caller."
+}

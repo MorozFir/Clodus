@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-489da6fe5618",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-129",
+      "note": "every operand goes through relativeToRoot and then namesFile/coversFile; no branch inspects a leading ':' pathspec magic prefix"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worktree.ts:151-166",
+      "note": "':/' from the root becomes the path '<root>/:' and returns rel ':', not '' ; ':(top)' returns ':(top)'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:99-111",
+      "note": "coversFile(':') and coversFile(':(top)') are false: not '', not a parent prefix, no GLOB_CHARS; ':(glob)**/*.local.yaml' is matched literally with the ':(glob)' prefix and cannot match memory-bank/..."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:62",
+      "note": "the rule is wired into the pre-tool-use hook, so `git add -f ':/'` is allowed by the guard"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:45",
+      "note": "edge case: forced whole-tree add (`git add .` with `-f`) is denied; ':/' is the root-wide equivalent"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a forced add with a git pathspec magic operand such as ':/' or ':(top)' is treated as covering the personal settings file. evaluate passes the operand to relativeToRoot, which yields the literal relative path ':' or ':(top)', and coversFile rejects both because they are neither empty, a parent prefix, nor a glob, so checkLocalSettingsAdd returns ALLOW. This leaves the story edge case of a forced whole-tree add open through its root-wide pathspec form, and the reported low severity fits the rare trigger."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 2,
+  "finding": "f-22c4d0039fcf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/commands.ts:253",
+      "note": "baseline model is tierCandidates(...)[0], taken verbatim from the profile"
+    },
+    {
+      "ref": ".specsmd/aidlc/model-catalog.yaml:14-17",
+      "note": "claude-code has native_model_kind: alias, so its candidates are aliases such as opus"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:124-137",
+      "note": "records: observed full id priced first, alias accepted via modelsMatch fallback"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:200-204",
+      "note": "baseline: costAt(baseline.model, ...) with no modelsMatch resolution"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:97-104",
+      "note": "costAt returns null when the literal key is absent from prices"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:286-290",
+      "note": "D15 defines alias-to-full-id matching for price lookup"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/cost-quality-report.md:25",
+      "note": "AC-2 requires repricing at the first deep candidate and showing the difference"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the baseline alias candidate is resolved to a price entry the same way records are. baselineOf calls costAt(baseline.model) at report.ts:203, and costAt requires the literal key at report.ts:101, while priceOf at report.ts:132-137 prices records via the observed full id or a modelsMatch alias fallback; for claude-code (alias candidates, catalogue line 17) and a price table keyed by full ids every record is priced but baseline_usd is null. D12 covers a baseline model that truly has no price, but with D15 treating opus as priced by claude-opus-5-5 the AC-2 repricing and difference are not shown for this ordinary configuration, so the claim holds as stated at medium."
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 1,
+  "finding": "f-f329473a7f26",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:120-126", "note": "Each forced pathspec is made root-relative and denied only when namesFile or coversFile is true; '*.yaml' from the root stays '*.yaml'." },
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:99-111", "note": "coversFile: '*.yaml' is not '' and not a parent prefix, has glob chars, and falls through to globMatch(rel, LOCAL_SETTINGS_PATH)." },
+    { "ref": "integrations/specsmd/src/shared/glob.ts:82-88", "note": "A single '*' compiles to [^/]* and '?' to [^/], so '*.yaml' cannot match 'memory-bank/model-selection.local.yaml'; result false, command allowed." },
+    { "ref": "/usr/share/man/man1/git-add.1.gz:258-274", "note": "git-add manual: a quoted Documentation/\\*.txt includes files from subdirectories, i.e. default pathspec wildcards cross '/' (the FNM_PATHNAME form is only the :(glob) magic, gitglossary.7 line 611)." },
+    { "ref": "memory-bank/bolts/model-config-schema/vc-01-plan.md:116-120", "note": "D3 requires denial when -f is combined with a pathspec that covers the file, including 'a glob matching it'." },
+    { "ref": "integrations/specsmd/src/hook/local-settings-rule.test.ts:150", "note": "Only the same-directory glob 'memory-bank/*.yaml' is exercised, which the segment-bound matcher happens to cover." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a forced add with a quoted glob such as git add -f '*.yaml' from the root is denied when git would expand it to memory-bank/model-selection.local.yaml. coversFile delegates to globMatch, whose single '*' compiles to [^/]* (glob.ts:83), so the check returns false and the command is allowed, while git's default pathspec wildcards cross '/' as the installed git-add manual states for a quoted Documentation/\\*.txt. Plan D3 explicitly requires denying a forced pathspec that is a glob matching the file, so the guard misses a case the plan names; the file is new in this bolt and medium fits a forced, deliberately quoted glob on a secondary path."
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-2ae9d9e3cb0a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/config/check.ts:10", "note": "MODEL_ID_PATTERN admits letters and underscores, so constructor, prototype and __proto__ pass checkModelId (check.ts:89)." },
+    { "ref": "integrations/specsmd/src/models/discover/candidates.ts:148-149", "note": "The file entry id is checked only with checkModelId; no FORBIDDEN_KEYS check on the id value." },
+    { "ref": "integrations/specsmd/src/models/config/check.ts:173-177", "note": "scanForbiddenKeys, called on the candidate file at candidates.ts:200, judges only mapping keys, so an id value of constructor or __proto__ is not flagged." },
+    { "ref": "integrations/specsmd/src/models/discover/discover.ts:178-183", "note": "Probes of every candidate id run after gathering and before the write." },
+    { "ref": "integrations/specsmd/src/models/discover/write.ts:287-295", "note": "models is a plain object; models[\"__proto__\"] = {...} replaces its prototype instead of adding a key, models[\"constructor\"] creates an own key." },
+    { "ref": "node_modules/yaml/dist/nodes/YAMLMap.js:49-51", "note": "The yaml writer serializes Object.keys(obj) only, so the __proto__ provenance entry is dropped from the written file." },
+    { "ref": "node_modules/yaml/dist/nodes/addPairToJSMap.js:26-32", "note": "On re-parse a constructor key becomes an own enumerable property, so the scan sees it." },
+    { "ref": "integrations/specsmd/src/models/config/project.ts:156-158", "note": "validateProjectRules rejects the constructor or prototype key at write time with ModelConfigError (exit 5), after the probes ran." },
+    { "ref": "integrations/specsmd/src/models/config/profiles.ts:244-246", "note": "Provenance is validated only for keys present; nothing requires a models entry for each tier model, so the __proto__ case writes and exits 0." },
+    { "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:130-132", "note": "D3: validation of all candidates happens before any probe or write." },
+    { "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:139", "note": "D5: models.<id> = { source, probe, effort? } for each candidate." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether ids equal to reserved object keys pass candidate validation and then break the plain-object models map built in buildClientProfile. checkModelId and the key-only scanForbiddenKeys accept them (check.ts:10, check.ts:173-177, candidates.ts:149), probes run first (discover.ts:178-183), constructor or prototype then fails validateProjectRules after the probes (project.ts:156), and __proto__ replaces the prototype of models (write.ts:290), so the yaml writer, which serializes own keys only (YAMLMap.js:49-51), drops that provenance entry without any validator noticing (profiles.ts:244-246). This contradicts plan D3 (validation before any probe) and D5 (one models.<id> entry per candidate); the code is new in this bolt, and low fits a trigger that needs such an id in list output or a candidate file."
+}

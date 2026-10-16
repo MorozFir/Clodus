@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 148
-- **Generated**: 144
-- **Last updated**: 2026-10-14T13:24:56Z
+- **Total stories**: 187
+- **Generated**: 187
+- **Last updated**: 2026-10-14T15:48:16Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -106,6 +106,59 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **design-construction-sync.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): `design.md` describing the implemented system, with follow-ups in section 10 - Must
 - [x] **intent-status-closure.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): consistent status hierarchy and the review record in every bolt - Must
 - [x] **inception-construction-closure.md** ✅ GENERATED (verification-docs, bolt `verification-docs-design-sync`): construction closure section in the inception log - Must
+
+## model-selection
+
+### model-selection / model-config
+
+- [x] **built-in-stage-catalogue.md** ✅ GENERATED (model-config, bolt `model-config-catalog`): a built-in catalogue `.specsmd/aidlc/model-catalog.yaml` of AI-DLC stage keys with default tier, complexity ma... - Must
+- [x] **catalogue-coverage-check.md** ✅ GENERATED (model-config, bolt `model-config-catalog`): a test that every stage used by AI-DLC agent definitions, skills and bolt types is in the catalogue and every ... - Must
+- [x] **client-profiles.md** ✅ GENERATED (model-config, bolt `model-config-schema`): client profiles that map each tier to ordered candidate models and abstract effort to client effort values - Must
+- [x] **local-settings-commit-guard.md** ✅ GENERATED (model-config, bolt `model-config-schema`): the personal settings file to stay out of git - Must
+- [ ] **local-settings-pre-commit.md** (model-config, bolt `model-config-local-precommit`): pre-commit hook refuses commits that stage the personal settings file - Must
+- [x] **personal-settings-file.md** ✅ GENERATED (model-config, bolt `model-config-schema`): a git-ignored `memory-bank/model-selection.local.yaml` with my client, executor, available/unavailable models ... - Must
+- [x] **project-rules-file.md** ✅ GENERATED (model-config, bolt `model-config-schema`): a committed `memory-bank/model-selection.yaml` (`aidlc-models/v1`) with client overrides, stage overrides, con... - Must
+- [x] **tier-effort-scales.md** ✅ GENERATED (model-config, bolt `model-config-schema`): ordered tier, effort and complexity scales with comparison helpers - Must
+
+### model-selection / model-resolution
+
+- [x] **model-discovery-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): `aidlc-models discover --client <id> [--candidates <file>] [--probe] [--personal]` - Must
+- [x] **availability-probe.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): an optional probe of each candidate model with one minimal non-interactive call of the client - Must
+- [x] **personal-availability-discovery.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): `discover --personal --probe` to write my available and unavailable models into my local file - Must
+- [x] **discovery-staleness-check.md** ✅ GENERATED (model-resolution, bolt `model-resolution-discovery`): `doctor` to warn about stale discovery and unknown models - Should
+- [x] **bolt-assignment-freeze.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): the assignment of every stage of a bolt frozen at bolt start - Must
+- [x] **complexity-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): `aidlc-models complexity --bolt <id> [--risk <flags>] [--set <level> --reason <text>]` writing the `models.com... - Must
+- [x] **complexity-rubric.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): a deterministic rubric that turns the upstream complexity block and risk flags into `low|medium|high` - Must
+- [x] **constraint-clamping.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): project constraints applied after the merge so that personal settings cannot bypass them - Must
+- [x] **doctor-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): `aidlc-models doctor [--client]` printing the effective table of every built-in stage and complexity level - Must
+- [x] **layered-precedence-merge.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): tier, effort and model merged from catalogue, project, bolt pin and personal layers with per-field provenance - Must
+- [x] **legacy-executor-pin.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): the informal `executor: <model>` field read as a bolt pin and superseded by `models.pin` - Should
+- [x] **resolve-command.md** ✅ GENERATED (model-resolution, bolt `model-resolution-cli`): `aidlc-models resolve --stage <key> [--bolt <id>] [--client <id>] --json` - Must
+- [x] **unavailable-model-fallback.md** ✅ GENERATED (model-resolution, bolt `model-resolution-core`): a valid model from another tier, or an explicit refusal, when none of my tier's candidates is available - Must
+
+### model-selection / model-delegation
+
+- [x] **init-model-discovery-step.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): a model discovery step in `project-init`, a re-runnable `model-setup` skill and a personal discovery offer on ... - Must
+- [x] **bolt-model-summary.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): a model usage summary table in `bolt.md` on completion - Should
+- [x] **bolt-plan-complexity-step.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): bolt planning to compute and show the complexity level of each bolt - Must
+- [x] **construction-stage-delegation.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): construction to freeze the assignment at bolt start and run each stage on its resolved executor - Must
+- [x] **cost-quality-report.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): `aidlc-models report [--bolt|--intent] [--baseline <tier>]` - Should
+- [x] **delegation-e2e-scenarios.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): end-to-end tests of delegation with a stub `orca` and a fixture repository - Must
+- [x] **executor-selection.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): the executor of a delegated stage chosen as Orca worker, native subagent or session - Must
+- [x] **orca-worker-launch.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): `aidlc-models delegate --stage --bolt --dry-run` returning the exact Orca argument array - Must
+- [x] **project-model-rules-wiring.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): initial project rules for Clodus and the hook matcher wired - Must
+- [x] **run-record-log.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): an append-only `model-runs.jsonl` per bolt (and per intent for inception) written by `aidlc-models record` - Must
+- [x] **session-model-recommendation.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): master, inception and operations agents to show the recommended model of the current interactive stage when it... - Should
+- [x] **subagent-model-guard-hook.md** ✅ GENERATED (model-delegation, bolt `model-delegation-executors`): the pre-tool-use hook to enforce the resolved model and effort of `aidlc-*` roles spawned with `Agent` - Must
+- [x] **subagent-usage-capture.md** ✅ GENERATED (model-delegation, bolt `model-delegation-run-records`): token usage of a finished `aidlc-*` subagent captured by the subagent-stop hook - Should
+- [x] **verification-loop-role-models.md** ✅ GENERATED (model-delegation, bolt `model-delegation-aidlc-wiring`): the tdd-verified bolt type to spawn each role with its resolved model and effort and record each run - Must
+
+### model-selection / model-selection-docs
+
+- [x] **measurement-procedure.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): a documented procedure to measure cost and quality against the all-`deep` baseline on a reference bolt set - Should
+- [x] **model-configuration-reference.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): a reference of every key of the three configuration files and the CLI - Must
+- [x] **model-selection-guide.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): a bilingual guide to tiers, effort, layers, complexity and delegation - Must
+- [x] **readme-model-selection.md** ✅ GENERATED (model-selection-docs, bolt `model-selection-docs-guide`): README.md and README.ru.md to mention model selection and link the guide - Must
 
 ---
 
@@ -211,14 +264,14 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 142
+- **Generated**: 187
 - **In Progress**: 0
-- **Completed**: 142
+- **Completed**: 144
 
 ## Stories by Priority
 
-- **Must**: 134
-- **Should**: 14
+- **Must**: 166
+- **Should**: 21
 
 ## gate-round-budget-0d16ae8f
 

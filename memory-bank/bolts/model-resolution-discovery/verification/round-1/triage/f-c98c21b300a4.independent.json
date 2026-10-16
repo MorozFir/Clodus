@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-c98c21b300a4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/availability-probe.md:27",
+      "note": "AC-4 is phrased as an invariant: only the status and exit code are stored, never output text"
+    },
+    {
+      "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:191-192",
+      "note": "criteria phrased as invariants are to be rewritten as For any ... SHALL properties covered by property-based tests"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:208-215",
+      "note": "plan Properties list covers model-discovery-command#AC-3, availability-probe#AC-1 and model-discovery-command#AC-2 only"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-02-test-plan.md:68-71",
+      "note": "traceability properties list has no entry for availability-probe#AC-4"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-02-test-plan.md:60",
+      "note": "AC-4 maps to two example tests only"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/probe.test.ts:168-186",
+      "note": "example test runs the real fake client for model-a and model-fail and checks one fixed marker and one fixed account string"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/discover.test.ts:491-517",
+      "note": "command-level test checks the same fixed marker and account string over the WITH_FAILING candidates"
+    },
+    {
+      "ref": "integrations/specsmd/testdata/models/discover/scripts/fake-client.mjs:11-17",
+      "note": "fake client always prints the fixed marker text and exits 0 or 3 (or SIGKILL for signal ids), so output text and exit code never vary"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether availability-probe#AC-4, worded with 'never', is an invariant criterion that has no property-based test in the traceability properties. The story line 27 uses 'never', the bolt type requires invariant criteria to be covered by property tests, and both the plan Properties section and the test-plan properties list omit AC-4, while the two mapped tests exercise only the fixed PROBE-OUTPUT-MARKER-7f3a91 text from fake-client.mjs with exit codes 0 and 3. The finding is true as stated; probe.ts currently ignores output text, but a missing property test of an invariant criterion is medium under the coverage rule, so the reported severity stands."
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-cli",
+  "round": 1,
+  "finding": "f-6660349d84c4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/cli/doctor.ts:260-268", "note": "in text mode warnings go only to context.logger.warn; text is table(rows) without warnings" },
+    { "ref": "integrations/specsmd/src/shared/log.ts:81-83", "note": "emit drops messages below the threshold, so warn is dropped at level error" },
+    { "ref": "integrations/specsmd/src/shared/cli.ts:406-418", "note": "context logger level comes from --log-level or AIDLC_LOG_LEVEL" },
+    { "ref": "integrations/specsmd/src/shared/cli.ts:428-431", "note": "text mode prints only outcome.text to stdout" },
+    { "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/doctor-command.md:27", "note": "AC-4: a warning lists legacy executor or empty tier" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether doctor's text-mode warnings survive a log level of error. doctor.ts:260-264 emits warnings only through context.logger.warn and returns text from table(rows) alone, while log.ts:81-83 discards warn messages when cli.ts:406-414 sets the level to error from --log-level or AIDLC_LOG_LEVEL. With that setting, text mode shows no warning for a legacy executor or an empty tier, so AC-4 is not met in that configuration; JSON mode still includes the warnings, so low severity fits."
+}

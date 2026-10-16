@@ -165,6 +165,36 @@ transition, 3 gate condition not met (`decide`: `fix`), 4 tamper, 5 configuratio
 
 ---
 
+## Role Models
+
+Each role runs on the model and effort resolved for its stage key, not on a fixed value: `verify.test-author`,
+`verify.implementer`, `verify.security-verifier`, `verify.functional-verifier`, `verify.edge-case-auditor`,
+`verify.finding-refuter`. Stages 1 and 5 are delegated by `bolt-start` step 7 under `construction.tdd.plan` and
+`construction.tdd.report`.
+
+1 - **Resolve before each spawn**: run `aidlc-models resolve --stage verify.<role> --bolt <id> --json`. It returns the
+    entry of the frozen assignment (`memory-bank/bolts/<id>/models/assignment.json`, written by `aidlc-models freeze`
+    at bolt start), so the role keeps its model for the whole bolt.
+2 - **Spawn with the result**: pass `model` = `model` and, when `client_effort` is not null, `effort` =
+    `client_effort` in the subagent call of `aidlc-<role>`. `aidlc-hook pre-tool-use` checks every `aidlc-*` spawn
+    while a bolt is active: it fills a missing `model`/`effort` and denies a different one with the expected value,
+    so a role cannot silently run on another model.
+3 - **Executor**: roles spawn as subagents even when an Orca runtime is reachable, because the gates, the subagent
+    stop hook and the expected outputs follow subagents. Only when the personal settings
+    (`memory-bank/model-selection.local.yaml`) set `executor: orca`, start the role through
+    `aidlc-models delegate --stage verify.<role> --bolt <id> --dry-run --json` and run the returned `argv`.
+4 - **Fallback**: before model discovery the roles resolve to the `model:` of their definition frontmatter
+    (`.claude/agents/aidlc-<role>.md`, provenance `definition`), which equals the catalogue assignment at complexity
+    `medium` after a discovery that maps `deep` and `standard` to the same models. A resolution error stops the
+    spawn: show the message and return control to a human; do not spawn the role without a model.
+5 - **Run records**: `aidlc-hook subagent-stop` appends the run record of every finished `aidlc-*` subagent
+    (`memory-bank/bolts/<id>/model-runs.jsonl`, usage from the subagent transcript), so do not record subagent role
+    runs again. For a role run through Orca, run
+    `aidlc-models record --bolt <id> --stage verify.<role> --executor orca --outcome <completed|failed> --orca-dispatch <dispatch-id>`
+    after the worker finishes.
+
+---
+
 ## Stages
 
 ### Stage 1: Plan
@@ -172,7 +202,8 @@ transition, 3 gate condition not met (`decide`: `fix`), 4 tamper, 5 configuratio
 **Objective**: Turn the stories into a verifiable plan: numbered criteria, scope, planned traceability and loop
 settings
 
-**Executor**: orchestrator (the construction session)
+**Executor**: orchestrator (the construction session); the plan document may be drafted on the executor of
+`construction.tdd.plan` (`bolt-start` step 7), while the gate commands and CP-A stay in the session
 
 **Activities**:
 
@@ -248,8 +279,9 @@ again.
 **Activities**:
 
 1 - **Open test authoring**: run `aidlc-gate phase --bolt <id> --set test-authoring`.
-2 - **Spawn the test author**: start `aidlc-test-author` with paths only (plan, stories, design artifacts, standards,
-    existing test conventions). It writes tests and stubs and no implementation logic. Stubs return zero values or
+2 - **Spawn the test author**: start `aidlc-test-author` with its role model (see "Role Models") and paths only
+    (plan, stories, design artifacts, standards, existing test conventions). It writes tests and stubs and no
+    implementation logic. Stubs return zero values or
     raise the sentinel error (`NotImplementedError` in TypeScript, `ErrNotImplemented` in Go), because the red gate
     accepts that sentinel as a valid failure. It writes `vc-02-test-plan.md` with the final traceability
     (criterion -> test ids), properties and untestable criteria in the single `yaml aidlc-traceability` block. Test
@@ -302,8 +334,8 @@ run yet), the lock epoch returns to 0, and the red run behind the rejected lock 
 
 **Activities**:
 
-1 - **Spawn the implementer**: start `aidlc-implementer` with the plan, the test plan, the locked test paths
-    (read-only), the stories, the standards and the last green report if any. It does not receive verifier
+1 - **Spawn the implementer**: start `aidlc-implementer` with its role model (see "Role Models") and the plan, the
+    test plan, the locked test paths (read-only), the stories, the standards and the last green report if any. It does not receive verifier
     definitions or rubrics, because optimising for the reviewer instead of the criteria is the failure this
     separation prevents.
 2 - **Conflict channel**: when a test contradicts the stories or the design, the implementer runs
@@ -356,8 +388,8 @@ runs the gate commands
 **Activities**: round `r`, starting at 1.
 
 1 - **Spawn the verifiers in parallel**: with phase `verifying`, spawn in one message `aidlc-security-verifier`,
-    `aidlc-functional-verifier` and `aidlc-edge-case-auditor`, so they run in parallel and do not see each other's
-    output. Give each the bolt id, the round, `base_commit`, the reviewed tree id from the last green
+    `aidlc-functional-verifier` and `aidlc-edge-case-auditor`, each with its role model (see "Role Models"), so
+    they run in parallel and do not see each other's output. Give each the bolt id, the round, `base_commit`, the reviewed tree id from the last green
     report, the paths of the stories, plan, test plan, standards and green report, and the output path
     `verification/round-<r>/<role>.json`. Optionally register each output with
     `aidlc-gate expect --bolt <id> --round <r> --role <role> --agent-id <id>`. Verifiers do not receive the
@@ -370,13 +402,14 @@ runs the gate commands
     fingerprints and records new `low`/`info` findings from round 2 on as advisory. Phase becomes `triaging`.
 4 - **Triage**: `aidlc-gate triage-plan --bolt <id> --json` lists the findings that need a verdict and the lenses for
     each (one `independent` verdict by default; `reachability`, `impact` and `defenses` for security findings of
-    severity `high` or `critical`). Spawn `aidlc-finding-refuter` per finding and lens, in parallel up to
+    severity `high` or `critical`). Spawn `aidlc-finding-refuter` (role model, see "Role Models") per finding and
+    lens, in parallel up to
     `loop.max_parallel_refuters` (default 4); each writes `verification/round-<r>/triage/<finding-id>.<lens>.json`.
 5 - **Tally**: `aidlc-gate tally --bolt <id> --round <r>` counts the votes in code (2 of 3 for lens panels, the
     single verdict otherwise), may only lower severity, and updates the ledger. Phase becomes `deciding`.
 6 - **Decide**: `aidlc-gate decide --bolt <id>` returns `done`, `fix` or `escalate` by the termination table below.
 7 - **Fix branch** (decision `fix`): run `aidlc-gate phase --bolt <id> --set extending-tests` and spawn
-    `aidlc-test-author` with the load-bearing findings (claim, trigger, location, spec ref, repro sketch). It writes
+    `aidlc-test-author` (role model, see "Role Models") with the load-bearing findings (claim, trigger, location, spec ref, repro sketch). It writes
     one or more failing tests per finding and links them in the "Extensions" section of `vc-02-test-plan.md`.
     `aidlc-gate red --bolt <id> --findings` proves each new test fails for an accepted reason; a finding whose repro
     test already passes is marked `not-reproduced` (no longer load-bearing, kept as advisory, shown at CP-C). Then
@@ -462,7 +495,9 @@ inside subagents.
 
 **Objective**: Settle the remaining findings with the human, write the verification report and complete the bolt
 
-**Executor**: orchestrator plus `aidlc-gate render`, `aidlc-gate report` and `aidlc-gate complete-check`
+**Executor**: orchestrator plus `aidlc-gate render`, `aidlc-gate report` and `aidlc-gate complete-check`; the
+report may be drafted on the executor of `construction.tdd.report` (`bolt-start` step 7), while CP-C stays in the
+session
 
 **Activities**:
 

@@ -7,11 +7,14 @@ import {
   type CommitCleanup,
 } from "../git/rules/commit-message.js";
 import { EXPECTED_NAMES, loadConfig } from "./git-rules.js";
+import { LOCAL_SETTINGS_PATH } from "./local-settings-rule.js";
 
 // EN: Repository git hooks (FR-17): `commit-msg`, `pre-commit` and `pre-push` rules behind `aidlc-hook git-hook <name>`.
 // EN: The rules are the ones of the Bash guard (`validateCommitMessage`, `classifyBranchName`, `protected_branches`).
 // RU: Хуки git репозитория (FR-17): правила `commit-msg`, `pre-commit` и `pre-push` за `aidlc-hook git-hook <name>`.
 // RU: Правила те же, что у защиты Bash (`validateCommitMessage`, `classifyBranchName`, `protected_branches`).
+// EN: `pre-commit` also refuses a commit whose index holds the personal model settings file (rule `local-settings`).
+// RU: `pre-commit` также отклоняет коммит, индекс которого содержит файл личных настроек моделей (правило `local-settings`).
 
 /**
  * EN: Environment of one hook run: working directory, environment, standard input and standard error.
@@ -25,7 +28,11 @@ export interface GitHookIo {
 }
 
 type RuleId =
-  "protected-branch" | "branch-name" | "force-push" | "commit-message";
+  | "protected-branch"
+  | "branch-name"
+  | "force-push"
+  | "commit-message"
+  | "local-settings";
 
 const EXIT_ACCEPTED = 0;
 const EXIT_REFUSED = 1;
@@ -201,11 +208,79 @@ function branchProblem(
   return null;
 }
 
+/**
+ * EN: First staged path that names the personal settings file (exact match, or case-folded when `ignoreCase`), or `null`.
+ * RU: Первый индексированный путь, который называет файл личных настроек (точное совпадение либо без учета регистра при `ignoreCase`), или `null`.
+ */
+export function stagedLocalSettings(
+  paths: readonly string[],
+  ignoreCase: boolean,
+): string | null {
+  const folded = LOCAL_SETTINGS_PATH.toLowerCase();
+  return (
+    paths.find((path) =>
+      ignoreCase ? path.toLowerCase() === folded : path === LOCAL_SETTINGS_PATH,
+    ) ?? null
+  );
+}
+
+const CONTROL_CHARACTERS = /\p{Cc}/u;
+
+// EN: A staged path for a message line: plain paths as they are, paths with control characters escaped on one line.
+// RU: Индексированный путь для строки сообщения: обычные пути как есть, пути с управляющими символами экранируются в одну строку.
+function printable(path: string): string {
+  return CONTROL_CHARACTERS.test(path) ? JSON.stringify(path) : path;
+}
+
+// EN: Staged paths (added, copied, modified, renamed), or `null` when git cannot read the index.
+// RU: Индексированные пути (добавлены, скопированы, изменены, переименованы) либо `null`, если git не может прочитать индекс.
+async function stagedPaths(
+  git: (args: readonly string[]) => Promise<Git>,
+): Promise<string[] | null> {
+  const result = await git([
+    "diff",
+    "--cached",
+    "--name-only",
+    "-z",
+    "--diff-filter=d",
+  ]);
+  return result.status === 0
+    ? result.stdout.split("\0").filter((path) => path !== "")
+    : null;
+}
+
 async function preCommit(
   config: GitConfig,
   io: GitHookIo,
   git: (args: readonly string[]) => Promise<Git>,
 ): Promise<number> {
+  const staged = await stagedPaths(git);
+  if (staged === null) {
+    // EN: Fail closed: an unreadable index cannot be shown free of the personal file.
+    // RU: Fail-closed: нечитаемый индекс нельзя признать свободным от файла личных настроек.
+    io.stderr(
+      line(
+        "local-settings",
+        "the staged paths cannot be read (git diff --cached failed), the commit is refused",
+      ),
+    );
+    return EXIT_REFUSED;
+  }
+  const ignoreCase =
+    (
+      await git(["config", "--type=bool", "--get", "core.ignorecase"])
+    ).stdout.trim() === "true";
+  const personal = stagedLocalSettings(staged, ignoreCase);
+  if (personal !== null) {
+    const shown = printable(personal);
+    io.stderr(
+      line(
+        "local-settings",
+        `${shown} is the personal model settings file and stays out of git; unstage it with: git restore --staged ${shown}`,
+      ),
+    );
+    return EXIT_REFUSED;
+  }
   const head = await git(["symbolic-ref", "--quiet", "HEAD"]);
   if (head.status === 1) {
     // EN: Detached HEAD (rebase, bisect): `symbolic-ref --quiet` exits 1, there is no branch to check.

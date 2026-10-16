@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-f49a61cda4f7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/summary.ts:98-104",
+      "note": "once requires exactly one start, exactly one end and start before end; a body with a start marker and no end (end === -1) or an end before the start makes once false"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/summary.ts:108-109",
+      "note": "the fallback appends a full new section with another start and end marker; after that the body holds two start markers, so start !== lastIndexOf(start) and every later render appends again"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/bolt-model-summary.md:25",
+      "note": "AC-2: rendering twice replaces the content between markers, not duplicated"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether applyModelSummary stays idempotent when the body holds an unpaired or misordered summary marker. Lines 98-104 make once false for a start without an end, and lines 108-109 then append a second marked section, after which the start marker occurs twice and every later call keeps appending. This contradicts AC-2 of bolt-model-summary for a damaged but plausible document, and the file is new in this bolt (absent at 34f4343), so medium fits."
+}

@@ -288,6 +288,32 @@ Establish execution order based on dependencies:
    - api-service-core-87d7fac1
    ```
 
+### 8. Assess the Complexity Level
+
+The complexity level (`low`, `medium`, `high`) selects the model tier of every delegated stage of the bolt
+(`memory-bank/model-selection.yaml`, `.specsmd/aidlc/model-catalog.yaml`). It is computed by a fixed rubric from the
+`complexity` block of step 7 and the risk flags of the bolt.
+
+1. **Set the risk flags** of each bolt from its stories:
+   - `security`: the bolt changes authentication, authorization, secrets handling, input validation at a trust
+     boundary or other security-sensitive code
+   - `data-migration`: the bolt changes stored data or its schema in place
+   - `public-interface`: the bolt changes a public API, a command line, a file format or another interface used
+     outside the unit
+2. **Compute the level** for each bolt created in step 7:
+
+   ```text
+   aidlc-models complexity --bolt <bolt-id> [--risk <flag>[,<flag>...]]
+   ```
+
+   The command writes `models.complexity` (`level`, `source: rubric`, `score`, `risk`, `rationale`) into the
+   frontmatter of `bolt.md` and prints the level with its rationale. Omit `--risk` for a bolt without flags.
+3. **Show the level** of every bolt in the summary of this skill (`level <level>` after the bolt type).
+4. **On failure** (the command is missing or exits non-zero), show its message, leave `models.complexity` unset and
+   continue: resolution then uses level `medium` with source `defaulted`.
+
+The level is reviewed at Checkpoint 3 (`review` skill), where an override with a reason is offered.
+
 ### 9. Validate Plan
 
 Check the plan against:
@@ -304,6 +330,7 @@ Check the plan against:
 - [ ] `requires_bolts` - Dependency array present (can be empty `[]`)
 - [ ] `enables_bolts` - Enables array present (can be empty `[]`)
 - [ ] `complexity` - Complexity block with all 4 fields
+- [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
 
 **Content Validation**:
 
@@ -364,9 +391,9 @@ memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md  ← CREATE THIS
 
 ### Bolts Created
 
-- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}): user-signup, user-login
-- [ ] **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify
-- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): mfa-setup
+- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}, level {level}): user-signup, user-login
+- [ ] **auth-service-flows-87d7fac1** ({bolt-type}, level {level}): password-reset, email-verify
+- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}, level {level}): mfa-setup
 
 ### Dependency Graph
 auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1

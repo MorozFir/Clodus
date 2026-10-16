@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-executors",
+  "round": 1,
+  "finding": "f-e6e26d187fc2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/agent-rules.ts:83-86",
+      "note": "The cross-bolt check denies when either model or client_effort differs."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/agent-rules.ts:87-89",
+      "note": "The deny reason says 'different models' and prints only reference.model and other.model, so an effort-only mismatch shows two identical models."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the deny reason of checkAgentCall distinguishes an effort-only mismatch between active bolts. Lines 83-86 trigger the deny on other.client_effort !== reference.client_effort, while line 88 prints only the two models under the text 'would run on different models'. With equal models and different efforts the reason reads 'a -> m, b -> m', which is misleading; the file is new in this bolt (absent at base_commit), and low severity fits a misleading message on a deny the plan intends."
+}

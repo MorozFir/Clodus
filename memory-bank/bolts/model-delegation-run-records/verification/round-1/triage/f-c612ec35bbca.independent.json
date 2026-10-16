@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-c612ec35bbca",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/subagent-stop.ts:283-286",
+      "note": "every allowed stop calls captureUsage; no check for an earlier capture of the same agent run"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/capture.ts:72-94",
+      "note": "usage is read from the whole transcript and appended as a new record each time"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/transcript.ts:92-101",
+      "note": "usage is the sum over all assistant lines of the transcript, i.e. cumulative at each stop"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/log.ts:253-283",
+      "note": "appendRunRecord only validates and appends with O_APPEND; no replacement or deduplication"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:1-4",
+      "note": "three verify.implementer records with monotonically growing usage 59180, 59579, 62483 output tokens"
+    },
+    {
+      "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:159-160",
+      "note": "D7 intends that a run is recorded once"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a subagent that stops, is allowed, and later stops again gets its cumulative transcript usage appended a second time. subagentStop calls captureUsage on every allowed stop (subagent-stop.ts:284-285), captureSubagentUsage sums the entire transcript (transcript.ts:92-101) and appendRunRecord blindly appends (log.ts:273-283), and the bolt's own log shows three implementer records with growing cumulative totals. Any summary or report summing these records counts the earlier turns several times, contradicting D7's 'a run is recorded once' and making the AC-1 recorded usage per stage wrong on a flow this bolt itself exercised."
+}

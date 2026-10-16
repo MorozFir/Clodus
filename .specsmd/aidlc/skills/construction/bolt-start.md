@@ -134,6 +134,21 @@ current_stage: {first-stage}  # was: null (e.g., "domain-model")
 
 **Also update construction log** (see "Update Construction Log" section below).
 
+**Freeze the model assignment** before stage 1 work begins. Model selection is set up when
+`memory-bank/model-selection.yaml` exists; then run:
+
+```text
+aidlc-models freeze --bolt <bolt-id>
+```
+
+The command resolves every stage of the bolt type (plus the `verify.*` roles of a tdd-verified bolt) and writes
+`memory-bank/bolts/<bolt-id>/models/assignment.json`, so later edits of the model settings do not change this bolt.
+A resumed bolt that already has the file keeps it (do not pass `--force` unless the human asks to re-freeze). A
+non-zero exit (3: no possible tier or no discovered models, 5: configuration error) stops the bolt: show the message
+and wait for the human; do not continue on another model. Without `memory-bank/model-selection.yaml`, skip the freeze
+and the delegation of step 7, run every stage in this session as before, and show one line: "Model selection is not
+set up; run the `model-setup` skill of the master agent to enable it."
+
 ### 7. Execute Stage
 
 For the current stage, follow the bolt type definition:
@@ -156,15 +171,66 @@ For the current stage, follow the bolt type definition:
    {From bolt instance}
    ```
 
-2. **Perform Activities**:
+2. **Choose the Executor** (only when model selection is set up, see step 6):
+
+   Stage keys of the bolt types:
+
+   - `simple-construction-bolt`: Plan `construction.simple.plan`, Implement `construction.simple.implement`, Test
+     `construction.simple.test`
+   - `ddd-construction-bolt`: Domain Model `construction.ddd.domain-model`, Technical Design
+     `construction.ddd.technical-design`, ADR Analysis `construction.ddd.adr`, Implement `construction.ddd.implement`,
+     Test `construction.ddd.test`
+   - `spike-bolt`: explore `construction.spike.explore`, document `construction.spike.document`
+   - `tdd-verified-construction-bolt`: Plan `construction.tdd.plan`, Report `construction.tdd.report`; stages Test,
+     Implement and Verify run in this session and spawn their roles with the resolved models as the bolt type
+     describes, so they are not delegated here
+
+   Write the stage brief to `memory-bank/bolts/<bolt-id>/models/briefs/<stage-key>.md`: the stage context above, the
+   activities, constraints and expected outputs of the bolt type, the paths of the bolt artifacts and standards to
+   read, and the rule that the executor writes the stage artifacts and code only (no checkpoint, no bolt status
+   change, no commit). Then ask for the decision:
+
+   ```text
+   aidlc-models delegate --stage <stage-key> --bolt <bolt-id> --session-model <session-model> --dry-run --json
+   ```
+
+   Pass `--session-model` in the form the client profile uses (for `claude-code` the alias of the session model, such
+   as `opus` or `sonnet`); omit it when the session model is unknown. The `result` names the `executor`:
+
+   - `session`: run the stage in this session. When `recommendation` is set, show it as one line (the model to switch
+     to); do not switch automatically.
+   - `subagent`: spawn one native subagent with the brief as its prompt, `model` = `spawn.model` and, when
+     `spawn.effort` is not null, `effort` = `spawn.effort`. Wait for it to finish.
+   - `orca`: run the argument array `argv` of the result exactly as given (one shell word per element), which starts
+     an Orca worker with the resolved client, model and effort; note the dispatch id that `worker-start` prints and
+     wait for the worker's completion message (`worker_done`) through Orca orchestration.
+
+   A non-zero exit (3: no executor can run the stage on its model, 5: configuration error) stops the bolt: show the
+   message and wait for the human. Never run the stage on another model or executor without the human.
+
+3. **Perform Activities** (in this session or on the chosen executor):
    - Follow bolt type's activity instructions exactly
    - Create artifacts as specified
    - Respect constraints (e.g., "no code in this stage")
 
-3. **Generate Outputs**:
+4. **Generate Outputs**:
    - Create specified output artifacts
    - Use templates if specified by bolt type
    - Place in correct paths per schema
+   - When a subagent or worker ran the stage, read its artifacts and check them against the completion criteria of
+     the stage before the checkpoint
+
+5. **Record the Run** (only when step 2 asked for a decision): append one run record per executor run:
+
+   ```text
+   aidlc-models record --bolt <bolt-id> --stage <stage-key> --executor <session|subagent|orca> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--input-tokens <n> --output-tokens <n>] [--observed-model <model>]
+   ```
+
+   Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record), token counts only when the
+   executor reported them (a missing figure stays `null`, never estimate it), and `--observed-model` when the
+   executor reported the model it ran on. Use `--outcome failed --failure unknown-model` when the launch failed
+   because the client did not know the model, then suggest the `model-setup` skill. A failed `record` is shown as a
+   warning; the stage result stands.
 
 ### 8. Handle Checkpoints (As Defined by Bolt Type)
 
@@ -173,6 +239,9 @@ The bolt type definition specifies:
 - **Which stages have checkpoints**
 - **What to present at each checkpoint**
 - **What approval means**
+
+Checkpoints always run in this (main) session, also for a stage that ran on a subagent or an Orca worker: the
+executor returns its artifacts, and this session presents the summary and waits for the human.
 
 If the current stage has a checkpoint:
 
@@ -257,6 +326,16 @@ You CANNOT report bolt completion without:
 If you skip this, the memory-bank becomes inconsistent.
 Do NOT manually edit story files - the script handles everything.
 ```
+
+**First render the model summary** when model selection is set up (`memory-bank/model-selection.yaml` exists):
+
+```bash
+aidlc-models summary --bolt {bolt-id}
+```
+
+It writes the table stage | executor | tier | model | effort | runs | tokens | cost of the run records between fixed
+markers in `bolt.md` (a second run replaces the table), so the completion commit includes it. A failure is shown as a
+warning and does not stop the completion.
 
 **Run this command:**
 

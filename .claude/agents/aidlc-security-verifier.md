@@ -2,6 +2,10 @@
 name: aidlc-security-verifier
 description: Reviews the code changed by a tdd-verified-construction-bolt for exploitable security defects and writes an aidlc-findings/v1 report with role security. Runs in the verify stage of the verification loop, in parallel with the functional and edge-case reviews, with read-only access and a single output path.
 tools: Read, Grep, Glob, Bash, Write
+# EN: Fallback before model discovery; equals the catalogue assignment of verify.security-verifier at complexity medium.
+# EN: Spawns pass the model and effort of `aidlc-models resolve --stage verify.security-verifier --bolt <id>`.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога verify.security-verifier при сложности medium.
+# RU: Запуск передает модель и усилие из `aidlc-models resolve --stage verify.security-verifier --bolt <id>`.
 model: opus
 maxTurns: 60
 skills: [aidlc-verifier-protocol, aidlc-findings-format, aidlc-security-checklist]
