@@ -6,15 +6,15 @@
 
 - **Bolt:** `research-gateway-guard`
 - **Rounds:** 4
-- **Last decision:** escalate (decision-needed)
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 10 |
+| OPEN | 0 |
 | FIXED | 9 |
 | REFUTED | 1 |
-| ACCEPTED | 15 |
+| ACCEPTED | 25 |
 
 | Severity | Count |
 |---|---|
@@ -31,7 +31,7 @@
 | 1 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 | 3 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
-| 4 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 4 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -39,127 +39,11 @@ none
 
 ## Needs decision
 
-### f-01d987c69ba6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** security
-- **Location:** `internal/research/guard/guard.go:97 (CheckQuery)`
-- **Title:** Code-fragment scan skips the library field sent to docs providers
-- **Spec:** `outbound-code-fragment-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-085a516ecda6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/guard.go:92 (CheckQuery)`
-- **Title:** Search query text with a form- or percent-encoded URL hides a bearer token
-- **Spec:** `outbound-secret-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-091c57d0a956
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** security
-- **Location:** `internal/app/app.go:128 (Run)`
-- **Title:** Repository file name in code-fragment reason reaches stderr unneutralized
-- **Spec:** `outbound-code-fragment-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-10a830353d1c
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/guard/fragments.go:422 (newQueryWindows)`
-- **Title:** Implementation notes still describe anchor-window matching
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-1ce3fb41dd66
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `internal/research/guard/guard.go:130 (CheckFetch)`
-- **Title:** Allow-listed secret-like values containing '+' are rejected in fetch URLs
-- **Spec:** `outbound-secret-guard#EC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-21b70e151ed8
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/guard/fragments.go:90`
-- **Title:** GitSource keeps repository root and no-repository flag in package-level maps
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-9fe1407d50c1
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `internal/research/guard/guard.go:105 (CheckQuery)`
-- **Title:** Implementation notes still state the index error is not a verdict
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-d1ca404fb2a1
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.95
-- **Roles:** functional
-- **Location:** `internal/research/guard/guard.go:130 (CheckFetch)`
-- **Title:** Implementation notes still describe CheckFetch as scanning two URL forms
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-d26bd8db84d4
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/guard/fragments_round3_test.go:117 (TestCheckQuery_NotARepositoryWarnsOnce)`
-- **Title:** No-repository warn test passes if the guard warns inside a repository too
-- **Spec:** `outbound-code-fragment-guard#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f9b38422b01f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/guard/guard.go:131 (CheckFetch)`
-- **Title:** Form-decoded fetch URL form is never the one that matches in any test
-- **Spec:** `outbound-secret-guard#AC-3`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -299,6 +183,54 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
 
+### f-01d987c69ba6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** security
+- **Location:** `internal/research/guard/guard.go:97 (CheckQuery)`
+- **Title:** Code-fragment scan skips the library field sent to docs providers
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity, bounded; no load-bearing impact (follow-up: guard leak hardening: fix in a dedicated follow-up bolt right after guard (Library field fragment scan, encoded URL bearer token in query text, unneutralised repo file name in fragment reason))
+
+### f-085a516ecda6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/guard.go:92 (CheckQuery)`
+- **Title:** Search query text with a form- or percent-encoded URL hides a bearer token
+- **Spec:** `outbound-secret-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity, bounded; no load-bearing impact (follow-up: guard leak hardening: fix in a dedicated follow-up bolt right after guard (Library field fragment scan, encoded URL bearer token in query text, unneutralised repo file name in fragment reason))
+
+### f-091c57d0a956
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `internal/app/app.go:128 (Run)`
+- **Title:** Repository file name in code-fragment reason reaches stderr unneutralized
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity, bounded; no load-bearing impact (follow-up: guard leak hardening: fix in a dedicated follow-up bolt right after guard (Library field fragment scan, encoded URL bearer token in query text, unneutralised repo file name in fragment reason))
+
+### f-10a830353d1c
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/guard/fragments.go:422 (newQueryWindows)`
+- **Title:** Implementation notes still describe anchor-window matching
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 4: Stale implementation notes corrected in vc-03
+
 ### f-174bff6c750f
 
 - **Status:** ACCEPTED
@@ -310,6 +242,30 @@ none
 - **Spec:** `outbound-secret-guard#AC-1`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
+### f-1ce3fb41dd66
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `internal/research/guard/guard.go:130 (CheckFetch)`
+- **Title:** Allow-listed secret-like values containing '+' are rejected in fetch URLs
+- **Spec:** `outbound-secret-guard#EC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity polish (follow-up: guard polish)
+
+### f-21b70e151ed8
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/fragments.go:90`
+- **Title:** GitSource keeps repository root and no-repository flag in package-level maps
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity polish (follow-up: guard polish)
 
 ### f-384210d8e9c1
 
@@ -371,6 +327,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
 
+### f-9fe1407d50c1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `internal/research/guard/guard.go:105 (CheckQuery)`
+- **Title:** Implementation notes still state the index error is not a verdict
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 4: Stale implementation notes corrected in vc-03
+
 ### f-b5715580929a
 
 - **Status:** ACCEPTED
@@ -394,6 +362,30 @@ none
 - **Spec:** `outbound-secret-guard#EC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Open decision resolved as fix; tracked in round 2 (follow-up: Decision by human at round 1: fix in round 2 (tests, then implementation); re-verified by round 2 verifiers)
+
+### f-d1ca404fb2a1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.95
+- **Roles:** functional
+- **Location:** `internal/research/guard/guard.go:130 (CheckFetch)`
+- **Title:** Implementation notes still describe CheckFetch as scanning two URL forms
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 4: Stale implementation notes corrected in vc-03
+
+### f-d26bd8db84d4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/fragments_round3_test.go:117 (TestCheckQuery_NotARepositoryWarnsOnce)`
+- **Title:** No-repository warn test passes if the guard warns inside a repository too
+- **Spec:** `outbound-code-fragment-guard#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity polish (follow-up: guard polish)
 
 ### f-d4dea6039824
 
@@ -454,6 +446,18 @@ none
 - **Spec:** `outbound-secret-guard#AC-2`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Accepted by human at verify round 2 (see CP-C report)
+
+### f-f9b38422b01f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/guard/guard.go:131 (CheckFetch)`
+- **Title:** Form-decoded fetch URL form is never the one that matches in any test
+- **Spec:** `outbound-secret-guard#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Low severity polish (follow-up: guard polish)
 
 ### f-3a6f26d2d992
 
