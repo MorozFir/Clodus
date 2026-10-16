@@ -57,6 +57,7 @@ func NewUsageCommand(src *Source) *cobra.Command {
 		Short: "Show the usage of the research providers",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			defer resetFlags(cmd)
 			session, _ := cmd.Flags().GetString("session")
 			if cmd.Flags().Changed("session") && session == "" {
 				return &cli.UsageError{Msg: "invalid argument for --session: must not be empty"}
@@ -81,6 +82,19 @@ func NewUsageCommand(src *Source) *cobra.Command {
 	cmd.Flags().String("session", "", "session id (default: the session of this process)")
 	cmd.Flags().Bool("json", false, "print the report as one JSON line")
 	return cmd
+}
+
+// EN: resetFlags returns the flags of the command to their defaults, so that a repeated run of the same command object
+// EN: in one process does not inherit the values of the previous run.
+// RU: resetFlags возвращает флаги команды к значениям по умолчанию, чтобы повторный запуск того же объекта команды в
+// RU: одном процессе не наследовал значения предыдущего запуска.
+func resetFlags(cmd *cobra.Command) {
+	for _, name := range []string{"session", "json"} {
+		if f := cmd.Flags().Lookup(name); f != nil && f.Changed {
+			_ = f.Value.Set(f.DefValue)
+			f.Changed = false
+		}
+	}
 }
 
 // EN: commandContext returns the context of the command, or a background context when it has none.

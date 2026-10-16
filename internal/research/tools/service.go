@@ -204,6 +204,10 @@ type ServiceParams struct {
 	Source  *Source
 
 	FetchGuard FetchGuard `optional:"true"`
+
+	// EN: Session is the session id of the application graph; a generated one is used when it is absent.
+	// RU: Session - идентификатор сессии графа приложения; при отсутствии используется сгенерированный.
+	Session SessionID `optional:"true"`
 }
 
 // EN: NewServiceFromParams builds the service from the fx inputs and binds it to the source.
@@ -212,6 +216,9 @@ func NewServiceFromParams(p ServiceParams) *Service {
 	var opts []Option
 	if p.FetchGuard != nil {
 		opts = append(opts, WithFetchGuard(p.FetchGuard))
+	}
+	if p.Session != "" {
+		opts = append(opts, WithSessionID(string(p.Session)))
 	}
 	svc := NewService(p.Router, p.Fetcher, p.Log, p.Audit, opts...)
 	p.Source.bind(svc)

@@ -6,8 +6,8 @@ type SessionID string
 
 // EN: NewSessionID returns a new random session id.
 // RU: NewSessionID возвращает новый случайный идентификатор сессии.
-func NewSessionID() SessionID { return "" }
+func NewSessionID() SessionID { return SessionID(newSessionID()) }
 
 // EN: SessionID returns the default session id of the service.
 // RU: SessionID возвращает идентификатор сессии сервиса по умолчанию.
-func (s *Service) SessionID() string { return "" }
+func (s *Service) SessionID() string { return s.sessionID }
