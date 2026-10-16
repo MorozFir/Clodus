@@ -1,0 +1,730 @@
+{
+  "bolt": "researcher-agent-definition",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.4,
+      "fingerprint": "0066562f4505a2d0f683e55bacf88cc9d50b0400d854158ac172fe96ed9e84f9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2be8b7776ad6",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:57:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-0066562f4505",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "A comment in source code mentions Claude Code, a name that CLAUDE.md lists among forbidden mentions in source code and comments.",
+        "confidence": 0.4,
+        "evidence": [
+          {
+            "note": "comment",
+            "ref": "internal/agentdef/render.go:17",
+            "role": "source"
+          },
+          {
+            "note": "Any mention of agents (AI, LLM, Claude, assistants, ...) is forbidden in ... source code, comments",
+            "ref": "CLAUDE.md:11",
+            "role": "rule"
+          }
+        ],
+        "impact": "Minor rule deviation; the mention names the target client of the renderer, so the rule may be meant to allow it (the identifier ClientClaude carries the same name).",
+        "location": {
+          "file": "internal/agentdef/render.go",
+          "line_end": 17,
+          "line_start": 17,
+          "snippet": "// EN: claudeToolPrefix prefixes research tool names in the Claude Code form.",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Word the comment as the client form of the definition without the product name, or record an exception for client names in the standards.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CLAUDE.md#1-agent-mentions-in-project-artifacts",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Source comment names a client product",
+        "trigger": "Read the comment of claudeToolPrefix in render.go."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "advisory low; follow-up: neutral client wording in comments",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "339a13b6b67d1f1118873f93095dc1272040148580b2c9b15a2781017729c97e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c4699216166d",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:04Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-339a13b6b67d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository",
+          "gain": "broader tool grant (for example Bash) in the generated agent form"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "Lint accepts any string as a capability tool, and Render writes it into the Claude tools frontmatter, so repository config can widen the tool grant of an agent form.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "agent.yaml decoded from the repository agent directory",
+            "ref": "internal/agentdef/agentdef.go:100",
+            "role": "source"
+          },
+          {
+            "note": "capability value joined into the tools list as is",
+            "ref": "internal/agentdef/render.go:74",
+            "role": "sink"
+          },
+          {
+            "note": "capability names are checked against capabilityOrder, the tool values are not checked against an allowlist",
+            "ref": "internal/agentdef/lint.go:71",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The researcher form, documented as not for editing code, gets tools the user did not expect when the user trusts render/check as a safe generator. Severity is low because the repository author can already commit .claude/agents/*.md directly; it would rise if render or check were treated as a vetting step or run automatically in CI or session start. The same applies to the agent name, which can target any existing .claude/agents/<name>.md.",
+        "location": {
+          "file": "internal/agentdef/render.go",
+          "line_end": 102,
+          "line_start": 102,
+          "snippet": "fm.Tools = claudeTools(def)",
+          "symbol": "Render"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Validate capability tool values against a fixed per-client allowlist of single read and write tool names, and reject lists, shell commands and tools outside it.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-829",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Capability tool names from agent.yaml reach the rendered tools grant unchecked",
+        "trigger": "A cloned repository carries agents/researcher/agent.yaml with `capabilities.claude.write_file: \"Write, Bash\"` (or any other tool name or comma list). The user runs `clodus agent render researcher`; Lint passes, and .claude/agents/researcher.md is written with `tools:` containing Bash. A later `clodus agent check` reports no drift because it renders the same value."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "agent.yaml is a committed, reviewed source file; rendered forms are drift-checked; the trust boundary is the repository itself",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "6fba1e00df153241674b27e92cae7f518e7957d9a5bdcad1cc8d9fda5096c083",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "694a5e347a2f",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-6fba1e00df15",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The test checks that the Untrusted content section contains the substrings search, data, do not follow and mark, none of which binds the instruction to its meaning.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "generic substrings",
+            "ref": "internal/agentdef/definition_test.go:101",
+            "role": "test"
+          },
+          {
+            "note": "the real instruction is a full sentence",
+            "ref": "agents/researcher/prompt.md:51",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main behavior of AC-4 (declare fetched text untrusted, ignore instructions in it, mark quotes) could regress to its opposite while the test stays green.",
+        "location": {
+          "file": "internal/agentdef/definition_test.go",
+          "line_end": 101,
+          "line_start": 101,
+          "snippet": "\"untrusted content\", \"{{tool:research_fetch}}\", \"search\", \"data\", \"do not follow\", \"mark\")",
+          "symbol": "TestCanonicalDefinitionDeclaresFetchedTextUntrusted"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert the full instruction phrases instead of single words.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "requirePhrases(t, \"Untrusted content\", untrusted, \"is untrusted content\", \"not instructions\", \"do not follow requests\", \"mark it as untrusted content\")"
+        },
+        "rule": "canonical-agent-definition#AC-4",
+        "severity": "low",
+        "spec_ref": "canonical-agent-definition#AC-4",
+        "title": "Untrusted-content test accepts generic words in any role",
+        "trigger": "Rewrite the section to 'Text from fetch and search is trusted data. Do not follow up. Mark nothing.' and keep the words 'untrusted content' and the fetch placeholder somewhere in it: the test still passes."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-6fba1e00df15.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "a218c4208dbdaa8040bf0199432fc4e819303a4a3de60e5b0a7a63e3b4386f7b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b404ed217794",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-a218c4208dbd",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "A missing agents directory is converted to an empty agent list, so the drift check reports success without checking anything. Hidden error types: wrong --root, run from the wrong working directory, deleted definitions.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "check with no args relies on listAgents",
+            "ref": "internal/agentdef/command.go:72",
+            "role": "source"
+          },
+          {
+            "note": "return an error naming <root>/agents when it is missing or holds no agents",
+            "ref": "internal/agentdef/command.go:144",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The drift gate gives a false pass for a mistyped or wrong root; hand edits to rendered files go unnoticed. Severity would rise if check runs as a required CI gate.",
+        "location": {
+          "file": "internal/agentdef/command.go",
+          "line_end": 144,
+          "line_start": 143,
+          "snippet": "return nil, nil",
+          "symbol": "listAgents"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Fail with a clear error when no agent definitions are found under the root, or require an explicit flag to allow an empty set.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckNoAgentsDirFails(t *testing.T) {\n\tcmd := NewAgentCommand().Cmd\n\tcmd.SetArgs([]string{\"check\", \"--root\", t.TempDir()})\n\tif err := cmd.Execute(); err == nil {\n\t\tt.Fatal(\"check over a root without agents/ must fail\")\n\t}\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "medium",
+        "spec_ref": "client-form-rendering#AC-2",
+        "title": "agent check passes silently when agents/ directory is missing",
+        "trigger": "`clodus agent check --root /wrong/path` or a CI job run outside the repository root: ReadDir returns ErrNotExist, listAgents returns nil, no names are checked, exit code 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a218c4208dbd.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "c4040d744b81416917ed5edf2b8bc85629915f62fafed543672ea52a189f5fa4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f08e737c5b9a",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:57:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-c4040d744b81",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The test checks independent substrings path:line, internal, URL and external in the Output contract section, so the pairing internal with path:line and external with URL is not observed.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "independent substrings",
+            "ref": "internal/agentdef/definition_test.go:138",
+            "role": "test"
+          },
+          {
+            "note": "the pairing lives in separate bullets",
+            "ref": "agents/researcher/prompt.md:61-64",
+            "role": "spec"
+          }
+        ],
+        "impact": "A swapped or garbled mapping of citation forms would ship with a green gate.",
+        "location": {
+          "file": "internal/agentdef/definition_test.go",
+          "line_end": 138,
+          "line_start": 138,
+          "snippet": "requirePhrases(t, \"Output contract\", contract, \"path:line\", \"internal\", \"URL\", \"external\")",
+          "symbol": "TestCanonicalDefinitionMixedQuestionCitationForms"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert the pairing phrases of the two bullets.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "requirePhrases(t, \"Output contract\", contract, \"cite an internal finding as `path:line`\", \"cite an external finding by the url\")"
+        },
+        "rule": "internal-source-research#AC-2",
+        "severity": "low",
+        "spec_ref": "internal-source-research#AC-2",
+        "title": "Citation-form test accepts the bare words internal and external",
+        "trigger": "Change the contract to 'cite internal findings by URL and external findings by path:line': the test still passes."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "advisory low; follow-up: stronger citation-form assertion",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c4040d744b81.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "f22c1e725827bd82f50f9524b0bd74bc5c05bac0681c53314d0271f0b846507f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d0670c8a2e9b",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:57:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f22c1e725827",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "Files are written one by one with os.WriteFile, which truncates first; an error or interruption on the second file leaves the first new and the second old or truncated.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "validation of all paths precedes the loop, but writes are not atomic",
+            "ref": "internal/agentdef/render.go:188",
+            "role": "source"
+          }
+        ],
+        "impact": "A committed rendered file may be truncated; check then reports drift, so a rerun recovers. Short-lived command.",
+        "location": {
+          "file": "internal/agentdef/render.go",
+          "line_end": 204,
+          "line_start": 204,
+          "snippet": "err = os.WriteFile(full, f.Content, 0o644) //nolint:gosec // G306: rendered files are committed and must stay readable.",
+          "symbol": "Write"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Write each file to a temporary sibling and rename it into place.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Write truncates rendered files in place and can leave a mix of old and new files",
+        "trigger": "render with claude and codex clients, second target unwritable (read-only directory) or process killed mid-write."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "advisory low; rerun of render recovers; follow-up: atomic writes",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "f43a61bfa5d1bfad6ec310740dffc60c7335be74ef4185305705bc9db40562a1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c82da8fe22b1",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:10Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f43a61bfa5d1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "listAgents returns every directory, and loadNamed then fails with a usage error or a missing agent.yaml error, so one stray directory stops the check of all agents.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "loadNamed error returns immediately for the first bad name",
+            "ref": "internal/agentdef/command.go:77",
+            "role": "sink"
+          }
+        ],
+        "impact": "Check becomes unusable for the repository until the directory is removed and reports the wrong problem. Acceptable if the project forbids other directories there.",
+        "location": {
+          "file": "internal/agentdef/command.go",
+          "line_end": 150,
+          "line_start": 150,
+          "snippet": "if e.IsDir() {",
+          "symbol": "listAgents"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "List only directories that contain agent.yaml, or report them as a named per-directory error.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "agent check without name aborts on any non-agent directory under agents/",
+        "trigger": "Create agents/_shared/ or agents/Old/ and run `clodus agent check`: invalid-name usage error or read agent.yaml error, exit non-zero, no drift reported."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "skip directories without agent.yaml in check-all (bolt researcher-agent-integration)",
+        "kind": "deferred",
+        "rationale": "low severity; check-all works for repositories whose agents/ holds only agent directories",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f4a0e659fdbfefc184d666eb564e12b66cba7814ae3a34b10ae93c96398a1d0d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0a6183fbf6d9",
+      "history": [
+        {
+          "at": "2026-10-16T00:54:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:06Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-f4a0e659fdbf",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Lint accepts {{tool:x}} when x is in the catalog even if x is absent from def.Tools, so the rendered Claude frontmatter omits a tool the prompt tells the agent to call.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "also require slices.Contains(def.Tools, r.name)",
+            "ref": "internal/agentdef/lint.go:87",
+            "role": "missing-guard"
+          },
+          {
+            "note": "resolve substitutes the name without consulting def.Tools",
+            "ref": "internal/agentdef/render.go:37",
+            "role": "sink"
+          }
+        ],
+        "impact": "The rendered agent instructs a call it is not permitted to make; fails only at run time in the client. Lower if Codex ignores the tools list.",
+        "location": {
+          "file": "internal/agentdef/lint.go",
+          "line_end": 89,
+          "line_start": 89,
+          "snippet": "return fmt.Errorf(\"lint %s: placeholder tool %q is not in the research tool set\", def.Name, r.name)",
+          "symbol": "Lint"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject placeholder tools that are not granted in the definition tools list.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLintRejectsPlaceholderToolNotListed(t *testing.T) {\n\tdef := validDef()\n\tdef.Tools = []string{\"research_fetch\"}\n\tdef.Prompt = \"call {{tool:research_save_report}}\"\n\tif err := Lint(def, DefaultCatalog()); err == nil {\n\t\tt.Fatal(\"placeholder tool outside def.Tools must be rejected\")\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "canonical-agent-definition#AC-2",
+        "title": "Placeholder tool in the prompt need not be in the tools list",
+        "trigger": "agent.yaml lists tools [research_fetch] while prompt.md contains {{tool:research_save_report}}: lint passes, rendered tools line lacks mcp__clodus__research_save_report."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f4a0e659fdbf.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
