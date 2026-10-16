@@ -89,11 +89,34 @@ func TestRun_ResearchWebSearchJSONWithRegisteredProvider(t *testing.T) {
 	assert.NotNil(t, out.Failures, "failures is an empty array, not null")
 	assert.Equal(t, 1, strings.Count(strings.TrimRight(stdout, "\n"), "\n")+1, "the JSON is printed on one line")
 
-	records := testutil.ReadAudit(t, filepath.Join(dir, ".clodus"))
-	require.Len(t, records, 1)
-	assert.Equal(t, "research_web_search", records[0].Tool)
-	assert.Equal(t, "ok", records[0].Status)
-	assert.NotContains(t, testutil.ReadAuditText(t, filepath.Join(dir, ".clodus")), "hello world", "the audit log holds no query text")
+	// EN: With the guard wired, a non-local provider yields a per-attempt line (provider, cost) and a per-tool-call line.
+	// RU: При подключенном guard нелокальный провайдер дает строку попытки (провайдер, стоимость) и строку вызова инструмента.
+	auditText := testutil.ReadAuditText(t, filepath.Join(dir, ".clodus"))
+	var lines []struct {
+		Tool     string `json:"tool"`
+		Status   string `json:"status"`
+		Provider string `json:"provider"`
+	}
+	for _, raw := range strings.Split(strings.TrimSpace(auditText), "\n") {
+		var rec struct {
+			Tool     string `json:"tool"`
+			Status   string `json:"status"`
+			Provider string `json:"provider"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(raw), &rec), "audit line: %q", raw)
+		lines = append(lines, rec)
+	}
+	require.Len(t, lines, 2)
+	providers := 0
+	for _, rec := range lines {
+		assert.Equal(t, "research_web_search", rec.Tool)
+		assert.Equal(t, "ok", rec.Status)
+		if rec.Provider == "fake" {
+			providers++
+		}
+	}
+	assert.Equal(t, 1, providers, "exactly the per-attempt line names the provider")
+	assert.NotContains(t, auditText, "hello world", "the audit log holds no query text")
 }
 
 func TestRun_ResearchNoProviderConfigured(t *testing.T) {

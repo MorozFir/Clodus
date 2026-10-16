@@ -44,6 +44,7 @@ const (
 	ReasonQuotaExhausted = "quota-exhausted"
 	ReasonEmpty          = "empty"
 	ReasonRejected       = "rejected"
+	ReasonCancelled      = "cancelled"
 )
 
 // EN: Failure records why one provider did not serve the query.
@@ -96,6 +97,7 @@ type Router struct {
 	registry   *provider.Registry
 	timeout    time.Duration
 	decorators []Decorator
+	observers  []Observer
 	sleep      func(ctx context.Context, d time.Duration) error
 	now        func() time.Time
 }
@@ -108,6 +110,12 @@ type Option func(*Router)
 // RU: WithDecorators добавляет декораторы, которые выполняются перед каждой попыткой обращения к провайдеру.
 func WithDecorators(d ...Decorator) Option {
 	return func(r *Router) { r.decorators = append(r.decorators, d...) }
+}
+
+// EN: WithObservers appends observers that run after each provider attempt.
+// RU: WithObservers добавляет наблюдателей, которые выполняются после каждой попытки обращения к провайдеру.
+func WithObservers(o ...Observer) Option {
+	return func(r *Router) { r.observers = append(r.observers, o...) }
 }
 
 // EN: WithSleep replaces the wait used between a rate-limited attempt and its retry.
@@ -153,7 +161,8 @@ type Params struct {
 
 	Registry   *provider.Registry
 	Settings   rconfig.Settings
-	Decorators []ordered `group:"clodus.research.decorators"`
+	Decorators []ordered         `group:"clodus.research.decorators"`
+	Observers  []orderedObserver `group:"clodus.research.observers"`
 }
 
 // EN: NewFromParams builds a Router from the fx inputs; decorators are sorted by the order of their registration.
@@ -165,7 +174,13 @@ func NewFromParams(p Params) *Router {
 	for _, m := range members {
 		decorators = append(decorators, m.run)
 	}
-	return New(p.Registry, p.Settings, WithDecorators(decorators...))
+	observerMembers := append([]orderedObserver(nil), p.Observers...)
+	sort.Slice(observerMembers, func(i, j int) bool { return observerMembers[i].seq < observerMembers[j].seq })
+	observers := make([]Observer, 0, len(observerMembers))
+	for _, m := range observerMembers {
+		observers = append(observers, m.run)
+	}
+	return New(p.Registry, p.Settings, WithDecorators(decorators...), WithObservers(observers...))
 }
 
 // EN: sleepContext waits for d or until the context ends.
@@ -229,28 +244,67 @@ func (r *Router) served(desc provider.Descriptor, q provider.Query, resp provide
 		notes = append(notes, "version-ignored:"+desc.ID)
 	}
 	res := Result{Items: items, ServedBy: desc.ID, Failures: failures, Notes: notes}
-	if desc.Cost.Kind == provider.CostPerCall {
-		res.Cost = Cost{Amount: desc.Cost.PerCallUSD, Currency: currencyUSD}
-	}
+	res.Cost = estimatedCost(desc)
 	return res
 }
 
-// EN: tryProvider runs the attempts for one provider: the first attempt and, after a rate limit, one retry. It returns
-// EN: the response, or the failure reason when the provider did not serve, or an error that ends the whole call.
-// RU: tryProvider выполняет попытки для одного провайдера: первую и, после ограничения частоты, один повтор. Возвращает
-// RU: ответ либо причину сбоя, если провайдер не обслужил, либо ошибку, завершающую весь вызов.
+// EN: estimatedCost is the estimated cost of one served call of the provider; zero for providers without a per-call price.
+// RU: estimatedCost - оценка стоимости одного обслуженного вызова провайдера; ноль для провайдеров без цены за вызов.
+func estimatedCost(desc provider.Descriptor) Cost {
+	if desc.Cost.Kind == provider.CostPerCall {
+		return Cost{Amount: desc.Cost.PerCallUSD, Currency: currencyUSD}
+	}
+	return Cost{}
+}
+
+// EN: failureReasoner is implemented by decorator errors that name their own failure reason.
+// RU: failureReasoner реализуют ошибки декораторов, сами называющие причину сбоя.
+type failureReasoner interface{ FailureReason() string }
+
+// EN: rejectionReason returns the reason named by a decorator error (also a wrapped one), or ReasonRejected.
+// RU: rejectionReason возвращает причину, названную ошибкой декоратора (в том числе обернутой), либо ReasonRejected.
+func rejectionReason(err error) string {
+	var named failureReasoner
+	if errors.As(err, &named) {
+		if reason := named.FailureReason(); reason != "" {
+			return reason
+		}
+	}
+	return ReasonRejected
+}
+
+// EN: observe runs the observers of one finished attempt in registration order; the first error stops the chain.
+// RU: observe выполняет наблюдателей одной завершенной попытки в порядке регистрации; первая ошибка прерывает цепочку.
+func (r *Router) observe(ctx context.Context, a Attempt, o Outcome) error {
+	for _, observer := range r.observers {
+		if err := observer(ctx, a, o); err != nil {
+			return fmt.Errorf("observe attempt of provider %s: %w", a.Provider.ID, err)
+		}
+	}
+	return nil
+}
+
+// EN: tryProvider runs the attempts for one provider: the first attempt and, after a rate limit, one retry. Every attempt
+// EN: is reported to the observers. It returns the response, or the failure reason when the provider did not serve, or an
+// EN: error that ends the whole call.
+// RU: tryProvider выполняет попытки для одного провайдера: первую и, после ограничения частоты, один повтор. О каждой
+// RU: попытке сообщается наблюдателям. Возвращает ответ либо причину сбоя, если провайдер не обслужил, либо ошибку,
+// RU: завершающую весь вызов.
 func (r *Router) tryProvider(ctx context.Context, p provider.Provider, desc provider.Descriptor, q provider.Query) (provider.Response, string, error) {
 	if q.Version != "" && !desc.SupportsVersions {
 		q.Version = ""
 	}
 	retried := false
 	for {
-		resp, reason, retryAfter, err := r.attempt(ctx, p, desc, q)
+		resp, outcome, retryAfter, err := r.attempt(ctx, p, desc, q)
+		if oerr := r.observeAttempt(ctx, Attempt{Provider: desc, Query: q}, outcome, err); oerr != nil {
+			return provider.Response{}, "", oerr
+		}
 		if err != nil {
 			return provider.Response{}, "", err
 		}
-		if reason != ReasonRateLimited || retried {
-			return resp, reason, nil
+		if outcome.Reason != ReasonRateLimited || retried {
+			return resp, outcome.Reason, nil
 		}
 		retried = true
 		if err := r.sleep(ctx, min(retryAfter, maxRetryDelay)); err != nil {
@@ -259,33 +313,50 @@ func (r *Router) tryProvider(ctx context.Context, p provider.Provider, desc prov
 	}
 }
 
-// EN: attempt runs the decorators and one provider call under the attempt timeout. A non-empty reason is a failure of
-// EN: the provider; a non-nil error is the end of the whole call (the parent context ended).
-// RU: attempt выполняет декораторы и один вызов провайдера с таймаутом попытки. Непустая причина - сбой провайдера;
-// RU: ненулевая ошибка - завершение всего вызова (родительский контекст завершен).
-func (r *Router) attempt(ctx context.Context, p provider.Provider, desc provider.Descriptor, q provider.Query) (resp provider.Response, reason string, retryAfter time.Duration, err error) {
+// EN: observeAttempt reports a finished attempt to the observers. An attempt that ended the call without reaching the
+// EN: provider is not reported; one that ended it after the provider was called is, so that the external call is recorded.
+// EN: The call error and the observer error are returned together.
+// RU: observeAttempt сообщает наблюдателям о завершенной попытке. О попытке, завершившей вызов до обращения к провайдеру,
+// RU: не сообщается; о завершившей его после обращения - сообщается, чтобы внешний вызов был записан. Ошибка вызова и
+// RU: ошибка наблюдателя возвращаются вместе.
+func (r *Router) observeAttempt(ctx context.Context, a Attempt, o Outcome, callErr error) error {
+	if callErr != nil && !o.Called {
+		return nil
+	}
+	oerr := r.observe(ctx, a, o)
+	if oerr == nil || callErr == nil {
+		return oerr
+	}
+	return errors.Join(callErr, oerr)
+}
+
+// EN: attempt runs the decorators and one provider call under the attempt timeout. The outcome carries the failure reason
+// EN: of the provider (empty when it served); a non-nil error is the end of the whole call (the parent context ended).
+// RU: attempt выполняет декораторы и один вызов провайдера с таймаутом попытки. Итог несет причину сбоя провайдера
+// RU: (пусто, если он обслужил); ненулевая ошибка - завершение всего вызова (родительский контекст завершен).
+func (r *Router) attempt(ctx context.Context, p provider.Provider, desc provider.Descriptor, q provider.Query) (resp provider.Response, outcome Outcome, retryAfter time.Duration, err error) {
 	for _, decorate := range r.decorators {
 		if derr := decorate(ctx, Attempt{Provider: desc, Query: q}); derr != nil {
 			if cerr := ctx.Err(); cerr != nil {
-				return provider.Response{}, "", 0, fmt.Errorf("decorate attempt of provider %s: %w", desc.ID, cerr)
+				return provider.Response{}, Outcome{}, 0, fmt.Errorf("decorate attempt of provider %s: %w", desc.ID, cerr)
 			}
-			return provider.Response{}, ReasonRejected, 0, nil
+			return provider.Response{}, Outcome{Reason: rejectionReason(derr)}, 0, nil
 		}
 	}
 	attemptCtx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
 	resp, serr := p.Search(attemptCtx, q)
 	if cerr := ctx.Err(); cerr != nil {
-		return provider.Response{}, "", 0, fmt.Errorf("search with provider %s: %w", desc.ID, cerr)
+		return provider.Response{}, Outcome{Reason: ReasonCancelled, Called: true}, 0, fmt.Errorf("search with provider %s: %w", desc.ID, cerr)
 	}
 	if serr == nil {
 		if len(resp.Items) == 0 {
-			return provider.Response{}, ReasonEmpty, 0, nil
+			return provider.Response{}, Outcome{Reason: ReasonEmpty, Called: true}, 0, nil
 		}
-		return resp, "", 0, nil
+		return resp, Outcome{Called: true, Cost: estimatedCost(desc)}, 0, nil
 	}
-	reason, retryAfter = classify(attemptCtx, serr)
-	return provider.Response{}, reason, retryAfter, nil
+	reason, retryAfter := classify(attemptCtx, serr)
+	return provider.Response{}, Outcome{Reason: reason, Called: true}, retryAfter, nil
 }
 
 // EN: classify maps a provider error to a failure reason and, for a rate limit, the delay the provider asked for.
