@@ -159,18 +159,21 @@ func (l *Limiter) admit(ctx context.Context, id string) error {
 // RU: takeSlot резервирует слот скользящего окна провайдера и возвращает момент слота. Если окно заполнено, ждет истечения
 // RU: самого старого слота, когда это занимает не более MaxWait, иначе отклоняет попытку.
 func (l *Limiter) takeSlot(ctx context.Context, id string, limit Limit) (time.Time, error) {
+	var waited time.Duration
+	deadline := l.now().Add(limit.MaxWait)
 	for {
 		wait, slot := l.reserve(id, limit)
 		if wait == 0 {
 			return slot, nil
 		}
-		if wait > limit.MaxWait {
+		if waited+wait > limit.MaxWait || l.now().Add(wait).After(deadline) {
 			l.recordRejection(ctx, id, ReasonRateLimit)
 			return time.Time{}, &Rejection{Reason: ReasonRateLimit}
 		}
 		if err := l.sleep(ctx, wait); err != nil {
 			return time.Time{}, fmt.Errorf("wait for rate limit slot of provider %s: %w", id, err)
 		}
+		waited += wait
 	}
 }
 

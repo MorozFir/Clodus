@@ -99,7 +99,7 @@ func printJSON(w io.Writer, report Report) error {
 	if err != nil {
 		return fmt.Errorf("encode report: %w", err)
 	}
-	if _, err := fmt.Fprintf(w, "%s\n", encoded); err != nil {
+	if _, err := fmt.Fprintf(w, "%s\n", escapeControl(encoded)); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
 	return nil
@@ -141,4 +141,20 @@ func safe(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// EN: escapeControl rewrites DEL and C1 control characters in encoded JSON as \u escapes. Such characters occur only
+// EN: inside strings, so the document stays valid and decodes to the same values.
+// RU: escapeControl переписывает DEL и управляющие символы C1 в закодированном JSON как \u-последовательности. Такие
+// RU: символы встречаются только внутри строк, поэтому документ остается корректным и декодируется в те же значения.
+func escapeControl(encoded []byte) []byte {
+	var sb strings.Builder
+	for _, r := range string(encoded) {
+		if r == 0x7f || (r >= 0x80 && r <= 0x9f) {
+			fmt.Fprintf(&sb, `\u%04x`, r)
+			continue
+		}
+		sb.WriteRune(r)
+	}
+	return []byte(sb.String())
 }

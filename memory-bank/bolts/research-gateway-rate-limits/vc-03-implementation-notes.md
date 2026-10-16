@@ -61,3 +61,11 @@ None. `gopkg.in/yaml.v3` was already in `go.mod`; `go.mod` and `go.sum` are unch
 
 - The in-memory window is per process; only the daily quota is shared between processes.
 - `router.AsObserver` wiring to `Limiter.Observe` is left to the integration with the guard bolt.
+
+## Round 1 fixes
+
+- `internal/research/ratelimit/limiter.go` (`takeSlot`): the wait for a slot is bounded in total. The deadline is fixed from the first wait (`now + max_wait`) and the slept time is accumulated; when the next wait would pass either bound the attempt is skipped with the rate-limit reason and the rejection is recorded. Previously each re-sleep was compared with `max_wait` separately, so contention could extend the wait without limit.
+- `internal/research/ratelimit/tracker.go`: `Usage` now delegates to a new unexported `usageOfDay`, which reads the day once and returns it together with the counts. The error for a malformed stored failure time names the provider id (quoted).
+- `internal/research/ratelimit/usage.go`: `Report.Day` is taken from `usageOfDay`, so it is the day of the listed counts even when the clock crosses midnight UTC between reads.
+- `internal/research/ratelimit/command.go`: the `usage --json` output is passed through `escapeControl`, which rewrites DEL and C1 controls (U+007F, U+0080..U+009F) as `\u` escapes; the JSON stays valid and decodes to the same values. C0 controls and U+2028/U+2029 were already escaped by the encoder.
+- No dependencies added; tests, `go.mod`, `router/**` and `testutil/**` unchanged.

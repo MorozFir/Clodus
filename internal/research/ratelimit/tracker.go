@@ -188,6 +188,13 @@ func (t *Tracker) RecordFailure(ctx context.Context, providerID, reason string) 
 // EN: Usage returns the counts of every provider with activity today, in the session or with a recorded failure.
 // RU: Usage возвращает счетчики каждого провайдера с активностью за сегодня, в сессии или с записанным сбоем.
 func (t *Tracker) Usage(ctx context.Context, session string) ([]ProviderCounts, error) {
+	_, counts, err := t.usageOfDay(ctx, session)
+	return counts, err
+}
+
+// EN: usageOfDay returns the counts together with the day they were read for, so a report names the day of its counts.
+// RU: usageOfDay возвращает счетчики вместе с днем, за который они прочитаны, чтобы отчет называл день своих счетчиков.
+func (t *Tracker) usageOfDay(ctx context.Context, session string) (string, []ProviderCounts, error) {
 	byID := map[string]*ProviderCounts{}
 	entry := func(id string) *ProviderCounts {
 		c, ok := byID[id]
@@ -197,22 +204,23 @@ func (t *Tracker) Usage(ctx context.Context, session string) ([]ProviderCounts, 
 		}
 		return c
 	}
-	if err := t.scanCounts(ctx, `SELECT provider, requests FROM usage_daily WHERE day = ?`, []any{t.day()},
+	day := t.day()
+	if err := t.scanCounts(ctx, `SELECT provider, requests FROM usage_daily WHERE day = ?`, []any{day},
 		func(id string, n int) { entry(id).RequestsToday = n }); err != nil {
-		return nil, fmt.Errorf("read daily usage: %w", err)
+		return "", nil, fmt.Errorf("read daily usage: %w", err)
 	}
 	if err := t.scanCounts(ctx, `SELECT provider, SUM(requests) FROM usage_session WHERE session_id = ? GROUP BY provider`, []any{session},
 		func(id string, n int) { entry(id).RequestsSession = n }); err != nil {
-		return nil, fmt.Errorf("read session usage: %w", err)
+		return "", nil, fmt.Errorf("read session usage: %w", err)
 	}
 	if err := t.scanFailures(ctx, entry); err != nil {
-		return nil, fmt.Errorf("read failures: %w", err)
+		return "", nil, fmt.Errorf("read failures: %w", err)
 	}
 	out := make([]ProviderCounts, 0, len(byID))
 	for _, c := range byID {
 		out = append(out, *c)
 	}
-	return out, nil
+	return day, out, nil
 }
 
 // EN: scanCounts runs a query of (provider, count) rows and hands each row to apply.
@@ -254,7 +262,7 @@ func (t *Tracker) scanFailures(ctx context.Context, entry func(string) *Provider
 		}
 		when, err := time.Parse(time.RFC3339Nano, at)
 		if err != nil {
-			return fmt.Errorf("failure time of provider: %w", err)
+			return fmt.Errorf("failure time of provider %q: %w", id, err)
 		}
 		entry(id).LastFailure = &Failure{Reason: reason, At: when.UTC()}
 	}

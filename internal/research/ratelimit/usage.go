@@ -58,7 +58,7 @@ func (r *Reporter) Report(ctx context.Context, session string) (Report, error) {
 	if err := ctx.Err(); err != nil {
 		return Report{}, fmt.Errorf("build usage report: %w", err)
 	}
-	counts, err := r.tracker.Usage(ctx, session)
+	day, counts, err := r.tracker.usageOfDay(ctx, session)
 	if err != nil {
 		return Report{}, fmt.Errorf("build usage report: %w", err)
 	}
@@ -79,7 +79,7 @@ func (r *Reporter) Report(ctx context.Context, session string) (Report, error) {
 			LastFailure:     c.LastFailure,
 		}
 	}
-	report := Report{Day: r.tracker.day(), Session: session, Providers: make([]ProviderUsage, 0, len(rows))}
+	report := Report{Day: day, Session: session, Providers: make([]ProviderUsage, 0, len(rows))}
 	for _, id := range slices.Sorted(maps.Keys(rows)) {
 		row := rows[id]
 		if limit, ok := r.limits[id]; ok {
