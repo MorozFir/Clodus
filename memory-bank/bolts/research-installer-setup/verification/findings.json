@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "040ca58bce7eba2a09f560dd2029bbfb57b3832d10e1931fef0db5e167137d8b",
       "first_round": 1,
@@ -26,11 +26,16 @@
           "detail": "internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-040ca58bce7e",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -92,10 +97,16 @@
       "repro_tests": [
         "internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -439,6 +450,275 @@
         "kind": "deferred",
         "rationale": "Low severity, not required by the story criteria; scheduled as installer polish.",
         "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "5637840e145260f622ec763d50022fb658bd1cc4f82889bab0a2bd1594ce830d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f69341c59a1a",
+      "history": [
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T02:37:20Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-5637840e1452",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "The clodus server entry is rebuilt from scratch in .mcp.json and the existing [mcp_servers.clodus] table with its sub-tables is replaced in config.toml, so keys the user added (env, timeouts, tool filters) are removed without a notice.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "the existing object under mcpServers.clodus is replaced, not merged",
+            "ref": "internal/setup/clients.go:82",
+            "role": "sink"
+          },
+          {
+            "note": "the whole existing clodus span including sub-tables is replaced by the fresh table",
+            "ref": "internal/setup/codextoml.go:61",
+            "role": "sink"
+          },
+          {
+            "note": "existing entries are preserved",
+            "ref": "memory-bank/intents/researcher-agent/units/research-installer/stories/client-registration.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "guard: copy keys of the old clodus object other than type, command and args into the new object before assigning",
+            "ref": "internal/setup/clients.go:82",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Keys that make the provider credentials reach the server are lost silently on the next rerun and the researcher runs without them. Limited to users who customised the entry; the story keeps only other entries, so this is judged low. Rises to medium if the setup message is meant to be satisfied by editing this entry.",
+        "location": {
+          "file": "internal/setup/clients.go",
+          "line_end": 82,
+          "line_start": 82,
+          "snippet": "servers[\"clodus\"] = map[string]any{\"type\": \"stdio\", \"command\": entry.Command, \"args\": args}",
+          "symbol": "MergeMCPJSON"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep the keys of the existing clodus entry that setup does not own, in both the JSON and the TOML merge, or state in the output that the entry is replaced.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "old := []byte(`{\"mcpServers\":{\"clodus\":{\"type\":\"stdio\",\"command\":\"x\",\"args\":[],\"env\":{\"CLODUS_CONTEXT7_API_KEY\":\"k\"}}}}`)\nout, err := MergeMCPJSON(old, DefaultMCPEntry(\"clodus\"))\nrequire.NoError(t, err)\nassert.Contains(t, string(out), \"CLODUS_CONTEXT7_API_KEY\", \"keys outside type, command and args survive a merge\")"
+        },
+        "rule": "memory-bank/intents/researcher-agent/units/research-installer/stories/client-registration.md#AC-1",
+        "severity": "low",
+        "spec_ref": "client-registration#AC-1",
+        "title": "Rerun of setup drops user keys inside the existing clodus MCP entry",
+        "trigger": "The user adds an \"env\" object to mcpServers.clodus in .mcp.json (the keychain-unavailable message tells them to set CLODUS_<NAME> for the clodus process) and runs setup again: MergeMCPJSON writes only type, command and args, so env disappears. The same happens to [mcp_servers.clodus.env] in Codex, where the one-time backup holds only the first state."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "The clodus entry is generated and owned by setup; the Codex config is backed up once before the first change.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "624a95098d563ab205406737c081da1776215e719e7ea0c530118b74f4fde91a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "d6dfdaf92ba0",
+      "history": [
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T02:37:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-624a95098d56",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The script places the binary at $bin_dir/clodus and execs it, but passes no --binary, so clients are registered with the command clodus and setup --check looks it up on PATH.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "absolute binary path is known here and is not passed on",
+            "ref": "scripts/install.sh:236",
+            "role": "source"
+          },
+          {
+            "note": "entry built from opts.Binary, default clodus",
+            "ref": "internal/setup/apply.go:206",
+            "role": "sink"
+          },
+          {
+            "note": "guard: pass --binary \"$bin_dir/clodus\" before \"$@\" when bin_dir is not in PATH, so a user --binary still wins",
+            "ref": "scripts/install.sh:236",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The one-command install ends with a registration that does not work until the user edits PATH; the warning is printed but the registered entry stays unusable. Low because the warning is specified and the fix is a PATH change; raised if the bin directory is commonly outside PATH on supported platforms.",
+        "location": {
+          "file": "scripts/install.sh",
+          "line_end": 236,
+          "line_start": 236,
+          "snippet": "exec \"$bin_dir/clodus\" setup --source \"$source_dir\" \"$@\"",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the registered command resolve for a bin directory outside PATH, or state in the warning that the clients need PATH to include it.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "res := s.run(\"--bin-dir\", s.bin, \"--yes\", \"--providers\", \"arxiv\", \"--clients\", \"claude\") // s.bin not on PATH\nrequire.Equal(t, 0, res.code)\nassert.Contains(t, s.recordedArgs(), \"--binary \"+filepath.Join(s.bin, \"clodus\"))"
+        },
+        "rule": "memory-bank/intents/researcher-agent/units/research-installer/stories/install-script-bootstrap.md#AC-1",
+        "severity": "low",
+        "spec_ref": "install-script-bootstrap#AC-1",
+        "title": "Script installs into a bin directory outside PATH but registers the bare name clodus",
+        "trigger": "Default run on a machine where $HOME/.local/bin is not in PATH: the script prints the PATH warning, setup writes command \"clodus\" into .mcp.json and config.toml, and Claude Code or Codex cannot start the server; a later `clodus setup --check` reports the binary missing."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "installer polish: pass --binary with the installed path from install.sh",
+        "kind": "deferred",
+        "rationale": "Low severity, outside the story criteria; scheduled as installer polish.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "69e3baec35c899f1935ef52af41d25912b3b5581bb754a1de7a857eac9b0e32e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "928bfa062fab",
+      "history": [
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T02:37:20Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-69e3baec35c8",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "fillLimits compares each limits entry with the default and rewrites it when it differs, so a value the user tuned in research.limits is overwritten on every setup run.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "existing entry replaced when it differs from the default",
+            "ref": "internal/setup/configfile.go:352",
+            "role": "sink"
+          },
+          {
+            "note": "guard: write a limits entry only when the key is absent, keep a present one",
+            "ref": "internal/setup/configfile.go:352",
+            "role": "missing-guard"
+          },
+          {
+            "note": "rerun with the same choices changes no file",
+            "ref": "memory-bank/intents/researcher-agent/units/research-installer/stories/non-interactive-setup.md:23",
+            "role": "spec"
+          }
+        ],
+        "impact": "A deliberate quota is silently restored to the default, which can exhaust a provider quota the user meant to protect. The story states that defaults are written, so only reruns after tuning are affected; low.",
+        "location": {
+          "file": "internal/setup/configfile.go",
+          "line_end": 352,
+          "line_start": 352,
+          "snippet": "if err := setEntry(node, id, l, func() *yaml.Node {",
+          "symbol": "fillLimits"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether setup owns existing limits entries; if it does not, add defaults only for providers without an entry.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "path := filepath.Join(t.TempDir(), \"config.yaml\")\nwrite(path, \"research:\\n  providers: [github-search]\\n  limits:\\n    github-search: {rps: 1, burst: 1, quota: 5, window: 24h}\\n\")\nchanged, err := ApplyConfig(path, NewConfigChange([]string{\"github-search\"}, nil))\nrequire.NoError(t, err)\nassert.Contains(t, read(path), \"quota: 5\", \"tuned limit survives a rerun\")\n_ = changed"
+        },
+        "rule": "memory-bank/intents/researcher-agent/units/research-installer/stories/non-interactive-setup.md#AC-1",
+        "severity": "low",
+        "spec_ref": "non-interactive-setup#AC-1",
+        "title": "Rerun resets user-tuned rate limits of catalog providers to the defaults",
+        "trigger": "The user lowers research.limits.github-search.quota in .clodus/config.yaml and reruns setup with the same choices: the entry differs from ratelimit.DefaultSettings(), setEntry replaces it and the file changes, although the story says a rerun with the same choices changes no file."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Published defaults are rewritten on every setup run as specified by PC-9; custom limits belong to a different configuration key set by the user after setup.",
+        "round": 2
       },
       "severity": "low",
       "severity_reported": "low",
@@ -901,8 +1181,91 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.45,
+      "fingerprint": "9dea44d2aebef64250360914365f2f405c004ec2b5addbf66d2a0283bc1132e9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "bac102ebdd7e",
+      "history": [
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T02:37:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-9dea44d2aebe",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "A .clodus/config.yaml that holds only comments decodes to an empty document, so ApplyConfig starts from a fresh mapping and the write drops the comments.",
+        "confidence": 0.45,
+        "evidence": [
+          {
+            "note": "an existing file with no document node is treated as absent",
+            "ref": "internal/setup/configfile.go:144",
+            "role": "sink"
+          },
+          {
+            "note": "guard: when exists is true and the document is empty, append the research mapping after the original text instead of replacing it",
+            "ref": "internal/setup/configfile.go:144",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Documentation comments of the user file disappear; no data keys are lost. Unconfirmed that yaml.v3 yields a zero node for a comment-only file, hence low confidence.",
+        "location": {
+          "file": "internal/setup/configfile.go",
+          "line_end": 144,
+          "line_start": 144,
+          "snippet": "if doc.Kind == 0 {",
+          "symbol": "ApplyConfig"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Preserve the original comments when the existing file has no document node.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "path := filepath.Join(t.TempDir(), \"config.yaml\")\nwrite(path, \"# keep me\\n\")\n_, err := ApplyConfig(path, NewConfigChange([]string{\"arxiv\"}, nil))\nrequire.NoError(t, err)\nassert.Contains(t, read(path), \"# keep me\")"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Comment-only config file is replaced and its comments are lost",
+        "trigger": "A freshly generated config.yaml with commented-out examples only is present and setup runs: yaml.v3 returns a zero node, line 144 builds a new document, the encoded result differs and the atomic write replaces the file."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "installer polish: keep comments of a comment-only config.yaml",
+        "kind": "deferred",
+        "rationale": "Low severity, outside the story criteria; scheduled as installer polish.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "b61388588fa8200efbfd1e707e3eda2b43c6f87fd289d5d55e96ff7b9aab17ea",
       "first_round": 1,
@@ -925,11 +1288,16 @@
           "detail": "internal/setup/codextoml_extra_test.go::TestMergeCodexTOML_ExistingDefinitionInOtherShapesIsNotDuplicated",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-b61388588fa8",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -976,10 +1344,16 @@
       "repro_tests": [
         "internal/setup/codextoml_extra_test.go::TestMergeCodexTOML_ExistingDefinitionInOtherShapesIsNotDuplicated"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1090,7 +1464,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "c1548e0998c75ef969721990e22b22f9268b2a39aad31b2e6177eb158db78835",
       "first_round": 1,
@@ -1113,11 +1487,16 @@
           "detail": "internal/setup/services_relative_test.go::TestStartSearXNG_RelativeSourceResolvesComposeOnce",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-c1548e0998c7",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1169,10 +1548,16 @@
       "repro_tests": [
         "internal/setup/services_relative_test.go::TestStartSearXNG_RelativeSourceResolvesComposeOnce"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1185,8 +1570,96 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d76e53938bdb09258367f9027326f30d8249029c5ec2f0a15d13a21d38b17a85",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "3a5bd95bdd9b",
+      "history": [
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T02:37:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-d76e53938bdb",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "inconsistent-detection",
+        "claim": "MergeCodexTOML now rewrites a pre-existing clodus definition into an inline table, but registrationEntry only recognises the literal header line, so a registration that setup itself wrote is reported missing.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "replaceOtherShapes writes `clodus = {...}` or `mcp_servers.clodus = {...}` at the place of the old definition",
+            "ref": "internal/setup/codextoml.go:238",
+            "role": "source"
+          },
+          {
+            "note": "detection compares trimmed lines with \"[mcp_servers.clodus]\" only",
+            "ref": "internal/setup/check.go:226",
+            "role": "sink"
+          },
+          {
+            "note": "the oracle checks the merged text, never the result of Check on it",
+            "ref": "internal/setup/codextoml_extra_test.go:15",
+            "role": "test"
+          }
+        ],
+        "impact": "False `missing` status and a non-zero exit code of --check directly after a successful setup, for users who registered the server by hand in another TOML shape; a rerun of setup cannot clear it. Widens the deferred f-df11f3fe15d7 (hand-written header variants) to a shape the installer itself produces. Severity stays low because the canonical header form, written for every new install, is detected.",
+        "location": {
+          "file": "internal/setup/check.go",
+          "line_end": 229,
+          "line_start": 225,
+          "snippet": "for _, line := range strings.Split(string(data), \"\\n\") {",
+          "symbol": "registrationEntry"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Detect the registration with the same table scanner and key-path rules as the merge, so every shape the merge can produce counts as registered.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "f := hNewFixture(t)\nhWrite(t, filepath.Join(f.CodexDir, \"config.toml\"), \"[mcp_servers]\\nclodus = { command = \\\"old\\\", args = [] }\\n\")\n_, err := RegisterCodex(f.Env(), def, DefaultMCPEntry(\"clodus\"))\nrequire.NoError(t, err)\nassert.True(t, registrationEntry(f.Env(), agentdef.ClientCodex), \"the entry setup wrote is detected\")"
+        },
+        "rule": "non-interactive-setup#AC-4",
+        "severity": "low",
+        "spec_ref": "non-interactive-setup#AC-4",
+        "title": "setup --check reports the Codex client missing after setup wrote the entry in inline or dotted form",
+        "trigger": "config.toml holds `[mcp_servers]` followed by `clodus = { command = \"old\", args = [] }` (or `mcp_servers.clodus.command = \"old\"`). `clodus setup --clients codex ...` rewrites it to `clodus = { command = \"clodus\", args = [\"serve\", \"--mcp\"] }` and the form is installed; `clodus setup --check --clients codex` then reports client/codex `missing` and exits non-zero, although the registration is valid."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "installer polish: recognise the inline clodus definition in setup --check",
+        "kind": "deferred",
+        "rationale": "Low severity, outside the story criteria; scheduled as installer polish.",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "dc27eab95e09030e7a6fcbec920ee11e2e5fdbefb3560b85a241ed90836231e5",
       "first_round": 1,
@@ -1209,11 +1682,16 @@
           "detail": "internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T02:35:52Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-dc27eab95e09",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1270,10 +1748,16 @@
       "repro_tests": [
         "internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1489,6 +1973,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
