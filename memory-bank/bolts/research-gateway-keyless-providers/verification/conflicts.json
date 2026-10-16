@@ -1,0 +1,40 @@
+{
+  "bolt": "research-gateway-keyless-providers",
+  "conflicts": [
+    {
+      "created": "2026-10-15T22:46:41Z",
+      "id": "c-b7fbe3888fac",
+      "reason": "The hang server handler never reads the POST body of an MCP request, so net/http cannot detect the client disconnect and httptest.Server.Close blocks forever for deepwiki and context7; verified with a stand-alone probe that no client behaviour releases it, while the criterion (no goroutine or connection left by the adapter) holds.",
+      "ref": "keyless-baseline-providers#AC-4",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-15T22:48:04Z",
+        "files": [
+          "internal/research/providers/free/contract_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/research/providers/free/contract_test.go::TestContract_NoGoroutineLeakAfterCancel"
+    },
+    {
+      "created": "2026-10-15T22:48:30Z",
+      "id": "c-49585f0fcf2e",
+      "reason": "Test requires registry.List() length 1; the approved free.Module wiring registers four more not-selected entries.",
+      "ref": "keyless-baseline-providers#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-15T22:48:33Z",
+        "files": [
+          "internal/research/module_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/research/module_test.go::TestModule_CredentialsResolveThroughTheSecretsModule"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

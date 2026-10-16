@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 1,
+  "finding": "f-62506fdd36ee",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/providers/free/arxiv.go:89-100", "note": "every entry with a non-empty entryURL becomes an item; no check of entry id or link for the arXiv API errors page"},
+    {"ref": "internal/research/providers/free/arxiv.go:106-120", "note": "entryURL accepts any http alternate link or an arxiv.org id, so an errors-page entry yields a URL"},
+    {"ref": "internal/research/providers/free/arxiv.go:69-70", "note": "q.Text is sent as all:+Text with no empty or malformed-query check"}
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a 200 Atom feed holding an arXiv error entry is turned into a result. In arxiv.go lines 89-100 each entry with a URL becomes an item, and entryURL (106-120) returns a URL for an errors-page link or id, so the status check at line 81 and the decode check at line 85 never fire and no error is logged or returned for fallback. The defect is real in the adapter, but it needs arXiv to answer a query the tools can produce with such an entry, which the finding itself marks as likely only for empty text, so medium is lowered to low."
+}

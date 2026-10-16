@@ -1,0 +1,62 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "78c3d7905be098522cf3c79acef6e5ea4a88f64b",
+  "reviewed_tree": "7ac59c1a9cda73c6e57d6a8b09dbcd25eaf59012",
+  "coverage": [
+    {"file": "internal/research/config/defaults.yaml", "verdict": "reviewed", "note": "order and providers equal decision report section 9"},
+    {"file": "internal/research/config/defaults_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/config/embed.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": "free.Module added"},
+    {"file": "internal/research/module_free_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/module_test.go", "verdict": "skipped", "note": "approved amendment c-49585f0fcf2e; only the entry selection changed"},
+    {"file": "internal/research/providers/free/arxiv.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/arxiv_test.go", "verdict": "skipped", "note": "mapped by name; error-entry and scheme cases read in findings_round1_test.go"},
+    {"file": "internal/research/providers/free/context7.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/context7_test.go", "verdict": "skipped", "note": "mapped by name; registry and contract tests read instead"},
+    {"file": "internal/research/providers/free/contract_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/deepwiki.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/deepwiki_test.go", "verdict": "skipped", "note": "mapped by name"},
+    {"file": "internal/research/providers/free/findings_round1_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/free.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/githubsearch.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/githubsearch_test.go", "verdict": "reviewed", "note": "EC-1, 503 retry and rate-limit tests read"},
+    {"file": "internal/research/providers/free/helpers_test.go", "verdict": "skipped", "note": "fakes and helpers, exercised through the tests that use them"},
+    {"file": "internal/research/providers/free/mcp.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/module.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/property_test.go", "verdict": "skipped", "note": "names confirmed against the traceability block; generators not read in full"},
+    {"file": "internal/research/providers/free/registry_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/providers/free/testdata/arxiv-feed.xml", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-docs.json", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-resolve.json", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/providers/free/testdata/deepwiki-answer.json", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/providers/free/testdata/github-code.json", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/providers/free/testdata/github-repositories.json", "verdict": "skipped", "note": "recorded fixture"}
+  ],
+  "ac_verdicts": [
+    {"ref": "keyless-baseline-providers#AC-1", "verdict": "compliant", "evidence": ["internal/research/providers/free/arxiv.go:56", "internal/research/providers/free/deepwiki.go:38", "internal/research/providers/free/context7.go:49", "internal/research/providers/free/githubsearch.go:67", "internal/research/providers/free/contract_test.go:26", "internal/research/providers/free/contract_test.go:60"]},
+    {"ref": "keyless-baseline-providers#AC-2", "verdict": "compliant", "evidence": ["internal/research/providers/free/context7.go:35", "internal/research/providers/free/githubsearch.go:84", "internal/research/providers/free/registry_test.go:53", "internal/research/providers/free/registry_test.go:71", "internal/research/module_free_test.go:15"]},
+    {"ref": "keyless-baseline-providers#AC-3", "verdict": "compliant", "evidence": ["internal/research/config/defaults.yaml:7", "internal/research/config/defaults_test.go:36", "internal/research/config/defaults_test.go:49"]},
+    {"ref": "keyless-baseline-providers#AC-4", "verdict": "compliant", "evidence": ["internal/research/providers/free/free.go:138", "internal/research/providers/free/mcp.go:32", "internal/research/providers/free/contract_test.go:128", "internal/research/providers/free/contract_test.go:146", "internal/research/providers/free/contract_test.go:164"]},
+    {"ref": "keyless-baseline-providers#AC-5", "verdict": "compliant", "evidence": ["internal/research/providers/free/free.go:138", "internal/research/providers/free/free.go:184", "internal/research/providers/free/contract_test.go:238", "internal/research/providers/free/contract_test.go:254", "internal/research/providers/free/contract_test.go:276"]},
+    {"ref": "keyless-baseline-providers#EC-1", "verdict": "compliant", "evidence": ["internal/research/providers/free/githubsearch.go:84", "internal/research/providers/free/githubsearch.go:102", "internal/research/providers/free/githubsearch_test.go:147", "internal/research/providers/free/githubsearch_test.go:164"]}
+  ],
+  "previous": [
+    {"id": "f-1d04db025654", "state": "still-present", "evidence": "internal/research/config/embed.go:9; no generator consumes DefaultsYAML; accepted by the bolt owner in round 1"},
+    {"id": "f-62506fdd36ee", "state": "resolved", "evidence": "internal/research/providers/free/arxiv.go:69 rejects empty text before the request; arxiv.go:93 fails on an api/errors entry; tests findings_round1_test.go:19 and :30"},
+    {"id": "f-7edd5411336b", "state": "still-present", "evidence": "internal/research/providers/free/mcp.go:136 compares the joined text with maxBodyBytes after the SDK buffered the result; deferred in round 1"},
+    {"id": "f-9a19ff177487", "state": "still-present", "evidence": "internal/research/providers/free/githubsearch.go:119 caps merged items by the limit, repositories first; deferred in round 1"},
+    {"id": "f-a47ceea6a648", "state": "still-present", "evidence": "internal/research/providers/free/arxiv.go:84 maps every non-200 status to StatusError, 429 included; ledger status is REFUTED, so no action is expected"},
+    {"id": "f-afef7866bb2b", "state": "resolved", "evidence": "internal/research/module_free_test.go:15 TestModule_RegistersFreeProviders observes the wiring at internal/research/module.go:22"},
+    {"id": "f-b53a4bf950a2", "state": "resolved", "evidence": "internal/research/providers/free/context7.go:118 and githubsearch.go:96 use isWebURL (parsed scheme and host); tests findings_round1_test.go:41 and :59"},
+    {"id": "f-e5c4f7838c2b", "state": "still-present", "evidence": "internal/research/providers/free/githubsearch.go:112-116 still turns a failed code search into a note plus a log record; ledger status is REFUTED, so no action is expected"}
+  ],
+  "findings": [],
+  "unknowns": [
+    {"question": "Do the mapped tests pass on the reviewed tree?", "why_unresolved": "The functional role may not run go test (not on the read-only allowlist), so the verdicts rest on reading code and tests. The only green report in verification/gates for this bolt is from before fix round 1, and I did not confirm that it covers the reviewed tree."},
+    {"question": "Do the vc-03 notes still describe the tree?", "why_unresolved": "The notes say embed.go 'was not changed' (against base_commit the file is new; the diff adds 9 lines), 'Last green report: none yet' and 'all locked tests pass except two cases'. The approved amendments have overtaken these lines. No behavior impact, so no false-claim finding."},
+    {"question": "Do the property_test.go generators assert on the outputs the traceability properties describe?", "why_unresolved": "I confirmed the three property tests exist and are mapped. I did not read the random generators line by line; the table-driven contract tests cover the same invariants with fixed markers."}
+  ]
+}

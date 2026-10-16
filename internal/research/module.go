@@ -10,6 +10,7 @@ import (
 	"github.com/MorozFir/clodus/internal/research/fetch"
 	"github.com/MorozFir/clodus/internal/research/guard"
 	"github.com/MorozFir/clodus/internal/research/provider"
+	"github.com/MorozFir/clodus/internal/research/providers/free"
 	"github.com/MorozFir/clodus/internal/research/router"
 	"github.com/MorozFir/clodus/internal/research/tools"
 	"github.com/MorozFir/clodus/internal/secrets"
@@ -20,6 +21,7 @@ import (
 var Module = fx.Module("research",
 	rconfig.Module,
 	provider.Module,
+	free.Module,
 	router.Module,
 	fetch.Module,
 	tools.Module,
