@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 1,
+  "finding": "f-a47ceea6a648",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {"ref": "internal/research/providers/free/arxiv.go:81-83", "note": "non-200 returns StatusError; no 429 branch, as the claim says"},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/keyless-baseline-providers.md:19-21", "note": "AC-1 asks for adapters, contract tests, context cancellation and logging without query content; no rate-limit mapping"},
+    {"ref": "internal/research/router/router.go:293-306", "note": "unmapped errors fall to ReasonError, a defined and handled path"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the cited rule requires the arXiv adapter to map HTTP 429 to RateLimitError. arxiv.go:81-83 does return a plain StatusError, but the cited criterion (keyless-baseline-providers AC-1) only requires adapters, recorded-response contract tests, context cancellation and non-leaking logs, and the 429 and retry criteria belong to the separate research-gateway-rate-limits story. The router classifies unmapped errors as ReasonError (router.go:304-305) and the provider is handled as failed, so no stated criterion is unmet; the cited githubsearch.go:363-365 also lies beyond the 189-line file, the real mapping being at githubsearch.go:174-188."
+}

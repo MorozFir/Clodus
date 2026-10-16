@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 2,
+  "finding": "f-8b0e3e16290e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/report/markdown.go:97", "note": "lineBreaks maps a bare \"\\r\" to \"\\r\\n\", so \"a\\rb\" becomes \"a\\r\\nb\" before splitting."},
+    {"ref": "internal/research/report/markdown.go:112-120", "note": "block splits the rewritten value on \"\\n\" and writes \"    a\\r\\n    b\\n\"."},
+    {"ref": "internal/research/report/markdown.go:187-197", "note": "tokenize splits on \"\\n\" only and keeps \"a\\r\" (trailing CR included) as a body line."},
+    {"ref": "internal/research/report/markdown.go:245", "note": "take joins body lines with \"\\n\", returning \"a\\r\\nb\" instead of \"a\\rb\"."},
+    {"ref": "internal/research/report/validate.go:301-313", "note": "text only requires a non-empty string; nothing rejects a bare CR, so the input is a valid report."},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-report/stories/report-schema-and-validation.md:25", "note": "AC-4: parsing the rendered Markdown back yields the same JSON."}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a valid value containing a bare CR survives Render then Parse unchanged. Render rewrites every bare CR to CRLF (markdown.go:97, 114), tokenize keeps the trailing CR on each body line and take rejoins with LF (markdown.go:196, 245), and the text check in validate.go:301-313 accepts any non-empty string, so \"a\\rb\" comes back as \"a\\r\\nb\". This breaks AC-4 for a boundary input that Validate accepts, which fits medium; the spec citation is at line 25, not 27 as reported."
+}

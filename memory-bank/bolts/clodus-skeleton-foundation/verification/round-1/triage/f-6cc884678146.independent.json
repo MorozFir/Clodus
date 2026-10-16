@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-6cc884678146",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/mcp/server.go:105", "note": "handler is called directly with the request ctx; no deadline or grace select around it"},
+    {"ref": "internal/mcp/server.go:156-157", "note": "Serve delegates to srv.Run with no shutdown bound"},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:1362-1380", "note": "Run blocks on ss.Wait, and on ctx cancel on ss.Close plus <-ssClosed, without a timeout"},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:478-480", "note": "wait blocks on c.done"},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:119-134", "note": "done is closed only once the state is idle, i.e. no handler is running"},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/internal/jsonrpc2/conn.go:558-560", "note": "on read EOF in-flight requests are only cancelled, not abandoned"},
+    {"ref": "internal/app/app.go:82-88", "note": "stopTimeout bounds only fx Stop after the command has returned, not the serve command"},
+    {"ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/mcp-stdio-server.md:43", "note": "EC: server exits 0 after in-flight calls finish or time out"}
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether anything bounds shutdown when a tool handler ignores ctx after stdin EOF or SIGTERM. bind calls tool.Handler(ctx, args) directly (server.go:105), Serve just calls srv.Run, and the SDK's Run and Connection.wait block on c.done, which closes only when no handler is running (conn.go:119-134); grep finds no timeout, deadline or grace period on this path, and app.go's stopTimeout applies only after RunE returns. So the 'or time out' clause of story EC-1 is not implemented, but this bolt registers no production tools in the clodus.mcp.tools group, so no shipped handler can trigger the hang yet and the harm stays latent, which is why severity drops one level."
+}

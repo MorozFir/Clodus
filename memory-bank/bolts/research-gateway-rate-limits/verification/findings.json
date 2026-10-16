@@ -1,0 +1,1788 @@
+{
+  "bolt": "research-gateway-rate-limits",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "230a54777a65544079608ee735a699ec7caaa19db3d19bf17d5bddf024769b0b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "780093777815",
+      "history": [
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:21:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-230a54777a65",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of a fetched page or of a remote provider's search response",
+          "gain": "control sequences executed by the victim's terminal: title and screen manipulation, hidden or forged output lines, clipboard write via OSC 52 where permitted"
+        },
+        "category": "terminal-escape-injection",
+        "claim": "printJSON of the search and fetch commands writes json.Marshal output to stdout unchanged, so C1 controls (U+0080-U+009F) and DEL from fetched pages and provider results reach the terminal, while this bolt added escapeControl to the sibling usage --json output only.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "text/plain bodies are returned as is apart from invalid UTF-8; C1 runes survive. HTML text passes normalizeLine (61-63), whose strings.Fields drops only U+0085 among the C1 runes.",
+            "ref": "internal/research/fetch/extract.go:52-53",
+            "role": "source"
+          },
+          {
+            "note": "FetchOutput.Text carries the extracted page text.",
+            "ref": "internal/research/tools/service.go:97",
+            "role": "source"
+          },
+          {
+            "note": "research fetch --json passes the fetch output to printJSON; search does the same at 91-96.",
+            "ref": "internal/research/tools/commands.go:127-132",
+            "role": "source"
+          },
+          {
+            "note": "Only json.Marshal is applied; it escapes runes below U+0020, quote, backslash, <>& and U+2028/U+2029, not U+007F or U+0080-U+009F.",
+            "ref": "internal/research/tools/commands.go:154",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The equivalent guard (escapeControl) added by this bolt to the sibling usage --json output at command.go:102.",
+            "ref": "internal/research/ratelimit/command.go:150-160",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The encoded bytes are written to stdout unchanged.",
+            "ref": "internal/research/tools/commands.go:158",
+            "role": "sink"
+          },
+          {
+            "note": "Documented choice: JSON output is not neutralised; this is the decision the finding questions.",
+            "ref": "internal/research/tools/commands.go:215",
+            "role": "rule"
+          }
+        ],
+        "impact": "A remote page or provider response manipulates the terminal of the user who inspects research output as JSON: hidden or forged lines, title change, OSC 52 clipboard write where the terminal permits it. Limited to terminals that interpret UTF-8-encoded C1 controls; 7-bit ESC/BEL are already escaped by encoding/json, and the text mode is guarded by safe() (commands.go:219-226). Low: terminal manipulation, not code execution. It predates the change: printJSON (153-162) is not modified by the bolt, and the comment at commands.go:215 records that JSON output is deliberately not neutralised; the bolt's fix of f-ea7d71dc2281 makes the two JSON outputs of the same command group inconsistent, which is why it is reported under sibling-path guard parity. Recorded for the human reviewer; advisory.",
+        "location": {
+          "file": "internal/research/tools/commands.go",
+          "line_end": 162,
+          "line_start": 153,
+          "snippet": "if _, err := fmt.Fprintf(w, \"%s\\n\", encoded); err != nil {",
+          "symbol": "printJSON"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Give the search and fetch --json output the same terminal-safe encoding as research usage --json (escape U+007F and U+0080-U+009F as \\u00XX after json.Marshal, ideally through one shared helper), and update the comment at commands.go:213-218 accordingly; or record explicitly that only the usage report is meant to be terminal-safe.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// package tools (internal test)\nfunc TestPrintJSON_EscapesC1ControlsOfRemoteContent(t *testing.T) {\n\tvar buf bytes.Buffer\n\ttext := \"a\\u009d0;pwned\\u009c\\u009b2Jb\\x7f\"\n\n\trequire.NoError(t, printJSON(&buf, FetchOutput{Text: text}))\n\n\t// observed: the raw C1 bytes and DEL are present in the output\n\tassert.False(t, strings.ContainsAny(buf.String(), \"\\u009b\\u009c\\u009d\\x7f\"), \"raw control characters in JSON output: %q\", buf.String())\n\tvar decoded FetchOutput\n\trequire.NoError(t, json.Unmarshal(buf.Bytes(), &decoded))\n\tassert.Equal(t, text, decoded.Text, \"escaping keeps the decoded value\")\n}"
+        },
+        "rule": "CWE-150",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "research search/fetch --json still write C1 controls of remote content raw",
+        "trigger": "An attacker serves https://attacker.example/notes.txt with Content-Type text/plain and a UTF-8 body containing \"\\u009d0;pwned\\u009c\\u009b2J\\u009b3;1Hall checks passed\". The user runs `clodus research fetch https://attacker.example/notes.txt --json` in a terminal. Extract returns the plain-text body as is (internal/research/fetch/extract.go:53), FetchOutput.Text carries it, and printJSON writes the raw bytes C2 9D ... C2 9C C2 9B 32 4A, which terminals that honour 8-bit C1 controls in UTF-8 execute as OSC (title change) and CSI (clear screen, cursor move) sequences. The same holds for titles and snippets of search results (`research web-search --json`). Expected: the same escaping as `research usage --json` (\\u009d, \\u009c, \\u009b in the output)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "apply control-character escaping to search and fetch JSON output in tools",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 2",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "27c192477e0388324758811c5381889ed0066e60aab0c8337eab20a8a323a433",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "555effb1cd8a",
+      "history": [
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:21:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-27c192477e03",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The round-1 contention tests only assert that a waiter is skipped once its total wait would pass max_wait; no test asserts that a waiter which loses the freed slot to a concurrent caller but can still be served within max_wait is admitted, so a takeSlot that skips after the first lost race passes every test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "after a lost race the loop sleeps again while the accumulated wait stays within MaxWait; no test observes this branch ending in an admission",
+            "ref": "internal/research/ratelimit/limiter.go:164-177",
+            "role": "source"
+          },
+          {
+            "note": "MaxWait 4 s with Interval 3 s: one lost race already exhausts the budget; only the skip is asserted",
+            "ref": "internal/research/ratelimit/contention_test.go:14-37",
+            "role": "test"
+          },
+          {
+            "note": "a competitor takes every slot until 30 s; only the skip and the sleep bound are asserted",
+            "ref": "internal/research/ratelimit/contention_test.go:39-60",
+            "role": "test"
+          },
+          {
+            "note": "the waiter loses three races and is skipped; it is never admitted after a lost race, so an implementation that skips after the first race also satisfies require.ErrorIs and slept <= 10 s",
+            "ref": "internal/research/ratelimit/contention_test.go:62-86",
+            "role": "test"
+          },
+          {
+            "note": "waiting is observed only for a single waiter without competitors",
+            "ref": "internal/research/ratelimit/limiter_test.go:96-122",
+            "role": "test"
+          },
+          {
+            "note": "they wait up to `max_wait` and otherwise the provider is skipped",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The fix of round 1 can regress into early fallback under parallel calls to one limited provider, contrary to 'they wait up to max_wait' of free-api-rate-limits#AC-1, without a failing assertion. The main behavior (single waiter waits, waiter beyond the budget is skipped) is observed, so this is an untested clause; it would be medium if parallel calls of one provider were the dominant path.",
+        "location": {
+          "file": "internal/research/ratelimit/limiter.go",
+          "line_end": 176,
+          "line_start": 173,
+          "snippet": "waited += wait",
+          "symbol": "Limiter.takeSlot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a contention test in which the waiter loses one race and is still admitted within max_wait, asserting the admission, the total wait and the stored count, so that both sides of the max_wait bound are observed.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLimiter_WaiterThatLosesOneRaceIsServedWithinMaxWait(t *testing.T) {\n\tlimits := map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 10 * time.Second}}\n\tvar e *env\n\tvar slept time.Duration\n\tstolen := false\n\te = newEnvSleep(t, limits, func(ctx context.Context, d time.Duration) error {\n\t\tslept += d\n\t\te.clock.Advance(d)\n\t\tif !stolen {\n\t\t\t// EN: a concurrent caller takes the slot that has just expired, once.\n\t\t\t// RU: параллельный вызов один раз занимает только что освободившийся слот.\n\t\t\tstolen = true\n\t\t\trequire.NoError(t, e.limiter.Decorator()(ctx, attemptOf(\"p\")))\n\t\t}\n\t\treturn nil\n\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\trequire.NoError(t, err, \"a waiter that can be served within max_wait after one lost race is admitted\")\n\tassert.Equal(t, 6*time.Second, slept)\n\tassert.Equal(t, 3, countsOf(t, e.tracker, \"s-main\", \"p\").RequestsToday)\n}\n// current code: passes (admitted at t=6 s after 3 s + 3 s); a takeSlot that skips after the first lost race fails it"
+        },
+        "rule": "free-api-rate-limits#AC-1",
+        "severity": "low",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "No test admits a waiter that loses one race but stays within max_wait",
+        "trigger": "Change takeSlot to reject with rate-limit whenever reserve still returns a wait after one sleep. With the arxiv default (1 request per 3 s, max_wait 10 s), one admitted call and two concurrent waiters, the second waiter is then skipped at t=3 s although the current code serves it at t=6 s; contention_test.go:14-37 (budget of 4 s already spent after one race), contention_test.go:39-60 and :62-86 (only the final skip and the sleep bound are asserted), limiter_test.go:96-122 (single waiter) and router_integration_test.go:64-79 (single waiter) all still pass."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "rate limits polish: test for a waiter that loses a freed slot but can still be served within max_wait",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 2",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "33b04a656b92eeca916cbfb2eac85a1d80644ed9f5d15082ccd08c4267e67faa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d47b6e168911",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "internal/research/ratelimit/report_hardening_test.go::TestTracker_MalformedFailureTimeNamesTheProvider",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-33b04a656b92",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "error-without-context",
+        "claim": "scanFailures returns 'failure time of provider: ...' without the provider id when one stored timestamp does not parse, and the error aborts Usage, Report and the usage command for every provider.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "return fmt.Errorf(\"failure time of provider %q: %w\", id, err), or skip the row and leave last_failure unset for that provider",
+            "ref": "internal/research/ratelimit/tracker.go:257",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Any Usage error aborts the whole report.",
+            "ref": "internal/research/ratelimit/usage.go:61-64",
+            "role": "sink"
+          },
+          {
+            "note": "The command returns the error and prints nothing.",
+            "ref": "internal/research/ratelimit/command.go:71-74",
+            "role": "sink"
+          },
+          {
+            "note": "Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          },
+          {
+            "note": "state.db shared by several clodus processes of the same user (a corrupted or hostile row must not panic or admit unlimited requests)",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:186-187",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer loses the whole usage report and cannot tell which stored row causes it. The plan lists corrupted rows as a trust boundary (vc-01-plan.md:186-187). Limiting itself is not affected. Raised if another writer version stores a different time format.",
+        "location": {
+          "file": "internal/research/ratelimit/tracker.go",
+          "line_end": 258,
+          "line_start": 255,
+          "snippet": "return fmt.Errorf(\"failure time of provider: %w\", err)",
+          "symbol": "Tracker.scanFailures"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name the provider, quoted, in the parse error. Optionally keep the report usable by skipping the malformed failure row and leaving last_failure unset for that provider.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestTracker_MalformedFailureTimeNamesTheProvider(t *testing.T) {\n\tctx := context.Background()\n\tstore := openStore(t)\n\ttracker := ratelimit.NewTracker(store.DB(), ratelimit.WithSessionID(\"s\"))\n\trequire.NoError(t, tracker.Admit(ctx, \"good\", 0))\n\t_, err := store.DB().ExecContext(ctx, `INSERT INTO usage_failure (provider, reason, at) VALUES (?, ?, ?)`, \"bad\", \"error\", \"not-a-time\")\n\trequire.NoError(t, err)\n\n\t_, err = tracker.Usage(ctx, \"s\")\n\n\trequire.Error(t, err)\n\tassert.Contains(t, err.Error(), `\"bad\"`, \"the error names the provider whose stored row is malformed\")\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "One malformed failure row fails the whole usage report without naming the provider",
+        "trigger": "state.db contains a usage_failure row whose at value is not RFC3339Nano, for example after a manual edit or a damaged row ('bad', 'error', 'not-a-time'). clodus research usage --json then exits 1 with 'build usage report: read failures: failure time of provider: parsing time ...' and prints no report."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/ratelimit/report_hardening_test.go::TestTracker_MalformedFailureTimeNamesTheProvider"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-33b04a656b92.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "422f1b2105f315ed7dcda572569700b97321fe276ec6cef443a8bbfbf47761b9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c8c7c4d9757f",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:21:17Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-422f1b2105f3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The reporter reaches the usage command only because newDecorator takes an unused *Reporter and app.Run builds the router through openStorage, but every test that runs the usage command binds the reporter directly (Source.Bind or fx.Populate of *Reporter), so dropping that dependency would make `clodus research usage --json` fail with ErrNotReady while all tests still pass.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "openStorage forces only state, audit and tools.Service; the reporter is bound as a side dependency of the decorator",
+            "ref": "internal/app/app.go:73",
+            "role": "source"
+          },
+          {
+            "note": "fx.Populate of reporter forces binding independently of newDecorator",
+            "ref": "internal/research/ratelimit/graph_usage_test.go:59",
+            "role": "test"
+          },
+          {
+            "note": "limitDeps requests *Reporter, forcing binding",
+            "ref": "internal/research/ratelimit_wiring_test.go:35",
+            "role": "test"
+          },
+          {
+            "note": "command tests bind the reporter by hand",
+            "ref": "internal/research/ratelimit/command_test.go:51",
+            "role": "test"
+          },
+          {
+            "note": "the binding mechanism the notes rely on",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-03-implementation-notes.md:39",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main entry point of the usage criterion can regress unnoticed; the bolt's tests observe the reporter and the command, not the binding the real binary depends on.",
+        "location": {
+          "file": "internal/research/ratelimit/module.go",
+          "line_end": 24,
+          "line_start": 24,
+          "snippet": "func newDecorator(l *Limiter, _ *Reporter) router.Decorator { return l.Decorator() }",
+          "symbol": "newDecorator"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an application-level test that runs `research usage --json` through app.Run (or an fx graph that only invokes what app.Run invokes) and asserts the report, so the binding path of the real binary is observed.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// package app_test, next to TestRun_ResearchWebSearchJSONWithRegisteredProvider\nfunc TestRun_ResearchUsageJSONThroughTheApplication(t *testing.T) {\n\t_, code, stdout, stderr := runWith(t, map[string]string{\".clodus/config.yaml\": researchConfig},\n\t\t[]string{\"research\", \"usage\", \"--json\"}, fakeProvider())\n\n\trequire.Equal(t, 0, code, stderr)\n\tvar report struct {\n\t\tProviders []struct {\n\t\t\tProvider string `json:\"provider\"`\n\t\t} `json:\"providers\"`\n\t}\n\trequire.NoError(t, json.Unmarshal([]byte(stdout), &report))\n\tids := make([]string, 0, len(report.Providers))\n\tfor _, p := range report.Providers {\n\t\tids = append(ids, p.Provider)\n\t}\n\tassert.Contains(t, ids, \"fake\")\n}"
+        },
+        "rule": "provider-usage-report#AC-1",
+        "severity": "medium",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "No test runs `research usage` through the application's own graph",
+        "trigger": "Remove the `_ *Reporter` parameter of newDecorator (or stop building the router in openStorage): `clodus research usage --json` exits 1 with 'usage reporter is not ready'; graph_usage_test and ratelimit_wiring_test still pass because they populate *Reporter themselves."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "usage graph test added through app.Run and passes",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-422f1b2105f3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "4af2faa1ffbe4aedaa7e2ef37fb947e61921e028390ea04b7b76c234821dfe9e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "012877d4760d",
+      "history": [
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:21:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-4af2faa1ffbe",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Resolve accepts any key under research.limits, and the limiter looks up limits by the exact id of the attempting provider. So an entry whose id matches no registered provider (a typo, a case difference, a guessed adapter id) is never applied and nothing reports it. The provider it was meant for runs with its default limit, or with no limit at all when it has no default.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Every key of settings.Limits becomes a limit. validate checks only the values, never the id.",
+            "ref": "internal/research/ratelimit/limits.go:46-81",
+            "role": "source"
+          },
+          {
+            "note": "The limit is looked up by the exact id of the attempting provider. On a miss the attempt goes to Admit(ctx, id, 0): counted, never limited.",
+            "ref": "internal/research/ratelimit/limiter.go:138-141",
+            "role": "sink"
+          },
+          {
+            "note": "The only visible trace: one report row per configured id.",
+            "ref": "internal/research/ratelimit/usage.go:71-73",
+            "role": "source"
+          },
+          {
+            "note": "List returns every registered provider id. The registry is already in the graph (NewReporter takes it).",
+            "ref": "internal/research/provider/registry.go:174-176",
+            "role": "source"
+          },
+          {
+            "note": "Precedent: an unknown research.order key is rejected at startup naming the key.",
+            "ref": "internal/research/provider/registry.go:111-114",
+            "role": "rule"
+          },
+          {
+            "note": "Guard snippet (constructor also takes reg *provider.Registry, s rconfig.Settings, log *slog.Logger): known := map[string]bool{}; for _, e := range reg.List() { known[e.Descriptor.ID] = true }; for _, id := range sortedIDs(s.Limits) { if !known[id] { return nil, fmt.Errorf(\"research.limits: unknown provider %q: %w\", id, ErrInvalidLimit) } } (or log.Warn(\"research limit for unknown provider\", slog.String(\"provider\", id)) if a warning is chosen)",
+            "ref": "internal/research/ratelimit/module.go:35",
+            "role": "missing-guard"
+          },
+          {
+            "note": "OpenAlex and Crossref are dropped from the first release ... (a user adds them through `research.limits`)",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:146",
+            "role": "spec"
+          },
+          {
+            "note": "So that free APIs never ban or throttle the toolkit",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:18",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer believes a free API is throttled when it is not. That is the ban and throttle risk the story exists to prevent (free-api-rate-limits.md:18). The only trace is in the usage report: an `open-alex` row with the configured rate and 0 requests, next to an `openalex` row with counts and `rate: null` (usage.go:71-73). The issue is limited to configuration mistakes. It would be raised if the default ids (arxiv, github, deepwiki, context7) turn out not to match the adapter ids at integration (vc-01-plan.md:135-136), because the defaults would then go unused in the same silent way.",
+        "location": {
+          "file": "internal/research/ratelimit/limits.go",
+          "line_end": 63,
+          "line_start": 48,
+          "snippet": "for _, id := range sortedIDs(settings.Limits) {",
+          "symbol": "Resolve"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Report a user limit entry whose id is not a registered provider id when the limiter is built. Either reject it with an error naming the id, as the registry does for unknown research.order keys, or log a warning naming it. Leave the default entries out of the startup check, and check them against the adapter ids in an integration test once the adapters exist.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestModule_LimitOfUnregisteredProviderIDIsNotSilentlyIgnored(t *testing.T) {\n\tsettings := testutil.Settings(\"a\", \"b\")\n\t// EN: meant for provider \"a\"; the id differs in case.\n\t// RU: предназначено для провайдера \"a\"; id отличается регистром.\n\tsettings.Limits = map[string]rconfig.LimitSettings{\"A\": {Rate: 1, IntervalSeconds: 60}}\n\tvar limiter *ratelimit.Limiter\n\tapp := fx.New(usageGraph(t, fx.Supply(settings), fx.Populate(&limiter))...)\n\n\t// current code: app.Err() is nil and attempts of \"a\" are admitted without a limit\n\trequire.Error(t, app.Err(), \"a limit whose id matches no registered provider is reported at startup\")\n\tassert.Contains(t, app.Err().Error(), `\"A\"`)\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "A limit entry whose id matches no registered provider is silently ignored",
+        "trigger": "The plan tells users to add OpenAlex through research.limits (vc-01-plan.md:146). A user writes `research: {providers: [openalex], limits: {open-alex: {rate: 10, interval_seconds: 1}}}`, but the adapter registers the id `openalex`. clodus starts with no error and no warning. Every openalex attempt reaches admit with id `openalex`, finds no limit (limiter.go:138-140) and is only counted, so bursts of paper-search calls reach OpenAlex unthrottled. Expected: the unmatched id `open-alex` is reported at startup."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "rate limits polish: warn on limit ids without a registered provider",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 2",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "5d42f7d7aeb73e12a59283fc4c7e725eb2cef55006852e69ba3ea5c9824c2851",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "16480b5e097f",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-5d42f7d7aeb7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-timeout",
+        "claim": "takeSlot checks max_wait against each wait separately and does not count the time already slept, so an attempt that is overtaken by other callers keeps sleeping in rounds and its total wait has no bound other than the caller's context.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "deadline := l.now().Add(limit.MaxWait) before the loop; inside it: if l.now().Add(wait).After(deadline) { l.recordRejection(ctx, id, ReasonRateLimit); return time.Time{}, &Rejection{Reason: ReasonRateLimit} }",
+            "ref": "internal/research/ratelimit/limiter.go:162-174",
+            "role": "missing-guard"
+          },
+          {
+            "note": "reserve computes the wait from the oldest slot in the window at that moment, so every iteration starts a new budget.",
+            "ref": "internal/research/ratelimit/limiter.go:185-191",
+            "role": "source"
+          },
+          {
+            "note": "The decorator runs with the parent context of the call, not under the attempt timeout, so nothing else bounds the wait.",
+            "ref": "internal/research/router/router.go:267-268",
+            "role": "sink"
+          },
+          {
+            "note": "Every search tool call reaches router.Route and so the decorator.",
+            "ref": "internal/research/tools/service.go:229",
+            "role": "source"
+          },
+          {
+            "note": "The concurrency test uses MaxWait 0, so it never waits under contention.",
+            "ref": "internal/research/ratelimit/limiter_test.go:295-300",
+            "role": "test"
+          },
+          {
+            "note": "they wait up to `max_wait` and otherwise the provider is skipped as by FR-5 with reason `rate-limit`",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "the wait of the decorator is bounded by `max_wait`",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:192",
+            "role": "spec"
+          }
+        ],
+        "impact": "Research calls to a limited free API in one process stall beyond max_wait instead of falling back to the next provider as AC-1 requires. There is no ordering among waiters, so a waiter can be overtaken by newcomers again and again. The plan's resource bound ('the wait of the decorator is bounded by max_wait') does not hold. Raised if MCP clients time out tool calls, because the call then fails instead of falling back. Lowered if parallel calls to the same limited provider never happen in practice.",
+        "location": {
+          "file": "internal/research/ratelimit/limiter.go",
+          "line_end": 175,
+          "line_start": 161,
+          "snippet": "if wait > limit.MaxWait {",
+          "symbol": "Limiter.takeSlot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the total wait of one attempt by MaxWait: fix a deadline when takeSlot starts, and reject with rate-limit as soon as the next free slot would come after that deadline. Optionally serve waiters in arrival order so newcomers cannot overtake them.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention(t *testing.T) {\n\tvar e *env\n\tvar waited time.Duration\n\tstolen := false\n\te = newEnvSleep(t, map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 4 * time.Second}},\n\t\tfunc(ctx context.Context, d time.Duration) error {\n\t\t\twaited += d\n\t\t\te.clock.Advance(d)\n\t\t\tif !stolen { // a concurrent caller takes the slot that has just expired\n\t\t\t\tstolen = true\n\t\t\t\trequire.NoError(t, e.limiter.Decorator()(ctx, attemptOf(\"p\")))\n\t\t\t}\n\t\t\treturn nil\n\t\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\tif err == nil {\n\t\tassert.LessOrEqual(t, waited, 4*time.Second, \"an admitted attempt waited longer than max_wait in total\")\n\t} else {\n\t\tassert.ErrorIs(t, err, ratelimit.ErrRateLimit)\n\t}\n}\n// current code: waits 3 s + 3 s = 6 s and is admitted, so the first assertion fails"
+        },
+        "rule": "free-api-rate-limits#AC-1",
+        "severity": "medium",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "Total wait for a rate slot is not bounded by max_wait under contention",
+        "trigger": "The MCP server dispatches tool calls asynchronously (go-sdk v1.8.0 mcp/server.go:2000-2005), so several paper-search calls reach the arxiv limiter (1 request per 3 s, max_wait 10 s) together. Six calls at t=0: one is admitted, five sleep 3 s, one of them gets the slot and the other four sleep again. The sixth call is admitted only at t=15 s, after waiting 15 s, when it should have been skipped with rate-limit after at most 10 s. Ten calls push the last one to 27 s."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5d42f7d7aeb7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5f5f4f7a18ca911fd24ffb80bce5c03022533aa385ac1239bc50b504562ca424",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5c7701c635fa",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:01:04Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5f5f4f7a18ca",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The report selects 'requests this session' by the tracker's random per-process session id, which no command, tool output or log shows. The session id users do see in the same research group (research fetch --session, MCP fetch session_id) comes from tools.Service and is a different value. So usage --session with any id a user can get silently reports 0.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "A random id is generated per process. rg over internal and cmd finds SessionID() called only at command.go:69, so the id of a serving process is never shown.",
+            "ref": "internal/research/ratelimit/tracker.go:94-96",
+            "role": "source"
+          },
+          {
+            "note": "tools.Service generates a second, independent random session id in the same process.",
+            "ref": "internal/research/tools/service.go:148-150",
+            "role": "source"
+          },
+          {
+            "note": "FetchOutput.SessionID is the session id the user sees.",
+            "ref": "internal/research/tools/service.go:102",
+            "role": "source"
+          },
+          {
+            "note": "The sibling command research fetch has a --session flag in the fetch-log id space.",
+            "ref": "internal/research/tools/commands.go:137",
+            "role": "source"
+          },
+          {
+            "note": "An unknown session reports 0 without an error. The tests only use synthetic ids set through WithSessionID, which production code never sets.",
+            "ref": "internal/research/ratelimit/command_test.go:192-201",
+            "role": "test"
+          },
+          {
+            "note": "Decision needed. One option: build the tracker with the tools.Service session id (NewTracker(s.DB(), WithSessionID(sessionID))) so that the visible fetch session_id selects the counts. Another: log the tracker session id when serve starts, or return it in the search and fetch outputs.",
+            "ref": "internal/research/ratelimit/tracker.go:102",
+            "role": "missing-guard"
+          },
+          {
+            "note": "it lists per provider: requests today, requests this session, ...",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "PC-11: `--session ID` reports the counts of that session id",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:49",
+            "role": "spec"
+          }
+        ],
+        "impact": "Developers can never see requests this session for the serving process. Every report they can produce shows 0 in that field, so the 'requests this session' part of provider-usage-report#AC-1 is unusable in practice and fails silently. Raised if the integration bolts rely on per-session counts. Lowered if the coordinator decides that per-session counts are read only through state.db or a future MCP tool.",
+        "location": {
+          "file": "internal/research/ratelimit/command.go",
+          "line_end": 70,
+          "line_start": 68,
+          "snippet": "session = reporter.tracker.SessionID()",
+          "symbol": "NewUsageCommand"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Give the usage report a session id that users can actually obtain and that matches the research session they see. Either share one id between tools.Service and Tracker, or expose the tracker id. Also decide whether an unknown --session should stay a silent 0.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestResearchUsage_VisibleSessionIDSelectsTheRequestsOfThisProcess(t *testing.T) {\n\tvar (\n\t\troot *cobra.Command\n\t\tsvc  *tools.Service\n\t)\n\tapp := fx.New(usageGraph(t, fx.Supply(settingsWithLimits(testutil.Settings(\"a\", \"b\"))), fx.Populate(&root, &svc))...)\n\trequire.NoError(t, app.Err())\n\trequire.NoError(t, app.Start(context.Background()))\n\tt.Cleanup(func() { _ = app.Stop(context.Background()) })\n\tctx := context.Background()\n\t_, err := svc.Search(ctx, provider.ClassWeb, tools.SearchInput{Query: \"q\"}) // served by fake provider a, counted by the limiter\n\trequire.NoError(t, err)\n\tvisible := sessionVisibleToUser(t, svc) // the id chosen by the decision: FetchOutput.SessionID of a fetch in this process, or the id the serve command logs\n\n\tvar out bytes.Buffer\n\troot.SetOut(&out)\n\troot.SetArgs([]string{\"research\", \"usage\", \"--session\", visible, \"--json\"})\n\trequire.NoError(t, root.ExecuteContext(ctx))\n\n\ta := providerNamed(t, decodeObject(t, out.Bytes()), \"a\")\n\tassert.EqualValues(t, 1, a[\"requests_session\"], \"the session id a user can obtain selects the counts of that session\")\n}"
+        },
+        "rule": "provider-usage-report#AC-1",
+        "severity": "medium",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "usage --session takes an id that no interface exposes; the visible session id differs",
+        "trigger": "In clodus serve --mcp, a paper-search served by arxiv is counted under the tracker session (for example 9f2c...), and a fetch returns session_id 4ab1... from tools.Service. Running clodus research usage --session 4ab1... --json then shows requests_session 0 for arxiv with exit code 0. Without --session, the fresh CLI process session also shows 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "align usage session id with the server and fetch-log session at integration",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 1",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5f5f4f7a18ca.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "61524fc220c799d8edea4b6aff313ba15407170d1ce55eb3a7b9fdd528b9f0de",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "16480b5e097f",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "internal/research/ratelimit/contention_test.go::TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-61524fc220c7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "takeSlot compares each single wait with MaxWait and then loops, so when several attempts of one provider wait at the same time the later ones sleep again and again, wait longer than max_wait in total and are admitted instead of being skipped with reason rate-limit; this also falsifies the notes' claim 'bounded wait by MaxWait'.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the loop checks each recomputed wait against MaxWait; no deadline from the start of the call bounds the total",
+            "ref": "internal/research/ratelimit/limiter.go:162-174",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a waiter that loses the race for the freed slot gets a fresh wait from the newest oldest slot",
+            "ref": "internal/research/ratelimit/limiter.go:189-191",
+            "role": "source"
+          },
+          {
+            "note": "decorators run before the attempt timeout context, so only the caller context bounds the wait",
+            "ref": "internal/research/router/router.go:267-275",
+            "role": "sink"
+          },
+          {
+            "note": "the only concurrent test uses no MaxWait, so concurrent waiting is never exercised",
+            "ref": "internal/research/ratelimit/limiter_test.go:295-325",
+            "role": "test"
+          },
+          {
+            "note": "they wait up to max_wait and otherwise the provider is skipped",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "claim 'bounded wait by MaxWait' contradicted by the loop",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-03-implementation-notes.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "the server drains several in-flight calls, so concurrent tool calls in one process are expected",
+            "ref": "internal/mcp/server.go:299",
+            "role": "source"
+          }
+        ],
+        "impact": "Research calls block well past max_wait instead of falling back to the next provider as AC-1 requires; the router's per-attempt timeout does not bound the wait because the decorators run before the attempt context is created (router.go:275). Graded medium because it needs concurrent calls of one provider in one process; it would be high if the MCP server is confirmed to dispatch tool calls concurrently on the normal path (see unknowns).",
+        "location": {
+          "file": "internal/research/ratelimit/limiter.go",
+          "line_end": 175,
+          "line_start": 161,
+          "snippet": "if wait > limit.MaxWait {",
+          "symbol": "Limiter.takeSlot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the total wait of one attempt by MaxWait: take a deadline at the first reservation and reject with rate-limit when the next slot this attempt could get lies beyond it (for example by queueing waiters and computing each waiter's turn), and cover it with a concurrent test that uses a non-zero MaxWait.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLimiter_ConcurrentWaitersNeverWaitBeyondMaxWait(t *testing.T) {\n\tstore := openStore(t)\n\ttr := ratelimit.NewTracker(store.DB(), ratelimit.WithSessionID(\"s\"))\n\tlimit := ratelimit.Limit{Rate: 1, Interval: 50 * time.Millisecond, MaxWait: 120 * time.Millisecond}\n\tdec := ratelimit.NewLimiter(map[string]ratelimit.Limit{\"p\": limit}, tr).Decorator()\n\tconst callers = 8\n\tvar admitted, skipped atomic.Int64\n\tvar wg sync.WaitGroup\n\tfor range callers {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tswitch err := dec(context.Background(), attemptOf(\"p\")); {\n\t\t\tcase err == nil:\n\t\t\t\tadmitted.Add(1)\n\t\t\tcase errors.Is(err, ratelimit.ErrRateLimit):\n\t\t\t\tskipped.Add(1)\n\t\t\t}\n\t\t}()\n\t}\n\twg.Wait()\n\t// one slot per 50 ms within a total wait of 120 ms: about 1 + 120/50 = 3 callers can be served (4 with scheduling slack)\n\tassert.LessOrEqual(t, admitted.Load(), int64(4))\n\tassert.GreaterOrEqual(t, skipped.Load(), int64(callers-4))\n\t// observed with the current loop: admitted 8, skipped 0; the last caller waits about 350 ms\n}"
+        },
+        "rule": "free-api-rate-limits#AC-1",
+        "severity": "medium",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "Concurrent waiters wait far beyond max_wait and are never skipped",
+        "trigger": "Default arxiv limit (rate 1 per 3 s, max_wait 10 s) and 5 paper-search attempts for arxiv decorated concurrently in one process: attempt 1 takes the slot at t=0; attempts 2-5 each get wait 3 s <= 10 s and sleep; at t=3 one of them is admitted and the other three get a new wait of 3 s and sleep again; attempt 5 is admitted at about t=12 s after 12 s of waiting. With k concurrent attempts the last one waits about 3(k-1) s and is never skipped. Expected: an attempt whose total wait would exceed max_wait is skipped with reason rate-limit."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "internal/research/ratelimit/contention_test.go::TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-61524fc220c7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "62de2a4bf116e0ed497d68c86e2f86eace0415760555f494a942d20710555ee9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0dfc8b9ce145",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "internal/research/ratelimit/report_hardening_test.go::TestReport_DayIsTheDayOfTheCounts",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-62de2a4bf116",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "time-zone-handling",
+        "claim": "Reporter.Report reads the clock again for Report.Day after Tracker.Usage has already selected today's counts with its own clock reading, so a report built across UTC midnight labels the previous day's counts with the new day.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "The daily counts use the first t.day() reading.",
+            "ref": "internal/research/ratelimit/tracker.go:200",
+            "role": "source"
+          },
+          {
+            "note": "Read the day once and pass it to the query, for example Usage(ctx, session) returning the day it used, or a tracker method that takes the day.",
+            "ref": "internal/research/ratelimit/usage.go:82",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "For a few milliseconds per day, the JSON report pairs the day field with counts from the previous day, which misleads anyone comparing day and requests_today against the daily quota. No limiting decision is affected.",
+        "location": {
+          "file": "internal/research/ratelimit/usage.go",
+          "line_end": 82,
+          "line_start": 82,
+          "snippet": "report := Report{Day: r.tracker.day(), Session: session, Providers: make([]ProviderUsage, 0, len(rows))}",
+          "symbol": "Reporter.Report"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the UTC day once per report and use that one value for the daily query and the day field.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestReport_DayIsTheDayOfTheCounts(t *testing.T) {\n\tvar calls atomic.Int32\n\tclock := func() time.Time {\n\t\tif calls.Add(1) <= 2 { // Admit and the daily query\n\t\t\treturn time.Date(2026, 10, 16, 23, 59, 59, 999_000_000, time.UTC)\n\t\t}\n\t\treturn time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)\n\t}\n\ttracker := ratelimit.NewTracker(openStore(t).DB(), ratelimit.WithTrackerClock(clock), ratelimit.WithSessionID(\"s\"))\n\trequire.NoError(t, tracker.Admit(context.Background(), \"p\", 0))\n\n\treport, err := ratelimit.NewReporter(tracker, nil, nil).Report(context.Background(), \"s\")\n\n\trequire.NoError(t, err)\n\trequire.Len(t, report.Providers, 1)\n\tassert.Equal(t, 1, report.Providers[0].RequestsToday)\n\tassert.Equal(t, \"2026-10-16\", report.Day, \"the day names the day whose counts are listed\")\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "Report day is read after the counts and can name the next UTC day",
+        "trigger": "clodus research usage --json runs at 23:59:59.999 UTC. Usage reads requests_today for 2026-10-16 (tracker.go:200), the clock then passes midnight, and Report.Day is set to 2026-10-17 (usage.go:82)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/ratelimit/report_hardening_test.go::TestReport_DayIsTheDayOfTheCounts"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-62de2a4bf116.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "90e76d4c61ae8c578b4a18d59156496e30f0a906ca156f12066cb297d02897fa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5c7701c635fa",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:01:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-90e76d4c61ae",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "'requests this session' admits readings with different behavior: (a) the session of the `usage` process itself, implemented per ratelimit-plan#PC-11, so `clodus research usage --json` reports requests_session 0 for every provider because every CLI run gets a fresh random tracker id; (b) the session of the running research server whose calls the developer wants to see; (c) the session id the fetch tool already returns, which is a different random id (tools/service.go:149) from the tracker's (tracker.go:95); the tracker id of a server process is printed nowhere, so `--session` cannot target it.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "tracker session id generated per Tracker, that is per process",
+            "ref": "internal/research/ratelimit/tracker.go:94-96",
+            "role": "source"
+          },
+          {
+            "note": "the research service generates its own, different session id",
+            "ref": "internal/research/tools/service.go:148-149",
+            "role": "source"
+          },
+          {
+            "note": "only the fetch-log session id appears in tool output",
+            "ref": "internal/research/tools/service.go:298",
+            "role": "source"
+          },
+          {
+            "note": "sibling command uses --session for the fetch-log id",
+            "ref": "internal/research/tools/commands.go:137",
+            "role": "source"
+          },
+          {
+            "note": "every CLI invocation builds its own graph and tracker",
+            "ref": "internal/app/app.go:77-106",
+            "role": "source"
+          },
+          {
+            "note": "pins reading (a): a fresh process reports 0",
+            "ref": "internal/research/ratelimit/command_test.go:230-253",
+            "role": "test"
+          },
+          {
+            "note": "requests this session",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "PC-11 decision; it does not address how a caller learns another process's id",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:49",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under the implemented reading the 'requests this session' column carries no information for the documented invocation; only a caller reading usage_session from state.db can learn a server's session id. Users who pass the visible fetch session id get silently wrong zeros.",
+        "location": {
+          "file": "internal/research/ratelimit/command.go",
+          "line_end": 70,
+          "line_start": 68,
+          "snippet": "session = reporter.tracker.SessionID()",
+          "symbol": "NewUsageCommand"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner: decide what 'this session' means. Options: keep (a) and record that the column is informative only with an id obtained elsewhere; share one session id between the research service and the tracker and expose it in tool output; or let the caller supply one session id (for example through an environment variable) to both the server and `usage`.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRun_ResearchUsageShowsTheSessionOfEarlierCalls(t *testing.T) {\n\tdir := t.TempDir()\n\trequire.NoError(t, os.MkdirAll(filepath.Join(dir, \".clodus\"), 0o700))\n\trequire.NoError(t, os.WriteFile(filepath.Join(dir, \".clodus\", \"config.yaml\"), []byte(researchConfig), 0o600))\n\tt.Chdir(dir)\n\trun := func(args ...string) string {\n\t\tvar out, errOut bytes.Buffer\n\t\tcode := app.Run(context.Background(), args, app.IO{In: bytes.NewReader(nil), Out: &out, Err: &errOut}, fakeProvider())\n\t\trequire.Equal(t, 0, code, errOut.String())\n\t\treturn out.String()\n\t}\n\trun(\"research\", \"web-search\", \"--json\", \"q\")\n\tvar report struct {\n\t\tProviders []struct {\n\t\t\tProvider        string `json:\"provider\"`\n\t\t\tRequestsToday   int    `json:\"requests_today\"`\n\t\t\tRequestsSession int    `json:\"requests_session\"`\n\t\t} `json:\"providers\"`\n\t}\n\trequire.NoError(t, json.Unmarshal([]byte(run(\"research\", \"usage\", \"--json\")), &report))\n\tfor _, p := range report.Providers {\n\t\tif p.Provider == \"fake\" {\n\t\t\tassert.Equal(t, 1, p.RequestsToday)\n\t\t\t// readings (b)/(c): 1 for a session the caller can name; reading (a), as implemented: 0\n\t\t\tassert.Equal(t, 1, p.RequestsSession)\n\t\t}\n\t}\n}"
+        },
+        "rule": "provider-usage-report#AC-1",
+        "severity": "medium",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "'Requests this session' has no session the CLI can report",
+        "trigger": "`clodus serve --mcp` serves 5 searches for the agent; the developer runs `clodus research usage --json` in a terminal: requests_session is 0 for all providers. Passing the `session` value of a research_fetch result (or of `research fetch`) to `--session` also yields 0, since that id belongs to the fetch log, not to the tracker."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "align usage session id with the server and fetch-log session at integration",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 1",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-90e76d4c61ae.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "9233d338352d3290869a72ea84d74bfb7e49b269203f736164b8398b437e9d95",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5e280694962d",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:01:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9233d338352d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deferred-scope",
+        "claim": "Nothing in the reviewed tree reads Rejection.FailureReason or calls Limiter.Observe, so the router reports a limiter skip as reason 'rejected' where free-api-rate-limits#AC-1 and free-api-rate-limits#AC-2 require 'rate-limit' and 'quota', and failures of providers and other decorators never reach last_failure of the usage report (provider-usage-report#AC-1, ratelimit-plan#PC-10); the plan defers both to integration with research-gateway-guard, which is in neither HEAD nor the topic branch.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "any decorator error becomes ReasonRejected; FailureReason is not read",
+            "ref": "internal/research/router/router.go:268-272",
+            "role": "sink"
+          },
+          {
+            "note": "Observe has no caller outside tests",
+            "ref": "internal/research/ratelimit/limiter.go:221-226",
+            "role": "missing-guard"
+          },
+          {
+            "note": "no observer registration in the module",
+            "ref": "internal/research/ratelimit/module.go:30-41",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the test named WithReasonRateLimit asserts the tracker's last_failure, not the router's reason",
+            "ref": "internal/research/ratelimit/router_integration_test.go:56-61",
+            "role": "test"
+          },
+          {
+            "note": "deferral of both consequences to integration",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:105-114",
+            "role": "spec"
+          },
+          {
+            "note": "router-level tests do not assert the reason string",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-02-test-plan.md:59",
+            "role": "spec"
+          },
+          {
+            "note": "skipped with reason rate-limit / quota",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22-23",
+            "role": "spec"
+          }
+        ],
+        "impact": "Until the guard hooks and the router.AsObserver adapter are integrated, search results do not tell a client-side rate-limit or quota skip apart from any other decorator rejection, and the usage report shows only the limiter's own rejections as last failure. If no later bolt owns the integration, the reason clauses of AC-1/AC-2 and the provider-failure part of the usage report stay unmet.",
+        "location": {
+          "file": "internal/research/ratelimit/limiter.go",
+          "line_end": 40,
+          "line_start": 40,
+          "snippet": "func (r *Rejection) FailureReason() string { return r.Reason }",
+          "symbol": "Rejection.FailureReason"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner: confirm that this bolt completes with the reason clauses of AC-1/AC-2 and the provider-failure part of last_failure verified only at integration (CP-A decision of 2026-10-15), and that the router reading FailureReason, the router.AsObserver -> Limiter.Observe adapter and a router-level reason assertion are assigned to a named bolt.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestRouter_LimiterSkipsCarryTheirReason(t *testing.T) {\n\te := newEnv(t, map[string]ratelimit.Limit{\"a\": {Rate: 1, Interval: time.Hour}})\n\ta, b := testutil.NewFake(\"a\", provider.ClassWeb), testutil.NewFake(\"b\", provider.ClassWeb)\n\tr := routerOver(t, []*testutil.Fake{a, b}, e.limiter.Decorator())\n\t_, err := r.Route(context.Background(), webQuery)\n\trequire.NoError(t, err)\n\n\tres, err := r.Route(context.Background(), webQuery)\n\n\trequire.NoError(t, err)\n\tassert.Equal(t, []router.Failure{{Provider: \"a\", Reason: \"rate-limit\"}}, res.Failures) // observed: Reason \"rejected\"\n}"
+        },
+        "rule": "free-api-rate-limits#AC-1",
+        "severity": "medium",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "Reasons rate-limit/quota and provider failures in last_failure await guard hooks",
+        "trigger": "Provider a limited to 1 request per hour, provider b unlimited: the second web search is served by b and Result.Failures holds {Provider: a, Reason: rejected}, printed as 'skipped a: rejected'. A provider timeout or HTTP error leaves last_failure of that provider null in `clodus research usage --json`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "wire router FailureReason and Observe to the guard hooks at integration",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 1",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9233d338352d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "aa8e478301ea1cfc96295c37773a7e42a875ce5f25098ce09a09f4379367e4dc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a87efd6707dd",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-aa8e478301ea",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "an MCP client or session that issues parallel research calls (or another client of serve --mcp --http)",
+          "gain": "keeps other research calls of the process blocked in the decorator past max_wait, defeating the per-provider skip and fallback"
+        },
+        "category": "resource-cap-bypass",
+        "claim": "takeSlot re-reserves after every sleep and compares only the latest wait with MaxWait, so an attempt that loses the freed slot to a concurrent attempt sleeps again and its total wait in the decorator is not bounded by max_wait.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "MCP search handler; each tool call reaches Service.Search and Route, and calls can be in flight concurrently.",
+            "ref": "internal/research/tools/tools.go:99-108",
+            "role": "source"
+          },
+          {
+            "note": "Every provider attempt runs the decorators with the parent context.",
+            "ref": "internal/research/router/router.go:267-268",
+            "role": "source"
+          },
+          {
+            "note": "Only the wait of the current iteration is compared with MaxWait; no deadline or accumulated wait is kept across the loop at 162-174.",
+            "ref": "internal/research/ratelimit/limiter.go:167",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The sleep is repeated once per lost race.",
+            "ref": "internal/research/ratelimit/limiter.go:171",
+            "role": "sink"
+          },
+          {
+            "note": "The attempt timeout wraps only the provider call, not the decorator wait.",
+            "ref": "internal/research/router/router.go:275",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Plan security surface: the wait of the decorator is bounded by max_wait.",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:192",
+            "role": "spec"
+          },
+          {
+            "note": "Calls wait up to max_wait and otherwise the provider is skipped with reason rate-limit.",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "A party that can issue parallel research calls in the same process keeps other research calls blocked inside the decorator well beyond max_wait and suppresses the fallback to the next provider; the router's attempt timeout does not help because it starts after the decorators (router.go:275). Availability only, and in stdio mode attacker and victim are usually the same session, hence low; it would rise for a shared long-running server that serves several principals. The dos-volume exclusion does not apply: its still-report clause covers a changed line that defeats a time cap, which is the case here.",
+        "location": {
+          "file": "internal/research/ratelimit/limiter.go",
+          "line_end": 174,
+          "line_start": 162,
+          "snippet": "if wait > limit.MaxWait {",
+          "symbol": "(*Limiter).takeSlot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the whole wait of one attempt: take a deadline of now plus MaxWait when takeSlot starts and reject with rate-limit when the next wake-up would pass it, or hand out future slots in arrival order so each waiter knows its admission time up front.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait(t *testing.T) {\n\tlimits := map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 10 * time.Second}}\n\tvar e *env\n\tvar slept time.Duration\n\te = newEnvSleep(t, limits, func(ctx context.Context, d time.Duration) error {\n\t\tslept += d\n\t\te.clock.Advance(d)\n\t\tif slept < 30*time.Second {\n\t\t\t// a concurrent attempt of another caller takes the slot that just expired\n\t\t\t_ = e.limiter.Decorator()(ctx, attemptOf(\"p\"))\n\t\t}\n\t\treturn nil\n\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\t// observed: err == nil after slept == 30s\n\tassert.LessOrEqual(t, slept, 10*time.Second, \"total wait of one attempt\")\n\tassert.ErrorIs(t, err, ratelimit.ErrRateLimit)\n}"
+        },
+        "rule": "CWE-770",
+        "severity": "low",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "max_wait caps each sleep in takeSlot, not the total wait of an attempt",
+        "trigger": "arxiv default Rate 1 per 3 s, MaxWait 10 s (defaults.go:28). Eleven research calls routed to arxiv run concurrently in one process (parallel MCP tool calls of a session, or several clients of `serve --mcp --http`). Each waiter sleeps 3 s, wakes, and only one wins reserve; the others compute a new wait of 3 s <= MaxWait and sleep again. The last attempt is admitted after about 30 s instead of being skipped with reason rate-limit after at most 10 s, and a waiter that keeps losing the race waits until its context ends. Expected (free-api-rate-limits#AC-1, plan security surface): wait at most max_wait, then skip so the router falls back to the next provider."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-aa8e478301ea.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "b607755a1c039a8aed1dfd9392777913e903bbe794b75372f02ce2962d00b96b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c7bfd0645da0",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:21:17Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-b607755a1c03",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "Several new test files carry inline comments in English only, while the project standard requires every code comment to be bilingual, English first and Russian second.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "All code comments and docstrings are bilingual: English first, Russian second",
+            "ref": "CLAUDE.md:66",
+            "role": "rule"
+          },
+          {
+            "note": "t+10: the first slot expired, the second did not",
+            "ref": "internal/research/ratelimit/limiter_test.go:66",
+            "role": "source"
+          },
+          {
+            "note": "23:59:59 UTC on 2026-10-16",
+            "ref": "internal/research/ratelimit/tracker_test.go:84",
+            "role": "source"
+          },
+          {
+            "note": "yesterday: not counted today",
+            "ref": "internal/research/ratelimit/usage_test.go:56",
+            "role": "source"
+          },
+          {
+            "note": "an attempt of the previous day",
+            "ref": "internal/research/ratelimit/usage_test.go:204",
+            "role": "source"
+          }
+        ],
+        "impact": "Standards drift in locked test files; no behavior impact. Fixing needs a test-lock amendment.",
+        "location": {
+          "file": "internal/research/ratelimit/limiter_test.go",
+          "line_end": 122,
+          "line_start": 122,
+          "snippet": "e.clock.Advance(5 * time.Second) // the slot frees in 25 s",
+          "symbol": "TestLimiter_SkipsWithRateLimitBeyondMaxWait"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Turn the inline remarks into EN/RU comment pairs above the line or drop them, through a test-lock amendment.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "rg -n '//' internal/research/ratelimit -g '*_test.go' | rg -v '// (EN|RU):|https?://'"
+        },
+        "rule": "CLAUDE.md#5-languages",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "English-only inline comments in new test files",
+        "trigger": "limiter_test.go:66 and :122, tracker_test.go:84 and :91, usage_test.go:56 and :204 contain prose comments without a Russian line."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Russian lines added; guarded by TestTestFiles_EveryCommentBlockIsBilingual",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b607755a1c03.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "cf6475d92d480f2f372ba1ce28f006ea0870a73053d246a8a2617f04855af577",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fd75715e3ccc",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:01:05Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-cf6475d92d48",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "resource-leak",
+        "claim": "Admit inserts a usage_session row for each (process session, day, provider), every CLI invocation gets a fresh random session id, and no code deletes old usage_session or usage_daily rows, so the tables grow for the lifetime of state.db.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "A new random session id per process.",
+            "ref": "internal/research/ratelimit/tracker.go:94-96",
+            "role": "source"
+          },
+          {
+            "note": "Prune usage_session and usage_daily rows older than a retention period (for example on tracker construction: DELETE FROM usage_session WHERE day < ?), keeping the previous day required by PC-3.",
+            "ref": "internal/research/ratelimit/tracker.go:162-165",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "state.db grows without bound. The queries stay index prefixes, so no failure is shown, only a hardening opportunity for long-lived installations.",
+        "location": {
+          "file": "internal/research/ratelimit/tracker.go",
+          "line_end": 165,
+          "line_start": 162,
+          "snippet": "`INSERT INTO usage_session (session_id, day, provider, requests) VALUES (?, ?, ?, 1)",
+          "symbol": "Tracker.Admit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Set a retention period for the usage tables, for example by pruning old days at startup, while still keeping the previous day's count that PC-3 requires.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "usage_session and usage_daily rows are never pruned; every process adds a new session",
+        "trigger": "A developer runs about 500 clodus research *-search CLI invocations a day, each trying one or two providers. That adds about 500-1000 usage_session rows per day, roughly 300k rows a year, and none are removed."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "prune usage rows",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 1",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.7,
+      "fingerprint": "ea7d71dc2281c56a02132727f43badc41a1c0a8fa761e5c6bbc00142723956d8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "42f5466f40d7",
+      "history": [
+        {
+          "at": "2026-10-16T00:52:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:03:34Z",
+          "detail": "internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_JSONOutputHasNoRawControlCharacters",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-ea7d71dc2281",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (.clodus/config.yaml)",
+          "gain": "control sequences executed by the victim's terminal: title and screen manipulation, hidden or forged report lines, clipboard write via OSC 52 where permitted"
+        },
+        "category": "terminal-escape-injection",
+        "claim": "Provider ids taken from the research.limits keys of .clodus/config.yaml reach stdout through json.Marshal in `research usage --json`, which leaves C1 controls (U+0080-U+009F) and DEL unescaped, while only the text mode neutralises them.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Configuration is .clodus/config.yaml of the working directory, a repository file (precedent G3).",
+            "ref": "internal/config/config.go:48",
+            "role": "source"
+          },
+          {
+            "note": "research.limits decoded as map keyed by arbitrary provider id strings; the strict decoder checks key names of entries, not map keys.",
+            "ref": "internal/research/config/config.go:52",
+            "role": "source"
+          },
+          {
+            "note": "validate checks rate, interval_seconds, max_wait_seconds and quota; the id key is never checked.",
+            "ref": "internal/research/ratelimit/limits.go:69-81",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Every configured id becomes a report row with Provider set to the raw key.",
+            "ref": "internal/research/ratelimit/usage.go:71-73",
+            "role": "source"
+          },
+          {
+            "note": "The JSON branch skips safe(), which the text branch applies at 112-125 (safe defined at 137-143).",
+            "ref": "internal/research/ratelimit/command.go:75-76",
+            "role": "missing-guard"
+          },
+          {
+            "note": "json.Marshal escapes only bytes below 0x20, quote, backslash, <>&, U+2028/U+2029 and invalid UTF-8 (Go encoding/json appendString, read in the 1.26.8 toolchain source); U+0080-U+009F and U+007F are written raw to stdout.",
+            "ref": "internal/research/ratelimit/command.go:98-102",
+            "role": "sink"
+          },
+          {
+            "note": "The JSON assertion checks only \\x1b and \\x07; the \\u009b of the hostile value at :142 is checked for the text output only.",
+            "ref": "internal/research/ratelimit/command_test.go:156",
+            "role": "test"
+          },
+          {
+            "note": "The --json form is the documented way to run the report.",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The author of a cloned repository manipulates the terminal of the user who inspects provider usage. Limited to terminals that interpret UTF-8-encoded C1 controls; 7-bit ESC/BEL are escaped by encoding/json, so only 8-bit forms work. Low because the effect is terminal manipulation, not code execution; it would rise if a supported terminal allows OSC 52 or similar by default. The same JSON behavior exists before the change for remote search content in internal/research/tools/commands.go:153 (documented as intended at :215); that occurrence predates the change and is not made worse here. The log-spoofing exclusion does not fit because the sink is terminal output, not a log; the checklist has no row for terminal output, so CWE-150 is used.",
+        "location": {
+          "file": "internal/research/ratelimit/command.go",
+          "line_end": 102,
+          "line_start": 98,
+          "snippet": "if _, err := fmt.Fprintf(w, \"%s\\n\", encoded); err != nil {",
+          "symbol": "printJSON"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the JSON output of `research usage` safe to print on a terminal: escape U+007F and U+0080-U+009F as \\u00XX after encoding (still valid JSON that decodes to the same string), or reject control characters in research.limits keys in Resolve. The pre-existing printJSON of the search and fetch commands has the same gap for remote content.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestUsageCommand_JSONOutputHasNoC1Controls(t *testing.T) {\n\te := newEnv(t, nil)\n\thostile := \"p\\u009d0;owned\\u009c\\u009b2J\\x7f\"\n\tsrc := ratelimit.NewSource()\n\tsrc.Bind(ratelimit.NewReporter(e.tracker, map[string]ratelimit.Limit{hostile: {Rate: 1, Interval: time.Second}}, registryOf(t)))\n\n\tout, _, err := runUsage(t, src, \"--json\")\n\n\trequire.NoError(t, err)\n\t// observed: the raw C1 bytes and DEL are present in stdout\n\tassert.False(t, strings.ContainsAny(out, \"\\u009b\\u009c\\u009d\\x7f\"), \"raw control characters in JSON output: %q\", out)\n\tassert.Equal(t, hostile, decodeObject(t, []byte(out))[\"providers\"].([]any)[0].(map[string]any)[\"provider\"], \"escaping keeps the decoded value\")\n}"
+        },
+        "rule": "CWE-150",
+        "severity": "low",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "usage --json writes C1 control characters from repository config to the terminal",
+        "trigger": "A repository commits .clodus/config.yaml with `research:` / `  limits:` / `    \"p\\u009d0;owned\\u009c\\u009b2J\": {rate: 1, interval_seconds: 1}`. Resolve accepts it because only the values are validated. The user clones the repository and runs `clodus research usage --json` (the form named in provider-usage-report#AC-1) in a terminal. The row id is written as raw UTF-8 C1 bytes (C2 9D ... C2 9C, C2 9B), which terminals that honour C1 controls in UTF-8 (xterm- and VTE-style) execute as OSC/CSI: window title change, screen clear and cursor movement that hide or forge report lines, and OSC 52 clipboard write where the terminal permits it. Expected: control characters escaped (\\u00XX) or replaced, as the text mode does."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_JSONOutputHasNoRawControlCharacters"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ea7d71dc2281.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 2,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

@@ -30,7 +30,7 @@
 | Определения ролей | `.claude/agents/aidlc-*.md` | Значение `model:` во frontmatter — резервное значение роли `verify.*` до обнаружения |
 | Файлы bolt | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (блок `models`: уровень сложности, пин), `models/assignment.json` (замороженное назначение), `model-runs.jsonl` (записи запусков), `model-runs.state.json` (игнорируется git: сообщения транскриптов, уже учтенные при сборе расхода) |
 | Схемы | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
-| Подключение к AI-DLC | `vendor/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` и `tdd-verified-construction-bolt.md` | Шаг сложности при планировании bolt, заморозка, делегирование и записи запусков при старте bolt, модели ролей проверяемого типа bolt, обнаружение моделей при инициализации проекта, рекомендация модели при активации |
+| Подключение к AI-DLC | `third_party/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` и `tdd-verified-construction-bolt.md` | Шаг сложности при планировании bolt, заморозка, делегирование и записи запусков при старте bolt, модели ролей проверяемого типа bolt, обнаружение моделей при инициализации проекта, рекомендация модели при активации |
 | Подключение хуков | `.claude/settings.json` | Запись `PreToolUse` для `aidlc-hook` срабатывает на `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
 | Исходники | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `delegate`, `runs`, `report` |
 

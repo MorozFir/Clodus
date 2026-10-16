@@ -16,10 +16,10 @@
 
 | Термин | Значение |
 |--------|----------|
-| Pristine `P(ref)` | Дерево upstream `src/flows/aidlc` на `ref`, хранится побайтно идентичным в `vendor/specsmd/aidlc/` |
+| Pristine `P(ref)` | Дерево upstream `src/flows/aidlc` на `ref`, хранится побайтно идентичным в `third_party/specsmd/aidlc/` |
 | Отображение `map()` | Список правил из путей pristine в один или несколько целевых путей |
 | Материализованная база `M(ref)` | `map(P(ref))`: целевое дерево без патчей |
-| Патч `p_i` | Unified diff относительно `M(ref)` с предшествующими патчами, хранится в `vendor/specsmd/patches/<patch-id>.patch` |
+| Патч `p_i` | Unified diff относительно `M(ref)` с предшествующими патчами, хранится в `third_party/specsmd/patches/<patch-id>.patch` |
 | Цель `T(ref)` | `M(ref)` плюс все патчи по порядку: ожидаемое содержимое установленных файлов |
 | Рабочий файл `W` | Фактический файл в рабочем дереве |
 | Дрейф | `W` отличается от `T(ref)` для отображенного целевого пути (`missing` или `modified`) |
@@ -36,7 +36,7 @@ flowchart LR
 ## 3. Структура
 
 ```text
-vendor/specsmd/
+third_party/specsmd/
 ├── aidlc/
 ├── UPSTREAM.yaml
 ├── patches/
@@ -58,21 +58,21 @@ integrations/specsmd/
 
 | Путь | Содержимое | Кто записывает |
 |------|------------|----------------|
-| `vendor/specsmd/aidlc` | Pristine-поток upstream, 66 файлов на `v0.1.74` | только `aidlc-sync upgrade` |
-| `vendor/specsmd/UPSTREAM.yaml` | Происхождение, перечень файлов, отображение, список патчей, overlay, требования | `aidlc-sync patch`, `aidlc-sync upgrade` |
-| `vendor/specsmd/patches` | Один unified diff на патч | `aidlc-sync patch`, `aidlc-sync upgrade` |
-| `vendor/specsmd/.lock` | Эксклюзивная блокировка выполняющейся команды (id процесса и возраст) | каждая команда, удаляется при выходе |
+| `third_party/specsmd/aidlc` | Pristine-поток upstream, 66 файлов на `v0.1.74` | только `aidlc-sync upgrade` |
+| `third_party/specsmd/UPSTREAM.yaml` | Происхождение, перечень файлов, отображение, список патчей, overlay, требования | `aidlc-sync patch`, `aidlc-sync upgrade` |
+| `third_party/specsmd/patches` | Один unified diff на патч | `aidlc-sync patch`, `aidlc-sync upgrade` |
+| `third_party/specsmd/.lock` | Эксклюзивная блокировка выполняющейся команды (id процесса и возраст) | каждая команда, удаляется при выходе |
 | `.specsmd/aidlc/` | Установленный поток (отображенный и пропатченный) плюс файлы overlay | `aidlc-sync materialize`, `aidlc-sync upgrade` |
 | `.claude/commands/specsmd-*.md`, `.claude/agents/specsmd-*.md` | Установленные командные файлы и их копии | `aidlc-sync materialize`, `aidlc-sync upgrade` |
 | `.specsmd/manifest.yaml` | Установочный манифест в формате upstream (`flow`, `version`, `installed_at`, `tools`) | `aidlc-sync materialize`, `aidlc-sync upgrade` |
 | `.aidlc-sync` | Подготовка, откат, резервные копии и состояние прерванного обновления; игнорируется git | каждая записывающая команда |
 | `integrations/specsmd/bin/aidlc-sync` | Лаунчер собранной утилиты | сборка (`npm ci`) |
 
-`vendor/` лежит вне `.specsmd/`, поэтому удаление `.specsmd/` не может уничтожить закрепленную копию или патчи.
-`.gitattributes` задает `vendor/specsmd/** -text`, поэтому git никогда не преобразует переводы строк закрепленной
+`third_party/` лежит вне `.specsmd/`, поэтому удаление `.specsmd/` не может уничтожить закрепленную копию или патчи. Каталог не называется `vendor/`, потому что инструментарий Go считает корневой `vendor/` каталогом vendor модуля.
+`.gitattributes` задает `third_party/specsmd/** -text`, поэтому git никогда не преобразует переводы строк закрепленной
 копии.
 
-## 4. Манифест `vendor/specsmd/UPSTREAM.yaml`
+## 4. Манифест `third_party/specsmd/UPSTREAM.yaml`
 
 Фрагмент текущего манифеста (`pristine.files`, `patches` и `installed_manifest.tools` сокращены):
 
@@ -91,7 +91,7 @@ upstream:
     git_head: 3a96c7402e3e53803f6e9548fd6cc6f6c41bfdc6
   fetched_at: 2026-10-05T14:15:14Z
 pristine:
-  path: vendor/specsmd/aidlc
+  path: third_party/specsmd/aidlc
   files:
     "README.md": { sha256: "a417cd87132188017eca837e63a73aea8805faed7f0a5958fa0dcd8bea7b150b", mode: "100644" }
 mapping:
@@ -104,7 +104,7 @@ mapping:
       - ".specsmd/aidlc/{path}"
 patches:
   - id: symbolic-ids
-    file: vendor/specsmd/patches/symbolic-ids.patch
+    file: third_party/specsmd/patches/symbolic-ids.patch
     summary: "Replace ordinal {NNN}/{UUU}/{SSS}/{BBB} naming with symbolic slugs: ..."
     rationale: CLAUDE.md section 4
     targets:
@@ -138,7 +138,7 @@ requirements:
 | `upstream.npm.tarball_shasum` | sha1 npm-архива |
 | `upstream.npm.git_head` | `gitHead` npm-пакета; равен `upstream.commit` |
 | `upstream.fetched_at` | Время получения копии pristine |
-| `pristine.path` | Расположение копии pristine, `vendor/specsmd/aidlc` |
+| `pristine.path` | Расположение копии pristine, `third_party/specsmd/aidlc` |
 | `pristine.files` | Перечень: sha256 и режим git каждого файла pristine, отсортированы по пути |
 | `mapping` | Упорядоченные правила `from` -> `to`; для каждого файла pristine применяется первое подходящее правило |
 | `patches` | Упорядоченный список патчей; патчи применяются в порядке списка |
@@ -190,9 +190,9 @@ requirements:
 
 | Порядок | Патч | Файл | Цели |
 |---------|------|------|------|
-| 1 | `symbolic-ids` | `vendor/specsmd/patches/symbolic-ids.patch` | 30 файлов в `.specsmd/aidlc/` |
-| 2 | `stale-paths` | `vendor/specsmd/patches/stale-paths.patch` | 9 файлов: `.claude/commands/specsmd-*.md`, `.claude/agents/specsmd-*.md`, `.specsmd/aidlc/agents/operations-agent.md` |
-| 3 | `agent-frontmatter` | `vendor/specsmd/patches/agent-frontmatter.patch` | 4 файла: `.claude/agents/specsmd-*.md` |
+| 1 | `symbolic-ids` | `third_party/specsmd/patches/symbolic-ids.patch` | 30 файлов в `.specsmd/aidlc/` |
+| 2 | `stale-paths` | `third_party/specsmd/patches/stale-paths.patch` | 9 файлов: `.claude/commands/specsmd-*.md`, `.claude/agents/specsmd-*.md`, `.specsmd/aidlc/agents/operations-agent.md` |
+| 3 | `agent-frontmatter` | `third_party/specsmd/patches/agent-frontmatter.patch` | 4 файла: `.claude/agents/specsmd-*.md` |
 
 ### 6.2 `symbolic-ids`
 
@@ -288,7 +288,7 @@ Global options:
 `warn`, `error`, также `AIDLC_LOG_LEVEL`) управляет журналом в stderr; `-h`, `--help` выводит справку команды.
 Результаты идут в stdout, журнал и ошибки — в stderr.
 
-Каждая команда берет блокировку `vendor/specsmd/.lock`. Записывающие команды готовят файлы в `.aidlc-sync/` и
+Каждая команда берет блокировку `third_party/specsmd/.lock`. Записывающие команды готовят файлы в `.aidlc-sync/` и
 перемещают их на место только при успехе всей команды; при любой ошибке исходные файлы восстанавливаются. Устаревшая
 блокировка (процесс завершен) удаляется автоматически.
 
@@ -596,8 +596,8 @@ patch agent-frontmatter: clean
 verify: exit 0
 ```
 
-Обновление изменило `vendor/specsmd/aidlc/`, `vendor/specsmd/UPSTREAM.yaml`,
-`vendor/specsmd/patches/symbolic-ids.patch`, `.specsmd/manifest.yaml` и установленные файлы; они коммитятся вместе одним коммитом.
+Обновление изменило `third_party/specsmd/aidlc/`, `third_party/specsmd/UPSTREAM.yaml`,
+`third_party/specsmd/patches/symbolic-ids.patch`, `.specsmd/manifest.yaml` и установленные файлы; они коммитятся вместе одним коммитом.
 
 ## 10. Режимы отказов
 
@@ -611,8 +611,8 @@ verify: exit 0
 | Upstream добавил файл на пути overlay | код 6 | переименовать файл overlay и обновить `overlay` в манифесте |
 | Сеть недоступна | ошибка получения | `--source dir --from <dir> --expect-tree <id>` |
 | Тег перемещен или npm-архив отличается от git | несовпадение дерева или `gitHead`, код 5 | ничего не записывается; проверить релиз upstream |
-| Прерванный запуск | `vendor/specsmd/.lock` и каталог подготовки | устаревшая блокировка удаляется после проверки процесса; подготовка отбрасывается; рабочее дерево не затронуто |
-| Изменение переводов строк или режима в закрепленной копии | несовпадение sha256 или режима, код 5 | `.gitattributes` задает `vendor/specsmd/** -text`; восстановить файл из git |
+| Прерванный запуск | `third_party/specsmd/.lock` и каталог подготовки | устаревшая блокировка удаляется после проверки процесса; подготовка отбрасывается; рабочее дерево не затронуто |
+| Изменение переводов строк или режима в закрепленной копии | несовпадение sha256 или режима, код 5 | `.gitattributes` задает `third_party/specsmd/** -text`; восстановить файл из git |
 | Нет сборки | сообщение лаунчера `run "npm ci" at the repository root`, код 5 | `npm ci` |
 | Нет зависимостей скриптов | предупреждение `verify`, код 5 у `doctor` | `npm ci` в корне репозитория |
 
@@ -621,7 +621,7 @@ verify: exit 0
 - Никогда не запускать `npx specsmd install` и `npx specsmd uninstall` в этом репозитории. Установщик перезаписывает
   пропатченные файлы без слияния, а деинсталлятор удаляет `.specsmd/` вместе со всеми файлами overlay; вместо этого
   использовать `aidlc-sync materialize`.
-- Никогда не редактировать файлы в `vendor/specsmd/aidlc/`; никогда не редактировать установленные файлы без записи
+- Никогда не редактировать файлы в `third_party/specsmd/aidlc/`; никогда не редактировать установленные файлы без записи
   изменения как патча.
 - `npm run check` выполняет проверки пакета и `aidlc-sync verify`; дрейф проваливает проверку.
 - Требования: Node.js 20.19 или новее, git 2.40 или новее; `aidlc-sync doctor` проверяет оба.

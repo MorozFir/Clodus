@@ -1,0 +1,56 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-report-contract",
+  "round": 2,
+  "role": "security",
+  "base_commit": "ea1e009a2b0ddc3e75a51e1c37236ba469f784a6",
+  "reviewed_tree": "cc7d0f6ca98cf102e3dd71adee5ef3cc2823a391",
+  "coverage": [
+    { "file": "internal/research/report/types.go", "verdict": "no-sink", "note": "types, echo truncation and ParseLocation; ParseLocation output reaches fs.FS only through verify.go, which adds fs.ValidPath and os.Root" },
+    { "file": "internal/research/report/source.go", "verdict": "no-sink", "note": "read-only lookup over the fetch log of one session; session ids are random (precedent G2)" },
+    { "file": "internal/research/report/persist.go", "verdict": "candidate", "note": "round-1 symlink escape resolved: Save now opens os.Root on the workspace (openSaveRoot, Rel/IsLocal check) and uses Root.MkdirAll/OpenFile(O_EXCL)/Rename/Remove; a symlinked final <slug>.md is replaced, not followed, by Rename and refused by O_EXCL; slug length capped at 100; the unconfined Root==\"\" branch has no production caller; Load (os.ReadFile) has no production caller" },
+    { "file": "internal/research/report/markdown.go", "verdict": "candidate", "note": "round-1 CR breakout resolved: block() maps bare CR to CRLF before splitting, so every CommonMark line of a value carries the indent; frontmatter values are JSON-quoted; Parse is now reachable from the validate tool but only produces a Report that passes ValidateReport, no sink" },
+    { "file": "internal/research/report/validate.go", "verdict": "no-sink", "note": "strict decoding unchanged; numericViolations re-decodes the same bounded input with UseNumber; ./ location rule added; no sink" },
+    { "file": "internal/research/report/verify.go", "verdict": "candidate", "note": "relative() maps absolute paths inside WorkDir only when filepath.Rel yields a local path, reads still go through fs.ValidPath and root.FS (no escape); regular-file checks before and after open close the FIFO hang; full case folding keeps the accepted quote-match oracle f-6aca329d7630 (still present, accepted, not re-reported); per-file 4 MiB cap (resource-exhaustion exclusion)" },
+    { "file": "internal/research/schema/report.schema.json", "verdict": "no-sink", "note": "embedded constant schema" },
+    { "file": "internal/research/schema/schema.go", "verdict": "no-sink", "note": "compiles the embedded schema once; no input" },
+    { "file": "internal/research/tools/report_service.go", "verdict": "candidate", "note": "save passes Root: cwd (guard parity with verifyCitations, which now opens os.Root on os.Getwd()); parseReport routes ---/# inputs to Parse, which ends in ValidateReport, so both input forms reach verification under the same rules; ErrMarkdown messages are echo-truncated report text only, no paths" },
+    { "file": "internal/research/tools/report_tools.go", "verdict": "no-sink", "note": "only maxLength 100 added to the slug schema; save tool keeps Write: true and is filtered under --read-only" },
+    { "file": "internal/research/tools/report_commands.go", "verdict": "no-sink", "note": "comment change only; CLI arguments trusted (precedent G3); CLI save goes through Service.SaveReport and gets the same root confinement" },
+    { "file": "internal/research/tools/tools.go", "verdict": "no-sink", "note": "registration only" },
+    { "file": "internal/research/tools/commands.go", "verdict": "no-sink", "note": "subcommand wiring only" },
+    { "file": "internal/research/module_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/helpers_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/markdown_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/persist_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/property_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/review_round1_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/review_round1_unix_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/source_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/validate_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/report/verify_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/schema/schema_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/commands_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/report_commands_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/report_tools_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/review_round1_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" },
+    { "file": "internal/research/tools/tools_test.go", "verdict": "no-sink", "note": "test-only (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-b6b2c34bdf99", "state": "resolved", "evidence": "internal/research/report/persist.go:138 root.MkdirAll on an os.Root opened at Root=cwd (persist.go:166, report_service.go:193); create, temp, rename and remove all go through the root (persist.go:231, 261, 264, 274); repro TestReportTools_SaveRefusesToWriteThroughSymlinks (internal/research/tools/review_round1_test.go:64) and green-1-1 reports no failing tests" },
+    { "id": "f-f641b22a608e", "state": "resolved", "evidence": "internal/research/report/markdown.go:114 splits lineBreaks.Replace(value) (markdown.go:97 maps bare CR to CRLF), so text after a CR starts a new line that gets the indent" },
+    { "id": "f-6aca329d7630", "state": "still-present", "evidence": "internal/research/report/verify.go:169 still matches a caller-chosen quote against any regular workspace file read through root.FS (no deny-list at verify.go:158); accepted by Egor Morozov, not re-reported" }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Is memory-bank/research loaded into tool sessions (RAG indexing, wiki, agent context) by any component?",
+      "why_unresolved": "No loader for that directory exists in this tree; if one is added, persisted text from fetched pages becomes a prompt-injection path that rendering alone does not neutralize."
+    },
+    {
+      "question": "Will serve gain an HTTP transport exposing research_validate_report to remote clients?",
+      "why_unresolved": "No HTTP transport is present in internal/mcp; with one, the accepted quote-match oracle (f-6aca329d7630) and the explicit session_id lookup would cross a principal boundary and need re-assessment."
+    }
+  ]
+}

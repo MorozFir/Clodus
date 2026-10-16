@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-ef6d39e6ce89",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "Makefile:4", "note": "GOLANGCI_LINT_VERSION := v2.14.0 is defined; no other line of the Makefile references it" },
+    { "ref": "Makefile:27-30", "note": "comment claims the pinned version, but the lint recipe is a bare `golangci-lint run` resolved from PATH" },
+    { "ref": "Makefile:44-47", "note": "check runs go vet, then bare `golangci-lint run`, then go test -race; a missing binary stops make here" },
+    { "ref": "Makefile:23-25", "note": "fmt uses `go run tool@$(VERSION)`, so the pinned pattern exists but is not applied to the linter" },
+    { "ref": "cmd/clodus/tooling_test.go:32", "note": "test only checks with a regex that the variable is declared, not that it is used" },
+    { "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/go-module-scaffold.md:22", "note": "AC-1: a clean clone with the Go version from tech-stack passes `make check`" },
+    { "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/go-module-scaffold.md:30", "note": "technical note: pin tool versions in Makefile" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that make check runs the linter without its pinned version, so it depends on whatever golangci-lint is on PATH and fails when there is none. The Makefile defines GOLANGCI_LINT_VERSION at line 4 and never uses it: lint (line 30) and check (line 46) call bare `golangci-lint run`, while fmt (lines 24-25) uses `go run ...@$(VERSION)`, and go.mod has no tool directive for golangci-lint. So AC-1 (a clean clone with only Go passes make check) and the story's pin-tool-versions note are not met for the linter, and medium fits because it fails only when the linter is missing or a different version is installed."
+}

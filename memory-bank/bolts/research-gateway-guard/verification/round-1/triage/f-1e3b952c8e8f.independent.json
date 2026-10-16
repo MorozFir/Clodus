@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-1e3b952c8e8f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/router/router.go:349-350",
+      "note": "parent ctx cancelled during Search yields Outcome{Reason: cancelled, Called: true} with a non-nil error"
+    },
+    {
+      "ref": "internal/research/router/router.go:299-300",
+      "note": "observeAttempt is called with the same (cancelled) parent ctx"
+    },
+    {
+      "ref": "internal/research/router/router.go:322-326",
+      "note": "Called attempts with a call error are still passed to the observers"
+    },
+    {
+      "ref": "internal/research/guard/observer.go:50",
+      "note": "locality is re-derived on the request ctx; false leads to an audit write"
+    },
+    {
+      "ref": "internal/research/guard/policy.go:108-112",
+      "note": "lookup ctx derives from the cancelled ctx; any lookup error returns false"
+    },
+    {
+      "ref": "internal/research/guard/module.go:44",
+      "note": "production policy uses the default resolver (net.DefaultResolver)"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:46",
+      "note": "local-default#AC-1 requires a local base-URL provider not to be audited as an external call"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a self-hosted provider with a host-name base URL is classified non-local in the observer when the request context is already cancelled. router.go:349-350 returns a Called cancelled outcome, router.go:300 passes the cancelled ctx to the observer, and policy.go:108-112 derives the lookup ctx from it and maps any error to false; in the Go 1.26.8 stdlib, net/lookup.go:343-362 selects on an already-closed ctx.Done() against a lookup goroutine that has just started, so it returns a context error, and observer.go:50 then writes the audit line. This breaks local-default#AC-1 (vc-01-plan.md:46) on a rare cancellation or transient-DNS path, so the reported low severity fits."
+}

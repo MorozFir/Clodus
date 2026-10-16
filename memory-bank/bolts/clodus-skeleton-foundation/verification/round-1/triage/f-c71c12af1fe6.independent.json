@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-c71c12af1fe6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/mcp/server.go:143-147",
+      "note": "success() returns failure(internalErrorText) on a json.Marshal error with no logger call; success has no logger parameter at all"
+    },
+    {
+      "ref": "internal/mcp/server.go:105-110",
+      "note": "the handler-error path logs with the tool name, then a nil-error handler result goes to success(out) unguarded"
+    },
+    {
+      "ref": "internal/mcp/server.go:25",
+      "note": "client-facing text claims details are in the server log"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/mcp-stdio-server.md:24",
+      "note": "criterion pairs the generic error message with logging the error to stderr"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an encoding failure of a handler result reaches the log before the generic internal-error result is returned. At internal/mcp/server.go:144-146 success() calls json.Marshal and on error returns failure(internalErrorText) without any logging, and success() has no access to the logger, while the handler-error path at lines 106-108 does log. A handler returning NaN, a chan or a failing MarshalJSON therefore yields a client message saying details are in the server log while nothing is logged, contrary to the logging half of the story criterion; medium fits a silent failure on a secondary path, and the file does not exist at base_commit so the defect is introduced."
+}

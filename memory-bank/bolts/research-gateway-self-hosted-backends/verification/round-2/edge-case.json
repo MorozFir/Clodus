@@ -1,0 +1,71 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "27b5a041633652b5f3247bd4aedec2dd02f2739b",
+  "reviewed_tree": "5a2f23a51512b8678b8b1f1d3637e3e9e4b38c07",
+  "coverage": [
+    {"file": "internal/research/fetch/backends/defaults.go", "verdict": "reviewed", "note": "DefaultOrder returns a fresh map per call; no unhandled path"},
+    {"file": "internal/research/fetch/backends/local_extract.go", "verdict": "reviewed", "note": "checkFinal now resolves host names, refuses empty address lists, propagates resolver errors, unmaps IPv4-mapped addresses and defaults the port by scheme"},
+    {"file": "internal/research/fetch/backends/module.go", "verdict": "reviewed", "note": "constructor error is returned to fx"},
+    {"file": "internal/research/fetch/backends/searxng.go", "verdict": "reviewed", "note": "read error, oversize body and decode failure are now distinct; Retry-After capped; redirects not followed; dial-time local check"},
+    {"file": "internal/research/fetch/backends/defaults_test.go", "verdict": "skipped", "note": "test file; call sites read only"},
+    {"file": "internal/research/fetch/backends/extension_test.go", "verdict": "skipped", "note": "test file; repro tests of round 1 read only"},
+    {"file": "internal/research/fetch/backends/health_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/helpers_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/local_extract_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/property_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/searxng_local_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/searxng_route_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/searxng_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/fetch/backends/testdata/html_instead_of_json.html", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/fetch/backends/testdata/search_empty.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/fetch/backends/testdata/search_mixed_urls.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/fetch/backends/testdata/search_success.json", "verdict": "skipped", "note": "fixture"}
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {"id": "f-63b314c37db7", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:222-228"},
+    {"id": "f-8da4152b1743", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:272"},
+    {"id": "f-6a88a9364233", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:80-85"},
+    {"id": "f-89b4a6fe3125", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:117-130"},
+    {"id": "f-aed154d337c6", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:119-130"},
+    {"id": "f-c050fdb3c01d", "state": "resolved", "evidence": "internal/research/fetch/backends/local_extract.go:119-130"},
+    {"id": "f-b9e83c9eaae4", "state": "resolved", "evidence": "internal/research/fetch/backends/searxng.go:257-259"},
+    {"id": "f-e4c0b425609e", "state": "still-present", "evidence": "internal/research/fetch/backends/searxng.go:205"}
+  ],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Check reports ok for a JSON answer that has no results key",
+      "claim": "Search accepts any JSON object, so Check returns StatusOK for an answer such as {} or an error object that is not the SearXNG result shape.",
+      "trigger": "The instance (or a reverse proxy in front of it) answers http 200 with {\"message\":\"rate limited\"}; json.Unmarshal succeeds, Results stays nil, Check returns ok.",
+      "impact": "setup --check shows a healthy instance that returns no usable data; limited to a misbehaving proxy, hence info.",
+      "location": {
+        "file": "internal/research/fetch/backends/searxng.go",
+        "line_start": 230,
+        "line_end": 232,
+        "symbol": "Search",
+        "snippet": "if err := json.Unmarshal(data, &parsed); err != nil {"
+      },
+      "evidence": [
+        {"ref": "internal/research/fetch/backends/searxng.go:229-232", "role": "missing-guard", "note": "no check that the results key is present; guard: use *[]struct or a map probe and return ErrBadResponse when absent"},
+        {"ref": "internal/research/fetch/backends/searxng.go:266-268", "role": "sink", "note": "Check treats nil error as ok"}
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Treat a JSON body without a results array as a bad response in the health probe.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does Check report a cancelled caller context as unreachable?", "why_unresolved": "A cancelled context surfaces as *url.Error and maps to StatusUnreachable (searxng.go:277-279); whether callers treat that as acceptable was not settled from the story."},
+    {"question": "Can the second name resolution in checkFinal differ from the fetcher's dial-time resolution (rebinding)?", "why_unresolved": "Depends on resolver and DNS behavior at runtime; exploitability belongs to the security role."}
+  ]
+}

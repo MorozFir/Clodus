@@ -1,0 +1,168 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "ea1e009a2b0ddc3e75a51e1c37236ba469f784a6",
+  "reviewed_tree": "d9c07d40e2570c493e1c6c96ec5187e93b6b219d",
+  "coverage": [
+    {"file": "internal/research/report/types.go", "verdict": "reviewed", "note": "ParseLocation: 9-digit cap prevents int overflow; leading zero and empty path rejected."},
+    {"file": "internal/research/report/validate.go", "verdict": "reviewed", "note": "Unknown keys (including case-folded variants such as QUESTION) are rejected by unknownFields, so struct case-insensitive decoding cannot smuggle values; trailing data after the document rejected."},
+    {"file": "internal/research/report/markdown.go", "verdict": "reviewed", "note": "Render/Parse round trip checked for empty lines, trailing newlines, whitespace-only values, CR characters, zero findings; frontmatter values are JSON-quoted so no value can close the block."},
+    {"file": "internal/research/report/verify.go", "verdict": "reviewed", "note": "Empty file, line past EOF, directory as location, unreadable file caching, whitespace-only quote, nil Source and nil Files all handled. Normalization limited to whitespace and case as citation-verification#AC-2 states."},
+    {"file": "internal/research/report/source.go", "verdict": "reviewed", "note": "Entries are ordered by id (fetch/log.go:89), so the latest ok entry wins; non-ok entries carry no text and yield quote-not-found as vc-01-plan.md line 79 decides. Truncated=false placeholder is an approved decision and not reported."},
+    {"file": "internal/research/report/persist.go", "verdict": "reviewed", "note": "Derived slug bounded to 60 runes (max 240 bytes + suffix fits NAME_MAX); exclusive create with cleanup on write failure; atomic replace with temp cleanup."},
+    {"file": "internal/research/schema/report.schema.json", "verdict": "reviewed", "note": "Location pattern and explicit ParseLocation agree on rejected forms; explicit checks run first."},
+    {"file": "internal/research/schema/schema.go", "verdict": "reviewed", "note": "sync.OnceValues compile; error is wrapped and propagated by Validate."},
+    {"file": "internal/research/tools/commands.go", "verdict": "reviewed", "note": "Registration only."},
+    {"file": "internal/research/tools/tools.go", "verdict": "reviewed", "note": "Registration only; capacity updated to +3."},
+    {"file": "internal/research/tools/report_commands.go", "verdict": "reviewed", "note": "Input size bounded to 8 MiB; empty --session and invalid --slug are usage errors."},
+    {"file": "internal/research/tools/report_service.go", "verdict": "reviewed", "note": "ValidationError mapped to a normal result (validate) or ToolError (save); fix implies verify."},
+    {"file": "internal/research/tools/report_tools.go", "verdict": "reviewed", "note": "Handlers decode and delegate; input schemas require report."},
+    {"file": "internal/research/report/helpers_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/report/markdown_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/report/persist_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/report/property_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/report/source_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/report/validate_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/report/verify_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/schema/schema_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/tools/report_commands_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."},
+    {"file": "internal/research/tools/report_tools_test.go", "verdict": "skipped", "note": "Test file; test quality belongs to the functional role."}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "citation-verification#AC-1",
+      "title": "CLI validate --verify without --session checks an always-empty random session",
+      "claim": "In the CLI the default session is a freshly generated random id per process, so `research validate --verify` or `--fix` without `--session` reports every external citation as not-fetched, and `--fix` strips all external citations and exits 0.",
+      "trigger": "`clodus research fetch https://example.com/a` (prints session S), then `clodus research validate report.json --fix` without `--session`; the report cites https://example.com/a with a quote present on the page.",
+      "impact": "The CLI user gets a 'repaired report' with every correct external citation removed and findings marked unverified, with exit code 0, instead of being told the session is missing. Raised if a caller saves the printed repaired report; lowered to low if the CLI is documented as requiring --session for verification.",
+      "location": {"file": "internal/research/tools/report_service.go", "line_start": 112, "line_end": 115, "symbol": "verifyCitations", "snippet": "session = s.sessionID"},
+      "evidence": [
+        {"ref": "internal/research/tools/service.go:148-150", "role": "source", "note": "NewService generates a random session id when none is given; NewServiceFromParams (line 209) never passes WithSessionID, so each CLI process has a new empty session."},
+        {"ref": "internal/research/tools/report_commands.go:38-41", "role": "missing-guard", "note": "Guard: `if (in.Verify || in.Fix) && !cmd.Flags().Changed(\"session\") { return &cli.UsageError{Msg: \"--verify and --fix require --session in the CLI\"} }` (or only when the report has external citations)."},
+        {"ref": "internal/research/tools/report_service.go:101", "role": "sink", "note": "out.Valid = len(res.Failures) == 0 || in.Fix makes the stripped report valid."}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "citation-verification#AC-1",
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestValidateCommandFixWithoutSessionIsUsageError(t *testing.T) {\n\t// service built like the CLI: no WithSessionID; log contains a page for session \"s1\"\n\tsvc := newTestService(t) // fetch log has https://example.com/a with text \"alpha beta\" in session s1\n\tcmd := validateReportCommand(fixedService(svc))\n\tcmd.SetArgs([]string{\"-\", \"--fix\"})\n\tcmd.SetIn(strings.NewReader(reportCiting(\"https://example.com/a\", \"alpha\")))\n\terr := cmd.Execute()\n\tvar usage *cli.UsageError\n\tif !errors.As(err, &usage) {\n\t\tt.Fatalf(\"want usage error naming --session, got %v\", err)\n\t}\n}"},
+      "recommendation": "In the CLI, refuse --verify/--fix without --session (usage error), or at least fail instead of silently treating an unknown session as an empty fetch log.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Location './path:N' or an absolute in-tree path passes validation but fails verify",
+      "claim": "Validate accepts any location matching path:line, but checkInternal rejects every path that is not fs.ValidPath, so common forms such as './internal/x.go:12' or an absolute path inside the working directory are reported as invalid-location and removed by --fix.",
+      "trigger": "A valid report with an internal citation `{\"location\": \"./internal/research/report/types.go:24\", \"quote\": \"ConfidenceLow\"}` is validated with verify=true.",
+      "impact": "A correct internal citation fails with invalid-location and is removed under fix, marking the finding unverified. Raised if agents commonly emit './' prefixes; lowered if the agent prompt pins the bare relative form.",
+      "location": {"file": "internal/research/report/verify.go", "line_start": 148, "line_end": 151, "symbol": "checkInternal", "snippet": "if !ok || path == \".\" || !fs.ValidPath(path) {"},
+      "evidence": [
+        {"ref": "internal/research/report/validate.go:246-249", "role": "source", "note": "Validation only checks ParseLocation, which accepts './x.go:12'."},
+        {"ref": "internal/research/report/verify.go:149", "role": "missing-guard", "note": "Guard: `path = strings.TrimPrefix(path, \"./\")` (and either reject './' in Validate or document the bare-relative form) before fs.ValidPath, so validation and verification agree."}
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "citation-verification#AC-3",
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestVerifyAcceptsDotSlashLocation(t *testing.T) {\n\tfiles := fstest.MapFS{\"a/b.go\": {Data: []byte(\"x\\nhello world\\n\")}}\n\tr := reportWithInternal(\"./a/b.go:2\", \"hello world\")\n\tres, err := Verify(context.Background(), r, VerifyOptions{Files: files})\n\tif err != nil || len(res.Failures) != 0 {\n\t\tt.Fatalf(\"want no failures, got %v %v\", res.Failures, err)\n\t}\n}"},
+      "recommendation": "Make validation and verification agree on the accepted location form: either clean a leading './' before lookup or reject non-clean paths already in Validate with a clear message.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Internal citation past 4 MiB reports quote-not-found, not a truncation reason",
+      "claim": "readLines silently cuts files at maxFileBytes, so a quote located after the first 4 MiB of a file fails with quote-not-found, indistinguishable from a fabricated quote, unlike external pages which get quote-not-found-truncated.",
+      "trigger": "Internal citation `big.log:120000` on a 6 MiB file whose line 120000 lies beyond byte 4<<20 and contains the quote.",
+      "impact": "A correct citation into a large file is reported as misquoted and removed under fix. Rare for source files; more likely for generated data or logs.",
+      "location": {"file": "internal/research/report/verify.go", "line_start": 188, "line_end": 191, "symbol": "readLines", "snippet": "data, err := io.ReadAll(io.LimitReader(f, maxFileBytes))"},
+      "evidence": [
+        {"ref": "internal/research/report/verify.go:156-163", "role": "sink", "note": "first > last or a miss in the cut window both yield ReasonQuoteNotFound."},
+        {"ref": "internal/research/report/verify.go:188", "role": "missing-guard", "note": "Guard: read maxFileBytes+1 and, when exceeded, remember truncated=true so checkInternal returns ReasonQuoteNotFoundTruncated on a miss."}
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "citation-verification#AC-3",
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestVerifyInternalBeyondLimitIsTruncatedReason(t *testing.T) {\n\tbig := strings.Repeat(\"x\\n\", (4<<20)/2+10) + \"needle\\n\"\n\tn := strings.Count(big, \"\\n\")\n\tfiles := fstest.MapFS{\"big.txt\": {Data: []byte(big)}}\n\tres, _ := Verify(context.Background(), reportWithInternal(fmt.Sprintf(\"big.txt:%d\", n), \"needle\"), VerifyOptions{Files: files})\n\tif len(res.Failures) != 1 || res.Failures[0].Reason != ReasonQuoteNotFoundTruncated {\n\t\tt.Fatalf(\"got %v\", res.Failures)\n\t}\n}"},
+      "recommendation": "Distinguish a miss in a truncated file from a miss in a fully read file, as for external pages.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-timeout",
+      "rule": null,
+      "title": "Internal citation naming a FIFO blocks verification indefinitely",
+      "claim": "readLines opens and reads the cited path without honoring the context, so a location that names a named pipe in the working directory blocks open/read until a writer appears, and request cancellation does not unblock it.",
+      "trigger": "`mkfifo pipe` in the working directory, then research_validate_report with verify=true and an internal citation `pipe:1`.",
+      "impact": "The MCP call or CLI command hangs; with MCP the tool call never returns. Requires a FIFO in the tree, so rare.",
+      "location": {"file": "internal/research/report/verify.go", "line_start": 183, "line_end": 186, "symbol": "readLines", "snippet": "f, err := files.Open(path)"},
+      "evidence": [
+        {"ref": "internal/research/report/verify.go:179-197", "role": "missing-guard", "note": "Guard: `if fi, err := fs.Stat(files, path); err != nil || !fi.Mode().IsRegular() { return nil }` before Open."}
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "command", "language": "sh", "sketch": "mkfifo pipe && echo '{...report with {\"location\":\"pipe:1\",\"quote\":\"x\"}...}' | timeout 5 clodus research validate - --verify --session s; echo exit=$?  # expect a file-not-found failure, observe exit=124"},
+      "recommendation": "Read only regular files for internal citations.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Over-long explicit slug surfaces as an internal error instead of a client error",
+      "claim": "CheckSlug has no length bound, so a slug longer than the file-name limit passes as valid and the save fails with ENAMETOOLONG, which saveReport returns as an internal error rather than a client-facing slug error.",
+      "trigger": "research_save_report with `\"slug\": strings.Repeat(\"a\", 300)`.",
+      "impact": "The client gets an opaque internal failure for its own invalid input and cannot correct it; CLI exits 1 instead of usage code 2. A 250-char slug also fails only once a numeric suffix is needed.",
+      "location": {"file": "internal/research/report/persist.go", "line_start": 47, "line_end": 59, "symbol": "CheckSlug", "snippet": "if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || (c == '-' && i > 0) {"},
+      "evidence": [
+        {"ref": "internal/research/report/persist.go:55", "role": "missing-guard", "note": "Guard: `if len(slug) > maxSlugRunes { return fmt.Errorf(\"slug must be at most %d characters: %w\", maxSlugRunes, ErrInvalidSlug) }`."},
+        {"ref": "internal/research/tools/report_service.go:167-172", "role": "sink", "note": "Only ErrInvalidSlug becomes a ToolError; the ENAMETOOLONG error is internal."},
+        {"ref": "memory-bank/standards/coding-standards.md:132", "role": "rule", "note": "CLI: exit code `1` = error, `2` = usage error."}
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestCheckSlugRejectsOverlong(t *testing.T) {\n\tif err := CheckSlug(strings.Repeat(\"a\", 300)); !errors.Is(err, ErrInvalidSlug) {\n\t\tt.Fatalf(\"want ErrInvalidSlug, got %v\", err)\n\t}\n}"},
+      "recommendation": "Bound explicit slugs (for example to the derived-slug limit) so the failure is a client-facing ErrInvalidSlug, and mirror the bound in the tool input schema (maxLength).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "integer-overflow",
+      "rule": null,
+      "title": "Out-of-range amount reported as 'not a JSON document' at path report",
+      "claim": "A number outside float64 range (e.g. estimated_cost.amount 1e309) makes the decode into `any` fail, and Validate reports it as `report: not a JSON document` instead of a violation at estimated_cost.amount.",
+      "trigger": "A report whose `estimated_cost` is `{\"amount\": 1e309, \"currency\": \"USD\"}`.",
+      "impact": "The caller is told the input is not JSON at all and is not pointed at the offending field; the report is still rejected, so no wrong data passes.",
+      "location": {"file": "internal/research/report/validate.go", "line_start": 60, "line_end": 62, "symbol": "Validate", "snippet": "return Report{}, invalid(pathReport, \"not a JSON document: \"+echo(err.Error()))"},
+      "evidence": [
+        {"ref": "internal/research/report/validate.go:58-61", "role": "missing-guard", "note": "Guard: `dec.UseNumber()` and check the json.Number in cost(), reporting `estimated_cost.amount: must be a finite number` for an out-of-range value."}
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestValidateHugeAmountNamesField(t *testing.T) {\n\t_, err := Validate([]byte(validReportJSONWithAmount(\"1e309\")))\n\tvar verr *ValidationError\n\tif !errors.As(err, &verr) || verr.Violations[0].Path != \"estimated_cost.amount\" {\n\t\tt.Fatalf(\"got %v\", err)\n\t}\n}"},
+      "recommendation": "Report numeric range errors at the field they occur in.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does report-persistence#AC-3 ('Given a saved file, When validated') require `clodus research validate` / research_validate_report to accept the saved Markdown file? Both read JSON only (report_service.go:83); the plan (vc-01-plan.md:71) satisfies the AC through Load/Parse.", "why_unresolved": "Conformance to the criterion belongs to the functional role; noted here for it."},
+    {"question": "Should quote matching also tolerate Unicode normalization forms (NFC vs NFD) and typographic quote/dash variants between the model's quote and the page text?", "why_unresolved": "citation-verification#AC-2 names only whitespace and case normalization, so the current behavior follows the story; not reported."},
+    {"question": "The verify step runs with os.OpenRoot(\".\") of the process working directory; for an MCP server started outside the project root, internal citations resolve against that directory.", "why_unresolved": "Server launch configuration is outside the diff."}
+  ]
+}

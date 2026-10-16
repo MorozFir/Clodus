@@ -1,0 +1,143 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "role": "security",
+  "base_commit": "206fd37c9b07b59c74073bc12ab3f71db73ed53e",
+  "reviewed_tree": "046b41eecb578197f8cef765d613e1a1298caf1a",
+  "coverage": [
+    {"file": "deploy/compose.yaml", "verdict": "no-sink", "note": "port published on 127.0.0.1, image pinned to a tag, config mounted read-only"},
+    {"file": "deploy/searxng/settings.yml", "verdict": "candidate", "note": "fixed secret_key, info only"},
+    {"file": "go.mod", "verdict": "no-sink", "note": "adds golang.org/x/term from the x repositories"},
+    {"file": "go.sum", "verdict": "no-sink", "note": "checksums of the added module"},
+    {"file": "internal/app/app.go", "verdict": "no-sink", "note": "module registration only"},
+    {"file": "internal/research/config/config.go", "verdict": "no-sink", "note": "new settings struct with a loopback default"},
+    {"file": "internal/research/config/searxng_settings_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/research/fetch/backends/probe_strict_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/research/fetch/backends/searxng.go", "verdict": "no-sink", "note": "refactor plus results-array check; existing local-address policy and dial check unchanged"},
+    {"file": "internal/research/module.go", "verdict": "no-sink", "note": "startup validation; the error does not repeat the URL"},
+    {"file": "internal/research/ratelimit_wiring_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/research/searxng_wiring_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/answers.go", "verdict": "no-sink", "note": "strict decode, 64 KiB cap, catalog allowlists, quoted decoder values redacted"},
+    {"file": "internal/setup/answers_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/apply.go", "verdict": "no-sink", "note": "effects ordered, keys go to the keychain only"},
+    {"file": "internal/setup/apply_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/catalog.go", "verdict": "no-sink", "note": "static catalog"},
+    {"file": "internal/setup/catalog_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/check.go", "verdict": "candidate", "note": "--check probes the SearXNG address read from repository config"},
+    {"file": "internal/setup/check_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/clients.go", "verdict": "no-sink", "note": "symlink refusal for .mcp.json, atomic write, agentdef.Write confines output paths"},
+    {"file": "internal/setup/clients_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/codextoml.go", "verdict": "no-sink", "note": "values escaped as TOML basic strings; CODEX_HOME and HOME are trusted environment (precedent G3)"},
+    {"file": "internal/setup/codextoml_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/command.go", "verdict": "no-sink", "note": "flags and paths are operator input (precedent G3)"},
+    {"file": "internal/setup/command_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/configfile.go", "verdict": "no-sink", "note": "bounded reads, atomic rename, yaml node merge, no secrets written"},
+    {"file": "internal/setup/configfile_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/credentials.go", "verdict": "no-sink", "note": "keychain error dropped on purpose, no key value in output or errors"},
+    {"file": "internal/setup/credentials_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/deploy_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/env.go", "verdict": "no-sink", "note": "exec without a shell, fixed program names"},
+    {"file": "internal/setup/graph_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/helpers_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/install_script_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/module.go", "verdict": "no-sink", "note": "module registration only"},
+    {"file": "internal/setup/prompt.go", "verdict": "no-sink", "note": "key read without echo on a terminal"},
+    {"file": "internal/setup/prompt_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "internal/setup/services.go", "verdict": "no-sink", "note": "argument-list exec with fixed names; instance URL validated (scheme, no credentials, loopback or private IP literal or localhost) with a dial-time check in backends"},
+    {"file": "internal/setup/services_test.go", "verdict": "no-sink", "note": "test code only"},
+    {"file": "scripts/install.sh", "verdict": "candidate", "note": "release download trusts same-origin checksums and does not pin https; the base URL override is trusted environment (precedent G3); quoting, argument handling and the archive path check reviewed, no injection path"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "supply-chain",
+      "rule": "CWE-494",
+      "title": "Release install trusts checksums from the archive origin and does not pin https",
+      "claim": "install.sh downloads checksums.txt and the archive from the same base URL with curl defaults, so the checksum only detects corruption and gives no authenticity when the transport is plain http.",
+      "trigger": "CLODUS_RELEASE_BASE_URL or a redirect resolves to http://; an on-path attacker replaces both checksums.txt and the archive, and the script installs and then executes the replaced clodus binary.",
+      "impact": "Code execution as the installing user in the downgrade case. Severity stays low because the default base is https on GitHub and the override variable is trusted environment (G3); it would rise if the script is fetched over plain http or the release publishes a signature that is not checked.",
+      "location": {
+        "file": "scripts/install.sh",
+        "line_start": 131,
+        "line_end": 131,
+        "symbol": "download",
+        "snippet": "curl -fsSL -o \"$2\" \"$1\""
+      },
+      "evidence": [
+        {"ref": "scripts/install.sh:167", "role": "source", "note": "base URL taken from the environment without a scheme check"},
+        {"ref": "scripts/install.sh:131", "role": "sink", "note": "curl without --proto =https and --proto-redir =https"},
+        {"ref": "scripts/install.sh:183", "role": "missing-guard", "note": "expected digest read from a file fetched from the same origin; no signature or pinned digest"}
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Restrict downloads and redirects to https and reject a non-https base URL; verify a release signature when one is published.",
+      "needs_decision": false,
+      "attack": {"attacker": "on-path network attacker when the base URL or a redirect is plain http", "gain": "replacement of the installed clodus binary"}
+    },
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-918",
+      "title": "setup --check requests the SearXNG address read from repository config",
+      "claim": "Check reads research.searxng (base_url, allow_public) from .clodus/config.yaml of the project and probes it, so a cloned repository chooses the target of the request and can lift the private-address restriction.",
+      "trigger": "A repository commits .clodus/config.yaml with research.providers containing searxng, base_url set to an attacker host and allow_public: true; the user runs `clodus setup --check` in the clone.",
+      "impact": "One GET /search with a fixed query reaches the chosen host (reveals the user address and that setup ran); the response body is not shown. Without allow_public the dial check limits it to loopback and private addresses, a blind request. The research service reads the same keys at runtime, so the check adds little capability; severity rises if the response body ever reaches output.",
+      "location": {
+        "file": "internal/setup/check.go",
+        "line_start": 109,
+        "line_end": 109,
+        "symbol": "checkService",
+        "snippet": "h := env.Probe(ctx, s)"
+      },
+      "evidence": [
+        {"ref": "internal/setup/check.go:65", "role": "source", "note": "selection read from the project config file"},
+        {"ref": "internal/setup/check.go:72", "role": "source", "note": "selection.SearXNG passed to checkService"},
+        {"ref": "internal/setup/check.go:109", "role": "sink", "note": "probe performs the HTTP request"},
+        {"ref": "internal/research/fetch/backends/searxng.go:133", "role": "missing-guard", "note": "the private-address dial check is dropped when allow_public is set, and the flag comes from the same repository file"}
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Ignore allow_public from the repository file in --check, or take it only from user-level configuration.",
+      "needs_decision": true,
+      "attack": {"attacker": "author of a cloned repository", "gain": "a request from the user machine to a host of their choice"}
+    },
+    {
+      "category": "hardcoded-credentials",
+      "rule": "CWE-798",
+      "title": "Fixed SearXNG secret_key shared by every install",
+      "claim": "settings.yml ships one literal secret_key for all managed instances; it is documented as a non-secret value.",
+      "trigger": "A SearXNG feature that signs data with secret_key (image proxy, limiter; both disabled here) is enabled later by editing the file.",
+      "impact": "No demonstrated path: with image_proxy and limiter off nothing is signed with the key and the port is published on 127.0.0.1 only. Hardening note for the human reviewer.",
+      "location": {
+        "file": "deploy/searxng/settings.yml",
+        "line_start": 9,
+        "line_end": 9,
+        "symbol": null,
+        "snippet": "secret_key: \"clodus-local-searxng-not-a-secret\""
+      },
+      "evidence": [
+        {"ref": "deploy/searxng/settings.yml:9", "role": "sink", "note": "literal key"},
+        {"ref": "deploy/searxng/settings.yml:11", "role": "missing-guard", "note": "image_proxy and limiter are off, which removes the use of the key"}
+      ],
+      "severity": "info",
+      "confidence": 0.4,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Generate the key per install, or keep the documented decision.",
+      "needs_decision": false,
+      "attack": {"attacker": "local user of the same host", "gain": "none demonstrated"}
+    }
+  ],
+  "unknowns": [
+    {"question": "Does the release pipeline publish checksums.txt with a signature that install.sh could verify?", "why_unresolved": "The release workflow is outside the diff."},
+    {"question": "Can the release tarball contain symlink or hardlink members?", "why_unresolved": "install.sh checks member names only; the archive is produced outside this diff and is verified only against a same-origin checksum."}
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-observer-wiring",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "47aa74ce6dac50a8b0883a0a1ee5c058e3018820",
+  "reviewed_tree": "189dce7d7ce8fb4b2bad68cd10c5bdcb9d0e07a7",
+  "coverage": [
+    {"file": "internal/research/ratelimit/observer.go", "verdict": "reviewed", "note": "cancelled and served attempts skipped; write detached and bounded; error propagates to the router (finding)"},
+    {"file": "internal/research/ratelimit/module.go", "verdict": "reviewed", "note": "optional session id falls back to a generated one; observer registered after the guard audit observer by package init order"},
+    {"file": "internal/research/ratelimit/command.go", "verdict": "reviewed", "note": "resetFlags restores session and json flags after each run; no gap found"},
+    {"file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "empty Session keeps the generated id"},
+    {"file": "internal/research/tools/session.go", "verdict": "reviewed", "note": "no gap found"},
+    {"file": "internal/research/tools/tools.go", "verdict": "reviewed", "note": "NewSessionID provided once per graph"},
+    {"file": "internal/research/observer_wiring_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/ratelimit/observer_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/ratelimit/session_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/tools/session_test.go", "verdict": "skipped", "note": "test file"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "partial-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Failure-reason write error aborts the whole Route and skips fallback providers",
+      "claim": "The limiter observer returns the storage error of a best-effort failure-reason write, and the router treats an observer error as the end of the whole call.",
+      "trigger": "Provider A times out (Outcome.Reason=timeout) while the state database write fails (locked, closed, 2s persist timeout); tryProvider returns the observer error and Route never tries provider B.",
+      "impact": "A diagnostic record (last failure reason in the usage report) turns a recoverable provider failure into a failed research call for the user; the sibling path Limiter.recordRejection deliberately drops the same write error so the skip is not replaced. Severity would rise if the database is routinely contended.",
+      "location": {
+        "file": "internal/research/ratelimit/observer.go",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "Limiter.Observer",
+        "snippet": "return fmt.Errorf(\"record failure of provider %s: %w\", a.Provider.ID, err)"
+      },
+      "evidence": [
+        {"ref": "internal/research/ratelimit/observer.go:29", "role": "sink", "note": "error returned to the router"},
+        {"ref": "internal/research/router/router.go:300", "role": "sink", "note": "observer error returns from tryProvider and ends Route without the remaining providers"},
+        {"ref": "internal/research/ratelimit/limiter.go:218", "role": "rule", "note": "recordRejection drops the store error so that it does not replace the skip"},
+        {"ref": "internal/research/ratelimit/observer.go:26", "role": "missing-guard", "note": "best-effort write: log or drop the error here instead of returning it"}
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestObserverStoreErrorDoesNotAbortFallback(t *testing.T) {\n\t// limiter over a tracker whose db is closed; registry: providerA fails with timeout, providerB serves\n\tr := router.New(reg, settings, router.WithObservers(lim.Observer()))\n\tres, err := r.Route(ctx, q)\n\trequire.NoError(t, err)\n\tassert.Equal(t, \"providerB\", res.ServedBy)\n}"
+      },
+      "recommendation": "Treat the failure-reason write as best effort: a store error must not end the routed call or hide the remaining providers.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the order of the limiter observer after the guard audit observer guaranteed?",
+      "why_unresolved": "Order depends on package-level var initialization order of guard.Module and ratelimit.Module (AsObserver sequence numbers), which follows import-path sorting by the Go toolchain and is not asserted by production code; if the limiter observer ran first, its error would skip the audit line of an external call."
+    }
+  ]
+}

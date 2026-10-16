@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 3,
+  "finding": "f-1d0db768869e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/research/tools/service.go:286-290", "note": "the fetch tool passes the caller URL unchanged to CheckFetch"},
+    {"ref": "internal/research/guard/guard.go:128-131", "note": "only the raw URL and unescapeLenient(rawURL) are scanned"},
+    {"ref": "internal/research/guard/guard.go:138-149", "note": "unescapeLenient decodes %XX only; '+' is written back unchanged at line 147"},
+    {"ref": "internal/research/guard/secrets.go:56-57", "note": "private-key needs literal spaces between header words; bearer-token needs \\s+ after the keyword, which '+' does not satisfy"},
+    {"ref": "internal/research/guard/secrets.go:37", "note": "the generic assignment rules need a keyword in the parameter name, so a parameter such as auth= is not caught by them"},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:24", "note": "AC-3: a URL with a secret in its query string is rejected the same way as a query"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a form-encoded query such as ?auth=Bearer+<token> or ?k=-----BEGIN+RSA+PRIVATE+KEY----- matches any secret rule in the scanned forms. CheckFetch scans only the raw URL and unescapeLenient's output, which keeps '+' (guard.go:147); the bearer-token and private-key patterns (secrets.go:56-57) need whitespace, and the parameter name auth does not match the assignment keywords (secrets.go:37), so neither form matches and the URL is fetched. This fails AC-3 (story line 24, cited as line 26 in the finding) for these two secret classes, and medium fits because the miss needs a whitespace-dependent secret class and a parameter name without a secret keyword."
+}

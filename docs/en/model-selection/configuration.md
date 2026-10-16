@@ -87,7 +87,7 @@ clients:
 
 Exactly one of `tier` and `by_complexity` is required. The shipped table is listed in
 [Model selection, section 3.3](guide.md#33-stage-keys-and-the-built-in-catalogue). The catalogue is an overlay of the
-vendored AI-DLC flow (listed in `vendor/specsmd/UPSTREAM.yaml`); projects override it through their rules, not by
+vendored AI-DLC flow (listed in `third_party/specsmd/UPSTREAM.yaml`); projects override it through their rules, not by
 editing it.
 
 ## 5. Project rules

@@ -1,0 +1,45 @@
+# EN: SearXNG settings of `clodus setup`: default engines, JSON output enabled, limiter and image proxy off (the instance
+# EN: is published on the loopback interface only), short engine suspension.
+# RU: Настройки SearXNG для `clodus setup`: движки по умолчанию, JSON-вывод включен, limiter и прокси изображений выключены
+# RU: (экземпляр публикуется только на интерфейсе loopback), короткая приостановка движков.
+use_default_settings: true
+server:
+  # EN: the key is a fixed non-secret value: the instance is local, has no sessions or accounts and is not exposed outside the host.
+  # RU: ключ - фиксированное несекретное значение: экземпляр локальный, без сессий и учетных записей, наружу хоста не открыт.
+  secret_key: "clodus-local-searxng-not-a-secret"
+  limiter: false
+  image_proxy: false
+  # EN: the container listens on all of its interfaces; compose publishes the port on 127.0.0.1 of the host only.
+  # RU: контейнер слушает на всех своих интерфейсах; compose публикует порт только на 127.0.0.1 хоста.
+  port: 8080
+  bind_address: "0.0.0.0"
+search:
+  formats:
+    - html
+    - json
+  suspended_times:
+    SearxEngineAccessDenied: 120
+    SearxEngineCaptcha: 120
+    SearxEngineTooManyRequests: 120
+    cf_SearxEngineCaptcha: 120
+    cf_SearxEngineAccessDenied: 120
+    recaptcha_SearxEngineCaptcha: 120
+# EN: Bing and Yahoo are enabled; Google, DuckDuckGo, Qwant, Brave and Google CSE refuse unattended queries (access denied, CAPTCHA).
+# RU: Bing и Yahoo включены; Google, DuckDuckGo, Qwant, Brave и Google CSE отклоняют автоматические запросы (access denied, CAPTCHA).
+engines:
+  - name: bing
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: google
+    disabled: true
+  - name: duckduckgo
+    disabled: true
+  - name: qwant
+    disabled: true
+  - name: brave
+    disabled: true
+  - name: google cse
+    disabled: true
+  - name: wikidata
+    disabled: true

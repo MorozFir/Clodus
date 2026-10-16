@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-2b73f15109cc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/config/config.go:47",
+      "note": "Dir is the cwd-relative path .clodus, so it lies inside a possibly cloned repository"
+    },
+    {
+      "ref": "internal/audit/audit.go:74-79",
+      "note": "MkdirAll and os.OpenFile(path, O_APPEND|O_CREATE|O_WRONLY, fileMode) run with no Lstat, EvalSymlinks, root check or O_NOFOLLOW, so a symlinked .clodus or audit.log is followed"
+    },
+    {
+      "ref": "internal/audit/audit.go:83",
+      "note": "f.Chmod(fileMode) changes the mode of the opened file, which is the symlink target"
+    },
+    {
+      "ref": "memory-bank/standards/system-architecture.md:52-53",
+      "note": "Path sandbox standard: paths canonicalized with EvalSymlinks, following symlinks outside the root is denied"
+    },
+    {
+      "ref": "internal/app/app.go:55-63",
+      "note": "audit.Module is in the production graph, but no production constructor depends on *audit.Logger yet (only tests call audit.Open or populate the Logger), which the reported low severity already reflects"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that audit.Open follows a symlink at the cwd-relative .clodus or .clodus/audit.log, then appends to and chmods the target. Lines 74-83 of internal/audit/audit.go call MkdirAll, OpenFile and f.Chmod on filepath.Join(dir, \"audit.log\") with no Lstat, EvalSymlinks, root check or O_NOFOLLOW, and config.go:47 sets dir to the relative path .clodus. This breaks the path sandbox rule in system-architecture.md:52-53; the reported low severity already accounts for the fact that no production code builds the Logger yet (app.go:55-63 only registers the lazy provider)."
+}

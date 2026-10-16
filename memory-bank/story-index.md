@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 187
-- **Generated**: 187
+- **Total stories**: 225
+- **Generated**: 225
 - **Last updated**: 2026-10-14T15:48:16Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -264,14 +264,76 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 187
+- **Generated**: 225
+
+- **Generated**: 225
 - **In Progress**: 0
 - **Completed**: 144
 
 ## Stories by Priority
 
-- **Must**: 166
-- **Should**: 21
+- **Must**: 202
+- **Should**: 23
+## researcher-agent
+
+### researcher-agent / clodus-skeleton
+
+- [ ] **relocate-specsmd-vendor-dir.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-vendor-relocation`): the pristine specs.md copy moved from `vendor/specsmd/` to `third_party/specsmd/` - Must
+- [ ] **audit-log-and-state.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): an append-only JSON-lines audit log and a migrated `.clodus/state.db` - Must
+- [ ] **config-and-credentials.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): typed configuration from `.clodus/config.yaml` and credentials resolved from env or OS keychain - Must
+- [ ] **go-module-scaffold.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): a Go module with the `clodus` binary, cobra root command, fx composition and enforced lint/test tooling - Must
+- [ ] **mcp-stdio-server.md** ✅ GENERATED (clodus-skeleton, bolt `clodus-skeleton-foundation`): `clodus serve --mcp` to expose every registered tool over stdio with strict JSON Schemas - Must
+
+### researcher-agent / search-benchmark
+
+- [ ] **free-candidate-set.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-decision`): benchmark limited to free candidates, self-hosted services runnable locally - Must
+- [ ] **benchmark-harness.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-harness`): a harness that runs each candidate tool on each applicable question and records raw results - Must
+- [ ] **benchmark-question-set.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-harness`): a fixed set of research questions per source class with reference answers and sources - Must
+- [ ] **benchmark-runs.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-decision`): the harness executed for all classes and candidates with results committed - Must
+- [ ] **benchmark-scoring.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-harness`): each result scored on accuracy/completeness, citation correctness, freshness, cost and latency by a documen... - Must
+- [ ] **tool-decision-report.md** ✅ GENERATED (search-benchmark, bolt `search-benchmark-decision`): a report with the decision matrix, selected primary and fallback tools and free baseline per class - Must
+
+### researcher-agent / research-gateway
+
+- [ ] **fetch-charset-and-truncation.md** ✅ GENERATED (research-gateway, bolt `research-gateway-fetch-charset`): page text decoded with the correct charset and an honest truncation flag - Must
+- [ ] **self-hosted-extraction-backends.md** ✅ GENERATED (research-gateway, bolt `research-gateway-self-hosted-backends`): page fetch via local readability, Crawl4AI or Firecrawl self-hosted - Must
+- [ ] **provider-usage-report.md** ✅ GENERATED (research-gateway, bolt `research-gateway-rate-limits`): `clodus research usage --json` showing requests per provider - Should
+- [ ] **free-api-rate-limits.md** ✅ GENERATED (research-gateway, bolt `research-gateway-rate-limits`): client-side throttling and optional daily quotas per free public API - Should
+- [ ] **class-routing-and-fallback.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): calls routed to the first enabled provider of the class and fallen back on failure - Must
+- [ ] **keyless-baseline-providers.md** ✅ GENERATED (research-gateway, bolt `research-gateway-keyless-providers`): the keyless providers selected by the decision report implemented - Must
+- [ ] **local-only-and-audit.md** ✅ GENERATED (research-gateway, bolt `research-gateway-guard`): a mode that disables all external providers and an audit entry per external call - Must
+- [ ] **outbound-code-fragment-guard.md** ✅ GENERATED (research-gateway, bolt `research-gateway-guard`): queries containing verbatim repository code rejected - Must
+- [ ] **outbound-secret-guard.md** ✅ GENERATED (research-gateway, bolt `research-gateway-guard`): queries and URLs scanned for secrets before leaving the machine - Must
+- [ ] **page-fetch-and-fetch-log.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): pages fetched as clean text and every fetch recorded per session - Must
+- [ ] **provider-port-and-registry.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): a provider port with capabilities per source class and an fx registry - Must
+- [ ] **research-tools-mcp-and-cli.md** ✅ GENERATED (research-gateway, bolt `research-gateway-routing`): MCP tools and CLI commands for web, docs, code and paper search and page fetch - Must
+
+### researcher-agent / research-report
+
+- [ ] **citation-verification.md** ✅ GENERATED (research-report, bolt `research-report-contract`): every external citation checked against the session fetch log and every internal citation against the file - Must
+- [ ] **report-persistence.md** ✅ GENERATED (research-report, bolt `research-report-contract`): a verified report saved to `memory-bank/research/<slug>.md` on request - Must
+- [ ] **report-schema-and-validation.md** ✅ GENERATED (research-report, bolt `research-report-contract`): a schema-defined report and a validator - Must
+
+### researcher-agent / researcher-agent
+
+- [ ] **aidlc-agent-delegation.md** ✅ GENERATED (researcher-agent, bolt `researcher-agent-integration`): instructions to delegate external research to the researcher - Must
+- [ ] **canonical-agent-definition.md** ✅ GENERATED (researcher-agent, bolt `researcher-agent-definition`): one client-neutral definition of the researcher: role, method, tool policy and output contract - Must
+- [ ] **client-form-rendering.md** ✅ GENERATED (researcher-agent, bolt `researcher-agent-definition`): `clodus agent render` to produce the Claude Code sub-agent and the Codex CLI form from the canonical defini... - Must
+- [ ] **cross-client-e2e.md** ✅ GENERATED (researcher-agent, bolt `researcher-agent-integration`): the researcher run end-to-end in Claude Code and Codex CLI on benchmark questions - Must
+- [ ] **internal-source-research.md** ✅ GENERATED (researcher-agent, bolt `researcher-agent-definition`): the researcher to search the repository and `memory-bank/` first and cite `path:line` - Must
+
+### researcher-agent / research-installer
+
+- [ ] **self-hosted-services-selection.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): choose and start SearXNG, Crawl4AI, Firecrawl self-hosted - Must
+- [ ] **free-provider-selection.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): choose free public APIs and optional free keys - Must
+- [ ] **client-registration.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): clodus and the researcher registered in Claude Code and Codex CLI - Must
+- [ ] **install-script-bootstrap.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): `scripts/install.sh` that installs the `clodus` binary and starts `clodus setup` - Must
+- [ ] **non-interactive-setup.md** ✅ GENERATED (research-installer, bolt `research-installer-setup`): setup driven by flags or an answers file, rerunnable, with `--check` - Must
+
+### researcher-agent / researcher-docs
+
+- [ ] **readme-researcher-section.md** ✅ GENERATED (researcher-docs, bolt `researcher-docs-guide`): a researcher section in `README.md` and `README.ru.md` - Must
+- [ ] **researcher-docs-bilingual.md** ✅ GENERATED (researcher-docs, bolt `researcher-docs-guide`): documentation in `docs/en/research/` and `docs/ru/research/` - Must
 
 ## gate-round-budget-0d16ae8f
 

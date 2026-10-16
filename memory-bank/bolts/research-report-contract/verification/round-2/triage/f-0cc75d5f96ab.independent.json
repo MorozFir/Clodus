@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 2,
+  "finding": "f-0cc75d5f96ab",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/report/validate.go:301-313",
+      "note": "text only requires a non-empty string, so a quote holding a bare CR passes ValidateReport and Render proceeds"
+    },
+    {
+      "ref": "internal/research/report/markdown.go:97",
+      "note": "replacer rewrites a bare \\r as \\r\\n"
+    },
+    {
+      "ref": "internal/research/report/markdown.go:114-118",
+      "note": "block splits the rewritten value on \\n, so \"a\\rb\" is written as the lines \"    a\\r\" and \"    b\""
+    },
+    {
+      "ref": "internal/research/report/markdown.go:187-196",
+      "note": "tokenize splits on \\n only and keeps the trailing \\r in the body line \"a\\r\""
+    },
+    {
+      "ref": "internal/research/report/markdown.go:245",
+      "note": "take joins body lines with \\n, giving \"a\\r\\nb\" instead of \"a\\rb\""
+    },
+    {
+      "ref": "internal/research/report/types.go:75-87",
+      "note": "normalized only fills absent lists and does not touch line endings, so nothing else rewrites the input to CRLF before comparison"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/report-schema-and-validation.md:25",
+      "note": "AC requires that parsing the rendered Markdown of a valid report yields the same JSON"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a valid report whose text holds a bare CR comes back from Parse(Render(r)) unchanged. Validation accepts any non-empty string (validate.go:301-313), Render rewrites a bare CR to CRLF and splits on LF (markdown.go:97, 114), and Parse keeps the trailing CR and joins with LF (markdown.go:187-196, 245), so \"a\\rb\" comes back as \"a\\r\\nb\"; the replacer is absent at base_commit and was added by the round 1 fix. This breaks the same-JSON round trip that AC-4 requires for a boundary input, and medium is the right severity for that."
+}

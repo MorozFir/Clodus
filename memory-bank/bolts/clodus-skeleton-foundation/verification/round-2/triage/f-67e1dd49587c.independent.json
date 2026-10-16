@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 2,
+  "finding": "f-67e1dd49587c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/app/app.go:56-69",
+      "note": "fx.Invoke(openStorage) is part of Module for every run and forces construction of *state.Store and *audit.Logger regardless of the subcommand"
+    },
+    {
+      "ref": "internal/app/app.go:75-84",
+      "note": "fx.New runs invokes before root.ExecuteContextC; a constructor error returns cli.ExitError (1) before args are parsed, so usage errors cannot yield exit code 2"
+    },
+    {
+      "ref": "internal/config/config.go:47",
+      "note": "Dir is the cwd-relative .clodus"
+    },
+    {
+      "ref": "internal/state/state.go:101-104",
+      "note": "Open calls os.MkdirAll(dir) and returns 'create state directory' on failure"
+    },
+    {
+      "ref": "internal/audit/audit.go:74-82",
+      "note": "audit Open also creates the directory and audit.log"
+    },
+    {
+      "ref": "internal/app/store_startup_test.go:85-95",
+      "note": "the bolt's own test asserts `version` exits 1 when .clodus cannot be created"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/go-module-scaffold.md:23-25",
+      "note": "AC-2 requires `clodus version --json` to exit 0 with no precondition on the working directory; AC-4 requires the usage exit code for unknown subcommands"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/audit-log-and-state.md:45",
+      "note": "edge case 'start fails' when .clodus is not writable; does not say whether informational commands count as a start"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether storage is opened for every invocation, including version, help and unknown subcommands, before cobra parses the arguments. app.go:64 invokes openStorage unconditionally inside the fx graph built at app.go:75-84, state.Open and audit.Open create the cwd-relative .clodus (config.go:47, state.go:102-104, audit.go:74-82), and a failure returns exit 1 before root.ExecuteContextC runs, which the bolt's own test at store_startup_test.go:85-95 asserts for `version`. So `clodus version --json` exits 1 and an unknown subcommand loses exit code 2 in a non-writable directory, and every invocation creates .clodus files, contrary to the unconditional AC-2 and AC-4 of go-module-scaffold unless the owner decides the audit-log-and-state edge case covers informational commands; medium fits a plausible but specific precondition."
+}

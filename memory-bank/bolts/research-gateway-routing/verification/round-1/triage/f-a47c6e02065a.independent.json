@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-a47c6e02065a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/mcp/server.go:103-104", "note": "the MCP path validates arguments against the input schema and returns a failure (isError) on violation"},
+    {"ref": "internal/research/tools/tools.go:20", "note": "search input schema requires query minLength 1"},
+    {"ref": "internal/research/tools/tools.go:40", "note": "fetch input schema requires session_id minLength 1"},
+    {"ref": "internal/research/tools/commands.go:54-56", "note": "CLI accepts any single argument, including an empty string, and passes it as Query without a length check"},
+    {"ref": "internal/research/tools/commands.go:96-97", "note": "CLI passes an empty --session unchecked"},
+    {"ref": "internal/research/tools/service.go:229", "note": "Service.search routes the query text with no empty-query guard"},
+    {"ref": "internal/research/tools/service.go:259-262", "note": "Service.Fetch replaces an empty session id with the default session instead of rejecting it"},
+    {"ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:41", "note": "AC-3 requires the CLI --json output to equal the MCP tool result for the same input"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an empty query or empty session id is rejected on the CLI path the way the MCP schema validation rejects it. The MCP wrapper validates against schemas with minLength 1 (server.go:103, tools.go:20 and 40), while the CLI command and Service.Search/Fetch contain no length check and Fetch silently substitutes the default session (commands.go:56, 97; service.go:229, 259-262). For the same empty input the MCP tool returns isError while the CLI routes the call and prints a result, so AC-3 equality does not hold for this edge input, and the reported low severity fits."
+}

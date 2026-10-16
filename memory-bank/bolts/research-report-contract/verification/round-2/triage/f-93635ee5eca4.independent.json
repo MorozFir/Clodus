@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 2,
+  "finding": "f-93635ee5eca4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/report/persist.go:179",
+      "note": "Save writes the frontmatter fence as \"---\\n\"; after CRLF conversion the file starts with \"---\\r\\n\"."
+    },
+    {
+      "ref": "internal/research/report/markdown.go:157-162",
+      "note": "stripFrontmatter cuts only the LF fence, so a CRLF document is returned unchanged with its frontmatter."
+    },
+    {
+      "ref": "internal/research/report/markdown.go:185-202",
+      "note": "tokenize splits on \"\\n\" only; \"---\\r\" and \"\\r\" lines become item heads instead of being stripped or skipped."
+    },
+    {
+      "ref": "internal/research/report/markdown.go:252",
+      "note": "take(headTitle) compares the first head \"---\\r\" with \"# Research report\" and fails with ErrMarkdown."
+    },
+    {
+      "ref": "internal/research/report/persist.go:288-295",
+      "note": "Load passes file bytes to Parse with no line-ending normalization."
+    },
+    {
+      "ref": "internal/research/tools/report_service.go:114-121",
+      "note": "parseReport trims only leading whitespace and routes the document to report.Parse."
+    },
+    {
+      "ref": ".gitattributes:1",
+      "note": "Only third_party/specsmd is pinned; no eol rule covers memory-bank/research."
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/report-persistence.md:24",
+      "note": "AC-3: a saved file passes the same validation as the JSON report."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a saved report whose line endings were converted to CRLF still parses. stripFrontmatter (markdown.go:157-162) matches only the LF fence that Save writes (persist.go:179), and tokenize (markdown.go:187) splits on LF only, so the first head is \"---\\r\" and take(headTitle) at markdown.go:252 fails; neither Load nor parseReport normalizes line endings, and .gitattributes:1 pins no eol for memory-bank/research. AC-3 (report-persistence.md:24, cited by the finding as line 27) therefore fails for a checkout with autocrlf on a release target, a specific but plausible condition that fits medium."
+}

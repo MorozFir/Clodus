@@ -1,0 +1,125 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-self-hosted-backends",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "27b5a041633652b5f3247bd4aedec2dd02f2739b",
+  "reviewed_tree": "b30133622ffd330127f5e1f61ec379040bbe0341",
+  "coverage": [
+    {"file": "internal/research/fetch/backends/searxng.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/local_extract.go", "verdict": "reviewed", "note": "host-name final URLs not checked"},
+    {"file": "internal/research/fetch/backends/defaults.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/module.go", "verdict": "reviewed", "note": "uncovered by tests (1 line), wiring only"},
+    {"file": "internal/research/fetch/backends/defaults_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/health_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/helpers_test.go", "verdict": "skipped", "note": "fixtures only"},
+    {"file": "internal/research/fetch/backends/local_extract_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/property_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/searxng_local_test.go", "verdict": "skipped", "note": "guard decision tests, no criterion"},
+    {"file": "internal/research/fetch/backends/searxng_route_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/searxng_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/fetch/backends/testdata/html_instead_of_json.html", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/fetch/backends/testdata/search_empty.json", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/fetch/backends/testdata/search_mixed_urls.json", "verdict": "skipped", "note": "recorded fixture"},
+    {"file": "internal/research/fetch/backends/testdata/search_success.json", "verdict": "skipped", "note": "recorded fixture"}
+  ],
+  "ac_verdicts": [
+    {"ref": "self-hosted-extraction-backends#AC-1", "verdict": "compliant", "evidence": ["internal/research/fetch/backends/searxng.go:194", "internal/research/fetch/backends/searxng_test.go:1", "internal/research/fetch/backends/property_test.go:1"]},
+    {"ref": "self-hosted-extraction-backends#AC-2", "verdict": "compliant", "evidence": ["internal/research/fetch/backends/searxng.go:210", "internal/research/fetch/backends/searxng_route_test.go:1"]},
+    {"ref": "self-hosted-extraction-backends#AC-3", "verdict": "compliant", "evidence": ["internal/research/fetch/backends/searxng.go:252", "internal/research/fetch/backends/health_test.go:33"]},
+    {"ref": "self-hosted-extraction-backends#AC-4", "verdict": "compliant", "evidence": ["internal/research/fetch/backends/defaults.go:10", "internal/research/fetch/backends/defaults_test.go:1"]},
+    {"ref": "self-hosted-extraction-backends#EC-1", "verdict": "not_compliant", "evidence": ["internal/research/fetch/backends/local_extract.go:85", "internal/research/fetch/backends/local_extract_test.go:40"]}
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "self-hosted-extraction-backends#EC-1",
+      "title": "Final URL with a host name is not checked by the SSRF policy",
+      "claim": "Extract applies the policy to the final URL only when its host is a literal IP; a host-name final URL such as http://localhost/ is returned unchecked, although the edge case requires the final URL from the backend response to be checked.",
+      "trigger": "A PageFetcher returns Page{FinalURL: \"http://localhost:8080/admin\"} (or an internal host name); Extract returns the page and no error.",
+      "impact": "With the real fetch.Fetcher the dial-time check still refuses the connection, so exposure is limited to other PageFetcher implementations (the interface exists for backends other than fetch.Fetcher), where the page text of an internal host is accepted. Rises to high if such a backend is wired.",
+      "location": {
+        "file": "internal/research/fetch/backends/local_extract.go",
+        "line_start": 83,
+        "line_end": 85,
+        "symbol": "checkFinal",
+        "snippet": "if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {"
+      },
+      "evidence": [
+        {"ref": "internal/research/fetch/backends/local_extract.go:83-85", "role": "missing-guard", "note": "only literal addresses reach the policy"},
+        {"ref": "internal/research/fetch/backends/local_extract_test.go:40-48", "role": "test", "note": "all cases are literal IPs; no host-name final URL"},
+        {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:48", "role": "spec", "note": "final URL is checked by the SSRF policy"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "self-hosted-extraction-backends#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "f := &stubFetcher{page: fetch.Page{URL: \"https://8.8.8.8/start\", FinalURL: \"http://localhost:8080/admin\", Text: \"internal secret\", Status: fetch.StatusOK}}\npage, err := backends.NewLocalExtract(f).Extract(ctx, \"https://8.8.8.8/start\")\nrequire.Error(t, err)\nassert.ErrorIs(t, err, fetch.ErrPrivateAddress)\nassert.Empty(t, page.Text)"
+      },
+      "recommendation": "Resolve host-name final URLs and require every resolved address to pass the policy, or reject names that do not resolve to allowed addresses; add host-name cases to the final-URL tests and the property test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Extract doc comment claims host names are resolved and checked",
+      "claim": "The comment on Extract says a host name is resolved and every address must be allowed, but checkFinal never resolves names; the implementation notes state the opposite.",
+      "trigger": "Read local_extract.go:55 against :83-85.",
+      "impact": "Misleads maintainers into believing host-name final URLs are policy-checked.",
+      "location": {
+        "file": "internal/research/fetch/backends/local_extract.go",
+        "line_start": 55,
+        "line_end": 55,
+        "symbol": "Extract",
+        "snippet": "// EN: The final URL is taken from the backend response; a host name is resolved and every address must be allowed."
+      },
+      "evidence": [
+        {"ref": "internal/research/fetch/backends/local_extract.go:83-85", "role": "source", "note": "no resolution in code"},
+        {"ref": "memory-bank/bolts/research-gateway-self-hosted-backends/vc-03-implementation-notes.md:17", "role": "spec", "note": "notes say host names are left to the fetcher"}
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "self-hosted-extraction-backends#EC-1",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Make the comment match the behavior, or implement the resolution (see the EC-1 finding).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "self-hosted-extraction-backends#AC-3",
+      "title": "Oversized or interrupted body is reported as missing JSON format",
+      "claim": "Check maps every ErrBadResponse to misconfigured with the message to add json to search.formats, but Search also returns ErrBadResponse for a body over 4 MiB or a read error (timeout, reset).",
+      "trigger": "Instance resets the connection or times out mid-body during the probe; Check reports misconfigured and tells the operator to edit settings.yml.",
+      "impact": "Misleading actionable message for a transient or non-format fault; the main path is unaffected.",
+      "location": {
+        "file": "internal/research/fetch/backends/searxng.go",
+        "line_start": 259,
+        "line_end": 259,
+        "symbol": "Check",
+        "snippet": "case errors.Is(err, ErrBadResponse), errors.As(err, &st) && st.code == http.StatusForbidden:"
+      },
+      "evidence": [
+        {"ref": "internal/research/fetch/backends/searxng.go:216-219", "role": "source", "note": "read error and oversize share ErrBadResponse with decode failure"}
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "self-hosted-extraction-backends#AC-3",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Use a distinct error for read failures and oversize so that only a non-JSON body maps to misconfigured.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does the real fetch.Fetcher policy check every redirect hop and resolved address at dial time?", "why_unresolved": "fetch.go was not read in full; the notes rely on it for host-name final URLs."},
+    {"question": "Which backends will implement PageFetcher besides fetch.Fetcher?", "why_unresolved": "Determines the real exposure of the EC-1 host-name gap."}
+  ]
+}

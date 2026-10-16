@@ -1,0 +1,229 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "ed2da7344b3f35834536d197e9dc411ef8af7e74",
+  "reviewed_tree": "c85142f34c70574d3288ccf0806062e3f6c5ece1",
+  "coverage": [
+    { "file": ".golangci.yml", "verdict": "reviewed", "note": "" },
+    { "file": "Makefile", "verdict": "reviewed", "note": "round 2 lint-version target reviewed; see finding on the version match" },
+    { "file": "go.mod", "verdict": "reviewed", "note": "" },
+    { "file": "go.work", "verdict": "reviewed", "note": "" },
+    { "file": "cmd/clodus/main.go", "verdict": "reviewed", "note": "" },
+    { "file": "cmd/clodus/e2e_test.go", "verdict": "reviewed", "note": "test file, read for coverage of paths" },
+    { "file": "cmd/clodus/lint_pin_test.go", "verdict": "reviewed", "note": "asserts only that make -n output contains the version string, not that a pinned binary passes lint-version" },
+    { "file": "cmd/clodus/tooling_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/app/app.go", "verdict": "reviewed", "note": "openStorage now runs for every command; see startup finding" },
+    { "file": "internal/app/app_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/app/startup_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/app/store_startup_test.go", "verdict": "reviewed", "note": "test file; audit-log-and-state EC-1 ('start fails with a message naming the path') is the behavior these tests pin" },
+    { "file": "internal/audit/audit.go", "verdict": "reviewed", "note": "Write ignoring ctx is the intended fix of the accepted round-1 finding" },
+    { "file": "internal/audit/audit_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/audit/cancelled_write_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/audit/lifecycle_test.go", "verdict": "reviewed", "note": "round 2 inverted the canceled-context assertion in line with the accepted finding" },
+    { "file": "internal/cli/cli.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/config_cmd.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/config_cmd_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/cli/errors.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/errors_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/cli/root_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/cli/serve.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/serve_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/cli/version.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/cli/version_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/config/config.go", "verdict": "reviewed", "note": "unchanged in round 2" },
+    { "file": "internal/config/config_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/config/walk.go", "verdict": "reviewed", "note": "unchanged in round 2" },
+    { "file": "internal/config/walk_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/mcp/drain_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/mcp/registry.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/mcp/registry_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/mcp/server.go", "verdict": "reviewed", "note": "drain logic traced against go-sdk v1.8.0 ioConn.Read and jsonrpc2 Connection.Wait/Close: a Read error is fatal for the session and Wait blocks until handlers are idle, so the watchedTransport signal matches SDK semantics" },
+    { "file": "internal/mcp/server_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/secrets/ctx_env_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/secrets/default_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/secrets/secrets.go", "verdict": "reviewed", "note": "Resolve is now ctx-bounded; Check is not (previous f-b3bcf80c6475)" },
+    { "file": "internal/secrets/secrets_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/state/concurrent_open_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/state/lifecycle_test.go", "verdict": "reviewed", "note": "test file" },
+    { "file": "internal/state/state.go", "verdict": "reviewed", "note": "lock database with BEGIN IMMEDIATE serialises Open across processes; SQLite file locks are released on process death, so no stale lock; release error path closes the store" },
+    { "file": "internal/state/state_test.go", "verdict": "reviewed", "note": "test file" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-048aaecf881c", "state": "still-present", "evidence": "internal/secrets/secrets.go:84" },
+    { "id": "f-0ae143146208", "state": "resolved", "evidence": "internal/mcp/drain_test.go:46 closes the client while a tool call is in flight and asserts Serve returns within the drain bound" },
+    { "id": "f-177a1e396562", "state": "resolved", "evidence": "internal/state/state.go:108 acquires the state.lock write lock before ping and migrations; released in the defer at state.go:112-119" },
+    { "id": "f-18c0a6d1296d", "state": "still-present", "evidence": "internal/config/walk.go:26 still follows aliases with no budget before Decode at internal/config/config.go:115" },
+    { "id": "f-1a3609573936", "state": "resolved", "evidence": "internal/app/app.go:64 fx.Invoke(openStorage) forces construction of *state.Store and *audit.Logger" },
+    { "id": "f-2b73f15109cc", "state": "still-present", "evidence": "internal/audit/audit.go:79" },
+    { "id": "f-35fbc8be01b1", "state": "still-present", "evidence": "internal/config/walk.go:63" },
+    { "id": "f-384532ced6e4", "state": "still-present", "evidence": "internal/app/app.go:105 and app.go:115 write to streams.Err without a nil check; the deferred Stop at app.go:92 does the same" },
+    { "id": "f-3d5b4787971f", "state": "still-present", "evidence": "internal/mcp/server.go:56 passes tool.Output to AddTool without validation" },
+    { "id": "f-4856896ae308", "state": "still-present", "evidence": "internal/cli/errors.go:47" },
+    { "id": "f-56ac788ae3aa", "state": "resolved", "evidence": "Makefile:30 lint-version gates lint (Makefile:34) and check (Makefile:49) on the pinned version; see the new finding on the version-string match" },
+    { "id": "f-60e46030814e", "state": "still-present", "evidence": "internal/mcp/server.go:153" },
+    { "id": "f-6cc884678146", "state": "resolved", "evidence": "internal/mcp/server.go:217-224 bounds the wait after transport close or ctx end with DrainTimeout" },
+    { "id": "f-75225f937764", "state": "still-present", "evidence": "internal/secrets/secrets.go:108-109" },
+    { "id": "f-7711d51f86e3", "state": "still-present", "evidence": "memory-bank/standards/tech-stack.md names no Go version (grep finds only 'Go is the primary language'); go.mod:3 still the only source" },
+    { "id": "f-7f19dabce8b0", "state": "still-present", "evidence": "internal/mcp/server.go:52" },
+    { "id": "f-8b72b3dc80bc", "state": "still-present", "evidence": "internal/cli/errors.go:47" },
+    { "id": "f-990b99e72e59", "state": "resolved", "evidence": "internal/audit/audit.go:92 ignores ctx; record is appended for a canceled call" },
+    { "id": "f-a5637f53e8c6", "state": "still-present", "evidence": "internal/app/app.go:76" },
+    { "id": "f-aa3bd14b7ce3", "state": "resolved", "evidence": "internal/mcp/server.go:159 DrainTimeout and server.go:217-224" },
+    { "id": "f-b3bcf80c6475", "state": "still-present", "evidence": "Resolve part fixed by getBounded (internal/secrets/secrets.go:102, 117-133), but Check still calls r.keyring.Get with no context or timeout at internal/secrets/secrets.go:141, reached from `clodus config --check` (internal/cli/config_cmd.go:36)" },
+    { "id": "f-c71c12af1fe6", "state": "still-present", "evidence": "internal/mcp/server.go:149" },
+    { "id": "f-cb8110222a8d", "state": "still-present", "evidence": "internal/cli/config_cmd.go:36" },
+    { "id": "f-cc905d8f1860", "state": "still-present", "evidence": "state and audit are now constructed (internal/app/app.go:64-69), but nothing depends on *config.Config, so config.yaml is still not loaded at start (internal/config/config.go:48 is never invoked)" },
+    { "id": "f-d2f13bd9adfc", "state": "resolved", "evidence": "internal/secrets/secrets.go:96 requires value != \"\"" },
+    { "id": "f-d57d919614d0", "state": "still-present", "evidence": "internal/mcp/server.go:108" },
+    { "id": "f-e8cac222511d", "state": "still-present", "evidence": "internal/config/config.go:85-97" },
+    { "id": "f-e94908585965", "state": "still-present", "evidence": "internal/state/state.go:120; the same unescaped pattern is repeated for the lock database at state.go:144" },
+    { "id": "f-ea4017a158b8", "state": "still-present", "evidence": "internal/mcp/server.go:108-113" },
+    { "id": "f-ef6d39e6ce89", "state": "still-present", "evidence": "Makefile:30 now fails with 'golangci-lint v2.14.0 is required' instead of 'command not found', but nothing installs the pinned version, so make check on a clean clone with only Go still stops" },
+    { "id": "f-fea7834ee99a", "state": "still-present", "evidence": "internal/app/app.go:51" },
+    { "id": "f-ff50b331e45f", "state": "resolved", "evidence": "internal/app/app.go:25 adds the Russian line" }
+  ],
+  "findings": [
+    {
+      "category": "startup-side-effect",
+      "rule": "go-module-scaffold#AC-2",
+      "title": "Every command, including version and help, now needs a writable .clodus in cwd",
+      "claim": "openStorage is invoked unconditionally in app.Module, so `clodus version --json`, `clodus --help` and usage errors create `<cwd>/.clodus/{state.db,state.lock,audit.log}` and exit 1 when the current directory is not writable.",
+      "trigger": "As a non-root user run `cd / && clodus version --json` (or run it in a read-only checkout or container mount): fx.New runs the Invoke, state.New -> state.Open -> os.MkdirAll(\".clodus\") fails, application.Err() is non-nil and Run returns ExitError with 'create state directory .clodus: ... permission denied'. Running `clodus nope` there exits 1 instead of the usage code 2. In any writable directory (home, an unrelated git repository) `clodus --help` leaves a .clodus directory with three files behind.",
+      "impact": "Users and scripts that call `clodus version --json` or `--help` outside a project fail, and the usage exit code 2 is lost in such directories; unrelated directories get .clodus litter. Conflicts with go-module-scaffold AC-2 (version --json exits 0) unless audit-log-and-state EC-1 ('start fails') is meant to cover informational commands too; lower if the owner decides storage is required for every invocation.",
+      "location": {
+        "file": "internal/app/app.go",
+        "line_start": 64,
+        "line_end": 69,
+        "symbol": "Module",
+        "snippet": "fx.Invoke(openStorage),"
+      },
+      "evidence": [
+        { "ref": "internal/app/app.go:64", "role": "source", "note": "invoked for every Run, before the command is known" },
+        { "ref": "internal/app/app.go:82-84", "role": "sink", "note": "construction failure becomes ExitError before the root command parses args" },
+        { "ref": "internal/state/state.go:102-104", "role": "sink", "note": "MkdirAll of the cwd-relative state directory" },
+        { "ref": "internal/app/store_startup_test.go:91-95", "role": "test", "note": "the round 2 test itself shows `version` exiting 1 when .clodus cannot be created" },
+        { "ref": "memory-bank/intents/researcher-agent/units/clodus-skeleton/stories/go-module-scaffold.md:23", "role": "spec", "note": "Given the built binary, When `clodus version --json` runs, Then ... exits 0" },
+        { "ref": "internal/app/app.go:69", "role": "missing-guard", "note": "Guard: open storage lazily from the commands that use it (serve and module commands), e.g. a PersistentPreRunE or per-command fx dependency on *state.Store/*audit.Logger, so `version`, `help` and usage errors never touch .clodus" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "go-module-scaffold#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRun_VersionSucceedsInReadOnlyDirectory(t *testing.T) {\n\tdir := t.TempDir()\n\trequire.NoError(t, os.Chmod(dir, 0o500))\n\tt.Cleanup(func() { _ = os.Chmod(dir, 0o700) })\n\tt.Chdir(dir)\n\n\tcode, stdout, stderr := runIn(t, \"version\", \"--json\")\n\n\tassert.Equal(t, 0, code, stderr)\n\tassert.Contains(t, stdout, \"go_version\")\n\t_, err := os.Stat(\".clodus\")\n\tassert.ErrorIs(t, err, os.ErrNotExist)\n}\n\nfunc TestRun_UnknownCommandKeepsUsageCodeInReadOnlyDirectory(t *testing.T) {\n\tdir := t.TempDir()\n\trequire.NoError(t, os.Chmod(dir, 0o500))\n\tt.Cleanup(func() { _ = os.Chmod(dir, 0o700) })\n\tt.Chdir(dir)\n\n\tcode, _, _ := runIn(t, \"nope\")\n\n\tassert.Equal(t, 2, code)\n}"
+      },
+      "recommendation": "Decide which commands constitute a 'start' that must open storage; keep informational commands and usage errors independent of .clodus so they neither fail nor create files outside a project.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Drain timeout returns nil even when the session ended with a real error",
+      "claim": "After watched.closed fires, a timer expiry returns nil without classifying the session error, so a non-EOF read failure (errFrameTooLarge, invalid JSON, trailing data) ends `serve --mcp` with exit 0 whenever a handler is still running, and with exit 1 when none is; hidden error types: errFrameTooLarge, json.SyntaxError, 'invalid trailing data at the end of stream', JSON-RPC decode errors.",
+      "trigger": "A client sends one line longer than DefaultMaxLineLength while a slow tool call is running; ioConn.Read returns errFrameTooLarge, watchedConn closes `closed`, the handler takes longer than DrainTimeout, and Serve returns nil at server.go:223; without the in-flight call the same input yields `serve mcp: inbound JSON-RPC frame exceeded ...` and exit 1.",
+      "impact": "The exit status of serve depends on timing rather than on the cause; a broken transport is reported as a clean client close only when a call was in flight. Low: no data is lost and the server exits either way.",
+      "location": {
+        "file": "internal/mcp/server.go",
+        "line_start": 222,
+        "line_end": 223,
+        "symbol": "Serve",
+        "snippet": "case <-timer.C:"
+      },
+      "evidence": [
+        { "ref": "internal/mcp/server.go:190-195", "role": "source", "note": "any Read error, not only EOF, closes the watch channel" },
+        { "ref": "internal/mcp/server.go:229-237", "role": "rule", "note": "classify distinguishes EOF/closed from real errors, but the timeout branch bypasses it" },
+        { "ref": "internal/mcp/server.go:222", "role": "missing-guard", "note": "Guard: remember the Read error in watchedConn and return classify(ctx, readErr) on timeout instead of nil" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "mcp-stdio-server#EC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "On drain timeout, report the cause that ended the read side, so a broken transport yields the same result with or without an in-flight call.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "go-module-scaffold#AC-1",
+      "title": "lint-version rejects a go-installed golangci-lint v2.14.0",
+      "claim": "lint-version greps for `version 2.14.0 ` (leading v stripped), while a golangci-lint built with `go install ...@v2.14.0` reports its module version `v2.14.0` from debug.ReadBuildInfo, so the pinned binary fails the check.",
+      "trigger": "`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0`, then `make lint`; `golangci-lint version` prints 'golangci-lint has version v2.14.0 built with ...', grep -F 'version 2.14.0 ' does not match and make stops with 'golangci-lint v2.14.0 is required'.",
+      "impact": "Developers who install the pinned version through the Go toolchain cannot run make lint/check. Low: release binaries (goreleaser builds) print the version without the v and pass.",
+      "location": {
+        "file": "Makefile",
+        "line_start": 30,
+        "line_end": 30,
+        "symbol": "lint-version",
+        "snippet": "@golangci-lint version 2>&1 | grep -q -F \"version $(GOLANGCI_LINT_VERSION:v%=%) \" || { echo \"golangci-lint $(GOLANGCI_LINT_VERSION) is required\"; exit 1; }"
+      },
+      "evidence": [
+        { "ref": "Makefile:30", "role": "sink", "note": "exact substring match on the unprefixed version" },
+        { "ref": "cmd/clodus/lint_pin_test.go:88-102", "role": "test", "note": "tests only check that `make -n` output contains the version string" },
+        { "ref": "Makefile:30", "role": "missing-guard", "note": "Guard: accept both forms, e.g. grep -q -E \"version v?$(GOLANGCI_LINT_VERSION:v%=%)[[:space:]]\"" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "go-module-scaffold#AC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "T=$(mktemp -d); printf '#!/bin/sh\\necho \"golangci-lint has version v2.14.0 built with go1.27.2 from (unknown) on (unknown)\"\\n' > \"$T/golangci-lint\"; chmod +x \"$T/golangci-lint\"; PATH=\"$T:$PATH\" make lint-version  # expected exit 0, observed 'golangci-lint v2.14.0 is required'"
+      },
+      "recommendation": "Match the pinned version with or without the v prefix.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Short audit write leaves a truncated JSON line that corrupts the next record",
+      "claim": "Write appends the line with a single file.Write and returns the error on a short write, leaving the partial bytes in the log, so the next successful Write is appended to the unterminated fragment and two records become one unparsable line.",
+      "trigger": "The filesystem holding .clodus fills up during Write: os.File.Write writes part of the line and returns ENOSPC; after space is freed the next event is appended directly after the fragment without a newline.",
+      "impact": "Readers of the JSON-lines audit log lose the failed record and the following one. Low: needs a disk-full or quota condition.",
+      "location": {
+        "file": "internal/audit/audit.go",
+        "line_start": 106,
+        "line_end": 108,
+        "symbol": "Write",
+        "snippet": "if _, err := l.file.Write(line); err != nil {"
+      },
+      "evidence": [
+        { "ref": "internal/audit/audit.go:106", "role": "missing-guard", "note": "Guard: on a short write (n > 0 && n < len(line)) write a terminating '\\n' (or truncate back to the previous size) before returning the error, so the log stays line-aligned" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "audit-log-and-state#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Keep the log line-aligned after a failed append so later records stay parseable.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `golangci-lint version` of a go-installed v2.14.0 print `v2.14.0` (module version from debug.ReadBuildInfo)?",
+      "why_unresolved": "The golangci-lint source is not in the module cache and the role cannot execute the tool; the claim relies on the upstream createBuildInfo behaviour."
+    },
+    {
+      "question": "Does audit-log-and-state EC-1 ('start fails') intend every invocation, including `version` and `--help`, to open storage?",
+      "why_unresolved": "The story does not define 'start'; go-module-scaffold AC-2 expects `version --json` to exit 0 with no condition on the working directory."
+    },
+    {
+      "question": "Do the round 2 tests (concurrent open, drain bound, startup storage) pass on the reviewed tree?",
+      "why_unresolved": "The role's command allowlist does not permit go test or make; the green report green-1-1.json was taken as the test evidence."
+    },
+    {
+      "question": "Does the state.lock serialisation hold on network filesystems (NFS home directories)?",
+      "why_unresolved": "Depends on the locking mode ncruces/go-sqlite3 uses on the host (OFD vs flock) and on the filesystem's lock support; not decidable from the code."
+    }
+  ]
+}

@@ -214,7 +214,7 @@ describe("materialize: --dry-run", () => {
 describe("materialize: failures", () => {
   it("blocks a concurrent run through the lock", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES, materialized: false });
-    await withLock(join(ws.root, "vendor/specsmd"), async () => {
+    await withLock(join(ws.root, "third_party/specsmd"), async () => {
       await expect(
         materialize({ ...base(ws.root), lockTimeoutMs: 100 }),
       ).rejects.toThrow(LockTimeoutError);
@@ -243,7 +243,7 @@ describe("materialize: failures", () => {
 
   it("refuses to write from a broken pristine copy (exit 5)", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES, materialized: false });
-    ws.write("vendor/specsmd/aidlc/skills/outro.md", "changed\n");
+    ws.write("third_party/specsmd/aidlc/skills/outro.md", "changed\n");
     await expect(materialize(base(ws.root))).rejects.toThrow(ProvenanceError);
     expect(existsSync(join(ws.root, ".specsmd"))).toBe(false);
   });
@@ -260,7 +260,7 @@ describe("materialize: failures", () => {
 
   it("fails with the patch id when a patch no longer applies (exit 4)", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES, materialized: false });
-    const path = "vendor/specsmd/patches/symbolic-ids.patch";
+    const path = "third_party/specsmd/patches/symbolic-ids.patch";
     ws.write(
       path,
       ws

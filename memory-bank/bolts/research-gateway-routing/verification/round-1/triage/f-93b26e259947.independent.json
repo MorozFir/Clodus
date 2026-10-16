@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-93b26e259947",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/tools/tools.go:21",
+      "note": "Published input schema of every search tool describes limit as \"Maximum number of results.\""
+    },
+    {
+      "ref": "internal/research/tools/service.go:229",
+      "note": "in.Limit is forwarded unchanged to Router.Route; an omitted limit (omitempty int) arrives as 0."
+    },
+    {
+      "ref": "internal/research/router/router.go:213-220",
+      "note": "served allocates len(resp.Items) and copies every provider item; q.Limit is never read."
+    },
+    {
+      "ref": "internal/research/tools/service.go:246-248",
+      "note": "The service copies every routed item into the tool output without truncation."
+    },
+    {
+      "ref": "internal/research/provider/provider.go:59-67",
+      "note": "Query.Limit carries no documented semantics for 0 and no statement that adapters must cap results."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any layer between the tool input and the tool output enforces the limit that the tool schema advertises as the maximum number of results. The service passes in.Limit straight into the query (service.go:229), the router copies all len(resp.Items) items without reading q.Limit (router.go:213-220), and the service copies all routed items into the output (service.go:246-248); grep finds no other use of Query.Limit outside tests. So a provider that returns more items than requested yields a result larger than the published maximum, and the port leaves both the cap and the meaning of 0 undefined, which matches the claim and its low severity."
+}

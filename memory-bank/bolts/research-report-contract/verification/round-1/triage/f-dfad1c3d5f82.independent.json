@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-dfad1c3d5f82",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/report/persist.go:47-59",
+      "note": "CheckSlug checks only the character set and emptiness; there is no length bound, maxSlugRunes (line 20) is applied only in DeriveSlug."
+    },
+    {
+      "ref": "internal/research/report/persist.go:176-188",
+      "note": "createFile opens slug+\".md\" and wraps any non-ErrExist error as \"create report file\", which does not wrap ErrInvalidSlug."
+    },
+    {
+      "ref": "internal/research/tools/report_service.go:167-172",
+      "note": "Only ErrInvalidSlug becomes a client-facing ToolError; every other Save error is returned as an internal error."
+    },
+    {
+      "ref": "internal/research/tools/report_tools.go:33",
+      "note": "The tool input schema for slug has a pattern but no maxLength, so nothing upstream bounds the length."
+    },
+    {
+      "ref": "internal/research/tools/report_commands.go:87-90",
+      "note": "The CLI --slug pre-check reuses CheckSlug, so an over-long slug passes it and the failure ends as a plain error, not a usage error."
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:131-133",
+      "note": "Boundary mapping: CLI exit code 2 for usage errors; MCP tool result for client errors."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an explicit slug longer than the file-name limit is rejected as ErrInvalidSlug before the file is opened. CheckSlug (persist.go:47-59) has no length check, the tool schema (report_tools.go:33) has no maxLength, and the CLI pre-check reuses CheckSlug, so a 300-character slug reaches os.OpenFile in createFile, whose error is wrapped without ErrInvalidSlug and is classified as internal at report_service.go:167-172. The client therefore gets an opaque internal failure, and the CLI exits with the general error code instead of a usage error, for its own invalid input, which is a low-severity gap against the error-handling boundary mapping."
+}

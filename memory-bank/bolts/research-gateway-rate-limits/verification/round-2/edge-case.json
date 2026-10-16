@@ -1,0 +1,97 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "0d1e0c53f1d97206cc2b512585b4fd9330fafdd2",
+  "reviewed_tree": "94ba84bb538542eca7138d17fe014a2d08683bea",
+  "coverage": [
+    { "file": "internal/app/research_usage_test.go", "verdict": "reviewed", "note": "Read in full. It runs research usage --json through app.Run (runWith, internal/app/research_test.go:33-47), so the reporter binding of the real binary is observed. This settles f-422f1b2105f3." },
+    { "file": "internal/research/config/config.go", "verdict": "reviewed", "note": "Unchanged since round 1. A null or omitted limits map gives the defaults. A null entry decodes to zero values and fails validation on rate, naming the provider." },
+    { "file": "internal/research/config/limits_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/module.go", "verdict": "reviewed", "note": "Registers ratelimit.Module. Resolve runs only when the router is built, which happens for storage invocations (internal/app/app.go:79-105). So config and version start even with invalid research.limits. Every research command and serve validates them. Not reported." },
+    { "file": "internal/research/module_test.go", "verdict": "reviewed", "note": "One-line change to the expected subcommand set. Resolved as test-wrong in conflict c-1d0b4bae77f9 (verification/conflicts.json)." },
+    { "file": "internal/research/ratelimit/command.go", "verdict": "reviewed", "note": "escapeControl (150-160) runs on json.Marshal output. That output is valid UTF-8, and DEL and C1 runes appear in it only inside strings, so the \\u00xx rewrite keeps the JSON valid. An empty providers list encodes as []. The text mode keeps tab, so a tab in a stored id shifts columns but cannot forge rows. That is cosmetic and not reported. The session default (68-70) is still the accepted f-5f5f4f7a18ca / f-90e76d4c61ae." },
+    { "file": "internal/research/ratelimit/command_test.go", "verdict": "skipped", "note": "Test file. Only the helpers runUsage and decodeObject were located, for the repro sketch." },
+    { "file": "internal/research/ratelimit/comments_bilingual_test.go", "verdict": "skipped", "note": "Test file. Only checked with the ledger repro command of f-b607755a1c03." },
+    { "file": "internal/research/ratelimit/contention_test.go", "verdict": "reviewed", "note": "Read in full. Repro tests of the round-1 wait-bound findings. Each one makes a caller take the freed slot during the sleep and asserts both the total wait and the rate-limit skip." },
+    { "file": "internal/research/ratelimit/defaults.go", "verdict": "reviewed", "note": "Unchanged since round 1. Values match vc-01-plan.md:138-143. Whether the default ids match the adapter ids is still open (see unknowns)." },
+    { "file": "internal/research/ratelimit/defaults_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/graph_usage_test.go", "verdict": "reviewed", "note": "Read in full. Its usageGraph is the template for the repro sketch." },
+    { "file": "internal/research/ratelimit/helpers_test.go", "verdict": "reviewed", "note": "Read in full: fake clock, env and attemptOf helpers." },
+    { "file": "internal/research/ratelimit/limiter.go", "verdict": "reviewed", "note": "The round-1 fix of takeSlot (161-178) is sound. reserve returns a strictly positive wait whenever the window is full, because window[0]+Interval > now after pruning on the monotonic clock. MaxWait 0 is rejected on the first full window. Both the deadline (163) and the accumulated sleep (162, 176) bound the total wait. Considered and dropped: (1) The quota is checked only after the slot wait, as the plan prescribes (vc-01-plan.md:101-104). So after a quota with quota >= rate is exhausted while the window is full, an attempt can wait up to max_wait before it is skipped with quota. This lasts at most one interval, and no default reaches it (context7 quota 32 < rate 60). (2) Waiters are not served in arrival order. An overtaken waiter is now skipped within max_wait, which AC-1 allows. (3) releaseSlot matches by instant. An equal instant is an interchangeable slot, and a slot that has already been pruned is a no-op." },
+    { "file": "internal/research/ratelimit/limiter_test.go", "verdict": "skipped", "note": "Test file. Only line 132 was checked, for f-b607755a1c03." },
+    { "file": "internal/research/ratelimit/limits.go", "verdict": "reviewed", "note": "Finding unhandled-branch: limit ids are never matched against the registered providers. An explicit max_wait_seconds 0 resolves to DefaultMaxWait. This is a recorded decision (vc-02-test-plan.md:54) and is not reported." },
+    { "file": "internal/research/ratelimit/limits_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/migrations/00001_create_usage.sql", "verdict": "reviewed", "note": "Unchanged. Every column is NOT NULL, so Scan into string and int cannot meet NULL from rows that conform to the schema." },
+    { "file": "internal/research/ratelimit/module.go", "verdict": "reviewed", "note": "Unchanged since round 1. The missing-guard of the finding belongs at the limiter constructor (35), where the registry and settings are available." },
+    { "file": "internal/research/ratelimit/report_hardening_test.go", "verdict": "reviewed", "note": "Read in full. Repro tests of f-62de2a4bf116, f-33b04a656b92 and f-ea7d71dc2281." },
+    { "file": "internal/research/ratelimit/router_integration_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/tracker.go", "verdict": "reviewed", "note": "usageOfDay reads the day once (207) and returns it (223). Admit rolls back on every error path (148, 153, 157, 166). If the context ends between the exec and the rollback, a non-Rejection error is returned. The router then sees ctx.Err and ends the call (router.go:269-271), which is consistent with PC-5. EC-1 is still handled by the conditional upsert in a _txlock=immediate transaction (internal/state/state.go:130). One malformed failure row still aborts the whole report, now with the provider named. That was the optional part of f-33b04a656b92 and is not reported again." },
+    { "file": "internal/research/ratelimit/tracker_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/usage.go", "verdict": "reviewed", "note": "The day now comes from usageOfDay (61, 82). The daily, session and failure reads are three statements, not one read transaction. No invariant links today's and session counts, because session counts sum over all days. Not reported." },
+    { "file": "internal/research/ratelimit/usage_test.go", "verdict": "skipped", "note": "Test file. Only the registryOf helper was located." },
+    { "file": "internal/research/ratelimit_wiring_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/tools/commands.go", "verdict": "reviewed", "note": "Unchanged since round 1. The fx value group is optional and nil members are skipped (39). rg shows the only caller of NewCommandFromSource is cli.AsCommand (tools.go:200)." },
+    { "file": "internal/research/tools/subcommands.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/subcommands_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-33b04a656b92", "state": "resolved", "evidence": "internal/research/ratelimit/tracker.go:265 returns fmt.Errorf(\"failure time of provider %q: %w\", id, err). The repro report_hardening_test.go:38-50 is in the passing go test -race ./... step of green-1-1.json:7649-7658." },
+    { "id": "f-422f1b2105f3", "state": "resolved", "evidence": "internal/app/research_usage_test.go:11-27 runs research usage --json through app.Run (internal/app/research_test.go:45) and asserts exit 0 and the fake provider row." },
+    { "id": "f-5d42f7d7aeb7", "state": "resolved", "evidence": "internal/research/ratelimit/limiter.go:162-163 fix waited and the deadline before the loop. :169 rejects when waited+wait > MaxWait or now+wait passes the deadline, and :176 accumulates the wait. The repro contention_test.go:14-37 passes in green-1-1." },
+    { "id": "f-5f5f4f7a18ca", "state": "still-present", "evidence": "internal/research/ratelimit/command.go:68-70 still default to reporter.tracker.SessionID(), a per-process random id (tracker.go:94-96) that differs from the tools.Service id (internal/research/tools/service.go:149). ACCEPTED." },
+    { "id": "f-61524fc220c7", "state": "resolved", "evidence": "internal/research/ratelimit/limiter.go:169 skips an overtaken waiter once the next wait would pass max_wait. The repro contention_test.go:62-86 passes in green-1-1." },
+    { "id": "f-62de2a4bf116", "state": "resolved", "evidence": "internal/research/ratelimit/tracker.go:207 reads the day once and :223 returns it. internal/research/ratelimit/usage.go:61 and :82 use that day. The repro is report_hardening_test.go:17-36." },
+    { "id": "f-90e76d4c61ae", "state": "still-present", "evidence": "internal/research/ratelimit/command.go:68-70 are unchanged: without --session the report uses the fresh session of the usage process. ACCEPTED." },
+    { "id": "f-9233d338352d", "state": "still-present", "evidence": "internal/research/router/router.go:272 still maps every decorator error to ReasonRejected. rg finds no production caller of Rejection.FailureReason (limiter.go:40) or Limiter.Observe (limiter.go:224). ACCEPTED as deferred." },
+    { "id": "f-aa8e478301ea", "state": "resolved", "evidence": "internal/research/ratelimit/limiter.go:162-176 bound the whole wait of one attempt by MaxWait. The repro contention_test.go:39-60 passes in green-1-1." },
+    { "id": "f-b607755a1c03", "state": "resolved", "evidence": "internal/research/ratelimit/limiter_test.go:132 no longer carries the inline comment. The ledger repro command (rg -n '//' internal/research/ratelimit -g '*_test.go' | rg -v '// (EN|RU):|https?://') matches only string literals at comments_bilingual_test.go:34-44." },
+    { "id": "f-cf6475d92d48", "state": "still-present", "evidence": "internal/research/ratelimit/tracker.go:162-165 still insert one usage_session row per session, day and provider. rg -i 'delete from usage' over internal/ finds nothing. ACCEPTED." },
+    { "id": "f-ea7d71dc2281", "state": "resolved", "evidence": "internal/research/ratelimit/command.go:102 writes escapeControl(encoded), and escapeControl (150-160) rewrites U+007F and U+0080-U+009F as \\u00xx." }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "A limit entry whose id matches no registered provider is silently ignored",
+      "claim": "Resolve accepts any key under research.limits, and the limiter looks up limits by the exact id of the attempting provider. So an entry whose id matches no registered provider (a typo, a case difference, a guessed adapter id) is never applied and nothing reports it. The provider it was meant for runs with its default limit, or with no limit at all when it has no default.",
+      "trigger": "The plan tells users to add OpenAlex through research.limits (vc-01-plan.md:146). A user writes `research: {providers: [openalex], limits: {open-alex: {rate: 10, interval_seconds: 1}}}`, but the adapter registers the id `openalex`. clodus starts with no error and no warning. Every openalex attempt reaches admit with id `openalex`, finds no limit (limiter.go:138-140) and is only counted, so bursts of paper-search calls reach OpenAlex unthrottled. Expected: the unmatched id `open-alex` is reported at startup.",
+      "impact": "The developer believes a free API is throttled when it is not. That is the ban and throttle risk the story exists to prevent (free-api-rate-limits.md:18). The only trace is in the usage report: an `open-alex` row with the configured rate and 0 requests, next to an `openalex` row with counts and `rate: null` (usage.go:71-73). The issue is limited to configuration mistakes. It would be raised if the default ids (arxiv, github, deepwiki, context7) turn out not to match the adapter ids at integration (vc-01-plan.md:135-136), because the defaults would then go unused in the same silent way.",
+      "location": { "file": "internal/research/ratelimit/limits.go", "line_start": 48, "line_end": 63, "symbol": "Resolve", "snippet": "for _, id := range sortedIDs(settings.Limits) {" },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/limits.go:46-81", "role": "source", "note": "Every key of settings.Limits becomes a limit. validate checks only the values, never the id." },
+        { "ref": "internal/research/ratelimit/limiter.go:138-141", "role": "sink", "note": "The limit is looked up by the exact id of the attempting provider. On a miss the attempt goes to Admit(ctx, id, 0): counted, never limited." },
+        { "ref": "internal/research/ratelimit/usage.go:71-73", "role": "source", "note": "The only visible trace: one report row per configured id." },
+        { "ref": "internal/research/provider/registry.go:174-176", "role": "source", "note": "List returns every registered provider id. The registry is already in the graph (NewReporter takes it)." },
+        { "ref": "internal/research/provider/registry.go:111-114", "role": "rule", "note": "Precedent: an unknown research.order key is rejected at startup naming the key." },
+        { "ref": "internal/research/ratelimit/module.go:35", "role": "missing-guard", "note": "Guard snippet (constructor also takes reg *provider.Registry, s rconfig.Settings, log *slog.Logger): known := map[string]bool{}; for _, e := range reg.List() { known[e.Descriptor.ID] = true }; for _, id := range sortedIDs(s.Limits) { if !known[id] { return nil, fmt.Errorf(\"research.limits: unknown provider %q: %w\", id, ErrInvalidLimit) } } (or log.Warn(\"research limit for unknown provider\", slog.String(\"provider\", id)) if a warning is chosen)" },
+        { "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:146", "role": "spec", "note": "OpenAlex and Crossref are dropped from the first release ... (a user adds them through `research.limits`)" },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:18", "role": "spec", "note": "So that free APIs never ban or throttle the toolkit" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "free-api-rate-limits#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestModule_LimitOfUnregisteredProviderIDIsNotSilentlyIgnored(t *testing.T) {\n\tsettings := testutil.Settings(\"a\", \"b\")\n\t// EN: meant for provider \"a\"; the id differs in case.\n\t// RU: предназначено для провайдера \"a\"; id отличается регистром.\n\tsettings.Limits = map[string]rconfig.LimitSettings{\"A\": {Rate: 1, IntervalSeconds: 60}}\n\tvar limiter *ratelimit.Limiter\n\tapp := fx.New(usageGraph(t, fx.Supply(settings), fx.Populate(&limiter))...)\n\n\t// current code: app.Err() is nil and attempts of \"a\" are admitted without a limit\n\trequire.Error(t, app.Err(), \"a limit whose id matches no registered provider is reported at startup\")\n\tassert.Contains(t, app.Err().Error(), `\"A\"`)\n}"
+      },
+      "recommendation": "Report a user limit entry whose id is not a registered provider id when the limiter is built. Either reject it with an error naming the id, as the registry does for unknown research.order keys, or log a warning naming it. Leave the default entries out of the startup check, and check them against the adapter ids in an integration test once the adapters exist.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the default provider ids arxiv, github, deepwiki and context7 (defaults.go:27-46) match the adapter ids of the keyless providers bolt? The bench adapters use github-search (bench/search/internal/provider/rest.go:387). If an id differs, its default limit never applies (see the unhandled-branch finding).",
+      "why_unresolved": "No production provider adapter is in the reviewed tree. vc-01-plan.md:135-136 defers the check to CP-C."
+    },
+    {
+      "question": "Will the guard decorator run before the limiter, as PC-1 requires? The order is set by sequence.Add at the AsDecorator call (router/decorator.go:64), and ratelimit makes that call during package-level initialization of ratelimit.Module (ratelimit/module.go:30-38). So the order follows Go package initialization order, not the order of modules in research.Module. In the guard bolt commit e33a57b the guard registers in internal/research/guard/module.go:742. Its internal imports are a subset of ratelimit's transitive imports, and its import path sorts first, so under go 1.27 (go.mod:3) it should initialize first and the order should hold. A package rename or a new import could flip it silently.",
+      "why_unresolved": "The guard package is not in the reviewed tree, so the merged initialization order cannot be observed. The question also concerns the router's ordering mechanism (routing bolt), not code this bolt changed."
+    }
+  ]
+}

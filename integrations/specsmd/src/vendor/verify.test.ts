@@ -69,9 +69,9 @@ describe("verify: pristine integrity (exit 5)", () => {
   it("names a pristine file with one changed byte (sha256 and tree id mismatch)", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
     ws.write(
-      "vendor/specsmd/aidlc/skills/outro.md",
+      "third_party/specsmd/aidlc/skills/outro.md",
       ws
-        .read("vendor/specsmd/aidlc/skills/outro.md")
+        .read("third_party/specsmd/aidlc/skills/outro.md")
         .replace("Summarize", "Summarise"),
     );
     const report = await verify(opts(ws.root));
@@ -85,8 +85,8 @@ describe("verify: pristine integrity (exit 5)", () => {
 
   it("reports a missing and an extra pristine file", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    unlinkSync(join(ws.root, "vendor/specsmd/aidlc/README.md"));
-    writeFileSync(join(ws.root, "vendor/specsmd/aidlc/extra.md"), "x\n");
+    unlinkSync(join(ws.root, "third_party/specsmd/aidlc/README.md"));
+    writeFileSync(join(ws.root, "third_party/specsmd/aidlc/extra.md"), "x\n");
     const report = await verify(opts(ws.root));
     expect(report.exit).toBe(5);
     expect(report.pristine.mismatches).toEqual(
@@ -99,7 +99,10 @@ describe("verify: pristine integrity (exit 5)", () => {
 
   it("reports a mode change", async () => {
     const ws = createWorkspace();
-    chmodSync(join(ws.root, "vendor/specsmd/aidlc/scripts/run.cjs"), 0o755);
+    chmodSync(
+      join(ws.root, "third_party/specsmd/aidlc/scripts/run.cjs"),
+      0o755,
+    );
     const report = await verify(opts(ws.root));
     expect(report.exit).toBe(5);
     expect(report.pristine.mismatches).toEqual([
@@ -114,7 +117,7 @@ describe("verify: pristine integrity (exit 5)", () => {
 
   it("checks the work tree content, not HEAD", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    const path = "vendor/specsmd/aidlc/skills/outro.md";
+    const path = "third_party/specsmd/aidlc/skills/outro.md";
     const original = ws.read(path);
     ws.write(path, `${original}tampered\n`);
     gitSync(ws.root, "commit", "-q", "-am", "tamper");
@@ -125,7 +128,7 @@ describe("verify: pristine integrity (exit 5)", () => {
 
   it("does not look at targets when the pristine copy is broken", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    ws.write("vendor/specsmd/aidlc/README.md", "changed\n");
+    ws.write("third_party/specsmd/aidlc/README.md", "changed\n");
     ws.write(".specsmd/aidlc/skills/outro.md", "drifted\n");
     const report = await verify(opts(ws.root));
     expect(report.exit).toBe(5);
@@ -134,22 +137,22 @@ describe("verify: pristine integrity (exit 5)", () => {
 
   it("throws a provenance error naming the path when the manifest is missing", async () => {
     const ws = createWorkspace();
-    rmSync(join(ws.root, "vendor/specsmd/UPSTREAM.yaml"));
+    rmSync(join(ws.root, "third_party/specsmd/UPSTREAM.yaml"));
     await expect(verify(opts(ws.root))).rejects.toThrow(ProvenanceError);
     await expect(verify(opts(ws.root))).rejects.toThrow(
-      /vendor\/specsmd\/UPSTREAM\.yaml/,
+      /third_party\/specsmd\/UPSTREAM\.yaml/,
     );
   });
 
   it("throws for a manifest that violates the validation rules", async () => {
     const ws = createWorkspace();
     const manifest = ws
-      .read("vendor/specsmd/UPSTREAM.yaml")
+      .read("third_party/specsmd/UPSTREAM.yaml")
       .replace(
         /mapping:[\s\S]*?\npatches:/,
         `mapping:\n  - from: "commands/{name}.md"\n    to: [".c/{name}.md"]\npatches:`,
       );
-    ws.write("vendor/specsmd/UPSTREAM.yaml", manifest);
+    ws.write("third_party/specsmd/UPSTREAM.yaml", manifest);
     await expect(verify(opts(ws.root))).rejects.toThrow(
       /not covered by the mapping/,
     );
@@ -218,7 +221,7 @@ describe("verify: drift (exit 4)", () => {
 
   it("names the patch id when a patch context no longer matches its base", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    const path = "vendor/specsmd/patches/symbolic-ids.patch";
+    const path = "third_party/specsmd/patches/symbolic-ids.patch";
     ws.write(
       path,
       ws
@@ -244,11 +247,11 @@ describe("verify: drift (exit 4)", () => {
 
   it("names the patch id when base_sha256 does not match the state it applies to", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    const manifest = ws.read("vendor/specsmd/UPSTREAM.yaml");
+    const manifest = ws.read("third_party/specsmd/UPSTREAM.yaml");
     const base =
       ws.patches[1]?.base[".claude/agents/specsmd-alpha-role.md"] ?? "";
     ws.write(
-      "vendor/specsmd/UPSTREAM.yaml",
+      "third_party/specsmd/UPSTREAM.yaml",
       replaceInPatchEntry(manifest, "stale-paths", base, "f".repeat(64)),
     );
     const report = await verify(opts(ws.root));
@@ -260,11 +263,11 @@ describe("verify: drift (exit 4)", () => {
 
   it("fails a patch whose result_sha256 differs from the applied result", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    const manifest = ws.read("vendor/specsmd/UPSTREAM.yaml");
+    const manifest = ws.read("third_party/specsmd/UPSTREAM.yaml");
     const result =
       ws.patches[0]?.result[".specsmd/aidlc/memory-bank.yaml"] ?? "";
     ws.write(
-      "vendor/specsmd/UPSTREAM.yaml",
+      "third_party/specsmd/UPSTREAM.yaml",
       replaceInPatchEntry(manifest, "symbolic-ids", result, "f".repeat(64)),
     );
     const report = await verify(opts(ws.root));
@@ -274,7 +277,7 @@ describe("verify: drift (exit 4)", () => {
 
   it("reports a missing patch file as a manifest problem (exit 5 via throw)", async () => {
     const ws = createWorkspace({ patches: ALL_PATCHES });
-    unlinkSync(join(ws.root, "vendor/specsmd/patches/stale-paths.patch"));
+    unlinkSync(join(ws.root, "third_party/specsmd/patches/stale-paths.patch"));
     await expect(verify(opts(ws.root))).rejects.toThrow(/stale-paths\.patch/);
   });
 });
@@ -342,7 +345,7 @@ describe("verify: warnings", () => {
 describe("verify: locking", () => {
   it("waits for the lock and fails with a timeout when it stays taken", async () => {
     const ws = createWorkspace();
-    await withLock(join(ws.root, "vendor/specsmd"), async () => {
+    await withLock(join(ws.root, "third_party/specsmd"), async () => {
       await expect(
         verify({
           root: ws.root,

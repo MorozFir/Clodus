@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-173e052f6478",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/secrets/secrets.go:131-135",
+      "note": "getBounded returns ctx.Err() when the keychain lookup outlasts the context"
+    },
+    {
+      "ref": "internal/secrets/secrets.go:108-109",
+      "note": "a context error is wrapped and returned, not mapped to ErrNotFound; an empty name returns ErrEmptyName at 94-95"
+    },
+    {
+      "ref": "internal/research/provider/registry.go:77",
+      "note": "NewRegistry bounds resolution with the 10 s resolveTimeout"
+    },
+    {
+      "ref": "internal/research/provider/registry.go:128-132",
+      "note": "only ErrNotFound disables the provider; every other error is returned"
+    },
+    {
+      "ref": "internal/research/provider/registry.go:106-109",
+      "note": "the returned error aborts NewStaticRegistry instead of setting ReasonNoCredential"
+    },
+    {
+      "ref": "internal/research/router/router.go:133",
+      "note": "Router depends on *provider.Registry"
+    },
+    {
+      "ref": "internal/research/tools/service.go:136",
+      "note": "Service depends on *router.Router"
+    },
+    {
+      "ref": "internal/app/app.go:73",
+      "note": "openStorage now requires *tools.Service, so every storage command constructs the registry"
+    },
+    {
+      "ref": "internal/app/app.go:104-111",
+      "note": "a construction error of the storage graph fails startup of the command"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-port-and-registry.md:25",
+      "note": "AC-3: a keyed provider whose credential does not resolve is disabled with reason no-credential"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md:214",
+      "note": "plan chose propagation of non-NotFound resolver errors"
+    }
+  ],
+  "rationale": "The claim turns on whether a non-NotFound resolver error, such as the context deadline from a blocking keychain, disables one provider or aborts the registry and with it every storage command. secrets.go:131-135 and 108-109 return the deadline as a wrapped context error, registry.go:128-132 and 106-109 return it from NewStaticRegistry, and app.go:73 makes every storage command depend on tools.Service -> Router -> Registry, so startup fails at app.go:104-111. The mechanism holds as stated and departs from AC-3 (provider-port-and-registry.md:25) for a credential that does not resolve, although the plan (vc-01-plan.md:214) chose propagation and no keyed provider is registered through AsProvider in this tree yet, so the harm stays latent and the reported low severity fits."
+}
