@@ -3,7 +3,7 @@ id: research-installer-setup
 unit: research-installer
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - install-script-bootstrap
   - self-hosted-services-selection
@@ -11,9 +11,9 @@ stories:
   - client-registration
   - non-interactive-setup
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-16T12:00:00.000Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - researcher-agent-definition
@@ -41,6 +41,31 @@ owned_paths:
   - deploy/searxng/**
 verification:
   profile: go
+  loop: { max_rounds: 4, max_extra_rounds: 2 }
+  production_globs:
+    - internal/setup/**/*.go
+    - internal/research/config/config.go
+    - internal/research/module.go
+    - internal/research/fetch/backends/searxng.go
+    - internal/app/app.go
+  stub_files:
+    - internal/setup/answers.go
+    - internal/setup/catalog.go
+    - internal/setup/env.go
+    - internal/setup/prompt.go
+    - internal/setup/configfile.go
+    - internal/setup/services.go
+    - internal/setup/credentials.go
+    - internal/setup/clients.go
+    - internal/setup/codextoml.go
+    - internal/setup/apply.go
+    - internal/setup/check.go
+    - internal/setup/command.go
+    - internal/setup/module.go
+    - internal/research/config/config.go
+    - internal/research/module.go
+    - internal/research/fetch/backends/searxng.go
+    - internal/app/app.go
 ---
 
 # Bolt: research-installer-setup
