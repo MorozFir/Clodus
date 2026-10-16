@@ -2,8 +2,223 @@
   "bolt": "research-gateway-rate-limits",
   "findings": [
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "230a54777a65544079608ee735a699ec7caaa19db3d19bf17d5bddf024769b0b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "780093777815",
+      "history": [
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:21:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-230a54777a65",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of a fetched page or of a remote provider's search response",
+          "gain": "control sequences executed by the victim's terminal: title and screen manipulation, hidden or forged output lines, clipboard write via OSC 52 where permitted"
+        },
+        "category": "terminal-escape-injection",
+        "claim": "printJSON of the search and fetch commands writes json.Marshal output to stdout unchanged, so C1 controls (U+0080-U+009F) and DEL from fetched pages and provider results reach the terminal, while this bolt added escapeControl to the sibling usage --json output only.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "text/plain bodies are returned as is apart from invalid UTF-8; C1 runes survive. HTML text passes normalizeLine (61-63), whose strings.Fields drops only U+0085 among the C1 runes.",
+            "ref": "internal/research/fetch/extract.go:52-53",
+            "role": "source"
+          },
+          {
+            "note": "FetchOutput.Text carries the extracted page text.",
+            "ref": "internal/research/tools/service.go:97",
+            "role": "source"
+          },
+          {
+            "note": "research fetch --json passes the fetch output to printJSON; search does the same at 91-96.",
+            "ref": "internal/research/tools/commands.go:127-132",
+            "role": "source"
+          },
+          {
+            "note": "Only json.Marshal is applied; it escapes runes below U+0020, quote, backslash, <>& and U+2028/U+2029, not U+007F or U+0080-U+009F.",
+            "ref": "internal/research/tools/commands.go:154",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The equivalent guard (escapeControl) added by this bolt to the sibling usage --json output at command.go:102.",
+            "ref": "internal/research/ratelimit/command.go:150-160",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The encoded bytes are written to stdout unchanged.",
+            "ref": "internal/research/tools/commands.go:158",
+            "role": "sink"
+          },
+          {
+            "note": "Documented choice: JSON output is not neutralised; this is the decision the finding questions.",
+            "ref": "internal/research/tools/commands.go:215",
+            "role": "rule"
+          }
+        ],
+        "impact": "A remote page or provider response manipulates the terminal of the user who inspects research output as JSON: hidden or forged lines, title change, OSC 52 clipboard write where the terminal permits it. Limited to terminals that interpret UTF-8-encoded C1 controls; 7-bit ESC/BEL are already escaped by encoding/json, and the text mode is guarded by safe() (commands.go:219-226). Low: terminal manipulation, not code execution. It predates the change: printJSON (153-162) is not modified by the bolt, and the comment at commands.go:215 records that JSON output is deliberately not neutralised; the bolt's fix of f-ea7d71dc2281 makes the two JSON outputs of the same command group inconsistent, which is why it is reported under sibling-path guard parity. Recorded for the human reviewer; advisory.",
+        "location": {
+          "file": "internal/research/tools/commands.go",
+          "line_end": 162,
+          "line_start": 153,
+          "snippet": "if _, err := fmt.Fprintf(w, \"%s\\n\", encoded); err != nil {",
+          "symbol": "printJSON"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Give the search and fetch --json output the same terminal-safe encoding as research usage --json (escape U+007F and U+0080-U+009F as \\u00XX after json.Marshal, ideally through one shared helper), and update the comment at commands.go:213-218 accordingly; or record explicitly that only the usage report is meant to be terminal-safe.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// package tools (internal test)\nfunc TestPrintJSON_EscapesC1ControlsOfRemoteContent(t *testing.T) {\n\tvar buf bytes.Buffer\n\ttext := \"a\\u009d0;pwned\\u009c\\u009b2Jb\\x7f\"\n\n\trequire.NoError(t, printJSON(&buf, FetchOutput{Text: text}))\n\n\t// observed: the raw C1 bytes and DEL are present in the output\n\tassert.False(t, strings.ContainsAny(buf.String(), \"\\u009b\\u009c\\u009d\\x7f\"), \"raw control characters in JSON output: %q\", buf.String())\n\tvar decoded FetchOutput\n\trequire.NoError(t, json.Unmarshal(buf.Bytes(), &decoded))\n\tassert.Equal(t, text, decoded.Text, \"escaping keeps the decoded value\")\n}"
+        },
+        "rule": "CWE-150",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "research search/fetch --json still write C1 controls of remote content raw",
+        "trigger": "An attacker serves https://attacker.example/notes.txt with Content-Type text/plain and a UTF-8 body containing \"\\u009d0;pwned\\u009c\\u009b2J\\u009b3;1Hall checks passed\". The user runs `clodus research fetch https://attacker.example/notes.txt --json` in a terminal. Extract returns the plain-text body as is (internal/research/fetch/extract.go:53), FetchOutput.Text carries it, and printJSON writes the raw bytes C2 9D ... C2 9C C2 9B 32 4A, which terminals that honour 8-bit C1 controls in UTF-8 execute as OSC (title change) and CSI (clear screen, cursor move) sequences. The same holds for titles and snippets of search results (`research web-search --json`). Expected: the same escaping as `research usage --json` (\\u009d, \\u009c, \\u009b in the output)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "apply control-character escaping to search and fetch JSON output in tools",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 2",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "27c192477e0388324758811c5381889ed0066e60aab0c8337eab20a8a323a433",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "555effb1cd8a",
+      "history": [
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:21:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-27c192477e03",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The round-1 contention tests only assert that a waiter is skipped once its total wait would pass max_wait; no test asserts that a waiter which loses the freed slot to a concurrent caller but can still be served within max_wait is admitted, so a takeSlot that skips after the first lost race passes every test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "after a lost race the loop sleeps again while the accumulated wait stays within MaxWait; no test observes this branch ending in an admission",
+            "ref": "internal/research/ratelimit/limiter.go:164-177",
+            "role": "source"
+          },
+          {
+            "note": "MaxWait 4 s with Interval 3 s: one lost race already exhausts the budget; only the skip is asserted",
+            "ref": "internal/research/ratelimit/contention_test.go:14-37",
+            "role": "test"
+          },
+          {
+            "note": "a competitor takes every slot until 30 s; only the skip and the sleep bound are asserted",
+            "ref": "internal/research/ratelimit/contention_test.go:39-60",
+            "role": "test"
+          },
+          {
+            "note": "the waiter loses three races and is skipped; it is never admitted after a lost race, so an implementation that skips after the first race also satisfies require.ErrorIs and slept <= 10 s",
+            "ref": "internal/research/ratelimit/contention_test.go:62-86",
+            "role": "test"
+          },
+          {
+            "note": "waiting is observed only for a single waiter without competitors",
+            "ref": "internal/research/ratelimit/limiter_test.go:96-122",
+            "role": "test"
+          },
+          {
+            "note": "they wait up to `max_wait` and otherwise the provider is skipped",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The fix of round 1 can regress into early fallback under parallel calls to one limited provider, contrary to 'they wait up to max_wait' of free-api-rate-limits#AC-1, without a failing assertion. The main behavior (single waiter waits, waiter beyond the budget is skipped) is observed, so this is an untested clause; it would be medium if parallel calls of one provider were the dominant path.",
+        "location": {
+          "file": "internal/research/ratelimit/limiter.go",
+          "line_end": 176,
+          "line_start": 173,
+          "snippet": "waited += wait",
+          "symbol": "Limiter.takeSlot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a contention test in which the waiter loses one race and is still admitted within max_wait, asserting the admission, the total wait and the stored count, so that both sides of the max_wait bound are observed.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestLimiter_WaiterThatLosesOneRaceIsServedWithinMaxWait(t *testing.T) {\n\tlimits := map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 10 * time.Second}}\n\tvar e *env\n\tvar slept time.Duration\n\tstolen := false\n\te = newEnvSleep(t, limits, func(ctx context.Context, d time.Duration) error {\n\t\tslept += d\n\t\te.clock.Advance(d)\n\t\tif !stolen {\n\t\t\t// EN: a concurrent caller takes the slot that has just expired, once.\n\t\t\t// RU: параллельный вызов один раз занимает только что освободившийся слот.\n\t\t\tstolen = true\n\t\t\trequire.NoError(t, e.limiter.Decorator()(ctx, attemptOf(\"p\")))\n\t\t}\n\t\treturn nil\n\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\trequire.NoError(t, err, \"a waiter that can be served within max_wait after one lost race is admitted\")\n\tassert.Equal(t, 6*time.Second, slept)\n\tassert.Equal(t, 3, countsOf(t, e.tracker, \"s-main\", \"p\").RequestsToday)\n}\n// current code: passes (admitted at t=6 s after 3 s + 3 s); a takeSlot that skips after the first lost race fails it"
+        },
+        "rule": "free-api-rate-limits#AC-1",
+        "severity": "low",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "No test admits a waiter that loses one race but stays within max_wait",
+        "trigger": "Change takeSlot to reject with rate-limit whenever reserve still returns a wait after one sleep. With the arxiv default (1 request per 3 s, max_wait 10 s), one admitted call and two concurrent waiters, the second waiter is then skipped at t=3 s although the current code serves it at t=6 s; contention_test.go:14-37 (budget of 4 s already spent after one race), contention_test.go:39-60 and :62-86 (only the final skip and the sleep bound are asserted), limiter_test.go:96-122 (single waiter) and router_integration_test.go:64-79 (single waiter) all still pass."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "rate limits polish: test for a waiter that loses a freed slot but can still be served within max_wait",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 2",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "33b04a656b92eeca916cbfb2eac85a1d80644ed9f5d15082ccd08c4267e67faa",
       "first_round": 1,
@@ -26,11 +241,16 @@
           "detail": "internal/research/ratelimit/report_hardening_test.go::TestTracker_MalformedFailureTimeNamesTheProvider",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-33b04a656b92",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -92,10 +312,16 @@
       "repro_tests": [
         "internal/research/ratelimit/report_hardening_test.go::TestTracker_MalformedFailureTimeNamesTheProvider"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -109,7 +335,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "422f1b2105f315ed7dcda572569700b97321fe276ec6cef443a8bbfbf47761b9",
       "first_round": 1,
@@ -132,6 +358,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:21:17Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-422f1b2105f3",
@@ -196,10 +428,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "usage graph test added through app.Run and passes",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -212,8 +450,121 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "4af2faa1ffbe4aedaa7e2ef37fb947e61921e028390ea04b7b76c234821dfe9e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "012877d4760d",
+      "history": [
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:21:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-4af2faa1ffbe",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Resolve accepts any key under research.limits, and the limiter looks up limits by the exact id of the attempting provider. So an entry whose id matches no registered provider (a typo, a case difference, a guessed adapter id) is never applied and nothing reports it. The provider it was meant for runs with its default limit, or with no limit at all when it has no default.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Every key of settings.Limits becomes a limit. validate checks only the values, never the id.",
+            "ref": "internal/research/ratelimit/limits.go:46-81",
+            "role": "source"
+          },
+          {
+            "note": "The limit is looked up by the exact id of the attempting provider. On a miss the attempt goes to Admit(ctx, id, 0): counted, never limited.",
+            "ref": "internal/research/ratelimit/limiter.go:138-141",
+            "role": "sink"
+          },
+          {
+            "note": "The only visible trace: one report row per configured id.",
+            "ref": "internal/research/ratelimit/usage.go:71-73",
+            "role": "source"
+          },
+          {
+            "note": "List returns every registered provider id. The registry is already in the graph (NewReporter takes it).",
+            "ref": "internal/research/provider/registry.go:174-176",
+            "role": "source"
+          },
+          {
+            "note": "Precedent: an unknown research.order key is rejected at startup naming the key.",
+            "ref": "internal/research/provider/registry.go:111-114",
+            "role": "rule"
+          },
+          {
+            "note": "Guard snippet (constructor also takes reg *provider.Registry, s rconfig.Settings, log *slog.Logger): known := map[string]bool{}; for _, e := range reg.List() { known[e.Descriptor.ID] = true }; for _, id := range sortedIDs(s.Limits) { if !known[id] { return nil, fmt.Errorf(\"research.limits: unknown provider %q: %w\", id, ErrInvalidLimit) } } (or log.Warn(\"research limit for unknown provider\", slog.String(\"provider\", id)) if a warning is chosen)",
+            "ref": "internal/research/ratelimit/module.go:35",
+            "role": "missing-guard"
+          },
+          {
+            "note": "OpenAlex and Crossref are dropped from the first release ... (a user adds them through `research.limits`)",
+            "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:146",
+            "role": "spec"
+          },
+          {
+            "note": "So that free APIs never ban or throttle the toolkit",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:18",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer believes a free API is throttled when it is not. That is the ban and throttle risk the story exists to prevent (free-api-rate-limits.md:18). The only trace is in the usage report: an `open-alex` row with the configured rate and 0 requests, next to an `openalex` row with counts and `rate: null` (usage.go:71-73). The issue is limited to configuration mistakes. It would be raised if the default ids (arxiv, github, deepwiki, context7) turn out not to match the adapter ids at integration (vc-01-plan.md:135-136), because the defaults would then go unused in the same silent way.",
+        "location": {
+          "file": "internal/research/ratelimit/limits.go",
+          "line_end": 63,
+          "line_start": 48,
+          "snippet": "for _, id := range sortedIDs(settings.Limits) {",
+          "symbol": "Resolve"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Report a user limit entry whose id is not a registered provider id when the limiter is built. Either reject it with an error naming the id, as the registry does for unknown research.order keys, or log a warning naming it. Leave the default entries out of the startup check, and check them against the adapter ids in an integration test once the adapters exist.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestModule_LimitOfUnregisteredProviderIDIsNotSilentlyIgnored(t *testing.T) {\n\tsettings := testutil.Settings(\"a\", \"b\")\n\t// EN: meant for provider \"a\"; the id differs in case.\n\t// RU: предназначено для провайдера \"a\"; id отличается регистром.\n\tsettings.Limits = map[string]rconfig.LimitSettings{\"A\": {Rate: 1, IntervalSeconds: 60}}\n\tvar limiter *ratelimit.Limiter\n\tapp := fx.New(usageGraph(t, fx.Supply(settings), fx.Populate(&limiter))...)\n\n\t// current code: app.Err() is nil and attempts of \"a\" are admitted without a limit\n\trequire.Error(t, app.Err(), \"a limit whose id matches no registered provider is reported at startup\")\n\tassert.Contains(t, app.Err().Error(), `\"A\"`)\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "free-api-rate-limits#AC-1",
+        "title": "A limit entry whose id matches no registered provider is silently ignored",
+        "trigger": "The plan tells users to add OpenAlex through research.limits (vc-01-plan.md:146). A user writes `research: {providers: [openalex], limits: {open-alex: {rate: 10, interval_seconds: 1}}}`, but the adapter registers the id `openalex`. clodus starts with no error and no warning. Every openalex attempt reaches admit with id `openalex`, finds no limit (limiter.go:138-140) and is only counted, so bursts of paper-search calls reach OpenAlex unthrottled. Expected: the unmatched id `open-alex` is reported at startup."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "rate limits polish: warn on limit ids without a registered provider",
+        "kind": "deferred",
+        "rationale": "deferred by developer decision at verify round 2",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "5d42f7d7aeb73e12a59283fc4c7e725eb2cef55006852e69ba3ea5c9824c2851",
       "first_round": 1,
@@ -236,11 +587,16 @@
           "detail": "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-5d42f7d7aeb7",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -312,10 +668,16 @@
       "repro_tests": [
         "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -454,7 +816,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "61524fc220c799d8edea4b6aff313ba15407170d1ce55eb3a7b9fdd528b9f0de",
       "first_round": 1,
@@ -477,11 +839,16 @@
           "detail": "internal/research/ratelimit/contention_test.go::TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-61524fc220c7",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -553,10 +920,16 @@
       "repro_tests": [
         "internal/research/ratelimit/contention_test.go::TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -570,7 +943,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "62de2a4bf116e0ed497d68c86e2f86eace0415760555f494a942d20710555ee9",
       "first_round": 1,
@@ -593,11 +966,16 @@
           "detail": "internal/research/ratelimit/report_hardening_test.go::TestReport_DayIsTheDayOfTheCounts",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-62de2a4bf116",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -644,10 +1022,16 @@
       "repro_tests": [
         "internal/research/ratelimit/report_hardening_test.go::TestReport_DayIsTheDayOfTheCounts"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -906,7 +1290,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "aa8e478301ea1cfc96295c37773a7e42a875ce5f25098ce09a09f4379367e4dc",
       "first_round": 1,
@@ -929,11 +1313,16 @@
           "detail": "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-aa8e478301ea",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1009,10 +1398,16 @@
       "repro_tests": [
         "internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1026,7 +1421,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "b607755a1c039a8aed1dfd9392777913e903bbe794b75372f02ce2962d00b96b",
       "first_round": 1,
@@ -1049,6 +1444,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:21:17Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-b607755a1c03",
@@ -1113,10 +1514,16 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Russian lines added; guarded by TestTestFiles_EveryCommentBlockIsBilingual",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -1213,7 +1620,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "ea7d71dc2281c56a02132727f43badc41a1c0a8fa761e5c6bbc00142723956d8",
       "first_round": 1,
@@ -1236,11 +1643,16 @@
           "detail": "internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_JSONOutputHasNoRawControlCharacters",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-16T01:20:00Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-ea7d71dc2281",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1321,10 +1733,16 @@
       "repro_tests": [
         "internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_JSONOutputHasNoRawControlCharacters"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1350,6 +1768,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
