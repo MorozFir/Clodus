@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-observer-wiring",
+  "round": 1,
+  "finding": "f-81e67b54631a",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/research/ratelimit/observer.go:28-30",
+      "role": "sink"
+    },
+    {
+      "ref": "internal/research/router/router.go:278-285",
+      "role": "rule"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-observer-wiring/vc-01-plan.md:68-69",
+      "role": "rule"
+    }
+  ],
+  "rationale": "The claim turns on whether returning the storage error from the observer, which ends the routed call, is a defect. The code does as reported (observer.go:28-30 returns the wrapped error, router.go:278-285 and tryProvider stop on it), but plan decision 1 (vc-01-plan.md:68-69) chooses exactly this behavior, fails the call like the audit observer, and says that a stats write follows Admit of the same attempt, so a state.db that fails here has already stopped the attempt earlier. The finding cites no spec_ref, only a general error-handling standard, and the approved decision plus its locked test PC-4 (TestLimiterObserver_StorageErrorIsReturnedWrapped) make the behavior required rather than a defect. Changing it is a design choice for a new decision, not a defect of this bolt."
+}

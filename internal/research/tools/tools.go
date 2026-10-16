@@ -202,7 +202,7 @@ func toolOptions() []fx.Option {
 // EN: Module is the fx module of the research tools and commands.
 // RU: Module - fx-модуль инструментов и команд исследований.
 var Module = fx.Module("research-tools",
-	fx.Provide(NewSource, NewServiceFromParams),
+	fx.Provide(NewSource, NewSessionID, NewServiceFromParams),
 	cli.AsCommand(NewCommandFromSource),
 	fx.Options(toolOptions()...),
 )

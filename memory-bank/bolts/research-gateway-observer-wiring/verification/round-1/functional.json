@@ -1,0 +1,108 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-observer-wiring",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "47aa74ce6dac50a8b0883a0a1ee5c058e3018820",
+  "reviewed_tree": "189dce7d7ce8fb4b2bad68cd10c5bdcb9d0e07a7",
+  "coverage": [
+    {"file": "internal/research/ratelimit/module.go", "verdict": "reviewed", "note": "observer registration and tracker constructor with optional session"},
+    {"file": "internal/research/ratelimit/observer.go", "verdict": "reviewed", "note": "skips empty and cancelled reasons, detached bounded write, wrapped error"},
+    {"file": "internal/research/ratelimit/command.go", "verdict": "reviewed", "note": "resetFlags is not in the plan"},
+    {"file": "internal/research/tools/session.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "optional Session input"},
+    {"file": "internal/research/tools/tools.go", "verdict": "reviewed", "note": "Module provides NewSessionID"},
+    {"file": "internal/research/observer_wiring_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/ratelimit/observer_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/ratelimit/session_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/tools/session_test.go", "verdict": "reviewed", "note": ""},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/vc-01-plan.md", "verdict": "skipped", "note": "bolt artifact, read as the criteria source"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/vc-02-test-plan.md", "verdict": "skipped", "note": "bolt artifact, read as the traceability source"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/vc-03-implementation-notes.md", "verdict": "skipped", "note": "bolt artifact, read for the claims check"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate output"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate output"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate output"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/verification/state.json", "verdict": "skipped", "note": "gate state"},
+    {"file": "memory-bank/bolts/research-gateway-observer-wiring/verification/test-lock.json", "verdict": "skipped", "note": "gate state"}
+  ],
+  "ac_verdicts": [
+    {"ref": "provider-usage-report#AC-1", "verdict": "compliant", "evidence": ["internal/research/ratelimit/module.go:60", "internal/research/ratelimit/observer.go:23", "internal/research/ratelimit/module.go:27", "internal/research/observer_wiring_test.go:87", "internal/research/observer_wiring_test.go:202", "internal/research/ratelimit/session_test.go:91"]},
+    {"ref": "free-api-rate-limits#AC-1", "verdict": "needs_human_verification", "evidence": ["internal/research/ratelimit/observer_test.go:52", "vc-02-test-plan.md traceability: only reason visibility is mapped; wait/skip behavior is covered by earlier-bolt suites"]},
+    {"ref": "free-api-rate-limits#AC-2", "verdict": "needs_human_verification", "evidence": ["internal/research/ratelimit/observer_test.go:52", "vc-02-test-plan.md traceability: only reason visibility is mapped; persistence is covered by earlier-bolt suites"]},
+    {"ref": "free-api-rate-limits#AC-3", "verdict": "needs_human_verification", "evidence": ["vc-02-test-plan.md traceability: manual entry, behavior unchanged by this bolt"]},
+    {"ref": "free-api-rate-limits#AC-4", "verdict": "needs_human_verification", "evidence": ["vc-02-test-plan.md traceability: manual entry, behavior unchanged by this bolt"]},
+    {"ref": "free-api-rate-limits#EC-1", "verdict": "needs_human_verification", "evidence": ["vc-02-test-plan.md traceability: manual entry, behavior unchanged by this bolt"]},
+    {"ref": "outbound-secret-guard#AC-1", "verdict": "compliant", "evidence": ["internal/research/observer_wiring_test.go:145", "internal/research/observer_wiring_test.go:152", "internal/research/observer_wiring_test.go:157"]},
+    {"ref": "outbound-secret-guard#AC-2", "verdict": "compliant", "evidence": ["internal/research/observer_wiring_test.go:164", "internal/research/observer_wiring_test.go:173"]},
+    {"ref": "outbound-secret-guard#AC-3", "verdict": "needs_human_verification", "evidence": ["internal/research/observer_wiring_test.go:145", "the mapped test routes a search query; no test of this bolt reaches the fetch path"]},
+    {"ref": "outbound-secret-guard#EC-1", "verdict": "needs_human_verification", "evidence": ["vc-02-test-plan.md traceability: manual entry, behavior unchanged by this bolt"]},
+    {"ref": "observer-plan#PC-1", "verdict": "compliant", "evidence": ["internal/research/ratelimit/observer.go:23", "internal/research/observer_wiring_test.go:87", "internal/research/observer_wiring_test.go:120", "internal/research/ratelimit/observer_test.go:166"]},
+    {"ref": "observer-plan#PC-2", "verdict": "compliant", "evidence": ["internal/research/ratelimit/module.go:60", "internal/research/observer_wiring_test.go:145", "internal/research/observer_wiring_test.go:164"]},
+    {"ref": "observer-plan#PC-3", "verdict": "compliant", "evidence": ["internal/research/ratelimit/observer_test.go:52", "internal/research/ratelimit/observer_test.go:88"]},
+    {"ref": "observer-plan#PC-4", "verdict": "compliant", "evidence": ["internal/research/ratelimit/observer.go:23", "internal/research/ratelimit/observer.go:26", "internal/research/ratelimit/observer_test.go:113", "internal/research/ratelimit/observer_test.go:136", "internal/research/ratelimit/observer_test.go:151"]},
+    {"ref": "observer-plan#PC-5", "verdict": "compliant", "evidence": ["internal/research/tools/tools.go:205", "internal/research/tools/service.go:220", "internal/research/ratelimit/module.go:27", "internal/research/tools/session_test.go:62", "internal/research/ratelimit/session_test.go:91", "internal/research/ratelimit/session_test.go:162"]},
+    {"ref": "observer-plan#PC-6", "verdict": "compliant", "evidence": ["internal/research/ratelimit/command.go:61", "internal/research/observer_wiring_test.go:202", "internal/research/ratelimit/session_test.go:130", "internal/research/ratelimit/session_test.go:148"]},
+    {"ref": "observer-plan#PC-7", "verdict": "needs_human_verification", "evidence": ["vc-02-test-plan.md traceability: manual entry; green gate green-0-1.json reports pass for the existing suites"]}
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "scope-creep",
+      "rule": "provider-usage-report#AC-1",
+      "title": "usage command resets its flags after each run; not in the plan or any criterion",
+      "claim": "The diff adds resetFlags and a deferred call in the usage command, which changes how repeated runs of one command object behave, although no criterion or plan section asks for it.",
+      "trigger": "A command object executed twice in one process, first with --session X, then without: before the change the second run reused X, now it reports the process session. No test targets this behavior directly; only the wiring test depends on it.",
+      "impact": "Observable behavior of a public command changes outside the plan (the notes list it as a deviation). The effect is limited to repeated runs in one process, and a CLI process runs the command once. Raising condition: other callers rely on flag persistence between runs.",
+      "location": {
+        "file": "internal/research/ratelimit/command.go",
+        "line_start": 60,
+        "line_end": 60,
+        "symbol": "NewUsageCommand",
+        "snippet": "defer resetFlags(cmd)"
+      },
+      "evidence": [
+        {"ref": "internal/research/ratelimit/command.go:91", "role": "source", "note": "resetFlags sets session and json back to defaults"},
+        {"ref": "memory-bank/bolts/research-gateway-observer-wiring/vc-03-implementation-notes.md:30", "role": "spec", "note": "the notes list the change as a deviation from the plan"}
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "provider-usage-report#AC-1",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Have the bolt owner decide whether to keep the reset as a planned part of the usage command, with its own test, or to reset the flags in the test harness only.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "outbound-secret-guard#AC-3",
+      "title": "Fetch-path criterion mapped to a test that routes a search query",
+      "claim": "outbound-secret-guard#AC-3 (a URL with a secret in its query string is rejected when fetched) is mapped to TestWiring_GuardRejectionReasonIsLastFailure, which never calls fetch; free-api-rate-limits#AC-1 and #AC-2 are mapped only to a test of reason recording.",
+      "trigger": "The mapped test sends a search query with a secret through the router; the fetch guard path (tools service) is not exercised by any test of this bolt.",
+      "impact": "The traceability link does not reach the behavior it names. The bolt does not change the fetch path and the earlier guard and rate-limit bolts hold its tests, so the risk is limited to the traceability record.",
+      "location": {
+        "file": "internal/research/observer_wiring_test.go",
+        "line_start": 145,
+        "line_end": 145,
+        "symbol": "TestWiring_GuardRejectionReasonIsLastFailure",
+        "snippet": "func TestWiring_GuardRejectionReasonIsLastFailure(t *testing.T) {"
+      },
+      "evidence": [
+        {"ref": "internal/research/observer_wiring_test.go:150", "role": "test", "note": "routedFailure uses Router.Route with a search query"},
+        {"ref": "memory-bank/bolts/research-gateway-observer-wiring/vc-02-test-plan.md:50", "role": "spec", "note": "the traceability entry of outbound-secret-guard#AC-3"}
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "outbound-secret-guard#AC-3",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Map outbound-secret-guard#AC-3 and the wait/skip and persistence clauses of free-api-rate-limits#AC-1 and #AC-2 to the existing tests of the earlier bolts that observe them, or mark them manual.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Do the existing suites of research-gateway-guard and research-gateway-rate-limits observe free-api-rate-limits#AC-1/#AC-2 and outbound-secret-guard#AC-3 by assertion?", "why_unresolved": "The functional role may only run the mapped tests; the earlier suites were read through the green gate pass (green-0-1.json) and not individually."},
+    {"question": "The notes (Green Gate section) state that no green report was produced, while green-0-1.json exists with status pass; is the notes line stale?", "why_unresolved": "The notes were written before the gate run; no code behavior depends on it."}
+  ]
+}
