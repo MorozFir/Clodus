@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 3 |
+| OPEN | 0 |
 | FIXED | 2 |
 | REFUTED | 2 |
-| ACCEPTED | 3 |
+| ACCEPTED | 6 |
 
 | Severity | Count |
 |---|---|
@@ -41,41 +41,7 @@ none
 
 ## Open advisory
 
-### f-21905e4aab0e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `internal/research/providers/free/context7.go:69 (Context7.search)`
-- **Title:** Context7 API key is not trimmed before it becomes the bearer header
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-afef7866bb2b
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `internal/research/providers/free/module.go:37 (Module)`
-- **Title:** free.Module wiring into research.Module is not observed by any test
-- **Spec:** `keyless-baseline-providers#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b2b95818d5ae
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `internal/research/providers/free/githubsearch.go:181 (rateLimit)`
-- **Title:** Retry-After seconds are converted to a Duration without an upper bound
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -131,6 +97,18 @@ none
 
 ## Accepted/Deferred
 
+### f-21905e4aab0e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `internal/research/providers/free/context7.go:69 (Context7.search)`
+- **Title:** Context7 API key is not trimmed before it becomes the bearer header
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low impact advisory (follow-up: keyless providers polish)
+
 ### f-7edd5411336b
 
 - **Status:** ACCEPTED
@@ -155,6 +133,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Gate refuses fix selection of a needs-decision finding; coordinator fallback (follow-up: keyless providers polish: interleave repository and code items in github-search)
 
+### f-afef7866bb2b
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `internal/research/providers/free/module.go:37 (Module)`
+- **Title:** free.Module wiring into research.Module is not observed by any test
+- **Spec:** `keyless-baseline-providers#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Wiring test added and passes
+
 ### f-1d04db025654
 
 - **Status:** ACCEPTED
@@ -166,6 +156,18 @@ none
 - **Spec:** `keyless-baseline-providers#AC-3`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Reading (a) closes AC-3; generator test belongs to research-installer-setup
+
+### f-b2b95818d5ae
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `internal/research/providers/free/githubsearch.go:181 (rateLimit)`
+- **Title:** Retry-After seconds are converted to a Duration without an upper bound
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Low impact advisory (follow-up: keyless providers polish)
 
 ## Pre-existing
 

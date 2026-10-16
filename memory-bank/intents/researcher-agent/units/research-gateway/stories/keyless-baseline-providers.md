@@ -2,11 +2,11 @@
 id: keyless-baseline-providers
 unit: research-gateway
 intent: researcher-agent
-status: draft
+status: complete
 priority: must
-created: 2026-10-09T12:40:00Z
+created: 2026-10-09T12:40:00.000Z
 assigned_bolt: research-gateway-keyless-providers
-implemented: false
+implemented: true
 ---
 
 # Story: keyless-baseline-providers

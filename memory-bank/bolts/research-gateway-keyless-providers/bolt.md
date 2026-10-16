@@ -3,13 +3,13 @@ id: research-gateway-keyless-providers
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - keyless-baseline-providers
-created: 2026-10-09T12:40:00Z
-started: 2026-10-15T09:00:00Z
-completed: null
-current_stage: plan
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-15T09:00:00.000Z
+completed: "2026-10-16T01:02:17Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - research-gateway-routing
@@ -36,10 +36,10 @@ owned_paths:
 verification:
   profile: go
   production_globs:
-    - "cmd/**/*.go"
-    - "internal/**/*.go"
-    - "pkg/**/*.go"
-    - "internal/research/config/defaults.yaml"
+    - cmd/**/*.go
+    - internal/**/*.go
+    - pkg/**/*.go
+    - internal/research/config/defaults.yaml
   stub_files:
     - internal/research/providers/free/free.go
     - internal/research/providers/free/arxiv.go
