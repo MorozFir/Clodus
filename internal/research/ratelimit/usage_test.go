@@ -53,7 +53,9 @@ func TestReport_ListsRequestsTodayAndSessionRateQuotaAndLastFailure(t *testing.T
 	other := ratelimit.NewTracker(e.store.DB(), ratelimit.WithTrackerClock(e.clock.Now), ratelimit.WithSessionID("s-other"))
 	old := ratelimit.NewTracker(e.store.DB(), ratelimit.WithTrackerClock(e.clock.Now), ratelimit.WithSessionID("s-old"))
 	e.clock.Set(epoch.Add(-24 * time.Hour))
-	admitAll(t, old, "a", 0, 4) // yesterday: not counted today
+	// EN: yesterday: not counted today
+	// RU: вчера: сегодня не учитывается
+	admitAll(t, old, "a", 0, 4)
 	e.clock.Set(epoch)
 	admitAll(t, e.tracker, "a", 0, 3)
 	admitAll(t, other, "a", 0, 2)
@@ -201,7 +203,9 @@ func TestReport_SumOfRequestsTodayEqualsAdmittedProperty(t *testing.T) {
 		for range 40 {
 			id := ids[rng.Intn(len(ids))]
 			if rng.Intn(5) == 0 {
-				e.clock.Set(epoch.Add(-24 * time.Hour)) // an attempt of the previous day
+				// EN: an attempt of the previous day
+				// RU: попытка предыдущего дня
+				e.clock.Set(epoch.Add(-24 * time.Hour))
 				_ = e.tracker.Admit(context.Background(), id, limits[id].Quota)
 				continue
 			}

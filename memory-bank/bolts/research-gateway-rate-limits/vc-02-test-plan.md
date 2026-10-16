@@ -195,7 +195,15 @@ properties:
   - { ref: "free-api-rate-limits#EC-1", test: "internal/research/ratelimit/tracker_test.go::TestTracker_ConcurrentAdmissionsEqualQuotaProperty" }
   - { ref: "free-api-rate-limits#AC-2", test: "internal/research/ratelimit/tracker_test.go::TestTracker_ProviderIDsWithSQLMetacharactersRoundTrip" }
   - { ref: "provider-usage-report#AC-1", test: "internal/research/ratelimit/usage_test.go::TestReport_SumOfRequestsTodayEqualsAdmittedProperty" }
-extensions: {}
+extensions:
+  "f-61524fc220c7": { tests: ["internal/research/ratelimit/contention_test.go::TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit"], epoch: 3 }
+  "f-5d42f7d7aeb7": { tests: ["internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention"], epoch: 3 }
+  "f-aa8e478301ea": { tests: ["internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait"], epoch: 3 }
+  "f-422f1b2105f3": { tests: ["internal/app/research_usage_test.go::TestRun_ResearchUsageJSONThroughTheApplication"], epoch: 3 }
+  "f-62de2a4bf116": { tests: ["internal/research/ratelimit/report_hardening_test.go::TestReport_DayIsTheDayOfTheCounts"], epoch: 3 }
+  "f-33b04a656b92": { tests: ["internal/research/ratelimit/report_hardening_test.go::TestTracker_MalformedFailureTimeNamesTheProvider"], epoch: 3 }
+  "f-b607755a1c03": { tests: ["internal/research/ratelimit/comments_bilingual_test.go::TestTestFiles_EveryCommentBlockIsBilingual"], epoch: 3 }
+  "f-ea7d71dc2281": { tests: ["internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_JSONOutputHasNoRawControlCharacters", "internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_TextOutputHasNoRawControlCharacters"], epoch: 3 }
 ```
 
 ## Properties
@@ -211,4 +219,13 @@ None.
 
 ## Extensions
 
-None yet (filled in the verify loop).
+Round 1 -> 2 (lock epoch 3):
+
+- `f-61524fc220c7` (epoch 3): Concurrent waiters wait far beyond max_wait and are never skipped - `internal/research/ratelimit/contention_test.go::TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit`
+- `f-5d42f7d7aeb7` (epoch 3): Total wait for a rate slot is not bounded by max_wait under contention - `internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention`
+- `f-aa8e478301ea` (epoch 3): max_wait caps each sleep in takeSlot, not the total wait of an attempt - `internal/research/ratelimit/contention_test.go::TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait`
+- `f-422f1b2105f3` (epoch 3): No test runs `research usage` through the application's own graph - `internal/app/research_usage_test.go::TestRun_ResearchUsageJSONThroughTheApplication` (not-reproduced: guards the binding, passes against current code)
+- `f-62de2a4bf116` (epoch 3): Report day is read after the counts and can name the next UTC day - `internal/research/ratelimit/report_hardening_test.go::TestReport_DayIsTheDayOfTheCounts`
+- `f-33b04a656b92` (epoch 3): One malformed failure row fails the whole usage report without naming the provider - `internal/research/ratelimit/report_hardening_test.go::TestTracker_MalformedFailureTimeNamesTheProvider`
+- `f-ea7d71dc2281` (epoch 3): usage --json writes C1 control characters from repository config to the terminal - `internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_JSONOutputHasNoRawControlCharacters`, `internal/research/ratelimit/report_hardening_test.go::TestUsageCommand_TextOutputHasNoRawControlCharacters` (the text-mode test passes against current code and guards the existing behavior)
+- `f-b607755a1c03` (epoch 3): English-only inline comments in the new test files - `internal/research/ratelimit/comments_bilingual_test.go::TestTestFiles_EveryCommentBlockIsBilingual` (the RU lines are already added, so it passes against the current files; expect not-reproduced)

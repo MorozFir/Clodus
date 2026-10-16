@@ -81,14 +81,18 @@ func TestTracker_CountsPersistAcrossReopen(t *testing.T) {
 
 func TestTracker_NewUTCDayRestartsCount(t *testing.T) {
 	zone := time.FixedZone("UTC+3", 3*3600)
-	clock := newClock(time.Date(2026, 10, 17, 2, 59, 59, 0, zone)) // 23:59:59 UTC on 2026-10-16
+	// EN: 23:59:59 UTC on 2026-10-16
+	// RU: 23:59:59 UTC, 16 октября 2026
+	clock := newClock(time.Date(2026, 10, 17, 2, 59, 59, 0, zone))
 	store := openStore(t)
 	tr := ratelimit.NewTracker(store.DB(), ratelimit.WithTrackerClock(clock.Now), ratelimit.WithSessionID("s"))
 	ctx := context.Background()
 	admitAll(t, tr, "p", 2, 2)
 	require.ErrorIs(t, tr.Admit(ctx, "p", 2), ratelimit.ErrQuota, "the quota of the first day is exhausted")
 
-	clock.Set(time.Date(2026, 10, 17, 3, 0, 0, 0, zone)) // 00:00:00 UTC on 2026-10-17
+	// EN: 00:00:00 UTC on 2026-10-17
+	// RU: 00:00:00 UTC, 17 октября 2026
+	clock.Set(time.Date(2026, 10, 17, 3, 0, 0, 0, zone))
 	err := tr.Admit(ctx, "p", 2)
 
 	require.NoError(t, err, "a new UTC day admits again")
@@ -329,7 +333,9 @@ func TestTracker_NewTrackerFromStoreCountsInTheStore(t *testing.T) {
 
 func TestTracker_FailureKeepsLatestReasonWithUTCTime(t *testing.T) {
 	zone := time.FixedZone("UTC-5", -5*3600)
-	clock := newClock(time.Date(2026, 10, 16, 5, 0, 0, 0, zone)) // 10:00 UTC
+	// EN: 10:00 UTC
+	// RU: 10:00 по UTC
+	clock := newClock(time.Date(2026, 10, 16, 5, 0, 0, 0, zone))
 	store := openStore(t)
 	tr := ratelimit.NewTracker(store.DB(), ratelimit.WithTrackerClock(clock.Now), ratelimit.WithSessionID("s"))
 	ctx := context.Background()

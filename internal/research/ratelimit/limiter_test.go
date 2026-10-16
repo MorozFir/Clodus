@@ -60,14 +60,22 @@ func TestLimiter_SlidingWindowSlotsExpireOneByOne(t *testing.T) {
 	e := newEnv(t, map[string]ratelimit.Limit{"p": {Rate: 2, Interval: 10 * time.Second}})
 	dec := e.limiter.Decorator()
 	ctx := context.Background()
-	require.NoError(t, dec(ctx, attemptOf("p"))) // t+0
+	// EN: t+0
+	// RU: момент t+0
+	require.NoError(t, dec(ctx, attemptOf("p")))
 	e.clock.Advance(4 * time.Second)
-	require.NoError(t, dec(ctx, attemptOf("p"))) // t+4
-	e.clock.Advance(6 * time.Second)             // t+10: the first slot expired, the second did not
+	// EN: t+4
+	// RU: момент t+4
+	require.NoError(t, dec(ctx, attemptOf("p")))
+	// EN: t+10: the first slot expired, the second did not
+	// RU: t+10: первый слот истек, второй нет
+	e.clock.Advance(6 * time.Second)
 
 	require.NoError(t, dec(ctx, attemptOf("p")), "one slot is free")
 	require.ErrorIs(t, dec(ctx, attemptOf("p")), ratelimit.ErrRateLimit, "the slot of t+4 is still taken")
-	e.clock.Advance(4 * time.Second) // t+14
+	// EN: t+14
+	// RU: момент t+14
+	e.clock.Advance(4 * time.Second)
 	require.NoError(t, dec(ctx, attemptOf("p")), "the slot of t+4 expired")
 }
 
@@ -119,7 +127,9 @@ func TestLimiter_SkipsWithRateLimitBeyondMaxWait(t *testing.T) {
 		dec := e.limiter.Decorator()
 		ctx := context.Background()
 		require.NoError(t, dec(ctx, attemptOf("p")))
-		e.clock.Advance(5 * time.Second) // the slot frees in 25 s
+		// EN: the slot frees in 25 s
+		// RU: слот освободится через 25 с
+		e.clock.Advance(5 * time.Second)
 
 		err := dec(ctx, attemptOf("p"))
 

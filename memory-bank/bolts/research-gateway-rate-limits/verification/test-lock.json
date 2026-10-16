@@ -8,11 +8,34 @@
         "internal/research/module_test.go"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "internal/app/research_usage_test.go",
+        "internal/research/ratelimit/comments_bilingual_test.go",
+        "internal/research/ratelimit/contention_test.go",
+        "internal/research/ratelimit/limiter_test.go",
+        "internal/research/ratelimit/report_hardening_test.go",
+        "internal/research/ratelimit/tracker_test.go",
+        "internal/research/ratelimit/usage_test.go"
+      ],
+      "findings": [
+        "f-33b04a656b92",
+        "f-422f1b2105f3",
+        "f-5d42f7d7aeb7",
+        "f-61524fc220c7",
+        "f-62de2a4bf116",
+        "f-aa8e478301ea",
+        "f-b607755a1c03",
+        "f-ea7d71dc2281"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "research-gateway-rate-limits",
-  "created": "2026-10-15T22:41:22.778Z",
-  "epoch": 2,
+  "created": "2026-10-16T01:03:34.785Z",
+  "epoch": 3,
   "files": {
     "bench/search/cmd/bench/main_test.go": {
       "assertions": 6,
@@ -745,6 +768,14 @@
         "TestRun_ServeMCPListsResearchTools"
       ]
     },
+    "internal/app/research_usage_test.go": {
+      "assertions": 3,
+      "sha256": "4d23c384f0ea59605196af41092c27a14a6b7a0f2d21a8371ad8eb41e02a7377",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_ResearchUsageJSONThroughTheApplication"
+      ]
+    },
     "internal/app/startup_test.go": {
       "assertions": 10,
       "sha256": "5ee46472f2a7d52085970b00c47f863c17935084f0cb95a98b3768c50d491755",
@@ -1326,6 +1357,24 @@
         "TestUsageCommand_EndedContextStopsTheReport"
       ]
     },
+    "internal/research/ratelimit/comments_bilingual_test.go": {
+      "assertions": 4,
+      "sha256": "161507d6ba9eee001afd1011b0ec75f59f1294c2d68e88285922083f7ab99db3",
+      "skip_markers": 0,
+      "tests": [
+        "TestTestFiles_EveryCommentBlockIsBilingual"
+      ]
+    },
+    "internal/research/ratelimit/contention_test.go": {
+      "assertions": 13,
+      "sha256": "15edf76a3cc4c3b139e79aed18333afbade307fe1e1ed79b3b29f818aff4c41b",
+      "skip_markers": 0,
+      "tests": [
+        "TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention",
+        "TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait",
+        "TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit"
+      ]
+    },
     "internal/research/ratelimit/defaults_test.go": {
       "assertions": 26,
       "sha256": "63c3ebb4a9bf9919aff1736223f33461d929f3da480f5834b484dba3c16da19b",
@@ -1354,7 +1403,7 @@
     },
     "internal/research/ratelimit/limiter_test.go": {
       "assertions": 106,
-      "sha256": "dd9058dc3bcfc270bc93fada784f9d0cea1cd9dedbe3c5fc242c69c7651ee266",
+      "sha256": "695e818b250ad42e19c5084a625650536a937acc263069853c07eaab730fc621",
       "skip_markers": 0,
       "tests": [
         "TestRejection_ReasonErrorAndSentinels",
@@ -1408,6 +1457,17 @@
         "TestResolve_UserCanAddProviderWithoutDefault"
       ]
     },
+    "internal/research/ratelimit/report_hardening_test.go": {
+      "assertions": 16,
+      "sha256": "c27e3bef746c0b4523418c893d39f58a8e2d54de2eaa859ff60bddf7906a0253",
+      "skip_markers": 0,
+      "tests": [
+        "TestReport_DayIsTheDayOfTheCounts",
+        "TestTracker_MalformedFailureTimeNamesTheProvider",
+        "TestUsageCommand_JSONOutputHasNoRawControlCharacters",
+        "TestUsageCommand_TextOutputHasNoRawControlCharacters"
+      ]
+    },
     "internal/research/ratelimit/router_integration_test.go": {
       "assertions": 44,
       "sha256": "28c7cb6f65e77e898f8fdae380e6d50034bcb4aec558f33a386e6e0b74e88c6e",
@@ -1425,7 +1485,7 @@
     },
     "internal/research/ratelimit/tracker_test.go": {
       "assertions": 98,
-      "sha256": "908073ef1c3b53621ffc4a9502b85a76249617b3eb20a57cb9ef0b6b5aa7993c",
+      "sha256": "3163ea0f4114a3742533d88f15ccc2a4df9995b0596128da75d896587cc1bf90",
       "skip_markers": 0,
       "tests": [
         "TestTracker_AdmitStopsAtQuotaWithReasonQuota",
@@ -1452,7 +1512,7 @@
     },
     "internal/research/ratelimit/usage_test.go": {
       "assertions": 60,
-      "sha256": "b8e3e29807302a63e0b7b85ff5a679e811cb88f2d0424f8c4f212239354c7e7f",
+      "sha256": "4386aba33515c52728bac2cadd1c8c738b8994b33dddb1f67fb95ed5f93358ff",
       "skip_markers": 0,
       "tests": [
         "TestReport_ListsRequestsTodayAndSessionRateQuotaAndLastFailure",
