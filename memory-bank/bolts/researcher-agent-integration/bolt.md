@@ -3,14 +3,14 @@ id: researcher-agent-integration
 unit: researcher-agent
 intent: researcher-agent
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - aidlc-agent-delegation
   - cross-client-e2e
 created: 2026-10-09T12:40:00Z
-started: null
+started: 2026-10-16T12:00:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - research-installer-setup
