@@ -3,17 +3,17 @@ id: research-installer-setup
 unit: research-installer
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - install-script-bootstrap
   - self-hosted-services-selection
   - free-provider-selection
   - client-registration
   - non-interactive-setup
-created: 2026-10-09T12:40:00Z
+created: 2026-10-09T12:40:00.000Z
 started: 2026-10-16T12:00:00.000Z
-completed: null
-current_stage: plan
+completed: "2026-10-16T02:38:40Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - researcher-agent-definition
@@ -39,8 +39,6 @@ owned_paths:
   - internal/setup/**
   - deploy/compose.yaml
   - deploy/searxng/**
-  # EN: Extensions approved at CP-A (2026-10-16): SearXNG settings and backends wiring, strict SearXNG probe, setup command registration, x/term for hidden key entry.
-  # RU: Расширения, одобренные на CP-A (2026-10-16): настройки SearXNG и подключение бэкендов, строгая проверка SearXNG, регистрация команды setup, x/term для скрытого ввода ключа.
   - internal/research/config/config.go
   - internal/research/module.go
   - internal/research/fetch/backends/searxng.go
@@ -49,7 +47,9 @@ owned_paths:
   - go.sum
 verification:
   profile: go
-  loop: { max_rounds: 4, max_extra_rounds: 2 }
+  loop:
+    max_rounds: 4
+    max_extra_rounds: 2
   production_globs:
     - internal/setup/**/*.go
     - internal/research/config/config.go
