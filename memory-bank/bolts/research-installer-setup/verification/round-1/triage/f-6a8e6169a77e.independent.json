@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "finding": "f-6a8e6169a77e",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/setup/deploy_test.go:72-73", "note": "the test asserts that a healthcheck mapping with a non-empty test command exists, which is all the criterion asks"},
+    {"ref": "memory-bank/bolts/research-installer-setup/vc-01-plan.md:82", "note": "PC-11 requires that compose.yaml 'declares a healthcheck'; it does not require the probe content to be asserted, and the strict Check probe is the oracle for health"},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-installer/stories/self-hosted-services-selection.md:22", "note": "AC-1 says only 'health-checked'"}
+  ],
+  "rationale": "The claim is that the test accepts any non-empty healthcheck command. That is literally true at deploy_test.go:73, but the plan's PC-11 and AC-1 require only that a healthcheck is declared, and the test observes exactly that. The JSON-search content of the probe is an extra the criterion does not ask to pin, and the strict probe after `up --wait` in Apply is covered by the apply tests, so the main behavior cannot regress unnoticed."
+}

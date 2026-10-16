@@ -117,8 +117,12 @@ func TestModule_DefaultLimitsApplyWithoutConfiguration(t *testing.T) {
 	for _, p := range report.Providers {
 		ids = append(ids, p.Provider)
 	}
-	assert.Equal(t, []string{"arxiv", "context7", "deepwiki", "github-search"}, ids, "defaults of the free providers are listed with the registry entry")
+	assert.Equal(t, []string{"arxiv", "context7", "deepwiki", "github-search", "searxng"}, ids, "defaults of the free providers are listed with the registry entry; the self-hosted searxng entry has no published limit")
 	for _, p := range report.Providers {
+		if p.Provider == "searxng" {
+			assert.Nil(t, p.Rate, "searxng has no published default rate")
+			continue
+		}
 		require.NotNil(t, p.Rate, "default rate of %s", p.Provider)
 	}
 	assert.Equal(t, ratelimit.RateInfo{Requests: 1, IntervalSeconds: 3}, *report.Providers[0].Rate)

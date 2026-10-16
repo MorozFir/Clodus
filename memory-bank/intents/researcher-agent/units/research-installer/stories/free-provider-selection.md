@@ -2,11 +2,11 @@
 id: free-provider-selection
 unit: research-installer
 intent: researcher-agent
-status: draft
+status: complete
 priority: must
-created: 2026-10-10T13:00:00Z
+created: 2026-10-10T13:00:00.000Z
 assigned_bolt: research-installer-setup
-implemented: false
+implemented: true
 ---
 
 # Story: free-provider-selection

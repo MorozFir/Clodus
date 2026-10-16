@@ -1,0 +1,57 @@
+{
+  "bolt": "research-installer-setup",
+  "conflicts": [
+    {
+      "created": "2026-10-16T01:53:39Z",
+      "id": "c-88b7f71e36b3",
+      "reason": "PC-2 requires backends.Module in research.Module so searxng is in the provider registry; the usage Reporter lists every registry entry, so the report holds searxng (nil rate) while this locked test expects exactly arxiv, context7, deepwiki, github-search.",
+      "ref": "self-hosted-services-selection#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-16T01:57:01Z",
+        "files": [
+          "internal/research/ratelimit_wiring_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/research/ratelimit_wiring_test.go::TestModule_DefaultLimitsApplyWithoutConfiguration"
+    },
+    {
+      "created": "2026-10-16T01:58:44Z",
+      "id": "c-d9ab651e7742",
+      "reason": "The test compares Runner.Lines() of two fixtures with different temp Source directories, while PC-11 requires the compose command to contain <Source>/deploy/compose.yaml; the assertion cannot hold for managed SearXNG. File tree and keychain assertions of the test are correct.",
+      "ref": "non-interactive-setup#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-16T01:58:49Z",
+        "files": [
+          "internal/setup/apply_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/setup/apply_test.go::TestApply_AnswersRunAndPromptRunProduceIdenticalFiles"
+    },
+    {
+      "created": "2026-10-16T02:01:10Z",
+      "id": "c-6a3108ddb5d9",
+      "reason": "The locked tests do not exercise DefaultEnv, command summary output and error branches of the config, client and TOML writers, so green changed-line coverage is 0.7688 (threshold 0.8). Additive tests are needed in this test file; no gate route leads from implementing to extending-tests on a coverage shortfall.",
+      "ref": "non-interactive-setup#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-16T02:01:10Z",
+        "files": [
+          "internal/setup/graph_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/setup/graph_test.go::TestAppGraph_RegistersSetupCommand"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

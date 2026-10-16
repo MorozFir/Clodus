@@ -1,0 +1,37 @@
+# EN: Self-hosted services of `clodus setup`. SearXNG is the only service of the first release; it starts only with the
+# EN: profile `searxng`:
+# EN:   docker compose -f deploy/compose.yaml --profile searxng up -d --wait searxng
+# EN: The port is published on the loopback interface only; the instance is reachable at http://127.0.0.1:18080.
+# RU: Self-hosted сервисы `clodus setup`. SearXNG - единственный сервис первого релиза; он запускается только с профилем
+# RU: `searxng`:
+# RU:   docker compose -f deploy/compose.yaml --profile searxng up -d --wait searxng
+# RU: Порт публикуется только на интерфейсе loopback; экземпляр доступен по адресу http://127.0.0.1:18080.
+name: clodus
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+
+services:
+  searxng:
+    # EN: the image is pinned to a version tag, never to `latest`, so a rerun of setup starts the same software.
+    # RU: образ зафиксирован на теге версии, а не на `latest`, поэтому повторный запуск setup поднимает то же ПО.
+    image: searxng/searxng:2026.10.15-b00212a83
+    profiles:
+      - searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    logging: *logging
+    healthcheck:
+      # EN: the probe runs a JSON search, so a healthy state means that the json format is enabled and the engines answer.
+      # RU: проверка выполняет JSON-поиск, поэтому состояние healthy означает, что формат json включен и движки отвечают.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/search?q=healthcheck\\&format=json >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 15s

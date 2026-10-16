@@ -1,0 +1,255 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "206fd37c9b07b59c74073bc12ab3f71db73ed53e",
+  "reviewed_tree": "046b41eecb578197f8cef765d613e1a1298caf1a",
+  "coverage": [
+    {"file": "scripts/install.sh", "verdict": "reviewed", "note": "argument loop and `--` handling traced (order kept); relative --bin-dir in source mode and partial release install reported"},
+    {"file": "deploy/compose.yaml", "verdict": "reviewed", "note": "healthcheck cadence reported; wait budget (15s + 12*10s) fits the 3 minute compose timeout"},
+    {"file": "deploy/searxng/settings.yml", "verdict": "reviewed", "note": "engine name `google cse` unverifiable without the image, see unknowns"},
+    {"file": "internal/setup/apply.go", "verdict": "reviewed", "note": "ordering and partial-failure paths traced; nil probe guard present"},
+    {"file": "internal/setup/services.go", "verdict": "reviewed", "note": "relative source directory reported; ValidateInstance branches (scheme, credentials, empty host, IPv4-mapped, zones) handled"},
+    {"file": "internal/setup/configfile.go", "verdict": "reviewed", "note": "empty, null, non-mapping documents handled; rename over a symlink reported; limits overwrite is required by installer-plan#PC-9"},
+    {"file": "internal/setup/clients.go", "verdict": "reviewed", "note": "write order of forms and .mcp.json reported; symlink guard present for .mcp.json"},
+    {"file": "internal/setup/codextoml.go", "verdict": "reviewed", "note": "dotted-key and inline-table forms of the clodus server reported"},
+    {"file": "internal/setup/credentials.go", "verdict": "reviewed", "note": "dropped keychain error is intentional and documented (value must not leak); the variable name is printed, so not a silent failure"},
+    {"file": "internal/setup/env.go", "verdict": "reviewed", "note": "runner returns stderr with the error; no finding"},
+    {"file": "internal/setup/command.go", "verdict": "reviewed", "note": "flag/answers merge and --yes without source handled; no finding"},
+    {"file": "internal/setup/check.go", "verdict": "reviewed", "note": "config read error becomes a component, nil probe and nil keystore handled; no finding"},
+    {"file": "internal/setup/answers.go", "verdict": "reviewed", "note": "size cap, empty file, unknown keys, duplicate and unknown ids handled; no finding"},
+    {"file": "internal/setup/prompt.go", "verdict": "reviewed", "note": "EOF before a line, empty key, nil streams handled; no finding"},
+    {"file": "internal/setup/catalog.go", "verdict": "skipped", "note": "static data, no input-dependent paths"},
+    {"file": "internal/setup/module.go", "verdict": "skipped", "note": "wiring only"},
+    {"file": "internal/research/config/config.go", "verdict": "reviewed", "note": "default base_url added; no finding"},
+    {"file": "internal/research/fetch/backends/searxng.go", "verdict": "reviewed", "note": "strict Check: empty body, non-object JSON and non-array results map to misconfigured; no finding"},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": "invalid base_url stops startup with the key name; no finding"},
+    {"file": "internal/app/app.go", "verdict": "skipped", "note": "one module registration line"},
+    {"file": "go.mod", "verdict": "skipped", "note": "dependency lines"},
+    {"file": "go.sum", "verdict": "skipped", "note": "dependency checksums"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Relative --bin-dir is resolved against two directories in a source install",
+      "claim": "The source build creates the bin directory relative to the current directory but runs `go build -o` and the final exec with paths that resolve differently, so a relative bin directory installs to the wrong place or fails.",
+      "trigger": "`sh scripts/install.sh --bin-dir ./bin` (or CLODUS_BIN_DIR=bin) run from a directory that is not the repository root: `mkdir -p bin` creates <cwd>/bin, `go build -o bin/clodus` runs inside `cd $repo_root` and writes (or fails with a missing directory) at <repo_root>/bin/clodus, and `exec bin/clodus` looks in <cwd>/bin.",
+      "impact": "The installer fails after a successful build or leaves the binary in the checkout, and the PATH warning names a directory that holds nothing. Low risk for absolute paths (the only form the tests use); raised to high if the documented usage example uses a relative directory.",
+      "location": {
+        "file": "scripts/install.sh",
+        "line_start": 121,
+        "line_end": 125,
+        "symbol": "install_from_source",
+        "snippet": "(cd \"$repo_root\" && go build -trimpath -o \"$bin_dir/clodus\" ./cmd/clodus) || die 1 'go build failed'"
+      },
+      "evidence": [
+        {"ref": "scripts/install.sh:121", "role": "source", "note": "mkdir -p \"$bin_dir\" resolves against the caller's directory"},
+        {"ref": "scripts/install.sh:123", "role": "sink", "note": "go build runs in a subshell after cd to the repository root, same relative path"},
+        {"ref": "scripts/install.sh:230", "role": "sink", "note": "exec resolves the path against the caller's directory again"},
+        {"ref": "scripts/install.sh:111", "role": "missing-guard", "note": "bin_dir is never made absolute; guard: case $bin_dir in /*) ;; *) bin_dir=$(pwd)/$bin_dir ;; esac"},
+        {"ref": "internal/setup/install_script_test.go:437", "role": "test", "note": "every test passes an absolute s.bin"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "install-script-bootstrap#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// run the script from a temp cwd with a fake go on PATH that records its cwd and -o argument\ns.dir = t.TempDir()\nres := s.runIn(s.dir, \"--bin-dir\", \"rel-bin\", \"--yes\", \"--providers\", \"arxiv\", \"--clients\", \"\")\nrequire.Equal(t, 0, res.code)\nassert.FileExists(t, filepath.Join(s.dir, \"rel-bin\", \"clodus\"), \"relative bin dir is relative to the caller's directory\")\nassert.NoFileExists(t, filepath.Join(s.repo, \"rel-bin\", \"clodus\"))"
+      },
+      "recommendation": "Turn the bin directory into an absolute path once, right after it is resolved, so the build, the copy, the PATH check and the exec agree.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Relative --source doubles the compose file path",
+      "claim": "StartSearXNG runs docker in env.Source and also passes a compose file path that already starts with env.Source, so a relative source directory resolves twice.",
+      "trigger": "`clodus setup --source dist/clodus --searxng managed --providers arxiv --clients ''`: docker runs with cwd dist/clodus and `-f dist/clodus/deploy/compose.yaml`, which resolves to dist/clodus/dist/clodus/deploy/compose.yaml and fails with 'no such file'.",
+      "impact": "Managed SearXNG cannot start for a relative --source; the error carries the docker output so the cause is findable. The install script always passes an absolute path, which keeps the main flow working.",
+      "location": {
+        "file": "internal/setup/services.go",
+        "line_start": 35,
+        "line_end": 36,
+        "symbol": "StartSearXNG",
+        "snippet": "out, err := env.Runner.Run(ctx, env.Source, \"docker\", \"compose\", \"-f\", filepath.Join(env.Source, \"deploy\", \"compose.yaml\"),"
+      },
+      "evidence": [
+        {"ref": "internal/setup/services.go:35", "role": "sink", "note": "dir argument and -f path both derive from env.Source"},
+        {"ref": "internal/setup/command.go:73", "role": "source", "note": "env.Source = f.source is taken as given, only root is made absolute"},
+        {"ref": "internal/setup/env.go:109", "role": "spec", "note": "execRunner sets cmd.Dir = dir, so a relative -f is resolved from that directory"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "self-hosted-services-selection#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "env.Source = \"rel/src\" // relative\nrequire.NoError(t, StartSearXNG(ctx, env))\nrun := fake.Calls()[0]\n// the compose file must resolve to the same file from the run directory\nabs, _ := filepath.Abs(filepath.Join(run.Dir, run.Args[2]))\nwant, _ := filepath.Abs(filepath.Join(\"rel/src\", \"deploy\", \"compose.yaml\"))\nassert.Equal(t, want, abs)"
+      },
+      "recommendation": "Resolve env.Source to an absolute path once (in runSetup next to the root) so every consumer sees the same location.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "client-registration#AC-2",
+      "title": "Codex merge appends a duplicate clodus table when the server is defined by dotted keys or an inline table",
+      "claim": "MergeCodexTOML only recognizes the `[mcp_servers.clodus]` header form; an existing definition written as an inline table or dotted keys is kept and a second table is appended, which makes the TOML invalid.",
+      "trigger": "config.toml holds `[mcp_servers]` followed by `clodus = { command = \"x\", args = [] }` (or `clodus.command = \"x\"`); setup appends `[mcp_servers.clodus]`, which redefines the key.",
+      "impact": "Codex fails to parse its configuration after setup, for a user who registered the server by hand. A backup exists, which limits the damage; severity rises if the merged result is never parsed before it is written.",
+      "location": {
+        "file": "internal/setup/codextoml.go",
+        "line_start": 75,
+        "line_end": 75,
+        "symbol": "MergeCodexTOML",
+        "snippet": "return []byte(string(old) + sep + table), nil"
+      },
+      "evidence": [
+        {"ref": "internal/setup/codextoml.go:155", "role": "source", "note": "only table headers are matched through isClodusHeader"},
+        {"ref": "internal/setup/codextoml.go:75", "role": "missing-guard", "note": "the append path does not check for an existing clodus key under [mcp_servers]; guard: detect `clodus` keys in the mcp_servers table and return an error naming the file"}
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "client-registration#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "old := []byte(\"[mcp_servers]\\nclodus = { command = \\\"x\\\", args = [] }\\n\")\nout, err := MergeCodexTOML(old, DefaultMCPEntry(\"clodus\"))\n// either an error, or a document in which clodus is defined exactly once\nif err == nil {\n\tvar doc map[string]any\n\trequire.NoError(t, toml.Unmarshal(out, &doc), \"the merged file must stay valid TOML\")\n}"
+      },
+      "recommendation": "Either replace the existing definition in every supported form or stop with an error that names the file and the conflicting key before any write.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Release install replaces the binary first, then removes the data directories before copying them",
+      "claim": "A failure between the binary replacement and the end of the data copy leaves the new binary next to missing or half-copied agents and deploy directories.",
+      "trigger": "`--from-release` with a full disk or a read-only data directory: `mv -f` has replaced the binary, `rm -rf $data_dir/agents` runs, `cp -R` fails, `set -e` exits.",
+      "impact": "The next `clodus setup` cannot find agents/researcher or the compose file and the previous working installation is gone. A rerun of the script repairs it, which bounds the severity.",
+      "location": {
+        "file": "scripts/install.sh",
+        "line_start": 208,
+        "line_end": 211,
+        "symbol": "install_from_release",
+        "snippet": "rm -rf \"${data_dir:?}/$part\""
+      },
+      "evidence": [
+        {"ref": "scripts/install.sh:207", "role": "source", "note": "the binary is already replaced"},
+        {"ref": "scripts/install.sh:210", "role": "sink", "note": "cp -R into the path that was just removed"}
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "install-script-bootstrap#AC-2",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Copy the data directories to a staging name inside the data directory and rename them over the old ones, and replace the binary last.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Claude registration writes the agent form before .mcp.json",
+      "claim": "RegisterClaude installs the agent form first; when the .mcp.json write then fails, the form is on disk without the MCP server entry and the error does not say so.",
+      "trigger": "A read-only .mcp.json directory entry or a failing rename after installForms succeeded.",
+      "impact": "The project holds .claude/agents/researcher.md without a server; `setup --check` reports the client as missing, so the state is visible. Small harm, rerun fixes it.",
+      "location": {
+        "file": "internal/setup/clients.go",
+        "line_start": 112,
+        "line_end": 122,
+        "symbol": "RegisterClaude",
+        "snippet": "forms, err := installForms(env.Root, def, agentdef.ClientClaude)"
+      },
+      "evidence": [
+        {"ref": "internal/setup/clients.go:112", "role": "source", "note": "forms written here"},
+        {"ref": "internal/setup/clients.go:117", "role": "sink", "note": "the config write happens after and may fail"}
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "client-registration#AC-1",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Write the server entry first, as RegisterCodex does, so a failure leaves no form without its server.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": null,
+      "title": "Config write replaces a symlinked .clodus/config.yaml with a regular file",
+      "claim": "writeConfigAtomic renames the temporary file over the path itself, so a symlinked configuration file is replaced instead of updated; the Codex writer resolves symlinks first.",
+      "trigger": ".clodus/config.yaml is a symlink to a shared or dotfiles-managed file and setup changes the selection.",
+      "impact": "The link target is not updated and the link is lost; the project and the shared file diverge silently.",
+      "location": {
+        "file": "internal/setup/configfile.go",
+        "line_start": 403,
+        "line_end": 403,
+        "symbol": "writeConfigAtomic",
+        "snippet": "if err := os.Rename(name, path); err != nil {"
+      },
+      "evidence": [
+        {"ref": "internal/setup/configfile.go:403", "role": "sink", "note": "rename over the link path"},
+        {"ref": "internal/setup/clients.go:148", "role": "rule", "note": "writeCodexConfig resolves the symlink with filepath.EvalSymlinks before writing"}
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Resolve the target of a symlinked configuration file before the atomic replace, as the Codex writer does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-timeout",
+      "rule": null,
+      "title": "Healthcheck sends a real engine search every 10 seconds for the life of the container",
+      "claim": "The healthcheck runs a JSON search through the enabled engines continuously, which is about 8600 upstream queries a day with the limiter off, and a CAPTCHA or access-denied answer from Bing or Yahoo can make the container flap or fail the `--wait`.",
+      "trigger": "A managed SearXNG left running for a day, or an offline host: the search needs the network, so `up --wait` fails when the host has none.",
+      "impact": "Setup of the managed service fails offline and the upstream engines may throttle the instance, which is what the settings comment tries to avoid. The effect is limited to the offline and throttling cases because SearXNG answers 200 with an empty result list when engines are suspended.",
+      "location": {
+        "file": "deploy/compose.yaml",
+        "line_start": 33,
+        "line_end": 33,
+        "symbol": "healthcheck",
+        "snippet": "test: [\"CMD-SHELL\", \"wget -qO- http://127.0.0.1:8080/search?q=healthcheck\\\\&format=json >/dev/null || exit 1\"]"
+      },
+      "evidence": [
+        {"ref": "deploy/compose.yaml:34", "role": "source", "note": "interval 10s with no cap on total runs"},
+        {"ref": "deploy/searxng/settings.yml:20", "role": "rule", "note": "suspended_times show that the author expects throttling by engines"}
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "self-hosted-services-selection#AC-1",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Probe the format switch with a cheap request (for example the config endpoint or a query that does not reach the engines) or lengthen the interval after the container is healthy.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the pinned SearXNG image accept the engine names `google cse` and `wikidata` under use_default_settings, and does it write to the read-only mounted settings.yml at start?",
+      "why_unresolved": "The image is not available offline and Docker must not be started in this review; an unknown engine name would stop the container."
+    },
+    {
+      "question": "Can the release archive hold symlink entries that point outside the unpack directory?",
+      "why_unresolved": "install.sh checks member paths for absolute and `..` forms only (scripts/install.sh:188); link targets are not checked. The release pipeline is outside this bolt; the overlap with the security role is noted."
+    },
+    {
+      "question": "Does a comment-only .clodus/config.yaml keep its comments through ApplyConfig?",
+      "why_unresolved": "yaml.v3 may return an empty document node for comment-only input, which the code replaces with a new mapping (internal/setup/configfile.go:144); not executed because no test command is on the read-only list for this role."
+    }
+  ]
+}
