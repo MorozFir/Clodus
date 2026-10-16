@@ -2,11 +2,11 @@
 id: aidlc-agent-delegation
 unit: researcher-agent
 intent: researcher-agent
-status: draft
+status: complete
 priority: must
 created: 2026-10-09T12:40:00Z
 assigned_bolt: researcher-agent-integration
-implemented: false
+implemented: true
 ---
 
 # Story: aidlc-agent-delegation
@@ -19,8 +19,8 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** the materialized inception and construction agent files, **When** inspected, **Then** they reference the researcher for external research with the expected inputs and report usage
-- [ ] **Given** the change, **When** `aidlc-sync verify` and `aidlc-sync status` run, **Then** the change is a recorded patch `researcher-delegation` and verification passes
+- [x] **Given** the materialized inception and construction agent files, **When** inspected, **Then** they reference the researcher for external research with the expected inputs and report usage
+- [x] **Given** the change, **When** `aidlc-sync verify` and `aidlc-sync status` run, **Then** the change is a recorded patch `researcher-delegation` and verification passes
 
 ## Technical Notes
 

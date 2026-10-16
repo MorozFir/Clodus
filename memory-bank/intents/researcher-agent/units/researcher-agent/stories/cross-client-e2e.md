@@ -2,9 +2,9 @@
 id: cross-client-e2e
 unit: researcher-agent
 intent: researcher-agent
-status: draft
+status: partial
 priority: must
-created: 2026-10-09T12:40:00Z
+created: 2026-10-09T12:40:00.000Z
 assigned_bolt: researcher-agent-integration
 implemented: false
 ---
@@ -19,10 +19,10 @@ implemented: false
 
 ## Acceptance Criteria
 
-- [ ] **Given** a setup with zero keys (self-hosted and keyless providers only), **When** the agent answers 4 benchmark questions (one per class) in Claude Code and in Codex CLI, **Then** each run returns a schema-valid report
-- [ ] **Given** those reports, **When** citation verification runs, **Then** 0 citations fail
-- [ ] **Given** a question containing a secret-like token, **When** run, **Then** the guard rejects the external call and the report states the gap
-- [ ] **Given** the runs, **When** finished, **Then** transcripts summary, reports and verification output are stored under the intent `research/e2e/`
+- [~] **Given** a setup with zero keys (self-hosted and keyless providers only), **When** the agent answers 4 benchmark questions (one per class) in Claude Code and in Codex CLI, **Then** each run returns a schema-valid report
+- [~] **Given** those reports, **When** citation verification runs, **Then** 0 citations fail
+- [~] **Given** a question containing a secret-like token, **When** run, **Then** the guard rejects the external call and the report states the gap
+- [~] **Given** the runs, **When** finished, **Then** transcripts summary, reports and verification output are stored under the intent `research/e2e/`
 
 ## Technical Notes
 
@@ -44,3 +44,7 @@ implemented: false
 ## Edge Cases
 
 - Covered by the acceptance criteria
+
+## Status
+
+Claude Code part met (`research/e2e/results.md`). Codex CLI criteria are manual and pending the developer (`research/e2e/scenario.md`, section 4). `[~]` marks a criterion met for Claude Code and pending for Codex CLI.

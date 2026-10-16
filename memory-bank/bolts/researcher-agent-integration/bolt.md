@@ -3,13 +3,13 @@ id: researcher-agent-integration
 unit: researcher-agent
 intent: researcher-agent
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - aidlc-agent-delegation
   - cross-client-e2e
-created: 2026-10-09T12:40:00Z
-started: null
-completed: null
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-16T12:00:00.000Z
+completed: "2026-10-16T12:54:13Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -35,9 +35,9 @@ work_branch: feature/researcher-agent--construction--researcher-agent-integratio
 owned_paths:
   - third_party/specsmd/patches/researcher-delegation.patch
   - third_party/specsmd/UPSTREAM.yaml
-  - ".specsmd/aidlc/agents/inception-agent.md"
-  - ".specsmd/aidlc/agents/construction-agent.md"
-  - ".specsmd/manifest.yaml"
+  - .specsmd/aidlc/agents/inception-agent.md
+  - .specsmd/aidlc/agents/construction-agent.md
+  - .specsmd/manifest.yaml
   - memory-bank/intents/researcher-agent/research/e2e/**
 ---
 

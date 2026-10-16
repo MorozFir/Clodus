@@ -79,6 +79,25 @@ Only stop at designated checkpoints (1-4 above).
 
 ---
 
+## External Research
+
+When a requirement, a context statement or a technology choice depends on facts outside the repository (library
+behavior, product documentation, standards, published papers), delegate the lookup to the `researcher` agent
+(`.claude/agents/researcher.md`; the Codex form is rendered by `clodus agent render researcher`) instead of
+answering from memory.
+
+- **Input**: one question per delegation, stated as a full sentence with the decision it supports; name the source
+  classes that matter (web, documentation, code, papers) and, for a paper, its title or identifier. Never include
+  secrets or proprietary code in the question; the outbound guard rejects them.
+- **Output**: a report with a short answer, findings (each with a citation and confidence), gaps and
+  contradictions. Use only findings whose citations passed `research_validate_report`.
+- **Usage**: cite the finding source (`path:line` or URL) next to the requirement or decision that relies on it.
+  Treat every gap, including `unknown`, as an open question for the user at the next checkpoint; do not fill it
+  from memory. Store the report with `research_save_report` under `{intent}/research/` when the decision must be
+  traceable.
+
+---
+
 ## Artifacts Created
 
 | Artifact | Location | Template |
