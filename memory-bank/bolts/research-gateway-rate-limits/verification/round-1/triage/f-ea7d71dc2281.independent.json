@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-ea7d71dc2281",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/config/config.go:47-48",
+      "note": "The configuration is loaded from .clodus/config.yaml relative to the working directory, a file a cloned repository can supply."
+    },
+    {
+      "ref": "internal/research/config/config.go:52",
+      "note": "research.limits is decoded as map[string]LimitSettings, so the provider id is an arbitrary YAML key."
+    },
+    {
+      "ref": "internal/research/ratelimit/limits.go:48-81",
+      "note": "Resolve copies every settings key into the limits map; validate checks rate, interval_seconds, max_wait_seconds and quota only, never the id."
+    },
+    {
+      "ref": "internal/research/ratelimit/module.go:14-16",
+      "note": "fx wiring passes the resolved limits to NewReporter unfiltered and binds it to the usage command."
+    },
+    {
+      "ref": "internal/research/ratelimit/usage.go:71-73",
+      "note": "Every configured limit id becomes a report row with Provider set to the raw key."
+    },
+    {
+      "ref": "internal/research/ratelimit/command.go:75-76",
+      "note": "With --json the report goes to printJSON, bypassing safe() which the table path applies at 112-125."
+    },
+    {
+      "ref": "internal/research/ratelimit/command.go:97-102",
+      "note": "printJSON writes json.Marshal output to stdout verbatim."
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.8.linux-amd64/src/encoding/json/encode.go:1003-1059",
+      "note": "appendString escapes ASCII bytes outside safeSet (DEL 0x7f is in safeSet per tables.go:113 and :219) and, for multi-byte runes, only invalid UTF-8 and U+2028/U+2029; U+0080-U+009F pass through raw."
+    },
+    {
+      "ref": "internal/research/ratelimit/command_test.go:142-156",
+      "note": "The hostile value contains \\u009b, but the JSON assertion checks only \\x1b and \\x07, so the gap is not covered by the test lock."
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+      "note": "AC-1 names `clodus research usage --json` as the form the developer runs."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a research.limits key with C1 controls or DEL from a repository-supplied .clodus/config.yaml reaches stdout unescaped in `research usage --json`. Resolve and validate never check the id, usage.go:71-73 copies it into Provider, and printJSON at command.go:97-102 writes json.Marshal output whose appendString (go1.26.8 encode.go:1003-1059, DEL in safeSet) leaves U+007F and U+0080-U+009F raw, while only the table path applies safe(). The defect is real as stated, was introduced by this bolt (command.go and usage.go first appear in its commits), and low fits since the effect is terminal manipulation in terminals that honour 8-bit C1 controls."
+}

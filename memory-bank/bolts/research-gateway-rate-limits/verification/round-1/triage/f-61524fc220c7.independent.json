@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-61524fc220c7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/ratelimit/limiter.go:161-175",
+      "note": "takeSlot loops: each iteration compares only the freshly recomputed wait with limit.MaxWait and sleeps again; no deadline taken at the start of the call bounds the accumulated wait"
+    },
+    {
+      "ref": "internal/research/ratelimit/limiter.go:179-195",
+      "note": "reserve under the mutex admits only the first waiter that wakes after the oldest slot expires; every other waiter gets window[0].Add(limit.Interval).Sub(now), a new full-interval wait that passes the MaxWait check again"
+    },
+    {
+      "ref": "internal/research/router/router.go:267-275",
+      "note": "decorators run with the caller ctx before the attempt timeout context is created, so the router timeout does not cap the wait"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+      "note": "AC-1: calls wait up to max_wait and otherwise the provider is skipped with reason rate-limit"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the limit applies to the total time one attempt waits or only to each single wait. In takeSlot (limiter.go:161-175) every pass checks only the newly computed wait against MaxWait, and reserve (limiter.go:189-191) gives each waiter that loses the race another full-interval wait, so with k concurrent attempts on one provider the last one is admitted after about (k-1)*Interval even when that is longer than MaxWait; the router timeout does not help because it starts after the decorators (router.go:275). This breaks AC-1, which says calls wait up to max_wait and are otherwise skipped with rate-limit, and limiter.go is new in this bolt, so medium (it needs concurrent calls in one process) is the right level."
+}

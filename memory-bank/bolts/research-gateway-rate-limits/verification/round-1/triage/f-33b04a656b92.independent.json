@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-33b04a656b92",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/ratelimit/migrations/00001_create_usage.sql:17-21",
+      "note": "usage_failure.at is declared TEXT NOT NULL, so any string such as 'not-a-time' can be stored and is scanned back as a plain string."
+    },
+    {
+      "ref": "internal/research/ratelimit/tracker.go:250-258",
+      "note": "id is scanned at line 252, but when time.Parse(time.RFC3339Nano, at) fails, line 257 returns fmt.Errorf(\"failure time of provider: %w\", err) without id and stops the loop."
+    },
+    {
+      "ref": "internal/research/ratelimit/tracker.go:208-210",
+      "note": "Usage returns the scanFailures error, so no counts are returned for any provider."
+    },
+    {
+      "ref": "internal/research/ratelimit/usage.go:61-64",
+      "note": "Report returns the Usage error and builds no report."
+    },
+    {
+      "ref": "internal/research/ratelimit/command.go:71-74",
+      "note": "The usage command returns the error before printJSON or printTable runs, so nothing is printed."
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:125-126",
+      "note": "The error-handling standard says to wrap errors with context that includes the identifier, as in fmt.Errorf(\"index document %s: %w\", id, err)."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a usage_failure row whose at value does not parse produces an error that names the provider and whether that error stops the usage report. The column is free TEXT (00001_create_usage.sql:20), and tracker.go:257 wraps the parse error without the id it scanned at line 252; that error then passes unchanged through Usage (tracker.go:208-210), Report (usage.go:61-64) and the command (command.go:71-74), so no output is printed. This breaks the error-handling rule in coding-standards.md:125 and makes the whole report unavailable, while limiting itself is unaffected, so low severity fits (the plan reference is actually at vc-01-plan.md:187-188, not 186-187)."
+}
