@@ -2,11 +2,11 @@
 unit: researcher-docs
 intent: researcher-agent
 phase: inception
-status: stories-defined
+status: complete
 unit_type: docs
 default_bolt_type: simple-construction-bolt
-created: 2026-10-09T12:40:00Z
-updated: 2026-10-09T12:40:00Z
+created: 2026-10-09T12:40:00.000Z
+updated: 2026-10-09T12:40:00.000Z
 ---
 
 # Unit Brief: researcher-docs
