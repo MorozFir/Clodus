@@ -1,0 +1,292 @@
+{
+  "bolt": "research-gateway-observer-wiring",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "399b3a02bd9c7c29cf937ae42e42b5a3868498237b659d5b933bddad124ac80f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "708b98aa818a",
+      "history": [
+        {
+          "at": "2026-10-16T12:30:48Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T12:32:32Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-399b3a02bd9c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "outbound-secret-guard#AC-3 (a URL with a secret in its query string is rejected when fetched) is mapped to TestWiring_GuardRejectionReasonIsLastFailure, which never calls fetch; free-api-rate-limits#AC-1 and #AC-2 are mapped only to a test of reason recording.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "routedFailure uses Router.Route with a search query",
+            "ref": "internal/research/observer_wiring_test.go:150",
+            "role": "test"
+          },
+          {
+            "note": "the traceability entry of outbound-secret-guard#AC-3",
+            "ref": "memory-bank/bolts/research-gateway-observer-wiring/vc-02-test-plan.md:50",
+            "role": "spec"
+          }
+        ],
+        "impact": "The traceability link does not reach the behavior it names. The bolt does not change the fetch path and the earlier guard and rate-limit bolts hold its tests, so the risk is limited to the traceability record.",
+        "location": {
+          "file": "internal/research/observer_wiring_test.go",
+          "line_end": 145,
+          "line_start": 145,
+          "snippet": "func TestWiring_GuardRejectionReasonIsLastFailure(t *testing.T) {",
+          "symbol": "TestWiring_GuardRejectionReasonIsLastFailure"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Map outbound-secret-guard#AC-3 and the wait/skip and persistence clauses of free-api-rate-limits#AC-1 and #AC-2 to the existing tests of the earlier bolts that observe them, or mark them manual.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "outbound-secret-guard#AC-3",
+        "severity": "low",
+        "spec_ref": "outbound-secret-guard#AC-3",
+        "title": "Fetch-path criterion mapped to a test that routes a search query",
+        "trigger": "The mapped test sends a search query with a secret through the router; the fetch guard path (tools service) is not exercised by any test of this bolt."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "fetch path unchanged by this bolt; covered by the guard and rate-limit bolt suites",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "57eb4c6ef7f5a06c605891f7d0dc195a6fd116d63f9af893aa3034c73ade0f8a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "23ef9b67ac3f",
+      "history": [
+        {
+          "at": "2026-10-16T12:30:48Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T12:32:32Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-57eb4c6ef7f5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "The diff adds resetFlags and a deferred call in the usage command, which changes how repeated runs of one command object behave, although no criterion or plan section asks for it.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "resetFlags sets session and json back to defaults",
+            "ref": "internal/research/ratelimit/command.go:91",
+            "role": "source"
+          },
+          {
+            "note": "the notes list the change as a deviation from the plan",
+            "ref": "memory-bank/bolts/research-gateway-observer-wiring/vc-03-implementation-notes.md:30",
+            "role": "spec"
+          }
+        ],
+        "impact": "Observable behavior of a public command changes outside the plan (the notes list it as a deviation). The effect is limited to repeated runs in one process, and a CLI process runs the command once. Raising condition: other callers rely on flag persistence between runs.",
+        "location": {
+          "file": "internal/research/ratelimit/command.go",
+          "line_end": 60,
+          "line_start": 60,
+          "snippet": "defer resetFlags(cmd)",
+          "symbol": "NewUsageCommand"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner decide whether to keep the reset as a planned part of the usage command, with its own test, or to reset the flags in the test harness only.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "provider-usage-report#AC-1",
+        "severity": "low",
+        "spec_ref": "provider-usage-report#AC-1",
+        "title": "usage command resets its flags after each run; not in the plan or any criterion",
+        "trigger": "A command object executed twice in one process, first with --session X, then without: before the change the second run reused X, now it reports the process session. No test targets this behavior directly; only the wiring test depends on it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "resetFlags only lets a command object run twice in one process; no effect on a one-shot CLI process",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "81e67b54631a85f02e226b955abf8812f3b2648d7cb5df29b5faf52960e99243",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "beb830dc04a7",
+      "history": [
+        {
+          "at": "2026-10-16T12:30:48Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T12:31:50Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T12:31:50Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-81e67b54631a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "The limiter observer returns the storage error of a best-effort failure-reason write, and the router treats an observer error as the end of the whole call.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "error returned to the router",
+            "ref": "internal/research/ratelimit/observer.go:29",
+            "role": "sink"
+          },
+          {
+            "note": "observer error returns from tryProvider and ends Route without the remaining providers",
+            "ref": "internal/research/router/router.go:300",
+            "role": "sink"
+          },
+          {
+            "note": "recordRejection drops the store error so that it does not replace the skip",
+            "ref": "internal/research/ratelimit/limiter.go:218",
+            "role": "rule"
+          },
+          {
+            "note": "best-effort write: log or drop the error here instead of returning it",
+            "ref": "internal/research/ratelimit/observer.go:26",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A diagnostic record (last failure reason in the usage report) turns a recoverable provider failure into a failed research call for the user; the sibling path Limiter.recordRejection deliberately drops the same write error so the skip is not replaced. Severity would rise if the database is routinely contended.",
+        "location": {
+          "file": "internal/research/ratelimit/observer.go",
+          "line_end": 30,
+          "line_start": 28,
+          "snippet": "return fmt.Errorf(\"record failure of provider %s: %w\", a.Provider.ID, err)",
+          "symbol": "Limiter.Observer"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Treat the failure-reason write as best effort: a store error must not end the routed call or hide the remaining providers.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestObserverStoreErrorDoesNotAbortFallback(t *testing.T) {\n\t// limiter over a tracker whose db is closed; registry: providerA fails with timeout, providerB serves\n\tr := router.New(reg, settings, router.WithObservers(lim.Observer()))\n\tres, err := r.Route(ctx, q)\n\trequire.NoError(t, err)\n\tassert.Equal(t, \"providerB\", res.ServedBy)\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Failure-reason write error aborts the whole Route and skips fallback providers",
+        "trigger": "Provider A times out (Outcome.Reason=timeout) while the state database write fails (locked, closed, 2s persist timeout); tryProvider returns the observer error and Route never tries provider B."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-81e67b54631a.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
