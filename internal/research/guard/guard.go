@@ -43,13 +43,27 @@ type Violation struct {
 // RU: Error возвращает `guard: <FailureReason()>`.
 func (v *Violation) Error() string { return "guard: " + v.FailureReason() }
 
-// EN: FailureReason returns the reason, with `:<detail>` appended when there is a detail.
-// RU: FailureReason возвращает причину, с добавлением `:<detail>`, если деталь есть.
+// EN: FailureReason returns the reason, with `:<detail>` appended when there is a detail. Every control rune (C0 except
+// EN: newline and tab, DEL, C1) is replaced with U+FFFD, one replacement per rune, so a tracked file name cannot inject
+// EN: terminal sequences into logs or answers.
+// RU: FailureReason возвращает причину, с добавлением `:<detail>`, если деталь есть. Каждый управляющий символ (C0, кроме
+// RU: перевода строки и табуляции, DEL, C1) заменяется на U+FFFD, по одной замене на символ, поэтому имя отслеживаемого
+// RU: файла не может внедрить терминальные последовательности в журналы или ответы.
 func (v *Violation) FailureReason() string {
-	if v.Detail == "" {
-		return v.Reason
+	reason := v.Reason
+	if v.Detail != "" {
+		reason += ":" + v.Detail
 	}
-	return v.Reason + ":" + v.Detail
+	return strings.Map(neutraliseControl, reason)
+}
+
+// EN: neutraliseControl maps a control rune to U+FFFD and leaves every other rune unchanged.
+// RU: neutraliseControl превращает управляющий символ в U+FFFD и оставляет остальные символы без изменений.
+func neutraliseControl(r rune) rune {
+	if r < 0x20 && r != '\n' && r != '\t' || r == 0x7f || r >= 0x80 && r <= 0x9f {
+		return '\uFFFD'
+	}
+	return r
 }
 
 // EN: Is reports whether target is ErrViolation.
@@ -86,35 +100,43 @@ func New(d *Detector, idx *Index, p *Policy, opts ...Option) *Guard {
 	return g
 }
 
-// EN: CheckQuery scans Text, Library and Version for secrets, then Text for repository code fragments.
-// RU: CheckQuery ищет секреты в Text, Library и Version, затем фрагменты кода репозитория в Text.
+// EN: CheckQuery scans Text, Library and Version for secrets in the four spellings of CheckFetch (raw, percent-decoded,
+// EN: and both with '+' read as a space), then the same three fields for repository code fragments; empty fields are skipped.
+// RU: CheckQuery ищет секреты в Text, Library и Version в четырёх видах CheckFetch (исходном, декодированном и обоих же с
+// RU: '+' как пробелом), затем в тех же трёх полях фрагменты кода репозитория; пустые поля пропускаются.
 func (g *Guard) CheckQuery(ctx context.Context, q provider.Query) error {
-	for _, field := range []string{q.Text, q.Library, q.Version} {
-		if id, found := g.detector.Scan(field); found {
-			return &Violation{Reason: ReasonSecretDetected, Detail: id}
+	fields := []string{q.Text, q.Library, q.Version}
+	for _, field := range fields {
+		if v := g.scanSecret(field); v != nil {
+			return v
 		}
 	}
-	path, found, err := g.index.Find(ctx, q.Text)
-	if err != nil {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return fmt.Errorf("scan query for repository code: %w", err)
+	for _, field := range fields {
+		if field == "" {
+			continue
 		}
-		// EN: The check stays closed: the cause goes to the log, the answer carries only the reason.
-		// RU: Проверка остается закрытой: причина идет в журнал, ответ содержит только причину.
-		if g.logger != nil {
-			g.logger.ErrorContext(ctx, "research guard: fragment index unavailable", "error", err)
+		path, found, err := g.index.Find(ctx, field)
+		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return fmt.Errorf("scan query for repository code: %w", err)
+			}
+			// EN: The check stays closed: the cause goes to the log, the answer carries only the reason.
+			// RU: Проверка остается закрытой: причина идет в журнал, ответ содержит только причину.
+			if g.logger != nil {
+				g.logger.ErrorContext(ctx, "research guard: fragment index unavailable", "error", err)
+			}
+			return &Violation{Reason: ReasonUnavailable}
 		}
-		return &Violation{Reason: ReasonUnavailable}
+		if found {
+			return &Violation{Reason: ReasonCodeFragment, Detail: path}
+		}
 	}
-	if !found && g.logger != nil && g.index.NoRepository() {
+	if g.logger != nil && g.index.NoRepository() {
 		// EN: Without a repository the fragment scan does nothing; this is said once, not per query.
 		// RU: Без репозитория поиск фрагментов ничего не делает; об этом сообщается один раз, а не на каждый запрос.
 		g.warnOnce.Do(func() {
 			g.logger.WarnContext(ctx, "research guard: no git repository found, the code-fragment scan is inactive")
 		})
-	}
-	if found {
-		return &Violation{Reason: ReasonCodeFragment, Detail: path}
 	}
 	return nil
 }
@@ -127,8 +149,19 @@ func (g *Guard) CheckFetch(_ context.Context, rawURL string) error {
 	if g.policy.LocalOnly() {
 		return &Violation{Reason: ReasonLocalOnly}
 	}
-	spaced := strings.ReplaceAll(rawURL, "+", " ")
-	for _, form := range []string{rawURL, unescapeLenient(rawURL), spaced, unescapeLenient(spaced)} {
+	if v := g.scanSecret(rawURL); v != nil {
+		return v
+	}
+	return nil
+}
+
+// EN: scanSecret scans s for secrets in four spellings (raw, percent-decoded, and both with '+' read as a space) and
+// EN: returns the violation of the first match or nil; it is shared by CheckQuery and CheckFetch.
+// RU: scanSecret ищет секреты в s в четырёх видах (исходном, декодированном и обоих же с '+' как пробелом) и возвращает
+// RU: нарушение первого совпадения или nil; используется и в CheckQuery, и в CheckFetch.
+func (g *Guard) scanSecret(s string) *Violation {
+	spaced := strings.ReplaceAll(s, "+", " ")
+	for _, form := range []string{s, unescapeLenient(s), spaced, unescapeLenient(spaced)} {
 		if id, found := g.detector.Scan(form); found {
 			return &Violation{Reason: ReasonSecretDetected, Detail: id}
 		}
