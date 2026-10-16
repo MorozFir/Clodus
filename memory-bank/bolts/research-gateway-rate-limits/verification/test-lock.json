@@ -1,0 +1,1932 @@
+{
+  "amendments": [
+    {
+      "approved_by": "Egor Morozov",
+      "conflict": "c-1d0b4bae77f9",
+      "epoch": 2,
+      "files": [
+        "internal/research/module_test.go"
+      ],
+      "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "internal/app/research_usage_test.go",
+        "internal/research/ratelimit/comments_bilingual_test.go",
+        "internal/research/ratelimit/contention_test.go",
+        "internal/research/ratelimit/limiter_test.go",
+        "internal/research/ratelimit/report_hardening_test.go",
+        "internal/research/ratelimit/tracker_test.go",
+        "internal/research/ratelimit/usage_test.go"
+      ],
+      "findings": [
+        "f-33b04a656b92",
+        "f-422f1b2105f3",
+        "f-5d42f7d7aeb7",
+        "f-61524fc220c7",
+        "f-62de2a4bf116",
+        "f-aa8e478301ea",
+        "f-b607755a1c03",
+        "f-ea7d71dc2281"
+      ],
+      "kind": "extension"
+    }
+  ],
+  "bolt": "research-gateway-rate-limits",
+  "created": "2026-10-16T01:03:34.785Z",
+  "epoch": 3,
+  "files": {
+    "bench/search/cmd/bench/main_test.go": {
+      "assertions": 6,
+      "sha256": "339cb41d5abaa3b9aa91ba848b5396d72afdf40b804286b7d58ca032748fe579",
+      "skip_markers": 0,
+      "tests": [
+        "TestValidate_RealSet",
+        "TestRun_DryRunFromCLI",
+        "TestRun_UnknownCommandAndFlags"
+      ]
+    },
+    "bench/search/internal/harness/harness_test.go": {
+      "assertions": 34,
+      "sha256": "0f4e5540346dbd1a876af6e871f8a4d812e8f4694ff4012485a0528ab575489b",
+      "skip_markers": 0,
+      "tests": [
+        "TestDryRun_ZeroKeys",
+        "TestRerun_SameSchemaDifferentRunID",
+        "TestDryRun_WithKeyRunsKeyedCandidate",
+        "TestRun_ErrorsAreRedactedAndFree",
+        "TestRun_BudgetStopsPaidCalls",
+        "TestRun_NotApplicableClassIsExcluded",
+        "TestRun_TruncationFlagAndEmptyItems",
+        "TestRun_ThrottleBetweenQuestions",
+        "TestRun_ContextCancelled",
+        "TestNewRunID_Unique",
+        "TestRun_EligibilityFilterExcludesWithReason"
+      ]
+    },
+    "bench/search/internal/provider/provider_test.go": {
+      "assertions": 37,
+      "sha256": "d3e4e7fe4d2a9f5dc1b5ca2242097f6fc0f4e1cda23387dbdcddcd4ecfecb3eb",
+      "skip_markers": 0,
+      "tests": [
+        "TestCandidates_ParseFixtures",
+        "TestCandidates_SpecificFields",
+        "TestDeepWiki_AppliesOnlyWithRepo",
+        "TestCapture",
+        "TestCaller_RetriesOnceOn429",
+        "TestCaller_SecondTooManyRequestsIsError",
+        "TestCaller_RewindsBodyOnRetry",
+        "TestCaller_TruncatesLargeBody",
+        "TestCaller_ServerErrorIsStatusError",
+        "TestMCPClient_JSONAndSSE",
+        "TestMCPClient_ToleratesServerWithoutHandshake",
+        "TestMCPClient_ToolError",
+        "TestKeywords",
+        "TestMissingEnv",
+        "TestReplay_FailsWithoutFixture",
+        "TestOpenAlexQuery_StripsWildcards"
+      ]
+    },
+    "bench/search/internal/provider/scope_test.go": {
+      "assertions": 23,
+      "sha256": "a734e9c2d06dc8bbc55a94c159ac6a4d95e43e09b6fe4f1e45003ef07476c4aa",
+      "skip_markers": 0,
+      "tests": [
+        "TestEligible_FreeSetAndReasons",
+        "TestGuardTransport_BlocksPaidHostsAndHidesQuery",
+        "TestAuditRequests_FlagsPaidCallsAndRateExcess",
+        "TestFirecrawl_UsesConfiguredBaseURL",
+        "TestBestPassage_PicksKeywordDenseWindow",
+        "TestHTMLText_DropsScriptsAndMarkup",
+        "TestParseCrawl4AI_AcceptsStringAndObjectMarkdown",
+        "TestCrossref_ParsesWorks"
+      ]
+    },
+    "bench/search/internal/question/question_test.go": {
+      "assertions": 15,
+      "sha256": "ddd7d68399f9be243f9a62735c7112b4457d10a39752d955ea2a498b53bdba01",
+      "skip_markers": 0,
+      "tests": [
+        "TestRealSet_CountsAndRequiredFields",
+        "TestRealSet_RepoHintFormat",
+        "TestLoad_RejectsUnknownField",
+        "TestLoad_RejectsClassMismatch",
+        "TestLoad_EmptyDirectory",
+        "TestValidate_Violations",
+        "TestValidate_DuplicateIDAndCoverage",
+        "TestRealSet_AllVerified"
+      ]
+    },
+    "bench/search/internal/record/record_test.go": {
+      "assertions": 7,
+      "sha256": "6fe43e4a994934b0b547fff239a30985999a017ee8f8c67a89a44b033666aafe",
+      "skip_markers": 0,
+      "tests": [
+        "TestWriterAndReadAll_RoundTrip",
+        "TestReadAll_ReportsBadLine",
+        "TestReadAll_MissingFile"
+      ]
+    },
+    "bench/search/internal/score/exchange_test.go": {
+      "assertions": 32,
+      "sha256": "4931e1fb80ebcd8c7f1f05b9c5487999df324ab927277ee1ff96c4ed4c4ca3ae",
+      "skip_markers": 0,
+      "tests": [
+        "TestExport_BatchesPromptsAndManifest",
+        "TestExport_RejectsBadInput",
+        "TestImport_ScoresAndIdempotent",
+        "TestImport_RejectsInvalidVerdicts",
+        "TestImport_DuplicatesAndModels",
+        "TestImport_MissingVerdicts",
+        "TestImport_MergesCitations",
+        "TestVerdictFormatFileMatchesSchema"
+      ]
+    },
+    "bench/search/internal/score/score_test.go": {
+      "assertions": 38,
+      "sha256": "7480463f6abc3faf3db5ef13f8c614813cb63ed0c917abf648db0dce7942961c",
+      "skip_markers": 0,
+      "tests": [
+        "TestCheckCitations",
+        "TestCheckCitations_LimitsToMaxCitations",
+        "TestCorrectness_NoURLs",
+        "TestSample_AtLeastTwentyPercentPerClass",
+        "TestSample_RejectsSmallFraction",
+        "TestSheetAndAgreement",
+        "TestAgreement_BelowThreshold",
+        "TestAgreement_RejectsBadHumanScore",
+        "TestPercentile95",
+        "TestSummarize",
+        "TestWriteSummary",
+        "TestPageTextAndNormalize",
+        "TestCheckCitations_PerSourceTerms"
+      ]
+    },
+    "bench/search/testdata/captures/builtin-websearch/web-01.json": {
+      "assertions": 0,
+      "sha256": "6d5d4c3443b567f6e8b75558cff04dbfd9c3b6d1c0875beb1d6aa1aa61d52030",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/arxiv/default.json": {
+      "assertions": 0,
+      "sha256": "cb4b42216d80ee7863277eaff59954b55a8cc4c12bd14f5974073ea6f7b7bf51",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/brave/default.json": {
+      "assertions": 0,
+      "sha256": "83e0153b52bb20fa388e79a78fe4a087823a58edfd11a059206c0c5efd60df51",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/context7/default.query-docs.json": {
+      "assertions": 0,
+      "sha256": "800ce460edff4deaa7578f326a8dc410899718e703f10d6607c5f8280612405c",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/context7/default.resolve-library-id.json": {
+      "assertions": 0,
+      "sha256": "2253ce314adbae723177b19270872064dce0a5e6479ffbcd37210f4e6812af2c",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/crawl4ai/default.crawl.json": {
+      "assertions": 0,
+      "sha256": "87a25345435b3190c45f6e4c3122ecde74101330cba9a331c5a622b0d7257402",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/crawl4ai/default.search.json": {
+      "assertions": 0,
+      "sha256": "61c724b271cf81a270ed6bf92000d4f8dfc8fa241dcf24919de698afe7c35b4d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/crossref/default.json": {
+      "assertions": 0,
+      "sha256": "6567cfb269e80c9b9f49eecac24808f5adbddf24d7be1029bcb585bdd93cc649",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/deepwiki/default.json": {
+      "assertions": 0,
+      "sha256": "8ff98a1321e1dc347555b9a19b1742d8ff70f1fdbc1cb60df6322b595e3637e5",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/exa/default.json": {
+      "assertions": 0,
+      "sha256": "f000e550a78a5dd79c42ee77f0ce55aa960e56e6999b682d4a2d9e53b2c8e6ae",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/firecrawl/default.json": {
+      "assertions": 0,
+      "sha256": "a35f82eaf8fac6f492c0182c678b9400455c6bce0d17d4855b5fcc064c3e9a62",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/github-search/default.code.json": {
+      "assertions": 0,
+      "sha256": "36c42d4690bd0cd2c39067f1c95f72748eb3ae452cac5356d1b2945d2626bf42",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/github-search/default.repositories.json": {
+      "assertions": 0,
+      "sha256": "e9d3564636d0ed294184a34ee588ed3c8cb4f77a3218ac3ed5c2436ed4574f00",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/jina-reader/default.json": {
+      "assertions": 0,
+      "sha256": "e73f4ad2e3abe06c6aa145a51e93ec13bac9e921cc0e261686e16a13db2ed1af",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/local-extract/default.json": {
+      "assertions": 0,
+      "sha256": "ff4d0b2a350f35a5df7a51fa9dc6ed16858aff72a0960430ff2ac0c11e14fc13",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/local-extract/default.search.json": {
+      "assertions": 0,
+      "sha256": "61c724b271cf81a270ed6bf92000d4f8dfc8fa241dcf24919de698afe7c35b4d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/openalex/default.json": {
+      "assertions": 0,
+      "sha256": "440d11419bc5275d4a21b1cffef32a9cbd48dfbb2187d8cefcda5c0965649361",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/perplexity-sonar/default.json": {
+      "assertions": 0,
+      "sha256": "7e22350b0c5706b2f880a582529511f78ef2f0df8898b618815e42aad09fb048",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/searxng/default.json": {
+      "assertions": 0,
+      "sha256": "61c724b271cf81a270ed6bf92000d4f8dfc8fa241dcf24919de698afe7c35b4d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/semantic-scholar/default.json": {
+      "assertions": 0,
+      "sha256": "b6d50a72cd753e7c86294e0c8d6e644ae0d55858ad2fe4b6bea27d538f6c7690",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/serper/default.json": {
+      "assertions": 0,
+      "sha256": "e9de9b51caa645348e8a113401167f5a930632b4e94cb0301a0ca4d196f38efa",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "bench/search/testdata/fixtures/tavily/default.json": {
+      "assertions": 0,
+      "sha256": "41301ef9003e996a856c7d744ddf8f95b9187ded952f5292ae778b0de5863050",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "cmd/clodus/e2e_test.go": {
+      "assertions": 26,
+      "sha256": "7b7d5414bbd0925301e7015dd2ebe0f49993294aee3485eeb05b811b1f4c982d",
+      "skip_markers": 1,
+      "tests": [
+        "TestE2E_VersionJSON",
+        "TestE2E_UnknownSubcommand",
+        "TestE2E_ServeMCPExitsZeroOnStdinClose"
+      ]
+    },
+    "cmd/clodus/lint_pin_test.go": {
+      "assertions": 4,
+      "sha256": "05f50b3cef2ac556c3be0529e98c16cbde28df798bb7160ea8a5e40516601a55",
+      "skip_markers": 0,
+      "tests": [
+        "TestTooling_LintTargetUsesPinnedGolangciLintVersion",
+        "TestTooling_CheckTargetUsesPinnedGolangciLintVersion"
+      ]
+    },
+    "cmd/clodus/research_e2e_test.go": {
+      "assertions": 37,
+      "sha256": "3e99971e8a1ae16dc2d54c36d9f9815c7ea473395ca989ba737b1e8c6177f86e",
+      "skip_markers": 0,
+      "tests": [
+        "TestE2E_ServeMCPListsResearchTools",
+        "TestE2E_ResearchFetchOverMCPRejectsPrivateAddress",
+        "TestE2E_ResearchSearchOverMCPWithoutProviderNamesTheClass",
+        "TestE2E_ResearchFetchRejectsPrivateAddress",
+        "TestE2E_ResearchSearchWithoutProviderFails",
+        "TestE2E_ResearchUsageErrors",
+        "TestE2E_ResearchHelpListsSubcommands"
+      ]
+    },
+    "cmd/clodus/tooling_test.go": {
+      "assertions": 24,
+      "sha256": "a992301b0f0f2665062428d78bd0a304d4192cfb1b8a5457afbc197dce14b469",
+      "skip_markers": 0,
+      "tests": [
+        "TestTooling_MakefileCheckTarget",
+        "TestTooling_GolangciConfigEnablesStandardLinters",
+        "TestTooling_NpmWorkspaceDoesNotIncludeGo"
+      ]
+    },
+    "cmd/clodus/tools_target_test.go": {
+      "assertions": 6,
+      "sha256": "b08c96db3f58c592135af609e2dd1bc914ec5027abdbb48072e661113e66c164",
+      "skip_markers": 0,
+      "tests": [
+        "TestTooling_ToolsTargetInstallsPinnedGolangciLint",
+        "TestTooling_LintVersionAcceptsPrefixedAndUnprefixedOutput"
+      ]
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/bolts/fx-bolt/bolt.md": {
+      "assertions": 0,
+      "sha256": "80c618990fb05762fab9a50e0b46c4a297ebd9ae5ae4aff2a13e06a2b47d32b9",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/intents/fx-intent/requirements.md": {
+      "assertions": 0,
+      "sha256": "29645dbf960de4ad1dcea2a615d341b507f3fb62add77c5a2dab7129e287380a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/intents/fx-intent/units/fx-unit/stories/fx-story.md": {
+      "assertions": 0,
+      "sha256": "dac900fd34bd57235b30fa07392d161656fc1bd98d262aad34d3aefa9a34b6b7",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/node-toolchain-scaffold/memory-bank/intents/fx-intent/units/fx-unit/unit-brief.md": {
+      "assertions": 0,
+      "sha256": "068aed593f8617205fa29bea9d7ff46d9e6ddf644bb3aa0196e7b7b82ba81e6d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/README.md": {
+      "assertions": 0,
+      "sha256": "7441b10c978ea2bce10b03c3a7d5ca587c3a00a323a91b498953d1bf5f782184",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/agents/alpha-role.md": {
+      "assertions": 0,
+      "sha256": "5b7a648af2c6295f10ebf596a80fa5af4700b6a5cfb4c148383cc43463dc6fc7",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/commands/alpha-role.md": {
+      "assertions": 0,
+      "sha256": "43600d6b7a14ebfc465292fe4fc8ff7f3900870a4f3f1533a41b0e5ef2de8199",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/memory-bank.yaml": {
+      "assertions": 0,
+      "sha256": "3dabf24b9006dd9eea00563fc8e4cb091a207ca353f1f307399d6dff864d07c5",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/scripts/run.cjs": {
+      "assertions": 0,
+      "sha256": "3de96f6c4359e4196e7fdfe0264e45b0af843e1206e022ea1c87ebb3cfe9ab0c",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/skills/intro.md": {
+      "assertions": 0,
+      "sha256": "b32ceff0ad548d61b177cc684fea9e8653f01409112ad1f5f5f02979f4c796a1",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/specsmd-vendoring-sync-cli/upstream-v1/skills/outro.md": {
+      "assertions": 0,
+      "sha256": "c677eee708bb934a7956a919e45c914cae4e1bdff035cff3ab92c701e59fa655",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-auditor-gate-status.json": {
+      "assertions": 0,
+      "sha256": "f80070b9d2b08c7efa9ff803b1999410c39b4b80f76d7ac105f3011daada5e9a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-auditor-git-diff.json": {
+      "assertions": 0,
+      "sha256": "be8c04e35c602133c6a640cdce4ef278228cc907e62e080b400501db405c9ee6",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-auditor-npm-install.json": {
+      "assertions": 0,
+      "sha256": "57b623acbc37d30a7fc1acf6ab021f49c4a9467f02a90badb37332eb176e1183",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-complete-fails.json": {
+      "assertions": 0,
+      "sha256": "08584363ee7bc330c203d336c1f23e28c285da9c6890a1622a8a272cff99483d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-complete-upstream-bolt.json": {
+      "assertions": 0,
+      "sha256": "6a98accb0fa34ca5766cdac45df0b96d2bbb63e676310e28c09cea6b735173f2",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-git-stash.json": {
+      "assertions": 0,
+      "sha256": "de80b244113818a0365ecba5b27334f354ed5c0de0c0badc8ccd70f629aeab16",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-interpreter-oneliner.json": {
+      "assertions": 0,
+      "sha256": "fa84b7406f7ad13358e56c8e0455018855e6baa7e963f1ecd318d943e0bfcdbe",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-main-checkpoint.json": {
+      "assertions": 0,
+      "sha256": "86543a0741ad3fc798678160c14118d8c890d0ba03ba951269aec21d30e962fc",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-no-active-bolt.json": {
+      "assertions": 0,
+      "sha256": "e6fba317fcd6696bb550d21a1573a2af57a639e30a06311a9e58f71afa39230d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-redirect-test.json": {
+      "assertions": 0,
+      "sha256": "a37aa6a10ae32ed41b8ed41c05a0e07c7b1caa74a7886b31ecb6e2d0eab5d9b3",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-role-run-checkpoint.json": {
+      "assertions": 0,
+      "sha256": "39cccf06744869acce708d3a56a79c0ab33f96131866ce8193bdf7d7506b1bec",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-unparsable-verifier.json": {
+      "assertions": 0,
+      "sha256": "a934f8a9708e0c80ca759c62e7a3f627c78db5335bc6a7f62bec86d96c0d5e2b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-unparsable-worker.json": {
+      "assertions": 0,
+      "sha256": "87ab3e205b0e55f80a46f30aeafe8f1bc21666bbb89ada322a28a27dff03270d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-dotdot-path.json": {
+      "assertions": 0,
+      "sha256": "2b7633d1b8c26451077fbab43ed7a6bd6433cab7dbaa86ffd8128a51890efc37",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-edit-test-implementing.json": {
+      "assertions": 0,
+      "sha256": "b3d7ec873bd7a500e6136847351d8a822ba094d57f75ad289d30d32574c45506",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-final-bolt-write.json": {
+      "assertions": 0,
+      "sha256": "b34a1b28c31108597ec1ca9c95ad5116498c41a5fd00554ffb02c2c9be9dc56e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-multiedit-test.json": {
+      "assertions": 0,
+      "sha256": "6451d6168078459762aec3d55e83d0918cfd523fdf2ccae105453651f7716c20",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-no-active-bolt-write.json": {
+      "assertions": 0,
+      "sha256": "40fcb79ae2a3cee04ebc6c6dd636af35269b0aa55dec5470e17a91aea8367650",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-notebookedit-test.json": {
+      "assertions": 0,
+      "sha256": "70387b53cd59564563162e331b5980ef45c8edb506209677e4127735bdf2cbf3",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-read-test-allowed.json": {
+      "assertions": 0,
+      "sha256": "72b02d9446da4ce82ecc66786d1678f390daa353532759396ccb2a03185cc021",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-verifier-other-path.json": {
+      "assertions": 0,
+      "sha256": "aa565fe1f9bc9393bce7ff74807e9dd6370024d75d45b723104446734ab78664",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-verifier-own-output.json": {
+      "assertions": 0,
+      "sha256": "e376c44b8d8ce75fd3cbe41e9320dc2f88567a163c8c09c3621a2a9de5f27e31",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-worktree-cwd.json": {
+      "assertions": 0,
+      "sha256": "88f6c381d131709335393a4b0b47213e294703e45750202e9a503afa7bf21a83",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-conflicts.json": {
+      "assertions": 0,
+      "sha256": "d954c910af120bcc4261f3a90cc22eb209f4b2743c8e065a73da6faac53dd826",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-findings.json": {
+      "assertions": 0,
+      "sha256": "0b1b4e75c6d180244710bd582f5f7e1f3f639959ff4684c90fcfed9d08aee639",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-gates.json": {
+      "assertions": 0,
+      "sha256": "e3028f531ed59b4c434c61f1f167207c0d2bb58d4e430a90e504dc82846cd669",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-state.json": {
+      "assertions": 0,
+      "sha256": "afc45bcc3123ab758aca931f849813723c8eccf56dee2c39364d25d91a670d6a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-managed-test-lock.json": {
+      "assertions": 0,
+      "sha256": "84a5a1a5d3c9a9583e85a719df23272a5ef6ed0fb7fbaa399dcac765bb9a651b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-production-test-authoring.json": {
+      "assertions": 0,
+      "sha256": "b28304544edcd35f3be76036593bc28854f4d772b6720c9f88766a830a589b59",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/pre-write-stub-test-authoring.json": {
+      "assertions": 0,
+      "sha256": "532daa014102b3ee7d3f8eaf68e813b1eebb2220ec310906f7303e7ace0ef47e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/session-start-compact.json": {
+      "assertions": 0,
+      "sha256": "f2911e3d6aeca5d9aeceef199bd95cfe837d5331bd9f9514cc977b4ce10ca443",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/session-start-no-bolt.json": {
+      "assertions": 0,
+      "sha256": "2261af5a4ec99b2142910c04b24bc4933ac3e6be4429781cd4deab60cd64724e",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-awaiting-human.json": {
+      "assertions": 0,
+      "sha256": "76ca74c3708f9ee323fbef84cd2534fafb0841ded2e7ccf75644097e55dabd43",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-hook-active.json": {
+      "assertions": 0,
+      "sha256": "eacb2a6bdba9cfea5d63b906a8d93304725362b9d1ffeb68cc50788087218f96",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-no-bolt.json": {
+      "assertions": 0,
+      "sha256": "9171da1de7a5102f348329f6c47a4fb1dd16d80afbd82946581b58208830d2ad",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-main-verifying.json": {
+      "assertions": 0,
+      "sha256": "d3317dd4f485dcbee8d0fadcd421168013a3e8d06b0fa5ac9616e0b3da9ca7ad",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-role-missing-output.json": {
+      "assertions": 0,
+      "sha256": "a436211c2771c67d9ba948d671b0c18475ec2797c1a9446b65bc526fd6874d1d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-role-unknown-type.json": {
+      "assertions": 0,
+      "sha256": "b8b230da2b5034532f08540ed9b050a95d159643251afaad5df010e0b72769b5",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-hooks/contract/stop-role-worker.json": {
+      "assertions": 0,
+      "sha256": "c708317a38a4ba4ee9391fd9e1b7c829b1916603d22f3e700c6d4b11b9c7f69a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/ledger-mixed.json": {
+      "assertions": 0,
+      "sha256": "96f3996b6181b3b7dbec78b3f8dfd10f0ca584d421136e318b1b95ee1c0fcb63",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/report-edge-case-valid.json": {
+      "assertions": 0,
+      "sha256": "9864f02200a873fc316fdb4f27858b38c56b501c4e35d3cc6831c8927556a7b6",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/report-functional-valid.json": {
+      "assertions": 0,
+      "sha256": "122f0a07b395d679e00b9cad5acd221d88f31bde403d39f91817585083adf8c0",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/report-security-valid.json": {
+      "assertions": 0,
+      "sha256": "295aa1e69ef63272b63d01d12cbbedfbebbd35bc1cde4eb7e76c48b921e71915",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/review-findings-empty.golden.md": {
+      "assertions": 0,
+      "sha256": "02d94d13f95bff2dcf5928a3ead8e55881f88760a52d626bca2c09cf9a7830f3",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-ledger/review-findings-mixed.golden.md": {
+      "assertions": 0,
+      "sha256": "dae13a03e8b99d89d187800c40ab629eab965bc40b38478e147bbd28e712985c",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-loop-control/report.golden.json": {
+      "assertions": 0,
+      "sha256": "5f347d7ee69f2ae104dfc97d54d6b9dd8a46d3717a805ec2c4d0483b07b44146",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/diff-u0.patch": {
+      "assertions": 0,
+      "sha256": "6a5874bf54abf5253bdf1f4d226a56fa653978eee75f7f69f77bac5c4ad6ee3a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/go-coverprofile.out": {
+      "assertions": 0,
+      "sha256": "cda5f3a5bcdda218cef83d97cf4dd101bbb4e7134ba02e590825e92869975f6b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/go-test-mixed.ndjson": {
+      "assertions": 0,
+      "sha256": "5a9b40a2ee5909a2fb443e852d12070b4fba398ec24e26b06bef1a63d2f56ad8",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/mutation-report.json": {
+      "assertions": 0,
+      "sha256": "67465d381f6de04eae3a83fd667b443879ea836892b5bb0931779bb1747af857",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/verification.yaml": {
+      "assertions": 0,
+      "sha256": "0a2f32d6629d6c44b096b62d3c2f757aecb35c663bbc7b99578c4ea1761d52da",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/vitest-coverage.lcov": {
+      "assertions": 0,
+      "sha256": "0826e82816e9768d3481959b20b2ee3166453bd7ace6ba8651335c59b28c5c16",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/vitest-mixed.json": {
+      "assertions": 0,
+      "sha256": "a8a740117080b8e597bcf63834bb8b0932c62b4fbcbf42b199323f201f1739a7",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "integrations/specsmd/testdata/verification-gates-test-gates/vitest-passing.json": {
+      "assertions": 0,
+      "sha256": "0d5492e970e2f98e6a276bf1290025fbaeaa4b9ffe884601acfc2948877938cb",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/app/app_test.go": {
+      "assertions": 21,
+      "sha256": "17c92b42366b99fb7193a5bd9d5ba7dd613be8f160e61d00fb234e3692f7dbf2",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_ContributedCommandAvailableUnderGroup",
+        "TestRun_ContributedCommandAvailableUnderGroup/listed_under_its_group_in_help",
+        "TestRun_ContributedCommandAvailableUnderGroup/executes",
+        "TestRun_CommandsOfDifferentGroupsAreListedSeparately",
+        "TestRun_UnknownSubcommandExitsWithUsageCode",
+        "TestRun_ExitCodes",
+        "TestModule_ProvidesRootCommand"
+      ]
+    },
+    "internal/app/research_test.go": {
+      "assertions": 48,
+      "sha256": "67358fd49699075b3b369084a07fee2e879292c4c675865b47967cda5ba4ce4d",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_ResearchCommandsRegistered",
+        "TestRun_ResearchCommandsRegistered/root_help_lists_the_research_group",
+        "TestRun_ResearchCommandsRegistered/research_help_lists_every_subcommand",
+        "TestRun_ResearchWebSearchJSONWithRegisteredProvider",
+        "TestRun_ResearchNoProviderConfigured",
+        "TestRun_ResearchUsageErrorExitsWithUsageCode",
+        "TestRun_ResearchFetchRejectsPrivateAddress",
+        "TestRun_ResearchFetchRejectsPrivateAddress/scheme",
+        "TestRun_ResearchFetchStoresLogRowInStateDatabase",
+        "TestRun_ServeMCPListsResearchTools"
+      ]
+    },
+    "internal/app/research_usage_test.go": {
+      "assertions": 3,
+      "sha256": "4d23c384f0ea59605196af41092c27a14a6b7a0f2d21a8371ad8eb41e02a7377",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_ResearchUsageJSONThroughTheApplication"
+      ]
+    },
+    "internal/app/startup_test.go": {
+      "assertions": 10,
+      "sha256": "5ee46472f2a7d52085970b00c47f863c17935084f0cb95a98b3768c50d491755",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_GraphConstructionFailureExitsWithErrorCode",
+        "TestRun_StartHookFailureExitsWithErrorCode",
+        "TestRun_StopHookFailureIsReportedButKeepsCommandCode"
+      ]
+    },
+    "internal/app/storage_free_test.go": {
+      "assertions": 11,
+      "sha256": "dd75b0d1354ea45794cc2194734cdd33d512719bf91bbe00e49cc29ad34da10a",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_StorageFreeCommandsSucceedWhenStateDirectoryIsBlocked",
+        "TestRun_StorageFreeCommandsSucceedWhenStateDirectoryIsBlocked/serve-still-fails-naming-path",
+        "TestRun_StorageFreeCommandsDoNotCreateStateDirectory"
+      ]
+    },
+    "internal/app/store_startup_test.go": {
+      "assertions": 20,
+      "sha256": "eb12fcb232861bfac28cb8ca3e678403cd786855fcd66bbdc912e89dcb4cf408",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_StartupRecreatesDeletedStateDatabase",
+        "TestRun_StartupCreatesAuditLogFile",
+        "TestRun_StartupFailsNamingStatePathWhenDatabaseCannotBeOpened",
+        "TestRun_StartupFailsNamingAuditPathWhenLogCannotBeOpened",
+        "TestRun_StartupFailsWhenStateDirectoryParentIsRegularFile"
+      ]
+    },
+    "internal/app/symlink_startup_test.go": {
+      "assertions": 23,
+      "sha256": "2e437f497f607382a30dd020c3bacadf820e55d29975fa513b3143a9553e4fba",
+      "skip_markers": 0,
+      "tests": [
+        "TestRun_StartupRefusesSymlinkedStateDirectory",
+        "TestRun_StartupRefusesSymlinkedStateFile",
+        "TestRun_StorageFreeVersionSucceedsWithSymlinkedStateDirectory"
+      ]
+    },
+    "internal/audit/audit_test.go": {
+      "assertions": 48,
+      "sha256": "4b93161ea8ec6ad1667de9419d9edad17702e0980bc29def0bda411df6fd5785",
+      "skip_markers": 0,
+      "tests": [
+        "TestHashArgs_IsHexSHA256",
+        "TestWrite_AppendsOneJSONLine",
+        "TestWrite_FileMode0600",
+        "TestWrite_NoArgumentContent",
+        "TestWrite_ConcurrentWritesStayLineAtomic",
+        "TestOpen_UnwritableDirNamesPath",
+        "TestWrite_PropertyOneLineNoArgumentContent"
+      ]
+    },
+    "internal/audit/cancelled_write_test.go": {
+      "assertions": 6,
+      "sha256": "143cfffad3ee03f4fa96cae16f1cbd4f4aecb8549328ca5ea23179b5f7223215",
+      "skip_markers": 0,
+      "tests": [
+        "TestWrite_CancelledContextStillAppendsRecord"
+      ]
+    },
+    "internal/audit/lifecycle_test.go": {
+      "assertions": 26,
+      "sha256": "e932a4748f6a6a89e611211afafb2af2c78a586b3b3193b9ef40f6b40efb2b23",
+      "skip_markers": 0,
+      "tests": [
+        "TestModule_ProvidesLoggerInStateDirAndClosesOnStop",
+        "TestModule_UnusableDirFailsTheGraphNamingPath",
+        "TestOpen_LogPathIsDirectoryNamesPath",
+        "TestWrite_CancelledContextStillWrites",
+        "TestWrite_AfterCloseFails",
+        "TestClose_SecondCloseReportsError"
+      ]
+    },
+    "internal/audit/symlink_test.go": {
+      "assertions": 10,
+      "sha256": "ab20834a80cbd50073cbf59eddc8a0c5c09c7dceb8cf19dc29312ded7d916a2d",
+      "skip_markers": 0,
+      "tests": [
+        "TestOpen_SymlinkedLogIsRefusedAndTargetUntouched"
+      ]
+    },
+    "internal/cli/config_cmd_test.go": {
+      "assertions": 5,
+      "sha256": "dfd1bdf6145e090f28bdc23bd7d8beb78a4fe8ebeb4351d48cf3d45ef8593428",
+      "skip_markers": 0,
+      "tests": [
+        "TestConfigCheck_ReportsKeychainUnavailable",
+        "TestConfigCheck_ReportsKeychainUnavailable/text",
+        "TestConfigCheck_ReportsKeychainUnavailable/json"
+      ]
+    },
+    "internal/cli/errors_test.go": {
+      "assertions": 10,
+      "sha256": "6b1a67fef2aa2c3a8e62f70dead599d13503aa4ff076a1e66e3ca84650197582",
+      "skip_markers": 0,
+      "tests": [
+        "TestUsageError_ErrorReturnsMessage",
+        "TestExitCode_MapsErrorsToProcessCodes",
+        "TestIsUsage_ReportsInvocationErrorsOnly",
+        "TestExitCodes_AreZeroOneTwo"
+      ]
+    },
+    "internal/cli/root_test.go": {
+      "assertions": 33,
+      "sha256": "896e1da346d932ad07d26aedffcc325fd619cb5a5f13521632650ee5b28764a9",
+      "skip_markers": 0,
+      "tests": [
+        "TestNewRoot_WithoutArgumentsPrintsHelpAndSucceeds",
+        "TestNewRoot_UnknownArgumentIsUsageError",
+        "TestNewRoot_UnknownFlagIsUsageError",
+        "TestNewRoot_GroupsAreListedByTitleAndUngroupedStayPlain",
+        "TestNewRoot_SubcommandErrorsStaySilentForTheCaller",
+        "TestConfigCommand_WithoutCheckIsUsageError",
+        "TestConfigCommand_ReportsStatusAsTextAndJSON",
+        "TestConfigCommand_OutputFailureIsExitError",
+        "TestConfigCommand_ExtraArgumentIsUsageError",
+        "TestVersionCommand_OutputFailureIsExitError"
+      ]
+    },
+    "internal/cli/serve_test.go": {
+      "assertions": 16,
+      "sha256": "af91f0ec247af4fad810e8104f4e92c29872c21e66911b1ced4f1caeb1914440",
+      "skip_markers": 0,
+      "tests": [
+        "TestServeCommand_WithoutTransportFlagIsUsageError",
+        "TestServeCommand_ReadOnlyAloneIsUsageError",
+        "TestServeCommand_PositionalArgumentIsUsageError",
+        "TestServeCommand_ListsRegisteredTools",
+        "TestServeCommand_ReadOnlyOmitsWriteTools",
+        "TestServeCommand_EmptyInputEndsWithoutError"
+      ]
+    },
+    "internal/cli/version_test.go": {
+      "assertions": 9,
+      "sha256": "085ab30033c991bd7bcc3ca351a7afbb62f2eb29c14ffa1871cd8f223f812303",
+      "skip_markers": 0,
+      "tests": [
+        "TestVersion_JSON",
+        "TestVersion_PlainTextMentionsGoVersion"
+      ]
+    },
+    "internal/config/config_test.go": {
+      "assertions": 22,
+      "sha256": "2d91cbc71fba112cad8bdc306944374f9a66c284e9282e560ae6401e47c929e3",
+      "skip_markers": 0,
+      "tests": [
+        "TestSection_DecodesWithDefaults",
+        "TestSection_RejectsUnknownKeyWithPath",
+        "TestSection_DecodesCredentialReference",
+        "TestLoad_LiteralCredentialFails",
+        "TestLoad_MissingFileYieldsEmptyConfig",
+        "TestLoad_MalformedYAMLNamesFile"
+      ]
+    },
+    "internal/config/walk_test.go": {
+      "assertions": 41,
+      "sha256": "6f1436cdfc27e25a29986655dae34a8620bf229e01e98168a92dd80b33fec159",
+      "skip_markers": 0,
+      "tests": [
+        "TestSection_UnknownKeyPathsReachNestedStructures",
+        "TestSection_LiteralCredentialPathsReachNestedStructures",
+        "TestSection_AcceptsValidNestedStructures",
+        "TestSection_FieldWithoutTagUsesLowerCasedName",
+        "TestSection_FollowsAliasesAndMergeKeys",
+        "TestSection_AbsentNilAndNullSectionsGiveDefaults",
+        "TestSection_TypeMismatchIsInvalidSection",
+        "TestLoad_UnreadablePathNamesFile",
+        "TestLoad_EmptyFileYieldsEmptyConfig",
+        "TestCredential_DecodeRejectsLiteralWithLine"
+      ]
+    },
+    "internal/mcp/args_canonical_test.go": {
+      "assertions": 18,
+      "sha256": "31791eed5eaa558d6dc2f3b36e6826f6f0d3a856679b32c7e80dc56fe9c6d488",
+      "skip_markers": 0,
+      "tests": [
+        "TestServer_DuplicateKeysRejected",
+        "TestServer_CaseCollidingKeysRejected",
+        "TestServer_HandlerReceivesValidatedValue",
+        "TestServer_HandlerReceivesValidatedValue/valid_document_arrives_unchanged_in_value_and_compact_in_form",
+        "TestServer_HandlerReceivesValidatedValue/the_handler_never_sees_a_value_the_schema_did_not_validate"
+      ]
+    },
+    "internal/mcp/args_fold_test.go": {
+      "assertions": 8,
+      "sha256": "433451fc1a543462d3b774d704cc3a411c501445dc8162d52c5cf7797e081efe",
+      "skip_markers": 0,
+      "tests": [
+        "TestServer_UnicodeFoldCollidingKeysRejected",
+        "TestServer_HandlerNeverSeesUnvalidatedValueUnderUnicodeFold"
+      ]
+    },
+    "internal/mcp/drain_test.go": {
+      "assertions": 5,
+      "sha256": "13f9d76ea6a56f924decfae4bff88ba4e009a8c3eba1bcfee3d2e4089ccd64dc",
+      "skip_markers": 0,
+      "tests": [
+        "TestServe_ReturnsWithinDrainBoundWhenHandlerIgnoresCancellation"
+      ]
+    },
+    "internal/mcp/encode_failure_test.go": {
+      "assertions": 6,
+      "sha256": "71c6231b20d5cccd52bb3cbcf929e7799f84eeb38ba80d552a3eddc143ceaa1e",
+      "skip_markers": 0,
+      "tests": [
+        "TestServer_EncodeFailureIsLogged"
+      ]
+    },
+    "internal/mcp/registry_test.go": {
+      "assertions": 23,
+      "sha256": "1c443e4164187bed7bd950e7833661c11e133a922ae5261b8d1b09cb912e4fd2",
+      "skip_markers": 0,
+      "tests": [
+        "TestAsTool_CollectsConstructorsIntoToolsGroup",
+        "TestServer_ToolWithoutOutputSchemaIsListedWithoutOne",
+        "TestServer_SuccessCarriesStructuredAndTextForms",
+        "TestServer_UnencodableResultIsGenericError",
+        "TestServer_InvalidDefinitionsAreSkippedAndLogged",
+        "TestServer_NilLoggerIsAccepted",
+        "TestServe_TransportFailureIsReturned",
+        "TestServe_CancelledContextEndsWithoutError"
+      ]
+    },
+    "internal/mcp/server_test.go": {
+      "assertions": 44,
+      "sha256": "4a69ad04a58e49a26fa165a52fe96709f6f9135d88707ed1cf9266be964c6da1",
+      "skip_markers": 0,
+      "tests": [
+        "TestServer_ToolsListIncludesSchemas",
+        "TestServer_InvalidArgumentsReturnsValidationError",
+        "TestServer_HandlerErrorIsGenericAndLogged",
+        "TestServer_ReadOnlyOmitsWriteTools",
+        "TestServer_ReadOnlyOmitsWriteTools/read-only",
+        "TestServer_ReadOnlyOmitsWriteTools/read-write",
+        "TestServer_HandlerPanicIsRecovered",
+        "TestServe_ReturnsNilWhenClientCloses"
+      ]
+    },
+    "internal/mcp/tool_error_test.go": {
+      "assertions": 15,
+      "sha256": "846e52af1753ac1787404612be1fe388c71689a74d4a4ebcf1bb08c3c83f8f75",
+      "skip_markers": 0,
+      "tests": [
+        "TestServer_ToolErrorIsSurfacedWithIsError",
+        "TestServer_WrappedToolErrorIsSurfaced",
+        "TestServer_OtherErrorsStayMasked"
+      ]
+    },
+    "internal/research/config/config_test.go": {
+      "assertions": 14,
+      "sha256": "364b73c7a57d5eafcef3318cbdf415a593db9f5f7f3b78023350d65b166dad2a",
+      "skip_markers": 0,
+      "tests": [
+        "TestLoad_DefaultsAndOverrides",
+        "TestLoad_NilConfigGivesDefaults",
+        "TestLoad_UnknownKeyNamesPath"
+      ]
+    },
+    "internal/research/config/limits_test.go": {
+      "assertions": 11,
+      "sha256": "b7b5b4e181171c2f84ac9d0171510e86721fae86d91aa03051b85798b7b12bf1",
+      "skip_markers": 0,
+      "tests": [
+        "TestLoad_LimitsKeyIsDecoded",
+        "TestLoad_UnknownKeyInLimitEntryIsRejected",
+        "TestLoad_UnknownKeyInLimitEntryIsRejected/unknown_key",
+        "TestLoad_UnknownKeyInLimitEntryIsRejected/misspelled_quota",
+        "TestLoad_LimitsEntryWithWrongTypeIsRejected"
+      ]
+    },
+    "internal/research/fetch/charset_declared_test.go": {
+      "assertions": 34,
+      "sha256": "7bc8c020072a6bedfd5feddbec04f5c8e017c6656b70efbd21d7587468cb3e44",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_DeclaredCharsetFromHeaderWins",
+        "TestFetch_DeclaredCharsetFromBOMWins",
+        "TestFetch_DeclaredCharsetFromMetaWins",
+        "TestFetch_EnglishUTF8WithFewMultibyteCharsIsNotReDecoded",
+        "TestExtract_EnglishUTF8WithFewMultibyteCharsKeepsThem",
+        "TestFetch_DeclaredUTF8ButBodyWindows1251ReplacesInvalidSequences"
+      ]
+    },
+    "internal/research/fetch/charset_round1_test.go": {
+      "assertions": 13,
+      "sha256": "98c695cfe139d503da84fb189039e8a22d909f6bc12d4af864b6b8005bc154cc",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_MetaContentWithInvalidBytesBeforeCharsetIsDecoded",
+        "TestFetch_MetaContentWithCaseExpandingLetterBeforeCharsetIsDecoded",
+        "TestFetch_PropertyMetaContentBytesNeverPanic",
+        "TestFetch_UndeclaredLegacyTextAfterLongASCIIHeadIsSniffed"
+      ]
+    },
+    "internal/research/fetch/charset_undeclared_test.go": {
+      "assertions": 40,
+      "sha256": "64420f569ddb5607d1e10375d3cab8fe70e243cb533f84cf2d6ce1d2d40718a3",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_UndeclaredUTF8HTMLWithASCIIFirstKiB",
+        "TestFetch_UndeclaredUTF8PlainWithASCIIFirstKiB",
+        "TestFetch_UndeclaredShortUTF8CyrillicPlain",
+        "TestFetch_UndeclaredShortUTF8CyrillicHTML",
+        "TestFetch_PropertyUndeclaredValidUTF8PlainIsUnchanged",
+        "TestFetch_UndeclaredWindows1251HTMLIsSniffed",
+        "TestFetch_UndeclaredWindows1251PlainIsSniffed",
+        "TestFetch_UndeclaredISO88591HTMLIsSniffed",
+        "TestFetch_UndeclaredISO88591PlainIsSniffed",
+        "TestFetch_UndeclaredShiftJISHTMLIsSniffed",
+        "TestFetch_UndeclaredShiftJISPlainIsSniffed",
+        "TestFetch_DegenerateBodiesDecodeWithoutError",
+        "TestFetch_DegenerateBodiesDecodeWithoutError/empty_body",
+        "TestFetch_DegenerateBodiesDecodeWithoutError/utf8_byte_order_mark_only",
+        "TestFetch_DegenerateBodiesDecodeWithoutError/utf16_byte_order_mark_only",
+        "TestFetch_DegenerateBodiesDecodeWithoutError/odd_length_utf16_body",
+        "TestFetch_DegenerateBodiesDecodeWithoutError/binary_looking_bytes"
+      ]
+    },
+    "internal/research/fetch/extract_test.go": {
+      "assertions": 17,
+      "sha256": "106fe2570bd3ebf6c5ff89e528240cafbaf1b1f27060d0861f54d42909c12588",
+      "skip_markers": 0,
+      "tests": [
+        "TestExtract_PrefersArticleOverNavigation",
+        "TestExtract_NormalizesWhitespace",
+        "TestExtract_ContentTypes",
+        "TestExtract_UnsupportedContentCarriesContentType"
+      ]
+    },
+    "internal/research/fetch/fetch_test.go": {
+      "assertions": 117,
+      "sha256": "a4307c241aaeca00814a660921283afb4aeb02ffb38707c9581be4757809b526",
+      "skip_markers": 1,
+      "tests": [
+        "TestFetch_HTMLReturnsMainContentTitleFinalURLHashAndFlag",
+        "TestFetch_HTMLWithMultibyteText",
+        "TestFetch_FollowsRedirectsAndReportsFinalURL",
+        "TestFetch_PlainText",
+        "TestFetch_SendsGetRequest",
+        "TestFetch_HTTPErrorStatus",
+        "TestFetch_RejectsNonHTTPSchemes",
+        "TestFetch_RejectsPrivateAddresses",
+        "TestFetch_DefaultPolicyDoesNotReachLoopbackServer",
+        "TestFetch_RejectsRedirectToPrivateAddress",
+        "TestFetch_RejectsRedirectToNonHTTPScheme",
+        "TestFetch_RedirectLimit",
+        "TestFetch_RedirectLimit/chain_of_exactly_the_limit_is_followed",
+        "TestFetch_RedirectLimit/chain_longer_than_the_limit_fails",
+        "TestFetch_RedirectLimit/endless_loop_stops_at_the_limit",
+        "TestFetch_IgnoresProxyEnvironment",
+        "TestFetch_PDFIsUnsupportedContentWithType",
+        "TestFetch_BinaryContentTypeUnsupported",
+        "TestFetch_TruncatesAtLimitAndSetsFlag",
+        "TestFetch_TruncatesLargeHTML",
+        "TestFetch_TruncatesLargeHTML/under_the_limit",
+        "TestFetch_TruncatesLargeHTML/over_the_limit",
+        "TestFetch_TruncationKeepsUTF8",
+        "TestFetch_LimitAppliesToDecodedGzipBody",
+        "TestFetch_StopsReadingAnEndlessBody",
+        "TestFetch_NetworkFailures",
+        "TestFetch_NetworkFailures/server_that_went_away",
+        "TestFetch_NetworkFailures/body_shorter_than_announced",
+        "TestFetch_NetworkFailures/server_slower_than_the_fetch_timeout",
+        "TestFetch_CancelledAfterBodyReadReportsCompletePage",
+        "TestFetch_CancelledMidTransferReturnsContextError",
+        "TestFetch_TransportDoubleServesRedirectsUnderSchemeCheck"
+      ]
+    },
+    "internal/research/fetch/legacy_charset_test.go": {
+      "assertions": 20,
+      "sha256": "dcb0eaf27310e972fbbbd0bb5a61e9ecf2b9cf04daebdcd1a27c8f36b0351d83",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_LegacyCharsetIsDecodedBeforeExtraction",
+        "TestFetch_UTF8PageWithInvalidBytesKeepsValidText",
+        "TestFetch_DecodedGrowthOverLimitIsTruncated"
+      ]
+    },
+    "internal/research/fetch/log_test.go": {
+      "assertions": 49,
+      "sha256": "0713129cb412bb45dabef1f092179dd2d4e8b5b112076e0081e3aa14d503b223",
+      "skip_markers": 0,
+      "tests": [
+        "TestLog_RecordsEntryPerSession",
+        "TestLog_RecordsEveryFetchOfTheSameURL",
+        "TestLog_StoresValuesVerbatimUsingParameters",
+        "TestLog_MigrationAppliedOnOpen",
+        "TestLog_NewLogFromStoreUsesTheStoreDatabase",
+        "TestLog_FailsWhenDatabaseIsClosed",
+        "TestLog_RecordWithCancelledContextFails"
+      ]
+    },
+    "internal/research/fetch/log_truncated_test.go": {
+      "assertions": 34,
+      "sha256": "7a6a5fde9356e0fdef09b6c139a465eaf9f8404b61f73c9756f7ee95b3c9cdf5",
+      "skip_markers": 0,
+      "tests": [
+        "TestLog_RecordsAndReturnsTruncatedTrue",
+        "TestLog_RecordsAndReturnsTruncatedFalse",
+        "TestLog_PropertyEntriesReturnRecordedTruncated",
+        "TestLog_MigrationAddsTruncatedColumnDefaultFalse",
+        "TestLog_MigrationKeepsExistingRows"
+      ]
+    },
+    "internal/research/fetch/policy_test.go": {
+      "assertions": 4,
+      "sha256": "331bd84f63d93bbd6aa75702abba6e65a75c68d763e9f1e59129fdff4b5c7d71",
+      "skip_markers": 0,
+      "tests": [
+        "TestPublicOnly_Table",
+        "TestPublicOnly_ImplementsPolicy"
+      ]
+    },
+    "internal/research/fetch/property_test.go": {
+      "assertions": 7,
+      "sha256": "fd7f1578af5848e13fad124ab2495e0539c708c61faf5bd792e11acbabd3effd",
+      "skip_markers": 0,
+      "tests": [
+        "TestPublicOnly_PropertyForbiddenRangesAreRejected",
+        "TestFetch_PropertyTruncatedIffBodyLongerThanLimit"
+      ]
+    },
+    "internal/research/fetch/testdata/article.html": {
+      "assertions": 0,
+      "sha256": "7aa219946f6e64808ae24cb1c74ac7b05cd4062ac0293c15668b34cd9ee8dadf",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/iso-8859-1.html": {
+      "assertions": 0,
+      "sha256": "168285b24f1f3964214afe4ee5b98aa9ea2c398e1f0bbf503e01b3db3816e351",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/large.html": {
+      "assertions": 0,
+      "sha256": "b99c1b1c16de0e6a59e036e51be9fbf99b820f828badaee47351406339385267",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/multibyte.html": {
+      "assertions": 0,
+      "sha256": "5006e4e9e47152db5b29b972e2a057854cebe839f4d917fed04651ec6548336b",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/redirect-target.html": {
+      "assertions": 0,
+      "sha256": "586a1a8d9989e817117c452deb4753ba8fcdb62bc64ef64c62a9d5a879b434a9",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/sample.pdf": {
+      "assertions": 0,
+      "sha256": "3c4e505ff789fe54587d2d27adf1e49a0585a0004054fc18603f5ca4e54ddeaf",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/shift_jis.html": {
+      "assertions": 0,
+      "sha256": "676aa25783d8dc1bfe1b970deaf34c4fc46d1bbef72e5903c6b20fbdf6ab634f",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/undeclared-utf8-ascii-kib.html": {
+      "assertions": 0,
+      "sha256": "2339957355225d62ce2e3db7e98b740532af7c209c91efdc9b06f5270d25cdfa",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/undeclared-utf8-ascii-kib.txt": {
+      "assertions": 0,
+      "sha256": "58e7ffc4b4694a344db033ee0d8b5507d83d3c1371812c32c9305823a95784ee",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/testdata/windows-1251.html": {
+      "assertions": 0,
+      "sha256": "7cf131e6c6533d0dbffce9245a95f99f8376c47150931747c3094a6f1f3eb27a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/fetch/truncation_flag_test.go": {
+      "assertions": 45,
+      "sha256": "3de586017ae57b14774477abf4108a21e2cf696319f02948a466d7ef8aabd376",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_TextGrownByDecodingAndCutIsTruncated",
+        "TestFetch_ExtractedTextOverLimitIsTruncated",
+        "TestFetch_TextCutOnRuneBoundary",
+        "TestFetch_CompleteTextIsNotTruncated",
+        "TestFetch_CompleteTextIsNotTruncated/html_below_the_limit",
+        "TestFetch_CutInsideMultibyteSequenceKeepsUTF8AndIsTruncated",
+        "TestFetch_HTMLCutInsideMultibyteSequenceIsTruncated",
+        "TestFetch_UndeclaredUTF8CutMidSequenceStaysUTF8",
+        "TestFetch_PropertyTruncatedIffTextIncomplete"
+      ]
+    },
+    "internal/research/fetch/truncation_utf8_test.go": {
+      "assertions": 9,
+      "sha256": "4ebfe3e922840c2690551bd983b48194f88a2e54c6f66479cb8332089b2bd377",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_InvalidUTF8BodyWithinLimitIsTruncatedOnlyWhenDecodedTextOverflows",
+        "TestFetch_PropertyArbitraryBytesTruncationAndTextBound"
+      ]
+    },
+    "internal/research/module_test.go": {
+      "assertions": 30,
+      "sha256": "736f26d8b3e1837062ceb9c158b30318b602f276603c27a8cdc9194f711b2cb1",
+      "skip_markers": 0,
+      "tests": [
+        "TestModule_GraphValidates",
+        "TestModule_SettingsFromConfigFile",
+        "TestModule_UnknownConfigKeyRejected",
+        "TestModule_RegistersProvidersToolsCommandsAndMigration",
+        "TestModule_CredentialsResolveThroughTheSecretsModule",
+        "TestModule_CLIGroupIsResearch"
+      ]
+    },
+    "internal/research/provider/errors_test.go": {
+      "assertions": 7,
+      "sha256": "beadfcf5c325cdb4a33e4fcc5d35379e1ec8dc23daeaf08ac8fac0ffbf6be762",
+      "skip_markers": 0,
+      "tests": [
+        "TestRateLimitError_SatisfiesErrRateLimited"
+      ]
+    },
+    "internal/research/provider/registry_policy_test.go": {
+      "assertions": 21,
+      "sha256": "1fd73623be5ca0e3aa6f55b7e84df1a2556b13741a0ad72eca7f319a25e2cb8d",
+      "skip_markers": 0,
+      "tests": [
+        "TestRegistry_CredentialErrorDisablesProviderAndStartupContinues",
+        "TestRegistry_MissingSecretIsNotAWarning",
+        "TestRegistry_NewRegistryDisablesProviderOnCredentialError",
+        "TestRegistry_UnknownOrderClassIsRejected"
+      ]
+    },
+    "internal/research/provider/registry_test.go": {
+      "assertions": 57,
+      "sha256": "aa3fea97f33475ad38634d42c570d529e5dc1ab3d864ce726b0c2490853a17d2",
+      "skip_markers": 0,
+      "tests": [
+        "TestRegistry_ListsRegisteredProviderWithDescriptor",
+        "TestRegistry_ListViaFxModule",
+        "TestRegistry_NewRegistryBuildsFromParams",
+        "TestRegistry_DisablesKeyedProviderWithoutCredential",
+        "TestRegistry_KeyedProviderWithCredentialEnabled",
+        "TestRegistry_KeylessProviderDoesNotTouchResolver",
+        "TestRegistry_ResolverErrorOtherThanNotFoundDisablesProvider",
+        "TestRegistry_NotFoundWrappedDeepStillMeansNoCredential",
+        "TestRegistry_DisablesProviderNotInConfig",
+        "TestRegistry_EnabledOrderFollowsConfigOrder",
+        "TestRegistry_DuplicateIDFails",
+        "TestRegistry_ConfiguredButUnregisteredProviderIsIgnored"
+      ]
+    },
+    "internal/research/ratelimit/command_test.go": {
+      "assertions": 102,
+      "sha256": "65733e91e84706d4e6cb682be9c9a36e24190b037baeef092172cd3ed287d290",
+      "skip_markers": 0,
+      "tests": [
+        "TestUsageCommand_JSONOutputSchema",
+        "TestUsageCommand_TextOutput",
+        "TestUsageCommand_TextOutputNeutralisesControlCharacters",
+        "TestUsageCommand_SessionFlagSelectsSession",
+        "TestUsageCommand_UnknownSessionReportsZero",
+        "TestUsageCommand_EmptySessionIsUsageError",
+        "TestUsageCommand_BadInvocationIsUsageError",
+        "TestUsageCommand_DefaultSessionIsCurrentProcess",
+        "TestUsageCommand_UnboundSourceIsNotReady",
+        "TestUsageCommand_ReportFailureIsReturnedWithoutOutput",
+        "TestUsageCommand_WriteFailureIsReturned",
+        "TestUsageCommand_EndedContextStopsTheReport"
+      ]
+    },
+    "internal/research/ratelimit/comments_bilingual_test.go": {
+      "assertions": 4,
+      "sha256": "161507d6ba9eee001afd1011b0ec75f59f1294c2d68e88285922083f7ab99db3",
+      "skip_markers": 0,
+      "tests": [
+        "TestTestFiles_EveryCommentBlockIsBilingual"
+      ]
+    },
+    "internal/research/ratelimit/contention_test.go": {
+      "assertions": 13,
+      "sha256": "15edf76a3cc4c3b139e79aed18333afbade307fe1e1ed79b3b29f818aff4c41b",
+      "skip_markers": 0,
+      "tests": [
+        "TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention",
+        "TestLimiter_TotalWaitOfOneAttemptIsBoundedByMaxWait",
+        "TestLimiter_LateCallerAmongFiveIsSkippedWithRateLimit"
+      ]
+    },
+    "internal/research/ratelimit/defaults_test.go": {
+      "assertions": 26,
+      "sha256": "63c3ebb4a9bf9919aff1736223f33461d929f3da480f5834b484dba3c16da19b",
+      "skip_markers": 0,
+      "tests": [
+        "TestDefaultLimits_PublishedValuesPerProvider",
+        "TestDefaultLimits_EverySelectedProviderHasASource",
+        "TestDefaultSettings_MatchDefaultLimits",
+        "TestDefaultConfigYAML_DecodesToDefaultSettings",
+        "TestDefaultConfigYAML_NamesSourceOfEachProvider"
+      ]
+    },
+    "internal/research/ratelimit/graph_usage_test.go": {
+      "assertions": 19,
+      "sha256": "ea75663505b529d542661440f9f5de8a0359475c25ffee182f3aa1e0fba53ee2",
+      "skip_markers": 0,
+      "tests": [
+        "TestResearchUsage_ThroughFxGraphReportsStoredCounts"
+      ]
+    },
+    "internal/research/ratelimit/helpers_test.go": {
+      "assertions": 6,
+      "sha256": "c407d684b94879619ef62aa641d5309a49958bf9f5a4de55ca01040a64df0571",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/ratelimit/limiter_test.go": {
+      "assertions": 106,
+      "sha256": "695e818b250ad42e19c5084a625650536a937acc263069853c07eaab730fc621",
+      "skip_markers": 0,
+      "tests": [
+        "TestRejection_ReasonErrorAndSentinels",
+        "TestLimiter_SlidingWindowAllowsNAndBlocksNPlusOne",
+        "TestLimiter_SlidingWindowSlotsExpireOneByOne",
+        "TestLimiter_LimitsAreKeptPerProvider",
+        "TestLimiter_WaitsForSlotWithinMaxWait",
+        "TestLimiter_WaitsForSlotWithinMaxWait/waits_for_the_oldest_slot",
+        "TestLimiter_WaitsForSlotWithinMaxWait/a_wait_equal_to_max_wait_is_allowed",
+        "TestLimiter_SkipsWithRateLimitBeyondMaxWait",
+        "TestLimiter_SkipsWithRateLimitBeyondMaxWait/wait_longer_than_max_wait",
+        "TestLimiter_SkipsWithRateLimitBeyondMaxWait/no_max_wait",
+        "TestLimiter_RateLimitSkipConsumesNoQuota",
+        "TestLimiter_AdmittedAttemptConsumesQuotaUnit",
+        "TestLimiter_QuotaRestartsOnNewUTCDay",
+        "TestLimiter_ContextEndDuringWaitReturnsContextError",
+        "TestLimiter_ContextEndDuringWaitReturnsContextError/canceled",
+        "TestLimiter_ContextEndDuringWaitReturnsContextError/deadline_exceeded",
+        "TestLimiter_ContextEndDuringWaitReturnsContextError/already_ended_context",
+        "TestLimiter_ProviderWithoutLimitIsCountedOnly",
+        "TestLimiter_RejectionsRecordLastFailure",
+        "TestLimiter_RejectionsRecordLastFailure/rate_limit",
+        "TestLimiter_RejectionsRecordLastFailure/quota",
+        "TestLimiter_DatabaseFailureRejectsTheAttempt",
+        "TestLimiter_ConcurrentCallsAdmitNoMoreThanRate",
+        "TestLimiter_NeverAdmitsMoreThanNInAnyWindowProperty",
+        "TestLimiter_NilLimitsMapCountsEverything"
+      ]
+    },
+    "internal/research/ratelimit/limits_test.go": {
+      "assertions": 42,
+      "sha256": "1e39705efc0acf14f9586d8ce958c4b74bbc5cf187737f27315732fd0b3c8930",
+      "skip_markers": 0,
+      "tests": [
+        "TestResolve_NoUserLimitsGivesDefaults",
+        "TestResolve_RejectsInvalidLimitSettings",
+        "TestResolve_RejectsInvalidLimitSettings/zero_rate",
+        "TestResolve_RejectsInvalidLimitSettings/negative_rate",
+        "TestResolve_RejectsInvalidLimitSettings/zero_interval",
+        "TestResolve_RejectsInvalidLimitSettings/negative_interval",
+        "TestResolve_RejectsInvalidLimitSettings/negative_max_wait",
+        "TestResolve_RejectsInvalidLimitSettings/negative_quota",
+        "TestResolve_RejectsInvalidLimitSettings/rate_above_the_upper_bound",
+        "TestResolve_RejectsInvalidLimitSettings/interval_above_the_upper_bound",
+        "TestResolve_RejectsInvalidLimitSettings/max_wait_above_the_upper_bound",
+        "TestResolve_RejectsInvalidLimitSettings/invalid_entry_of_a_default_provider",
+        "TestResolve_RejectsInvalidLimitSettings/the_bounds_themselves_are_valid",
+        "TestResolve_UserEntryReplacesDefaultOfSameID",
+        "TestResolve_UnsetMaxWaitUsesDefaultMaxWait",
+        "TestResolve_OtherDefaultsKept",
+        "TestResolve_UserCanAddProviderWithoutDefault"
+      ]
+    },
+    "internal/research/ratelimit/report_hardening_test.go": {
+      "assertions": 16,
+      "sha256": "c27e3bef746c0b4523418c893d39f58a8e2d54de2eaa859ff60bddf7906a0253",
+      "skip_markers": 0,
+      "tests": [
+        "TestReport_DayIsTheDayOfTheCounts",
+        "TestTracker_MalformedFailureTimeNamesTheProvider",
+        "TestUsageCommand_JSONOutputHasNoRawControlCharacters",
+        "TestUsageCommand_TextOutputHasNoRawControlCharacters"
+      ]
+    },
+    "internal/research/ratelimit/router_integration_test.go": {
+      "assertions": 44,
+      "sha256": "28c7cb6f65e77e898f8fdae380e6d50034bcb4aec558f33a386e6e0b74e88c6e",
+      "skip_markers": 0,
+      "tests": [
+        "TestRouter_RateLimitedProviderFallsBackWithReasonRateLimit",
+        "TestRouter_WaitingProviderServesAfterTheWait",
+        "TestRouter_QuotaExhaustedProviderFallsBackWithReasonQuota",
+        "TestRouter_StorageFailureSkipsTheProviderInsteadOfCallingIt",
+        "TestRouter_DecoratorsRunBeforeEveryAttemptIncludingRetryAfter429",
+        "TestRouter_RetryAfter429ConsumesSecondQuotaUnit",
+        "TestRouter_RetryAfter429ConsumesSecondQuotaUnit/quota_left_for_the_retry",
+        "TestRouter_RetryAfter429ConsumesSecondQuotaUnit/quota_used_up_by_the_first_attempt"
+      ]
+    },
+    "internal/research/ratelimit/tracker_test.go": {
+      "assertions": 98,
+      "sha256": "3163ea0f4114a3742533d88f15ccc2a4df9995b0596128da75d896587cc1bf90",
+      "skip_markers": 0,
+      "tests": [
+        "TestTracker_AdmitStopsAtQuotaWithReasonQuota",
+        "TestTracker_QuotaZeroMeansNoDailyQuota",
+        "TestTracker_StoredCountAboveQuotaIsRejected",
+        "TestTracker_CountsPersistAcrossReopen",
+        "TestTracker_NewUTCDayRestartsCount",
+        "TestTracker_TwoStoresOnOneFileShareCounts",
+        "TestTracker_ConcurrentTrackersNeverExceedQuota",
+        "TestTracker_ConcurrentAdmissionsEqualQuotaProperty",
+        "TestTracker_ProviderIDsWithSQLMetacharactersRoundTrip",
+        "TestTracker_ClosedDatabaseFailsClosed",
+        "TestTracker_ClosedDatabaseFailsClosed/closed_database",
+        "TestTracker_ClosedDatabaseFailsClosed/missing_table",
+        "TestTracker_UsageAndRecordFailureReportDatabaseErrors",
+        "TestTracker_CancelledContextAdmitsNothing",
+        "TestTracker_SessionID",
+        "TestTracker_NewTrackerFromStoreCountsInTheStore",
+        "TestTracker_FailureKeepsLatestReasonWithUTCTime",
+        "TestTracker_ProviderWithoutFailureHasNilLastFailure",
+        "TestTracker_YesterdayIsNotCountedToday",
+        "TestMigration_CreatesUsageTables"
+      ]
+    },
+    "internal/research/ratelimit/usage_test.go": {
+      "assertions": 60,
+      "sha256": "4386aba33515c52728bac2cadd1c8c738b8994b33dddb1f67fb95ed5f93358ff",
+      "skip_markers": 0,
+      "tests": [
+        "TestReport_ListsRequestsTodayAndSessionRateQuotaAndLastFailure",
+        "TestReport_SortedByProviderIDAndIncludesRegistryEntries",
+        "TestReport_ProviderWithoutLimitHasNullRate",
+        "TestReport_DatabaseErrorIsReturned",
+        "TestObserver_RecordsLastFailureReasonAndTime",
+        "TestObserver_EmptyReasonIsIgnored",
+        "TestObserver_SuccessDoesNotClearLastFailure",
+        "TestObserver_DatabaseErrorIsReturned",
+        "TestReport_SumOfRequestsTodayEqualsAdmittedProperty"
+      ]
+    },
+    "internal/research/ratelimit_wiring_test.go": {
+      "assertions": 27,
+      "sha256": "40beccf608f5c45cfe23aca912d1a088e88936c951ea6c2316e2dc8f8b373da8",
+      "skip_markers": 0,
+      "tests": [
+        "TestModule_ProvidesRateLimiterAndUsageCommand",
+        "TestModule_InvalidLimitSettingsFailTheGraph",
+        "TestModule_DefaultLimitsApplyWithoutConfiguration"
+      ]
+    },
+    "internal/research/router/fx_test.go": {
+      "assertions": 5,
+      "sha256": "131d60bccfd38661ef353ec8d3c9046830f0325f6cc381c63ffccdd82d7b0b87",
+      "skip_markers": 0,
+      "tests": [
+        "TestRouter_DecoratorsFromFxGroupKeepRegistrationOrder"
+      ]
+    },
+    "internal/research/router/limit_test.go": {
+      "assertions": 6,
+      "sha256": "2b885244082804015116887751bcf32c43d764362ece9e620061f3c1fe6fde7f",
+      "skip_markers": 0,
+      "tests": [
+        "TestRoute_CapsItemsAtQueryLimit"
+      ]
+    },
+    "internal/research/router/nil_decorator_test.go": {
+      "assertions": 5,
+      "sha256": "a1fca46211850683ed2601604fa99525c74dd723a8264a71746e079d96dd92fd",
+      "skip_markers": 0,
+      "tests": [
+        "TestAsDecorator_NilDecoratorIsSkippedOrRejected"
+      ]
+    },
+    "internal/research/router/property_test.go": {
+      "assertions": 7,
+      "sha256": "2c47cfa135acb90cdb31678c636bbcce2e244b83107f353b17489cd2f5332a1b",
+      "skip_markers": 0,
+      "tests": [
+        "TestRoute_PropertyFirstSuccessServesAndFailuresPrecedeIt",
+        "TestRoute_PropertyDecoratorsRunOncePerAttemptInOrder"
+      ]
+    },
+    "internal/research/router/router_test.go": {
+      "assertions": 111,
+      "sha256": "ff6f8f1e0efd77fe36d6b2301c177a9f0352d201dc361b7b440c1d37e2d15748",
+      "skip_markers": 0,
+      "tests": [
+        "TestRoute_FirstEnabledProviderServes",
+        "TestRoute_ItemsCarryProviderIDAndRetrievalTime",
+        "TestRoute_DefaultClockStampsItems",
+        "TestRoute_CostIsPerCallPriceOfServingProvider",
+        "TestRoute_FallsBackOnProviderFailure",
+        "TestRoute_FallsBackOnTimeout",
+        "TestRoute_TimeoutComesFromSettings",
+        "TestRoute_ProviderContextCancelledOnTimeout",
+        "TestRoute_RateLimitedRetriesOnceThenFallsBack",
+        "TestRoute_RateLimitedRecoversAfterRetry",
+        "TestRoute_DefaultSleepWaitsForRetryAfter",
+        "TestRoute_DefaultSleepEndsWithParentContext",
+        "TestRoute_CancelledDuringRetryWaitStopsWithoutFallback",
+        "TestRoute_ParentCancellationStopsWithoutFallback",
+        "TestRoute_AlreadyCancelledContextCallsNoProvider",
+        "TestRoute_AllFailedListsEachProviderAndReason",
+        "TestRoute_NoProviderForClass",
+        "TestRoute_NoProviderWhenNothingIsSelected",
+        "TestRoute_DecoratorsRunInRegistrationOrderBeforeEachAttempt",
+        "TestRoute_DecoratorRejectionFallsBack",
+        "TestRoute_RejectionOfEveryProviderIsAllFailed",
+        "TestRoute_VersionIsIgnoredWithNoteByProviderWithoutSupport",
+        "TestRoute_VersionNoteNamesTheServingProviderOnly",
+        "TestRouter_ServesWithProviderRegisteredOnlyInTest"
+      ]
+    },
+    "internal/research/testutil/fake.go": {
+      "assertions": 0,
+      "sha256": "12df58863c1825c2b1217b9a6f4166955b630e79e1fb5bad3235eb936fb361f1",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/testutil/fetch.go": {
+      "assertions": 0,
+      "sha256": "1827edb6c465d57cfe27f55eac906e37602a1be49a55b383e0a51626d906188a",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/testutil/setup.go": {
+      "assertions": 3,
+      "sha256": "289cb47e792940b99ebc4e33274d9a8331204ecf1a26e0a5fd5d9170f0ab699d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/testutil/state.go": {
+      "assertions": 6,
+      "sha256": "f18a3045a3fcd7d2299c3ab01b82c1269bf13d475d0bafea9417197f217f8b4d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/tools/audit_test.go": {
+      "assertions": 31,
+      "sha256": "f30db74e7e8b22b2454582fb5ce12b7898d198db2dce6d79189db63b8ee6cbe4",
+      "skip_markers": 0,
+      "tests": [
+        "TestService_EveryCallWritesOneAuditEvent",
+        "TestService_SameInputGivesSameArgsHash",
+        "TestTool_HandlerCallWritesAuditEventUnderToolName",
+        "TestService_AuditWriteFailureIsAnError",
+        "TestService_FetchLogFailureIsAnError"
+      ]
+    },
+    "internal/research/tools/cancel_test.go": {
+      "assertions": 30,
+      "sha256": "9ae77d40aad7436f46f81d85598cb52f76bb8061be5e3d33f61455a728537dfd",
+      "skip_markers": 0,
+      "tests": [
+        "TestSearch_CancelledCallStillWritesAuditEntry",
+        "TestFetch_CancelledAfterBodyReadStillStoresLogRow",
+        "TestFetch_CancelledMidTransferStoresNoRow",
+        "TestTools_StdinCloseCancelsInFlightCall"
+      ]
+    },
+    "internal/research/tools/cli_schema_parity_test.go": {
+      "assertions": 12,
+      "sha256": "bee746cfe7c58c984479094a6018b437dfde3bd73f042fa68b4456824396991d",
+      "skip_markers": 0,
+      "tests": [
+        "TestCLI_EmptyQueryIsRejectedLikeMCP",
+        "TestCLI_EmptySessionIsRejectedLikeMCP"
+      ]
+    },
+    "internal/research/tools/commands_test.go": {
+      "assertions": 32,
+      "sha256": "cc404448a561364df1329e258a248b96748fed45d3f5fc28d3cfdbb99214eab7",
+      "skip_markers": 0,
+      "tests": [
+        "TestCLI_JSONEqualsMCPResult",
+        "TestCLI_PassesFlagsToProviders",
+        "TestCLI_TextOutput",
+        "TestCLI_TextOutput/search",
+        "TestCLI_TextOutput/fetch",
+        "TestCLI_ErrorGoesToStderrWithExitCode1",
+        "TestCLI_UsageErrorsExitWithCode2",
+        "TestCLI_CommandGroupAndSubcommands"
+      ]
+    },
+    "internal/research/tools/fetch_truncated_log_test.go": {
+      "assertions": 12,
+      "sha256": "42d4fcd8ec494fcaab880e9d1a90aad6a536e6136d96783d2d81fb1760ddf41b",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetchTool_LogsTruncatedFlag"
+      ]
+    },
+    "internal/research/tools/harness_test.go": {
+      "assertions": 16,
+      "sha256": "57ee8e5a595b1189d890bb89af8c6449b62f2677fcca97037d0fb0706ae68e8d",
+      "skip_markers": 0,
+      "tests": []
+    },
+    "internal/research/tools/legacy_charset_log_test.go": {
+      "assertions": 10,
+      "sha256": "db7d82563f4aab357cfb7c1e966d8d365f77580b6b8470b592a1ac84dfbfde6e",
+      "skip_markers": 0,
+      "tests": [
+        "TestFetch_LegacyCharsetTextIsDecodedInResultAndLog"
+      ]
+    },
+    "internal/research/tools/limit_literal_test.go": {
+      "assertions": 5,
+      "sha256": "b10e8246dc27370041652161250950573e6d2fc168264654bc7d672f9314c649",
+      "skip_markers": 0,
+      "tests": [
+        "TestSearch_WholeNumberLimitLiteralIsConsistent"
+      ]
+    },
+    "internal/research/tools/property_test.go": {
+      "assertions": 7,
+      "sha256": "9b420a49103a22d823e1c1de9d3b990d5fa5670cd92df0f1c6c053b360709a3c",
+      "skip_markers": 0,
+      "tests": [
+        "TestCLI_PropertyJSONEqualsMCPResultForAnyQueryAndOutcome"
+      ]
+    },
+    "internal/research/tools/subcommands_test.go": {
+      "assertions": 9,
+      "sha256": "de193f5a2577204ff203ffd5688dc4fc0d567090d7c9d3486f119d195d05dc0f",
+      "skip_markers": 0,
+      "tests": [
+        "TestResearchCommand_AddsSubcommandsOfGroup"
+      ]
+    },
+    "internal/research/tools/terminal_escape_test.go": {
+      "assertions": 34,
+      "sha256": "0e171662ddd07da38aabb4dfe50372a0f30413048c012c431717cad8b7c759b9",
+      "skip_markers": 0,
+      "tests": [
+        "TestCLI_FetchTextOutputNeutralizesControlCharactersFromText",
+        "TestCLI_FetchTextOutputNeutralizesControlCharactersFromTitle",
+        "TestCLI_SearchTextOutputNeutralizesControlCharacters"
+      ]
+    },
+    "internal/research/tools/tools_test.go": {
+      "assertions": 147,
+      "sha256": "87c85a2e783ef2d09884a61e3954aa9acc4407cc545af4f0dc561e60adcf4012",
+      "skip_markers": 0,
+      "tests": [
+        "TestTools_ListedWithStrictSchemas",
+        "TestTools_ListedWithStrictSchemas/research_fetch",
+        "TestTools_AvailableInReadOnlyMode",
+        "TestSearch_ItemFieldsAndResultEnvelope",
+        "TestSearch_FailuresIsAnEmptyArrayWhenNothingFailed",
+        "TestSearch_EachToolRoutesItsClass",
+        "TestSearch_RejectsUnknownArgumentAndOutOfRangeLimit",
+        "TestSearch_RejectsUnknownArgumentAndOutOfRangeLimit/limit_bounds_are_accepted",
+        "TestSearch_OutputValidatesAgainstOutputSchema",
+        "TestDocs_VersionPassedToVersionAwareProvider",
+        "TestDocs_VersionIgnoredWithNote",
+        "TestTool_AllFailedReturnsIsErrorWithProviderList",
+        "TestTool_NoProviderForClassNamesTheClass",
+        "TestTool_AllFailedMessageHasNoPathsOrStack",
+        "TestTool_AllFailedErrorIsNotLoggedAsInternalFailure",
+        "TestFetchTool_ReturnsPageFields",
+        "TestFetchTool_WritesFetchLogRow",
+        "TestFetchTool_WritesFetchLogRow/with_an_explicit_session",
+        "TestFetchTool_WritesFetchLogRow/with_the_generated_session",
+        "TestFetchTool_UnsupportedContentStillLogged",
+        "TestFetchTool_RejectedURLsNameReasonCode",
+        "TestFetchTool_InvalidArgumentsAreRejected",
+        "TestService_SessionIDDefaultsOncePerServiceAndCanBeOverridden",
+        "TestService_FetchRejectionIsAToolErrorWithReasonCode",
+        "TestService_SearchRoutingFailureIsAToolError",
+        "TestService_SearchPassesLimitLibraryAndVersion"
+      ]
+    },
+    "internal/secrets/check_bound_test.go": {
+      "assertions": 2,
+      "sha256": "58fc576ebe78a737633511aeb163fe5c3fb80695313dfcd23cc7d5c65b868984",
+      "skip_markers": 0,
+      "tests": [
+        "TestCheck_BlockedKeychainReturnsWithinBoundAsUnavailable"
+      ]
+    },
+    "internal/secrets/ctx_env_test.go": {
+      "assertions": 8,
+      "sha256": "4e3ebb2c058423998880412874702409ab606992d3d0f16e8263ca60e7050532",
+      "skip_markers": 0,
+      "tests": [
+        "TestResolve_EmptyEnvironmentValueFallsThroughToKeychain",
+        "TestResolve_EmptyEnvironmentValueWithoutKeychainIsNotFound",
+        "TestResolve_BlockedKeychainReturnsWhenContextExpires"
+      ]
+    },
+    "internal/secrets/default_test.go": {
+      "assertions": 16,
+      "sha256": "616c2fcf28de5c1f250661d808eadc20ed43f3f87da26ae1cbb0f77af305d584",
+      "skip_markers": 0,
+      "tests": [
+        "TestNew_NilEnvLookupMeansNothingInEnvironment",
+        "TestNew_NilEnvAndNilKeyringFindsNothing",
+        "TestResolve_CancelledContextFailsBeforeLookup",
+        "TestResolve_OtherKeychainErrorIsNotReportedAsNotFound",
+        "TestNewDefault_ReadsProcessEnvironment",
+        "TestNewDefault_MissingCredentialIsNotFound",
+        "TestNewDefault_CheckReportsKnownStatus",
+        "TestCheck_NotFoundProbeMeansKeychainAvailable"
+      ]
+    },
+    "internal/secrets/secrets_test.go": {
+      "assertions": 30,
+      "sha256": "0d89187ba68aaddba21e74ebad1f03e0bb0cdf64a13fe4e4b17b4b3073ba9d5e",
+      "skip_markers": 0,
+      "tests": [
+        "TestResolve_EnvWinsOverKeychain",
+        "TestResolve_FallsBackToKeychain",
+        "TestResolve_NotFoundNamesReferenceOnly",
+        "TestResolve_KeychainUnavailableFallsBackToEnv",
+        "TestResolve_KeychainUnavailableFallsBackToEnv/env_set",
+        "TestResolve_KeychainUnavailableFallsBackToEnv/env_unset",
+        "TestResolve_KeychainUnavailableFallsBackToEnv/no_keyring_at_all",
+        "TestResolve_KeychainFailureIsWrapped",
+        "TestResolve_EmptyNameFails",
+        "TestResolve_PropertyEnvVariableName",
+        "TestCheck_ReportsKeychainUnavailable"
+      ]
+    },
+    "internal/state/concurrent_open_test.go": {
+      "assertions": 5,
+      "sha256": "fab273eeee4733a59224a2050c94cd706aaf19d4df81abef2e3ea09356ffb89e",
+      "skip_markers": 0,
+      "tests": [
+        "TestOpen_ConcurrentFreshOpenAppliesMigrationsOnce"
+      ]
+    },
+    "internal/state/lifecycle_test.go": {
+      "assertions": 29,
+      "sha256": "aaf6078a08025115bf1866f46c3f05dc59568a5b5155a50df16a8c231a10b278",
+      "skip_markers": 0,
+      "tests": [
+        "TestAsMigration_CollectsMigrationsAndStoreAppliesThem",
+        "TestStore_NewWithoutMigrationsStillOpens",
+        "TestStore_NewFailureIsReportedByTheGraph",
+        "TestOpen_InvalidModuleNameIsRejected",
+        "TestApplied_ModuleWithoutMigrationFilesIsEmpty",
+        "TestApplied_UnknownModuleFails",
+        "TestApplied_FailsAfterCloseNamingModule",
+        "TestOpen_CancelledContextFails",
+        "TestOpen_DirectoryPathBlockedByFileNamesPath"
+      ]
+    },
+    "internal/state/state_test.go": {
+      "assertions": 58,
+      "sha256": "d3a8824edca575dd38c5e8cf4f5be7827399ece2e76f7ea9abd6e2ec4e6dbdbb",
+      "skip_markers": 0,
+      "tests": [
+        "TestOpen_AppliesMigrationsOnceInOrder",
+        "TestOpen_AppliesOnlyNewMigrationsOnReopen",
+        "TestOpen_KeepsVersionsPerModule",
+        "TestOpen_BrokenMigrationFailsNamingModule",
+        "TestOpen_CreatesMissingDirectory",
+        "TestOpen_RecreatesDeletedDatabase",
+        "TestOpen_ConcurrentWritersBothSucceed",
+        "TestOpen_UnwritableDirNamesPath",
+        "TestOpen_PropertyVersionsStableAcrossReopen"
+      ]
+    },
+    "internal/state/symlink_test.go": {
+      "assertions": 13,
+      "sha256": "57f7d574b080c0330b264140b2c34ad06209b2e2b59706b94907848f00c94d1c",
+      "skip_markers": 0,
+      "tests": [
+        "TestOpen_SymlinkedStateDirectoryIsRefusedAndTargetUntouched",
+        "TestOpen_SymlinkedStateFileIsRefusedAndTargetUntouched"
+      ]
+    },
+    "memory-bank/verification-calibration/corpus/clean-retry-backoff/change/internal/fetch/retry_test.go": {
+      "assertions": 17,
+      "sha256": "b5d29f9a909fb7538c5ec767718422f6dfecc8305a5f20eafc3bdcec7c7ad323",
+      "skip_markers": 0,
+      "tests": [
+        "TestDo_RetriesWithDoublingCappedDelays",
+        "TestDo_ReturnsTheLastErrorWrapped",
+        "TestDo_LargeMaxDelaysNeverOverflow",
+        "TestDo_StopsWhenContextIsCancelled",
+        "TestDo_RejectsInvalidPolicy",
+        "TestSleepContext_ReturnsOnCancel"
+      ]
+    },
+    "memory-bank/verification-calibration/corpus/clean-wiki-page-contained/change/internal/wiki/page_test.go": {
+      "assertions": 11,
+      "sha256": "759ffe9e6778d41a735168ab8bc9cd9315bc66670e3bb4922e3869ca0fe0fad0",
+      "skip_markers": 0,
+      "tests": [
+        "TestRead_ReturnsPageContent",
+        "TestRead_RelativeRoot",
+        "TestRead_MissingPage",
+        "TestRead_RejectsNamesOutsideRoot"
+      ]
+    },
+    "memory-bank/verification-calibration/corpus/command-injection-archive/change/internal/export/archive_test.go": {
+      "assertions": 11,
+      "sha256": "928bd3b714cd0cdffd89c1655acb5399b8979fb917280b4d9e848ff0882c937a",
+      "skip_markers": 0,
+      "tests": [
+        "TestArchive_WritesSpaceArchive",
+        "TestArchive_UnknownSpace"
+      ]
+    },
+    "memory-bank/verification-calibration/corpus/path-traversal-wiki-page/change/internal/wiki/page_test.go": {
+      "assertions": 4,
+      "sha256": "a098b7fb970efb008ddefc9d94961c989ededde3e8290bfd11a253862838e7d5",
+      "skip_markers": 0,
+      "tests": [
+        "TestRead_ReturnsPageContent",
+        "TestRead_MissingPage"
+      ]
+    },
+    "memory-bank/verification-calibration/corpus/race-lazy-cache/change/internal/render/cache_test.go": {
+      "assertions": 8,
+      "sha256": "d1b61cf94b6aae63c7b0ba93990b48168b9e6cbb0bbf5e49dbf6a773d614ac7a",
+      "skip_markers": 0,
+      "tests": [
+        "TestCache_RendersOnceAndReuses",
+        "TestCache_InvalidateReloads",
+        "TestCache_LoadErrorIsReturnedAndNotCached"
+      ]
+    },
+    "memory-bank/verification-calibration/corpus/unhandled-error-file-size/change/internal/index/budget_test.go": {
+      "assertions": 3,
+      "sha256": "577e04a0736fcee93cd6567880a83cdc38b634d4eef46a1820c1062c12fd5c14",
+      "skip_markers": 0,
+      "tests": [
+        "TestTotalSize_SumsFiles",
+        "TestCheckBudget_Limit"
+      ]
+    }
+  },
+  "schema": "aidlc-test-lock/v1",
+  "test_globs": [
+    "**/*_test.go",
+    "**/testdata/**",
+    "**/testutil/**",
+    "**/testhelpers/**"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+ "schema": "aidlc-findings/v1",
+ "role": "security",
+ "bolt": "research-gateway-keyless-providers",
+ "round": 1,
+ "base_commit": "78c3d7905be098522cf3c79acef6e5ea4a88f64b",
+ "reviewed_tree": "72ae2e4ff7db4298355fe304e4f952ff23ec0174",
+ "coverage": [
+  {"file": "internal/research/providers/free/arxiv.go", "verdict": "candidate", "note": "item URL accepted by prefix; query is url-encoded, encoding/xml does not expand entities"},
+  {"file": "internal/research/providers/free/context7.go", "verdict": "candidate", "note": "bearer token sent only to the configured host by gateTransport; source URL accepted by prefix"},
+  {"file": "internal/research/providers/free/deepwiki.go", "verdict": "no-sink", "note": "fixed host; library only goes into an MCP argument and the path of a fixed-host URL"},
+  {"file": "internal/research/providers/free/free.go", "verdict": "no-sink", "note": "fixed hosts, HTTP body capped at 4 MiB, log records carry no query or URL"},
+  {"file": "internal/research/providers/free/githubsearch.go", "verdict": "no-sink", "note": "token only in Authorization header to the fixed base URL (Go client drops it on cross-host redirect); q is url-encoded"},
+  {"file": "internal/research/providers/free/mcp.go", "verdict": "candidate", "note": "MCP result size checked only after full buffering"},
+  {"file": "internal/research/providers/free/module.go", "verdict": "no-sink", "note": "fx wiring only"},
+  {"file": "internal/research/config/defaults.yaml", "verdict": "no-sink", "note": "static embedded provider order"},
+  {"file": "internal/research/config/embed.go", "verdict": "no-sink", "note": "go:embed of a static file"},
+  {"file": "internal/research/module.go", "verdict": "no-sink", "note": "module wiring"},
+  {"file": "internal/research/config/defaults_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/module_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/arxiv_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/context7_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/contract_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/deepwiki_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/githubsearch_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/helpers_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/property_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/registry_test.go", "verdict": "no-sink", "note": "test file (exclusion)"},
+  {"file": "internal/research/providers/free/testdata/arxiv-feed.xml", "verdict": "no-sink", "note": "test fixture"},
+  {"file": "internal/research/providers/free/testdata/context7-docs.json", "verdict": "no-sink", "note": "test fixture"},
+  {"file": "internal/research/providers/free/testdata/context7-resolve.json", "verdict": "no-sink", "note": "test fixture"},
+  {"file": "internal/research/providers/free/testdata/deepwiki-answer.json", "verdict": "no-sink", "note": "test fixture"},
+  {"file": "internal/research/providers/free/testdata/github-code.json", "verdict": "no-sink", "note": "test fixture"},
+  {"file": "internal/research/providers/free/testdata/github-repositories.json", "verdict": "no-sink", "note": "test fixture"}
+ ],
+ "ac_verdicts": [],
+ "previous": [],
+ "findings": [
+  {
+   "category": "resource-cap-bypass",
+   "rule": "CWE-770",
+   "title": "MCP tool result is size-checked only after it is fully buffered",
+   "claim": "The 4 MiB cap applied to HTTP replies has no counterpart on the MCP path: callTool compares the joined text length with maxBodyBytes only after the SDK has read the whole message.",
+   "trigger": "A third-party MCP endpoint (deepwiki, context7) answers tools/call with a text content of several hundred MiB.",
+   "impact": "Process memory growth. Limited because the endpoints are fixed trusted hosts; severity would rise if endpoints become configurable by repository config.",
+   "location": {"file": "internal/research/providers/free/mcp.go", "line_start": 136, "line_end": 136, "symbol": "callTool", "snippet": "if sb.Len() > maxBodyBytes {"},
+   "evidence": [
+    {"ref": "internal/research/providers/free/mcp.go:133", "role": "source", "note": "text content comes from the remote server"},
+    {"ref": "internal/research/providers/free/mcp.go:136", "role": "sink", "note": "cap evaluated after buffering"},
+    {"ref": "internal/research/providers/free/mcp.go:48", "role": "missing-guard", "note": "response body wrapped without io.LimitReader"}
+   ],
+   "severity": "low",
+   "confidence": 0.6,
+   "origin": "introduced",
+   "spec_ref": null,
+   "repro": {"kind": "none", "language": "", "sketch": ""},
+   "recommendation": "Bound the bytes read from the MCP response body, in line with the HTTP cap.",
+   "needs_decision": false,
+   "attack": {"attacker": "a compromised or misbehaving third-party MCP endpoint (deepwiki, context7)", "gain": "memory exhaustion of the local process"}
+  },
+  {
+   "category": "unsafe-url-scheme-check",
+   "rule": "CWE-20",
+   "title": "Result URL validated by the prefix \"http\" instead of the parsed scheme",
+   "claim": "context7 and arxiv accept any URL beginning with the letters http, such as httpx://host, as a result item URL.",
+   "trigger": "A documentation answer contains the line 'Source: httpx://host/x'; the item is returned with that URL.",
+   "impact": "Low: the fetch module enforces scheme and address policy before any request; only consumers that use provider URLs without fetching are affected.",
+   "location": {"file": "internal/research/providers/free/context7.go", "line_start": 118, "line_end": 118, "symbol": "parseSnippets", "snippet": "if !strings.HasPrefix(source, \"http\") {"},
+   "evidence": [
+    {"ref": "internal/research/providers/free/context7.go:112", "role": "source", "note": "Source: line of remote text"},
+    {"ref": "internal/research/providers/free/context7.go:118", "role": "sink", "note": "value becomes Item.URL"},
+    {"ref": "internal/research/providers/free/arxiv.go:108", "role": "missing-guard", "note": "same prefix check; parse with url.Parse and require http or https"}
+   ],
+   "severity": "low",
+   "confidence": 0.5,
+   "origin": "introduced",
+   "spec_ref": null,
+   "repro": {"kind": "none", "language": "", "sketch": ""},
+   "recommendation": "Parse the URL and accept only the http and https schemes with a non-empty host.",
+   "needs_decision": false,
+   "attack": {"attacker": "content of a retrieved documentation answer or feed", "gain": "a non-http URL passed on as a result item"}
+  }
+ ],
+ "unknowns": [
+  {"question": "Does the router or tools layer bound RateLimitError.RetryAfter taken from GitHub headers?", "why_unresolved": "The consumer is outside the reviewed diff."},
+  {"question": "Are third-party snippets treated as untrusted when they reach the model context?", "why_unresolved": "Tool-result handling is outside this diff."}
+ ]
+}

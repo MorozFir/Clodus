@@ -1,0 +1,24 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "security",
+  "bolt": "research-gateway-observer-wiring",
+  "round": 1,
+  "base_commit": "47aa74ce6dac50a8b0883a0a1ee5c058e3018820",
+  "reviewed_tree": "189dce7d7ce8fb4b2bad68cd10c5bdcb9d0e07a7",
+  "coverage": [
+    {"file": "internal/research/observer_wiring_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/ratelimit/observer_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/ratelimit/session_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/tools/session_test.go", "verdict": "no-sink", "note": "test only"},
+    {"file": "internal/research/ratelimit/command.go", "verdict": "no-sink", "note": "flag reset after run; no input reaches a sink"},
+    {"file": "internal/research/ratelimit/module.go", "verdict": "no-sink", "note": "fx wiring; session id is random hex passed to the tracker store"},
+    {"file": "internal/research/ratelimit/observer.go", "verdict": "no-sink", "note": "reason is a fixed router enum, provider id comes from the registry; write is time-bounded"},
+    {"file": "internal/research/tools/service.go", "verdict": "no-sink", "note": "session id option wiring only"},
+    {"file": "internal/research/tools/session.go", "verdict": "no-sink", "note": "id from crypto/rand"},
+    {"file": "internal/research/tools/tools.go", "verdict": "no-sink", "note": "fx provide list only"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

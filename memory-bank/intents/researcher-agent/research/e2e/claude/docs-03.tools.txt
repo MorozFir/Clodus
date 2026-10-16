@@ -1,0 +1,18 @@
+duration_ms: 88005
+1. Glob **/*
+2. Grep func NewServer
+3. research_docs_search mcp NewServer function signature
+4. research_fetch https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp
+5. Grep func NewServer\(.{0,300}
+6. Grep "(final_url|status|truncated|fetched_at|session_id|content_hash)":"[^"]*"|"truncated":(true|false)|V
+7. Grep NewServer creates a new MCP server\..{0,500}
+8. Grep .{0,80}(Version|Latest|Published).{0,80}
+9. Grep NewServer creates a new MCP server\..{0,250}
+10. Grep The first argument must not be nil.{0,200}
+11. research_fetch https://raw.githubusercontent.com/modelcontextprotocol/go-sdk/main/mcp/server.go
+12. Grep .{0,400}func NewServer\(.{0,200}
+13. Grep "(final_url|status|content_type)":"[^"]*"|"truncated":(true|false)
+14. Grep .{0,150}func NewServer\(.{0,60}
+15. research_validate_report verify=True
+16. Grep "fetched_at":"[^"]*"
+17. research_validate_report verify=True

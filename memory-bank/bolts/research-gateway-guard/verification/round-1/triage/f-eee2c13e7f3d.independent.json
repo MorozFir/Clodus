@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-eee2c13e7f3d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {
+      "ref": "internal/research/guard/fragments.go:67-72",
+      "note": "any git ls-files failure other than 'not a git repository' (exit 128 dubious ownership, missing binary) is returned as an error"
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:231-234",
+      "note": "refresh propagates the List error"
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:198-206",
+      "note": "Find returns the refresh error, but only for queries of at least minFragment normalized runes; shorter queries return before refresh"
+    },
+    {
+      "ref": "internal/research/guard/guard.go:76-79",
+      "note": "CheckQuery wraps the error with fmt.Errorf; nothing in the chain implements FailureReason"
+    },
+    {
+      "ref": "internal/research/guard/guard.go:137-143",
+      "note": "the decorator returns the CheckQuery error to the router unchanged and logs nothing"
+    },
+    {
+      "ref": "internal/research/router/router.go:339-343",
+      "note": "derr is reduced to Outcome{Reason: rejectionReason(derr)} and then dropped"
+    },
+    {
+      "ref": "internal/research/router/router.go:266-274",
+      "note": "an error without FailureReason maps to ReasonRejected"
+    },
+    {
+      "ref": "internal/research/guard/observer.go:50-52",
+      "note": "the audit observer skips attempts with Called false, so the rejection leaves no audit line either"
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:130",
+      "note": "boundaries log; here the error is neither logged nor returned"
+    }
+  ],
+  "rationale": "The claim turns on whether a fragment-index build failure reaches the client or the log with its cause. GitSource.List returns any non-'not a git repository' failure, Find and CheckQuery propagate it, and router.attempt turns it into the generic 'rejected' reason and discards derr while the audit observer skips uncalled attempts, so the cause is lost against coding-standards.md:130. The defect is real, but Find returns before refresh for queries shorter than the minimal fragment (fragments.go:198-201), so only long queries are rejected rather than every search, and the guard fails closed, which fits low (misleading reason, lost diagnostics) better than medium."
+}

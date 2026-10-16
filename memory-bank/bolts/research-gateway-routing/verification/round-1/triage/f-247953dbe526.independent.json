@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "finding": "f-247953dbe526",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/research/tools/commands.go:54-60",
+      "note": "cobra.ExactArgs(1) accepts an empty string argument; `in := SearchInput{Query: args[0]}` is followed only by the --limit bounds check, with no check on the query."
+    },
+    {
+      "ref": "internal/research/tools/service.go:228-229",
+      "note": "search passes in.Query straight to s.router.Route as provider.Query.Text."
+    },
+    {
+      "ref": "internal/research/router/router.go:186-205",
+      "note": "Route checks only for enabled providers and context errors, then calls tryProvider for each provider; it does not check q.Text."
+    },
+    {
+      "ref": "internal/research/tools/tools.go:20",
+      "note": "The MCP schema declares query with minLength 1."
+    },
+    {
+      "ref": "internal/mcp/server.go:103-104",
+      "note": "The MCP handler validates the arguments against the schema and returns a failure before the tool handler runs, so the MCP form rejects an empty query."
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/research-tools-mcp-and-cli.md:24",
+      "note": "AC-3 requires the CLI --json output to equal the MCP tool result for the same input."
+    }
+  ],
+  "rationale": "The claim is that `research web-search \"\"` sends an empty query to providers, while the MCP tool rejects the same input. commands.go:56-60 has no query check, and service.go:229 and router.go:186-205 pass q.Text to providers unchanged, while server.go:103-104 rejects an empty query against the minLength 1 schema at tools.go:20. So the CLI result differs from the MCP result for that input, against AC-3 at story line 24 and plan line 252; low severity fits because the trigger is an explicit empty argument."
+}

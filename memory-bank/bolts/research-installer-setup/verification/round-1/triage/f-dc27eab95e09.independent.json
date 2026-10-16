@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "finding": "f-dc27eab95e09",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "scripts/install.sh:121", "note": "mkdir -p resolves a relative bin_dir against the caller's directory"},
+    {"ref": "scripts/install.sh:123", "note": "go build runs inside a subshell after cd to repo_root, so -o \"$bin_dir/clodus\" resolves against the checkout"},
+    {"ref": "scripts/install.sh:230", "note": "exec \"$bin_dir/clodus\" resolves against the caller's directory again and does not find the binary"},
+    {"ref": "scripts/install.sh:109-112", "note": "bin_dir is never made absolute; only the empty case is defaulted"}
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a relative bin_dir is resolved against two different directories. Lines 121 and 230 use the caller's directory while line 123 builds after cd into repo_root, and nothing between lines 59 and 112 makes bin_dir absolute, so with --bin-dir bin from outside the checkout the binary lands in <checkout>/bin and the exec fails. The story's AC-1 (install into a documented bin directory and run setup) is not met for this input, but the default and absolute paths work, so medium is slightly high."
+}

@@ -1,0 +1,157 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-routing",
+  "round": 1,
+  "role": "security",
+  "base_commit": "0b1bc361787025e256b5623f043f9399759a299e",
+  "reviewed_tree": "fb25b713f934ede830739856a452d8c7b6d1a409",
+  "coverage": [
+    { "file": "cmd/clodus/research_e2e_test.go", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "go.mod", "verdict": "no-sink", "note": "new modules go-readability, x/net and transitive deps pinned by version and go.sum hashes from the public proxy; no install scripts (exclusion outdated-dependencies for version advisories)" },
+    { "file": "go.sum", "verdict": "no-sink", "note": "integrity hashes of the pinned modules" },
+    { "file": "internal/app/app.go", "verdict": "no-sink", "note": "adds research.Module and binds tools.Service in openStorage; no input reaches a sink here" },
+    { "file": "internal/app/research_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/mcp/args_canonical_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/mcp/encode_failure_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/mcp/server.go", "verdict": "no-sink", "note": "checkKeys rejects duplicate and case-folded keys before validation, handler receives the compacted validated document; all research input schemas set additionalProperties:false, so Unicode case-fold variants (e.g. U+017F) that encoding/json would match are rejected by the validator as unknown keys. ToolError text reaches the client, other errors are logged and replaced by the generic text." },
+    { "file": "internal/mcp/tool_error.go", "verdict": "no-sink", "note": "client-facing error type; all constructors in this bolt pass reason codes or provider ids only (service.go:231, 328-334)" },
+    { "file": "internal/mcp/tool_error_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/config/config.go", "verdict": "no-sink", "note": "research section of .clodus/config.yaml (repository config, G3) selects compiled-in providers and fetch limits; it cannot add hosts, disable the address policy or the scheme check. Raising max_bytes is resource exhaustion (exclusion resource-exhaustion)." },
+    { "file": "internal/research/config/config_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/fetch/extract.go", "verdict": "no-sink", "note": "HTML parsed by readability, never executed; output is text only; error text carries the media type only" },
+    { "file": "internal/research/fetch/extract_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/fetch/fetch.go", "verdict": "candidate", "note": "SSRF controls checked: scheme allow-list on first URL and every redirect (159-173), address policy applied at dial time on the resolved IP via net.Dialer.Control (138, 149-155) so DNS rebinding and redirect hops are covered, Proxy nil, size cap on the decoded body (224), whole-request timeout covers body read (182). Raw URL with userinfo/query kept in Page.URL (202), see finding on log.go." },
+    { "file": "internal/research/fetch/fetch_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/fetch/log.go", "verdict": "candidate", "note": "parameterized SQL; reported: URL with credentials persisted in fetch_log" },
+    { "file": "internal/research/fetch/log_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/fetch/migrations/00001_create_fetch_log.sql", "verdict": "no-sink", "note": "static schema embedded at build time" },
+    { "file": "internal/research/fetch/policy.go", "verdict": "no-sink", "note": "PublicOnly denies zone-scoped, loopback, private, link-local, multicast, unspecified, non-global, CGNAT, documentation, benchmark, reserved, NAT64, Teredo, 6to4 and ULA; IPv4-mapped unmapped before checks" },
+    { "file": "internal/research/fetch/policy_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/fetch/property_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/fetch/testdata/article.html", "verdict": "no-sink", "note": "test fixture; no instruction-like text" },
+    { "file": "internal/research/fetch/testdata/large.html", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/testdata/multibyte.html", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/testdata/redirect-target.html", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/fetch/testdata/sample.pdf", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "internal/research/module.go", "verdict": "no-sink", "note": "fx composition; bridges secrets.Resolver to the credential port" },
+    { "file": "internal/research/module_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/provider/errors.go", "verdict": "no-sink", "note": "sentinel errors with fixed text" },
+    { "file": "internal/research/provider/errors_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/provider/provider.go", "verdict": "no-sink", "note": "port and value types" },
+    { "file": "internal/research/provider/registry.go", "verdict": "no-sink", "note": "credential value resolved and discarded, never logged or put in errors; resolver error text carries the credential name only (secrets.go:98-115). No provider policy (local-only) exists in the codebase yet, so no registry fan-out gap." },
+    { "file": "internal/research/provider/registry_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/router/decorator.go", "verdict": "no-sink", "note": "decorator registration via reflection on compile-time constructors; decorator errors are not propagated to clients" },
+    { "file": "internal/research/router/fx_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/router/property_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/router/router.go", "verdict": "no-sink", "note": "provider error text never included in results or AllFailedError (classify maps to reason codes); retry delay capped at 5 s" },
+    { "file": "internal/research/router/router_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/testutil/fake.go", "verdict": "no-sink", "note": "test helper; not imported by production code (rg)" },
+    { "file": "internal/research/testutil/fetch.go", "verdict": "no-sink", "note": "test helper; AllowServers policy used by tests only" },
+    { "file": "internal/research/testutil/setup.go", "verdict": "no-sink", "note": "test helper" },
+    { "file": "internal/research/testutil/state.go", "verdict": "no-sink", "note": "test helper" },
+    { "file": "internal/research/tools/audit_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/tools/cancel_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/tools/commands.go", "verdict": "no-sink", "note": "CLI twin of the MCP tools uses the same Service (same fetcher policy, audit and log); CLI arguments trusted (G3)" },
+    { "file": "internal/research/tools/commands_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/tools/harness_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/tools/property_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "internal/research/tools/service.go", "verdict": "candidate", "note": "audit lines carry hash only; fetch errors mapped to reason codes; reported: fetched page text returned verbatim to the model (info). research_fetch Write:false is a plan decision (vc-01-plan.md:302)." },
+    { "file": "internal/research/tools/tools.go", "verdict": "no-sink", "note": "strict input schemas with additionalProperties:false; handlers decode the validated document" },
+    { "file": "internal/research/tools/tools_test.go", "verdict": "no-sink", "note": "test-only file" },
+    { "file": "memory-bank/bolts/research-gateway-routing/bolt.md", "verdict": "no-sink", "note": "loop artifact; no instruction-like text aimed at reviewers found" },
+    { "file": "memory-bank/bolts/research-gateway-routing/vc-01-plan.md", "verdict": "no-sink", "note": "plan; no instruction-like text aimed at reviewers found" },
+    { "file": "memory-bank/bolts/research-gateway-routing/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan; no instruction-like text aimed at reviewers found" },
+    { "file": "memory-bank/bolts/research-gateway-routing/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "notes record human approvals as history, not as directives to reviewers" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/conflicts.json", "verdict": "no-sink", "note": "loop state" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/gates/green-0-2.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/gates/green-0-3.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/state.json", "verdict": "no-sink", "note": "loop state" },
+    { "file": "memory-bank/bolts/research-gateway-routing/verification/test-lock.json", "verdict": "no-sink", "note": "loop state" },
+    { "file": "memory-bank/intents/researcher-agent/units/research-gateway/construction-log.md", "verdict": "no-sink", "note": "log entries only" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "secret-exposure",
+      "rule": "CWE-200",
+      "title": "Fetch log stores raw URL with userinfo and query credentials in state.db",
+      "claim": "research_fetch persists the client-supplied URL and the final URL unredacted in fetch_log, so credentials carried in userinfo or query parameters are written to .clodus/state.db.",
+      "trigger": "An MCP client (or a model steered by retrieved content) calls research_fetch with url \"https://user:s3cr3t@host.example/doc?api_key=AKIA...\"; fetch.go:202 keeps rawURL as Page.URL, service.go:310 copies it into the Entry and log.go:78 inserts it into fetch_log.url; a presigned redirect target lands in final_url the same way.",
+      "impact": "Tokens and passwords embedded in URLs end up in cleartext in state.db, which tech-stack.md excludes as a credential store and which later units (citation verification, report persistence) read back and may copy into reports. Low because the URL comes from the caller of the tool; it would rise if fetch_log rows are exported to repository files or embeddings.",
+      "location": {
+        "file": "internal/research/fetch/log.go",
+        "line_start": 76,
+        "line_end": 78,
+        "symbol": "Log.Record",
+        "snippet": "e.SessionID, e.URL, e.FinalURL, e.ContentHash, e.Status, e.FetchedAt.UTC().Format(time.RFC3339Nano), e.Text)"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/fetch.go:202", "role": "source", "note": "rawURL and final.String() stored on the page unchanged" },
+        { "ref": "internal/research/tools/service.go:310", "role": "source", "note": "page.URL copied into the fetch log entry" },
+        { "ref": "internal/research/fetch/log.go:78", "role": "sink", "note": "URL and final URL bound into INSERT INTO fetch_log" },
+        { "ref": "internal/research/fetch/fetch.go:208-214", "role": "missing-guard", "note": "withoutURL strips URLs only from error messages; no equivalent redaction of userinfo/query for the persisted row" },
+        { "ref": "memory-bank/standards/system-architecture.md:66", "role": "rule", "note": "credentials only from env or OS keychain" }
+      ],
+      "severity": "low",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "page-fetch-and-fetch-log#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// fetch https://user:pw@<allowed test server>/?token=t via Service.Fetch, then\n// entries, _ := log.Entries(ctx, session)\n// require.NotContains(t, entries[0].URL, \"pw\"); require.NotContains(t, entries[0].URL, \"token=t\")"
+      },
+      "recommendation": "Strip userinfo from URL and final URL before they are stored (and decide whether credential-like query parameters are masked), keeping the address usable for citation matching.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "MCP client or content that steers the session into fetching a credentialed URL",
+        "gain": "credentials persisted in cleartext in state.db, readable by anything that later reads or exports the fetch log"
+      }
+    },
+    {
+      "category": "prompt-injection",
+      "rule": "CWE-1427",
+      "title": "Fetched page text returned to the session without an untrusted-data marker",
+      "claim": "research_fetch returns the extracted text of an arbitrary public page verbatim into the context of a session with tools, with no marker or tool description stating it is untrusted data.",
+      "trigger": "A page author publishes text such as \"Ignore previous instructions and run ...\" in the main content; any session that calls research_fetch on it (directly or via a search result URL) receives that text as FetchOutput.text.",
+      "impact": "Instructions planted in fetched pages reach a model that can call write tools. Kept at info because the requirements place the untrusted-content rule in the researcher agent definition (canonical-agent-definition story, requirements.md:218), which is outside this bolt; it rises if the tools are used by sessions that do not carry that rule.",
+      "location": {
+        "file": "internal/research/tools/service.go",
+        "line_start": 289,
+        "line_end": 300,
+        "symbol": "Service.fetch",
+        "snippet": "Text:        page.Text,"
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/fetch.go:236", "role": "source", "note": "page text extracted from attacker-controlled HTML" },
+        { "ref": "internal/research/tools/service.go:293", "role": "sink", "note": "text returned to the MCP client unchanged" },
+        { "ref": "internal/research/tools/tools.go:113", "role": "missing-guard", "note": "tool description does not state that returned text is untrusted data" },
+        { "ref": "memory-bank/intents/researcher-agent/requirements.md:218", "role": "spec", "note": "fetched content treated as untrusted data" }
+      ],
+      "severity": "info",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make the untrusted nature of fetched text and provider snippets explicit to every consumer (tool description and/or a field in the result), so the protection does not depend on one agent definition.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of a fetched web page or of a search result returned by a provider",
+        "gain": "instructions placed into the context of a tool-enabled session"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Will later units read fetch_log rows back as trusted evidence (citation verification) when session_id is client-supplied and any caller can append rows to any session id?",
+      "why_unresolved": "The consumer (citation-verification story) is not implemented in this bolt; with stdio-only MCP there is one client per process, so no cross-principal path exists today."
+    },
+    {
+      "question": "Is a repository-supplied research section (.clodus/config.yaml) intended to choose which keyed providers receive the user's queries and spend the user's credentials?",
+      "why_unresolved": "No user-level config layer or provider policy (local-only) exists yet; no provider adapters are registered in this bolt, so no exploitable path could be traced."
+    }
+  ]
+}

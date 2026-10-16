@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 import { expect } from "vitest";
 import { ModelConfigError } from "../config/errors.js";
 
-// EN: Walks up from this file to the directory that holds `vendor/specsmd/UPSTREAM.yaml`.
-// RU: Поднимается от этого файла до каталога с `vendor/specsmd/UPSTREAM.yaml`.
+// EN: Walks up from this file to the directory that holds `third_party/specsmd/UPSTREAM.yaml`.
+// RU: Поднимается от этого файла до каталога с `third_party/specsmd/UPSTREAM.yaml`.
 export function repoRoot(): string {
   let dir = dirname(fileURLToPath(import.meta.url));
   for (;;) {
-    if (existsSync(join(dir, "vendor", "specsmd", "UPSTREAM.yaml"))) {
+    if (existsSync(join(dir, "third_party", "specsmd", "UPSTREAM.yaml"))) {
       return dir;
     }
     const parent = dirname(dir);

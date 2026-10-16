@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-d57d919614d0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/mcp/server.go:88-96", "note": "raw client arguments are decoded into `any` (map with exact-case keys) and only that instance is validated against the schema"},
+    {"ref": "internal/mcp/server.go:105", "note": "the handler receives the original raw bytes `args`, not the validated instance"},
+    {"ref": "internal/mcp/server.go:49-54", "note": "bind's wrapper is registered through the low-level srv.AddTool, so it is the only validation step"},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:305-306", "note": "SDK states that unmarshaling and validating arguments for Server.AddTool is the caller's responsibility; no second check exists"},
+    {"ref": "/home/morozfir/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.8.linux-amd64/src/encoding/json/decode.go:699-701", "note": "struct decode matches each key by exact name, then by folded name, so `PATH` assigns the same field as `path` and the later key wins"},
+    {"ref": "internal/mcp/server_test.go:24", "note": "the test echo schema sets additionalProperties:false, so the cited test tool itself is not affected, as the finding states"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the value a handler decodes can differ from the value the schema validated. bind validates a map decoded from the raw arguments (server.go:92-96) but passes the unchanged raw bytes to the handler (server.go:105), the SDK does no validation of its own for low-level AddTool, and encoding/json folds key case per key (decode.go:699-701), so `{\"path\":\"ok\",\"PATH\":\"x\"}` passes a schema without additionalProperties:false while a struct handler receives `x`. The differential is real in the bolt's own tool-binding code; medium fits, because no production tool is registered yet and the stated conditions (schema without additionalProperties:false, struct decode, reliance on schema constraints) have to hold."
+}

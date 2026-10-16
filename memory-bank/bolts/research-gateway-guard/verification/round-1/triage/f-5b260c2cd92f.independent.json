@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-5b260c2cd92f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/guard/fragments_test.go:190-202",
+      "note": "late-nul.txt fixture is plain ledgerSource with no NUL byte; only the early-NUL blob.bin skip is asserted"
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:314-320",
+      "note": "isBinary limits the NUL search to binarySniffBytes; this bound is not exercised by any test"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:124-125",
+      "note": "plan defines binary as a NUL byte in the first 8 KiB"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-code-fragment-guard.md:42",
+      "note": "EC-1 requires binary files to be skipped"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test places a NUL byte after the 8 KiB sniff window and asserts the file stays indexed. TestIndex_SkipsBinaryFiles builds late-nul.txt from ledgerSource alone, which contains no NUL, so only the early-NUL skip of blob.bin is observed while the bound at fragments.go:316-317 is untested. The main EC-1 behavior (binary files skipped) is asserted and only the plan-level window bound is missing, which fits the reported low severity."
+}

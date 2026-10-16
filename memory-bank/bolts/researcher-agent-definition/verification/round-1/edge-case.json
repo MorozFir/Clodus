@@ -1,0 +1,109 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "researcher-agent-definition",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "c0f0d38d16b0a5db6271443a128aceea7a82fbff",
+  "reviewed_tree": "239976d47a08e3c519859a9d8e77d93cdde2e043",
+  "coverage": [
+    {"file": "internal/agentdef/agentdef.go", "verdict": "reviewed", "note": "Load path: empty file, unknown fields, name check traced"},
+    {"file": "internal/agentdef/command.go", "verdict": "reviewed", "note": "listAgents and check flow"},
+    {"file": "internal/agentdef/lint.go", "verdict": "reviewed", "note": "placeholder vs tool list consistency"},
+    {"file": "internal/agentdef/render.go", "verdict": "reviewed", "note": "Write partial failure, symlink checks, determinism traced"},
+    {"file": "internal/app/app.go", "verdict": "reviewed", "note": "module registration only"},
+    {"file": "agents/researcher/agent.yaml", "verdict": "reviewed", "note": "data file"},
+    {"file": "agents/researcher/prompt.md", "verdict": "skipped", "note": "prompt text, no code path"},
+    {"file": ".claude/agents/researcher.md", "verdict": "skipped", "note": "generated output"},
+    {"file": ".codex/researcher/SKILL.md", "verdict": "skipped", "note": "generated output"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "agent check passes silently when agents/ directory is missing",
+      "claim": "A missing agents directory is converted to an empty agent list, so the drift check reports success without checking anything. Hidden error types: wrong --root, run from the wrong working directory, deleted definitions.",
+      "trigger": "`clodus agent check --root /wrong/path` or a CI job run outside the repository root: ReadDir returns ErrNotExist, listAgents returns nil, no names are checked, exit code 0.",
+      "impact": "The drift gate gives a false pass for a mistyped or wrong root; hand edits to rendered files go unnoticed. Severity would rise if check runs as a required CI gate.",
+      "location": {"file": "internal/agentdef/command.go", "line_start": 143, "line_end": 144, "symbol": "listAgents", "snippet": "return nil, nil"},
+      "evidence": [
+        {"ref": "internal/agentdef/command.go:72", "role": "source", "note": "check with no args relies on listAgents"},
+        {"ref": "internal/agentdef/command.go:144", "role": "missing-guard", "note": "return an error naming <root>/agents when it is missing or holds no agents"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "client-form-rendering#AC-2",
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestCheckNoAgentsDirFails(t *testing.T) {\n\tcmd := NewAgentCommand().Cmd\n\tcmd.SetArgs([]string{\"check\", \"--root\", t.TempDir()})\n\tif err := cmd.Execute(); err == nil {\n\t\tt.Fatal(\"check over a root without agents/ must fail\")\n\t}\n}"},
+      "recommendation": "Fail with a clear error when no agent definitions are found under the root, or require an explicit flag to allow an empty set.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Placeholder tool in the prompt need not be in the tools list",
+      "claim": "Lint accepts {{tool:x}} when x is in the catalog even if x is absent from def.Tools, so the rendered Claude frontmatter omits a tool the prompt tells the agent to call.",
+      "trigger": "agent.yaml lists tools [research_fetch] while prompt.md contains {{tool:research_save_report}}: lint passes, rendered tools line lacks mcp__clodus__research_save_report.",
+      "impact": "The rendered agent instructs a call it is not permitted to make; fails only at run time in the client. Lower if Codex ignores the tools list.",
+      "location": {"file": "internal/agentdef/lint.go", "line_start": 89, "line_end": 89, "symbol": "Lint", "snippet": "return fmt.Errorf(\"lint %s: placeholder tool %q is not in the research tool set\", def.Name, r.name)"},
+      "evidence": [
+        {"ref": "internal/agentdef/lint.go:87", "role": "missing-guard", "note": "also require slices.Contains(def.Tools, r.name)"},
+        {"ref": "internal/agentdef/render.go:37", "role": "sink", "note": "resolve substitutes the name without consulting def.Tools"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "canonical-agent-definition#AC-2",
+      "repro": {"kind": "test", "language": "go", "sketch": "func TestLintRejectsPlaceholderToolNotListed(t *testing.T) {\n\tdef := validDef()\n\tdef.Tools = []string{\"research_fetch\"}\n\tdef.Prompt = \"call {{tool:research_save_report}}\"\n\tif err := Lint(def, DefaultCatalog()); err == nil {\n\t\tt.Fatal(\"placeholder tool outside def.Tools must be rejected\")\n\t}\n}"},
+      "recommendation": "Reject placeholder tools that are not granted in the definition tools list.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "agent check without name aborts on any non-agent directory under agents/",
+      "claim": "listAgents returns every directory, and loadNamed then fails with a usage error or a missing agent.yaml error, so one stray directory stops the check of all agents.",
+      "trigger": "Create agents/_shared/ or agents/Old/ and run `clodus agent check`: invalid-name usage error or read agent.yaml error, exit non-zero, no drift reported.",
+      "impact": "Check becomes unusable for the repository until the directory is removed and reports the wrong problem. Acceptable if the project forbids other directories there.",
+      "location": {"file": "internal/agentdef/command.go", "line_start": 150, "line_end": 150, "symbol": "listAgents", "snippet": "if e.IsDir() {"},
+      "evidence": [
+        {"ref": "internal/agentdef/command.go:77", "role": "sink", "note": "loadNamed error returns immediately for the first bad name"}
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "List only directories that contain agent.yaml, or report them as a named per-directory error.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Write truncates rendered files in place and can leave a mix of old and new files",
+      "claim": "Files are written one by one with os.WriteFile, which truncates first; an error or interruption on the second file leaves the first new and the second old or truncated.",
+      "trigger": "render with claude and codex clients, second target unwritable (read-only directory) or process killed mid-write.",
+      "impact": "A committed rendered file may be truncated; check then reports drift, so a rerun recovers. Short-lived command.",
+      "location": {"file": "internal/agentdef/render.go", "line_start": 204, "line_end": 204, "symbol": "Write", "snippet": "err = os.WriteFile(full, f.Content, 0o644) //nolint:gosec // G306: rendered files are committed and must stay readable."},
+      "evidence": [
+        {"ref": "internal/agentdef/render.go:188", "role": "source", "note": "validation of all paths precedes the loop, but writes are not atomic"}
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Write each file to a temporary sibling and rename it into place.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does check also need to flag rendered files left behind when a client is removed from clients?", "why_unresolved": "The stories name only edits of rendered files; the orphan case is not specified."},
+    {"question": "Is a multi-document agent.yaml expected to be rejected?", "why_unresolved": "yaml.Decoder decodes only the first document and ignores the rest; the stories do not say."}
+  ]
+}

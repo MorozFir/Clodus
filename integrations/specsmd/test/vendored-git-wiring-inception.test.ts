@@ -178,7 +178,7 @@ describe("inception skills call aidlc-git", () => {
 
   test("patch git-workflow-wiring is listed and aidlc-sync verify exits 0", () => {
     const upstream = readFileSync(
-      join(REPOSITORY_ROOT, "vendor", "specsmd", "UPSTREAM.yaml"),
+      join(REPOSITORY_ROOT, "third_party", "specsmd", "UPSTREAM.yaml"),
       "utf8",
     );
     expect(upstream).toMatch(/^\s*-\s+id:\s+git-workflow-wiring\s*$/m);

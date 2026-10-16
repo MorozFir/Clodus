@@ -1,0 +1,112 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "78c3d7905be098522cf3c79acef6e5ea4a88f64b",
+  "reviewed_tree": "7ac59c1a9cda73c6e57d6a8b09dbcd25eaf59012",
+  "coverage": [
+    {"file": "internal/research/providers/free/free.go", "verdict": "reviewed", "note": "get, transportError, endpointURL, truncateRunes, capItems walked; no gap"},
+    {"file": "internal/research/providers/free/arxiv.go", "verdict": "reviewed", "note": "empty text and error-entry guards present; 429 not mapped, refuted in round 1"},
+    {"file": "internal/research/providers/free/context7.go", "verdict": "reviewed", "note": "api key is not trimmed before the bearer header"},
+    {"file": "internal/research/providers/free/deepwiki.go", "verdict": "reviewed", "note": "empty library and empty answer handled"},
+    {"file": "internal/research/providers/free/githubsearch.go", "verdict": "reviewed", "note": "retry, rate limit, partial code-search failure walked; Retry-After seconds converted without bound"},
+    {"file": "internal/research/providers/free/mcp.go", "verdict": "reviewed", "note": "gate context and session close paths release the goroutine on every path"},
+    {"file": "internal/research/providers/free/module.go", "verdict": "reviewed", "note": "optional logger handled"},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": "free.Module added to the group"},
+    {"file": "internal/research/config/defaults.yaml", "verdict": "reviewed", "note": "every class in order lists only providers from the providers list"},
+    {"file": "internal/research/config/embed.go", "verdict": "reviewed", "note": "embed only"},
+    {"file": "internal/research/config/defaults_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/arxiv_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/context7_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/contract_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/deepwiki_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/findings_round1_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/githubsearch_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/helpers_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/property_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/registry_test.go", "verdict": "skipped", "note": "test file"},
+    {"file": "internal/research/providers/free/testdata/arxiv-feed.xml", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-docs.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/context7-resolve.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/deepwiki-answer.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/github-code.json", "verdict": "skipped", "note": "fixture"},
+    {"file": "internal/research/providers/free/testdata/github-repositories.json", "verdict": "skipped", "note": "fixture"}
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {"id": "f-1d04db025654", "state": "still-present", "evidence": "internal/research/config/embed.go:9 (no generator in this bolt; accepted in round 1)"},
+    {"id": "f-62506fdd36ee", "state": "resolved", "evidence": "internal/research/providers/free/arxiv.go:93 (isErrorEntry returns ErrTool) and :69 (empty text rejected)"},
+    {"id": "f-7edd5411336b", "state": "still-present", "evidence": "internal/research/providers/free/mcp.go:136 (size checked after buffering; accepted in round 1)"},
+    {"id": "f-9a19ff177487", "state": "still-present", "evidence": "internal/research/providers/free/githubsearch.go:119 (repositories first, then cap; accepted in round 1)"},
+    {"id": "f-a47ceea6a648", "state": "still-present", "evidence": "internal/research/providers/free/arxiv.go:84 (429 returns StatusError; refuted in round 1)"},
+    {"id": "f-afef7866bb2b", "state": "cannot-tell", "evidence": "internal/research/providers/free/module.go:37 (grep of the free package tests finds no reference to Module; tests elsewhere were not searched)"},
+    {"id": "f-b53a4bf950a2", "state": "resolved", "evidence": "internal/research/providers/free/context7.go:118 (isWebURL(source) replaces the prefix check)"},
+    {"id": "f-e5c4f7838c2b", "state": "still-present", "evidence": "internal/research/providers/free/githubsearch.go:115 (note instead of error; refuted in round 1)"}
+  ],
+  "findings": [
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Context7 API key is not trimmed before it becomes the bearer header",
+      "claim": "A key with a trailing newline or only whitespace reaches the Authorization header as is, so every context7 call fails with a transport error, while github-search trims its token.",
+      "trigger": "The keychain entry or CLODUS_CONTEXT7_API_KEY holds \"key\\n\" (pasted value) or \"  \"; Resolve returns it unchanged (non-empty), connectMCP sets \"Bearer key\\n\" and the HTTP client rejects the header value.",
+      "impact": "The provider is registered as available (the credential resolves) yet fails on every call with only ErrTransport in the log, and the user cannot tell the key format is the cause. Severity rises if the setup flow of research-installer-setup stores pasted values untrimmed.",
+      "location": {
+        "file": "internal/research/providers/free/context7.go",
+        "line_start": 69,
+        "line_end": 69,
+        "symbol": "Context7.search",
+        "snippet": "session, err := c.opts.connectMCP(ctx, context7ID, key)"
+      },
+      "evidence": [
+        {"ref": "internal/research/providers/free/context7.go:65", "role": "source", "note": "key from Resolve is used without TrimSpace"},
+        {"ref": "internal/research/providers/free/context7.go:69", "role": "missing-guard", "note": "guard: key = strings.TrimSpace(key); if key == \"\" { return provider.Response{}, fmt.Errorf(\"%s: credential %s: %w\", context7ID, context7Credential, secrets.ErrNotFound) }"},
+        {"ref": "internal/research/providers/free/githubsearch.go:136", "role": "source", "note": "github-search applies strings.TrimSpace to its token; context7 does not"},
+        {"ref": "internal/secrets/secrets.go:100", "role": "source", "note": "Resolve returns any non-empty env value unchanged"}
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestContext7_KeyWithTrailingNewlineStillAuthenticates(t *testing.T) {\n\t// resolver returns \"secret\\n\"; MCP test server records the Authorization header\n\t// expected: header == \"Bearer secret\" and Search succeeds\n}"
+      },
+      "recommendation": "Trim the resolved key and treat an empty result as a missing credential, as github-search does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "integer-overflow",
+      "rule": null,
+      "title": "Retry-After seconds are converted to a Duration without an upper bound",
+      "claim": "time.Duration(secs) * time.Second overflows int64 for secs above about 9.2e9 and yields a negative or arbitrary wait.",
+      "trigger": "A response with status 429 and header Retry-After: 99999999999 reaches rateLimit; the product wraps around.",
+      "impact": "The router receives a RateLimitError with a negative or wrong RetryAfter and may retry at once or never; requires a misbehaving server, so no claim beyond info.",
+      "location": {
+        "file": "internal/research/providers/free/githubsearch.go",
+        "line_start": 181,
+        "line_end": 181,
+        "symbol": "rateLimit",
+        "snippet": "return &provider.RateLimitError{RetryAfter: time.Duration(secs) * time.Second}"
+      },
+      "evidence": [
+        {"ref": "internal/research/providers/free/githubsearch.go:180", "role": "missing-guard", "note": "guard: add secs <= int(math.MaxInt64/int64(time.Second)) to the condition, otherwise fall through to the fallback wait"}
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Bound the seconds value before the multiplication.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does a CRLF form of the context7 answer split into sections?", "why_unresolved": "parseSnippets splits on a separator with bare LF (context7.go:15); no live answer was available to see which line endings the server sends."},
+    {"question": "Is free.Module wiring observed by a test outside the free package?", "why_unresolved": "grep found no test referencing it in the free package; other test directories were not searched."}
+  ]
+}

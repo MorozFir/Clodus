@@ -1,0 +1,61 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-guard-leak-hardening",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "e4e4da5daec2b064a4808b08d6b2154ee68288b7",
+  "reviewed_tree": "79e078b40f45615bcd3d5aaf1678974c16359393",
+  "coverage": [
+    {"file": "internal/research/guard/guard.go", "verdict": "reviewed", "note": "CheckQuery, CheckFetch, scanSecret, FailureReason, neutraliseControl walked; all consumers of FailureReason (router.go:262-269, tools/service.go:294-296) use the neutralised accessor; unescapeLenient bound check i+2 < len(s) is correct; empty fields skipped before Find; index error/ctx paths unchanged."},
+    {"file": "internal/research/guard/leak_hardening_test.go", "verdict": "reviewed", "note": "New tests only; no production contract changed."}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Fragment scan ignores percent-encoded and '+'-as-space spellings of queries",
+      "claim": "CheckQuery now scans secrets in four spellings but passes only the raw field to the fragment index, so a repository fragment written with '+' for spaces or percent escapes passes the code-fragment check.",
+      "trigger": "Library = a 40+ character tracked-file fragment with spaces replaced by '+' (or with %20 / %28 escapes), for example 'func+(g+*Guard)+CheckQuery(ctx+context.Context,+q+provider.Query)+error'; Index.Find normalizes only whitespace, so the query does not match the file text and nil is returned.",
+      "impact": "Repository code can still leave the machine in an encoded spelling, the same bypass class that leak-hardening#AC-2 closes for secrets. Realistic only when a client encodes query text, so low; raises to medium if search tools URL-encode fields before the guard.",
+      "location": {"file": "internal/research/guard/guard.go", "line_start": 118, "line_end": 118, "symbol": "CheckQuery", "snippet": "path, found, err := g.index.Find(ctx, field)"},
+      "evidence": [
+        {"ref": "internal/research/guard/guard.go:118", "role": "missing-guard", "note": "Find receives only the raw field; no decoded or '+'-as-space form."},
+        {"ref": "internal/research/guard/fragments.go:291", "role": "source", "note": "normalize collapses whitespace only, '+' and %XX are kept."},
+        {"ref": "internal/research/guard/guard.go:162", "role": "rule", "note": "scanSecret already builds the four spellings; the same forms could feed Find."}
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "predates_change",
+      "spec_ref": "leak-hardening#AC-1",
+      "repro": {"kind": "test", "language": "go", "sketch": "q := provider.Query{Library: strings.ReplaceAll(trackedFragment40, \" \", \"+\")}\nerr := g.CheckQuery(ctx, q)\n// expected: violation with Reason code-fragment and the file path; actual: nil"},
+      "recommendation": "Run the fragment scan over the same spellings as the secret scan, or decide explicitly that fragments are matched raw only.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Neutralisation keeps newline and leaves Unicode line and bidi controls in the reason",
+      "claim": "neutraliseControl keeps '\\n' and does not touch U+2028/U+2029 or bidi overrides (U+202A-U+202E, U+2066-U+2069), so a tracked file name can still forge extra log lines or visually reorder the reason.",
+      "trigger": "A tracked file named 'a\\nguard: ok' (or containing U+202E) matched by the fragment scan; the reason printed on stderr or in the fetch error contains a line break or reordering.",
+      "impact": "Cosmetic log or answer spoofing by a repository author. The newline exception follows the criterion text (leak-hardening#AC-3 keeps \\n and \\t), so this is a hardening note only.",
+      "location": {"file": "internal/research/guard/guard.go", "line_start": 63, "line_end": 63, "symbol": "neutraliseControl", "snippet": "if r < 0x20 && r != '\\n' && r != '\\t' || r == 0x7f || r >= 0x80 && r <= 0x9f {"},
+      "evidence": [
+        {"ref": "internal/research/guard/guard.go:63", "role": "missing-guard", "note": "Range limited to C0, DEL, C1 as the criterion states."}
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "leak-hardening#AC-3",
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Consider also replacing U+2028, U+2029 and bidi format characters if the reason reaches multi-line logs.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Can a code fragment split across Library and Version (or Text and Library) be concatenated by a provider into one outgoing string?", "why_unresolved": "Provider request builders were not traced; each field is scanned separately, so a fragment of at least max_code_fragment characters split over two fields would pass."}
+  ]
+}

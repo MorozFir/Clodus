@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-keyless-providers",
+  "round": 1,
+  "finding": "f-e5c4f7838c2b",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {"ref": "internal/research/providers/free/githubsearch.go:114-117", "note": "failed code search is logged and reported through resp.Notes while the repository items are still returned, which is a visible degraded result"},
+    {"ref": "internal/research/providers/free/githubsearch.go:91-93", "note": "a failing or rate-limited repository request still returns the error, so RateLimitError reaches the router there"},
+    {"ref": "memory-bank/bolts/research-gateway-keyless-providers/vc-01-plan.md:26", "note": "EC-1 only asks for the token to be used when present and for repository-only search without it; it says nothing about code search failures"},
+    {"ref": "memory-bank/bolts/research-gateway-keyless-providers/vc-03-implementation-notes.md:36", "note": "the partial result with a note on code search failure is a recorded design decision"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a rate-limited /search/code call is swallowed instead of returned as RateLimitError. The code does behave that way (githubsearch.go:114-117), but the spec_ref EC-1 only covers token use and the keyless fallback, and the failure is not silent: it is logged and surfaced as a note next to the repository items. Partial results with a note is the documented decision in vc-03-implementation-notes.md:36, so the cited criterion does not require propagating the error."
+}

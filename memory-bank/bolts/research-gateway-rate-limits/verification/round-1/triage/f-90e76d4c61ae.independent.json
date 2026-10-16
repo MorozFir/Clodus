@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-90e76d4c61ae",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+      "note": "AC presupposes calls in the current session before `clodus research usage --json` runs and asks for 'requests this session'"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:49",
+      "note": "PC-11 fixes reading (a): default session is the running process, a fresh CLI process reports 0; it says nothing about how a caller obtains another process's id"
+    },
+    {
+      "ref": "internal/research/ratelimit/command.go:68-71",
+      "note": "without --session the report uses the usage process's own tracker id"
+    },
+    {
+      "ref": "internal/research/ratelimit/tracker.go:94-102",
+      "note": "fx builds the tracker via NewTrackerFromStore with no options, so every process gets a fresh random session id"
+    },
+    {
+      "ref": "internal/research/ratelimit/tracker.go:124",
+      "note": "SessionID is only called from command.go:69 (grep over internal/), so a server's tracker id is never printed"
+    },
+    {
+      "ref": "internal/research/tools/service.go:148-149",
+      "note": "the research service generates its own, independent session id, which fetch output shows (commands.go:199) and fetch --session accepts (commands.go:137)"
+    },
+    {
+      "ref": "internal/app/app.go:77-106",
+      "note": "each CLI run builds its own fx graph, so `usage` never shares a process or tracker with `serve --mcp` or an earlier command"
+    },
+    {
+      "ref": "internal/research/ratelimit/command_test.go:230-253",
+      "note": "test pins that a fresh process reports requests_session 0 even though 3 calls were made today"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether 'requests this session' as implemented under PC-11 can show any calls made before the documented `clodus research usage --json` run. command.go:68-71 falls back to the usage process's own tracker id; NewTrackerFromStore (tracker.go:102) creates a new random id for every process (app.go:77-106 builds one graph per CLI run); and the only SessionID caller is the usage command itself, so a server's tracker id is printed nowhere, and the visible fetch session id comes from a separate generator (service.go:148-149). With the implemented reading the AC's Given ('calls in the current ... session') can never show up in the default report, and `--session` cannot be pointed at a server's session, so the criterion is ambiguous and needs the decision the finding asks for, at the reported medium level."
+}

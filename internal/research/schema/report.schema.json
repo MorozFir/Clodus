@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Research report",
+  "description": "Structured research report: every finding carries at least one citation, unless it is marked unverified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["question", "short_answer", "created", "findings", "gaps", "contradictions", "providers", "estimated_cost"],
+  "properties": {
+    "question": { "type": "string", "minLength": 1, "description": "The research question." },
+    "short_answer": { "type": "string", "minLength": 1, "description": "Short answer to the question." },
+    "created": { "type": "string", "format": "date-time", "description": "Creation time of the report, RFC 3339." },
+    "findings": {
+      "type": "array",
+      "description": "Claims with their citations and confidence.",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "gaps": {
+      "type": "array",
+      "description": "Open gaps: what could not be established.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "contradictions": {
+      "type": "array",
+      "description": "Contradictions found between sources.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "providers": {
+      "type": "array",
+      "description": "Providers used to produce the report.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "estimated_cost": { "$ref": "#/$defs/cost" }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim", "citations", "confidence"],
+      "properties": {
+        "claim": { "type": "string", "minLength": 1 },
+        "citations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/citation" }
+        },
+        "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+        "unverified": { "type": "boolean", "description": "Set when no citation of the finding could be verified." }
+      }
+    },
+    "citation": {
+      "oneOf": [
+        { "$ref": "#/$defs/externalCitation" },
+        { "$ref": "#/$defs/internalCitation" }
+      ]
+    },
+    "externalCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "retrieved_at", "quote"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "retrieved_at": { "type": "string", "format": "date-time" },
+        "quote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "internalCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location", "quote"],
+      "properties": {
+        "location": { "type": "string", "pattern": "^(/[^\n]+|(\\.\\./)*(\\.\\.[^/\\n]+|\\.[^/.\\n][^/\\n]*|[^/.\\n][^/\\n]*)(/(\\.\\.[^/\\n]+|\\.[^/.\\n][^/\\n]*|[^/.\\n][^/\\n]*))*):[1-9][0-9]*$", "description": "path:line, the line is 1-based; a relative path has no empty or . segments and no .. after the first segment." },
+        "quote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

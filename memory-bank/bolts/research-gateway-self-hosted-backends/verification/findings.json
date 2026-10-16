@@ -1,0 +1,989 @@
+{
+  "bolt": "research-gateway-self-hosted-backends",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "63b314c37db757c1e820cbdba68ed055ac9044840fc7b08531efbd7715f9f56b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7b217395114d",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:38:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "internal/research/fetch/backends/extension_test.go::TestSearXNG_BrokenBodyIsNotReportedAsBadFormat",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-63b314c37db7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "Search maps a body read error and an oversized body to ErrBadResponse, and Check turns every ErrBadResponse into the misconfigured status with the 'add json to search.formats' message, hiding transport errors (connection reset mid-body, client timeout while reading the body, body over 4 MiB) behind a wrong diagnosis.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the read error is dropped and replaced by ErrBadResponse",
+            "ref": "internal/research/fetch/backends/searxng.go:217",
+            "role": "source"
+          },
+          {
+            "note": "every ErrBadResponse becomes StatusMisconfigured with the json settings advice",
+            "ref": "internal/research/fetch/backends/searxng.go:259",
+            "role": "sink"
+          },
+          {
+            "note": "misconfigured is meant for a missing JSON format",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:24",
+            "role": "spec"
+          }
+        ],
+        "impact": "An operator running setup --check is told to edit settings.yml of a correctly configured instance and does not see the real network or size problem. Hidden error types: read timeout, connection reset, context cancellation, oversize body. Severity would rise if setup --check is the only diagnostic the user sees.",
+        "location": {
+          "file": "internal/research/fetch/backends/searxng.go",
+          "line_end": 219,
+          "line_start": 216,
+          "snippet": "if err != nil || len(data) > maxBodyBytes {",
+          "symbol": "Search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the read failure and the size cap distinct from a decode failure so that only a non-JSON body that arrived completely is reported as misconfigured; the other cases surface as error or unreachable with their cause.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\tw.Header().Set(\"Content-Length\", \"1000\")\n\tw.WriteHeader(200)\n\t_, _ = w.Write([]byte(`{\"results\":`))\n\t// handler returns early: client sees unexpected EOF mid-body\n}))\ndefer srv.Close()\ns, _ := NewSearXNG(SearXNGSettings{BaseURL: srv.URL})\nh := s.Check(context.Background())\nif h.Status == StatusMisconfigured {\n\tt.Fatalf(\"transport failure reported as missing json: %+v\", h)\n}"
+        },
+        "rule": "self-hosted-extraction-backends#AC-3",
+        "severity": "medium",
+        "spec_ref": "self-hosted-extraction-backends#AC-3",
+        "title": "Truncated, oversized or timed-out body reported as missing JSON format",
+        "trigger": "A healthy SearXNG with JSON enabled that is slow or drops the connection while the body is streamed (client.Timeout fires during io.ReadAll), or answers more than 4 MiB; Check(ctx) returns Status misconfigured instead of error or unreachable."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/backends/extension_test.go::TestSearXNG_BrokenBodyIsNotReportedAsBadFormat"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-63b314c37db7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.95,
+      "fingerprint": "6a88a9364233d89cb7b1a5a755f7590b8ccbf66ec8e38928cd9f94784cf295a5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8a5aa9eea28b",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused, internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-6a88a9364233",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The comment on Extract says a host name is resolved and every address must be allowed, but checkFinal never resolves names; the implementation notes state the opposite.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "no resolution in code",
+            "ref": "internal/research/fetch/backends/local_extract.go:83-85",
+            "role": "source"
+          },
+          {
+            "note": "notes say host names are left to the fetcher",
+            "ref": "memory-bank/bolts/research-gateway-self-hosted-backends/vc-03-implementation-notes.md:17",
+            "role": "spec"
+          }
+        ],
+        "impact": "Misleads maintainers into believing host-name final URLs are policy-checked.",
+        "location": {
+          "file": "internal/research/fetch/backends/local_extract.go",
+          "line_end": 55,
+          "line_start": 55,
+          "snippet": "// EN: The final URL is taken from the backend response; a host name is resolved and every address must be allowed.",
+          "symbol": "Extract"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the comment match the behavior, or implement the resolution (see the EC-1 finding).",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "self-hosted-extraction-backends#EC-1",
+        "title": "Extract doc comment claims host names are resolved and checked",
+        "trigger": "Read local_extract.go:55 against :83-85."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused",
+        "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "89b4a6fe3125cd82588a2ec84d6b856c3512ce54d1e83324e2ed379e397300ea",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "03c4ab87008b",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:38:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused, internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-89b4a6fe3125",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "Extract applies the policy to the final URL only when its host is a literal IP; a host-name final URL such as http://localhost/ is returned unchecked, although the edge case requires the final URL from the backend response to be checked.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "only literal addresses reach the policy",
+            "ref": "internal/research/fetch/backends/local_extract.go:83-85",
+            "role": "missing-guard"
+          },
+          {
+            "note": "all cases are literal IPs; no host-name final URL",
+            "ref": "internal/research/fetch/backends/local_extract_test.go:40-48",
+            "role": "test"
+          },
+          {
+            "note": "final URL is checked by the SSRF policy",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:48",
+            "role": "spec"
+          }
+        ],
+        "impact": "With the real fetch.Fetcher the dial-time check still refuses the connection, so exposure is limited to other PageFetcher implementations (the interface exists for backends other than fetch.Fetcher), where the page text of an internal host is accepted. Rises to high if such a backend is wired.",
+        "location": {
+          "file": "internal/research/fetch/backends/local_extract.go",
+          "line_end": 85,
+          "line_start": 83,
+          "snippet": "if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {",
+          "symbol": "checkFinal"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve host-name final URLs and require every resolved address to pass the policy, or reject names that do not resolve to allowed addresses; add host-name cases to the final-URL tests and the property test.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "f := &stubFetcher{page: fetch.Page{URL: \"https://8.8.8.8/start\", FinalURL: \"http://localhost:8080/admin\", Text: \"internal secret\", Status: fetch.StatusOK}}\npage, err := backends.NewLocalExtract(f).Extract(ctx, \"https://8.8.8.8/start\")\nrequire.Error(t, err)\nassert.ErrorIs(t, err, fetch.ErrPrivateAddress)\nassert.Empty(t, page.Text)"
+        },
+        "rule": "self-hosted-extraction-backends#EC-1",
+        "severity": "medium",
+        "spec_ref": "self-hosted-extraction-backends#EC-1",
+        "title": "Final URL with a host name is not checked by the SSRF policy",
+        "trigger": "A PageFetcher returns Page{FinalURL: \"http://localhost:8080/admin\"} (or an internal host name); Extract returns the page and no error."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused",
+        "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-89b4a6fe3125.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "8da4152b17438bf55c0e4d6dac8ad9959bab02e343769670a24b789fc0bdff62",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e50a7b18000c",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "internal/research/fetch/backends/extension_test.go::TestCheck_BrokenBodyIsNotMisconfigured",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-8da4152b1743",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "Check maps every ErrBadResponse to misconfigured with the message to add json to search.formats, but Search also returns ErrBadResponse for a body over 4 MiB or a read error (timeout, reset).",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "read error and oversize share ErrBadResponse with decode failure",
+            "ref": "internal/research/fetch/backends/searxng.go:216-219",
+            "role": "source"
+          }
+        ],
+        "impact": "Misleading actionable message for a transient or non-format fault; the main path is unaffected.",
+        "location": {
+          "file": "internal/research/fetch/backends/searxng.go",
+          "line_end": 259,
+          "line_start": 259,
+          "snippet": "case errors.Is(err, ErrBadResponse), errors.As(err, &st) && st.code == http.StatusForbidden:",
+          "symbol": "Check"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use a distinct error for read failures and oversize so that only a non-JSON body maps to misconfigured.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "self-hosted-extraction-backends#AC-3",
+        "severity": "low",
+        "spec_ref": "self-hosted-extraction-backends#AC-3",
+        "title": "Oversized or interrupted body is reported as missing JSON format",
+        "trigger": "Instance resets the connection or times out mid-body during the probe; Check reports misconfigured and tells the operator to edit settings.yml."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/backends/extension_test.go::TestCheck_BrokenBodyIsNotMisconfigured"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.4,
+      "fingerprint": "9b2a013f8bf03e7bac30348de2f79d6e0c0d30e6f39c096d7314984dba7c82ee",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "888c1beddf54",
+      "history": [
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:49:16Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-9b2a013f8bf0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of a retrieved or indexed page that supplies the URL to extract",
+          "gain": "request to an internal host if the injected fetcher lacks a dial-time policy"
+        },
+        "category": "ssrf",
+        "claim": "Extract passes the URL to the injected PageFetcher and only then applies its own policy to the final URL, so WithPolicy cannot prevent the request.",
+        "confidence": 0.4,
+        "evidence": [
+          {
+            "note": "rawURL reaches the fetcher unchecked",
+            "ref": "internal/research/fetch/backends/local_extract.go:87",
+            "role": "source"
+          },
+          {
+            "note": "policy applied to the final URL only after the request completed",
+            "ref": "internal/research/fetch/backends/local_extract.go:91",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the effective guard is the dial-time Control check of fetch.Fetcher",
+            "ref": "internal/research/fetch/fetch.go:138",
+            "role": "sink"
+          }
+        ],
+        "impact": "Only the response is withheld; the request side effect still happens. With the default fetch.New wiring the dial-time policy (PublicOnly) refuses the connection, so nothing is exploitable today. Severity would rise if a PageFetcher without a dial-time policy is wired in.",
+        "location": {
+          "file": "internal/research/fetch/backends/local_extract.go",
+          "line_end": 87,
+          "line_start": 87,
+          "snippet": "page, err := e.fetcher.Fetch(ctx, rawURL)",
+          "symbol": "Extract"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "State in the type documentation that the dial-time policy of the injected fetcher is the request guard and this check only vets the returned page, or check the request URL before calling the fetcher.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-918",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "LocalExtract address policy is applied after the fetch, not before it",
+        "trigger": "Compose NewLocalExtract with a PageFetcher that has no dial-time policy and call Extract on a URL whose host resolves to an internal address: the request is sent and the body read before checkFinal refuses the page."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Same as f-c050fdb3c01d: dial-time policy of the fetcher is the enforcing control",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "aed154d337c686f48923cebe1447440713ad7f53cdd016b641dda24e1ee1691f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "03c4ab87008b",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:40:50Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-aed154d337c6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "checkFinal applies the address policy only when the final host parses as a literal IP; names such as localhost, and numeric forms netip rejects (decimal or hex IPv4), pass without a policy check and rely on the PageFetcher having dialed under its own policy.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "comment states host names are trusted to the fetcher",
+            "ref": "internal/research/fetch/backends/local_extract.go:81",
+            "role": "spec"
+          },
+          {
+            "note": "final URL is checked by the SSRF policy",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/self-hosted-extraction-backends.md:45",
+            "role": "spec"
+          }
+        ],
+        "impact": "The edge case says the final URL taken from the backend response is checked by the SSRF policy; for host names the check is delegated, so a future backend (the Crawl4AI or Firecrawl slot) that does not enforce the policy at dial time is accepted. With *fetch.Fetcher the dial check covers it, so this is a hardening gap; overlap with the security role.",
+        "location": {
+          "file": "internal/research/fetch/backends/local_extract.go",
+          "line_end": 85,
+          "line_start": 85,
+          "snippet": "if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {",
+          "symbol": "checkFinal"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Either resolve and check host names in Extract, or reject non-literal hosts when the fetcher is not known to enforce the policy at connection time, and document the contract on PageFetcher.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "self-hosted-extraction-backends#EC-1",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Final URL host names are not checked by LocalExtract itself",
+        "trigger": "A PageFetcher implementation other than *fetch.Fetcher (the interface is public) returns Page{FinalURL: \"http://localhost:8080/admin\"} or \"http://2130706433/\"."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Same root as f-89b4a6fe3125 (final URL host names unchecked); resolved by the fix selected for f-89b4a6fe3125 in the extra round",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "b9e83c9eaae460e83663e49355cb13afbd53e45585bf2d6c559651fcc499c977",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "064758860734",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:38:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "internal/research/fetch/backends/extension_test.go::TestSearXNG_429RetryAfterOverflowIsCapped",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-b9e83c9eaae4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "integer-overflow",
+        "claim": "retryAfter multiplies an unbounded Atoi result by time.Second, so a value above about 9.2e9 seconds wraps to a negative or small duration and the router's wait is lost.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: if secs > int(math.MaxInt64/int64(time.Second)) { secs = that bound }",
+            "ref": "internal/research/fetch/backends/searxng.go:244",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The router receives a negative or garbage RetryAfter; the provider cooldown is skipped or wrong. Rare in practice with a self-hosted instance, so low. An HTTP-date value gives zero, which is documented behavior.",
+        "location": {
+          "file": "internal/research/fetch/backends/searxng.go",
+          "line_end": 245,
+          "line_start": 244,
+          "snippet": "return time.Duration(secs) * time.Second",
+          "symbol": "retryAfter"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Clamp the parsed seconds so the product stays a non-negative duration.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "if d := retryAfter(\"9999999999999\"); d < 0 {\n\tt.Fatalf(\"negative duration %v\", d)\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Retry-After seconds overflow time.Duration",
+        "trigger": "A 429 response with header Retry-After: 9999999999999 (or any value above 9223372036 seconds)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/backends/extension_test.go::TestSearXNG_429RetryAfterOverflowIsCapped"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b9e83c9eaae4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.5,
+      "fingerprint": "c050fdb3c01d3401d8b16618f376b3489ed105333d48ead69890e333ab910311",
+      "first_round": 1,
+      "fix_attempts": 1,
+      "group": "03c4ab87008b",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused, internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:43:36Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:49:16Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c050fdb3c01d",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of a retrieved or indexed page that supplies the URL to extract",
+          "gain": "request to an internal host if the injected fetcher lacks a dial-time policy"
+        },
+        "category": "ssrf",
+        "claim": "LocalExtract.Extract applies its configurable policy to the final URL only after the fetcher already connected, and checkFinal evaluates literal IP hosts only, so WithPolicy does not restrict where requests go.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "rawURL goes to the injected PageFetcher before any check",
+            "ref": "internal/research/fetch/backends/local_extract.go:59",
+            "role": "source"
+          },
+          {
+            "note": "policy is applied to FinalURL after the request completed",
+            "ref": "internal/research/fetch/backends/local_extract.go:63",
+            "role": "missing-guard"
+          },
+          {
+            "note": "host names are skipped, only IP literals are judged",
+            "ref": "internal/research/fetch/backends/local_extract.go:85",
+            "role": "sink"
+          },
+          {
+            "note": "the real guard is the dial-time Control check of fetch.Fetcher",
+            "ref": "internal/research/fetch/fetch.go:137",
+            "role": "rule"
+          }
+        ],
+        "impact": "A caller who relies on the LocalExtract policy as the SSRF guard gets none; the only effective guard is the dial-time policy of the injected PageFetcher. With the default fetch.New wiring (PublicOnly at dial time) nothing is exploitable, so severity stays low; it would rise if a PageFetcher without a dial-time policy is wired in.",
+        "location": {
+          "file": "internal/research/fetch/backends/local_extract.go",
+          "line_end": 85,
+          "line_start": 85,
+          "snippet": "if ip, perr := netip.ParseAddr(u.Hostname()); perr == nil && !e.policy.Allow(netip.AddrPortFrom(ip.Unmap(), port)) {",
+          "symbol": "checkFinal"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the pre-request guard explicit: either document that LocalExtract relies on the fetcher dial-time policy and drop the misleading WithPolicy, or check the URL before calling the fetcher.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-918",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "LocalExtract address policy runs after the request and skips host names",
+        "trigger": "Compose NewLocalExtract(fetch.New(settings, fetch.WithPolicy(permissive)), WithPolicy(fetch.PublicOnly{})) and call Extract on a URL whose host is a name resolving to an internal address: the request is sent and the body read; the final-URL check passes because the host is not an IP literal."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLHostNameResolvingToNonPublicIsRefused",
+        "internal/research/fetch/backends/extension_test.go::TestLocalExtract_FinalURLLocalhostNameRefusedByDefault"
+      ],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Dial-time address policy of the fetcher is the enforcing control; the post-fetch check is a final-URL consistency check",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "dd999936baa3292188b1e62198e1f5085223750556202a98aa1c55208af120dd",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "6f7d6a644d75",
+      "history": [
+        {
+          "at": "2026-10-15T22:47:40Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-15T22:49:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-dd999936baa3",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Search accepts any JSON object, so Check returns StatusOK for an answer such as {} or an error object that is not the SearXNG result shape.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "no check that the results key is present; guard: use *[]struct or a map probe and return ErrBadResponse when absent",
+            "ref": "internal/research/fetch/backends/searxng.go:229-232",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Check treats nil error as ok",
+            "ref": "internal/research/fetch/backends/searxng.go:266-268",
+            "role": "sink"
+          }
+        ],
+        "impact": "setup --check shows a healthy instance that returns no usable data; limited to a misbehaving proxy, hence info.",
+        "location": {
+          "file": "internal/research/fetch/backends/searxng.go",
+          "line_end": 232,
+          "line_start": 230,
+          "snippet": "if err := json.Unmarshal(data, &parsed); err != nil {",
+          "symbol": "Search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a JSON body without a results array as a bad response in the health probe.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Check reports ok for a JSON answer that has no results key",
+        "trigger": "The instance (or a reverse proxy in front of it) answers http 200 with {\"message\":\"rate limited\"}; json.Unmarshal succeeds, Results stays nil, Check returns ok."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "stricter SearXNG health probe in research-installer-setup",
+        "kind": "deferred",
+        "rationale": "Info: Check treats any JSON object as a working JSON format; not a criterion violation",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.4,
+      "fingerprint": "e4c0b425609e652efadcf2ba3819aa6a7368208d982354d819c132932646d9d7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "80e86be48dee",
+      "history": [
+        {
+          "at": "2026-10-15T22:37:06Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-15T22:40:37Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-e4c0b425609e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "Search does not guard an empty or blank q.Text and sends q= to SearXNG, so a router fallback attempt is spent on a request the instance answers with an empty list or an error.",
+        "confidence": 0.4,
+        "evidence": [
+          {
+            "note": "guard: if strings.TrimSpace(q.Text) == \"\" { return provider.Response{}, fmt.Errorf(\"empty query: %w\", ErrMisconfigured) }",
+            "ref": "internal/research/fetch/backends/searxng.go:194",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An empty result is returned as success, which stops fallback to later providers (docs: deepwiki, context7, searxng) in the router; likely rejected earlier by the router, which was not confirmed.",
+        "location": {
+          "file": "internal/research/fetch/backends/searxng.go",
+          "line_end": 199,
+          "line_start": 199,
+          "snippet": "target.RawQuery = url.Values{\"q\": {q.Text}, \"format\": {\"json\"}, \"categories\": {category(q.Class)}}.Encode()",
+          "symbol": "Search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide whether the router or the provider rejects blank queries and add the guard at that one place.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Search sends an empty query to the instance",
+        "trigger": "provider.Query{Class: ClassWeb, Text: \"\"} reaches Search."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Empty query is rejected upstream by the router and tools layers before the provider is called",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

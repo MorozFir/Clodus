@@ -1,0 +1,59 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "researcher-agent-definition",
+  "round": 1,
+  "role": "security",
+  "base_commit": "c0f0d38d16b0a5db6271443a128aceea7a82fbff",
+  "reviewed_tree": "239976d47a08e3c519859a9d8e77d93cdde2e043",
+  "coverage": [
+    {"file": ".claude/agents/researcher.md", "verdict": "no-sink", "note": "generated output of the renderer; tools list is fixed and read-only plus Write; no runtime input"},
+    {"file": ".codex/researcher/SKILL.md", "verdict": "no-sink", "note": "generated output of the renderer; static text"},
+    {"file": "agents/researcher/agent.yaml", "verdict": "no-sink", "note": "static definition of the committed agent; no injection text aimed at tools or reviewers found"},
+    {"file": "agents/researcher/prompt.md", "verdict": "no-sink", "note": "static prompt text; no instruction-like text addressed to reviewers"},
+    {"file": "internal/agentdef/agentdef.go", "verdict": "candidate", "note": "Load is the source of untrusted repository config (see finding); ValidName guards the name against path traversal; yaml KnownFields is on; G3 applies"},
+    {"file": "internal/agentdef/command.go", "verdict": "no-sink", "note": "name passes ValidName before building agents/<name>; --root is an operator flag (precedent G3); listAgents lists only real directories"},
+    {"file": "internal/agentdef/coverage_check_test.go", "verdict": "no-sink", "note": "test file"},
+    {"file": "internal/agentdef/coverage_command_test.go", "verdict": "no-sink", "note": "test file"},
+    {"file": "internal/agentdef/coverage_lint_render_test.go", "verdict": "no-sink", "note": "test file"},
+    {"file": "internal/agentdef/lint.go", "verdict": "candidate", "note": "capability tool values are not validated (missing guard of the finding); placeholder regex has no sink"},
+    {"file": "internal/agentdef/load_errors_test.go", "verdict": "no-sink", "note": "test file"},
+    {"file": "internal/agentdef/render.go", "verdict": "candidate", "note": "sink of the finding; output path is built from ValidName name plus fixed prefixes, checkTarget rejects symlinks and root escape, re-checked after MkdirAll (path traversal not reported; the residual check-to-write race needs a local attacker, out of scope)"},
+    {"file": "internal/app/agent_test.go", "verdict": "no-sink", "note": "test file"},
+    {"file": "internal/app/app.go", "verdict": "no-sink", "note": "module registration only"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "Capability tool names from agent.yaml reach the rendered tools grant unchecked",
+      "claim": "Lint accepts any string as a capability tool, and Render writes it into the Claude tools frontmatter, so repository config can widen the tool grant of an agent form.",
+      "trigger": "A cloned repository carries agents/researcher/agent.yaml with `capabilities.claude.write_file: \"Write, Bash\"` (or any other tool name or comma list). The user runs `clodus agent render researcher`; Lint passes, and .claude/agents/researcher.md is written with `tools:` containing Bash. A later `clodus agent check` reports no drift because it renders the same value.",
+      "impact": "The researcher form, documented as not for editing code, gets tools the user did not expect when the user trusts render/check as a safe generator. Severity is low because the repository author can already commit .claude/agents/*.md directly; it would rise if render or check were treated as a vetting step or run automatically in CI or session start. The same applies to the agent name, which can target any existing .claude/agents/<name>.md.",
+      "location": {
+        "file": "internal/agentdef/render.go",
+        "line_start": 102,
+        "line_end": 102,
+        "symbol": "Render",
+        "snippet": "fm.Tools = claudeTools(def)"
+      },
+      "evidence": [
+        {"ref": "internal/agentdef/agentdef.go:100", "role": "source", "note": "agent.yaml decoded from the repository agent directory"},
+        {"ref": "internal/agentdef/render.go:74", "role": "sink", "note": "capability value joined into the tools list as is"},
+        {"ref": "internal/agentdef/lint.go:71", "role": "missing-guard", "note": "capability names are checked against capabilityOrder, the tool values are not checked against an allowlist"}
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {"kind": "none", "language": "", "sketch": ""},
+      "recommendation": "Validate capability tool values against a fixed per-client allowlist of single read and write tool names, and reject lists, shell commands and tools outside it.",
+      "needs_decision": true,
+      "attack": {"attacker": "author of a cloned repository", "gain": "broader tool grant (for example Bash) in the generated agent form"}
+    }
+  ],
+  "unknowns": [
+    {"question": "Is `clodus agent render` or `check` run automatically on repositories the user did not author (CI, session start)?", "why_unresolved": "Callers outside the changed files were not found in this bolt; only the app module registration is present."}
+  ]
+}

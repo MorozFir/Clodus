@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-5d42f7d7aeb7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/ratelimit/limiter.go:161-175",
+      "note": "takeSlot loops: each iteration compares only the current wait with limit.MaxWait (line 167, `if wait > limit.MaxWait {`) and sleeps; no deadline or accumulated wait exists, so the loop repeats while each single wait is <= MaxWait."
+    },
+    {
+      "ref": "internal/research/ratelimit/limiter.go:179-194",
+      "note": "reserve gives a freed slot to whichever caller locks the mutex first and returns a fresh wait from the oldest slot at that moment; there is no waiter ordering, so a sleeper can be overtaken on every round."
+    },
+    {
+      "ref": "internal/research/ratelimit/module.go:35",
+      "note": "One Limiter per process is shared by all router calls."
+    },
+    {
+      "ref": "internal/research/router/router.go:266-275",
+      "note": "Decorators run with the parent ctx (line 268); the attempt timeout is applied only afterwards (line 275), so it does not bound the limiter wait."
+    },
+    {
+      "ref": "internal/mcp/server.go:92-119",
+      "note": "Tool handler calls tool.Handler(ctx, ...) without serialization or added deadline; go-sdk v1.8.0 mcp/server.go:2003-2004 (module cache) dispatches calls with jsonrpc2.Async, so search calls run concurrently."
+    },
+    {
+      "ref": "internal/research/tools/tools.go:99-108",
+      "note": "Search tool handler passes the request ctx straight to svc.Search, which calls router.Route (service.go:229)."
+    },
+    {
+      "ref": "internal/research/ratelimit/defaults.go:28",
+      "note": "arxiv default: Rate 1, Interval 3 s, MaxWait 10 s, matching the trigger; six concurrent calls admit the last at t=15 s."
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22",
+      "note": "AC-1: calls wait up to max_wait and otherwise the provider is skipped with reason rate-limit."
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:192",
+      "note": "Plan: the wait of the decorator is bounded by max_wait."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether takeSlot bounds the total wait of one attempt or only each single sleep, given concurrent callers sharing one Limiter. limiter.go:161-175 checks only the per-iteration wait against MaxWait with no deadline, reserve (179-194) hands freed slots to any caller without ordering, and the decorator runs under the parent context (router.go:268) of concurrently dispatched MCP tool calls (mcp/server.go:119), so with the arxiv default (1 per 3 s, max_wait 10 s) a repeatedly overtaken call sleeps 3 s rounds past 10 s. That violates AC-1 'wait up to max_wait and otherwise skip' and the plan's bound at vc-01-plan.md:192; the first evidence note of the finding describes a deadline that is not in the code, but the defect is present at the cited symbol and snippet (line 167), and medium fits a harm that needs concurrent calls to one limited provider."
+}

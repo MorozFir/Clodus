@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-58b0530bd6eb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/guard/fragments.go:335-347",
+      "note": "anchorsOf emits one window every minLen/2 runes over the whole query, so the anchor count grows linearly with query length and has no cap."
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:351-366",
+      "note": "containsFragment runs strings.Index of every anchor across the whole file text with no context check inside the anchor or position loops."
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:202-216",
+      "note": "Find holds i.mu for refresh and the full scan and checks ctx only between files, so concurrent Find calls block on the lock."
+    },
+    {
+      "ref": "internal/research/router/router.go:338-347",
+      "note": "Decorators, including the guard, run on the parent ctx before attemptCtx with r.timeout is created, so the attempt timeout does not bound the scan."
+    },
+    {
+      "ref": "internal/research/guard/guard.go:76",
+      "note": "CheckQuery passes q.Text unchanged to Index.Find."
+    },
+    {
+      "ref": "internal/research/tools/tools.go:50",
+      "note": "The search input schema sets minLength 1 for query and no maxLength."
+    },
+    {
+      "ref": "internal/research/tools/tools.go:141-146",
+      "note": "validateSearchInput rejects only an empty query, so the length of the query has no bound."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that scan work is proportional to query length times indexed text, is not bounded by any timeout, and runs under the index lock. fragments.go:335-366 produces about len(query)/(minFragment/2) anchors and scans each one over every file, fragments.go:202-216 holds i.mu with a ctx check only between files, router.go:338-347 runs the guard decorator before the attempt timeout is applied, and tools.go:50 and tools.go:141-146 put no length bound on the query. A long pasted query therefore stalls that call and every concurrent search, so the code was introduced by this bolt (fragments.go is absent at base_commit) and medium fits a stall that needs a long query and a large repository."
+}

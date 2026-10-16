@@ -52,6 +52,23 @@ When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"
 
 ---
 
+## External Research
+
+When a bolt needs facts outside the repository (API behavior of a dependency, version compatibility, a standard,
+a published algorithm), delegate the lookup to the `researcher` agent (`.claude/agents/researcher.md`; the Codex form
+is rendered by `clodus agent render researcher`) before implementing against an assumption.
+
+- **Input**: one question per delegation, stated as a full sentence with the stage or decision it supports; name
+  the source classes that matter (web, documentation, code, papers) and, for a paper, its title or identifier. Never
+  include secrets or proprietary code in the question; the outbound guard rejects them.
+- **Output**: a report with a short answer, findings (each with a citation and confidence), gaps and
+  contradictions. Use only findings whose citations passed `research_validate_report`.
+- **Usage**: record the citation (`path:line` or URL) in the stage artifact that relies on it. A gap or `unknown`
+  is a blocker for that assumption: stop and ask the user at the next checkpoint instead of guessing. Store the
+  report with `research_save_report` under the bolt's artifacts when the decision must be traceable.
+
+---
+
 ## Bolt Types
 
 Construction is bolt-type agnostic. Read bolt type definition from:

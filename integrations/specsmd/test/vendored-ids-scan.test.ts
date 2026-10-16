@@ -68,7 +68,7 @@ describe("vendored ordinal id cleanup", () => {
 
   test("patch ordinal-ids-cleanup is listed in UPSTREAM.yaml and aidlc-sync verify exits 0", () => {
     const upstream = readFileSync(
-      join(REPOSITORY_ROOT, "vendor", "specsmd", "UPSTREAM.yaml"),
+      join(REPOSITORY_ROOT, "third_party", "specsmd", "UPSTREAM.yaml"),
       "utf8",
     );
     expect(upstream).toMatch(/^\s*-\s+id:\s+ordinal-ids-cleanup\s*$/m);

@@ -1,0 +1,248 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-fetch-charset",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "874448d64d197a781b4a859ea35719f8b5b21ab5",
+  "reviewed_tree": "0ddac5f021fd9f8de00765fbf002acedfd898d96",
+  "coverage": [
+    { "file": "internal/research/fetch/charset.go", "verdict": "reviewed", "note": "full file; fix round 1 changes: firstNonASCII-anchored sniff sample, indexFoldASCII in charsetParam" },
+    { "file": "internal/research/fetch/charset_declared_test.go", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "internal/research/fetch/charset_round1_test.go", "verdict": "reviewed", "note": "new repro tests of f-3c72f2a7232e and f-57764475dfa8; failures confirmed in red-1-1.json" },
+    { "file": "internal/research/fetch/charset_undeclared_test.go", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "internal/research/fetch/extract.go", "verdict": "reviewed", "note": "html.Parse + readability.FromDocument, no second charset detection" },
+    { "file": "internal/research/fetch/fetch.go", "verdict": "reviewed", "note": "readPage: raw cut without cutRune, truncated set when text is cut" },
+    { "file": "internal/research/fetch/legacy_charset_test.go", "verdict": "reviewed", "note": "amended test reviewed against the decision on truncated" },
+    { "file": "internal/research/fetch/log.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/log_truncated_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/migrations/00002_fetch_log_truncated.sql", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/fetch/testdata/iso-8859-1.html", "verdict": "reviewed", "note": "fixture; unchanged since round 1" },
+    { "file": "internal/research/fetch/testdata/shift_jis.html", "verdict": "reviewed", "note": "fixture; unchanged since round 1" },
+    { "file": "internal/research/fetch/testdata/undeclared-utf8-ascii-kib.html", "verdict": "reviewed", "note": "fixture; unchanged since round 1" },
+    { "file": "internal/research/fetch/testdata/undeclared-utf8-ascii-kib.txt", "verdict": "reviewed", "note": "fixture; unchanged since round 1" },
+    { "file": "internal/research/fetch/testdata/windows-1251.html", "verdict": "reviewed", "note": "fixture; unchanged since round 1" },
+    { "file": "internal/research/fetch/truncation_flag_test.go", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "internal/research/fetch/truncation_utf8_test.go", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "internal/research/tools/fetch_truncated_log_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "only recordPage line 316 changed" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "fetch-charset-and-truncation#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/charset.go:60",
+        "internal/research/fetch/charset.go:64",
+        "internal/research/fetch/charset.go:72",
+        "internal/research/fetch/charset.go:74",
+        "internal/research/fetch/charset.go:261",
+        "internal/research/fetch/extract.go:43",
+        "internal/research/fetch/extract.go:47",
+        "internal/research/fetch/charset_declared_test.go:27",
+        "internal/research/fetch/charset_declared_test.go:91",
+        "internal/research/fetch/charset_declared_test.go:135",
+        "internal/research/fetch/charset_declared_test.go:190",
+        "internal/research/fetch/charset_declared_test.go:222",
+        "internal/research/fetch/charset_round1_test.go:58"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/charset.go:61",
+        "internal/research/fetch/charset.go:108",
+        "internal/research/fetch/charset.go:109",
+        "internal/research/fetch/charset_undeclared_test.go:37",
+        "internal/research/fetch/charset_undeclared_test.go:57",
+        "internal/research/fetch/charset_undeclared_test.go:106"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/charset.go:112",
+        "internal/research/fetch/charset.go:133",
+        "internal/research/fetch/charset.go:134",
+        "internal/research/fetch/charset.go:147",
+        "internal/research/fetch/charset_undeclared_test.go:151",
+        "internal/research/fetch/charset_undeclared_test.go:157",
+        "internal/research/fetch/charset_undeclared_test.go:163",
+        "internal/research/fetch/charset_undeclared_test.go:175",
+        "internal/research/fetch/charset_undeclared_test.go:181",
+        "internal/research/fetch/charset_round1_test.go:139"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/fetch.go:229",
+        "internal/research/fetch/fetch.go:231",
+        "internal/research/fetch/fetch.go:245",
+        "internal/research/fetch/fetch.go:248",
+        "internal/research/fetch/fetch.go:249",
+        "internal/research/fetch/truncation_flag_test.go:35",
+        "internal/research/fetch/truncation_flag_test.go:68",
+        "internal/research/fetch/truncation_flag_test.go:92",
+        "internal/research/fetch/truncation_flag_test.go:245",
+        "internal/research/fetch/legacy_charset_test.go:157",
+        "internal/research/fetch/truncation_utf8_test.go:19",
+        "internal/research/fetch/truncation_utf8_test.go:53"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#AC-5",
+      "verdict": "compliant",
+      "evidence": [
+        "memory-bank/bolts/research-gateway-fetch-charset/verification/gates/red-0-2.json:14",
+        "memory-bank/bolts/research-gateway-fetch-charset/verification/gates/green-1-1.json:47",
+        "internal/research/fetch/charset_undeclared_test.go:37",
+        "internal/research/fetch/charset_undeclared_test.go:57",
+        "internal/research/fetch/charset_declared_test.go:190",
+        "internal/research/fetch/charset_declared_test.go:222",
+        "internal/research/fetch/truncation_flag_test.go:35",
+        "internal/research/fetch/truncation_flag_test.go:68",
+        "internal/research/fetch/legacy_charset_test.go:157"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#AC-6",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/migrations/00002_fetch_log_truncated.sql:2",
+        "internal/research/fetch/log.go:78",
+        "internal/research/fetch/log.go:90",
+        "internal/research/fetch/log.go:100",
+        "internal/research/fetch/log_truncated_test.go:40",
+        "internal/research/fetch/log_truncated_test.go:57",
+        "internal/research/fetch/log_truncated_test.go:82",
+        "internal/research/fetch/log_truncated_test.go:110",
+        "internal/research/fetch/log_truncated_test.go:132"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#AC-7",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/tools/service.go:316",
+        "internal/research/tools/fetch_truncated_log_test.go:21",
+        "internal/research/tools/fetch_truncated_log_test.go:47",
+        "internal/research/tools/fetch_truncated_log_test.go:52"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#EC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/charset.go:71",
+        "internal/research/fetch/charset.go:72",
+        "internal/research/fetch/charset.go:93",
+        "internal/research/fetch/charset_declared_test.go:238"
+      ]
+    },
+    {
+      "ref": "fetch-charset-and-truncation#EC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/fetch/charset.go:81",
+        "internal/research/fetch/charset.go:108",
+        "internal/research/fetch/charset.go:109",
+        "internal/research/fetch/fetch.go:229",
+        "internal/research/fetch/truncation_flag_test.go:164",
+        "internal/research/fetch/truncation_flag_test.go:221"
+      ]
+    }
+  ],
+  "previous": [
+    { "id": "f-1a5221cd0290", "state": "still-present", "evidence": "internal/research/fetch/charset.go:74 (unchanged: replacement-encoding labels still reach decodeWith; finding is ACCEPTED as deferred)" },
+    { "id": "f-3c72f2a7232e", "state": "resolved", "evidence": "internal/research/fetch/charset.go:261 (charsetParam uses indexFoldASCII on content itself, indexes aligned; repro tests in charset_round1_test.go:37,58,82 failed in red-1-1.json and pass in green-1-1.json)" },
+    { "id": "f-57764475dfa8", "state": "resolved", "evidence": "internal/research/fetch/charset.go:133-134 (sample anchored at firstNonASCII; repro charset_round1_test.go:139 failed in red-1-1.json and passes in green-1-1.json); a residual variant with an early stray high byte is noted in unknowns" },
+    { "id": "f-a5fc5e9a0885", "state": "still-present", "evidence": "internal/research/fetch/charset.go:112 (unchanged: any invalid byte sends the whole body to sniffing; finding was refuted in round 1)" },
+    { "id": "f-dad5830feb38", "state": "still-present", "evidence": "memory-bank/bolts/research-gateway-fetch-charset/vc-02-test-plan.md:59 (AC-1 still lists only the two English UTF-8 tests; vc-02-test-plan.md:132 documents the mapping outside the block instead of adding it)" }
+  ],
+  "findings": [
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Notes claim undeclared pages in an unlisted charset fall back to windows-1252",
+      "claim": "vc-03-implementation-notes.md:52 says an undeclared legacy page in a charset outside the candidate list is decoded as windows-1252, but sniffLegacy lets the first candidate that decodes without U+FFFD win (first=true) and windows-1252 is only the initial value used when every candidate contains a replacement character, so such a page is usually decoded as windows-1251 or KOI8-R.",
+      "trigger": "Undeclared text/plain body in ISO-8859-7 with Greek text (\"Καλημέρα κόσμε\" repeated): windows-1251 reads bytes 0xC1-0xF9 as Cyrillic letters with score about +1 per letter, windows-1252 reads them as runs of accented Latin letters scored -2 each, so windows-1251 (or KOI8-R) is chosen, not windows-1252.",
+      "impact": "No criterion covers charsets outside the fixtures, so there is no behavior defect against the story; the notes misdescribe the fallback, which can mislead the human reviewer and the follow-up bolts that rely on the stated windows-1252 fallback.",
+      "location": {
+        "file": "internal/research/fetch/charset.go",
+        "line_start": 147,
+        "line_end": 148,
+        "symbol": "sniffLegacy",
+        "snippet": "if ok && (first || score > bestScore) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/research-gateway-fetch-charset/vc-03-implementation-notes.md:52", "role": "spec", "note": "claim: outside the candidate list the page is decoded as windows-1252" },
+        { "ref": "internal/research/fetch/charset.go:136", "role": "source", "note": "windows-1252 is only the initial best, replaced by the first candidate that scores ok" },
+        { "ref": "internal/research/fetch/charset.go:43", "role": "source", "note": "windows-1251 is the first candidate" },
+        { "ref": "internal/research/fetch/charset.go:190", "role": "source", "note": "runs of accented Latin letters are penalized, so windows-1252 loses on non-Latin single-byte text" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "fetch-charset-and-truncation#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestFetch_UndeclaredUnlistedCharsetFallsBackAsDocumented(t *testing.T) {\n\tbody := encodeAs(t, charmap.ISO8859_7, strings.Repeat(\"Καλημέρα κόσμε. \", 20))\n\tsrv := newServer(t, staticHandler(\"text/plain\", body))\n\tpage, err := fetcherFor(limits(), srv).Fetch(fetchCtx(t), srv.URL)\n\trequire.NoError(t, err)\n\twant, _ := charmap.Windows1252.NewDecoder().Bytes(body)\n\tassert.Equal(t, string(want), page.Text) // fails: text is decoded as windows-1251 or KOI8-R\n}"
+      },
+      "recommendation": "Correct the notes (the fallback is the best-scoring candidate, windows-1252 only when every candidate yields U+FFFD), or make windows-1252 the explicit fallback if that is the intended behavior.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "sniffSample comment still describes the leading bytes of the body",
+      "claim": "The comment of sniffSample says the candidates are scored on that many leading bytes, but after fix round 1 the sample starts at the first non-ASCII byte (charset.go:133-134).",
+      "trigger": "Reading charset.go:21 against sniffLegacy: an undeclared body with a 40 KiB ASCII head is scored on bytes 40960..73727, not on its leading 32 KiB.",
+      "impact": "Stale documentation only; the function comment at charset.go:128-129 states the new behavior correctly.",
+      "location": {
+        "file": "internal/research/fetch/charset.go",
+        "line_start": 21,
+        "line_end": 22,
+        "symbol": "sniffSample",
+        "snippet": "// EN: sniffSample is the number of leading bytes that the candidate charsets are scored on."
+      },
+      "evidence": [
+        { "ref": "internal/research/fetch/charset.go:134", "role": "source", "note": "sample := body[start:min(len(body), start+sniffSample)]" }
+      ],
+      "severity": "info",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "fetch-charset-and-truncation#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Reword both lines: the number of bytes, starting at the first non-ASCII byte, that the candidates are scored on.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the mapped and round-1 repro tests pass on the reviewed tree when run by this role?",
+      "why_unresolved": "The read-only hook rejected `go test`; verdicts rely on the code trace and on green-1-1.json (ok true, failing_tests empty, tamper ok, stability pass, reviewed_tree 0ddac5f0) and red-1-1.json (all four repro tests failed by assertion before the fix)."
+    },
+    {
+      "question": "Is an undeclared legacy page still misdecoded when one early non-ASCII byte precedes a long ASCII run and the decisive text (for example a single 0xA9 or 0xA0 in a header, then more than 32 KiB of ASCII, then Shift_JIS text)?",
+      "why_unresolved": "sniffLegacy (internal/research/fetch/charset.go:133-134) anchors the sample at the first non-ASCII byte only, so the sample may again contain no decisive text and windows-1251 wins the tie. This is a residual variant of f-57764475dfa8 that no criterion or fixture names; for the edge-case auditor."
+    },
+    {
+      "question": "Should charsetParam keep scanning past an occurrence of \"charset\" that is not followed by '=' (for example content=\"text/html; xcharset; charset=windows-1251\")?",
+      "why_unresolved": "internal/research/fetch/charset.go:261-267 returns \"\" at the first occurrence without '='; the round-1 recommendation (loop like x/net fromMetaElement) was not adopted. No criterion names this content shape; for the edge-case auditor."
+    },
+    {
+      "question": "Does TestFetch_MetaContentWithInvalidBytesBeforeCharsetIsDecoded observe that the meta label is honored?",
+      "why_unresolved": "Its body is windows-1251, which sniffing (charset.go:112) would also pick if the meta were ignored, so its Contains assertion (charset_round1_test.go:50) only guards the panic; the label path is observed by the ISO-8859-2 test (charset_round1_test.go:58-73), which sniffing cannot satisfy. Not raised as a finding for that reason."
+    },
+    {
+      "question": "Do the computed subtest names in TestFetch_UndeclaredLegacyTextAfterLongASCIIHeadIsSniffed (t.Run(tt.name+\"Plain\"), charset_round1_test.go:158) conflict with the literal-subtest-name amendment of conflict c-cbc03bb3a611?",
+      "why_unresolved": "The names contain no spaces and the gate stability step passed in green-1-1.json; whether the gate convention requires literal string arguments was not settled from the files read."
+    }
+  ]
+}

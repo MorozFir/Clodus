@@ -74,13 +74,13 @@ describe("verify", () => {
 
   it("works from a sub-directory of the work tree", async () => {
     const w = ws();
-    const result = await run(join(w.root, "vendor/specsmd"), ["verify"]);
+    const result = await run(join(w.root, "third_party/specsmd"), ["verify"]);
     expect(result.code).toBe(0);
   });
 
   it("exits 5 naming the pristine file", async () => {
     const w = ws();
-    w.write("vendor/specsmd/aidlc/skills/outro.md", "changed\n");
+    w.write("third_party/specsmd/aidlc/skills/outro.md", "changed\n");
     const result = await run(w.root, ["verify", "--json"]);
     expect(result.code).toBe(5);
     expect(JSON.stringify(result.json["pristine"])).toContain(
@@ -114,10 +114,10 @@ describe("verify", () => {
 
   it("exits 5 with a message when the manifest is missing", async () => {
     const w = ws();
-    unlinkSync(join(w.root, "vendor/specsmd/UPSTREAM.yaml"));
+    unlinkSync(join(w.root, "third_party/specsmd/UPSTREAM.yaml"));
     const result = await run(w.root, ["verify"]);
     expect(result.code).toBe(5);
-    expect(result.err).toContain("vendor/specsmd/UPSTREAM.yaml");
+    expect(result.err).toContain("third_party/specsmd/UPSTREAM.yaml");
   });
 
   it("exits 5 outside a git work tree", async () => {

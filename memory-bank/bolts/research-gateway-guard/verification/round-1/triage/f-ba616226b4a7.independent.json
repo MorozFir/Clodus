@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-ba616226b4a7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {
+      "ref": "internal/config/config.go:45-49",
+      "note": "config is read from .clodus/config.yaml relative to the working directory"
+    },
+    {
+      "ref": "internal/research/config/config.go:82-91",
+      "note": "validateGuard enforces only max_code_fragment >= 20 and that allow-list patterns compile; no upper bound, no breadth check, no warn or audit"
+    },
+    {
+      "ref": "internal/research/guard/module.go:18-27",
+      "note": "NewDetectorFromSettings compiles every allow-list pattern as given and passes it to the detector"
+    },
+    {
+      "ref": "internal/research/guard/secrets.go:53-72",
+      "note": "Scan skips any rule match that an allow-list pattern matches, so pattern '.' suppresses every detection"
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:198-200",
+      "note": "queries shorter than minFragment return no hit, so a huge max_code_fragment disables the fragment scan"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:40-42",
+      "note": "EC-1 asks for a documented allow-list pattern in config, without any bound on it"
+    },
+    {
+      "ref": "memory-bank/standards/system-architecture.md:52-55",
+      "note": "warn and audit on disabling a control is stated for the path sandbox only"
+    }
+  ],
+  "rationale": "The claim turns on whether guard settings from the workspace .clodus/config.yaml can switch off the secret and fragment scans without any bound, warning or audit record. validateGuard (config.go:82-91) checks only a lower bound and that patterns compile, Detector.allowed (secrets.go:66-72) drops any match an allow-list pattern matches, so '.' disables the secret scan, and Index.Find (fragments.go:198-200) never matches when the threshold exceeds the query length. The behavior is real as stated, but the story EC-1 explicitly asks for an allow-list in config and the warn-and-audit rule of the standard covers only the path sandbox, so the harm needs a hostile committed config plus a secret in a query and fits low rather than medium."
+}

@@ -10,7 +10,10 @@ import { CATALOGUE_FILE, ROOT } from "./test-helpers.js";
 describe("catalogue overlay", () => {
   it("catalogue is an overlay file and sync verify passes", async () => {
     const upstream = parse(
-      readFileSync(join(ROOT, "vendor", "specsmd", "UPSTREAM.yaml"), "utf8"),
+      readFileSync(
+        join(ROOT, "third_party", "specsmd", "UPSTREAM.yaml"),
+        "utf8",
+      ),
     ) as { overlay: string[] };
     expect(upstream.overlay).toContain(".specsmd/aidlc/model-catalog.yaml");
     expect(loadBuiltinCatalogue(ROOT).schema).toBe("aidlc-models-catalog/v1");

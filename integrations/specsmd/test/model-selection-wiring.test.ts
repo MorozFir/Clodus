@@ -364,7 +364,7 @@ describe("init-model-discovery-step", () => {
   });
 
   it("the upstream manifest lists the overlay skill and the last patch", () => {
-    const upstream = parseYaml("vendor/specsmd/UPSTREAM.yaml");
+    const upstream = parseYaml("third_party/specsmd/UPSTREAM.yaml");
     expect(upstream["overlay"]).toContain(
       ".specsmd/aidlc/skills/master/model-setup.md",
     );
@@ -374,7 +374,12 @@ describe("init-model-discovery-step", () => {
     }[];
     const patch = patches.find((entry) => entry.id === "model-selection");
     expect(patch).toBeDefined();
-    expect(patches[patches.length - 1]?.id).toBe("model-selection");
+    // EN: Patches recorded by later intents (for example researcher-delegation) may follow model-selection.
+    // RU: Патчи более поздних intent (например researcher-delegation) могут идти после model-selection.
+    const ids = patches.map((entry) => entry.id);
+    expect(ids.indexOf("model-selection")).toBeGreaterThan(
+      ids.indexOf("git-workflow-wiring"),
+    );
     expect([...(patch?.targets ?? [])].sort()).toEqual(
       [
         ".specsmd/aidlc/agents/inception-agent.md",

@@ -30,7 +30,7 @@ loop whose roles are assigned here is described in [Verified construction loop](
 | Role definitions | `.claude/agents/aidlc-*.md` | The `model:` frontmatter value is the fallback of a `verify.*` role before discovery |
 | Bolt files | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (`models` block: complexity level, pin), `models/assignment.json` (frozen assignment), `model-runs.jsonl` (run records), `model-runs.state.json` (git-ignored: transcript messages already counted by the usage capture) |
 | Schemas | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
-| AI-DLC wiring | `vendor/specsmd/patches/model-selection.patch`, overlays `.specsmd/aidlc/skills/master/model-setup.md` and `tdd-verified-construction-bolt.md` | Complexity step of bolt planning, freeze, delegation and run records at bolt start, role models of the verified bolt type, model discovery at project initialization, model recommendation on activation |
+| AI-DLC wiring | `third_party/specsmd/patches/model-selection.patch`, overlays `.specsmd/aidlc/skills/master/model-setup.md` and `tdd-verified-construction-bolt.md` | Complexity step of bolt planning, freeze, delegation and run records at bolt start, role models of the verified bolt type, model discovery at project initialization, model recommendation on activation |
 | Hook wiring | `.claude/settings.json` | The `PreToolUse` entry of `aidlc-hook` matches `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
 | Sources | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `delegate`, `runs`, `report` |
 

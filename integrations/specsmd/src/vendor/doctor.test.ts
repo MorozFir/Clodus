@@ -135,7 +135,7 @@ describe("doctor", () => {
     const drifted = await doctor({ root: ws.root, probe: healthy });
     expect(drifted.exit).toBe(4);
     expect(drifted.verify?.drift).toHaveLength(1);
-    ws.write("vendor/specsmd/UPSTREAM.yaml", "schema: nope\n");
+    ws.write("third_party/specsmd/UPSTREAM.yaml", "schema: nope\n");
     const broken = await doctor({
       root: ws.root,
       probe: { ...healthy, nodeVersion: "18.0.0" },
