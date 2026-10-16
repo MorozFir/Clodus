@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "finding": "f-df11f3fe15d7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/setup/check.go:225-229", "note": "Codex registration is detected by comparing each trimmed line to the literal text [mcp_servers.clodus]."},
+    {"ref": "internal/setup/codextoml.go:155-157", "note": "The merge identifies the clodus table by the parsed key path, so spaced or quoted equivalent headers count as clodus there."},
+    {"ref": "internal/setup/codextoml.go:175-176", "note": "scanTOML parses headers through parseTOMLHeader, a different detection path from check."},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-installer/stories/non-interactive-setup.md:25", "note": "--check must report each client registration as ok or missing."}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether check detection is weaker than the parsed-header detection used by the merge. registrationEntry at check.go:225-229 matches only the exact trimmed literal, while codextoml.go:155-157 and 175-176 recognise equivalent forms such as [mcp_servers.\"clodus\"] or [ mcp_servers . clodus ]. A valid hand-written registration is therefore reported missing by --check, which contradicts the per-client registration status the story requires. The trigger is rare because setup writes the canonical form, so the reported low severity fits."
+}

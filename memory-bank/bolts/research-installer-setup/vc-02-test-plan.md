@@ -108,7 +108,11 @@ properties:
   - { ref: "installer-plan#PC-7", test: "internal/setup/answers_test.go::TestLoadAnswers_NeverPanicsAndAcceptedAnswersValidate" }
   - { ref: "client-registration#AC-2", test: "internal/setup/codextoml_test.go::TestMergeCodexTOML_PropertyPrefixAndIdempotent" }
   - { ref: "client-registration#AC-1", test: "internal/setup/clients_test.go::TestMergeMCPJSON_PropertyKeepsOtherKeysAndServers" }
-extensions: {}
+extensions:
+  "f-040ca58bce7e": { tests: ["internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir"], epoch: 5 }
+  "f-dc27eab95e09": { tests: ["internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir"], epoch: 5 }
+  "f-c1548e0998c7": { tests: ["internal/setup/services_relative_test.go::TestStartSearXNG_RelativeSourceResolvesComposeOnce"], epoch: 5 }
+  "f-b61388588fa8": { tests: ["internal/setup/codextoml_extra_test.go::TestMergeCodexTOML_ExistingDefinitionInOtherShapesIsNotDuplicated"], epoch: 5 }
 ```
 
 ## Properties
@@ -129,4 +133,7 @@ None for this fragment. Not exercised against the real thing (residual risks for
 
 ## Extensions
 
-None yet (no verify loop has run).
+- `f-040ca58bce7e` (epoch 5): relative --bin-dir or CLODUS_BIN_DIR breaks the source build - `internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir`
+- `f-dc27eab95e09` (epoch 5): duplicate of f-040ca58bce7e - `internal/setup/install_script_relative_test.go::TestInstall_SourceBuildRelativeBinDirResolvesAgainstCallerDir`
+- `f-c1548e0998c7` (epoch 5): StartSearXNG resolves a relative Source twice - `internal/setup/services_relative_test.go::TestStartSearXNG_RelativeSourceResolvesComposeOnce`
+- `f-b61388588fa8` (epoch 5): MergeCodexTOML duplicates a clodus definition written as inline table, dotted keys or `[mcp_servers]` + `clodus = {...}` - `internal/setup/codextoml_extra_test.go::TestMergeCodexTOML_ExistingDefinitionInOtherShapesIsNotDuplicated`

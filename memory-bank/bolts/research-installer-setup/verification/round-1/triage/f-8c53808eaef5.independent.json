@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "finding": "f-8c53808eaef5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "scripts/install.sh:188-190", "note": "unsafe-member check that dies with exit 5" },
+    { "ref": "scripts/install.sh:129-135", "note": "wget fallback branch of download()" },
+    { "ref": "internal/setup/install_script_test.go:155-156", "note": "sandbox provides curl and no wget by default" },
+    { "ref": "internal/setup/install_script_test.go:612-629", "note": "release tests cover only checksum mismatch and unlisted archive" },
+    { "ref": "memory-bank/bolts/research-installer-setup/vc-01-plan.md:233", "note": "plan security surface requires members confined to the target directory" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether any test exercises the unsafe-member rejection or the wget download branch. The test file mentions wget only in the sandbox comment and in the missing-downloader case at line 743, and has no archive with absolute or '..' members, so deleting lines 188-190 or the wget branch keeps the suite green. The main checksum behaviour (mismatch, unlisted) is asserted, so the gap is an untested clause and is limited to low."
+}

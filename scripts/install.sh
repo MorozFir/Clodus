@@ -110,6 +110,12 @@ if [ -z "$bin_dir" ]; then
 	[ -n "${HOME:-}" ] || die 2 'HOME is not set and no bin directory is given'
 	bin_dir=$HOME/.local/bin
 fi
+# EN: A relative bin directory is relative to the caller's directory; fix it before any change of directory.
+# RU: Относительный каталог bin отсчитывается от каталога вызывающего; фиксируем его до смены каталога.
+case $bin_dir in
+/*) ;;
+*) bin_dir=$PWD/$bin_dir ;;
+esac
 
 # EN: Source build: the repository root is the parent of the directory that holds this script.
 # RU: Сборка из исходников: корень репозитория - родитель каталога с этим скриптом.

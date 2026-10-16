@@ -32,7 +32,13 @@ var errPublicHost = errors.New("host is neither loopback nor private")
 func StartSearXNG(ctx context.Context, env Env) error {
 	ctx, cancel := context.WithTimeout(ctx, composeUpTimeout)
 	defer cancel()
-	out, err := env.Runner.Run(ctx, env.Source, "docker", "compose", "-f", filepath.Join(env.Source, "deploy", "compose.yaml"),
+	// EN: the compose path is made absolute so that it does not combine with the working directory of the call.
+	// RU: путь compose делается абсолютным, чтобы он не складывался с рабочим каталогом вызова.
+	compose, err := filepath.Abs(filepath.Join(env.Source, "deploy", "compose.yaml"))
+	if err != nil {
+		return fmt.Errorf("resolve compose file: %w", err)
+	}
+	out, err := env.Runner.Run(ctx, env.Source, "docker", "compose", "-f", compose,
 		"--profile", SearXNGID, "up", "-d", "--wait", SearXNGID)
 	if err != nil {
 		return fmt.Errorf("start searxng with docker compose: %w%s", err, toolOutput(out))

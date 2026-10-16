@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-installer-setup",
+  "round": 1,
+  "finding": "f-c1548e0998c7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/setup/services.go:35-36", "note": "Runner.Run gets dir=env.Source and the argument -f filepath.Join(env.Source, \"deploy\", \"compose.yaml\"), so a relative Source appears in both."},
+    {"ref": "internal/setup/command.go:72-73", "note": "env.Source = f.source is assigned as given; only the root is made absolute (line 67)."},
+    {"ref": "internal/setup/env.go:107-109", "note": "execRunner sets cmd.Dir = dir, so a relative -f path is resolved from inside Source."}
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a relative --source reaches StartSearXNG unchanged. It does: command.go:73 stores the flag verbatim and env.go:109 runs docker with cwd=Source while services.go:35 passes -f Source/deploy/compose.yaml, giving Source/Source/deploy/compose.yaml. Managed SearXNG then fails to start with a visible docker error, but only for a hand-given relative --source, because the install script passes an absolute path, so medium is one level too high."
+}

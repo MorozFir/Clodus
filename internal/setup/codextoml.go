@@ -19,6 +19,8 @@ type tomlLine struct {
 	text    string
 	header  []string // EN: key path of a table header, nil for other lines. / RU: путь ключа заголовка таблицы, nil для прочих строк.
 	content bool     // EN: the line is neither blank nor a comment. / RU: строка не пустая и не комментарий.
+	table   []string // EN: key path of the table the line belongs to. / RU: путь ключа таблицы, которой принадлежит строка.
+	stmt    int      // EN: index of the first line of the statement. / RU: индекс первой строки инструкции.
 }
 
 // EN: MergeCodexTOML returns the config.toml content with the `[mcp_servers.clodus]` table set to entry; every other
@@ -31,6 +33,10 @@ func MergeCodexTOML(old []byte, entry MCPEntry) ([]byte, error) {
 		return nil, err
 	}
 	lines := scanTOML(string(old))
+	lines, placed, err := replaceOtherShapes(lines, entry)
+	if err != nil {
+		return nil, err
+	}
 
 	var sb strings.Builder
 	replaced := false
@@ -61,7 +67,7 @@ func MergeCodexTOML(old []byte, entry MCPEntry) ([]byte, error) {
 		}
 		i = end
 	}
-	if replaced {
+	if replaced || placed {
 		return []byte(sb.String()), nil
 	}
 	sep := ""
@@ -162,6 +168,8 @@ func scanTOML(text string) []tomlLine {
 	var out []tomlLine
 	multi := ""
 	depth := 0
+	var table []string
+	stmt := 0
 	for len(text) > 0 {
 		end := strings.IndexByte(text, '\n') + 1
 		if end == 0 {
@@ -169,19 +177,252 @@ func scanTOML(text string) []tomlLine {
 		}
 		raw := text[:end]
 		text = text[end:]
-		line := tomlLine{text: raw}
+		if multi == "" && depth == 0 {
+			stmt = len(out)
+		}
+		line := tomlLine{text: raw, stmt: stmt}
 		trimmed := strings.TrimSpace(raw)
 		switch {
 		case multi == "" && depth == 0 && strings.HasPrefix(trimmed, "["):
 			line.header = parseTOMLHeader(trimmed)
 			line.content = true
+			table = line.header
 		default:
 			line.content = multi != "" || (trimmed != "" && !strings.HasPrefix(trimmed, "#"))
 			multi, depth = scanTOMLValue(raw, multi, depth)
 		}
+		line.table = table
 		out = append(out, line)
 	}
 	return out
+}
+
+// EN: replaceOtherShapes rewrites a clodus definition that is not a `[mcp_servers.clodus]` table: dotted keys, a `clodus`
+// EN: key inside `[mcp_servers]` and a `clodus` entry of an inline `mcp_servers` table become one inline definition at
+// EN: the place of the first of them (reported by the result flag); when the header table exists they are dropped.
+// RU: replaceOtherShapes переписывает определение clodus не в виде таблицы `[mcp_servers.clodus]`: точечные ключи, ключ
+// RU: `clodus` внутри `[mcp_servers]` и запись `clodus` встроенной таблицы `mcp_servers` становятся одним встроенным
+// RU: определением на месте первого из них (о чем сообщает флаг результата); при наличии таблицы с заголовком они удаляются.
+func replaceOtherShapes(lines []tomlLine, entry MCPEntry) ([]tomlLine, bool, error) {
+	inline, err := renderInlineEntry(entry)
+	if err != nil {
+		return nil, false, err
+	}
+	hasHeader := false
+	for _, l := range lines {
+		if isClodusHeader(l.header) {
+			hasHeader = true
+		}
+	}
+	if hasHeader {
+		inline = ""
+	}
+	out := make([]tomlLine, 0, len(lines))
+	placed := false
+	for i := 0; i < len(lines); {
+		l := lines[i]
+		j := i + 1
+		for j < len(lines) && lines[j].stmt == i {
+			j++
+		}
+		if l.header != nil || !l.content || isClodusHeader(l.table) {
+			out = append(out, lines[i:j]...)
+			i = j
+			continue
+		}
+		path, next, ok := parseKeyPath(l.text, 0)
+		full := append(append([]string{}, l.table...), path...)
+		switch {
+		case !ok:
+			out = append(out, lines[i:j]...)
+		case len(full) >= 2 && full[0] == "mcp_servers" && full[1] == "clodus":
+			if inline != "" && !placed {
+				placed = true
+				key := "clodus"
+				if len(l.table) == 0 {
+					key = "mcp_servers.clodus"
+				}
+				out = append(out, tomlLine{text: key + " = " + inline + "\n", content: true, table: l.table, stmt: len(out)})
+			}
+		case len(full) == 1 && full[0] == "mcp_servers" && strings.HasPrefix(strings.TrimSpace(l.text[next:]), "{"):
+			var sb strings.Builder
+			for _, g := range lines[i:j] {
+				sb.WriteString(g.text)
+			}
+			text := sb.String()
+			if rewritten, done := rewriteInlineServers(text, next, inline, !placed); done {
+				placed = placed || inline != ""
+				text = rewritten
+			}
+			out = append(out, tomlLine{text: text, content: true, table: l.table, stmt: len(out)})
+		default:
+			out = append(out, lines[i:j]...)
+		}
+		i = j
+	}
+	return out, placed, nil
+}
+
+// EN: rewriteInlineServers sets the clodus entry of the inline table that starts after offset from in text to inline (drops
+// EN: it when inline is empty); the entry is appended when absent and add is set.
+// RU: rewriteInlineServers задает запись clodus встроенной таблицы, начинающейся после смещения from в text, равной inline
+// RU: (удаляет ее при пустом inline); при отсутствии запись добавляется, если задан add.
+func rewriteInlineServers(text string, from int, inline string, add bool) (string, bool) {
+	open := strings.IndexByte(text[from:], '{')
+	if open < 0 {
+		return text, false
+	}
+	open += from
+	segs, end := splitInlineTable(text, open)
+	if end < 0 {
+		return text, false
+	}
+	var kept []string
+	found := false
+	for _, seg := range segs {
+		path, _, ok := parseKeyPath(strings.TrimLeft(seg, " \t\r\n"), 0)
+		if !ok || len(path) == 0 || path[0] != "clodus" {
+			kept = append(kept, seg)
+			continue
+		}
+		if found || inline == "" {
+			continue
+		}
+		found = true
+		lead := seg[:len(seg)-len(strings.TrimLeft(seg, " \t\r\n"))]
+		trail := seg[len(strings.TrimRight(seg, " \t\r\n")):]
+		kept = append(kept, lead+"clodus = "+inline+trail)
+	}
+	if !found && inline != "" && add {
+		switch {
+		case len(kept) == 0 || strings.TrimSpace(strings.Join(kept, "")) == "":
+			kept = []string{" clodus = " + inline + " "}
+		default:
+			last := kept[len(kept)-1]
+			body := strings.TrimRight(last, " \t\r\n")
+			kept[len(kept)-1] = body + ", clodus = " + inline + last[len(body):]
+		}
+	}
+	return text[:open+1] + strings.Join(kept, ",") + text[end:], true
+}
+
+// EN: splitInlineTable splits the inline table that opens at text[open] into its entries at top-level commas and returns
+// EN: the index of the closing brace, or -1 when it is missing.
+// RU: splitInlineTable делит встроенную таблицу, открывающуюся в text[open], на записи по запятым верхнего уровня и
+// RU: возвращает индекс закрывающей скобки либо -1, если ее нет.
+func splitInlineTable(text string, open int) ([]string, int) {
+	var segs []string
+	depth := 1
+	start := open + 1
+	for i := open + 1; i < len(text); i++ {
+		switch c := text[i]; c {
+		case '"', '\'':
+			if q := strings.Repeat(string(c), 3); strings.HasPrefix(text[i:], q) {
+				i += 3
+				for i < len(text) && !strings.HasPrefix(text[i:], q) {
+					if c == '"' && text[i] == '\\' {
+						i++
+					}
+					i++
+				}
+				i += 2
+				continue
+			}
+			i = skipQuoted(text, i)
+		case '#':
+			for i < len(text) && text[i] != '\n' {
+				i++
+			}
+		case '[', '{':
+			depth++
+		case ']':
+			depth--
+		case '}':
+			depth--
+			if depth == 0 {
+				return append(segs, text[start:i]), i
+			}
+		case ',':
+			if depth == 1 {
+				segs = append(segs, text[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return nil, -1
+}
+
+// EN: renderInlineEntry renders the clodus definition as an inline table value.
+// RU: renderInlineEntry формирует определение clodus как значение встроенной таблицы.
+func renderInlineEntry(entry MCPEntry) (string, error) {
+	command, err := tomlString(entry.Command)
+	if err != nil {
+		return "", fmt.Errorf("encode command: %w", err)
+	}
+	args := make([]string, 0, len(entry.Args))
+	for _, a := range entry.Args {
+		s, serr := tomlString(a)
+		if serr != nil {
+			return "", fmt.Errorf("encode argument: %w", serr)
+		}
+		args = append(args, s)
+	}
+	return "{ command = " + command + ", args = [" + strings.Join(args, ", ") + "] }", nil
+}
+
+// EN: parseKeyPath parses a possibly dotted key at s[i:] followed by `=`; it returns the key path and the index after `=`.
+// RU: parseKeyPath разбирает возможно составной ключ в s[i:], за которым идет `=`; возвращает путь ключа и индекс после `=`.
+func parseKeyPath(s string, i int) ([]string, int, bool) {
+	var path []string
+	for {
+		for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
+			i++
+		}
+		if i >= len(s) {
+			return nil, 0, false
+		}
+		switch s[i] {
+		case '"':
+			j := skipQuoted(s, i)
+			if j >= len(s) {
+				return nil, 0, false
+			}
+			unq, err := strconv.Unquote(s[i : j+1])
+			if err != nil {
+				return nil, 0, false
+			}
+			path = append(path, unq)
+			i = j + 1
+		case '\'':
+			j := skipQuoted(s, i)
+			if j >= len(s) {
+				return nil, 0, false
+			}
+			path = append(path, s[i+1:j])
+			i = j + 1
+		default:
+			j := i
+			for j < len(s) && isBareKeyChar(s[j]) {
+				j++
+			}
+			if j == i {
+				return nil, 0, false
+			}
+			path = append(path, s[i:j])
+			i = j
+		}
+		for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
+			i++
+		}
+		if i < len(s) && s[i] == '.' {
+			i++
+			continue
+		}
+		if i < len(s) && s[i] == '=' {
+			return path, i + 1, true
+		}
+		return nil, 0, false
+	}
 }
 
 // EN: scanTOMLValue advances the multi-line string and bracket state over one line.
