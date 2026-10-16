@@ -4,7 +4,7 @@ unit: researcher-agent
 intent: researcher-agent
 status: partial
 priority: must
-created: 2026-10-09T12:40:00Z
+created: 2026-10-09T12:40:00.000Z
 assigned_bolt: researcher-agent-integration
 implemented: false
 ---
