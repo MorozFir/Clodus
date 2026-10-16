@@ -3,16 +3,19 @@ id: researcher-agent-definition
 unit: researcher-agent
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - canonical-agent-definition
   - internal-source-research
   - client-form-rendering
-created: 2026-10-09T12:40:00Z
-started: null
-completed: null
+created: 2026-10-09T12:40:00.000Z
+started: 2026-10-16T09:00:00.000Z
+completed: "2026-10-16T00:57:32Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-16T09:20:00.000Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - research-report-contract
 enables_bolts:
@@ -31,10 +34,15 @@ work_branch: feature/researcher-agent--construction--researcher-agent-definition
 owned_paths:
   - agents/researcher/**
   - internal/agentdef/**
-  - ".claude/agents/researcher.md"
-  - ".codex/researcher/**"
+  - .claude/agents/researcher.md
+  - .codex/researcher/**
+  - internal/app/app.go
 verification:
   profile: go
+  stub_files:
+    - internal/agentdef/agentdef.go
+    - internal/agentdef/command.go
+    - internal/agentdef/module.go
 ---
 
 # Bolt: researcher-agent-definition

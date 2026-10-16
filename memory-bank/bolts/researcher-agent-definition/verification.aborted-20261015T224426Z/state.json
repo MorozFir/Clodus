@@ -1,0 +1,234 @@
+{
+  "abort": {
+    "approved_by": "Egor Morozov",
+    "at": "2026-10-15T22:44:21Z",
+    "reason": "re-snapshot: production_globs limited to Go; agent definition files stay owned but out of coverage"
+  },
+  "attempts": {
+    "green-0": 1
+  },
+  "base_commit": "9f76fa4a08546fcc48518d73eb79e825fe14f07a",
+  "bolt": "researcher-agent-definition",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-15T22:28:32Z"
+    },
+    "tests": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-15T22:38:42Z"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_extra_rounds": 1,
+      "max_fix_attempts": 2,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "max_rounds": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      }
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "go",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "go",
+          "build",
+          "./..."
+        ],
+        "coverage": [
+          "go",
+          "test",
+          "-coverprofile",
+          "{out}",
+          "./..."
+        ],
+        "lint": [
+          "golangci-lint",
+          "run"
+        ],
+        "mutation": null,
+        "test": [
+          "go",
+          "test",
+          "-json",
+          "-race",
+          "./..."
+        ],
+        "test_selected": [
+          "go",
+          "test",
+          "-json",
+          "-race",
+          "-run",
+          "{regex}",
+          "{packages}"
+        ],
+        "typecheck": null
+      },
+      "coverage_format": "go-coverprofile",
+      "detect": [
+        "go.mod"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "cmd/**/*.go",
+        "internal/**/*.go",
+        "pkg/**/*.go",
+        "agents/researcher/**",
+        ".claude/agents/researcher.md",
+        ".codex/researcher/**"
+      ],
+      "report_format": "go-test-json",
+      "sentinel": "ErrNotImplemented",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit("
+      ],
+      "test_globs": [
+        "**/*_test.go",
+        "**/testdata/**",
+        "**/testutil/**",
+        "**/testhelpers/**"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "internal/agentdef/agentdef.go",
+      "internal/agentdef/command.go",
+      "internal/agentdef/module.go"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-10-15T22:28:24Z",
+  "escalation": null,
+  "extra_rounds_used": 0,
+  "history": [
+    {
+      "at": "2026-10-15T22:28:24Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-10-15T22:28:32Z",
+      "detail": "plan approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-15T22:28:33Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-10-15T22:32:16Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-10-15T22:32:24Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-10-15T22:38:42Z",
+      "detail": "tests approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-15T22:38:42Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-15T22:38:52Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-15T22:44:21Z",
+      "detail": "re-snapshot: production_globs limited to Go; agent definition files stay owned but out of coverage",
+      "event": "abort",
+      "from": "implementing",
+      "to": "aborted"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-10-15T22:41:33.750Z",
+    "exit_code": 3,
+    "ok": false,
+    "path": "memory-bank/bolts/researcher-agent-definition/verification/gates/green-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 1,
+    "created": "2026-10-15T22:32:16.080Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/researcher-agent-definition/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-10-15T22:32:16.080Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/researcher-agent-definition/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 1,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "aborted",
+  "round": 0,
+  "round_stats": [],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [],
+  "updated": "2026-10-15T22:44:21Z"
+}

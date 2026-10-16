@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "researcher-agent-definition",
+  "round": 1,
+  "finding": "f-c4040d744b81",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/agentdef/definition_test.go:138", "role": "test", "note": "four independent substrings, no pairing asserted"},
+    {"ref": "internal/agentdef/definition_test.go:60-66", "role": "test", "note": "requirePhrases only does a lowercase Contains per phrase"},
+    {"ref": "agents/researcher/prompt.md:61-64", "role": "spec", "note": "the internal to path:line and external to URL pairing lives in these bullets"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the mixed-question test observes the pairing of citation forms. requirePhrases lowercases and checks each phrase with Contains separately, and line 138 passes only path:line, internal, URL and external. Those words also occur elsewhere in the section, so swapping the pairing in prompt.md lines 61-64 would still pass; the weak assertion is real at low severity."
+}

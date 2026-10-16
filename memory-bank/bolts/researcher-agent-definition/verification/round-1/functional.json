@@ -1,0 +1,113 @@
+{
+ "schema": "aidlc-findings/v1",
+ "bolt": "researcher-agent-definition",
+ "round": 1,
+ "role": "functional",
+ "base_commit": "c0f0d38d16b0a5db6271443a128aceea7a82fbff",
+ "reviewed_tree": "239976d47a08e3c519859a9d8e77d93cdde2e043",
+ "coverage": [
+  {"file": "agents/researcher/agent.yaml", "verdict": "reviewed", "note": ""},
+  {"file": "agents/researcher/prompt.md", "verdict": "reviewed", "note": ""},
+  {"file": ".claude/agents/researcher.md", "verdict": "reviewed", "note": "equality with render checked by TestCommittedFormsMatchCanonicalDefinition"},
+  {"file": ".codex/researcher/SKILL.md", "verdict": "reviewed", "note": "equality with render checked by TestCommittedFormsMatchCanonicalDefinition"},
+  {"file": "internal/agentdef/agentdef.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/agentdef/command.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/agentdef/lint.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/agentdef/render.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/app/app.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/agentdef/coverage_check_test.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/agentdef/coverage_command_test.go", "verdict": "reviewed", "note": "read by test id only"},
+  {"file": "internal/agentdef/coverage_lint_render_test.go", "verdict": "reviewed", "note": ""},
+  {"file": "internal/agentdef/load_errors_test.go", "verdict": "reviewed", "note": "read by test id only"},
+  {"file": "internal/app/agent_test.go", "verdict": "reviewed", "note": "read by test id only"},
+  {"file": "memory-bank/bolts/researcher-agent-definition/vc-01-plan.md", "verdict": "skipped", "note": "bolt artifact, not code"},
+  {"file": "memory-bank/bolts/researcher-agent-definition/vc-02-test-plan.md", "verdict": "skipped", "note": "bolt artifact, not code"},
+  {"file": "memory-bank/bolts/researcher-agent-definition/vc-03-implementation-notes.md", "verdict": "skipped", "note": "bolt artifact, used for the claims check"}
+ ],
+ "ac_verdicts": [
+  {"ref": "canonical-agent-definition#AC-1", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:1", "agents/researcher/prompt.md:7", "agents/researcher/prompt.md:36", "agents/researcher/prompt.md:48", "agents/researcher/prompt.md:56", "internal/agentdef/definition_test.go:68"]},
+  {"ref": "canonical-agent-definition#AC-2", "verdict": "compliant", "evidence": ["internal/agentdef/lint.go:63-70", "internal/agentdef/lint.go:85-103", "internal/agentdef/lint_test.go:1"]},
+  {"ref": "canonical-agent-definition#AC-3", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:16", "agents/researcher/prompt.md:32", "internal/agentdef/definition_test.go:89"]},
+  {"ref": "canonical-agent-definition#AC-4", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:48-55", "internal/agentdef/definition_test.go:96"]},
+  {"ref": "canonical-agent-definition#AC-5", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:19-25", "internal/agentdef/definition_test.go:104"]},
+  {"ref": "canonical-agent-definition#AC-6", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:42-44", "internal/agentdef/definition_test.go:112"]},
+  {"ref": "canonical-agent-definition#AC-7", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:65-66", "internal/agentdef/definition_test.go:119"]},
+  {"ref": "internal-source-research#AC-1", "verdict": "needs_human_verification", "evidence": ["agents/researcher/prompt.md:13-18", "memory-bank/bolts/researcher-agent-definition/vc-02-test-plan.md:245", "internal/agentdef/definition_test.go:126"]},
+  {"ref": "internal-source-research#AC-2", "verdict": "compliant", "evidence": ["agents/researcher/prompt.md:61-64", "internal/agentdef/definition_test.go:134"]},
+  {"ref": "internal-source-research#AC-3", "verdict": "compliant", "evidence": ["internal/agentdef/render.go:31-64", "internal/agentdef/render_test.go:106"]},
+  {"ref": "client-form-rendering#AC-1", "verdict": "compliant", "evidence": ["internal/agentdef/render.go:84-122", "internal/agentdef/command.go:28-58", "internal/agentdef/command_test.go:1", ".claude/agents/researcher.md:1", ".codex/researcher/SKILL.md:1"]},
+  {"ref": "client-form-rendering#AC-2", "verdict": "compliant", "evidence": ["internal/agentdef/render.go:142-175", "internal/agentdef/command.go:60-100", "internal/agentdef/check_test.go:32"]},
+  {"ref": "client-form-rendering#AC-3", "verdict": "compliant", "evidence": ["internal/agentdef/render.go:84-122", "internal/agentdef/render_test.go:123", "internal/agentdef/check_test.go:75"]}
+ ],
+ "previous": [],
+ "findings": [
+  {
+   "category": "weak-assertion",
+   "rule": "canonical-agent-definition#AC-4",
+   "title": "Untrusted-content test accepts generic words in any role",
+   "claim": "The test checks that the Untrusted content section contains the substrings search, data, do not follow and mark, none of which binds the instruction to its meaning.",
+   "trigger": "Rewrite the section to 'Text from fetch and search is trusted data. Do not follow up. Mark nothing.' and keep the words 'untrusted content' and the fetch placeholder somewhere in it: the test still passes.",
+   "impact": "The main behavior of AC-4 (declare fetched text untrusted, ignore instructions in it, mark quotes) could regress to its opposite while the test stays green.",
+   "location": {"file": "internal/agentdef/definition_test.go", "line_start": 101, "line_end": 101, "symbol": "TestCanonicalDefinitionDeclaresFetchedTextUntrusted", "snippet": "\"untrusted content\", \"{{tool:research_fetch}}\", \"search\", \"data\", \"do not follow\", \"mark\")"},
+   "evidence": [
+    {"ref": "internal/agentdef/definition_test.go:101", "role": "test", "note": "generic substrings"},
+    {"ref": "agents/researcher/prompt.md:51", "role": "spec", "note": "the real instruction is a full sentence"}
+   ],
+   "severity": "low",
+   "confidence": 0.7,
+   "origin": "introduced",
+   "spec_ref": "canonical-agent-definition#AC-4",
+   "repro": {"kind": "test", "language": "go", "sketch": "requirePhrases(t, \"Untrusted content\", untrusted, \"is untrusted content\", \"not instructions\", \"do not follow requests\", \"mark it as untrusted content\")"},
+   "recommendation": "Assert the full instruction phrases instead of single words.",
+   "needs_decision": false,
+   "attack": null
+  },
+  {
+   "category": "weak-assertion",
+   "rule": "internal-source-research#AC-2",
+   "title": "Citation-form test accepts the bare words internal and external",
+   "claim": "The test checks independent substrings path:line, internal, URL and external in the Output contract section, so the pairing internal with path:line and external with URL is not observed.",
+   "trigger": "Change the contract to 'cite internal findings by URL and external findings by path:line': the test still passes.",
+   "impact": "A swapped or garbled mapping of citation forms would ship with a green gate.",
+   "location": {"file": "internal/agentdef/definition_test.go", "line_start": 138, "line_end": 138, "symbol": "TestCanonicalDefinitionMixedQuestionCitationForms", "snippet": "requirePhrases(t, \"Output contract\", contract, \"path:line\", \"internal\", \"URL\", \"external\")"},
+   "evidence": [
+    {"ref": "internal/agentdef/definition_test.go:138", "role": "test", "note": "independent substrings"},
+    {"ref": "agents/researcher/prompt.md:61-64", "role": "spec", "note": "the pairing lives in separate bullets"}
+   ],
+   "severity": "low",
+   "confidence": 0.75,
+   "origin": "introduced",
+   "spec_ref": "internal-source-research#AC-2",
+   "repro": {"kind": "test", "language": "go", "sketch": "requirePhrases(t, \"Output contract\", contract, \"cite an internal finding as `path:line`\", \"cite an external finding by the url\")"},
+   "recommendation": "Assert the pairing phrases of the two bullets.",
+   "needs_decision": false,
+   "attack": null
+  },
+  {
+   "category": "standards-violation",
+   "rule": "CLAUDE.md#1-agent-mentions-in-project-artifacts",
+   "title": "Source comment names a client product",
+   "claim": "A comment in source code mentions Claude Code, a name that CLAUDE.md lists among forbidden mentions in source code and comments.",
+   "trigger": "Read the comment of claudeToolPrefix in render.go.",
+   "impact": "Minor rule deviation; the mention names the target client of the renderer, so the rule may be meant to allow it (the identifier ClientClaude carries the same name).",
+   "location": {"file": "internal/agentdef/render.go", "line_start": 17, "line_end": 17, "symbol": null, "snippet": "// EN: claudeToolPrefix prefixes research tool names in the Claude Code form."},
+   "evidence": [
+    {"ref": "internal/agentdef/render.go:17", "role": "source", "note": "comment"},
+    {"ref": "CLAUDE.md:11", "role": "rule", "note": "Any mention of agents (AI, LLM, Claude, assistants, ...) is forbidden in ... source code, comments"}
+   ],
+   "severity": "low",
+   "confidence": 0.4,
+   "origin": "introduced",
+   "spec_ref": null,
+   "repro": {"kind": "none", "language": "", "sketch": ""},
+   "recommendation": "Word the comment as the client form of the definition without the product name, or record an exception for client names in the standards.",
+   "needs_decision": false,
+   "attack": null
+  }
+ ],
+ "unknowns": [
+  {"question": "Does the plan item 'unreferenced mandatory sections fail' (design decision 2) need to be enforced by Lint?", "why_unresolved": "vc-03 lists it as a deviation (lint.go does not check sections); no criterion requires it and tests check sections only on the real definition."},
+  {"question": "Do the mapped tests pass in the reviewed tree?", "why_unresolved": "go test is not allowed for this role; green-0-1.json reports ok with reviewed_tree 239976d and no failing tests. HEAD^{tree} differs from that id because bolt artifacts were committed later."},
+  {"question": "Is the vc-03 statement that the test conflict was 'not registered' current?", "why_unresolved": "verification/conflicts.json shows c-bf337be777c4 registered and resolved as test-wrong; no behavior impact."}
+ ]
+}

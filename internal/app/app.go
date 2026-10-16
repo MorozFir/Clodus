@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
 
+	"github.com/MorozFir/clodus/internal/agentdef"
 	"github.com/MorozFir/clodus/internal/audit"
 	"github.com/MorozFir/clodus/internal/cli"
 	"github.com/MorozFir/clodus/internal/config"
@@ -64,6 +65,7 @@ var Module = fx.Module("app",
 	mcp.Module,
 	cli.Module,
 	research.Module,
+	agentdef.Module,
 )
 
 // EN: openStorage forces construction of the state store, the audit log and the research service so that startup creates
