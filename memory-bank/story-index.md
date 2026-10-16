@@ -1,8 +1,8 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 221
-- **Generated**: 221
+- **Total stories**: 225
+- **Generated**: 225
 - **Last updated**: 2026-10-14T15:48:16Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
@@ -264,15 +264,16 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 221
+- **Generated**: 225
+
+- **Generated**: 225
 - **In Progress**: 0
 - **Completed**: 144
 
 ## Stories by Priority
 
-- **Must**: 198
+- **Must**: 202
 - **Should**: 23
-
 ## researcher-agent
 
 ### researcher-agent / clodus-skeleton
@@ -333,6 +334,15 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 - [ ] **readme-researcher-section.md** ✅ GENERATED (researcher-docs, bolt `researcher-docs-guide`): a researcher section in `README.md` and `README.ru.md` - Must
 - [ ] **researcher-docs-bilingual.md** ✅ GENERATED (researcher-docs, bolt `researcher-docs-guide`): documentation in `docs/en/research/` and `docs/ru/research/` - Must
+
+## gate-round-budget-0d16ae8f
+
+### gate-round-budget-0d16ae8f / round-budget
+
+- [ ] **raise-loop-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-gate-0d16ae8f`) - Must
+- [ ] **fix-round-on-selected-findings.md** ✅ GENERATED (round-budget, bolt `round-budget-gate-0d16ae8f`) - Must
+- [ ] **plan-stage-loop-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-docs-0d16ae8f`) - Must
+- [ ] **document-round-budget.md** ✅ GENERATED (round-budget, bolt `round-budget-docs-0d16ae8f`) - Must
 
 ## gate-test-scan-each
 

@@ -21,6 +21,7 @@ const COMMANDS = [
   "ingest",
   "triage-plan",
   "tally",
+  "budget",
   "decide",
   "escalate",
   "resume",

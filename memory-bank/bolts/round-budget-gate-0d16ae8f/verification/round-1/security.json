@@ -1,0 +1,32 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 1,
+  "role": "security",
+  "base_commit": "fb32aa9ce4460fbf46575478cc183ff9022ab1bf",
+  "reviewed_tree": "9ad6ac6ab8177c7b6c92813fc98d67db4fee0438",
+  "coverage": [
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "no-sink", "note": "new human-only command; inputs are validated positive safe integers and non-blank text, written only to state.json; the command is added to the human-only list in bash-rules.ts"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "no-sink", "note": "--fix ids are checked against the ledger (exist and OPEN) before use; resume stays human-only; no path or shell sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "no-sink", "note": "status output only gains read-only limits and history lines"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/decide.ts", "verdict": "no-sink", "note": "pure set selection over the ledger; selected ids come from validated state"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "no-sink", "note": "option declarations only"},
+    {"file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "no-sink", "note": "adds read-only fields to the report document"},
+    {"file": "integrations/specsmd/src/gate/loop/state.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "no-sink", "note": "state schema validation of the new optional keys is strict (additional keys rejected, integers and strings typed)"},
+    {"file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "no-sink", "note": "type declarations"},
+    {"file": "integrations/specsmd/src/hook/bash-rules-budget.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "no-sink", "note": "budget added to humanOnlyCommand, which closes the capability gate for the new command; guard parity with checkpoint, resume, abort holds"},
+    {"file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "no-sink", "note": "optional keys with additionalProperties false"},
+    {"file": "integrations/specsmd/testdata/verification-gates-loop-control/report.golden.json", "verdict": "no-sink", "note": "golden test data"}
+  ],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {"question": "Does gateArguments recognise wrappers such as env or command prefixing aidlc-gate for budget, resume and abort?", "why_unresolved": "The parser differential predates this change and applies equally to the existing human-only commands, so it was not traced; the change itself adds budget on par with them."}
+  ],
+  "ac_verdicts": []
+}

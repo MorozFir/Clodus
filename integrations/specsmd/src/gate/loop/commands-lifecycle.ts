@@ -32,6 +32,7 @@ import {
 import { transitionOwner } from "./phases.js";
 import {
   createState,
+  limitsOf,
   logEvent,
   moveTo,
   readLoopState,
@@ -192,6 +193,27 @@ export async function runInit(
   });
 }
 
+// EN: Text lines of `status` about the limits; the history line appears only after a budget change.
+// RU: Строки `status` о лимитах; строка истории появляется только после изменения бюджета.
+function budgetLines(state: LoopState): string[] {
+  const limits = limitsOf(state);
+  const history = state.budget_history ?? [];
+  const lines = [
+    `limits: max_rounds ${String(limits.max_rounds)}, max_extra_rounds ${String(limits.max_extra_rounds)}, extra rounds used ${String(limits.extra_rounds_used)}, effective ${String(limits.effective_max_rounds)}`,
+  ];
+  if (history.length > 0) {
+    lines.push(
+      `budget: ${history
+        .map(
+          (item) =>
+            `${item.at} ${item.approved_by} rounds ${String(item.max_rounds.from)}->${String(item.max_rounds.to)}, extra ${String(item.max_extra_rounds.from)}->${String(item.max_extra_rounds.to)}: ${item.reason}`,
+        )
+        .join("; ")}`,
+    );
+  }
+  return lines;
+}
+
 export async function runStatus(
   cmd: CommandContext,
   clock: Clock,
@@ -200,13 +222,19 @@ export async function runStatus(
   const state = await loadState(ctx);
   const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
   const conflicts = await readConflicts(ctx.paths.conflictsPath, ctx.bolt);
-  const sets = workSets(ledger);
+  const sets = workSets(
+    ledger,
+    (state.selected_for_fix ?? []).flatMap((item) => item.findings),
+  );
   const open = openConflicts(conflicts).length;
   return reply(ctx, state, "status", {
     result: {
       base_commit: state.base_commit,
       checkpoints: state.checkpoints,
       extra_rounds_used: state.extra_rounds_used,
+      limits: limitsOf(state),
+      budget_history: state.budget_history ?? [],
+      selected_for_fix: state.selected_for_fix ?? [],
       lock_epoch: state.lock_epoch,
       escalation: state.escalation,
       open_load_bearing: sets.loadBearing.length,
@@ -218,6 +246,7 @@ export async function runStatus(
       `round: ${String(state.round)}`,
       `open load-bearing: ${String(sets.loadBearing.length)}`,
       `open conflicts: ${String(open)}`,
+      ...budgetLines(state),
     ],
   });
 }

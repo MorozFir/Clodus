@@ -81,7 +81,9 @@
         }
       ]
     },
-    "history": { "type": "array", "items": { "$ref": "#/$defs/history-entry" } }
+    "history": { "type": "array", "items": { "$ref": "#/$defs/history-entry" } },
+    "budget_history": { "type": "array", "items": { "$ref": "#/$defs/budget-change" } },
+    "selected_for_fix": { "type": "array", "items": { "$ref": "#/$defs/fix-selection" } }
   },
   "$defs": {
     "phase": {
@@ -160,6 +162,38 @@
         "at": { "type": "string", "minLength": 1 },
         "resume_phase": { "$ref": "#/$defs/phase" },
         "counter": { "type": "string", "minLength": 1 }
+      }
+    },
+    "budget-change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "approved_by", "reason", "max_rounds", "max_extra_rounds"],
+      "properties": {
+        "at": { "type": "string", "minLength": 1 },
+        "approved_by": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "max_rounds": { "$ref": "#/$defs/limit-change" },
+        "max_extra_rounds": { "$ref": "#/$defs/limit-change" }
+      }
+    },
+    "limit-change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "integer", "minimum": 0 },
+        "to": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "fix-selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "findings", "approved_by", "at"],
+      "properties": {
+        "round": { "type": "integer", "minimum": 1 },
+        "findings": { "type": "array", "items": { "type": "string" } },
+        "approved_by": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "minLength": 1 }
       }
     },
     "history-entry": {

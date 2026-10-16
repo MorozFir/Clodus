@@ -15,6 +15,8 @@ import {
   OUTPUT_ROLES,
   OUTPUT_STATUSES,
   PHASES,
+  type BudgetChange,
+  type FixSelection,
   type LoopState,
   type Phase,
 } from "./types.js";
@@ -83,6 +85,16 @@ const STATE_KEYS = [
   "abort",
   "history",
 ];
+const OPTIONAL_STATE_KEYS = ["budget_history", "selected_for_fix"];
+const LIMIT_CHANGE_KEYS = ["from", "to"];
+const BUDGET_KEYS = [
+  "at",
+  "approved_by",
+  "reason",
+  "max_rounds",
+  "max_extra_rounds",
+];
+const SELECTION_KEYS = ["round", "findings", "approved_by", "at"];
 const APPROVAL_KEYS = ["approved_by", "at"];
 const GATE_REF_KEYS = [
   "round",
@@ -124,6 +136,40 @@ function gateRef(shape: Shape, value: unknown, path: string): void {
     shape.string(record["reviewed_tree"], `${path}.reviewed_tree`);
   }
   shape.string(record["created"], `${path}.created`);
+}
+
+function limitChange(shape: Shape, value: unknown, path: string): void {
+  const record = shape.object(value, path, LIMIT_CHANGE_KEYS);
+  if (record !== null) {
+    shape.required(record, LIMIT_CHANGE_KEYS, path);
+    shape.integer(record["from"], `${path}.from`, 0);
+    shape.integer(record["to"], `${path}.to`, 0);
+  }
+}
+
+function budgetChange(shape: Shape, value: unknown, path: string): void {
+  const record = shape.object(value, path, BUDGET_KEYS);
+  if (record === null) {
+    return;
+  }
+  shape.required(record, BUDGET_KEYS, path);
+  shape.string(record["at"], `${path}.at`);
+  shape.string(record["approved_by"], `${path}.approved_by`);
+  shape.string(record["reason"], `${path}.reason`);
+  limitChange(shape, record["max_rounds"], `${path}.max_rounds`);
+  limitChange(shape, record["max_extra_rounds"], `${path}.max_extra_rounds`);
+}
+
+function fixSelection(shape: Shape, value: unknown, path: string): void {
+  const record = shape.object(value, path, SELECTION_KEYS);
+  if (record === null) {
+    return;
+  }
+  shape.required(record, SELECTION_KEYS, path);
+  shape.integer(record["round"], `${path}.round`, 1);
+  shape.strings(record["findings"], `${path}.findings`);
+  shape.string(record["approved_by"], `${path}.approved_by`);
+  shape.string(record["at"], `${path}.at`);
 }
 
 function pendingOutput(shape: Shape, value: unknown, path: string): void {
@@ -252,11 +298,24 @@ function recordOf(
  */
 export function validateLoopState(value: unknown): string[] {
   const shape = new Shape();
-  const state = shape.object(value, "$", STATE_KEYS);
+  const state = shape.object(value, "$", [
+    ...STATE_KEYS,
+    ...OPTIONAL_STATE_KEYS,
+  ]);
   if (state === null) {
     return shape.issues;
   }
   shape.required(state, STATE_KEYS, "$");
+  if (state["budget_history"] !== undefined) {
+    shape.array(state["budget_history"], "budget_history", (item, path) => {
+      budgetChange(shape, item, path);
+    });
+  }
+  if (state["selected_for_fix"] !== undefined) {
+    shape.array(state["selected_for_fix"], "selected_for_fix", (item, path) => {
+      fixSelection(shape, item, path);
+    });
+  }
   shape.oneOf(state["schema"], "schema", [LOOP_STATE_SCHEMA]);
   shape.string(state["bolt"], "bolt", KEBAB);
   shape.oneOf(state["phase"], "phase", PHASES);
@@ -351,7 +410,12 @@ export async function readLoopState(path: string): Promise<LoopState> {
       `loop state ${path} violates its schema: ${issues.slice(0, 3).join("; ")}`,
     );
   }
-  return raw as LoopState;
+  const loaded = raw as LoopState;
+  return {
+    ...loaded,
+    budget_history: loaded.budget_history ?? ([] as BudgetChange[]),
+    selected_for_fix: loaded.selected_for_fix ?? ([] as FixSelection[]),
+  };
 }
 
 export async function writeLoopState(
@@ -409,5 +473,23 @@ export function logEvent(
       ...state.history,
       { at, event, ...(detail === undefined ? {} : { detail }) },
     ],
+  };
+}
+
+// EN: Effective round limits of the bolt: the configured limits plus the extra rounds granted so far.
+// RU: Действующие лимиты раундов болта: настроенные лимиты плюс уже выданные дополнительные раунды.
+export function limitsOf(state: LoopState): {
+  max_rounds: number;
+  max_extra_rounds: number;
+  extra_rounds_used: number;
+  effective_max_rounds: number;
+} {
+  const { max_rounds: maxRounds, max_extra_rounds: maxExtra } =
+    state.config.loop;
+  return {
+    max_rounds: maxRounds,
+    max_extra_rounds: maxExtra,
+    extra_rounds_used: state.extra_rounds_used,
+    effective_max_rounds: maxRounds + state.extra_rounds_used,
   };
 }

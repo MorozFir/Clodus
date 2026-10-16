@@ -117,6 +117,25 @@ export interface AbortRecord {
   at: string;
 }
 
+// EN: One raise of the round limits made by a human with `aidlc-gate budget`.
+// RU: Одно увеличение лимитов раундов, выполненное человеком командой `aidlc-gate budget`.
+export interface BudgetChange {
+  at: string;
+  approved_by: string;
+  reason: string;
+  max_rounds: { from: number; to: number };
+  max_extra_rounds: { from: number; to: number };
+}
+
+// EN: Findings a human selected for an extra fix round (`resume --extra-round --fix`).
+// RU: Замечания, выбранные человеком для дополнительного раунда исправлений (`resume --extra-round --fix`).
+export interface FixSelection {
+  round: number;
+  findings: string[];
+  approved_by: string;
+  at: string;
+}
+
 // EN: `verification/state.json` (`aidlc-loop-state/v1`).
 // RU: `verification/state.json` (`aidlc-loop-state/v1`).
 export interface LoopState {
@@ -143,6 +162,10 @@ export interface LoopState {
   escalation: Escalation | null;
   abort: AbortRecord | null;
   history: HistoryEntry[];
+  // EN: Optional keys; `readLoopState` returns `[]` when a file written earlier lacks them.
+  // RU: Необязательные ключи; `readLoopState` возвращает `[]`, если в ранее записанном файле их нет.
+  budget_history?: BudgetChange[];
+  selected_for_fix?: FixSelection[];
 }
 
 export const CONFLICT_RESOLUTIONS = [
