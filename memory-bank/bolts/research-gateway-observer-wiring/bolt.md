@@ -3,15 +3,15 @@ id: research-gateway-observer-wiring
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - free-api-rate-limits
   - provider-usage-report
   - outbound-secret-guard
-created: 2026-10-16T03:00:00Z
-started: 2026-10-16T12:20:00Z
-completed: null
-current_stage: plan
+created: 2026-10-16T03:00:00.000Z
+started: 2026-10-16T12:20:00.000Z
+completed: "2026-10-16T12:33:39Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - research-gateway-guard
