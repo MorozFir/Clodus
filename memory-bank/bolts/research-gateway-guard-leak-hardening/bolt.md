@@ -3,15 +3,27 @@ id: research-gateway-guard-leak-hardening
 unit: research-gateway
 intent: researcher-agent
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - outbound-secret-guard
   - outbound-code-fragment-guard
-created: 2026-10-16T01:10:00Z
-started: null
-completed: null
+created: 2026-10-16T01:10:00.000Z
+started: 2026-10-16T00:57:00.000Z
+completed: "2026-10-16T01:08:31Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-10-16T00:58:34.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-10-16T01:02:13.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-10-16T01:05:00.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-10-16T01:15:00.000Z
+    artifact: review-findings.md
 requires_bolts:
   - research-gateway-guard
 enables_bolts:
