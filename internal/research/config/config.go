@@ -53,6 +53,18 @@ type GuardSettings struct {
 	SecretAllowlist []string `yaml:"secret_allowlist"`
 }
 
+// EN: DefaultSearXNGURL is the default of research.searxng.base_url: the loopback address published by deploy/compose.yaml.
+// RU: DefaultSearXNGURL - значение по умолчанию research.searxng.base_url: loopback-адрес, который публикует deploy/compose.yaml.
+const DefaultSearXNGURL = "http://127.0.0.1:18080"
+
+// EN: SearXNGSettings configure the SearXNG provider; TimeoutSeconds 0 means the provider default.
+// RU: SearXNGSettings настраивают провайдера SearXNG; TimeoutSeconds 0 означает значение провайдера по умолчанию.
+type SearXNGSettings struct {
+	BaseURL        string `yaml:"base_url"`
+	AllowPublic    bool   `yaml:"allow_public"`
+	TimeoutSeconds int    `yaml:"timeout_seconds"`
+}
+
 // EN: LimitSettings are the client-side limits of one provider; Quota 0 means no daily quota.
 // RU: LimitSettings - клиентские ограничения одного провайдера; Quota 0 означает отсутствие дневной квоты.
 type LimitSettings struct {
@@ -73,6 +85,9 @@ type Settings struct {
 	// EN: Limits holds the client-side limits keyed by provider id.
 	// RU: Limits содержит клиентские ограничения, индексированные id провайдера.
 	Limits map[string]LimitSettings `yaml:"limits"`
+	// EN: SearXNG configures the self-hosted SearXNG provider.
+	// RU: SearXNG настраивает self-hosted провайдера SearXNG.
+	SearXNG SearXNGSettings `yaml:"-"` // stub: the implementer sets the key to "searxng"
 }
 
 // EN: Load decodes the `research` section over the defaults and rejects unknown keys.
