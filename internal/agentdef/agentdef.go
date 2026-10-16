@@ -2,11 +2,40 @@
 // RU: Пакет agentdef загружает каноническое определение агента и отображает его в формы для клиентов.
 package agentdef
 
-import "errors"
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/MorozFir/clodus/internal/research/tools"
+)
 
 // EN: ErrNotImplemented marks behavior that is not implemented yet.
 // RU: ErrNotImplemented помечает поведение, которое еще не реализовано.
 var ErrNotImplemented = errors.New("agentdef: not implemented")
+
+// EN: ErrInvalidName reports an agent name outside [a-z0-9-]+.
+// RU: ErrInvalidName сообщает об имени агента вне [a-z0-9-]+.
+var ErrInvalidName = errors.New("agentdef: invalid agent name")
+
+// EN: ErrDrift reports rendered files that are missing or differ from the canonical definition.
+// RU: ErrDrift сообщает об отображенных файлах, которые отсутствуют или отличаются от канонического определения.
+var ErrDrift = errors.New("agentdef: rendered files drifted")
+
+// EN: ErrUnsafePath reports an output path that leaves the root or passes through a symlink.
+// RU: ErrUnsafePath сообщает о выходном пути, который выходит за корень или проходит через символическую ссылку.
+var ErrUnsafePath = errors.New("agentdef: unsafe output path")
+
+var namePattern = regexp.MustCompile(`^[a-z0-9-]+$`)
+
+// EN: ValidName reports whether name is a safe agent name.
+// RU: ValidName сообщает, является ли name безопасным именем агента.
+func ValidName(name string) bool { return namePattern.MatchString(name) }
 
 // EN: Client names a client the definition is rendered for.
 // RU: Client называет клиента, для которого отображается определение.
@@ -49,22 +78,35 @@ type Catalog []string
 
 // EN: DefaultCatalog returns the catalog of the registered research tools.
 // RU: DefaultCatalog возвращает каталог зарегистрированных инструментов исследований.
-func DefaultCatalog() Catalog { return nil }
+func DefaultCatalog() Catalog {
+	registered := tools.NewTools(nil)
+	cat := make(Catalog, 0, len(registered))
+	for _, t := range registered {
+		cat = append(cat, t.Name)
+	}
+	return cat
+}
 
 // EN: Load reads agent.yaml and prompt.md from the agent directory; unknown fields are rejected.
 // RU: Load читает agent.yaml и prompt.md из каталога агента; неизвестные поля отклоняются.
-func Load(dir string) (*Definition, error) { return nil, ErrNotImplemented }
-
-// EN: Lint validates tool names, placeholders and capability declarations against the catalog.
-// RU: Lint проверяет имена инструментов, плейсхолдеры и объявления возможностей по каталогу.
-func Lint(def *Definition, cat Catalog) error { return ErrNotImplemented }
-
-// EN: Render returns the files of the definition for one client; the output is deterministic.
-// RU: Render возвращает файлы определения для одного клиента; результат детерминирован.
-func Render(def *Definition, client Client) ([]File, error) { return nil, ErrNotImplemented }
-
-// EN: Check re-renders the definition in memory and returns the root-relative paths of rendered files that are
-// EN: missing or differ from the files under root.
-// RU: Check заново отображает определение в памяти и возвращает пути отображенных файлов относительно корня,
-// RU: которые отсутствуют или отличаются от файлов под root.
-func Check(root string, def *Definition) ([]string, error) { return nil, ErrNotImplemented }
+func Load(dir string) (*Definition, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, "agent.yaml")) //nolint:gosec // G304: the directory is an agent directory chosen by the operator.
+	if err != nil {
+		return nil, fmt.Errorf("read agent.yaml in %s: %w", dir, err)
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	var def Definition
+	if err := dec.Decode(&def); err != nil {
+		return nil, fmt.Errorf("parse agent.yaml in %s: %w", dir, err)
+	}
+	if !ValidName(def.Name) {
+		return nil, fmt.Errorf("load agent.yaml in %s: %w: %q", dir, ErrInvalidName, def.Name)
+	}
+	prompt, err := os.ReadFile(filepath.Join(dir, "prompt.md")) //nolint:gosec // G304: the directory is an agent directory chosen by the operator.
+	if err != nil {
+		return nil, fmt.Errorf("read prompt.md in %s: %w", dir, err)
+	}
+	def.Prompt = string(prompt)
+	return &def, nil
+}

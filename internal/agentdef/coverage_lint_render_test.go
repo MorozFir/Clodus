@@ -128,6 +128,9 @@ func indexAfterFrontmatter(t *testing.T, content []byte) int {
 func TestRenderClaudeToolsOmitsUndeclaredCapabilities(t *testing.T) {
 	def := validDef()
 	def.Tools = []string{"research_fetch"}
+	// EN: The prompt must not use a capability that the claude map no longer declares.
+	// RU: Промпт не должен использовать возможность, которой больше нет в карте claude.
+	def.Prompt = "## Method\n\nFetch with {{tool:research_fetch}}.\n"
 	def.Capabilities[agentdef.ClientClaude] = map[string]string{"write_file": "Write", "file_read": "Read"}
 
 	fm, _ := splitFrontmatter(t, string(renderOne(t, def, agentdef.ClientClaude).Content))

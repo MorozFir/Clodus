@@ -1,0 +1,22 @@
+name: researcher
+description: Answers research questions with cited findings. Searches the repository first and goes to web, documentation, code and paper sources only when the repository does not answer, verifies every citation, and returns a structured report. Use for questions that need sources, not for editing code.
+clients: [claude, codex]
+tools:
+  - research_web_search
+  - research_docs_search
+  - research_code_search
+  - research_paper_search
+  - research_fetch
+  - research_validate_report
+  - research_save_report
+capabilities:
+  claude:
+    file_read: Read
+    file_search: Grep
+    file_list: Glob
+    write_file: Write
+  codex:
+    file_read: sed -n
+    file_search: rg
+    file_list: ls
+    write_file: apply_patch
