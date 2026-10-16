@@ -66,12 +66,14 @@ Operations procedure for the business goals. The README sections summarize the c
 - D6 example test: approved by the coordinator (allow-test-file); `integrations/specsmd/src/models/config/docs-examples.test.ts`
   added (test file only, no production change).
 
-### Pending alignment (unmerged bolts)
+### Alignment with the merged bolts
 
-- `model-delegation-run-records`: guide sections 2 (components rows `subagent-stop` capture, `model-run.schema.json`,
-  modules `runs`, `report`; flow lines `record`, `summary`) and 8 (record example and cost, writers, summary, report);
-  configuration sections 2, 10 (record fields; cache token fields are being added in the bolt's verification), 12.9
-  to 12.11, 13 (`subagent-stop`); measurement sections 2, 6 and 7 (report fields and text shape).
+- `model-delegation-run-records`: aligned after the merge `7e9d3f7` (feature/model-selection at `2c4a701`): guide
+  sections 2 (state file `model-runs.state.json`) and 8 (record, summary and report copied from real runs, cache usage
+  members, unresolved note, Orca usage, one record per role run, model match rule, cost formula with cache prices);
+  configuration sections 2, 10 (fields in serialization order, cache members, forbidden field message), 12.9 to 12.11
+  (cache options, text outputs, exit codes, summary rows, report columns), 13 (`subagent-stop` rule); measurement
+  section 7 (report shape).
 - `model-delegation-aidlc-wiring`: aligned after the merge `38dcd01` (feature/model-selection at `412c04b`): guide
   section 2 (wiring row with the tdd-verified overlay, hook wiring row), 6 (`doctor` after discovery, skipped step,
   one-time personal offer and the minimal personal file), 7.4 (stages resolved on activation, recommendation line,

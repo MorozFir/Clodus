@@ -22,6 +22,10 @@ stages_completed:
     completed: 2026-10-15T21:46:07Z
     artifact: implementation-walkthrough.md
     approved_by: Egor Morozov (delegated)
+  - name: test
+    completed: 2026-10-16T00:54:10Z
+    artifact: test-walkthrough.md
+    approved_by: Egor Morozov (delegated)
 requires_bolts: [model-delegation-aidlc-wiring]
 enables_bolts: []
 requires_units: [model-delegation]

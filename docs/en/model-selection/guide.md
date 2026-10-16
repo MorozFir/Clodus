@@ -483,7 +483,7 @@ the example in section 9, written by `aidlc-models record` with the token counts
   and `aidlc-hook subagent-stop`. For an Orca worker `record --orca-dispatch <id>` reads the usage from
   `orca orchestration worker-show`; when the output has no usage, the usage stays `null` with a `usage:` note. The hook
   records every allowed stop of an `aidlc-*` role for its `verify.*` stage and the first active bolt: it sums
-  `message.usage` of the role transcript (assistant messages deduplicated by `message.id`), takes the model of the
+  `message.usage` of the role transcript (reply messages of the model, deduplicated by `message.id`), takes the model of the
   last counted message as the observed model and keeps the counted messages in `model-runs.state.json`, so a later
   stop of the same transcript records only new messages and every run is counted once.
 - When the observed model does not match the assigned one, the record gets the note

@@ -20,6 +20,7 @@
 | `memory-bank/bolts/<bolt-id>/bolt.md`, ключ `models` | bolt | нет | Уровень сложности и пин (раздел 8) |
 | `memory-bank/bolts/<bolt-id>/models/assignment.json` | `aidlc-models freeze` | `aidlc-model-assignment/v1` | Замороженное назначение (раздел 9) |
 | `memory-bank/bolts/<bolt-id>/model-runs.jsonl`, `memory-bank/intents/<intent-id>/model-runs.jsonl` | `aidlc-models record`, `aidlc-hook subagent-stop` | `aidlc-model-run/v1` | Записи запуска (раздел 10) |
+| `memory-bank/bolts/<bolt-id>/model-runs.state.json` | `aidlc-hook subagent-stop`, игнорируется git | нет | Сообщения транскриптов, уже учтенные по транскрипту и идентификатору запуска, чтобы каждый запуск роли записывался один раз |
 | `integrations/specsmd/src/schema/models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` | инструментарий | JSON Schema 2020-12 | Опубликованные схемы файла проекта, персонального файла и записи запуска |
 
 Каталог обязателен; отсутствующий каталог является ошибкой конфигурации. Отсутствующий файл проекта или персональный файл
@@ -298,26 +299,30 @@ models:
 
 ## 10. Записи запуска
 
-Один JSON-объект в строке, ключи в указанном порядке, не более 4096 байт на строку, только добавление:
+Один JSON-объект в строке с ключами в порядке таблицы, не более 4096 байт на строку (UTF-8, вместе с переводом
+строки), только добавление; пустые строки при чтении файла пропускаются:
 
 | Поле | Тип | Содержимое |
 |------|-----|------------|
 | `ts` | строка | Время UTC `YYYY-MM-DDTHH:MM:SSZ` |
 | `stage` | ключ стадии | Делегированная стадия |
 | `bolt`, `intent` | строка или `null` | Задан ровно один |
-| `client`, `tier`, `model`, `effort` | строка или `null` | Назначение стадии (как в `resolve`); `null`, когда разрешить не удалось (примечание `unresolved: <message>`) |
-| `observed_model` | идентификатор модели или `null` | Модель, сообщенная исполнителем |
+| `client` | строка или `null` | Клиент назначения |
 | `executor` | `orca`, `subagent`, `session` | Исполнитель запуска |
+| `tier`, `model` | строка или `null` | Назначение стадии (как в `resolve`, сначала замороженная запись); `null`, когда разрешить не удалось (примечание `unresolved: <message>`) |
+| `observed_model` | идентификатор модели или `null` | Модель, сообщенная исполнителем |
+| `effort` | усилие или `null` | Абстрактное усилие назначения |
 | `complexity`, `provenance` | отображение или `null` | Как в назначении |
-| `notes` | список не более 20 строк не более 200 символов | Примечания назначения, `model-mismatch: ...`, `usage: ...`, примечания вызывающего |
+| `notes` | список не более 20 строк не более 200 символов | Примечания назначения, `model-mismatch: ...`, `usage: ...`, `observed models: ...`, примечания вызывающего |
 | `outcome` | `completed`, `failed` | Итог запуска |
 | `gate` | `passed`, `failed` или `null` | Результат последовавшего шлюза |
 | `failure` | `unknown-model`, `other` или `null` | Только при `outcome: failed` |
 | `usage.input_tokens`, `usage.output_tokens` | целое >= 0 или `null` | `null`, когда не сообщено |
-| `cost_usd` | число >= 0 или `null` | Стоимость на момент записи по таблице цен |
+| `usage.cache_creation_input_tokens`, `usage.cache_read_input_tokens` | целое >= 0, необязательно | Записывается только когда известно |
+| `cost_usd` | число >= 0 или `null` | Стоимость на момент записи по таблице цен ([руководство, раздел 8](guide.md#8-записи-запусков-и-отчет)) |
 
 Любое другое поле, любой ключ с именем `prompt` и любой ключ, соответствующий `/(key|token|secret|password|credential|auth)/i`
-(кроме двух полей `usage`), отклоняется.
+(кроме четырех величин `usage`), отклоняется с сообщением `forbidden field <path>: run records hold metadata only`.
 
 ## 11. Проверка
 
@@ -469,8 +474,8 @@ aidlc-models delegate --stage <key> --bolt <id> [--client <id>] [--session-model
 ```sh
 aidlc-models record (--bolt <id> | --intent <id>) --stage <key> --executor orca|subagent|session \
   --outcome completed|failed [--gate passed|failed] [--failure unknown-model|other] \
-  [--input-tokens <n> --output-tokens <n>] [--observed-model <id>] [--orca-dispatch <id>] \
-  [--note <text>]... [--input <file>] [--client <id>] [--json]
+  [--input-tokens <n> --output-tokens <n>] [--cache-creation-tokens <n>] [--cache-read-tokens <n>] \
+  [--observed-model <id>] [--orca-dispatch <id>] [--note <text>]... [--input <file>] [--client <id>] [--json]
 ```
 
 | Параметр | Действие |
@@ -479,13 +484,16 @@ aidlc-models record (--bolt <id> | --intent <id>) --stage <key> --executor orca|
 | `--stage`, `--executor`, `--outcome` | Обязательны |
 | `--gate`, `--failure` | Результат шлюза; вид сбоя (только с `--outcome failed`) |
 | `--input-tokens`, `--output-tokens` | Неотрицательные целые; имеют приоритет над другими источниками расхода |
+| `--cache-creation-tokens`, `--cache-read-tokens` | Неотрицательные целые; кэш-члены `usage`, записываются, только когда заданы или сообщены Orca |
 | `--observed-model <id>` | Модель, сообщенная исполнителем |
-| `--orca-dispatch <id>` | Читает usage и наблюдаемую модель из `orca orchestration worker-show --dispatch <id> --json` (таймаут 20 с); при сбое usage остается `null` с примечанием |
+| `--orca-dispatch <id>` | Читает расход (с величинами кэша) и наблюдаемую модель из `orca orchestration worker-show --dispatch <id> --json` (таймаут 20 с); при сбое или выводе без расхода расход остается `null` с примечанием `usage:`, код завершения не меняется |
 | `--note <text>` | Повторяемый |
 | `--input <file>` | JSON-объект с необязательными полями `usage`, `observed_model`, `notes`, `gate`, `failure`, `outcome`; параметры имеют приоритет над файлом |
 
-Поля назначения берутся из того же разрешения, что и в `resolve`. Поля результата: `file`, `record`. Коды завершения:
-`0`, `2`, `5` (запись отклонена, ничего не добавлено).
+Поля назначения берутся из того же разрешения, что и в `resolve`; стадия, которую не удается разрешить, дает поля
+`null` и примечание `unresolved: <message>`. Текстовый вывод: `recorded <stage> (<outcome>) in <file>`. Поля
+результата: `file`, `record`. Коды завершения: `0`, `2` (также отрицательное число токенов отдельным аргументом,
+`--input-tokens -1`), `5` (запись отклонена, ничего не добавлено).
 
 ### 12.10 summary
 
@@ -494,8 +502,13 @@ aidlc-models summary --bolt <id> [--json]
 ```
 
 Записывает в `bolt.md` таблицу использования моделей по записям запуска (раздел `### Model Usage` между маркерами
-`<!-- aidlc-models:summary:start -->` и `<!-- aidlc-models:summary:end -->`); без записей в таблице одна строка
-`no delegations`. Поля результата: `file`, `runs`. Коды завершения: `0`, `2`, `5`.
+`<!-- aidlc-models:summary:start -->` и `<!-- aidlc-models:summary:end -->`). Одна строка на стадию, исполнителя,
+уровень, модель (наблюдаемую, иначе назначенную) и усилие; Tokens — сумма входных токенов, токенов кэша и выходных
+токенов запусков с известным расходом (`unknown`, если ни один не известен); Cost — с четырьмя знаками после запятой
+(`unknown`, если стоимость хотя бы одного запуска строки неизвестна). Без записей в таблице одна строка
+`no delegations`. Непарные или повторные маркеры удаляются, и записывается один раздел. Frontmatter и остальной текст
+сохраняются. Текстовый вывод: `summary of <n> run(s) written to <file>`. Поля результата: `file`, `runs`. Коды
+завершения: `0`, `2`, `5`.
 
 ### 12.11 report
 
@@ -509,8 +522,9 @@ aidlc-models report (--bolt <id> | --intent <id>) [--baseline <tier>] [--client 
 | `--intent <id>` | Записи `memory-bank/intents/<id>/model-runs.jsonl` и каждого bolt, у которого в `bolt.md` указано `intent: <id>` |
 | `--baseline <tier>` | Пересчитывает токены каждой записи с известной стоимостью по первому кандидату уровня клиента |
 
-Текстовый вывод: итоги (запуски, входные и выходные токены, стоимость, записи с неизвестной ценой), таблицы по стадиям,
-уровням и моделям, блок базового варианта (`baseline cost`, `actual cost`, `difference <usd> (<percent>%)`, где процент
+Текстовый вывод ([руководство, раздел 8](guide.md#8-записи-запусков-и-отчет)): итоги (запуски, входные токены с кэшем,
+выходные токены, стоимость, записи с неизвестной ценой), таблицы по стадиям, уровням и моделям (запуски, входные,
+запись в кэш, чтение из кэша, выходные, стоимость), блок базового варианта (`baseline cost`, `actual cost`, `difference <usd> (<percent>%)`, где процент
 равен `(actual - baseline) / baseline * 100`), записи с неизвестным расходом и по одной строке качества на bolt (результаты
 шлюзов, раунды, эскалации, подтвержденные замечания, замечания по статусам). Поле результата: `report`. Коды
 завершения: `0`, `2`, `5` (в том числе когда у клиента нет кандидата для уровня базового варианта); модель базового варианта без
@@ -521,7 +535,7 @@ aidlc-models report (--bolt <id> | --intent <id>) [--baseline <tier>] [--client 
 | Хук | Запись в `.claude/settings.json` | Правило выбора моделей |
 |-----|----------------------------------|------------------------|
 | `aidlc-hook pre-tool-use` | `PreToolUse`, matcher `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` | `Agent`: модель и усилие ролей `aidlc-*` при активном проверяемом bolt ([руководство, 7.3](guide.md#73-без-orca)); `Bash`: отклоняет `git add` файла `memory-bank/model-selection.local.yaml` |
-| `aidlc-hook subagent-stop` | `SubagentStop` | Записывает usage завершенной роли `aidlc-*` из `agent_transcript_path` для ее стадии `verify.*` и первого активного bolt; ошибка захвата никогда не меняет решение об остановке |
+| `aidlc-hook subagent-stop` | `SubagentStop` | При разрешенной остановке роли `aidlc-*` записывает расход из `agent_transcript_path` для ее стадии `verify.*` и первого активного bolt (`outcome: failed`, если остановка пометила роль как неудачную); записываются только сообщения, не учтенные ранее (`model-runs.state.json`), остановка без нового расхода ничего не записывает; ошибка сбора расхода выводится в stderr и никогда не меняет решение об остановке |
 | `integrations/specsmd/githooks/pre-commit` | хук репозитория (`aidlc-git hooks install`) | Отклоняет коммит, в индексе которого есть персональный файл |
 
 Остальные правила хуков цикла проверяемой разработки описаны в

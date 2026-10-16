@@ -20,7 +20,7 @@ concepts and the resolution order are explained in [Model selection](guide.md).
 | `memory-bank/bolts/<bolt-id>/bolt.md`, key `models` | bolt | none | Complexity level and pin (section 8) |
 | `memory-bank/bolts/<bolt-id>/models/assignment.json` | `aidlc-models freeze` | `aidlc-model-assignment/v1` | Frozen assignment (section 9) |
 | `memory-bank/bolts/<bolt-id>/model-runs.jsonl`, `memory-bank/intents/<intent-id>/model-runs.jsonl` | `aidlc-models record`, `aidlc-hook subagent-stop` | `aidlc-model-run/v1` | Run records (section 10) |
-| `memory-bank/bolts/<bolt-id>/model-runs.state.json` | `aidlc-hook subagent-stop`, git-ignored | none | Transcript messages already counted per transcript and agent, so that each role run is recorded once |
+| `memory-bank/bolts/<bolt-id>/model-runs.state.json` | `aidlc-hook subagent-stop`, git-ignored | none | Transcript messages already counted per transcript and run id, so that each role run is recorded once |
 | `integrations/specsmd/src/schema/models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` | toolkit | JSON Schema 2020-12 | Published schemas of the project file, the personal file and the run record |
 
 The catalogue is required; a missing catalogue is a configuration error. A missing project or personal file is an
@@ -531,7 +531,7 @@ when the client has no candidate for the baseline tier); a baseline model withou
 | Hook | Entry in `.claude/settings.json` | Model selection rule |
 |------|----------------------------------|----------------------|
 | `aidlc-hook pre-tool-use` | `PreToolUse`, matcher `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` | `Agent`: model and effort of `aidlc-*` roles while a verified bolt is active ([guide, 7.3](guide.md#73-without-orca)); `Bash`: refuses `git add` of `memory-bank/model-selection.local.yaml` |
-| `aidlc-hook subagent-stop` | `SubagentStop` | Records the usage of a finished `aidlc-*` role from `agent_transcript_path` for its `verify.*` stage and the first active bolt; a capture error never changes the stop decision |
+| `aidlc-hook subagent-stop` | `SubagentStop` | On an allowed stop of an `aidlc-*` role, records the usage from `agent_transcript_path` for its `verify.*` stage and the first active bolt (`outcome: failed` when the stop marked the role failed); only messages not counted before (`model-runs.state.json`) are recorded, a stop without new usage records nothing; a capture error goes to stderr and never changes the stop decision |
 | `integrations/specsmd/githooks/pre-commit` | repository hook (`aidlc-git hooks install`) | Refuses a commit whose index holds the personal file |
 
 The other hook rules of the verified loop are described in

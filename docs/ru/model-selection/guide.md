@@ -28,7 +28,7 @@
 | Команда хука | `integrations/specsmd/bin/aidlc-hook` | `pre-tool-use`: защита модели для вызова `Agent` с ролями `aidlc-*`, отказ в `git add` персонального файла; `subagent-stop`: фиксация расхода ролей `aidlc-*` |
 | Хук репозитория | `integrations/specsmd/githooks/pre-commit` | Отклоняет коммит, в индексе которого есть персональный файл |
 | Определения ролей | `.claude/agents/aidlc-*.md` | Значение `model:` во frontmatter — резервное значение роли `verify.*` до обнаружения |
-| Файлы bolt | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (блок `models`: уровень сложности, пин), `models/assignment.json` (замороженное назначение), `model-runs.jsonl` (записи запусков) |
+| Файлы bolt | `memory-bank/bolts/<bolt-id>/` | `bolt.md` (блок `models`: уровень сложности, пин), `models/assignment.json` (замороженное назначение), `model-runs.jsonl` (записи запусков), `model-runs.state.json` (игнорируется git: сообщения транскриптов, уже учтенные при сборе расхода) |
 | Схемы | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
 | Подключение к AI-DLC | `vendor/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` и `tdd-verified-construction-bolt.md` | Шаг сложности при планировании bolt, заморозка, делегирование и записи запусков при старте bolt, модели ролей проверяемого типа bolt, обнаружение моделей при инициализации проекта, рекомендация модели при активации |
 | Подключение хуков | `.claude/settings.json` | Запись `PreToolUse` для `aidlc-hook` срабатывает на `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
@@ -472,34 +472,84 @@ Recommended model for inception.requirements: opus (effort high); this session r
 ## 8. Записи запусков и отчет
 
 Каждое делегирование добавляет одну строку JSON в `memory-bank/bolts/<bolt-id>/model-runs.jsonl` (стадии вне bolt:
-`memory-bank/intents/<intent-id>/model-runs.jsonl`), схема `aidlc-model-run/v1`:
+`memory-bank/intents/<intent-id>/model-runs.jsonl`), схема `aidlc-model-run/v1`. Запись стадии implement из примера
+раздела 9, сделанная `aidlc-models record` с числом токенов, которое сообщил исполнитель:
 
 ```json
-{"ts":"2026-10-16T09:12:40Z","stage":"construction.simple.implement","bolt":"indexer-core-chunking-87d7fac1","intent":null,"client":"claude-code","executor":"subagent","tier":"standard","model":"sonnet","observed_model":"sonnet","effort":"medium","complexity":{"level":"low","source":"rubric"},"provenance":{"tier":"catalogue","effort":"tier_effort","model":"profile"},"notes":["fallback: fast -> standard"],"outcome":"completed","gate":null,"failure":null,"usage":{"input_tokens":182340,"output_tokens":12410},"cost_usd":0.733}
+{"ts":"2026-10-15T22:50:25Z","stage":"construction.simple.implement","bolt":"indexer-core-chunking-87d7fac1","intent":null,"client":"claude-code","executor":"subagent","tier":"standard","model":"sonnet","observed_model":"sonnet","effort":"medium","complexity":{"level":"low","source":"rubric"},"provenance":{"tier":"catalogue","effort":"tier_effort","model":"profile"},"notes":["fallback: fast -> standard"],"outcome":"completed","gate":null,"failure":null,"usage":{"input_tokens":182340,"output_tokens":12410},"cost_usd":0.7331700000000001}
 ```
 
-- Запись содержит назначение (клиент, уровень, модель, усилие, сложность, источник, примечания), исполнителя,
-  наблюдаемую модель, результат (`completed` или `failed`), результат шлюза, вид сбоя (`unknown-model` или `other`) и
-  расход. Показатель расхода, который исполнитель не сообщает, равен `null` и никогда не оценивается; стоимость равна
-  `null`, если неизвестен показатель или цена.
+- Запись содержит назначение (клиент, уровень, модель, усилие, сложность, источник, примечания; то же разрешение, что
+  у `resolve`, сначала замороженная запись), исполнителя, наблюдаемую модель, результат (`completed` или `failed`),
+  результат шлюза, вид сбоя (`unknown-model` или `other`) и расход. `usage` содержит `input_tokens` и `output_tokens`
+  и, когда известны, `cache_creation_input_tokens` и `cache_read_input_tokens`. Величина, которую исполнитель не
+  сообщает, равна `null` или отсутствует и никогда не оценивается; стоимость равна `null`, если неизвестна величина или
+  цена. Если стадию не удается разрешить, поля назначения равны `null`, и добавляется примечание
+  `unresolved: <message>`.
 - Запись никогда не содержит содержимого промптов или учетных данных: любое поле вне схемы, любой ключ с именем
   `prompt` и любой ключ, похожий на секрет, отклоняется (код завершения `5`, ничего не добавляется). Строка не длиннее
   4096 байт; файл только дополняется.
-- Записывающие: `aidlc-models record` (вызывается оркестрирующей сессией; для рабочего процесса Orca расход читается
-  через `--orca-dispatch <id>` из `orca orchestration worker-show`) и `aidlc-hook subagent-stop`, который суммирует
-  `message.usage` транскрипта завершенной роли `aidlc-*` и записывает его для ее стадии `verify.*`. Если наблюдаемая
-  модель отличается от назначенной, запись получает примечание `model-mismatch: assigned <a>, observed <o>`.
+- Записывающие: `aidlc-models record`, который вызывает оркестрирующая сессия после каждого запуска исполнителя
+  (`bolt-start`, шаг 7), и `aidlc-hook subagent-stop`. Для рабочего процесса Orca `record --orca-dispatch <id>` читает
+  расход из `orca orchestration worker-show`; если в выводе нет расхода, расход остается `null` с примечанием
+  `usage:`. Хук записывает каждую разрешенную остановку роли `aidlc-*` для ее стадии `verify.*` и первого активного
+  bolt: он суммирует `message.usage` транскрипта роли (сообщения ответов модели без повторов по `message.id`), берет модель
+  последнего учтенного сообщения как наблюдаемую модель и хранит учтенные сообщения в `model-runs.state.json`, поэтому
+  следующая остановка того же транскрипта записывает только новые сообщения и каждый запуск учитывается один раз.
+- Если наблюдаемая модель не совпадает с назначенной, запись получает примечание
+  `model-mismatch: assigned <a>, observed <o>`. Алиас совпадает с наблюдаемым id провайдера, который содержит его как
+  сегмент, отделенный `-` (`sonnet` совпадает с `claude-sonnet-5-5`).
 - `aidlc-models summary --bolt <id>` записывает таблицу `Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost`
   под `### Model Usage` в `bolt.md` между маркерами `<!-- aidlc-models:summary:start -->` и
-  `<!-- aidlc-models:summary:end -->`; повторный запуск заменяет таблицу.
+  `<!-- aidlc-models:summary:end -->`; повторный запуск заменяет таблицу. Для примера:
+
+```text
+### Model Usage
+
+<!-- aidlc-models:summary:start -->
+| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| construction.simple.implement | subagent | standard | sonnet | medium | 1 | 194750 | 0.7332 |
+| construction.simple.test | subagent | standard | sonnet | medium | 1 | unknown | unknown |
+<!-- aidlc-models:summary:end -->
+```
+
 - `aidlc-models report --bolt <id>` или `--intent <id>` печатает итоги, стоимость по стадиям, уровням и моделям,
   записи с неизвестным расходом (исключаются из итогов) и сигналы качества каждого bolt из `verification/` (результаты
   шлюзов, раунды, эскалации, подтвержденные замечания). `--baseline <tier>` пересчитывает записанные токены по цене
   первой модели-кандидата уровня и печатает стоимость базового варианта, фактическую стоимость и разницу в USD и
-  процентах.
+  процентах:
 
-Цены задаются в USD за миллион входных и выходных токенов в `prices` правил проекта. Отчеты и сводки вычисляют
-стоимость по токенам и текущей таблице цен, поэтому отчет воспроизводим по записям и ценам.
+```text
+$ aidlc-models report --bolt indexer-core-chunking-87d7fac1 --baseline deep
+totals: runs 1 | input 182340 | output 12410 | cost 0.7332 | price unknown 0
+
+by stage
+  construction.simple.implement | runs 1 | input 182340 | cache write 0 | cache read 0 | output 12410 | cost 0.7332
+
+by tier
+  standard | runs 1 | input 182340 | cache write 0 | cache read 0 | output 12410 | cost 0.7332
+
+by model
+  sonnet | runs 1 | input 182340 | cache write 0 | cache read 0 | output 12410 | cost 0.7332
+
+baseline: tier deep, model opus
+  baseline cost 3.6658
+  actual cost 0.7332
+  difference -2.9327 (-80.00%)
+
+usage unknown (1), excluded from totals
+  2026-10-15T22:50:25Z construction.simple.test subagent
+
+quality
+  indexer-core-chunking-87d7fac1: no verification data
+```
+
+Цены задаются в USD за миллион токенов в `prices` правил проекта. Стоимость запуска равна
+`input / 1e6 * in + cache_creation / 1e6 * in * 1.25 + cache_read / 1e6 * in * 0.1 + output / 1e6 * out`, где `in`
+и `out` — цены наблюдаемой модели; без наблюдаемой модели или когда у наблюдаемой модели нет цены и она совпадает с
+назначенной — цены назначенной модели; неизвестные величины кэша считаются `0`. Сводки и отчеты вычисляют стоимость по
+токенам и текущей таблице цен, поэтому отчет воспроизводим по записям и ценам.
 
 ## 9. Пример
 

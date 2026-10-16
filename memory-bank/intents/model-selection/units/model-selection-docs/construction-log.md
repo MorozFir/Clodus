@@ -2,7 +2,7 @@
 unit: model-selection-docs
 intent: model-selection
 created: 2026-10-15T21:09:45Z
-last_updated: 2026-10-15T22:43:42Z
+last_updated: 2026-10-16T00:54:10Z
 ---
 
 # Construction Log: model-selection-docs
@@ -36,6 +36,7 @@ last_updated: 2026-10-15T22:43:42Z
 | 2026-10-15T21:46:07Z | model-selection-docs-guide | stage-complete | implement → test (docs/en,ru/model-selection guide, configuration, measurement and README sections; approved by Egor Morozov, delegated; reference bolts of the measurement moved to researcher-agent bolts outside the toolkit; sections of run-records and aidlc-wiring pending alignment) |
 | 2026-10-15T22:39:08Z | model-selection-docs-guide | decision | coordinator approved D6 (docs-examples.test.ts) and the researcher-agent reference bolts of the measurement; test added, 8/8 pass |
 | 2026-10-15T22:43:42Z | model-selection-docs-guide | alignment | merged feature/model-selection with model-delegation-aidlc-wiring (38dcd01); guide and measurement aligned with the wiring; run-records alignment pending |
+| 2026-10-16T00:54:10Z | model-selection-docs-guide | stage-complete | test (merged feature/model-selection with model-delegation-run-records, 7e9d3f7; en and ru pages aligned with the run records; docs-examples.test.ts 8/8, mirror and vocabulary check 0 failures, documented outputs reproduced; approved by Egor Morozov, delegated) |
 
 ## Execution Summary
 

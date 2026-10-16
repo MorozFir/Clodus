@@ -142,8 +142,14 @@ cp -r memory-bank/bolts/<bolt>/verification <scratch>/results/<assignment>--<bol
 totals: runs <n> | input <tokens> | output <tokens> | cost <usd> | price unknown <n>
 
 by stage
-  <stage> | runs <n> | ... | cost <usd>
-...
+  <stage> | runs <n> | input <tokens> | cache write <tokens> | cache read <tokens> | output <tokens> | cost <usd>
+
+by tier
+  ...
+
+by model
+  ...
+
 baseline: tier deep, model <model>
   baseline cost <usd>
   actual cost <usd>
