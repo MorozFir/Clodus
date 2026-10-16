@@ -67,7 +67,7 @@ All of `keyless-baseline-providers#AC-1` to `#AC-5` and `#EC-1` are compliant. N
 | Epoch | Kind | Findings or conflict | Files | Approved by |
 |-------|------|----------------------|-------|-------------|
 | 1 | initial | - | 200 | CP-B Egor Morozov |
-| 2 | amendment | c-b7fbe3888fac (test-wrong, hang server did not read the request body) | `internal/research/providers/free/helpers_test.go` | Egor Morozov |
+| 2 | amendment | c-b7fbe3888fac (test-wrong, hang server did not read the request body) | `internal/research/providers/free/contract_test.go` (lock record; the change is in `helpers_test.go`) | Egor Morozov |
 | 3 | amendment | c-49585f0fcf2e (test-wrong, registry now holds the free providers) | `internal/research/module_test.go` | Egor Morozov |
 | 4 | extension | f-62506fdd36ee, f-afef7866bb2b, f-b53a4bf950a2 | `findings_round1_test.go`, `module_free_test.go` | gate |
 
