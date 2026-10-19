@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-7933983ba3ca",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:153-163", "note": "every scoped merge of the intent adds the names from branchesOfScopedMerge to mentioned, with no check for a git: block" },
+    { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:59-70", "note": "merge X into Y and integrate X with yield X and Y as branch names after the isBranch filter" },
+    { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:345", "note": "git.branches unites declared and mentioned names for every intent" },
+    { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:349", "note": "the git.branches value is names.size" },
+    { "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:85-97", "note": "the intent command passes the branches from attributeCommits straight to layoutMetrics" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:38-43", "note": "AC-3 lists the git: block, bolt git.branch/work_branch, branch-created rows and the PR merge subject as sources" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:44-50", "note": "merge subjects are a branch source only for the legacy case of AC-4" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether git.branches for an intent with a git: block counts names that only come from scoped merge subjects. attributeCommits lines 153-163 add names from merge X into Y and integrate X with to mentioned for every intent, and layoutMetrics line 345 unites them with the declared names without checking intent.git, so a bolt branch named only in a scoped merge subject raises the count. AC-3 defines git.branches by a closed list of sources that leaves scoped merge subjects out (AC-4 adds them only for legacy intents), so the value goes beyond the AC-3 definition in the stated trigger; low fits because the fixture and the baseline intents name only dev or already-declared branches in such subjects."
+}

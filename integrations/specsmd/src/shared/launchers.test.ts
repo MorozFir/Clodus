@@ -281,3 +281,79 @@ describe("launchers without dist", () => {
 function rmGit(root: string): void {
   spawnSync("rm", ["-rf", join(root, ".git")]);
 }
+
+// EN: Repository with a copy of the aidlc-metrics launcher and, optionally, a stub dist entry.
+// RU: Репозиторий с копией launcher-скрипта aidlc-metrics и, при необходимости, заглушкой dist.
+function makeMetricsProject(options: { dist?: boolean } = {}): string {
+  const root = makeTempDir("aidlc-launch-metrics-");
+  gitSync(root, "init", "-q", "-b", "main");
+  const bin = join(root, "integrations", "specsmd", "bin");
+  mkdirSync(bin, { recursive: true });
+  copyFileSync(
+    join(PACKAGE_ROOT, "bin", "aidlc-metrics"),
+    join(bin, "aidlc-metrics"),
+  );
+  makeExecutable(join(bin, "aidlc-metrics"));
+  if (options.dist === true) {
+    const dist = join(root, "integrations", "specsmd", "dist", "bin");
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(
+      join(dist, "aidlc-metrics.js"),
+      'process.stdout.write(JSON.stringify({ name: "aidlc-metrics", args: process.argv.slice(2) }));\n' +
+        "process.exit(Number(process.env.STUB_EXIT ?? 0));\n",
+    );
+  }
+  return root;
+}
+
+describe("aidlc-metrics launcher", () => {
+  it("is an executable POSIX sh script named aidlc-metrics with the install hint", () => {
+    const file = join(PACKAGE_ROOT, "bin", "aidlc-metrics");
+    const script = readFileSync(file, "utf8");
+
+    expect(statSync(file).mode & 0o777).toBe(0o755);
+    expect(script.startsWith("#!/bin/sh\n")).toBe(true);
+    expect(script).toContain('NAME="aidlc-metrics"');
+    expect(script).toContain('run "npm ci" at the repository root');
+  });
+
+  it("has the bin entry dist/bin/aidlc-metrics.js and an entry file that runs runMetricsCli", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8"),
+    ) as { bin: Record<string, string> };
+    const entry = readFileSync(
+      join(PACKAGE_ROOT, "src", "bin", "aidlc-metrics.ts"),
+      "utf8",
+    );
+
+    expect(manifest.bin["aidlc-metrics"]).toBe("dist/bin/aidlc-metrics.js");
+    expect(entry.startsWith("#!/usr/bin/env node")).toBe(true);
+    expect(entry).toContain("runMetricsCli");
+  });
+
+  it("prints the install hint and exits 5 when dist/bin/aidlc-metrics.js is missing", () => {
+    const root = makeMetricsProject();
+
+    const result = launch(root, "aidlc-metrics", ["--help"]);
+
+    expect(result.status).toBe(5);
+    expect(result.stderr).toContain('run "npm ci" at the repository root');
+    expect(result.stdout).toBe("");
+  });
+
+  it("execs dist/bin/aidlc-metrics.js with arguments unchanged and passes its exit code through", () => {
+    const root = makeMetricsProject({ dist: true });
+
+    const result = launch(root, "aidlc-metrics", ["intent", "a b", "--json"]);
+    const failed = launch(root, "aidlc-metrics", [], {
+      env: { STUB_EXIT: "3" },
+    });
+
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      name: "aidlc-metrics",
+      args: ["intent", "a b", "--json"],
+    });
+    expect(failed.status).toBe(3);
+  });
+});

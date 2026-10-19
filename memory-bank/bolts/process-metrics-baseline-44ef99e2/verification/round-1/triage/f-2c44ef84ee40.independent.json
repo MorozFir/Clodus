@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-2c44ef84ee40",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/metrics/cli/main.ts:142", "note": "--out is taken from the command line" },
+    { "ref": "integrations/specsmd/src/metrics/cli/main.ts:118-130", "note": "resolveOutPath only rejects targets outside the work tree root; no check against guarded paths" },
+    { "ref": "integrations/specsmd/src/metrics/cli/main.ts:177-180", "note": "sibling .json path derived from the .md path and both written with writeAtomic" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:329-441", "note": "writesOf has no case for aidlc-metrics; the default branch returns only redirect targets, so checkWrites sees no write" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:899-906", "note": "the read-only allowlist applies only when caller.role is non-null; worker roles have role null (path-rules.ts:14-20)" },
+    { "ref": "integrations/specsmd/src/hook/path-rules.ts:97-105", "note": "a direct write into the bolt verification directory by a role-null caller is denied" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an implementer or test-author run can make `aidlc-metrics report --out` write a .md/.json pair into a path that checkWritePath denies to direct writes. resolveOutPath (main.ts:118-130) checks only containment in the work tree, main.ts:177-180 writes both files, and bash-rules.ts writesOf has no aidlc-metrics case while the allowlist at 899-906 binds only read-only roles, so the hook passes the command for worker roles whose direct Write of verification/state.json is denied by path-rules.ts:97-105. The bypass is real and introduced by this bolt (main.ts is absent at base_commit), and the reported low severity fits because the hook header (bash-rules.ts:1-3) already documents indirect writes as best effort and the written content is the fixed report shape."
+}

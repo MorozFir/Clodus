@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-cab94e13b1f0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:75-78", "note": "PR merge belongs to the intent scoped on the second parent subject; topic_branch match is only the fallback" },
+    { "ref": "integrations/specsmd/src/metrics/git-history.ts:102-106", "note": "only the parent count is kept from %P; the second parent id and its subject are never read" },
+    { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:165-187", "note": "branch owner is the first intent in id order that declares the branch or implies it as the topic of a --construction-- work branch" },
+    { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:224-233", "note": "PR merge is attributed to owner.get(branch), with no lookup of the merged tip" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a PR merge is attributed through a global branch owner and not through the scope on the second parent's subject, which the story technical notes require. readLog keeps only the number of parents (git-history.ts:105), and attributeCommits gives the PR to owner.get(branch) (git-metrics.ts:227), where owner goes to the first intent in sorted id order that declares or implies the branch (git-metrics.ts:168-183). So when two intents share a topic branch, the alphabetically later intent never gets its PR and git.merge_commits.pr goes to the other one, which differs from the attribution in git-process-metrics.md:75-78; the code is new in this bolt, and since none of the baseline intents share a branch, low severity is right."
+}

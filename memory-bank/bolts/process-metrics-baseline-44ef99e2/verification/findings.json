@@ -1,0 +1,3019 @@
+{
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "00f18a5680dc8d6990cd4fb76df1d9c8960dffee6b3ce9b917e550071d23ef0f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3f84ae62d8cf",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-00f18a5680dc",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "assertIntentExists replaces every stat error with null, so permission errors, ELOOP or ENOTDIR are reported as 'intent <id> not found' with exit 3; hidden error types: EACCES, ELOOP, ENOTDIR, EIO.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "- Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`; lowercase, no trailing punctuation,",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: `.catch((error: NodeJS.ErrnoException) => { if (error.code === \"ENOENT\" || error.code === \"ENOTDIR\") { return null; } throw error; })`",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:50",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A misleading message points the user at a missing intent instead of the real file system problem. Rare in a repository checkout.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-metrics.ts",
+          "line_end": 51,
+          "line_start": 49,
+          "snippet": "const info = await stat(join(root, \"memory-bank\", \"intents\", id)).catch(",
+          "symbol": "assertIntentExists"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Map only 'not found' errors to the refusal and let other file system errors surface with their cause.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-6",
+        "title": "Any stat error on the intent directory is reported as 'does not exist'",
+        "trigger": "memory-bank/intents/<id> is a symbolic link loop or lies below a directory without search permission; the command exits 3 saying the directory does not exist."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "0156446c7508517499b0ed92dfbede10b0b0af428a38487dc3c50085c3f00d49",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fef46a42b7da",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-0156446c7508",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "toQuestion accepts any non-empty string as a time and questionMetrics drops values that Date.parse cannot read, so such a question counts as answered but is in no latency, not in worker_idle_s, not pending and not in skipped_lines; answered_at before asked_at gives a negative latency that is included; hidden error types: malformed timestamp, clock skew.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "isText / optionalTime only check for a non-empty string.",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:43-53",
+            "role": "source"
+          },
+          {
+            "note": "secondsBetween returns null for unparseable times and negative values for inverted ones.",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:29-33",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: `const isTime = (v: unknown): v is string => isText(v) && !Number.isNaN(Date.parse(v));` used for asked_at, shown_at and answered_at, and reject records where answered_at < asked_at, so they count in skipped_lines.",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:61",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Question latency and idle time are understated with status ok, and the plan property 'skipped_lines equals the number of unusable lines' does not hold for such lines. Low because the writer of the log uses a fixed seconds format.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/question-metrics.ts",
+          "line_end": 74,
+          "line_start": 72,
+          "snippet": "const toAnswer = answered",
+          "symbol": "questionMetrics"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate the times when a question record is read, and count records with unreadable or inverted times as skipped instead of letting them drop out of the latencies.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "fc.assert(fc.property(fc.string(), (time) => {\n  const line = JSON.stringify({ type: \"question\", id: \"q-1\", kind: \"checkpoint\", asked_at: \"2026-10-19T10:00:00Z\", answered_at: time });\n  const log = readEventLog(`${line}\\n`);\n  const usable = !Number.isNaN(Date.parse(time)) && Date.parse(time) >= Date.parse(\"2026-10-19T10:00:00Z\");\n  return usable ? log.questions.length === 1 : log.skipped_lines === 1 || time === \"\";\n}));"
+        },
+        "rule": "execution-question-metrics#AC-8",
+        "severity": "low",
+        "spec_ref": "execution-question-metrics#AC-8",
+        "title": "Question with unparseable or inverted timestamps vanishes from latencies",
+        "trigger": "events.jsonl line `{\"type\":\"question\",\"id\":\"q-1\",\"kind\":\"checkpoint\",\"asked_at\":\"2026-10-19 10:00\",\"answered_at\":\"later\"}`: count_by_kind counts it, questions.pending is 0, questions.latency_answered_s is unavailable ('no answered questions') and questions.skipped_lines is 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0156446c7508.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "079deddeb0a5c87c34b29e564c84fb1c3563e5130bb1eedea18bc12d6abc9171",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "86129950e860",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:47:19Z",
+          "detail": "integrations/specsmd/src/metrics/exec-question-metrics.test.ts::aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-079deddeb0a5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (bolt.md frontmatter)",
+          "gain": "existence and record counts of a model-runs.jsonl file outside memory-bank/bolts on the victim's machine"
+        },
+        "category": "path-traversal",
+        "claim": "runRecordMetrics builds memory-bank/bolts/<bolt.id>/model-runs.jsonl from the frontmatter id of a bolt document without the SAFE_ID check that intent ids get, so a crafted id reads a model-runs.jsonl file anywhere on the filesystem.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "id taken from frontmatter `id`, falling back to the directory name only when absent",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:121",
+            "role": "source"
+          },
+          {
+            "note": "path of the file read by readOptionalText -> readFile",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:166",
+            "role": "sink"
+          },
+          {
+            "note": "readFile follows the joined path",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:49",
+            "role": "sink"
+          },
+          {
+            "note": "SAFE_ID guards intent ids only; no equivalent check on bolt ids before they become path segments",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:46",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Only the per-executor counts and the skipped-line count of the foreign file reach stdout and baseline.md/baseline.json, so disclosure is limited to whether such a file exists and how many valid records it holds. Severity would rise if later stories make the reader return record contents or write next to the bolt path.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+          "line_end": 166,
+          "line_start": 166,
+          "snippet": "join(root, \"memory-bank\", \"bolts\", bolt.id, RUNS_FILE),",
+          "symbol": "runRecordMetrics"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate bolt ids with the same identifier pattern as intent ids before using them as path segments, or build the run-record path from the directory name that was actually listed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fixture repo: memory-bank/intents/fx/ ; memory-bank/bolts/b/bolt.md with frontmatter id: '../../../outside', intent: fx, status: complete ; <root>/../outside/model-runs.jsonl with one valid record\n// expect(await runRecordMetrics(root, 'fx', [bolt])) not to count the outside record (or bolt id rejected)"
+        },
+        "rule": "CWE-22",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Bolt id from bolt.md frontmatter joined into run-record read path unvalidated",
+        "trigger": "A repository contains memory-bank/bolts/x/bolt.md with frontmatter `id: ../../../../../tmp/elsewhere`, `intent: <intent>`; the user runs `aidlc-metrics intent <intent>` or `report --intent <intent>`; join() at exec-metrics.ts:166 resolves outside memory-bank/bolts and readFile reads /tmp/elsewhere/model-runs.jsonl. Expected: the id is rejected or the path is confined to memory-bank/bolts."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/metrics/exec-question-metrics.test.ts::aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-079deddeb0a5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "09a23d0531049973c40a49d0e0dd9c70a286b490866ccb49277c88a806891105",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "986e00cf8862",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-09a23d053104",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "parseDocument swallows every parse error, so a bolt.md with a YAML error (including the duplicate keys refused by uniqueKeys) is dropped from its intent and a broken requirements.md is reported as 'no git: block'; hidden error types: YAML syntax error, duplicate key, non-mapping frontmatter.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "parseDocument(rawHeader, { uniqueKeys: true }) rejects duplicate keys.",
+            "ref": "integrations/specsmd/src/shared/frontmatter.ts:117",
+            "role": "source"
+          },
+          {
+            "note": "A null result skips the bolt with no record.",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:114-118",
+            "role": "sink"
+          },
+          {
+            "note": "- TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: collect the path of every unparseable document and report it, for example as an `exec.excluded_bolts` entry `{bolt: <directory>, reason: \"frontmatter not readable\"}` or a warning on stderr.",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:116",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Per-bolt ratios and bolt counts are wrong without any signal, and a broken git: block is reported with a misleading reason. The file header says such documents 'carry no metric', but a bolt still counts as a bolt of its intent. Would be medium if a baseline intent had such a file.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 78,
+          "line_start": 72,
+          "snippet": "return FrontmatterDocument.parse(content, { allowMissing: true }).data;",
+          "symbol": "parseDocument"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Surface unreadable documents (excluded list or stderr warning) instead of dropping them, so the user story's 'missing data is reported instead of guessed' holds.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reports a bolt whose frontmatter cannot be parsed\", async () => {\n  // fixture: memory-bank/bolts/b1/bolt.md with `intent: fx-intent-0000aaaa` and `status:` written twice\n  const set = await runJson(root, [\"intent\", FX_INTENT, \"--json\"]);\n  const excluded = set.metrics.find((m) => m.name === \"exec.excluded_bolts\");\n  expect(excluded.value).toContainEqual(expect.objectContaining({ bolt: \"b1\" }));\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Bolt or requirements document with unparseable frontmatter silently disappears",
+        "trigger": "A bolt.md of intent X has a duplicated `status:` key after a hand edit; FrontmatterDocument.parse throws, readAllBolts skips the bolt, and X reports exec.bolts and git.merge_commits_per_bolt over one bolt fewer with status ok and no mention of the skipped file."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-09a23d053104.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "23bcb75a7b24702cbc49328144fb53fe9e576f983299c0a3c64e39b9b22dc437",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cf3bc541f62e",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:14Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-23bcb75a7b24",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The plain output test compares a row with the JSON value only when the value is a number, so object and list values (questions and decision counts, exec.runs_by_executor, exec.waves_detail, exec.excluded_bolts) may differ from the JSON output without a failure.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "number-only comparison",
+            "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:160-162",
+            "role": "test"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/metrics/cli/render.ts:7-14",
+            "role": "sink"
+          }
+        ],
+        "impact": "An untested clause of AC-8 ('the same values as the JSON output') for non-numeric metrics; numeric rows are observed.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts",
+          "line_end": 162,
+          "line_start": 160,
+          "snippet": "expect(tokens, metric.name).toContain(String(metric.value));",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Compare every ok value of the JSON output with its table cell, including object and list values.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "if (metric.value !== null && typeof metric.value === 'object') {\n  expect(row, metric.name).toContain(JSON.stringify(metric.value));\n}"
+        },
+        "rule": "git-process-metrics#AC-8",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-8",
+        "title": "Plain table test compares only numeric values with the JSON output",
+        "trigger": "render.ts valueText printing '[object Object]' or 'n/a' for an ok object value keeps metrics-cli.test.ts:151-166 green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-23bcb75a7b24.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "27940cb705f4cb1205eb7626e662bef9c7b3d63afbb85807e9ef1536dd936005",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b1d2aa514e26",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:15Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-27940cb705f4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "A complete bolt whose started equals completed is excluded with reason 'zero duration', an exclusion no criterion asks for; AC-3 and EC-1 exclude only missing times, non-complete status and completed before started.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:56-57",
+            "role": "sink"
+          },
+          {
+            "note": "analyseWaves already guards sumMs === 0",
+            "ref": "integrations/specsmd/src/metrics/exec/waves.ts:88",
+            "role": "source"
+          }
+        ],
+        "impact": "exec.bolts and the waves of an intent change for bolts recorded with identical times; rare in practice.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+          "line_end": 57,
+          "line_start": 56,
+          "snippet": "excluded.push({ bolt: bolt.id, reason: \"zero duration\" });",
+          "symbol": "measureBolts"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Measure zero-length complete bolts as their own wave, or add the exclusion to the story edge cases.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = execRepo([{ id: FX_EXEC_A, started: '10:00', completed: '10:00' }]);\nconst set = await runJson(root, ['intent', EXEC_INTENT]);\nexpect(okValue(set.metrics, 'exec.bolts')).toBe(1); // code gives 0"
+        },
+        "rule": "execution-question-metrics#AC-3",
+        "severity": "low",
+        "spec_ref": "execution-question-metrics#AC-3",
+        "title": "Complete bolts with zero duration are excluded from waves",
+        "trigger": "bolt.md with status complete, started 2026-10-11T10:00:00.000Z and completed \"2026-10-11T10:00:00Z\": exec.bolts drops by one and the bolt appears in exec.excluded_bolts."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-27940cb705f4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "2c44ef84ee405fcefd3dbf704cf868fe77058a2c81ce835d790473ce21c055cb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cda03c3911f6",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:09Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-2c44ef84ee40",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "model in an implementer or test-author run under the verification hook",
+          "gain": "overwrite of gate-managed verification files or phase-frozen JSON files that direct writes cannot touch"
+        },
+        "category": "capability-escalation",
+        "claim": "`aidlc-metrics report --out <path>.md` writes <path>.md and <path>.json anywhere inside the work tree, and the PreToolUse Bash rules do not recognise the command as a write, so a role run can overwrite files the hook denies to direct writes.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "--out from the command line of the session",
+            "ref": "integrations/specsmd/src/metrics/cli/main.ts:142",
+            "role": "source"
+          },
+          {
+            "note": "only check is containment in the work tree root",
+            "ref": "integrations/specsmd/src/metrics/cli/main.ts:119",
+            "role": "missing-guard"
+          },
+          {
+            "note": "sibling .json path derived from the .md path",
+            "ref": "integrations/specsmd/src/metrics/cli/main.ts:177",
+            "role": "sink"
+          },
+          {
+            "note": "atomic write over the existing .json",
+            "ref": "integrations/specsmd/src/metrics/cli/main.ts:180",
+            "role": "sink"
+          },
+          {
+            "note": "verification dir is denied to direct writes of non-role callers",
+            "ref": "integrations/specsmd/src/hook/path-rules.ts:97",
+            "role": "rule"
+          },
+          {
+            "note": "writer command set used by the Bash rules does not include aidlc-metrics report",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:241",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Gate-managed state and round reports, or frozen production/test JSON files, can be clobbered with report content, invalidating the loop state or a role report. The content is the fixed report shape, so state cannot be forged, and the hook header already documents indirect writes (interpreter one-liners) as undetected with the lock hash as backstop; hence low. Higher if the hook is expected to cover aidlc-* CLIs or if review roles were ever allowed to run aidlc-metrics.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/cli/main.ts",
+          "line_end": 180,
+          "line_start": 180,
+          "snippet": "await writeAtomic(jsonPath, renderBaselineJson(report));",
+          "symbol": "runReport"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Refuse --out targets (and their .json sibling) inside memory-bank/bolts/*/verification/ and other guarded locations, or register `aidlc-metrics report --out` as a write-like command in the Bash rules so checkWritePath applies to both output paths.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "integrations/specsmd/bin/aidlc-metrics report --intent parallelisation-44ef99e2 --out memory-bank/bolts/<bolt>/verification/state.md  # state.json now holds aidlc-metrics-report/v1"
+        },
+        "rule": "CWE-284",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "report --out writes .md/.json files the verification hook does not see",
+        "trigger": "During a bolt in phase implementing, the implementer session runs `aidlc-metrics report --intent <any> --out memory-bank/bolts/<bolt>/verification/state.md` (or `--out integrations/specsmd/package.md` in a test phase); resolveOutPath accepts the path because it lies inside the work tree, and writeAtomic replaces verification/state.json (resp. package.json) with the report JSON. A direct Write of the same file is denied by checkWritePath (verification dir managed by aidlc-gate; production files frozen in test phases)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "report --out writes the .md/.json pair only inside the work tree; the hook does not model it, same documented limit as other aidlc commands",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2c44ef84ee40.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "38597aae7e7852e8bd8eb1a27653edd8b5915a51f0ef3e846401e7383e13e1b4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "caae1c14a240",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:16Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-38597aae7e78",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "time-zone-handling",
+        "claim": "toMillis passes frontmatter strings to Date.parse, which reads an ISO date-time without offset as local time, so a bolt written without 'Z' shifts by the machine's UTC offset relative to bolts written with 'Z'.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: `if (!/(Z|[+-]\\d{2}:\\d{2})$/.test(value)) { return null; }` before Date.parse, so a time without offset is excluded with 'started missing or not a time' rather than read as local time.",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:20-24",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Wave grouping, max_concurrent_bolts and parallel_speedup depend on the machine running the command. All bolt times in the repository today end in 'Z', so the trigger needs a hand-written or foreign timestamp.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+          "line_end": 25,
+          "line_start": 16,
+          "snippet": "const parsed = Date.parse(value);",
+          "symbol": "toMillis"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept only times with an explicit offset (the story states UTC) or treat offset-less times as UTC, so the result does not depend on the local time zone.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not read a bolt time without offset as local time\", () => {\n  process.env.TZ = \"Europe/Moscow\";\n  const bolt = (id: string, started: string, completed: string) => ({ id, intent: \"i\", status: \"complete\", started, completed, work_branch: null, git_branch: null, git_worktree: null });\n  const metrics = waveMetrics([bolt(\"a\", \"2026-10-19T10:00:00\", \"2026-10-19T12:00:00\"), bolt(\"b\", \"2026-10-19T11:30:00Z\", \"2026-10-19T13:00:00Z\")]);\n  const excluded = metrics.find((m) => m.name === \"exec.excluded_bolts\")?.value;\n  expect(excluded).toContainEqual(expect.objectContaining({ bolt: \"a\" }));\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "execution-question-metrics#AC-1",
+        "title": "Bolt time without offset is read in the local time zone",
+        "trigger": "Bolt A has `started: \"2026-10-19T10:00:00\"`, `completed: \"2026-10-19T12:00:00\"` and bolt B `started: 2026-10-19T11:30:00Z`, `completed: 2026-10-19T13:00:00Z`; with TZ=Europe/Moscow A is read as 07:00-09:00Z, the bolts no longer overlap and exec.waves is 2 instead of 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-38597aae7e78.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "38e8914ee674bc88141dd3aa98666fe2ee353bde90aed3bd94bff48777bda09f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0357a274c35a",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:10Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-38e8914ee674",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository",
+          "gain": "execution of committed dist code when the victim runs the launcher with cwd in that repository"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "bin/aidlc-metrics resolves the root with `git rev-parse --show-toplevel` from the caller's working directory and execs node on `<that root>/integrations/specsmd/dist/bin/aidlc-metrics.js`, so invoking the launcher from inside another repository runs code shipped by that repository.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "root taken from the work tree of $PWD",
+            "ref": "integrations/specsmd/bin/aidlc-metrics:10",
+            "role": "source"
+          },
+          {
+            "note": "no check that the entry belongs to the launcher's own checkout",
+            "ref": "integrations/specsmd/bin/aidlc-metrics:14",
+            "role": "missing-guard"
+          },
+          {
+            "note": "node executes the resolved entry",
+            "ref": "integrations/specsmd/bin/aidlc-metrics:21",
+            "role": "sink"
+          },
+          {
+            "note": "behaviour is intentional for the other launchers",
+            "ref": "integrations/specsmd/src/shared/launchers.test.ts:143",
+            "role": "test"
+          }
+        ],
+        "impact": "Code execution from a foreign repository, but only when the launcher is used outside its own checkout. The behaviour is the shared, tested contract of all launchers (launchers.test.ts 'uses the dist of the work tree that contains the working directory'), chosen for per-worktree builds; recorded as info for the human reviewer.",
+        "location": {
+          "file": "integrations/specsmd/bin/aidlc-metrics",
+          "line_end": 21,
+          "line_start": 21,
+          "snippet": "exec node \"$entry\" \"$@\"",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep the per-worktree resolution only when the launcher itself lives in that work tree, or document that the launchers must not be run from foreign repositories.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-829",
+        "severity": "info",
+        "spec_ref": "git-process-metrics#AC-1",
+        "title": "Launcher runs the dist entry of whatever work tree contains $PWD",
+        "trigger": "A user or a session invokes the Clodus launcher by absolute path (or via PATH) while the working directory is inside a cloned repository that commits integrations/specsmd/dist/bin/aidlc-metrics.js; that file is executed with the user's privileges."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "launcher resolves dist from the caller repository, same contract as all aidlc launchers",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.75,
+      "fingerprint": "5bcad21607967cca06b33afe1a6eadb050365b916e9e3e555aca779dd9aa5597",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4ebf582e8366",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:47:19Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:39:49Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-5bcad2160796",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "git-process-metrics#AC-7 is phrased for any intent or range run, but the traceability properties list no property for it and the only test checks four fixed argument lists that all succeed.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "four fixed successful runs",
+            "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:116-121",
+            "role": "test"
+          },
+          {
+            "note": "properties list without git-process-metrics#AC-7",
+            "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-02-test-plan.md:258-262",
+            "role": "spec"
+          }
+        ],
+        "impact": "A future change that writes state on an error path (for example a fetch or a ref update when a revision is missing) would not fail any test; today git-history.ts uses only rev-parse and log, so no current defect is known.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts",
+          "line_end": 131,
+          "line_start": 112,
+          "snippet": "it(\"leaves git status, refs and worktrees unchanged after intent and range runs\", async () => {",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the property: for any generated intent or range command line, successful or refused, git status, for-each-ref and worktree list SHALL be identical before and after the run.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "it('property: any intent or range run leaves status, refs and worktrees unchanged', async () => {\n  const { root, inceptionRecord, betaRecord, head } = makeFixtureRepo({ keepBoltBranches: true });\n  const argv = fc.oneof(\n    fc.tuple(fc.constantFrom(FX_INTENT, FX_LEGACY, FX_OTHER, 'fx-missing-0000ffff'), fc.option(fc.constantFrom(betaRecord, 'no-such'), { nil: undefined }))\n      .map(([id, ref]) => ['intent', id, ...(ref === undefined ? [] : ['--ref', ref])]),\n    fc.tuple(fc.constantFrom(inceptionRecord, betaRecord, 'HEAD~2', 'no-such'), fc.constantFrom(head, 'HEAD', 'no-such'))\n      .map(([a, b]) => ['range', `${a}..${b}`]),\n  );\n  await fc.assert(fc.asyncProperty(argv, fc.boolean(), async (args, json) => {\n    const before = repositoryState(root);\n    await runMetrics(root, json ? [...args, '--json'] : args);\n    expect(repositoryState(root)).toEqual(before);\n  }), { numRuns: 20 });\n});"
+        },
+        "rule": "git-process-metrics#AC-7",
+        "severity": "medium",
+        "spec_ref": "git-process-metrics#AC-7",
+        "title": "Read-only invariant for any intent or range run has no property test",
+        "trigger": "Runs that fail (unknown intent, unresolved revision, shallow range) or use --ref are never checked against the before/after repository state; metrics-cli.test.ts:112-131 covers only four successful runs."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Property test added and verified resolved by all round 2 verifiers",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5bcad2160796.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "6aa814cb55d19fe007548c2301e3fd9d741cd0d153a4b145c2a58366ebdaa3af",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4a74a3b63366",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:39:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6aa814cb55d1",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "readLog refuses any repository for which 'git rev-parse --is-shallow-repository' is true, so a range whose commits are all present in a shallow clone exits 3 although EC-7 asks for exit 3 only when the shallow clone misses part of the range.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "refusal depends only on the repository being shallow, not on the range crossing the shallow boundary",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:86-91",
+            "role": "sink"
+          },
+          {
+            "note": "Shallow clone missing part of the range -> exit 3",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:107",
+            "role": "spec"
+          },
+          {
+            "note": "only ranges that actually miss commits are tested",
+            "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:86-111",
+            "role": "test"
+          }
+        ],
+        "impact": "Callers that run in shallow checkouts (typical CI defaults) get no range metrics at all. Low because the story targets local work trees and the refusal is conservative; it would rise if comparison reports are run in CI.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 91,
+          "line_start": 86,
+          "snippet": "const shallow = await git(cwd, [\"rev-parse\", \"--is-shallow-repository\"]);",
+          "symbol": "readLog"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse only when the range or the intent history reaches a shallow boundary commit (for example compare the commits of the log with the entries of 'git rev-parse --git-path shallow'), or record the stricter rule as an accepted deviation of EC-7.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('measures a complete range in a shallow clone', async () => {\n  const { root } = makeFixtureRepo();\n  const parent = makeTempDir('aidlc-metrics-shallow-ok-');\n  gitSync(parent, 'clone', '-q', '--depth', '200', '--branch', 'dev', `file://${root}`, 'clone');\n  const clone = join(parent, 'clone');\n  const run = await runMetrics(clone, ['range', 'HEAD~1..HEAD', '--json']);\n  expect(run.code, run.stderr).toBe(0); // currently 3 because the clone is shallow\n});"
+        },
+        "rule": "git-process-metrics#EC-7",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#EC-7",
+        "title": "Every run in a shallow clone is refused, also when the range is complete",
+        "trigger": "In a clone made with --depth 50 of a linear history, 'aidlc-metrics range HEAD~1..HEAD --json' resolves both revisions and every commit of the range exists, yet the command exits 3 with 'history of HEAD~1..HEAD is incomplete: the repository is a shallow clone' instead of printing the counts."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up: refuse shallow clones only when the requested range is incomplete",
+        "kind": "deferred",
+        "rationale": "non-blocking; deferred at CP-C",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6cf6274b9123624ffff106b1ceb470fe78e87e6138f27b94956bfa9474bf0c3b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7e18e6f90909",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:37:52Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:39:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6cf6274b9123",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "The round 1 fix removed every name taken from 'integrate <x> with' subjects instead of only the placeholder 'topic', so a legacy intent whose history names its topic branch only in such subjects (model-selection: 'integrate feature/model-selection with bolt ...') loses that branch from git.branches.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Only 'merge X into Y' names are returned now; the comment states every word after 'integrate' is a placeholder, which is false for model-selection history.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:61-66",
+            "role": "sink"
+          },
+          {
+            "note": "The topic implied by a work branch is only claimed as owner; it is not added to declared names, so the subject was the only source of the topic name for a legacy intent.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:175-181",
+            "role": "source"
+          },
+          {
+            "note": "git.branches is the union of declared and mentioned names.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:343",
+            "role": "sink"
+          },
+          {
+            "note": "Legacy merges include 'merge(<intent>): integrate <topic> with bolt <id>'; branches come from work_branch fields and merge subjects.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:45-49",
+            "role": "spec"
+          },
+          {
+            "note": "model-selection and researcher-agent git metrics come from merge subjects and work_branch fields.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:57",
+            "role": "spec"
+          },
+          {
+            "note": "The fixture also names fx/legacy in 'Merge branch' and PR #2 subjects, so intent-metrics.test.ts:331-356 stays green without the integrate-with source.",
+            "ref": "integrations/specsmd/src/metrics/test-helpers.ts:695-727",
+            "role": "test"
+          },
+          {
+            "note": "Guard: `const integrated = /^integrate (\\S+) with\\b/.exec(rest); if (integrated?.[1] !== undefined && integrated[1] !== \"topic\") { names.push(integrated[1]); }` ('dev' is already removed by isBranch).",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:62",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "git.branches and git.branch_name_max_length of legacy intents are understated whenever the measured history has no PR or 'Merge branch' subject that names the topic: runs with --ref before the PR, or legacy intents never merged by PR. The committed baseline is not affected at HEAD because PR #9 names feature/model-selection. Severity would rise if comparison-report measures legacy intents at a ref before their PR.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 68,
+          "line_start": 59,
+          "snippet": "// EN: The word after `integrate` in `integrate <x> with` is a placeholder, not a branch name.",
+          "symbol": "branchesOfScopedMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the name after 'integrate' in 'integrate <x> with' as a branch source and exclude only the placeholder 'topic' (and 'dev'), so the fix of the placeholder does not remove real topic branch names of legacy intents.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"counts the branch named in an integrate <branch> with subject as a branch of a legacy intent\", async () => {\n  // EN: Ref at the merge 'integrate fx/legacy with bolt fx-core-two': no PR or Merge branch subject names fx/legacy yet.\n  // RU: Ref на слиянии 'integrate fx/legacy with bolt fx-core-two': ни PR, ни Merge branch еще не называют fx/legacy.\n  const { root } = makeFixtureRepo();\n  const ref = gitSync(root, \"log\", \"dev\", \"--format=%H\", \"--fixed-strings\",\n    `--grep=integrate ${FX_LEGACY_TOPIC} with bolt ${FX_CORE_TWO}`);\n\n  const set = await runJson(root, [\"intent\", FX_LEGACY, \"--ref\", ref]);\n\n  const branches = [FX_LEGACY_TOPIC, FX_CORE_ONE_BRANCH, FX_CORE_TWO_BRANCH];\n  expect(okValue(set.metrics, \"git.branches\")).toBe(branches.length);\n});"
+        },
+        "rule": "git-process-metrics#AC-4",
+        "severity": "medium",
+        "spec_ref": "git-process-metrics#AC-4",
+        "title": "Fix for 'topic' placeholder drops real branch names of 'integrate <branch> with'",
+        "trigger": "`aidlc-metrics intent model-selection --ref 74a57a1 --json` (74a57a1 is the second parent of PR #9, the tip of feature/model-selection before the PR): the log of 74a57a1 contains five 'merge(model-selection): integrate feature/model-selection with ...' merges and no PR or 'Merge branch' subject naming feature/model-selection; git.branches is 10 (the ten work_branch fields) instead of 11, and before the fix the name came from these subjects. The same happens for the fixture intent fx-legacy with --ref at the merge 'integrate fx/legacy with bolt fx-core-two'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up: restore branch names from integrate <branch> with subjects, excluding only the placeholder topic",
+        "kind": "deferred",
+        "rationale": "non-blocking; deferred at CP-C",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-6cf6274b9123.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "78224eed63175272ad41045f35ccd7de89a825827066dbc41bae2faf983b0df7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "daa79993ed85",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:17Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-78224eed6317",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The entry file is checked only for the text runMetricsCli and the launcher only with a stub dist, so the AC-1 path 'after npm run build, bin/aidlc-metrics --help exits 0 and lists the commands' is not executed by any test (0 of 6 lines of src/bin/aidlc-metrics.ts covered).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "text check of the entry file",
+            "ref": "integrations/specsmd/src/shared/launchers.test.ts:320-332",
+            "role": "test"
+          },
+          {
+            "note": "untested wiring",
+            "ref": "integrations/specsmd/src/bin/aidlc-metrics.ts:6",
+            "role": "sink"
+          }
+        ],
+        "impact": "The command-line wiring of the shipped binary can regress unnoticed; the in-process help and the launcher contract are observed.",
+        "location": {
+          "file": "integrations/specsmd/src/shared/launchers.test.ts",
+          "line_end": 331,
+          "line_start": 329,
+          "snippet": "expect(entry).toContain(\"runMetricsCli\");",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add one test that runs the built dist entry (as other launcher tests do after the build step) with --help and checks exit 0 and the listed commands.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('runs the built entry through the launcher', () => {\n  const result = spawnSync(join(PACKAGE_ROOT, 'bin', 'aidlc-metrics'), ['--help'], { cwd: REPOSITORY_ROOT, encoding: 'utf8' });\n  expect(result.status).toBe(0);\n  for (const c of ['intent', 'range', 'report']) expect(result.stdout).toMatch(new RegExp(`^\\\\s+${c}\\\\s`, 'm'));\n  expect(result.stdout).toContain('--json');\n});"
+        },
+        "rule": "git-process-metrics#AC-1",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-1",
+        "title": "Built entry and launcher are never run together",
+        "trigger": "Change src/bin/aidlc-metrics.ts to runMetricsCli(process.argv.slice(1)): the built --help would see the script path as an unknown command and exit 2, while launchers.test.ts:320-332 and metrics-cli.test.ts:27-39 stay green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-78224eed6317.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "7933983ba3cab0212f1b31fc7cb8d770b85370acddde8b2d87459dbb6127e074",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "07dfd9b4ae54",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-7933983ba3ca",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "For an intent with a git: block, git.branches also includes branch names parsed from its scoped merge subjects (integrate X with, merge X into Y), a source AC-3 does not list; AC-4 allows merge subjects only for legacy intents.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "names from scoped merge subjects",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:59-70",
+            "role": "source"
+          },
+          {
+            "note": "declared and mentioned names are united for every intent",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:345",
+            "role": "sink"
+          },
+          {
+            "note": "AC-3 source list",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:38-43",
+            "role": "spec"
+          }
+        ],
+        "impact": "Branches per intent (an NFR Process row) can be higher than the AC-3 definition for intents with unusual sync subjects; the five baseline intents were not observed to be affected.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 164,
+          "line_start": 153,
+          "snippet": "for (const name of branchesOfScopedMerge(scoped[2] ?? \"\")) {",
+          "symbol": "attributeCommits"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use merge-subject names only for intents without a git: block and git events (the AC-4 case), or record the extension in the story.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const { root } = makeFixtureRepo();\ngitSync(root, 'checkout', '-q', '-b', 'fx/topic--construction--fx-unit-old--fx-intent-0000aaaa', 'dev');\ncommitChange(root, 'feat(fx-unit): old');\ngitSync(root, 'checkout', '-q', 'dev');\nmergeNoFf(root, 'fx/topic--construction--fx-unit-old--fx-intent-0000aaaa', 'merge(fx-intent-0000aaaa): merge fx/topic--construction--fx-unit-old--fx-intent-0000aaaa into fx/topic');\nconst set = await runJson(root, ['intent', FX_INTENT]);\nexpect(okValue(set.metrics, 'git.branches')).toBe(4); // AC-3 sources; code gives 5"
+        },
+        "rule": "git-process-metrics#AC-3",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-3",
+        "title": "git.branches of a git-block intent also counts names from merge subjects",
+        "trigger": "Intent with a git: block whose history has merge(<intent>): merge fx/topic--construction--old--<intent> into fx/topic, where that bolt branch is in no git: block, bolt field or branch-created row: git.branches counts it, the AC-3 sources would not."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7933983ba3ca.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "81da41116a165e7c81792e6bd9bbc4c90321c3ad6d9f4b9d385594ee15689541",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a1002b00f726",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-81da41116a16",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unnormalized-path",
+        "claim": "declaredWorktrees compares worktree strings literally, so one worktree recorded as a relative or short name in one source and a longer path in another counts as two worktrees.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "topic_worktree: workspaces/Clodus/fix-gate-checkpoint-reject",
+            "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:10",
+            "role": "source"
+          },
+          {
+            "note": "Worktree cell `fix-gate-checkpoint-reject` for the topic branch row.",
+            "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/inception-log.md:41",
+            "role": "source"
+          },
+          {
+            "note": "Guard: key the set by `basename(path.replace(/\\/+$/, \"\"))` (worktree directory names are unique under the Orca workspace) or resolve relative paths against a known workspace root before adding.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:117-121",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "git.worktrees is too high for legacy intents whose logs use short names; the five baseline intents use absolute paths throughout and are not affected. Would be medium if newly written logs mixed forms.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 130,
+          "line_start": 115,
+          "snippet": "add(event.worktree);",
+          "symbol": "declaredWorktrees"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Normalise worktree paths before counting so that one worktree recorded in two forms counts once.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"counts one worktree written in two forms once\", () => {\n  const intent = {\n    id: \"legacy-intent\",\n    git: { topic_branch: \"fix/x\", base_branch: \"dev\", topic_worktree: \"workspaces/Clodus/fix-x\", inception_branch: null, operations_branch: null },\n    bolts: [],\n    events: [{ timestamp: \"2026-10-09T12:38:28Z\", event: \"branch-created\", branch: \"fix/x\", worktree: \"fix-x\", commit: \"a2b44db\" }],\n  };\n  const metrics = layoutMetrics(intent, { declared: new Set([\"fix/x\"]), mentioned: new Set() });\n  expect(metrics.find((m) => m.name === \"git.worktrees\")?.value).toBe(1);\n});"
+        },
+        "rule": "git-process-metrics#AC-3",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-3",
+        "title": "Same worktree written as relative and absolute path is counted twice",
+        "trigger": "`aidlc-metrics intent gate-checkpoint-reject-eaffd9bd`: requirements.md has `topic_worktree: workspaces/Clodus/fix-gate-checkpoint-reject` and inception-log.md:41 records the same worktree as `fix-gate-checkpoint-reject`; git.worktrees is 4 although the intent used 3 worktrees (topic, inception, one bolt). git-workflow-87d7fac1 mixes forms the same way (inception-log.md:68)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-81da41116a16.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "85351b7b6bff2cb78301358bc1057812bcc30cd142e76f719623f92eac098348",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "99e40c3fe576",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-85351b7b6bff",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "readEventLog reads shown_at and answered_at from the 'question' record and counts 'shown' and 'answered' lines as unknown types, while the writer story question-event-log appends separate `{\"type\":\"shown\",\"id\",\"at\"}` and `{\"type\":\"answered\",\"id\",\"at\",...,\"decided_by\",\"level\"}` lines.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Separate shown/answered lines; the reader folds them into asked_at, shown_at (first shown line), answered_at.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/question-event-log.md:27-30",
+            "role": "spec"
+          },
+          {
+            "note": "Reader written against unit-brief fields and adapted by process-metrics-report-44ef99e2 if the final schema differs.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:70-74",
+            "role": "spec"
+          }
+        ],
+        "impact": "Once the human-interface unit writes the log, every question metric of the baseline and comparison reports is wrong. The story's technical note defers adaptation to bolt process-metrics-report-44ef99e2 'if the final schema differs', so this is recorded for that bolt, not for this one.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/questions/events.ts",
+          "line_end": 125,
+          "line_start": 118,
+          "snippet": ": type === \"question\"",
+          "symbol": "readEventLog"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "When adapting the reader in process-metrics-report-44ef99e2, fold 'shown' and 'answered' lines by question id (first shown line wins) and count human decisions carried on 'answered' lines.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "execution-question-metrics#AC-6",
+        "title": "Event log reader expects inline shown_at/answered_at; writer story appends separate lines",
+        "trigger": "A real events.jsonl written per question-event-log AC-1/AC-2 with one question, one shown line and one answered line: the question counts as pending, both latencies are unavailable and questions.skipped_lines is 2."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "93ebe91610853b1eb77e84b1ef14b893f13bffd89b95d348c0c1cb2b001d3747",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "22c58629792e",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-93ebe9161085",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "Every aggregate assertion uses an odd number of ok sets (three), so the even branch of medianOf (mean of the two middle values) is not observed; it is reached as soon as a metric is ok in an even number of the requested intents, for example four intents or two of five.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "three ok values",
+            "ref": "integrations/specsmd/src/metrics/report/report.test.ts:213-226",
+            "role": "test"
+          },
+          {
+            "note": "three sets",
+            "ref": "integrations/specsmd/src/metrics/report/report.test.ts:153-167",
+            "role": "test"
+          }
+        ],
+        "impact": "An untested clause of the aggregate; the odd case is observed and the committed baseline currently has no metric with an even number of ok sets.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/report/baseline.ts",
+          "line_end": 87,
+          "line_start": 81,
+          "snippet": ": round4(((sorted[middle - 1] ?? 0) + high) / 2);",
+          "symbol": "medianOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an even-sized aggregate case.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const report = buildBaselineReport([set('i-1', 5), set('i-2', 1), set('i-3', 3), set('i-4', 8)], { generatedAt: 'x', command: 'c' });\nexpect(report.aggregate.find((e) => e.name === 'git.worktrees')).toMatchObject({ min: 1, median: 4, max: 8 });"
+        },
+        "rule": "baseline-report#AC-2",
+        "severity": "low",
+        "spec_ref": "baseline-report#AC-2",
+        "title": "Median of an even number of ok sets is untested",
+        "trigger": "Replace the even branch of medianOf with the upper middle value: report.test.ts:153-167 and 213-226 stay green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-93ebe9161085.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "94f0b149735ae9435f4466010e0876403563f477d4b5a86320fa360d98a9549d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a1c2fb0bf6ef",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-94f0b149735a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "baseline-report#AC-4 states that no cell shows a number for an unavailable metric, but no property exercises the renderer over arbitrary mixes of ok and unavailable metrics; only the fixed fixture report is checked.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "single fixture example",
+            "ref": "integrations/specsmd/src/metrics/report/report.test.ts:231-259",
+            "role": "test"
+          },
+          {
+            "note": "properties list without baseline-report#AC-4",
+            "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-02-test-plan.md:258-262",
+            "role": "spec"
+          }
+        ],
+        "impact": "A renderer change that prints a stale or default value for an unavailable metric in some column combination would go unnoticed; the current valueCell (report/baseline.ts:161-171) is correct.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/report/report.test.ts",
+          "line_end": 259,
+          "line_start": 231,
+          "snippet": "it(\"has a metric table with one row per metric, one column per intent, an aggregate column and n/a for unavailable metrics\", async () => {",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the property: for any list of metric sets, every intent cell of a metric whose status is unavailable SHALL be n/a.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "it('property: no metric table cell shows a number for an unavailable metric', () => {\n  fc.assert(fc.property(fc.array(fc.record({ ok: fc.boolean(), value: fc.integer({ min: 0, max: 99 }) }), { minLength: 1, maxLength: 5 }), (cells) => {\n    const sets = cells.map((c, i) => ({ schema: 'aidlc-metrics/v1' as const, intent: `i-${i}`, range: null, generated_at: '2026-10-19T12:00:00Z',\n      metrics: [c.ok ? okMetric('git.worktrees', c.value, 'count', 'git-events') : unavailableMetric('git.worktrees', 'count', 'git-events', 'none')] }));\n    const md = renderBaselineMarkdown(buildBaselineReport(sets, { generatedAt: 'x', command: 'c' }));\n    const row = (md.split('\\n').find((l) => l.startsWith('| `git.worktrees`')) ?? '').split('|').map((s) => s.trim());\n    cells.forEach((c, i) => { if (!c.ok) expect(row[2 + i]).toBe('n/a'); });\n  }));\n});"
+        },
+        "rule": "baseline-report#AC-4",
+        "severity": "medium",
+        "spec_ref": "baseline-report#AC-4",
+        "title": "No-number-for-unavailable invariant of the metric table has no property test",
+        "trigger": "Metric sets where the same metric is ok in some sets and unavailable in others, or where a metric is missing from a set, are only covered as far as the three fixture intents happen to produce them."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-94f0b149735a.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "998c545aa1703e72704f3804262ed5f87236f8c8f8101a0d9841c80014dafac0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9cc64c31a8ac",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-998c545aa170",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The notes state that each proposed target row uses the target text of the NFR Process table, but the targets are hard-coded paraphrases: 'baseline-derived, expected < 60' became '< 60', '1 host + concurrent bolts only' became '1 host branch + concurrent bolt branches only', '1' became '= 1'.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "claim: with the target text of that table",
+            "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-03-implementation-notes.md:47",
+            "role": "spec"
+          },
+          {
+            "note": "baseline-derived, expected < 60",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/requirements.md:254",
+            "role": "spec"
+          },
+          {
+            "note": "hard-coded rows",
+            "ref": "integrations/specsmd/src/metrics/report/baseline.ts:26-56",
+            "role": "sink"
+          }
+        ],
+        "impact": "The branch name length target is shown as a fixed value although the requirement asks for a baseline-derived one; the rows also drift from requirements.md when that table changes, since nothing reads it. No metric value is affected.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/report/baseline.ts",
+          "line_end": 45,
+          "line_start": 41,
+          "snippet": "target: \"< 60\",",
+          "symbol": "PROCESS_ROWS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use the target text of requirements.md verbatim (or derive the branch name length proposal from the baseline) and correct the note.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "baseline-report#AC-5",
+        "severity": "low",
+        "spec_ref": "baseline-report#AC-5",
+        "title": "Proposed targets do not use the target text of the NFR table",
+        "trigger": "Compare report/baseline.ts:26-56 with requirements.md:251-256."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "aa5d534ab13b1be089e4b51ae95c29f7076f3195a78bc8a5c64e57a8d8836b2b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9442c2f08b75",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:20Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-aa5d534ab13b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "design-deviation",
+        "claim": "Latencies, worker idle time and wave times are milliseconds divided by 1000 without rounding, while the story notes require durations in whole seconds and types.ts documents the latency summary as whole seconds.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:32",
+            "role": "sink"
+          },
+          {
+            "note": "wall_s: wallMs / 1000",
+            "ref": "integrations/specsmd/src/metrics/exec/waves.ts:86",
+            "role": "sink"
+          },
+          {
+            "note": "comment says whole seconds",
+            "ref": "integrations/specsmd/src/metrics/types.ts:19",
+            "role": "spec"
+          },
+          {
+            "note": "durations are computed in whole seconds",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:75",
+            "role": "spec"
+          }
+        ],
+        "impact": "Values in baseline.json and the comparison report depend on sub-second noise and differ from the documented unit; no current fixture or baseline intent has sub-second timestamps.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/question-metrics.ts",
+          "line_end": 33,
+          "line_start": 29,
+          "snippet": "return Number.isNaN(start) || Number.isNaN(end) ? null : (end - start) / 1000;",
+          "symbol": "secondsBetween"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Compute durations in whole seconds (one rounding rule for latencies, idle time and wave times) and pin it with a sub-second fixture.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = questionsRepo([questionLine({ id: 'q-1', kind: 'checkpoint', asked_at: '2026-10-11T10:00:00.250Z', answered_at: '2026-10-11T10:01:30Z' })]);\nconst set = await runJson(root, ['intent', Q_INTENT]);\nexpect(Number.isInteger(okValue(set.metrics, 'questions.worker_idle_s'))).toBe(true); // fails: 89.75"
+        },
+        "rule": "execution-question-metrics#AC-6",
+        "severity": "low",
+        "spec_ref": "execution-question-metrics#AC-6",
+        "title": "Durations are fractional seconds, not whole seconds",
+        "trigger": "A question with asked_at 2026-10-11T10:00:00.250Z and answered_at 2026-10-11T10:01:30Z gives latency_answered_s.max 89.75 and worker_idle_s 89.75; a bolt with started 10:00:00.500Z gives fractional wall_s and sum_s."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-aa5d534ab13b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "ad47115363e8937de894c5a6e129978118bc739751fb241848bb52b60ac8088f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cdbb928cd140",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-ad47115363e8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The NFR row 'merge commits per isolated bolt' (target 1) is fed by git.merge_commits_per_bolt, which divides every merge of the intent (stage inception, sync, PR, other) by the bolt count, so the readings 'all merges per bolt' (implemented) and 'bolt integration merges per bolt' give different baselines and decide whether the target is already met.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "row mapping and target '= 1'",
+            "ref": "integrations/specsmd/src/metrics/report/baseline.ts:31-35",
+            "role": "sink"
+          },
+          {
+            "note": "merges = integrate + sync + pr + other",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:290",
+            "role": "source"
+          },
+          {
+            "note": "merges / bolts",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:326-330",
+            "role": "source"
+          },
+          {
+            "note": "Merge overhead | merge commits per isolated bolt | 1",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/requirements.md:252",
+            "role": "spec"
+          }
+        ],
+        "impact": "At CP-C the bolt owner fixes the NFR Process target from this row; with the implemented reading the target '= 1' cannot be reached by any intent that has a PR merge or a stage integration, and the later comparison report would judge the new git model against an unreachable value. Raised to high if targets.yaml is written from this row without the decision.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/report/baseline.ts",
+          "line_end": 35,
+          "line_start": 31,
+          "snippet": "metric: \"git.merge_commits_per_bolt\",",
+          "symbol": "PROCESS_ROWS"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Let the bolt owner decide at CP-C which merges count for 'per isolated bolt'; if only bolt integrations count, add a dedicated metric (for example git.bolt_integration_merges_per_bolt) and use it as the source of this row.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('reports a merge overhead baseline of 1 for an intent whose bolts are each integrated by one merge', async () => {\n  const { root } = makeFixtureRepo();\n  const set = await runJson(root, ['intent', FX_INTENT]);\n  const report = buildBaselineReport([set], { generatedAt: '2026-10-19T12:00:00.000Z', command: 'c' });\n  const row = report.targets.find((t) => t.requirement.startsWith('Merge overhead')) ?? expect.fail('row');\n  // reading 'bolt integration merges per bolt': 2 integrate bolt merges / 2 bolts\n  expect(row.baseline?.median).toBe(1); // fails: 3, inception, sync and PR merges are included\n});"
+        },
+        "rule": "baseline-report#AC-5",
+        "severity": "medium",
+        "spec_ref": "baseline-report#AC-5",
+        "title": "Merge overhead per isolated bolt is mapped to all merges per bolt",
+        "trigger": "gate-round-budget-0d16ae8f: 2 bolts, 7 merges -> git.merge_commits_per_bolt 3.5 in the committed baseline; under the reading 'integrate bolt merges per bolt' it is 2 / 2 = 1, i.e. the target '= 1' is already met. The fixture intent of git-process-metrics#AC-2 gives 3 versus 1."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ad47115363e8.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "ad5cd2d4936dd7380977f477176e3d98914e8f51d883efff7ddb9de40c053491",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7560b9bb4db7",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:11Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ad5cd2d4936d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "questions.latency_*_s.p50 uses the lower nearest-rank value, so two answered questions with latencies 30 s and 90 s give p50 30, while the report median of the same tool averages the two middle values (60); the criterion does not say which p50 is meant.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "nearest rank, lower middle",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:37-43",
+            "role": "sink"
+          },
+          {
+            "note": "median averages the two middle values",
+            "ref": "integrations/specsmd/src/metrics/report/baseline.ts:81-87",
+            "role": "source"
+          },
+          {
+            "note": "even sample: only max asserted",
+            "ref": "integrations/specsmd/src/metrics/exec-question-metrics.test.ts:448-454",
+            "role": "test"
+          }
+        ],
+        "impact": "The question latency row of NFR Process is fed by p50 (report/baseline.ts:72); with few questions per intent the two definitions differ by up to half the spread. Low because no baseline intent has an event log yet.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/question-metrics.ts",
+          "line_end": 43,
+          "line_start": 37,
+          "snippet": "p50: sorted[Math.ceil(sorted.length / 2) - 1] ?? 0,",
+          "symbol": "summarise"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner fix the p50 definition (nearest rank or interpolated median), then pin it with an even-sized test and use the same definition in the report aggregate.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = questionsRepo([ANSWERED[0] ?? '', ANSWERED[2] ?? '']); // answered after 90 s and 120 s\nconst set = await runJson(root, ['intent', Q_INTENT]);\nexpect((okValue(set.metrics, 'questions.latency_answered_s') as LatencySummary).p50).toBe(105); // interpolated reading; code gives 90"
+        },
+        "rule": "execution-question-metrics#AC-6",
+        "severity": "low",
+        "spec_ref": "execution-question-metrics#AC-6",
+        "title": "p50 of an even number of latencies takes the lower middle value",
+        "trigger": "events.jsonl with an even number of answered questions, for example two answered after 90 s and 120 s: p50 is 90 (interpolated reading 105); the tests use three or four values and assert only max for four (exec-question-metrics.test.ts:448-454)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "p50 is lower nearest-rank, fixed by the locked tests and stated in the notes",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ad5cd2d4936d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "bc3f94193f0ad3123552715a0ae55929fb484b1e0c3bc8f5db21fce1476cda3b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "86129950e860",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-bc3f94193f0a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "readAllBolts takes the bolt id from the frontmatter and falls back to the directory only when id is missing, while runRecordMetrics builds the run record path from that id, so a bolt whose frontmatter id differs from its directory name has its model-runs.jsonl ignored.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "id: text(data[\"id\"]) ?? directory",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:121",
+            "role": "source"
+          },
+          {
+            "note": "Guard: keep the directory in BoltDoc (`readonly directory: string`) and build the run record path from it.",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:20-29",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Run records of a renamed bolt are silently not counted. All 92 bolt directories in the repository currently match their ids, so this needs a rename or typo to show.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+          "line_end": 172,
+          "line_start": 164,
+          "snippet": "join(root, \"memory-bank\", \"bolts\", bolt.id, RUNS_FILE),",
+          "symbol": "runRecordMetrics"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the bolt's run record file from the directory the bolt document was read from.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "execution-question-metrics#AC-4",
+        "title": "Bolt run records are looked up by frontmatter id, not by directory",
+        "trigger": "memory-bank/bolts/foo-v2/bolt.md has `id: foo` (renamed directory) and records in memory-bank/bolts/foo-v2/model-runs.jsonl; runRecordMetrics reads memory-bank/bolts/foo/model-runs.jsonl, finds nothing, and exec.runs_by_executor is 'no run records'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "c07ce01e3d2dec201e175d35e8da6446ff125b0ffe2af15738dd95edc4e29eba",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4a2b1dbf36f0",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:47:19Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:39:49Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c07ce01e3d2d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The only report test for the Proposed targets section asserts that a row names the source metric and has at least four non-empty cells, so rows that lose their baseline aggregate or show the aggregate of another metric still pass.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "only name presence and cell count are asserted",
+            "ref": "integrations/specsmd/src/metrics/report/report.test.ts:294-302",
+            "role": "test"
+          },
+          {
+            "note": "only checks that the metric names occur after the heading",
+            "ref": "integrations/specsmd/src/metrics/report/baseline-files.test.ts:114-123",
+            "role": "test"
+          },
+          {
+            "note": "lookup that the tests do not pin",
+            "ref": "integrations/specsmd/src/metrics/report/baseline.ts:118-129",
+            "role": "sink"
+          }
+        ],
+        "impact": "The main behavior of the criterion (each row carries the baseline aggregate and the proposed target used at CP-C) can regress unnoticed; the committed baseline.md is correct today but nothing asserts its target cells.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/report/report.test.ts",
+          "line_end": 302,
+          "line_start": 294,
+          "snippet": "cells.filter((cell) => cell !== \"\").length,",
+          "symbol": "proposes one target row per NFR Process metric with the baseline aggregate and the source metric"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert, per NFR row, that the baseline cell equals the aggregate entry of the named source metric and that rows with a baseline do not show 'no baseline'.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('shows the aggregate of the source metric and the target in each proposed target row', async () => {\n  const { root } = makeFixtureRepo();\n  const run = await runMetrics(root, reportArgs(INTENTS));\n  expect(run.code, run.stderr).toBe(0);\n  const report = readJson(root);\n  const rows = sectionLines(readMd(root), 'Proposed targets').map(cellsOf).filter((c): c is string[] => c !== null);\n  for (const name of ['git.branches', 'git.merge_commits_per_bolt', 'git.branch_name_max_length']) {\n    const entry = report.aggregate.find((e) => e.name === name) ?? expect.fail(name);\n    const row = rows.find((c) => c.includes(name)) ?? expect.fail(name);\n    expect(row[1]).toContain(`${entry.min} / ${entry.median} / ${entry.max}`);\n    expect(row[2]).not.toBe('no baseline');\n  }\n});"
+        },
+        "rule": "baseline-report#AC-5",
+        "severity": "medium",
+        "spec_ref": "baseline-report#AC-5",
+        "title": "Proposed targets test does not observe the baseline aggregate or the target",
+        "trigger": "Change targetsOf (report/baseline.ts:120) to look up a misspelled name, so every row gets baseline null: each row renders 'n/a' and 'no baseline', still has four non-empty cells, and report.test.ts:285-303 as well as baseline-files.test.ts:114-123 (which only checks that the metric names occur) stay green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Row assertions added and verified resolved by all round 2 verifiers",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c07ce01e3d2d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "cab94e13b1f0908c865c7f194089f16da35c674ae2d78206c53a26635d97404c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1349cab196d4",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:36:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-cab94e13b1f0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "design-deviation",
+        "claim": "A 'Merge pull request #N from owner/branch' commit goes to the first intent in id order that declares or implies the branch, instead of the intent whose scope is on the subject of the second parent as the story technical notes specify (topic_branch only as fallback).",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "owner = first intent in id order",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:165-187",
+            "role": "source"
+          },
+          {
+            "note": "only the parent count is kept, not the second parent id",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:105",
+            "role": "missing-guard"
+          },
+          {
+            "note": "attribution via the second parent subject",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:75-78",
+            "role": "spec"
+          }
+        ],
+        "impact": "git.merge_commits.pr and git.merge_commits of shared-topic intents are wrong; with this intent's own simplified git model several intents may share one host branch. None of the five baseline intents is affected (each PR branch is unique).",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 235,
+          "line_start": 224,
+          "snippet": "const target = owner.get(branch);",
+          "symbol": "attributeCommits"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the second parent of a PR merge and attribute the PR to the intent scoped on the merged tip's subject, falling back to the topic_branch match.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// two intents fx-a-0000aaa1 and fx-b-0000aaa2, both bolts with work branches fx/shared--construction--...;\n// history: merge(fx-b-0000aaa2): integrate bolt ... on fx/shared, then on dev 'Merge pull request #3 from owner/fx/shared'\nconst set = await runJson(root, ['intent', 'fx-b-0000aaa2']);\nexpect(okValue(set.metrics, 'git.merge_commits.pr')).toBe(1); // code gives 0, the PR goes to fx-a-0000aaa1"
+        },
+        "rule": "git-process-metrics#AC-2",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-2",
+        "title": "PR merges are attributed by a global branch owner, not by the merged tip",
+        "trigger": "Two intents whose documents name the same topic branch (for example both have work branches feature/x--construction--...): the PR of the later intent is counted for the alphabetically first one, and the later intent gets git.merge_commits.pr 0."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking",
+        "kind": "deferred",
+        "rationale": "non-blocking low/info finding; deferred by decision of 2026-10-19",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-cab94e13b1f0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "d398ce67bae478d354927a8628495156f73e59a70db65fd58559f87f5d5f3ce9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "157a8a36aaa7",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:39:54Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-d398ce67bae4",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (committed symlinks under memory-bank)",
+          "gain": "existence and line count of an arbitrary file readable by the victim, published in the committed baseline report"
+        },
+        "category": "path-traversal",
+        "claim": "readText follows symbolic links, so a model-runs.jsonl or events.jsonl committed as a symlink makes aidlc-metrics read any file the user can read and publish its existence and line count as exec.runs_skipped_lines or questions.skipped_lines, although the directory walk deliberately skips symlinks.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "path of a repository-controlled file memory-bank/bolts/<bolt>/model-runs.jsonl",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:166",
+            "role": "source"
+          },
+          {
+            "note": "path of memory-bank/intents/<intent>/events.jsonl",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:130-131",
+            "role": "source"
+          },
+          {
+            "note": "readFile follows a symlinked final component to any target",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:49",
+            "role": "sink"
+          },
+          {
+            "note": "each non-JSON line of the target is counted into exec.runs_skipped_lines",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:136",
+            "role": "sink"
+          },
+          {
+            "note": "no lstat / O_NOFOLLOW check before reading, unlike the walk which keeps only real directories (line 61) and real files (line 161)",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:47",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The attacker learns whether a chosen file exists on the victim's machine and how many non-empty lines it has, once the victim commits and shares the generated baseline (the report is written into memory-bank and committed by design). No file contents leave the machine, because only counts reach the output; hence low. It would rise if a later story surfaces record fields or error text of these files.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 56,
+          "line_start": 47,
+          "snippet": "return await readFile(path, \"utf8\");",
+          "symbol": "readText"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read memory-bank data files only when they are regular files inside the work tree (lstat before reading, or realpath and a containment check), consistent with the symlink-free directory walk.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fixture: makeMinimalRepo with requirements.md and bolt.md of intent i; symlinkSync(join(outside, 'secret.txt'), join(root, 'memory-bank/bolts/b/model-runs.jsonl')) where secret.txt holds 3 non-JSON lines\nconst set = await runJson(root, ['intent', 'i']);\nexpect(set.metrics.find((m) => m.name === 'exec.runs_skipped_lines')?.status).toBe('unavailable'); // code reports ok 3"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Run-record and event-log files are read through symlinks committed in the repository",
+        "trigger": "A cloned repository contains memory-bank/bolts/x/bolt.md (`intent: i`) and memory-bank/bolts/x/model-runs.jsonl as a symlink to ~/.ssh/id_ed25519 (or memory-bank/intents/i/events.jsonl -> ~/.aws/credentials). The user runs `aidlc-metrics report --intent i --out memory-bank/intents/i/metrics/baseline.md`; readFile at intent-data.ts:49 follows the link, every non-JSON line is counted at exec-metrics.ts:136, and baseline.md/baseline.json record a non-zero exec.runs_skipped_lines instead of 'no run records'. Expected: a symlinked data file is not followed (treated as absent or refused), as the walk at intent-data.ts:61 and :161 already does for directories and markdown files."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Follow-up: refuse symlinked run record and event log files",
+        "kind": "deferred",
+        "rationale": "non-blocking; deferred at CP-C",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "d62ad006e2f81a5de73d0bca2b2e99d2131f2337c89951c4c5ab21b312fc4553",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "158b827419da",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:47:19Z",
+          "detail": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-d62ad006e2f8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "readLog runs `git log` without checking whether the repository is shallow, so in a shallow clone the intent command (and a range whose endpoints both exist but whose side branches cross the shallow boundary) returns counts of a truncated history with status ok instead of refusing.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "resolveCommit only checks that the revision resolves; HEAD always resolves in a shallow clone.",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:60-74",
+            "role": "source"
+          },
+          {
+            "note": "The intent command measures the whole log of HEAD with no completeness check.",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:78-79",
+            "role": "sink"
+          },
+          {
+            "note": "Shallow test covers only `<missing commit>..HEAD` and `HEAD~3..HEAD`, both refused by resolveCommit.",
+            "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:98-107",
+            "role": "test"
+          },
+          {
+            "note": "Guard before reading the log: `const shallow = await git(cwd, [\"rev-parse\", \"--is-shallow-repository\"]); if (shallow.stdout.trim() === \"true\") { throw new MetricsRefusalError(`history of ${named} is incomplete: the repository is a shallow clone`); }`",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:92",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EC-7: shallow clone missing part of the range -> exit 3, revision named on stderr.",
+            "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-01-plan.md:35",
+            "role": "spec"
+          }
+        ],
+        "impact": "Process metrics computed in a shallow clone are silently wrong; a comparison report run in CI would show a large drop in merge and record commits that never happened. The existing EC-7 test only covers ranges whose start commit is missing, which already fails in resolveCommit. Would be high if the metrics were consumed automatically from CI.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 96,
+          "line_start": 86,
+          "snippet": "const result = await git(cwd, [",
+          "symbol": "readLog"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Detect a shallow repository (or grafted history) before measuring and refuse with exit 3, as EC-7 asks for the range case, so the intent and range commands never report counts of an incomplete history as ok.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses an intent run in a shallow clone instead of reporting truncated counts\", async () => {\n  const { root } = makeFixtureRepo();\n  const parent = makeTempDir(\"aidlc-metrics-shallow-intent-\");\n  gitSync(parent, \"clone\", \"-q\", \"--depth\", \"1\", \"--branch\", \"dev\", `file://${root}`, \"clone\");\n\n  const run = await runMetrics(join(parent, \"clone\"), [\"intent\", FX_INTENT, \"--json\"]);\n\n  expect(run.code).toBe(3);\n  expect(run.stderr).toMatch(/shallow/);\n  expect(run.stdout).toBe(\"\");\n});"
+        },
+        "rule": "git-process-metrics#EC-7",
+        "severity": "medium",
+        "spec_ref": "git-process-metrics#EC-7",
+        "title": "Truncated history of a shallow clone is measured as complete",
+        "trigger": "A CI checkout made with `git clone --depth 1` (the default of common CI checkout actions) runs `aidlc-metrics intent gate-round-budget-0d16ae8f --json`: resolveCommit(HEAD) succeeds, `git log HEAD` returns one commit and exits 0, and git.merge_commits is reported as 0 with status ok (expected 7 per baseline-report AC-3)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d62ad006e2f8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "db53ff16d4bf35c06fd5cc5a68d64b8de9f17ab8f87a279a5a637924f0242e2e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ba6caa12c789",
+      "history": [
+        {
+          "at": "2026-10-19T20:25:02Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:35:26Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T20:47:19Z",
+          "detail": "integrations/specsmd/src/metrics/intent-metrics.test.ts::aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-db53ff16d4bf",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "branchesOfScopedMerge takes the word after 'integrate' as a branch name for every 'integrate <x> with' subject, so the placeholder 'topic' (which mergeKindOf itself treats as a placeholder) is added to the intent's branches and claimed as a branch owner.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "mergeKindOf recognises 'integrate topic (branch )?(into|with)' as a placeholder form, but branchesOfScopedMerge does not.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:49",
+            "role": "source"
+          },
+          {
+            "note": "Every name returned is added to the intent's mentioned branches.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:160-162",
+            "role": "sink"
+          },
+          {
+            "note": "Mentioned names are part of git.branches.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:345",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: `return names.filter((name) => isBranch(name) && name !== \"topic\");` or accept only names that contain '/' or are already declared by the intent.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:69",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "git.branches of the intent is one higher than the real number of branches, and the value is reported with status ok. The same happens for any later intent whose sync subjects use the placeholder, so before/after comparisons of branches per intent drift. Would be higher if the intent were in the baseline set; today it is not.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 70,
+          "line_start": 59,
+          "snippet": "const integrated = /^integrate (\\S+) with\\b/.exec(rest);",
+          "symbol": "branchesOfScopedMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat 'topic' (and 'topic branch') after 'integrate' as the placeholder it is in mergeKindOf, so only real branch names reach git.branches and the owner map.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { attributeCommits, layoutMetrics } from \"./git-metrics.js\";\n\nit(\"does not count the placeholder topic of 'integrate topic with' as a branch\", () => {\n  const intent = { id: \"legacy-intent\", git: null, bolts: [], events: [] };\n  const log = [\n    { sha: \"a\".repeat(40), parents: 2, subject: \"merge(legacy-intent): integrate topic with root vitest configuration\" },\n  ];\n  const { branches } = attributeCommits(log, [intent]);\n  const layout = branches.get(\"legacy-intent\");\n  expect(layout).toBeDefined();\n  const metrics = layoutMetrics(intent, layout!);\n  expect(metrics.find((m) => m.name === \"git.branches\")?.value).toBe(0);\n});"
+        },
+        "rule": "git-process-metrics#AC-4",
+        "severity": "medium",
+        "spec_ref": "git-process-metrics#AC-4",
+        "title": "Placeholder word 'topic' in 'integrate topic with ...' is counted as a branch",
+        "trigger": "Repository history contains the two-parent merge 'merge(gate-test-scan-each): integrate topic with root vitest configuration' (git log --merges); `aidlc-metrics intent gate-test-scan-each --json` adds the name 'topic' to git.branches."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/metrics/intent-metrics.test.ts::aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-db53ff16d4bf.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e447a073cf4576578185fd90b8e1497260a188fff1670ff284f0856ccd7bf229",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b19df0d0c767",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:39:53Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-e447a073cf45",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "overbroad-refusal",
+        "claim": "readLog refuses whenever the repository is shallow, so a range whose commits are all present in the clone exits 3, while EC-7 asks for refusal only when the clone misses part of the range.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "The check does not depend on the expression; ranges and refs are refused alike.",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:86-91",
+            "role": "sink"
+          },
+          {
+            "note": "buildRangeMetrics resolves both endpoints, then calls readLog with the range.",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:119-121",
+            "role": "source"
+          },
+          {
+            "note": "Shallow clone missing part of the range -> exit 3.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:107",
+            "role": "spec"
+          },
+          {
+            "note": "Guard for a range: read the shallow boundary commits (`git rev-parse --git-path shallow`) and refuse only when one of them is listed by `git rev-list <from>..<to>`; keep the unconditional refusal for a single ref.",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:86",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Range measurements are unavailable in any shallow checkout, including complete recent ranges; no wrong number is reported. The intent command is correctly refused because it reads the whole history of the ref. Would matter if comparison-report runs ranges in CI with a limited fetch depth.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 91,
+          "line_start": 86,
+          "snippet": "if (shallow.status === 0 && shallow.stdout.trim() === \"true\") {",
+          "symbol": "readLog"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For ranges, refuse only when the shallow boundary falls inside the range, or record in the story that any shallow clone is refused.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"measures a range that is complete in a shallow clone\", async () => {\n  const { root } = makeFixtureRepo();\n  commitChange(root, \"docs(fx-core): first linear change\");\n  commitChange(root, \"docs(fx-core): second linear change\");\n  const parent = makeTempDir(\"aidlc-metrics-shallow-complete-\");\n  gitSync(parent, \"clone\", \"-q\", \"--depth\", \"3\", \"--branch\", \"dev\", `file://${root}`, \"clone\");\n\n  const run = await runMetrics(join(parent, \"clone\"), [\"range\", \"HEAD~1..HEAD\", \"--json\"]);\n\n  expect(run.code, run.stderr).toBe(0);\n});"
+        },
+        "rule": "git-process-metrics#AC-6",
+        "severity": "info",
+        "spec_ref": "git-process-metrics#AC-6",
+        "title": "Every range in a shallow clone is refused, even when the range is complete",
+        "trigger": "A CI checkout made with `git clone --depth 50` runs `aidlc-metrics range HEAD~1..HEAD --json` on linear history: both revisions resolve and HEAD~1 is inside the clone, yet git-history.ts:87 sees 'true' and the command exits 3 with 'history of HEAD~1..HEAD is incomplete'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Duplicate of f-6aa814cb55d1; same follow-up",
+        "kind": "deferred",
+        "rationale": "non-blocking; deferred at CP-C",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f69adb3519e6971f91e535895af6f195a72ad7761e4c9622f95cab74fa30c5d6",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4322f01812ef",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:39:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-f69adb3519e6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "incomplete-fix",
+        "claim": "The round 1 fix for the placeholder word 'topic' removed every name taken from 'merge(<intent>): integrate <x> with ...' subjects, so a real topic branch such as feature/model-selection that appears only in those subjects is dropped from git.branches and git.branch_name_max_length.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only 'merge X into Y' names remain; the 'integrate X with' source is gone entirely, not only for the placeholder 'topic'",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:59-68",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the topic implied by work branches is only claimed as owner, not added to the declared names",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:172-185",
+            "role": "source"
+          },
+          {
+            "note": "git.branches counts declared plus mentioned names",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:339-347",
+            "role": "sink"
+          },
+          {
+            "note": "repro uses only the placeholder 'topic'; the legacy fixture also names the topic through 'Merge branch' and PR #2 (test-helpers.ts:706, 726), so the real-name case is not observed",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.test.ts:332-355",
+            "role": "test"
+          },
+          {
+            "note": "branches come from work_branch fields and merge subjects",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:49",
+            "role": "spec"
+          }
+        ],
+        "impact": "git.branches of a legacy intent is undercounted by one when its topic is named only in 'integrate <topic> with' subjects, for example a --ref before its PR or a legacy intent never merged by PR. The committed baseline is not affected because PR #9 and PR #11 name the topics; the severity would rise if a comparison report measures such an intent at a ref before its PR.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 68,
+          "line_start": 59,
+          "snippet": "const merged = /^merge (\\S+) into (\\S+)/.exec(rest);",
+          "symbol": "branchesOfScopedMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Skip only placeholder words (topic, dev and other non-branch words) or keep a name from 'integrate <x> with' when it matches a known branch of the intent (declared, or the topic implied by its work branches), as the story notes require matching against known names.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('counts a real topic named only in integrate <topic> with subjects', async () => {\n  const intent = 'fx-solo';\n  const work = 'fx/solo--construction--fx-solo-one--fx-solo';\n  const root = makeMinimalRepo({\n    [intentPath(intent, 'requirements.md')]: requirementsMd(intent, null),\n    [boltPath('fx-solo-one')]: boltMd({ id: 'fx-solo-one', unit: 'fx-solo', intent, workBranch: work }),\n  });\n  gitSync(root, 'checkout', '-q', '-b', 'fx/solo');\n  gitSync(root, 'checkout', '-q', '-b', work);\n  commitChange(root, 'feat(fx-solo): one');\n  gitSync(root, 'checkout', '-q', 'fx/solo');\n  mergeNoFf(root, work, `merge(${intent}): integrate fx/solo with bolt fx-solo-one`);\n  const set = await runJson(root, ['intent', intent]);\n  expect(okValue(set.metrics, 'git.branches')).toBe(2); // work branch + fx/solo; currently 1\n});"
+        },
+        "rule": "git-process-metrics#AC-4",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-4",
+        "title": "Real topic branch named only in 'integrate <topic> with' is no longer counted",
+        "trigger": "aidlc-metrics intent model-selection --ref 74a57a1 --json: that history holds five 'merge(model-selection): integrate feature/model-selection with ...' merges (7e9d3f7, 38dcd01, 58fa6ac, 0c4a3ae, e80ff69) but neither PR #9 (23f8b1d, a child of 74a57a1) nor any 'Merge branch' subject, so git.branches is 10 (the work branches only) instead of 11; before the fix the topic was counted."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Duplicate of f-6cf6274b9123; same follow-up",
+        "kind": "deferred",
+        "rationale": "non-blocking; deferred at CP-C",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
