@@ -3,15 +3,15 @@ id: process-metrics-baseline-44ef99e2
 unit: process-metrics
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - git-process-metrics
   - execution-question-metrics
   - baseline-report
-created: 2026-10-19T18:30:00Z
-started: 2026-10-19T19:10:00Z
-completed: null
-current_stage: plan
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-19T19:10:00.000Z
+completed: "2026-10-19T21:40:31Z"
+current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts:
