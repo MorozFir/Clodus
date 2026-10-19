@@ -327,3 +327,30 @@ describe("aidlc-metrics git metrics edge cases", () => {
     );
   });
 });
+
+describe("aidlc-metrics legacy placeholder subjects", () => {
+  it("counts an integrate topic with subject as sync without adding the placeholder topic to the branches", async () => {
+    // EN: The word topic in integrate topic with ... is a placeholder, not the name of a branch.
+    // RU: Слово topic в integrate topic with ... - заполнитель, а не имя ветки.
+    const { root } = makeFixtureRepo();
+    gitSync(root, "checkout", "-q", "-b", "fx-config");
+    commitChange(root, "build(fx-core): add the root test configuration");
+    gitSync(root, "checkout", "-q", "dev");
+    mergeNoFf(
+      root,
+      "fx-config",
+      `merge(${FX_LEGACY}): integrate topic with root vitest configuration`,
+    );
+    gitSync(root, "branch", "-q", "-D", "fx-config");
+
+    const set = await runJson(root, ["intent", FX_LEGACY]);
+
+    const branches = [FX_LEGACY_TOPIC, FX_CORE_ONE_BRANCH, FX_CORE_TWO_BRANCH];
+    expect(okValue(set.metrics, "git.merge_commits.sync")).toBe(5);
+    expect(okValue(set.metrics, "git.merge_commits")).toBe(8);
+    expect(okValue(set.metrics, "git.branches")).toBe(branches.length);
+    expect(okValue(set.metrics, "git.branch_name_max_length")).toBe(
+      longest(branches),
+    );
+  });
+});

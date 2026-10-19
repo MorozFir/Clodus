@@ -1,8 +1,26 @@
 {
-  "amendments": [],
+  "amendments": [
+    {
+      "epoch": 2,
+      "files": [
+        "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts",
+        "integrations/specsmd/src/metrics/exec-question-metrics.test.ts",
+        "integrations/specsmd/src/metrics/intent-metrics.test.ts",
+        "integrations/specsmd/src/metrics/report/report.test.ts"
+      ],
+      "findings": [
+        "f-079deddeb0a5",
+        "f-5bcad2160796",
+        "f-c07ce01e3d2d",
+        "f-d62ad006e2f8",
+        "f-db53ff16d4bf"
+      ],
+      "kind": "extension"
+    }
+  ],
   "bolt": "process-metrics-baseline-44ef99e2",
-  "created": "2026-10-19T19:44:08.245Z",
-  "epoch": 1,
+  "created": "2026-10-19T20:49:43.346Z",
+  "epoch": 2,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -5363,9 +5381,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts": {
-      "assertions": 21,
+      "assertions": 27,
       "names_source": "runner",
-      "sha256": "179aac225018faa3eeac0501ddb7d7aeba9527d9d596de3c417522d148e6c9b5",
+      "sha256": "2230a5f8c8420465860e332a78349c0b172e9e89fc96818ec7858f689e0a18f4",
       "skip_markers": 0,
       "tests": [
         "aidlc-metrics exit codes > exits 2 with a usage message for a missing argument, an unknown option or a range without two dots",
@@ -5373,14 +5391,16 @@
         "aidlc-metrics exit codes > exits 3 naming the revision when a shallow clone misses part of the range",
         "aidlc-metrics help > exits 0 and lists the commands intent, range, report and the global option json",
         "aidlc-metrics plain output > prints one table row per metric with the values of the JSON output",
-        "aidlc-metrics read-only runs > leaves git status, refs and worktrees unchanged after intent and range runs"
+        "aidlc-metrics read-only runs > leaves git status, refs and worktrees unchanged after intent and range runs",
+        "aidlc-metrics read-only runs property > property: any intent or range run, successful or refused, leaves git status, refs and worktrees unchanged",
+        "aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout"
       ],
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/metrics/exec-question-metrics.test.ts": {
-      "assertions": 51,
+      "assertions": 53,
       "names_source": "runner",
-      "sha256": "5bf5bcdf876365177141cfa4f1f7271076a7f3f82635b6d8f5fc197757dd4ea1",
+      "sha256": "db06fcaa28f23b2a08a3493149f32d53641532cb14ca77868224801c0662da62",
       "skip_markers": 0,
       "tests": [
         "aidlc-metrics execution metrics > excludes a bolt completed before it started",
@@ -5399,7 +5419,8 @@
         "aidlc-metrics question metrics > uses a question without shown_at for the answered latency only",
         "aidlc-metrics run record metrics > counts the run records of the intent per executor and the skipped malformed lines",
         "aidlc-metrics run record metrics > ignores a run record of a bolt of another intent in the intent-level file",
-        "aidlc-metrics run record metrics > marks runs by executor unavailable without any run record file"
+        "aidlc-metrics run record metrics > marks runs by executor unavailable without any run record file",
+        "aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments"
       ],
       "unresolved_titles": 0
     },
@@ -5420,9 +5441,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/metrics/intent-metrics.test.ts": {
-      "assertions": 54,
+      "assertions": 58,
       "names_source": "runner",
-      "sha256": "1fd32375a770f6341e21e39c96cd7d7b137236cb069b490f09bfcc46876b0e21",
+      "sha256": "f45a2ec260bc63ec689e6464880f736194355913c3a303911f3dd6384e54fca7",
       "skip_markers": 0,
       "tests": [
         "aidlc-metrics git metrics edge cases > counts a branch named in several sources once",
@@ -5437,6 +5458,7 @@
         "aidlc-metrics intent git metrics > counts only the history reachable from the ref option",
         "aidlc-metrics intent git metrics > measures a legacy intent from merge subjects and work branches and marks worktrees unavailable",
         "aidlc-metrics intent git metrics > reports merge and record counts of the fixture intent as ok metrics",
+        "aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches",
         "aidlc-metrics range git metrics > attributes the merge and record counts of only the commits in the range per intent"
       ],
       "unresolved_titles": 0
@@ -5470,9 +5492,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/metrics/report/report.test.ts": {
-      "assertions": 59,
+      "assertions": 80,
       "names_source": "runner",
-      "sha256": "4e59944924c3077a5bf0b3e59bd86fd320fb1e41b2ce52dc09855af4f51245e7",
+      "sha256": "fab74191a70760425a568c52ee79cdfee54f3d41b4da3ff94299a2a70abca0f1",
       "skip_markers": 0,
       "tests": [
         "aidlc-metrics report aggregate > takes min, median and max of a numeric metric over the ok sets only",
@@ -5485,6 +5507,8 @@
         "aidlc-metrics report markdown > lists every unavailable metric as intent, metric and reason in the section Unavailable metrics",
         "aidlc-metrics report markdown > proposes one target row per NFR Process metric with the baseline aggregate and the source metric",
         "aidlc-metrics report markdown > shows n/a as aggregate and no baseline as target for a metric unavailable in every set",
+        "aidlc-metrics report proposed targets > records in baseline.json one target per NFR Process metric whose baseline is the aggregate entry of that metric",
+        "aidlc-metrics report proposed targets > shows in each proposed target row the aggregate of its source metric, a target and the metric name",
         "aidlc-metrics report refusals > exits 2 for an out path outside the repository work tree",
         "aidlc-metrics report refusals > exits 2 for an out path without the md suffix",
         "aidlc-metrics report refusals > exits 2 naming an intent passed twice",

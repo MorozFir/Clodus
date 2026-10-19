@@ -1,9 +1,12 @@
 // EN: Command line contract of `aidlc-metrics`: help, exit codes, read-only runs and the plain table.
 // RU: Контракт командной строки `aidlc-metrics`: справка, коды завершения, запуск только для чтения и обычная таблица.
 import { join } from "node:path";
+import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   FX_INTENT,
+  FX_LEGACY,
+  FX_OTHER,
   cleanupTempDirs,
   gitSync,
   makeFixtureRepo,
@@ -164,5 +167,89 @@ describe("aidlc-metrics plain output", () => {
         expect(row, metric.name).toContain(metric.reason);
       }
     }
+  });
+});
+
+describe("aidlc-metrics shallow history", () => {
+  it("exits 3 naming the shallow clone for an intent run and prints nothing on stdout", async () => {
+    // EN: Every revision resolves in a depth 1 clone, but the history behind HEAD is missing.
+    // RU: В клоне глубины 1 каждая ревизия разрешается, но история за HEAD отсутствует.
+    const { root } = makeFixtureRepo();
+    const parent = makeTempDir("aidlc-metrics-shallow-intent-");
+    gitSync(
+      parent,
+      "clone",
+      "-q",
+      "--depth",
+      "1",
+      "--branch",
+      "dev",
+      `file://${root}`,
+      "clone",
+    );
+    const clone = join(parent, "clone");
+    for (const json of [false, true]) {
+      const argv = ["intent", FX_INTENT, ...(json ? ["--json"] : [])];
+      const label = argv.join(" ");
+
+      const run = await runMetrics(clone, argv);
+
+      expect(run.code, label).toBe(3);
+      expect(run.stderr, label).toMatch(/shallow/i);
+      expect(run.stderr, label).toContain("HEAD");
+      expect(run.stdout, label).toBe("");
+    }
+  });
+});
+
+describe("aidlc-metrics read-only runs property", () => {
+  it("property: any intent or range run, successful or refused, leaves git status, refs and worktrees unchanged", async () => {
+    const { root, inceptionRecord, betaRecord, head } = makeFixtureRepo({
+      keepBoltBranches: true,
+    });
+    // EN: Known and unknown intents with an optional ref, and ranges of resolvable and unresolvable revisions.
+    // RU: Известные и неизвестные интенты с необязательным ref и диапазоны разрешимых и неразрешимых ревизий.
+    const intentArgs = fc
+      .tuple(
+        fc.constantFrom(FX_INTENT, FX_LEGACY, FX_OTHER, "fx-missing-0000ffff"),
+        fc.option(fc.constantFrom(betaRecord, head, "no-such-branch"), {
+          nil: undefined,
+        }),
+      )
+      .map(([id, ref]) => [
+        "intent",
+        id,
+        ...(ref === undefined ? [] : ["--ref", ref]),
+      ]);
+    const rangeArgs = fc
+      .tuple(
+        fc.constantFrom(
+          inceptionRecord,
+          betaRecord,
+          "HEAD~2",
+          "no-such-branch",
+        ),
+        fc.constantFrom(head, "HEAD", "no-such-branch"),
+      )
+      .map(([from, to]) => ["range", `${from}..${to}`]);
+
+    await fc.assert(
+      fc.asyncProperty(
+        fc.oneof(intentArgs, rangeArgs),
+        fc.boolean(),
+        async (args, json) => {
+          const argv = json ? [...args, "--json"] : args;
+          const before = repositoryState(root);
+
+          const run = await runMetrics(root, argv);
+
+          expect([0, 3], `${argv.join(" ")}: ${run.stderr}`).toContain(
+            run.code,
+          );
+          expect(repositoryState(root), argv.join(" ")).toEqual(before);
+        },
+      ),
+      { numRuns: 20, includeErrorInReport: true },
+    );
   });
 });

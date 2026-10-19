@@ -260,7 +260,13 @@ properties:
   - { ref: "execution-question-metrics#AC-1", test: "integrations/specsmd/src/metrics/exec/waves.test.ts::analyseWaves > property: maximum concurrency equals the largest set of intervals sharing an instant" }
   - { ref: "baseline-report#AC-7", test: "integrations/specsmd/src/metrics/report/report.test.ts::aidlc-metrics report determinism > property: two runs with any intent order and any clocks give the same baseline.json without generated_at" }
   - { ref: "execution-question-metrics#AC-8", test: "integrations/specsmd/src/metrics/questions/events.test.ts::readEventLog > property: never throws and counts exactly the unusable lines" }
-extensions: {}
+  - { ref: "git-process-metrics#AC-7", test: "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics read-only runs property > property: any intent or range run, successful or refused, leaves git status, refs and worktrees unchanged" }
+extensions:
+  "f-d62ad006e2f8": { tests: ["integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout"], epoch: 2 }
+  "f-db53ff16d4bf": { tests: ["integrations/specsmd/src/metrics/intent-metrics.test.ts::aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches"], epoch: 2 }
+  "f-5bcad2160796": { tests: ["integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics read-only runs property > property: any intent or range run, successful or refused, leaves git status, refs and worktrees unchanged"], epoch: 2 }
+  "f-c07ce01e3d2d": { tests: ["integrations/specsmd/src/metrics/report/report.test.ts::aidlc-metrics report proposed targets > shows in each proposed target row the aggregate of its source metric, a target and the metric name", "integrations/specsmd/src/metrics/report/report.test.ts::aidlc-metrics report proposed targets > records in baseline.json one target per NFR Process metric whose baseline is the aggregate entry of that metric"], epoch: 2 }
+  "f-079deddeb0a5": { tests: ["integrations/specsmd/src/metrics/exec-question-metrics.test.ts::aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments"], epoch: 2 }
 ```
 
 ## Properties
@@ -281,6 +287,13 @@ extensions: {}
   - Test: `integrations/specsmd/src/metrics/report/report.test.ts::aidlc-metrics report determinism > property: two runs with any intent order and any clocks give the same baseline.json without generated_at`
   - Generator: a non-empty shuffled subset of the three fixture intents and two clock instants in 2026-2027; 5 runs
     on one fixture repository.
+- `git-process-metrics#AC-7`: For any `intent` run (known or unknown intent, with or without `--ref`, plain or
+  `--json`) and any `range` run (resolvable or unresolvable endpoints), successful or refused, `git status
+  --porcelain`, `git for-each-ref` and `git worktree list --porcelain` SHALL be identical before and after the run.
+  - Test: `integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics read-only runs property > property: any intent or range run, successful or refused, leaves git status, refs and worktrees unchanged`
+  - Generator: one of the fixture intents or an unknown id with an optional ref (record commit, head or a missing
+    branch), or a range of two revisions from the record commits, `HEAD~2`, `HEAD` and a missing branch; plain or
+    `--json`; 20 runs on one fixture repository with the bolt branches kept. The exit code SHALL be 0 or 3.
 - `execution-question-metrics#AC-8`: For any text lines, valid or not, `readEventLog` SHALL not throw, and
   `skipped_lines` SHALL equal the number of unusable lines.
   - Test: `integrations/specsmd/src/metrics/questions/events.test.ts::readEventLog > property: never throws and counts exactly the unusable lines`
@@ -298,4 +311,17 @@ extensions: {}
 
 ## Extensions
 
-None yet.
+Fix loop round 1, lock epoch 2.
+
+- `f-d62ad006e2f8` (epoch 2): shallow clone is measured as complete (`git-process-metrics#EC-7`) -
+  `integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout`
+- `f-db53ff16d4bf` (epoch 2): placeholder `topic` of `integrate <topic> with ...` counted as a branch
+  (`git-process-metrics#AC-4`) - `integrations/specsmd/src/metrics/intent-metrics.test.ts::aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches`
+- `f-5bcad2160796` (epoch 2): no property for read-only runs over successful and refused runs
+  (`git-process-metrics#AC-7`) - `integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics read-only runs property > property: any intent or range run, successful or refused, leaves git status, refs and worktrees unchanged` - not-reproduced: passes on the current code (missing test, no
+  current defect)
+- `f-c07ce01e3d2d` (epoch 2): weak assertions on the Proposed targets rows (`baseline-report#AC-5`) -
+  `integrations/specsmd/src/metrics/report/report.test.ts::aidlc-metrics report proposed targets > shows in each proposed target row the aggregate of its source metric, a target and the metric name`; `integrations/specsmd/src/metrics/report/report.test.ts::aidlc-metrics report proposed targets > records in baseline.json one target per NFR Process metric whose baseline is the aggregate entry of that metric` - not-reproduced: both pass on the current code (weak assertion, no current defect);
+  both fail when the aggregate lookup of a target row misses its source metric
+- `f-079deddeb0a5` (epoch 2): bolt id from frontmatter escapes `memory-bank/bolts` when the run record path is built
+  - `integrations/specsmd/src/metrics/exec-question-metrics.test.ts::aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments`

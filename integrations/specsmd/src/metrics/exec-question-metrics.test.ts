@@ -455,3 +455,37 @@ describe("aidlc-metrics question metrics", () => {
     expect(okValue(set.metrics, "questions.worker_idle_s")).toBe(870);
   });
 });
+
+describe("aidlc-metrics run record paths", () => {
+  it("does not read a run record file outside memory-bank/bolts through a bolt id with parent segments", async () => {
+    // EN: Bolt document whose frontmatter id climbs from memory-bank/bolts to the root of the work tree.
+    // RU: Документ болта, идентификатор которого во frontmatter поднимается из memory-bank/bolts в корень рабочего дерева.
+    const intent = "fx-trav-0000abcd";
+    const bolt = "fx-trav-a-0000abcd";
+    const crafted = "../../outside";
+    const root = makeMinimalRepo({
+      [intentPath(intent, "requirements.md")]: requirementsMd(intent, null),
+      [boltPath(bolt)]: boltMd({ id: bolt, unit: "fx-trav", intent }),
+      [boltPath(bolt, "model-runs.jsonl")]:
+        `${runRecordLine({ bolt }, "subagent")}\n`,
+      [boltPath("fx-trav-crafted")]: boltMd({
+        id: crafted,
+        unit: "fx-trav",
+        intent,
+      }),
+      "outside/model-runs.jsonl": [
+        runRecordLine({ intent }, "orca"),
+        runRecordLine({ intent }, "orca"),
+        "not a run record",
+        "",
+      ].join("\n"),
+    });
+
+    const set = await runJson(root, ["intent", intent]);
+
+    expect(nonZero(okValue(set.metrics, "exec.runs_by_executor"))).toEqual({
+      subagent: 1,
+    });
+    expect(okValue(set.metrics, "exec.runs_skipped_lines")).toBe(0);
+  });
+});

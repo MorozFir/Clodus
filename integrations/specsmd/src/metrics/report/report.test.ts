@@ -464,3 +464,82 @@ describe("aidlc-metrics report determinism", () => {
     );
   });
 });
+
+describe("aidlc-metrics report proposed targets", () => {
+  it("shows in each proposed target row the aggregate of its source metric, a target and the metric name", async () => {
+    const { root } = makeFixtureRepo();
+
+    const run = await runMetrics(root, reportArgs(INTENTS));
+
+    expect(run.code, run.stderr).toBe(0);
+    const report = readJson(root);
+    const tables = sectionLines(readMd(root), "Proposed targets")
+      .map(cellsOf)
+      .filter((cells): cells is string[] => cells !== null);
+    // EN: Columns are found by their header, not by position.
+    // RU: Столбцы находятся по заголовку, а не по позиции.
+    const header = tables[0] ?? [];
+    const baselineColumn = header.findIndex((cell) => /baseline/i.test(cell));
+    const targetColumn = header.findIndex((cell) => /target/i.test(cell));
+    const metricColumn = header.findIndex((cell) => /metric/i.test(cell));
+    expect(baselineColumn, "baseline column").toBeGreaterThanOrEqual(0);
+    expect(targetColumn, "target column").toBeGreaterThanOrEqual(0);
+    expect(metricColumn, "metric column").toBeGreaterThanOrEqual(0);
+    const rows = tables.slice(1);
+    expect(rows).toHaveLength(TARGET_METRICS.length);
+    expect(rows.map((cells) => cells[metricColumn]).sort()).toEqual(
+      [...TARGET_METRICS].sort(),
+    );
+    for (const name of TARGET_METRICS) {
+      const cells = rows.find((item) => item[metricColumn] === name) ?? [];
+      const entry = report.aggregate.find((item) => item.name === name);
+      const available =
+        entry !== undefined &&
+        entry.sets > 0 &&
+        entry.min !== null &&
+        entry.median !== null &&
+        entry.max !== null;
+      if (name === "questions.latency_shown_s") {
+        expect(available, name).toBe(false);
+      } else {
+        expect(available, `${name} has a baseline in the fixture`).toBe(true);
+      }
+      if (available) {
+        expect(cells[baselineColumn], name).toContain(
+          `${String(entry.min)} / ${String(entry.median)} / ${String(entry.max)}`,
+        );
+        expect(cells[targetColumn], name).not.toBe("");
+        expect(cells[targetColumn], name).not.toBe("no baseline");
+        expect(cells[targetColumn], name).not.toBe("n/a");
+      } else {
+        expect(cells[baselineColumn], name).toBe("n/a");
+        expect(cells[targetColumn], name).toBe("no baseline");
+      }
+    }
+  });
+
+  it("records in baseline.json one target per NFR Process metric whose baseline is the aggregate entry of that metric", async () => {
+    const { root } = makeFixtureRepo();
+
+    const run = await runMetrics(root, reportArgs(INTENTS));
+
+    expect(run.code, run.stderr).toBe(0);
+    const report = readJson(root);
+    expect(report.targets.map((target) => target.metric).sort()).toEqual(
+      [...TARGET_METRICS].sort(),
+    );
+    for (const target of report.targets) {
+      const entry = report.aggregate.find(
+        (item) => item.name === target.metric,
+      );
+      expect(target.requirement, target.metric).not.toBe("");
+      if (entry !== undefined && entry.sets > 0) {
+        expect(target.baseline, target.metric).toEqual(entry);
+        expect(target.target, target.metric).not.toBe("no baseline");
+      } else {
+        expect(target.baseline, target.metric).toBeNull();
+        expect(target.target, target.metric).toBe("no baseline");
+      }
+    }
+  });
+});
