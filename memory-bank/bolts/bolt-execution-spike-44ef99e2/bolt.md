@@ -3,16 +3,19 @@ id: bolt-execution-spike-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: spike-bolt
-status: planned
+status: in-progress
 stories:
   - subagent-backend-capabilities
   - orca-backend-capabilities
   - backend-decision-rules
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-19T18:32:00Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: document
+stages_completed:
+  - name: explore
+    completed: 2026-10-19T19:06:06Z
+    artifact: spike-exploration.md
 requires_bolts: []
 enables_bolts:
   - bolt-execution-runner-44ef99e2
@@ -36,6 +39,12 @@ models:
     rationale: score 10 (1+3+3+3) -> high
     override_reason: null
   pin: null
+git:
+  provider: orca
+  branch: feature/parallelisation--construction--bolt-execution-spike--parallelisation-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-bolt-execution-spike-parallelisation-44ef99e2
+  base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
+  integrated_commit: null
 ---
 
 # Bolt: bolt-execution-spike-44ef99e2
