@@ -3,17 +3,20 @@ id: human-interface-autonomy-44ef99e2
 unit: human-interface
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - autonomy-level-setting
   - decision-kind-rules
   - decision-record
   - worker-human-only-guard
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-19T18:33:07Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-19T18:38:21Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts:
   - human-interface-questions-44ef99e2
@@ -33,6 +36,29 @@ owned_paths:
   - integrations/specsmd/src/hook/bash-rules-autonomy*.test.ts
   - memory-bank/autonomy.yaml
   - integrations/specsmd/testdata/human-interface-autonomy-44ef99e2/**
+  # EN: Extension approved at CP-A (2026-10-19): gate decision records and hook environment.
+  - integrations/specsmd/src/hook/types.ts
+  - integrations/specsmd/src/hook/pre-tool-use.ts
+  - integrations/specsmd/src/hook/hook-cli.ts
+  - integrations/specsmd/src/gate/loop/gate-cli.ts
+  - integrations/specsmd/src/gate/loop/commands-lifecycle.ts
+  - integrations/specsmd/src/gate/loop/commands-control.ts
+  - integrations/specsmd/src/gate/loop/commands-budget.ts
+  - integrations/specsmd/src/gate/loop/commands-conflict.ts
+  - integrations/specsmd/src/gate/loop/conflicts.ts
+  - integrations/specsmd/src/gate/loop/commands-gates.ts
+  - integrations/specsmd/src/gate/loop/types.ts
+  - integrations/specsmd/src/gate/loop/state.ts
+  - integrations/specsmd/src/gate/loop/context.ts
+  - integrations/specsmd/src/gate/loop/report.ts
+  - integrations/specsmd/src/gate/ledger/types.ts
+  - integrations/specsmd/src/gate/ledger/ledger.ts
+  - integrations/specsmd/src/gate/ledger/validate.ts
+  - integrations/specsmd/src/schema/loop-state.schema.json
+  - integrations/specsmd/src/schema/ledger.schema.json
+  - integrations/specsmd/src/schema/gate-report.schema.json
+  - integrations/specsmd/src/gate/loop/commands-decision-record*.test.ts
+  - integrations/specsmd/src/gate/loop/commands-budget.test.ts
 models:
   complexity:
     level: high
@@ -44,6 +70,20 @@ models:
     rationale: score 8 (2+2+2+2), risk public-interface, security -> high
     override_reason: null
   pin: null
+verification:
+  loop:
+    max_rounds: 4
+    max_extra_rounds: 1
+  stub_files:
+    - integrations/specsmd/src/autonomy/**
+    - integrations/specsmd/src/hook/pre-tool-use.ts
+    - integrations/specsmd/src/hook/bash-rules.ts
+git:
+  provider: orca
+  branch: feature/parallelisation--construction--human-interface-autonomy--parallelisation-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2
+  base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
+  integrated_commit: null
 ---
 
 # Bolt: human-interface-autonomy-44ef99e2

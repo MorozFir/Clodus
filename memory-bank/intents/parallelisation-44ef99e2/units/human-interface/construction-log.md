@@ -1,0 +1,36 @@
+---
+unit: human-interface
+intent: parallelisation-44ef99e2
+created: 2026-10-19T18:33:07Z
+last_updated: 2026-10-19T18:38:21Z
+---
+
+# Construction Log: human-interface
+
+## Original Plan
+
+**From Inception**: 2 bolts planned
+**Planned Date**: 2026-10-19
+
+| Bolt ID | Stories | Type |
+|---------|---------|------|
+| human-interface-autonomy-44ef99e2 | autonomy-level-setting, decision-kind-rules, decision-record, worker-human-only-guard | tdd-verified-construction-bolt |
+| human-interface-questions-44ef99e2 | question-event-log, coordinator-inbox, orca-question-bridge, subagent-needs-decision, pending-question-notification | tdd-verified-construction-bolt |
+
+## Replanning History
+
+| Date | Action | Change | Reason | Approved |
+|------|--------|--------|--------|----------|
+
+## Execution History
+
+| Date | Bolt | Event | Details |
+|------|------|-------|---------|
+| 2026-10-19T18:33:07Z | human-interface-autonomy-44ef99e2 | started | Stage 1: plan |
+| 2026-10-19T18:38:21Z | human-interface-autonomy-44ef99e2 | stage-complete | plan → test (CP-A approved, owned_paths extended) |
+
+## Git events
+
+| Timestamp | Event | Branch | Worktree | Commit |
+|-----------|-------|--------|----------|--------|
+| 2026-10-19T18:29:15Z | branch-created | feature/parallelisation--construction--human-interface-autonomy--parallelisation-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2 | 45337f11eda9ad6883c08e1daa1cbf100577d792 |
