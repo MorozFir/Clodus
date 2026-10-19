@@ -3,17 +3,20 @@ id: git-model-integration-44ef99e2
 unit: git-model
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - single-merge-integration
   - integration-state-from-git
   - upstream-sync-policy
   - integration-conflict-on-topic
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-19T22:22:13Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-19T22:26:32Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - git-model-branches-44ef99e2
 enables_bolts:
@@ -36,6 +39,16 @@ owned_paths:
   - integrations/specsmd/src/git/cli.ts
   - integrations/specsmd/src/git/state/**
   - integrations/specsmd/testdata/git-model-integration-44ef99e2/**
+  - integrations/specsmd/src/git/rules/branch-names.ts
+  - integrations/specsmd/src/git/ids/check.ts
+  - integrations/specsmd/src/git/messages/templates.ts
+  - integrations/specsmd/src/hook/git-rules.ts
+  - integrations/specsmd/src/git/commands/commit-files.ts
+  - integrations/specsmd/src/git/commands/topic-file.ts
+  - integrations/specsmd/src/git/**/*.test.ts
+  - integrations/specsmd/src/git/test-helpers.ts
+  - integrations/specsmd/src/hook/git-*.test.ts
+  - integrations/specsmd/test/**
 models:
   complexity:
     level: high
@@ -46,6 +59,12 @@ models:
     rationale: score 9 (3+2+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/git-model-integration-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-git-model-integration-44ef99e2
+  base_commit: 86e190751b6c0f648c440e350f9501b820452fcb
 ---
 
 # Bolt: git-model-integration-44ef99e2
