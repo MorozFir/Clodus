@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-dd5044302d9f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:249-252",
+      "note": "every --no-merged ref whose classification is not kind work with this intent is skipped, so bolt/<id> refs never produce a branch failure"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/branch-names.ts:130-138",
+      "note": "bolt/<id> is classified as kind bolt with only a bolt property, no intent"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:618-630",
+      "note": "isolated bolt start now creates bolt/<bolt-id> instead of a work branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:376-377",
+      "note": "at base_commit 45337f1 bolt start built a construction work branch, which the same finish check (base checks.ts:290-291) did report when unmerged"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/integration-state-from-git.md:46-48",
+      "note": "target behavior checks the branches recorded in git.branch of the intent's bolt.md files, which includes bolt/<id>"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether intent finish still reports an unmerged branch of an isolated bolt now that such bolts use bolt/<bolt-id>. checkWorkBranches skips every ref not classified as kind work with this intent (checks.ts:250), classifyBranchName returns kind bolt without an intent for bolt/<id> (branch-names.ts:130-138), and startIsolated now creates exactly that branch (start.ts:622), whereas at base_commit bolt start created a construction work branch that this check covered. The bolt therefore introduced a gap where unmerged isolated-bolt work passes intent finish, at the reported low severity since integrate normally removes the branch."
+}

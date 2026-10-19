@@ -1,0 +1,1188 @@
+{
+  "bolt": "git-model-branches-44ef99e2",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "0336f767e73290fd0f801eb4acfa4bc315abde358449d9611b1a3ae4816ad2a7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "334c38e7af3f",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-0336f767e732",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The plan keeps isolated bolts integrable by the current integrate path (recorded bolt/<bolt-id> accepted, fallback to an existing bolt/<bolt-id>), but every integrate test still uses the old work branch name, so neither new branch in resolveWorkBranch/assertOwnWorkBranch is observed by an assertion.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "integrate-resolve accepts the recorded bolt/<bolt-id> so isolated bolts stay integrable",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:109-111",
+            "role": "spec"
+          },
+          {
+            "note": "fallback to an existing bolt/<bolt-id>, untested",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:298-303",
+            "role": "missing-guard"
+          },
+          {
+            "note": "integrate fixtures use WORK_BRANCH of the old form",
+            "ref": "integrations/specsmd/src/git/test-helpers.ts:303",
+            "role": "test"
+          }
+        ],
+        "impact": "If the bolt/<bolt-id> acceptance regresses, worker bolts started with --isolated (the coordinator procedure after this bolt) can no longer be integrated until git-model-integration, and no test fails. The green report shows 7 of 10 changed lines of integrate-resolve.ts covered.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 234,
+          "line_start": 232,
+          "snippet": "if (target.kind === \"bolt\" && recorded === `bolt/${target.id}`) {",
+          "symbol": "assertOwnWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an integrate test for a bolt started with --isolated, both with the record in the topic tree and with the record only in the bolt worktree.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"integrate merges an isolated bolt/<bolt-id> into the topic branch\", async () => {\n  const env = makeTopicEnv();\n  expect((await runGitCli(env.topicDir, [\"bolt\", \"start\", PLANNED_BOLT, \"--isolated\"], {}, env.deps)).code).toBe(0);\n  const wt = join(env.root, `bolt-${PLANNED_BOLT}`);\n  writeFiles(wt, { \"src/a.ts\": \"export const a = 1;\\n\" });\n  commitAll(wt, \"feat(core): a\");\n  const run = await runGitCli(env.topicDir, [\"integrate\", \"--intent\", INTENT_ID, \"--bolt\", PLANNED_BOLT], {}, env.deps);\n  expect(run.code, run.err).toBe(0);\n  expect(hasBranch(env.repo, `bolt/${PLANNED_BOLT}`)).toBe(false);\n  expect(gitSync(env.topicDir, \"ls-files\", \"src/a.ts\")).toBe(\"src/a.ts\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Integration of an isolated bolt/<bolt-id> branch is untested",
+        "trigger": "Start a bolt with bolt start --isolated, commit on bolt/<bolt-id>, run aidlc-git integrate --intent <id> --bolt <bolt-id> from the topic worktree."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "git-model-integration-44ef99e2: integrate test for a bolt started with --isolated (record in topic tree and in bolt worktree only)",
+        "kind": "deferred",
+        "rationale": "Integration of isolated bolt branches is the scope of single-merge-integration",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0336f767e732.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "17ef6e6127d17c4464401eed5c35eb7786594b1a7ce3a413a8bb3d2abef98404",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "388157bd0d53",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-17ef6e6127d1",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "When the checked-out branch is protected (dev or main), commit --stage inception|operations is refused by the protected-branch check before the topic branch is resolved, and the message does not name the recorded topic branch.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "a checked-out branch that is not the recorded topic_branch -> exit 3 naming the topic branch",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:62",
+            "role": "spec"
+          },
+          {
+            "note": "protected check runs before resolveTarget and does not include target.recorded",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:306-311",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the non-protected path names the recorded topic branch",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:315-318",
+            "role": "sink"
+          },
+          {
+            "note": "the test uses feature/side, never a protected branch",
+            "ref": "integrations/specsmd/src/git/commands/commit-topic.test.ts:153",
+            "role": "test"
+          }
+        ],
+        "impact": "Observed: exit 3 with 'branch dev is protected; commit on the branch recorded for the stage'. Expected per the criterion: exit 3 naming the topic branch feature/x. Nothing is committed, so only the guidance is missing; the user has to look up the topic branch.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit.ts",
+          "line_end": 310,
+          "line_start": 306,
+          "snippet": "`branch ${branch} is protected; commit on the branch recorded for the stage`,",
+          "symbol": "runCommit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the refusal on a protected branch name the recorded topic branch of the intent when it can be read (for example resolve the target before the protected check, or include the recorded branch in that message).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"remove-stage-branches#AC-5 commit --stage inception on dev exits 3 naming the topic branch\", async () => {\n  const env = makeTopicEnv();\n  const requirements = readFileSync(join(env.topicDir, `${INTENT_DIR}/requirements.md`), \"utf8\");\n  gitSync(env.topicDir, \"checkout\", \"-q\", \"-B\", \"dev\", \"origin/dev\");\n  writeFiles(env.topicDir, { [`${INTENT_DIR}/requirements.md`]: requirements, [`${INTENT_DIR}/inception-log.md`]: \"# Log\\n\" });\n  const run = await stageCommit(env, \"inception\");\n  expect(run.code, run.err).toBe(3);\n  expect(run.err).toContain(TOPIC_X);\n});"
+        },
+        "rule": "remove-stage-branches#AC-5",
+        "severity": "low",
+        "spec_ref": "remove-stage-branches#AC-5",
+        "title": "Stage commit on a protected branch does not name the topic branch",
+        "trigger": "Work tree on dev holding memory-bank/intents/<id>/requirements.md with topic_branch feature/x and a change in the intent directory; run aidlc-git commit --intent <id> --stage inception --summary x."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-17ef6e6127d1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "3903007f906723e2922a6d611381cc199656ab1234f6d7109f2e0832374cd58d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "64fb5c02651b",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:11Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-3903007f9067",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "Without --target, intent start records target_branch main for a hotfix/<name> topic, while configurable-target-branch#AC-1/AC-2 say the recorded target is the project target_branch (dev by default); no criterion asks for the hotfix rule and no test observes it.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "AC-1: recorded target_branch is dev without target_branch/base_branch",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:42",
+            "role": "spec"
+          },
+          {
+            "note": "decision recorded by the implementer: hotfix topics record main",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-03-implementation-notes.md:77-78",
+            "role": "spec"
+          },
+          {
+            "note": "EC-2 test creates hotfix/urgent but does not assert its target_branch",
+            "ref": "integrations/specsmd/src/git/commands/start-intent.test.ts:273",
+            "role": "test"
+          }
+        ],
+        "impact": "The intent block records target_branch main, so pr prepare and intent finish compute the range against origin/main and name main as the MR/PR target. This matches the old topic start base and the hotfix -> main rule of CLAUDE.md, but diverges from the criteria text; a regression of either behaviour would go unnoticed because no test covers it.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 134,
+          "line_start": 130,
+          "snippet": "(classifyBranchName(topic, config).kind === \"hotfix\"",
+          "symbol": "resolveTarget"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner confirm whether a hotfix intent defaults to main; then record the rule in configurable-target-branch and add a test that asserts the recorded target of a hotfix topic.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"hotfix topic target\", async () => {\n  const { repo } = intentRepo({ branch: \"main\" });\n  const run = await intentStart(repo, [\"--type\", \"hotfix\", \"--name\", \"urgent\"]);\n  expect(run.code, run.err).toBe(0);\n  // decided value: \"main\" (current code) or \"dev\" (criteria text)\n  expect(blockOf(repo)[\"target_branch\"]).toBe(\"main\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "configurable-target-branch#AC-1",
+        "title": "Hotfix topic records main as target instead of the project target_branch",
+        "trigger": "On main run aidlc-git intent start --intent x-1234abcd --type hotfix --name urgent with git.yaml lacking target_branch, or adopt an existing hotfix/urgent branch."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Gitflow hotfix topics merge into main; matches the base recorded by the previous topic start; configurable-target-branch keeps hotfix semantics",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3903007f9067.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "422ce6813629d5afb9f10de9e756008f3819d5cb5914a8c1086c1c6941a2f518",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d7b8cecdd158",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-422ce6813629",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "When requirements.md already records topic_branch equal to the current branch, intentStart returns already_started with exit 0 before --target is looked at, so a requested target that differs from the recorded target_branch is dropped without a warning or refusal.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: `if (args.target !== undefined && args.target !== filled(recorded?.[\"target_branch\"])) { throw new RefusalError(`intent ${intent} is already started with target ${filled(recorded?.[\"target_branch\"]) ?? \"(project default)\"}; --target ${args.target} is not applied`); }`",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:196-214",
+            "role": "missing-guard"
+          },
+          {
+            "note": "--target is validated and then not used on the already-started path",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:294-296",
+            "role": "source"
+          }
+        ],
+        "impact": "A coordinator that uses a repeated intent start to set or correct the delivery target believes it succeeded; the MR/PR is later prepared against the old target. Low because the JSON result does carry target_branch; raised if callers read only the exit code.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 214,
+          "line_start": 196,
+          "snippet": "if (recordedTopic !== undefined) {",
+          "symbol": "intentStart"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether a differing --target on a started intent is refused (exit 3 naming the recorded target) or applied; in either case do not report a silent exit-0 success.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a repeated intent start with a different --target is not reported as plain success\", async () => {\n  const env = makeTopicEnv();\n  const file = join(env.topicDir, \"memory-bank/intents\", INTENT_ID, \"requirements.md\");\n  const before = readFileSync(file);\n  const run = await runGitCli(env.topicDir, [\"intent\", \"start\", \"--intent\", INTENT_ID, \"--target\", \"main\"], {}, env.deps);\n  expect(readFileSync(file)).toEqual(before);\n  expect(run.code).toBe(3); // or: a warning naming the ignored --target, per decision\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "intent-start-on-current-branch#AC-7",
+        "title": "intent start on a started intent ignores --target and reports success",
+        "trigger": "Intent x-1234abcd started on feature/x with target_branch dev; `aidlc-git intent start --intent x-1234abcd --target main` on feature/x exits 0 with text 'intent x-1234abcd already started on topic branch feature/x'; the block keeps target_branch dev and pr prepare later targets dev."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-422ce6813629.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "55f32264e34a061dedbec7c2d8602d0bb3d5fd1b221cc8f8a7704e9644118a15",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d8b6d03e4180",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-55f32264e34a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "assertSessionPossible enumerates other bolts through listIntentBolts, which swallows every read error (frontmatter parse error, non-kebab unit, owned_paths not a list, EACCES), so an active session bolt whose bolt.md became invalid is silently ignored and a second session bolt starts on the same topic branch.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "catch {} drops any record readBoltRecord refuses; designed for commit path selection, where failing open is harmless",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:199-206",
+            "role": "source"
+          },
+          {
+            "note": "owned_paths that is not a list of strings makes readBoltRecord throw",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:159-166",
+            "role": "source"
+          },
+          {
+            "note": "guard: scan memory-bank/bolts/* directly and treat a record that cannot be read as blocking: `try { record = await readBoltRecord(root, other); } catch (error) { throw new RefusalError(`bolt ${other}: cannot decide whether it is an active session bolt (${formatError(error)}); start ${bolt.id} with --isolated or fix the record`, { cause: error }); }`",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:555-569",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Two session bolts share one work tree and one base, so their stage commits and gate change sets mix (session-bolt-on-topic#AC-5 is bypassed). Needs a malformed record, so the trigger is uncommon; raised to medium if bolt.md is routinely edited by agents mid-bolt.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 569,
+          "line_start": 555,
+          "snippet": "for (const other of await listIntentBolts(root, bolt.intent)) {",
+          "symbol": "assertSessionPossible"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the exclusivity check fail closed: a bolt record of the intent that cannot be read must refuse the session start (or name the record) instead of being skipped.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a malformed active session record still blocks a second session bolt\", async () => {\n  const env = makeTopicEnv();\n  const first = await runGitCli(env.topicDir, [\"bolt\", \"start\", OTHER_BOLT], {}, env.deps);\n  expect(first.code, first.err).toBe(0);\n  const file = join(env.topicDir, boltFileOf(OTHER_BOLT));\n  writeFileSync(file, readFileSync(file, \"utf8\").replace(/^status: .*$/m, \"status: in-progress\\nowned_paths: src/**\"));\n  const second = await runGitCli(env.topicDir, [\"bolt\", \"start\", PLANNED_BOLT], {}, env.deps);\n  expect(second.code).toBe(3);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "session-bolt-on-topic#AC-5",
+        "title": "Session-bolt exclusivity check skips unreadable bolt records",
+        "trigger": "Session bolt core-other-1a2b3c4d is active (git.branch = feature/x, status in-progress) and its bolt.md is edited during the bolt so that `owned_paths: src/**` is a scalar; `aidlc-git bolt start core-naming-1a2b3c4d` without --isolated in the topic worktree exits 0 instead of 3."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-55f32264e34a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5e3d88dd104356b6deb683153ba4fbebe183769f257a16e8f6956dc4ff32200f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "521bcea97898",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:14Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5e3d88dd1043",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "topicEntry used to compare the topic branch with `<remote>/<block.base_branch>` and now reads only `target_branch`, so an intent started by the old topic start (which recorded base_branch: main for hotfix topics) is compared with the project target instead.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: `value(block, \"target_branch\") ?? value(block, \"base_branch\") ?? collected.config.target_branch`, matching the base_branch alias the config already accepts",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:253",
+            "role": "missing-guard"
+          },
+          {
+            "note": "base_branch is kept as an alias of target_branch at the config level, but not at the block level",
+            "ref": "integrations/specsmd/src/git/config/config.ts:237-247",
+            "role": "spec"
+          },
+          {
+            "note": "intentTarget has the same block-level gap; before the change topic-file used the project base, so this part predates the change",
+            "ref": "integrations/specsmd/src/git/commands/topic-file.ts:96-103",
+            "role": "source"
+          }
+        ],
+        "impact": "Status shows a wrong merge state for in-flight hotfix intents created by the previous build; nothing is written or delivered from it. Low; topic-file (pr prepare / intent finish) used the project base before the change as well, so only status regresses.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 253,
+          "line_start": 253,
+          "snippet": "const base = `${collected.config.remote}/${value(block, \"target_branch\") ?? collected.config.target_branch}`;",
+          "symbol": "topicEntry"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the v1 block key base_branch as the fallback for target_branch wherever the block's target is resolved (status and intentTarget).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"status reads the v1 base_branch of an old intent block\", async () => {\n  // intent block {topic_branch: hotfix/z, base_branch: main, topic_worktree: <repo>}; hotfix/z merged into origin/main with a merge commit\n  const run = await runGitCli(repo, [\"status\", \"--json\"], {}, deps);\n  expect(topicOf(run, INTENT_ID).state).toBe(\"integrated\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "configurable-target-branch#AC-6",
+        "title": "status ignores the recorded base_branch of v1 intent blocks",
+        "trigger": "An intent started before the change on hotfix/z has the v1 block `base_branch: main`; after hotfix/z is merged into origin/main, `aidlc-git status` compares it with origin/dev and reports the topic as unmerged."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "git-model-migration-44ef99e2: read v1 base_branch as target_branch fallback or migrate blocks before status compares",
+        "kind": "deferred",
+        "rationale": "v1 base_branch blocks are migrated to target_branch by git-block-migration; affects only old hotfix intents until then",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5e3d88dd1043.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "69a49d4b5915bd75b9f33f6c17aed9d0aa2cd4dc1055eab6723687037438e8c3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9636a983132d",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-69a49d4b5915",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "assertNotStarted checks only the recorded branches and bolt/<bolt-id>, so the old work branch <topic>--construction--<segment>--<intent> that the previous bolt start checked is no longer a 'started' signal, and a bolt in flight under the old model can be started a second time.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "records come only from the topic tip and the current tree; an old-model bolt's block is in its own worktree",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:500-503",
+            "role": "source"
+          },
+          {
+            "note": "add the old name next to bolt/<id>: `try { const legacy = buildBranchName({ topic: bolt.topic, stage: \"construction\", intent: bolt.intent, bolt: bolt.id }, environment.config); if (!candidates.has(legacy)) { candidates.set(legacy, undefined); } } catch { /* topic not buildable or name too long: no old branch can exist */ }`",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:519-522",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the old work branch name stays a live form for integrate (buildBranchName fallback), so the bolt is still considered owned by that branch",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:304-315",
+            "role": "spec"
+          },
+          {
+            "note": "id check still treats the old work branch as taking the bolt id; bolt start no longer does",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:195-210",
+            "role": "spec"
+          }
+        ],
+        "impact": "During the migration (vc-01-plan.md, Constraints: bolts of this intent still run on old work branches) a coordinator that restarts an in-flight bolt gets two branches/worktrees or a session record for the same bolt; work diverges and one of them has to be discarded by hand. Raised to high if the coordinator restarts bolts automatically after the upgrade; lowered to low if no old-form bolt is in flight when the build is integrated.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 531,
+          "line_start": 519,
+          "snippet": "const isolated = `bolt/${bolt.id}`;",
+          "symbol": "assertNotStarted"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the old work branch name of the bolt among the 'already started' candidates while old-model branches are supported, built from the ids as integrate-resolve and id check already do.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"bolt start refuses a bolt whose old work branch exists\", async () => {\n  const env = makeTopicEnv();\n  const legacy = `${TOPIC_X}--construction--core-naming--${INTENT_ID}`;\n  gitSync(env.repo, \"branch\", legacy, TOPIC_X);\n  const before = headsAndWorktrees(env.repo);\n  for (const args of [[\"--isolated\"], []]) {\n    const run = await runGitCli(env.topicDir, [\"bolt\", \"start\", PLANNED_BOLT, ...args], {}, env.deps);\n    expect(run.code, run.err).toBe(3);\n    expect(run.err).toMatch(/already started/i);\n    expect(run.err).toContain(legacy);\n  }\n  expect(headsAndWorktrees(env.repo)).toEqual(before);\n  expect(porcelain(env.topicDir)).toBe(\"\");\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "short-bolt-branches#AC-4",
+        "title": "bolt start no longer refuses a bolt already started on its old work branch",
+        "trigger": "Bolt core-naming-1a2b3c4d of intent alpha-1a2b3c4d was started by the previous aidlc-git: branch feature/x--construction--core-naming--alpha-1a2b3c4d exists and its git block lives only in that worktree (not at the topic tip, not in the topic tree). In the topic worktree, `aidlc-git bolt start core-naming-1a2b3c4d --isolated` creates bolt/core-naming-1a2b3c4d and a second worktree; without --isolated it writes a session block into the topic bolt.md. Before the change both runs exited 3 'already started'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-69a49d4b5915.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "97aabbf448b4b4ccce1a8ea81dba90e9a07184f346c4d43b99b553b381173e49",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3c793cb689af",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:15Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-97aabbf448b4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "The topic branch is created and checked out with `git switch -c` before writeGitBlock; if the write then fails, the command errors with the branch already created and HEAD moved, and the same command line cannot be rerun.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "branch creation and checkout happen first",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:244-252",
+            "role": "source"
+          },
+          {
+            "note": "guard: write the block before `git switch -c` (the switch carries the modified work tree), or on a write error run `git switch <previous>` and `git branch -D <topic>` before rethrowing: `try { await writeGitBlock(...); } catch (error) { await defaultGitRun([\"switch\", current], { cwd: root }); await defaultGitRun([\"branch\", \"-D\", topic], { cwd: root }); throw error; }`",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:253-262",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the rerun with the same options is refused with exit 2 on the now-current topic branch",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:180-184",
+            "role": "source"
+          }
+        ],
+        "impact": "The operator is left on a half-started topic branch and has to know to rerun without --type/--name; the refused-invocation property in vc-01-plan.md (refs unchanged) does not hold for this failure. Low because the trigger is an I/O failure.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 262,
+          "line_start": 244,
+          "snippet": "const switched = await defaultGitRun([\"switch\", \"-c\", topic], {",
+          "symbol": "intentStart"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make branch creation and the block write one step from the caller's view: either write first and switch after, or undo the switch and branch when the write fails.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a failed block write after branch creation leaves refs unchanged\", async () => {\n  // repo on dev; make memory-bank/intents/<id> a read-only directory\n  chmodSync(intentDir, 0o500);\n  const before = headsAndWorktrees(repo);\n  const run = await runGitCli(repo, [\"intent\", \"start\", \"--intent\", INTENT_ID, \"--type\", \"feature\", \"--name\", \"y\"], {}, deps);\n  expect(run.code).not.toBe(0);\n  expect(headsAndWorktrees(repo)).toEqual(before);\n  expect(gitSync(repo, \"symbolic-ref\", \"--short\", \"HEAD\")).toBe(\"dev\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "intent-start-on-current-branch#AC-2",
+        "title": "intent start leaves the new topic branch checked out when the block write fails",
+        "trigger": "On dev, `aidlc-git intent start --intent x-1234abcd --type feature --name y` where memory-bank/intents/x-1234abcd is not writable (EACCES) or the disk is full: feature/y exists and is checked out, no block is written; rerunning the identical command exits 2 ('--type and --name apply only on a protected branch')."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Recoverable: rerunning intent start without --type/--name on the created branch adopts it and writes the block",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-97aabbf448b4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9b00f85f831a551693d8baec8c04d9bde9490ef6adbff9714199e4ceb8d3a028",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c31c1f2e0cd0",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9b00f85f831a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "A target_branch that passes the config regex but is not a valid git ref name (for example dev.lock, de..v, dev/) is only rejected with exit 7 by commands that call openEnvironment; aidlc-git status and aidlc-git id check load the config through loadGitConfig alone and run on with the invalid name.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "both keys with different values or a target_branch that is not a valid ref name -> the command exits 7 naming the key, for any command that loads the config",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:48",
+            "role": "spec"
+          },
+          {
+            "note": "REF_NAME regex accepts '..', a trailing '/' and a '.lock' suffix",
+            "ref": "integrations/specsmd/src/git/config/config.ts:228-231",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the git-level check assertConfigRefName runs only inside openEnvironment",
+            "ref": "integrations/specsmd/src/git/commands/start-context.ts:57",
+            "role": "missing-guard"
+          },
+          {
+            "note": "status loads the config without assertConfigRefName",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:485",
+            "role": "sink"
+          },
+          {
+            "note": "id check loads the config without assertConfigRefName",
+            "ref": "integrations/specsmd/src/git/cli.ts:86",
+            "role": "sink"
+          },
+          {
+            "note": "invalid name becomes origin/dev.lock and only yields an incomplete warning",
+            "ref": "integrations/specsmd/src/git/ids/check.ts:346-355",
+            "role": "sink"
+          },
+          {
+            "note": "the git-refused names are only exercised through bolt start",
+            "ref": "integrations/specsmd/src/git/config/config-target.test.ts:100",
+            "role": "test"
+          }
+        ],
+        "impact": "Observed: status exits 0 and reports the topic state as unknown with a warning about origin/dev.lock; id check reports 'base branch origin/dev.lock is not available locally' and exits as incomplete instead of naming the key with exit 7. Expected per the criterion: the command exits 7 naming target_branch. The misconfiguration is reported late or not at all for read-only commands; it would be higher if id check returned free for a taken id.",
+        "location": {
+          "file": "integrations/specsmd/src/git/config/config.ts",
+          "line_end": 238,
+          "line_start": 238,
+          "snippet": "const target = pickString(raw, \"target_branch\", \"\", issues, \"\", REF_NAME);",
+          "symbol": "pickTargetBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate target_branch (and the alias) as a git ref name for every command that loads the configuration, for example by applying the check-ref-format rules in the config loader or in a shared load step used by status and id check, so the refusal is exit 7 naming the key everywhere.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([\n  { label: \"status\", argv: [\"status\", \"--intent\", INTENT_ID] },\n  { label: \"id check\", argv: [\"id\", \"check\", \"--kind\", \"intent\", \"--id\", INTENT_ID, \"--no-fetch\"] },\n])(\"configurable-target-branch#AC-7 a target_branch that git refuses makes $label exit 7 naming the key\", async ({ argv }) => {\n  const env = makeTopicEnv({ configExtra: ['target_branch: \"dev.lock\"'] });\n  const run = await runGitCli(env.topicDir, argv, {}, env.deps);\n  expect(run.code, run.err).toBe(7);\n  expect(run.err).toContain(\"target_branch\");\n});"
+        },
+        "rule": "configurable-target-branch#AC-7",
+        "severity": "medium",
+        "spec_ref": "configurable-target-branch#AC-7",
+        "title": "target_branch that git refuses is not exit 7 in status and id check",
+        "trigger": "memory-bank/git.yaml with target_branch: \"dev.lock\"; run aidlc-git status --intent <id> and aidlc-git id check --kind intent --id <id> --no-fetch."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9b00f85f831a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "dd5044302d9faf7032050b46283e7299357bf00d1fd1837020179e698e25581c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fa0cc7d35f02",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:17:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:14Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-dd5044302d9f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "checkWorkBranches reports only branches classified as kind work; the new kind bolt is an implicit branch that is skipped, so an unmerged bolt/<bolt-id> branch of the intent passes intent finish while the same state on an old work branch fails it.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "new kind bolt carries no intent, so the intent filter can never match it",
+            "ref": "integrations/specsmd/src/git/rules/branch-names.ts:130-138",
+            "role": "source"
+          },
+          {
+            "note": "guard (ids built, not parsed): collect the bolt ids of the intent in checkBoltRecords and also flag `short === `bolt/${id}`` for each of them in the --no-merged listing",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:249-252",
+            "role": "missing-guard"
+          },
+          {
+            "note": "status already builds bolt/<id> from known ids; finish does not",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:282-289",
+            "role": "spec"
+          }
+        ],
+        "impact": "Work committed on a bolt branch after integration is silently left out of the MR/PR. Low because integrate normally deletes the branch; raised if bolt_integration: pr leaves remote bolt branches in place.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 252,
+          "line_start": 249,
+          "snippet": "if (ref === \"\" || found.kind !== \"work\" || found.intent !== input.intent) {",
+          "symbol": "checkWorkBranches"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Cover bolt/<bolt-id> branches of the intent's bolts in the unmerged-branch check, building the names from the bolt ids.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"intent finish reports an unmerged bolt/<id> branch of the intent\", async () => {\n  // topic env with PLANNED_BOLT complete and integrated at HEAD\n  gitSync(env.repo, \"branch\", `bolt/${PLANNED_BOLT}`, TOPIC_X);\n  // add one commit on bolt/<id> through a temporary worktree\n  const run = await runGitCli(env.topicDir, [\"intent\", \"finish\", INTENT_ID, \"--no-fetch\"], {}, env.deps);\n  expect(run.code).toBe(3);\n  expect(run.err).toContain(`bolt/${PLANNED_BOLT}`);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "intent finish does not report unmerged bolt/<bolt-id> branches",
+        "trigger": "Isolated bolt core-naming-1a2b3c4d is integrated (integrated_commit recorded and contained in HEAD, status complete), then a follow-up commit lands on bolt/core-naming-1a2b3c4d or origin/bolt/core-naming-1a2b3c4d and is never merged; `aidlc-git intent finish alpha-1a2b3c4d --no-fetch` reports no branch failure."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "git-model-integration-44ef99e2: intent finish reports unmerged bolt/<bolt-id> branches of the intent",
+        "kind": "deferred",
+        "rationale": "Unmerged bolt/<bolt-id> checks in intent finish are the scope of integration-state-from-git",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-dd5044302d9f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ee95ee95786e44fee893cc245b2dc6be8c3e72a4e44f60faa0648da038296c3b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f3d75fc36b83",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:16Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ee95ee95786e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository",
+          "gain": "create or rewrite a requirements.md or bolt.md file outside the work tree with the user's privileges"
+        },
+        "category": "path-traversal",
+        "claim": "writeGitBlock refuses a symlinked requirements.md or bolt.md but creates and atomically renames the file into its parent directory without checking that the directory resolves inside the work tree, so a committed directory symlink redirects the write outside the repository.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "path built from the repository layout memory-bank/intents/<id>/requirements.md; only the leaf is lstat-checked",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:185-186",
+            "role": "source"
+          },
+          {
+            "note": "assertNotSymlink covers the leaf only; no realpath of dirname(file) against the work tree root",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:87",
+            "role": "missing-guard"
+          },
+          {
+            "note": "mkdir recursive succeeds on an existing directory symlink",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:92",
+            "role": "sink"
+          },
+          {
+            "note": "writeFrontmatter -> writeAtomic creates a temp file in dirname(path) and renames it there (fs-atomic.ts:42-56)",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:101",
+            "role": "sink"
+          },
+          {
+            "note": "session bolt writes memory-bank/bolts/<id>/bolt.md of the current tree through the same function",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:587-597",
+            "role": "sink"
+          }
+        ],
+        "impact": "The author of a cloned repository can make aidlc-git create or rewrite a file named requirements.md (or bolt.md) in a directory of their choice with the user's privileges. Content is limited to a frontmatter git block of values the tool chooses; an existing file keeps its body and gets its git block replaced. Low because the file name and content are fixed; it would rise if a later caller writes attacker-influenced content through writeGitBlock. Not introduced: the old topic start and stage start wrote the same relative path in a checkout of the same repository; this bolt adds two new callers (start.ts:253 for intent start, start.ts:587 for the session bolt) with the same gap.",
+        "location": {
+          "file": "integrations/specsmd/src/git/state/git-state.ts",
+          "line_end": 101,
+          "line_start": 87,
+          "snippet": "await writeFrontmatter(file, document);",
+          "symbol": "writeGitBlock"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Resolve the real path of the parent directory before writing (and after mkdir) and refuse when it is not inside the real path of the work tree root, in writeGitBlock so that every caller is covered.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in a temp repo on feature/x: mkdir outside; symlinkSync(outside, join(repo, 'memory-bank/intents/x-1234abcd'));\n// const r = await runGitCli(['intent', 'start', '--intent', 'x-1234abcd'], { cwd: repo });\n// expect(r.code).toBe(3); expect(existsSync(join(outside, 'requirements.md'))).toBe(false);"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": "intent-start-on-current-branch#EC-6",
+        "title": "writeGitBlock checks only the file, not a symlinked intent or bolt directory",
+        "trigger": "A cloned repository commits memory-bank/intents/x-1234abcd as a symlink to a directory outside the work tree (for example ../../../../.config/some-tool). The user checks out a topic branch and runs `aidlc-git intent start --intent x-1234abcd`; start.ts:186 lstat-checks only requirements.md (ENOENT, passes), and writeGitBlock (git-state.ts:92, :101) runs mkdir on the existing symlink and writes requirements.md into the symlink target. Expected: refusal because the intent directory leaves the work tree."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Requires an attacker-committed directory symlink, the same trust level as repository hooks and scripts; the EC-6 file symlink check is met",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f21c92d9c8b5c61a49103a08b0f0d3c764c79d4c86f68530842640336db1f784",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0154e253ed4f",
+      "history": [
+        {
+          "at": "2026-10-19T21:12:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-19T21:19:12Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f21c92d9c8b5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-4 says --type or --name on any non-protected branch exits 2, while AC-6 says a current branch classified invalid (wip), bolt/<id> or a work branch exits 3; for wip plus --type both apply, and the code returns 3 because only adoptable topic/hotfix branches reach the exit-2 check.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "AC-4: non-protected branch with --type/--name -> exit 2",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:28",
+            "role": "spec"
+          },
+          {
+            "note": "AC-6: invalid/bolt current branch -> exit 3",
+            "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:30",
+            "role": "spec"
+          },
+          {
+            "note": "non-adoptable, non-protected branches go to notATopic (exit 3)",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:236",
+            "role": "sink"
+          }
+        ],
+        "impact": "Reading A (AC-4 literal: any non-protected branch): exit 2 with 'the current branch is adopted' guidance. Reading B (AC-6 governs branches that cannot be a topic): exit 3 with the reason and accepted forms. The code implements reading B; nothing is written either way.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 184,
+          "line_start": 180,
+          "snippet": "if (adoptable && (args.type !== undefined || args.name !== undefined)) {",
+          "symbol": "intentStart"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Tighten AC-4 to 'a branch adopted as topic (feature/fix/hotfix)' in the story, or state that AC-6 takes precedence for branches that cannot be a topic.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "intent-start-on-current-branch#AC-4",
+        "severity": "info",
+        "spec_ref": "intent-start-on-current-branch#AC-4",
+        "title": "--type/--name on a non-protected invalid branch: exit 2 (AC-4) or 3 (AC-6)",
+        "trigger": "Current branch wip (or bolt/<id>, or feature/x--construction--a-b--i-12345678); run aidlc-git intent start --intent x-1234abcd --type feature --name y."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "intent-start-on-current-branch#AC-6 (branch cannot be a topic) takes precedence over AC-4; exit 3 is the more specific refusal",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 2,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
