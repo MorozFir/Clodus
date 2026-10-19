@@ -50,7 +50,6 @@ verification:
     - integrations/specsmd/src/**/*.ts
     - integrations/specsmd/bin/aidlc-metrics
     - integrations/specsmd/package.json
-    - memory-bank/intents/parallelisation-44ef99e2/metrics/**
   stub_files:
     - integrations/specsmd/src/metrics/types.ts
     - integrations/specsmd/src/metrics/cli/main.ts

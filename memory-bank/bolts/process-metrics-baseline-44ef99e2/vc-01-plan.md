@@ -73,7 +73,7 @@ Profile: `ts`
 
 - `production_globs`: `integrations/specsmd/src/**/*.ts` (profile default) plus the non-source owned paths
   `integrations/specsmd/bin/aidlc-metrics`, `integrations/specsmd/package.json` and
-  `memory-bank/intents/parallelisation-44ef99e2/metrics/**` (bolt override in `bolt.md`; the launcher, the single
+  (bolt override in `bolt.md`; the launcher, the single
   `bin` line and the generated baseline files are production output of this bolt).
 - `test_globs`: profile defaults (`*.test.ts`, `testdata/**`, `test-helpers.*`, `test/**`, `vitest.config.*`).
   Fixture data, if any, goes to `integrations/specsmd/testdata/process-metrics-baseline-44ef99e2/**`.
