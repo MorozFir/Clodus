@@ -19,10 +19,10 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 | Artifact | Status | File |
 |----------|--------|------|
 | Requirements | ✅ approved (CP2) | requirements.md |
-| System Context | pending | system-context.md |
-| Units | pending | units/{unit-name}/unit-brief.md |
-| Stories | pending | units/{unit-name}/stories/*.md |
-| Bolt Plan | pending | memory-bank/bolts/*/bolt.md |
+| System Context | ✅ | system-context.md |
+| Units | ✅ (5) | units.md, units/*/unit-brief.md |
+| Stories | ✅ (42) | units/*/stories/*.md |
+| Bolt Plan | ✅ (12) | memory-bank/bolts/*-44ef99e2/bolt.md |
 
 ## Summary
 
@@ -30,9 +30,9 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 |--------|-------|
 | Functional Requirements | 16 |
 | Non-Functional Requirements | 4 groups |
-| Units | - |
-| Stories | - |
-| Bolts Planned | - |
+| Units | 5 |
+| Stories | 42 (38 Must, 4 Should) |
+| Bolts Planned | 12 |
 
 ## Decision Log
 
@@ -46,7 +46,18 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 | 2026-10-19T17:50:45Z | Bolt branches integrate into the human's branch; target branch configurable | Developer requirement | Yes (CP1) |
 | 2026-10-19T18:05:00Z | Default `max_parallel_bolts: 5` | Developer change at CP2 | Yes (CP2) |
 | 2026-10-19T18:05:00Z | `bolt_branches: when-isolated` default; docs keep the term "topic branch" | Recommendations accepted | Yes (CP2) |
+| 2026-10-19T18:50:00Z | `bolt-execution-runner` requires `human-interface-autonomy` and `git-model-branches` | CLI wiring of autonomy commands; shared `git/worktree/orca-client.ts` | Pending (CP3) |
 | 2026-10-19T17:50:45Z | Metrics derived from a measured baseline, targets fixed afterwards | Developer requirement ("look at the facts") | Yes (CP1) |
+
+## Units Breakdown
+
+| Unit | Stories | Bolts | Priority |
+|------|---------|-------|----------|
+| process-metrics | 4 | 2 | Must |
+| bolt-execution | 12 | 3 | Must |
+| human-interface | 9 | 2 | Must |
+| git-model | 11 | 3 | Must |
+| methodology-docs | 6 | 2 | Must |
 
 ## Scope Changes
 
@@ -57,8 +68,8 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 
 **Checklist**:
 - [x] All requirements documented
-- [ ] System context defined
-- [ ] Units decomposed
-- [ ] Stories created for all units
-- [ ] Bolts planned
+- [x] System context defined
+- [x] Units decomposed
+- [x] Stories created for all units
+- [x] Bolts planned
 - [ ] Human review complete

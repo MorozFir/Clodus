@@ -1,0 +1,70 @@
+---
+id: bolt-execution-scheduler-44ef99e2
+unit: bolt-execution
+intent: parallelisation-44ef99e2
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - bolt-dag-plan
+  - owned-paths-overlap
+  - execution-limits
+  - loop-state-resume
+created: 2026-10-19T18:30:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - bolt-execution-runner-44ef99e2
+enables_bolts:
+  - methodology-docs-skills-44ef99e2
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 2
+owned_paths:
+  - integrations/specsmd/src/run/scheduler/**
+  - integrations/specsmd/src/schema/run-state.schema.json
+  - memory-bank/execution.yaml
+  - integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/**
+models:
+  complexity:
+    level: medium
+    source: rubric
+    score: 7
+    risk: []
+    rationale: score 7 (2+1+2+2) -> medium
+    override_reason: null
+  pin: null
+---
+
+# Bolt: bolt-execution-scheduler-44ef99e2
+
+## Objective
+
+Bolt DAG plan and ready set under `max_parallel_bolts` (default 5) and resource limits, `owned_paths` overlap refusal, resumable loop state, cleanup without leftovers.
+
+## Stories Included
+
+- [ ] **bolt-dag-plan**
+- [ ] **owned-paths-overlap**
+- [ ] **execution-limits**
+- [ ] **loop-state-resume**
+
+## Expected Outputs
+
+- `aidlc-run plan|next|state|finish|cleanup`
+- loop state file and schema
+
+## Dependencies
+
+### Requires
+
+- bolt-execution-runner-44ef99e2
+
+### Enables
+
+- methodology-docs-skills-44ef99e2
