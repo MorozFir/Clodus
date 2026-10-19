@@ -186,7 +186,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "079deddeb0a5c87c34b29e564c84fb1c3563e5130bb1eedea18bc12d6abc9171",
       "first_round": 1,
@@ -209,11 +209,16 @@
           "detail": "integrations/specsmd/src/metrics/exec-question-metrics.test.ts::aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-079deddeb0a5",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -274,10 +279,16 @@
       "repro_tests": [
         "integrations/specsmd/src/metrics/exec-question-metrics.test.ts::aidlc-metrics run record paths > does not read a run record file outside memory-bank/bolts through a bolt id with parent segments"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -892,7 +903,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "5bcad21607967cca06b33afe1a6eadb050365b916e9e3e555aca779dd9aa5597",
       "first_round": 1,
@@ -974,6 +985,190 @@
           {
             "lens": "independent",
             "ref": "round-1/triage/f-5bcad2160796.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "6aa814cb55d19fe007548c2301e3fd9d741cd0d153a4b145c2a58366ebdaa3af",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4a74a3b63366",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-6aa814cb55d1",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "readLog refuses any repository for which 'git rev-parse --is-shallow-repository' is true, so a range whose commits are all present in a shallow clone exits 3 although EC-7 asks for exit 3 only when the shallow clone misses part of the range.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "refusal depends only on the repository being shallow, not on the range crossing the shallow boundary",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:86-91",
+            "role": "sink"
+          },
+          {
+            "note": "Shallow clone missing part of the range -> exit 3",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:107",
+            "role": "spec"
+          },
+          {
+            "note": "only ranges that actually miss commits are tested",
+            "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:86-111",
+            "role": "test"
+          }
+        ],
+        "impact": "Callers that run in shallow checkouts (typical CI defaults) get no range metrics at all. Low because the story targets local work trees and the refusal is conservative; it would rise if comparison reports are run in CI.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 91,
+          "line_start": 86,
+          "snippet": "const shallow = await git(cwd, [\"rev-parse\", \"--is-shallow-repository\"]);",
+          "symbol": "readLog"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse only when the range or the intent history reaches a shallow boundary commit (for example compare the commits of the log with the entries of 'git rev-parse --git-path shallow'), or record the stricter rule as an accepted deviation of EC-7.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('measures a complete range in a shallow clone', async () => {\n  const { root } = makeFixtureRepo();\n  const parent = makeTempDir('aidlc-metrics-shallow-ok-');\n  gitSync(parent, 'clone', '-q', '--depth', '200', '--branch', 'dev', `file://${root}`, 'clone');\n  const clone = join(parent, 'clone');\n  const run = await runMetrics(clone, ['range', 'HEAD~1..HEAD', '--json']);\n  expect(run.code, run.stderr).toBe(0); // currently 3 because the clone is shallow\n});"
+        },
+        "rule": "git-process-metrics#EC-7",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#EC-7",
+        "title": "Every run in a shallow clone is refused, also when the range is complete",
+        "trigger": "In a clone made with --depth 50 of a linear history, 'aidlc-metrics range HEAD~1..HEAD --json' resolves both revisions and every commit of the range exists, yet the command exits 3 with 'history of HEAD~1..HEAD is incomplete: the repository is a shallow clone' instead of printing the counts."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6cf6274b9123624ffff106b1ceb470fe78e87e6138f27b94956bfa9474bf0c3b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "7e18e6f90909",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-19T21:37:52Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-6cf6274b9123",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "The round 1 fix removed every name taken from 'integrate <x> with' subjects instead of only the placeholder 'topic', so a legacy intent whose history names its topic branch only in such subjects (model-selection: 'integrate feature/model-selection with bolt ...') loses that branch from git.branches.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Only 'merge X into Y' names are returned now; the comment states every word after 'integrate' is a placeholder, which is false for model-selection history.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:61-66",
+            "role": "sink"
+          },
+          {
+            "note": "The topic implied by a work branch is only claimed as owner; it is not added to declared names, so the subject was the only source of the topic name for a legacy intent.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:175-181",
+            "role": "source"
+          },
+          {
+            "note": "git.branches is the union of declared and mentioned names.",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:343",
+            "role": "sink"
+          },
+          {
+            "note": "Legacy merges include 'merge(<intent>): integrate <topic> with bolt <id>'; branches come from work_branch fields and merge subjects.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:45-49",
+            "role": "spec"
+          },
+          {
+            "note": "model-selection and researcher-agent git metrics come from merge subjects and work_branch fields.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:57",
+            "role": "spec"
+          },
+          {
+            "note": "The fixture also names fx/legacy in 'Merge branch' and PR #2 subjects, so intent-metrics.test.ts:331-356 stays green without the integrate-with source.",
+            "ref": "integrations/specsmd/src/metrics/test-helpers.ts:695-727",
+            "role": "test"
+          },
+          {
+            "note": "Guard: `const integrated = /^integrate (\\S+) with\\b/.exec(rest); if (integrated?.[1] !== undefined && integrated[1] !== \"topic\") { names.push(integrated[1]); }` ('dev' is already removed by isBranch).",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:62",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "git.branches and git.branch_name_max_length of legacy intents are understated whenever the measured history has no PR or 'Merge branch' subject that names the topic: runs with --ref before the PR, or legacy intents never merged by PR. The committed baseline is not affected at HEAD because PR #9 names feature/model-selection. Severity would rise if comparison-report measures legacy intents at a ref before their PR.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 68,
+          "line_start": 59,
+          "snippet": "// EN: The word after `integrate` in `integrate <x> with` is a placeholder, not a branch name.",
+          "symbol": "branchesOfScopedMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the name after 'integrate' in 'integrate <x> with' as a branch source and exclude only the placeholder 'topic' (and 'dev'), so the fix of the placeholder does not remove real topic branch names of legacy intents.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"counts the branch named in an integrate <branch> with subject as a branch of a legacy intent\", async () => {\n  // EN: Ref at the merge 'integrate fx/legacy with bolt fx-core-two': no PR or Merge branch subject names fx/legacy yet.\n  // RU: Ref на слиянии 'integrate fx/legacy with bolt fx-core-two': ни PR, ни Merge branch еще не называют fx/legacy.\n  const { root } = makeFixtureRepo();\n  const ref = gitSync(root, \"log\", \"dev\", \"--format=%H\", \"--fixed-strings\",\n    `--grep=integrate ${FX_LEGACY_TOPIC} with bolt ${FX_CORE_TWO}`);\n\n  const set = await runJson(root, [\"intent\", FX_LEGACY, \"--ref\", ref]);\n\n  const branches = [FX_LEGACY_TOPIC, FX_CORE_ONE_BRANCH, FX_CORE_TWO_BRANCH];\n  expect(okValue(set.metrics, \"git.branches\")).toBe(branches.length);\n});"
+        },
+        "rule": "git-process-metrics#AC-4",
+        "severity": "medium",
+        "spec_ref": "git-process-metrics#AC-4",
+        "title": "Fix for 'topic' placeholder drops real branch names of 'integrate <branch> with'",
+        "trigger": "`aidlc-metrics intent model-selection --ref 74a57a1 --json` (74a57a1 is the second parent of PR #9, the tip of feature/model-selection before the PR): the log of 74a57a1 contains five 'merge(model-selection): integrate feature/model-selection with ...' merges and no PR or 'Merge branch' subject naming feature/model-selection; git.branches is 10 (the ten work_branch fields) instead of 11, and before the fix the name came from these subjects. The same happens for the fixture intent fx-legacy with --ref at the merge 'integrate fx/legacy with bolt fx-core-two'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-6cf6274b9123.independent.json",
             "verdict": "confirm"
           }
         ]
@@ -2028,7 +2223,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "c07ce01e3d2dec201e175d35e8da6446ff125b0ffe2af15738dd95edc4e29eba",
       "first_round": 1,
@@ -2221,8 +2416,98 @@
       }
     },
     {
-      "advisory": false,
+      "advisory": true,
       "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "d398ce67bae478d354927a8628495156f73e59a70db65fd58559f87f5d5f3ce9",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "157a8a36aaa7",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-d398ce67bae4",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (committed symlinks under memory-bank)",
+          "gain": "existence and line count of an arbitrary file readable by the victim, published in the committed baseline report"
+        },
+        "category": "path-traversal",
+        "claim": "readText follows symbolic links, so a model-runs.jsonl or events.jsonl committed as a symlink makes aidlc-metrics read any file the user can read and publish its existence and line count as exec.runs_skipped_lines or questions.skipped_lines, although the directory walk deliberately skips symlinks.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "path of a repository-controlled file memory-bank/bolts/<bolt>/model-runs.jsonl",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:166",
+            "role": "source"
+          },
+          {
+            "note": "path of memory-bank/intents/<intent>/events.jsonl",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:130-131",
+            "role": "source"
+          },
+          {
+            "note": "readFile follows a symlinked final component to any target",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:49",
+            "role": "sink"
+          },
+          {
+            "note": "each non-JSON line of the target is counted into exec.runs_skipped_lines",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:136",
+            "role": "sink"
+          },
+          {
+            "note": "no lstat / O_NOFOLLOW check before reading, unlike the walk which keeps only real directories (line 61) and real files (line 161)",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:47",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The attacker learns whether a chosen file exists on the victim's machine and how many non-empty lines it has, once the victim commits and shares the generated baseline (the report is written into memory-bank and committed by design). No file contents leave the machine, because only counts reach the output; hence low. It would rise if a later story surfaces record fields or error text of these files.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 56,
+          "line_start": 47,
+          "snippet": "return await readFile(path, \"utf8\");",
+          "symbol": "readText"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read memory-bank data files only when they are regular files inside the work tree (lstat before reading, or realpath and a containment check), consistent with the symlink-free directory walk.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fixture: makeMinimalRepo with requirements.md and bolt.md of intent i; symlinkSync(join(outside, 'secret.txt'), join(root, 'memory-bank/bolts/b/model-runs.jsonl')) where secret.txt holds 3 non-JSON lines\nconst set = await runJson(root, ['intent', 'i']);\nexpect(set.metrics.find((m) => m.name === 'exec.runs_skipped_lines')?.status).toBe('unavailable'); // code reports ok 3"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Run-record and event-log files are read through symlinks committed in the repository",
+        "trigger": "A cloned repository contains memory-bank/bolts/x/bolt.md (`intent: i`) and memory-bank/bolts/x/model-runs.jsonl as a symlink to ~/.ssh/id_ed25519 (or memory-bank/intents/i/events.jsonl -> ~/.aws/credentials). The user runs `aidlc-metrics report --intent i --out memory-bank/intents/i/metrics/baseline.md`; readFile at intent-data.ts:49 follows the link, every non-JSON line is counted at exec-metrics.ts:136, and baseline.md/baseline.json record a non-zero exec.runs_skipped_lines instead of 'no run records'. Expected: a symlinked data file is not followed (treated as absent or refused), as the walk at intent-data.ts:61 and :161 already does for directories and markdown files."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "d62ad006e2f81a5de73d0bca2b2e99d2131f2337c89951c4c5ab21b312fc4553",
       "first_round": 1,
@@ -2245,11 +2530,16 @@
           "detail": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-d62ad006e2f8",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2311,10 +2601,16 @@
       "repro_tests": [
         "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts::aidlc-metrics shallow history > exits 3 naming the shallow clone for an intent run and prints nothing on stdout"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2328,7 +2624,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "db53ff16d4bf35c06fd5cc5a68d64b8de9f17ab8f87a279a5a637924f0242e2e",
       "first_round": 1,
@@ -2351,11 +2647,16 @@
           "detail": "integrations/specsmd/src/metrics/intent-metrics.test.ts::aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-db53ff16d4bf",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2412,10 +2713,16 @@
       "repro_tests": [
         "integrations/specsmd/src/metrics/intent-metrics.test.ts::aidlc-metrics legacy placeholder subjects > counts an integrate topic with subject as sync without adding the placeholder topic to the branches"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2425,6 +2732,173 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e447a073cf4576578185fd90b8e1497260a188fff1670ff284f0856ccd7bf229",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b19df0d0c767",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-e447a073cf45",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "overbroad-refusal",
+        "claim": "readLog refuses whenever the repository is shallow, so a range whose commits are all present in the clone exits 3, while EC-7 asks for refusal only when the clone misses part of the range.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "The check does not depend on the expression; ranges and refs are refused alike.",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:86-91",
+            "role": "sink"
+          },
+          {
+            "note": "buildRangeMetrics resolves both endpoints, then calls readLog with the range.",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:119-121",
+            "role": "source"
+          },
+          {
+            "note": "Shallow clone missing part of the range -> exit 3.",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:107",
+            "role": "spec"
+          },
+          {
+            "note": "Guard for a range: read the shallow boundary commits (`git rev-parse --git-path shallow`) and refuse only when one of them is listed by `git rev-list <from>..<to>`; keep the unconditional refusal for a single ref.",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:86",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Range measurements are unavailable in any shallow checkout, including complete recent ranges; no wrong number is reported. The intent command is correctly refused because it reads the whole history of the ref. Would matter if comparison-report runs ranges in CI with a limited fetch depth.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 91,
+          "line_start": 86,
+          "snippet": "if (shallow.status === 0 && shallow.stdout.trim() === \"true\") {",
+          "symbol": "readLog"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For ranges, refuse only when the shallow boundary falls inside the range, or record in the story that any shallow clone is refused.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"measures a range that is complete in a shallow clone\", async () => {\n  const { root } = makeFixtureRepo();\n  commitChange(root, \"docs(fx-core): first linear change\");\n  commitChange(root, \"docs(fx-core): second linear change\");\n  const parent = makeTempDir(\"aidlc-metrics-shallow-complete-\");\n  gitSync(parent, \"clone\", \"-q\", \"--depth\", \"3\", \"--branch\", \"dev\", `file://${root}`, \"clone\");\n\n  const run = await runMetrics(join(parent, \"clone\"), [\"range\", \"HEAD~1..HEAD\", \"--json\"]);\n\n  expect(run.code, run.stderr).toBe(0);\n});"
+        },
+        "rule": "git-process-metrics#AC-6",
+        "severity": "info",
+        "spec_ref": "git-process-metrics#AC-6",
+        "title": "Every range in a shallow clone is refused, even when the range is complete",
+        "trigger": "A CI checkout made with `git clone --depth 50` runs `aidlc-metrics range HEAD~1..HEAD --json` on linear history: both revisions resolve and HEAD~1 is inside the clone, yet git-history.ts:87 sees 'true' and the command exits 3 with 'history of HEAD~1..HEAD is incomplete'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f69adb3519e6971f91e535895af6f195a72ad7761e4c9622f95cab74fa30c5d6",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "4322f01812ef",
+      "history": [
+        {
+          "at": "2026-10-19T21:36:44Z",
+          "event": "ingested",
+          "round": 2
+        }
+      ],
+      "id": "f-f69adb3519e6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "incomplete-fix",
+        "claim": "The round 1 fix for the placeholder word 'topic' removed every name taken from 'merge(<intent>): integrate <x> with ...' subjects, so a real topic branch such as feature/model-selection that appears only in those subjects is dropped from git.branches and git.branch_name_max_length.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only 'merge X into Y' names remain; the 'integrate X with' source is gone entirely, not only for the placeholder 'topic'",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:59-68",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the topic implied by work branches is only claimed as owner, not added to the declared names",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:172-185",
+            "role": "source"
+          },
+          {
+            "note": "git.branches counts declared plus mentioned names",
+            "ref": "integrations/specsmd/src/metrics/git-metrics.ts:339-347",
+            "role": "sink"
+          },
+          {
+            "note": "repro uses only the placeholder 'topic'; the legacy fixture also names the topic through 'Merge branch' and PR #2 (test-helpers.ts:706, 726), so the real-name case is not observed",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.test.ts:332-355",
+            "role": "test"
+          },
+          {
+            "note": "branches come from work_branch fields and merge subjects",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:49",
+            "role": "spec"
+          }
+        ],
+        "impact": "git.branches of a legacy intent is undercounted by one when its topic is named only in 'integrate <topic> with' subjects, for example a --ref before its PR or a legacy intent never merged by PR. The committed baseline is not affected because PR #9 and PR #11 name the topics; the severity would rise if a comparison report measures such an intent at a ref before its PR.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+          "line_end": 68,
+          "line_start": 59,
+          "snippet": "const merged = /^merge (\\S+) into (\\S+)/.exec(rest);",
+          "symbol": "branchesOfScopedMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Skip only placeholder words (topic, dev and other non-branch words) or keep a name from 'integrate <x> with' when it matches a known branch of the intent (declared, or the topic implied by its work branches), as the story notes require matching against known names.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('counts a real topic named only in integrate <topic> with subjects', async () => {\n  const intent = 'fx-solo';\n  const work = 'fx/solo--construction--fx-solo-one--fx-solo';\n  const root = makeMinimalRepo({\n    [intentPath(intent, 'requirements.md')]: requirementsMd(intent, null),\n    [boltPath('fx-solo-one')]: boltMd({ id: 'fx-solo-one', unit: 'fx-solo', intent, workBranch: work }),\n  });\n  gitSync(root, 'checkout', '-q', '-b', 'fx/solo');\n  gitSync(root, 'checkout', '-q', '-b', work);\n  commitChange(root, 'feat(fx-solo): one');\n  gitSync(root, 'checkout', '-q', 'fx/solo');\n  mergeNoFf(root, work, `merge(${intent}): integrate fx/solo with bolt fx-solo-one`);\n  const set = await runJson(root, ['intent', intent]);\n  expect(okValue(set.metrics, 'git.branches')).toBe(2); // work branch + fx/solo; currently 1\n});"
+        },
+        "rule": "git-process-metrics#AC-4",
+        "severity": "low",
+        "spec_ref": "git-process-metrics#AC-4",
+        "title": "Real topic branch named only in 'integrate <topic> with' is no longer counted",
+        "trigger": "aidlc-metrics intent model-selection --ref 74a57a1 --json: that history holds five 'merge(model-selection): integrate feature/model-selection with ...' merges (7e9d3f7, 38dcd01, 58fa6ac, 0c4a3ae, e80ff69) but neither PR #9 (23f8b1d, a child of 74a57a1) nor any 'Merge branch' subject, so git.branches is 10 (the work branches only) instead of 11; before the fix the topic was counted."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     }
   ],
@@ -2441,6 +2915,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

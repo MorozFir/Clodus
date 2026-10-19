@@ -72,3 +72,11 @@ None.
 - Several historic bolts of `git-workflow-followups-ba4ddd98` and `researcher-agent` have `completed` earlier than `started` in frontmatter; they are excluded and listed in `exec.excluded_bolts`, so the speedup baseline rests on three intents.
 - Question metrics are unavailable for all five intents (no `events.jsonl`), so the question latency target is `no baseline`.
 - `baseline.md` records the wall-clock time of the run in its header; the content except `generated_at` is deterministic for a given history and `--ref`.
+
+## Fix round 1
+
+- `integrations/specsmd/src/metrics/git-history.ts` (`readLog`): before reading the log it runs `git rev-parse --is-shallow-repository`; when the answer is `true` it raises the refusal error (exit 3) that names the history of the revision and states the repository is a shallow clone. Nothing is written to stdout.
+- `integrations/specsmd/src/metrics/git-metrics.ts` (`branchesOfScopedMerge`): the word after `integrate` in `integrate <x> with` subjects is no longer added to the branch names. `mergeKindOf` is unchanged, so such subjects are still counted as sync merges.
+- `integrations/specsmd/src/metrics/intent-data.ts` (`readAllBolts`): the bolt id from frontmatter is used only when it is a single safe path segment (starts with a letter or digit, contains only letters, digits, dot, underscore, hyphen, no `..`); otherwise the directory name under `memory-bank/bolts` is used. `exec-metrics.ts` is unchanged and builds run record paths from the sanitized id.
+- Baseline regenerated with the command recorded in the header of `baseline.md`. Only `generated_at` changed; all metric values are unchanged. Reference values of `gate-round-budget-0d16ae8f` hold: merge commits 7 (integrate 3, sync 3, pr 1), record commits 3, branches 4, worktrees 4.
+- Dependencies added: none. Gate commands not run in this attempt.
