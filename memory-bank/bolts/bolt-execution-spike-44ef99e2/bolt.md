@@ -16,6 +16,9 @@ stages_completed:
   - name: explore
     completed: 2026-10-19T19:06:06Z
     artifact: spike-exploration.md
+  - name: document
+    completed: 2026-10-19T19:13:42Z
+    artifact: spike-report.md
 requires_bolts: []
 enables_bolts:
   - bolt-execution-runner-44ef99e2
