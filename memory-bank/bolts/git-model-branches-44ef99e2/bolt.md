@@ -3,29 +3,29 @@ id: git-model-branches-44ef99e2
 unit: git-model
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - intent-start-on-current-branch
   - configurable-target-branch
   - remove-stage-branches
   - short-bolt-branches
   - session-bolt-on-topic
-created: 2026-10-19T18:30:00Z
-started: 2026-10-19T18:32:40Z
-completed: null
-current_stage: report
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-19T18:32:40.000Z
+completed: "2026-10-19T22:19:09Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-19T18:36:37Z
+    completed: 2026-10-19T18:36:37.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-19T19:14:58Z
+    completed: 2026-10-19T19:14:58.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-19T20:44:51Z
+    completed: 2026-10-19T20:44:51.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-19T22:15:20Z
+    completed: 2026-10-19T22:15:20.000Z
     artifact: review-findings.md
 requires_bolts: []
 enables_bolts:
