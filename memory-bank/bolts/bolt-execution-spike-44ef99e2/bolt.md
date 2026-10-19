@@ -3,21 +3,21 @@ id: bolt-execution-spike-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: spike-bolt
-status: in-progress
+status: complete
 stories:
   - subagent-backend-capabilities
   - orca-backend-capabilities
   - backend-decision-rules
-created: 2026-10-19T18:30:00Z
-started: 2026-10-19T18:32:00Z
-completed: null
-current_stage: document
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-19T18:32:00.000Z
+completed: "2026-10-19T19:15:20Z"
+current_stage: null
 stages_completed:
   - name: explore
-    completed: 2026-10-19T19:06:06Z
+    completed: 2026-10-19T19:06:06.000Z
     artifact: spike-exploration.md
   - name: document
-    completed: 2026-10-19T19:13:42Z
+    completed: 2026-10-19T19:13:42.000Z
     artifact: spike-report.md
 requires_bolts: []
 enables_bolts:
@@ -77,3 +77,13 @@ Verify by experiment the capabilities both backends need (subagent resume, neste
 
 - bolt-execution-runner-44ef99e2
 - human-interface-questions-44ef99e2
+
+### Model Usage
+
+<!-- aidlc-models:summary:start -->
+| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| construction.spike.document | orca | standard | sonnet | medium | 1 | unknown | unknown |
+| construction.spike.document | subagent | standard | claude-sonnet-5-5 | medium | 1 | unknown | unknown |
+| construction.spike.explore | session | deep | claude-opus-5-5 | high | 1 | unknown | unknown |
+<!-- aidlc-models:summary:end -->
