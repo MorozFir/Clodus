@@ -8,11 +8,27 @@
         "integrations/specsmd/test/vendored-git-wiring-inception.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/git/commands/commit-topic-protected-findings.test.ts",
+        "integrations/specsmd/src/git/commands/start-legacy-branch-findings.test.ts",
+        "integrations/specsmd/src/git/commands/start-session-unreadable-findings.test.ts",
+        "integrations/specsmd/src/git/config/config-target-refname-findings.test.ts"
+      ],
+      "findings": [
+        "f-17ef6e6127d1",
+        "f-55f32264e34a",
+        "f-69a49d4b5915",
+        "f-9b00f85f831a"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "git-model-branches-44ef99e2",
-  "created": "2026-10-19T20:10:29.821Z",
-  "epoch": 2,
+  "created": "2026-10-19T21:32:27.111Z",
+  "epoch": 3,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -2136,6 +2152,19 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/git/commands/commit-topic-protected-findings.test.ts": {
+      "assertions": 5,
+      "names_source": "runner",
+      "sha256": "45d2cbd7ec84cc52bd35aa7e4dca84bd83d53424ef5cd51b3886a33d933d5f86",
+      "skip_markers": 0,
+      "tests": [
+        "stage commit on a protected branch > remove-stage-branches#AC-5 commit --stage 'inception' on the protected branch 'dev' exits 3 naming the topic branch and commits nothing",
+        "stage commit on a protected branch > remove-stage-branches#AC-5 commit --stage 'inception' on the protected branch 'main' exits 3 naming the topic branch and commits nothing",
+        "stage commit on a protected branch > remove-stage-branches#AC-5 commit --stage 'operations' on the protected branch 'dev' exits 3 naming the topic branch and commits nothing",
+        "stage commit on a protected branch > remove-stage-branches#AC-5 commit --stage 'operations' on the protected branch 'main' exits 3 naming the topic branch and commits nothing"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/git/commands/commit-topic.test.ts": {
       "assertions": 35,
       "names_source": "runner",
@@ -2823,6 +2852,17 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/git/commands/start-legacy-branch-findings.test.ts": {
+      "assertions": 7,
+      "names_source": "runner",
+      "sha256": "6ca3800ef9693b77bc7596e54587c7ee0dc36c6709b22af683bc0574a80e8a59",
+      "skip_markers": 0,
+      "tests": [
+        "bolt start of a bolt started on its old work branch > short-bolt-branches#AC-4 bolt start 'with --isolated' of a bolt whose old work branch exists exits 3 already started naming that branch and creates nothing",
+        "bolt start of a bolt started on its old work branch > short-bolt-branches#AC-4 bolt start 'without --isolated' of a bolt whose old work branch exists exits 3 already started naming that branch and creates nothing"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/git/commands/start-lifecycle.test.ts": {
       "assertions": 4,
       "names_source": "runner",
@@ -2849,6 +2889,17 @@
         "bolt start of a session bolt > session-bolt-on-topic#EC-2 an isolated bolt of the same intent can start while a session bolt runs",
         "bolt start of a session bolt > session-bolt-on-topic#EC-3 a session bolt whose requires_bolts are not integrated exits 3 like an isolated bolt and writes nothing",
         "bolt start of a session bolt > session-bolt-on-topic#EC-4 bolt_branches always without --isolated takes the isolated path and never writes a session block"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/git/commands/start-session-unreadable-findings.test.ts": {
+      "assertions": 5,
+      "names_source": "runner",
+      "sha256": "856958d35685414c7608b43284d9bd27dfae9acab41e02e7c01216e6c7d9156c",
+      "skip_markers": 0,
+      "tests": [
+        "session bolt exclusivity with an unreadable record > session-bolt-on-topic#AC-5 an active session bolt of the intent whose record has 'a unit that is not a kebab-case slug' refuses another session bolt with exit 3 naming it",
+        "session bolt exclusivity with an unreadable record > session-bolt-on-topic#AC-5 an active session bolt of the intent whose record has 'owned_paths that is not a list' refuses another session bolt with exit 3 naming it"
       ],
       "unresolved_titles": 0
     },
@@ -2981,6 +3032,21 @@
         "status > report-git-status EC-1 an --intent that is not an id exits 2",
         "status > report-git-status EC-1 an unknown --intent exits 3 naming the intent",
         "status > report-git-status EC-1 without --intent every intent of memory-bank/intents in the current tree is listed"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/git/config/config-target-refname-findings.test.ts": {
+      "assertions": 5,
+      "names_source": "runner",
+      "sha256": "c8bf8304e052287d96caa37c87473f82d0724df7cf4a2250f4fc5da51a20c3c5",
+      "skip_markers": 0,
+      "tests": [
+        "target_branch that git refuses in read-only commands > configurable-target-branch#AC-7 a target_branch with 'a .lock suffix' that git refuses makes 'id check' exit 7 naming the key",
+        "target_branch that git refuses in read-only commands > configurable-target-branch#AC-7 a target_branch with 'a .lock suffix' that git refuses makes 'status' exit 7 naming the key",
+        "target_branch that git refuses in read-only commands > configurable-target-branch#AC-7 a target_branch with 'a double dot' that git refuses makes 'id check' exit 7 naming the key",
+        "target_branch that git refuses in read-only commands > configurable-target-branch#AC-7 a target_branch with 'a double dot' that git refuses makes 'status' exit 7 naming the key",
+        "target_branch that git refuses in read-only commands > configurable-target-branch#AC-7 a target_branch with 'a trailing slash' that git refuses makes 'id check' exit 7 naming the key",
+        "target_branch that git refuses in read-only commands > configurable-target-branch#AC-7 a target_branch with 'a trailing slash' that git refuses makes 'status' exit 7 naming the key"
       ],
       "unresolved_titles": 0
     },
