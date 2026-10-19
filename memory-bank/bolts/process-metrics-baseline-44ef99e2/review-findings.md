@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 7 |
+| OPEN | 0 |
 | FIXED | 3 |
 | REFUTED | 2 |
-| ACCEPTED | 18 |
+| ACCEPTED | 25 |
 
 | Severity | Count |
 |---|---|
@@ -41,89 +41,7 @@ none
 
 ## Open advisory
 
-### f-5bcad2160796
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:112`
-- **Title:** Read-only invariant for any intent or range run has no property test
-- **Spec:** `git-process-metrics#AC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6cf6274b9123
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/metrics/git-metrics.ts:59 (branchesOfScopedMerge)`
-- **Title:** Fix for 'topic' placeholder drops real branch names of 'integrate \<branch\> with'
-- **Spec:** `git-process-metrics#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c07ce01e3d2d
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/metrics/report/report.test.ts:294 (proposes one target row per NFR Process metric with the baseline aggregate and the source metric)`
-- **Title:** Proposed targets test does not observe the baseline aggregate or the target
-- **Spec:** `baseline-report#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6aa814cb55d1
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/metrics/git-history.ts:86 (readLog)`
-- **Title:** Every run in a shallow clone is refused, also when the range is complete
-- **Spec:** `git-process-metrics#EC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-d398ce67bae4
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.55
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/metrics/intent-data.ts:47 (readText)`
-- **Title:** Run-record and event-log files are read through symlinks committed in the repository
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-### f-f69adb3519e6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/metrics/git-metrics.ts:59 (branchesOfScopedMerge)`
-- **Title:** Real topic branch named only in 'integrate \<topic\> with' is no longer counted
-- **Spec:** `git-process-metrics#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e447a073cf45
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/metrics/git-history.ts:86 (readLog)`
-- **Title:** Every range in a shallow clone is refused, even when the range is complete
-- **Spec:** `git-process-metrics#AC-6`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -190,6 +108,42 @@ none
 - **Resolution:** refuted by gate in round 1
 
 ## Accepted/Deferred
+
+### f-5bcad2160796
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:112`
+- **Title:** Read-only invariant for any intent or range run has no property test
+- **Spec:** `git-process-metrics#AC-7`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Property test added and verified resolved by all round 2 verifiers
+
+### f-6cf6274b9123
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/metrics/git-metrics.ts:59 (branchesOfScopedMerge)`
+- **Title:** Fix for 'topic' placeholder drops real branch names of 'integrate \<branch\> with'
+- **Spec:** `git-process-metrics#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: non-blocking; deferred at CP-C (follow-up: Follow-up: restore branch names from integrate \<branch\> with subjects, excluding only the placeholder topic)
+
+### f-c07ce01e3d2d
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/metrics/report/report.test.ts:294 (proposes one target row per NFR Process metric with the baseline aggregate and the source metric)`
+- **Title:** Proposed targets test does not observe the baseline aggregate or the target
+- **Spec:** `baseline-report#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Row assertions added and verified resolved by all round 2 verifiers
 
 ### f-00f18a5680dc
 
@@ -274,6 +228,18 @@ none
 - **Spec:** `execution-question-metrics#AC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: non-blocking low/info finding; deferred by decision of 2026-10-19 (follow-up: Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking)
+
+### f-6aa814cb55d1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/metrics/git-history.ts:86 (readLog)`
+- **Title:** Every run in a shallow clone is refused, also when the range is complete
+- **Spec:** `git-process-metrics#EC-7`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: non-blocking; deferred at CP-C (follow-up: Follow-up: refuse shallow clones only when the requested range is incomplete)
 
 ### f-78224eed6317
 
@@ -383,6 +349,30 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: non-blocking low/info finding; deferred by decision of 2026-10-19 (follow-up: Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking)
 
+### f-d398ce67bae4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.55
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/metrics/intent-data.ts:47 (readText)`
+- **Title:** Run-record and event-log files are read through symlinks committed in the repository
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: non-blocking; deferred at CP-C (follow-up: Follow-up: refuse symlinked run record and event log files)
+
+### f-f69adb3519e6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/metrics/git-metrics.ts:59 (branchesOfScopedMerge)`
+- **Title:** Real topic branch named only in 'integrate \<topic\> with' is no longer counted
+- **Spec:** `git-process-metrics#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: non-blocking; deferred at CP-C (follow-up: Duplicate of f-6cf6274b9123; same follow-up)
+
 ### f-38e8914ee674
 
 - **Status:** ACCEPTED
@@ -406,6 +396,18 @@ none
 - **Spec:** `execution-question-metrics#AC-6`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: non-blocking low/info finding; deferred by decision of 2026-10-19 (follow-up: Follow-up change to aidlc-metrics after comparison report (see review-findings.md); non-blocking)
+
+### f-e447a073cf45
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/metrics/git-history.ts:86 (readLog)`
+- **Title:** Every range in a shallow clone is refused, even when the range is complete
+- **Spec:** `git-process-metrics#AC-6`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: non-blocking; deferred at CP-C (follow-up: Duplicate of f-6aa814cb55d1; same follow-up)
 
 ## Pre-existing
 

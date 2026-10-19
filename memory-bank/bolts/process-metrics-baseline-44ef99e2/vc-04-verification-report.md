@@ -16,7 +16,7 @@ Written from `aidlc-gate report --bolt process-metrics-baseline-44ef99e2 --json`
 - **Reviewed tree**: ae442661b9f3e8430c558d7492f3e399b83f1c30 (green-1-1)
 - **Rounds**: 2 (extra rounds granted: 1)
 - **Last decision**: done (clean)
-- **Findings**: 6 OPEN (advisory, none load-bearing), 3 FIXED, 2 REFUTED, 20 ACCEPTED (18 deferred, 2 accepted by decision)
+- **Findings**: 0 OPEN, 3 FIXED, 2 REFUTED, 26 ACCEPTED (CP-C: f-5bcad2160796 and f-c07ce01e3d2d accepted; f-6cf6274b9123, f-f69adb3519e6, f-6aa814cb55d1, f-e447a073cf45, f-d398ce67bae4 deferred with follow-up)
 
 ## Rounds
 
@@ -36,7 +36,7 @@ Written from `aidlc-gate report --bolt process-metrics-baseline-44ef99e2 --json`
 
 ## Findings by Status
 
-### OPEN
+### OPEN (dispositioned at CP-C by Egor Morozov)
 
 - `f-5bcad2160796` (medium): read-only property test. Marked `not-reproduced`; round 2 verifiers report `resolved` (property test in `metrics-cli.test.ts`, epoch 2). Proposed: accept.
 - `f-c07ce01e3d2d` (medium): proposed-targets assertions. Marked `not-reproduced`; round 2 verifiers report `resolved` (`report.test.ts`, epoch 2). Proposed: accept.
@@ -73,4 +73,4 @@ Written from `aidlc-gate report --bolt process-metrics-baseline-44ef99e2 --json`
 
 ## Manual Criteria
 
-- `baseline-report#AC-8`: pending, performed by the coordinator after CP-C (targets.yaml and requirements.md row; proposed targets are in `memory-bank/intents/parallelisation-44ef99e2/metrics/baseline.md`).
+- `baseline-report#AC-8`: targets.yaml written (memory-bank/intents/parallelisation-44ef99e2/metrics/targets.yaml); the requirements.md row is updated by the coordinator after integration (targets.yaml and requirements.md row; proposed targets are in `memory-bank/intents/parallelisation-44ef99e2/metrics/baseline.md`).

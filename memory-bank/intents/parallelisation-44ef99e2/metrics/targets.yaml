@@ -1,0 +1,27 @@
+# Targets of the NFR "Process" rows, approved at CP-C of process-metrics-baseline-44ef99e2.
+# Baseline aggregates (min / median / max) are in baseline.md and baseline.json.
+targets:
+  - metric: git.branches
+    operator: "="
+    value: 1
+    unit: host branch (plus concurrent bolt branches only)
+  - metric: git.merge_commits_per_bolt
+    operator: "="
+    value: 1
+    unit: ratio
+  - metric: git.record_commits_per_integration
+    operator: "="
+    value: 0
+    unit: ratio
+  - metric: git.branch_name_max_length
+    operator: "<"
+    value: 60
+    unit: chars
+  - metric: exec.parallel_speedup
+    operator: "<"
+    value: 1
+    unit: ratio (waves of at least 2 bolts)
+  - metric: questions.latency_shown_s
+    operator: "<"
+    value: 60
+    unit: s (asked -> shown while the coordinator is active; no baseline)
